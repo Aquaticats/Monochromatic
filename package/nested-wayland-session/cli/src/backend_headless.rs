@@ -5,7 +5,7 @@
 //!  and the dmabuf protocol state.
 //!
 //! Nothing here connects to a parent display,
-//!  so the session runs on a machine with no Wayland or X11 session (CI,
+//!  so the session runs on a machine with no Wayland session (CI,
 //! SSH) and never opens a window on a desktop.
 //! The nested window path inherits the parent compositor's EGL device;
 //!  this path has no parent to inherit from,

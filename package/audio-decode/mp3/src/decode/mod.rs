@@ -140,18 +140,6 @@ mod frame_decoder;
 mod transform_state;
 
 /// What:
-///     Re-export `GranuleWork` at the decode module root,
-///     so paths that imported it from here before the split still resolve.
-/// Why:
-///     `decode_frame_entropy` returns it,
-///     and moving its definition into `frame_decoder` must not change that public path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // export { GranuleWork } from './frame_decoder.ts';
-/// ```
-pub use frame_decoder::GranuleWork;
-/// What:
 ///     Re-export `Mp3Decode` at the decode module root,
 ///     so paths that imported it from here before the split still resolve.
 /// Why:
@@ -164,14 +152,16 @@ pub use frame_decoder::GranuleWork;
 /// ```
 pub use frame_decoder::Mp3Decode;
 /// What:
-///     Re-export `TransformState` at the decode module root.
+///     Re-export `TransformState` at the decode module root for `decode_tests.rs`.
 /// Why:
-///     It was public here before the split and the tests refer to it through this path.
+///     It was public here before the split and the tests refer to it through this path;
+///     no production caller outside this module uses the re-export.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // export { TransformState } from './transform_state.ts';
+/// // test-only: export { TransformState } from './transform_state.ts';
 /// ```
+#[cfg(test)]
 pub use transform_state::TransformState;
 
 /// What:

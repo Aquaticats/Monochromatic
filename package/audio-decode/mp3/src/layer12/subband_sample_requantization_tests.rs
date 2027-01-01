@@ -14,25 +14,34 @@
 //! ```
 
 /// What:
-///     `Field`,
-///     `read_twelfth_plain` and `requantize` are the parent module's field descriptor,
-///     scalar twelfth reader and per-level requantizer;
-///     `read_twelfth_avx2` is its x86-64 AVX2 twin.
-///     `read_twelfth_avx2` is imported only on x86-64 because it is compiled only there.
+///     `Field` and `requantize` are the parent module's field descriptor and per-level requantizer.
 /// Why:
-///     The two tests call these functions to compare the production paths bit for bit.
+///     `fields_requantize_as_the_integer_forms_do` calls them on every target to compare the production
+///     path bit for bit with the integer forms.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import { Field, readTwelfthPlain, requantize } from './subband_sample_requantization.ts';
-/// // import { readTwelfthAvx2 } from './subband_sample_requantization.ts'; // x86-64 only
+/// // import { Field, requantize } from './subband_sample_requantization.ts';
 /// ```
-#[cfg(target_arch = "x86_64")]
-use super::read_twelfth_avx2;
 use super::{
     Field,
-    read_twelfth_plain,
     requantize,
+};
+
+/// What:
+///     `read_twelfth_plain` and `read_twelfth_avx2` are the scalar twelfth reader and its x86-64 AVX2 twin.
+/// Why:
+///     `twelfths_match_in_avx2` calls both to compare the production paths bit for bit;
+///     both are imported only on x86-64 because the AVX2 twin compiles only there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { readTwelfthPlain, readTwelfthAvx2 } from './subband_sample_requantization.ts'; // x86-64 only
+/// ```
+#[cfg(target_arch = "x86_64")]
+use super::{
+    read_twelfth_avx2,
+    read_twelfth_plain,
 };
 
 /// What:
@@ -40,12 +49,14 @@ use super::{
 ///     used by the AVX2 test to feed identical random
 ///     bytes to the AVX2 and plain twelfth readers and to check their bit positions agree.
 /// Why:
-///     Both readers must consume the same number of bits as well as produce the same samples.
+///     Both readers must consume the same number of bits as well as produce the same samples;
+///     the test exists only on x86-64.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // import { BitReader } from '../bitio.ts';
 /// ```
+#[cfg(target_arch = "x86_64")]
 use crate::bitio::BitReader;
 
 /// What:
@@ -54,12 +65,14 @@ use crate::bitio::BitReader;
 /// Why:
 ///     The AVX2 test sizes its destination buffers with `GRANULE_LINES` and steps line offsets
 ///     by 3 up to `SUBBAND_LINES`,
-///     and builds `Field` offsets from `SUBBAND_LINES`.
+///     and builds `Field` offsets from `SUBBAND_LINES`;
+///     the test exists only on x86-64.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // import { GRANULE_LINES, SUBBAND_LINES } from '../frame.ts';
 /// ```
+#[cfg(target_arch = "x86_64")]
 use crate::frame::{
     GRANULE_LINES,
     SUBBAND_LINES,

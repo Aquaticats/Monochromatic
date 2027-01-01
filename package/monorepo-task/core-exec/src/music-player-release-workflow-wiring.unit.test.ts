@@ -694,12 +694,15 @@ await describe({
           },
         },),
         it({
-          name: 'leaves out the tests, the Android checks and the speed checks, and the jobs that need them tolerate the skipped results',
+          name: 'leaves out the Android checks and the desktop end-to-end run, and runs an alpha\'s speed tasks through the release Rust tests action without its ordinary tests',
           fn: async function testsLeftOut() {
-            for (const id of ['tests', 'android-checks', 'desktop-e2e', 'speed',]) {
+            for (const id of ['android-checks', 'desktop-e2e', 'speed',]) {
               expect(flattened(id,),).toContain("needs.detect.outputs.alpha != 'true'",);
               expect(flattened(id,),).toContain("needs.detect.outputs.should_build == 'true'",);
             }
+            expect(flattened('tests',),).toContain("needs.detect.outputs.should_build == 'true'",);
+            expect(flattened('tests',),).not.toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('tests',),).toContain(`alpha: \${{ needs.detect.outputs.alpha }}`,);
             // Skipped is accepted for an alpha alone: a release whose tests did not run has to stop.
             for (const id of ['build-android', 'checksums', 'release',]) {
               for (const needed of ['tests', 'android-checks', 'desktop-e2e',]) {

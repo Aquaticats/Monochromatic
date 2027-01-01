@@ -171,15 +171,11 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
       '//:test.unit',
       '//package/cargo-shadow/cli:test.debug',
       '//package/music-player/truepeak-core:test.debug',
-      // The release runs start these on the optimised program; the test task of each package runs the same tests.
-      '//package/audio-decode/aac:test.speed',
-      '//package/audio-file-facts/core-rust:test.speed',
+      // No release runs these, because nothing releases their packages; the test task of each runs the same tests.
       '//package/cpu-temperature/cli:test.speed',
-      '//package/folder-variables/cli:test.speed',
       '//package/fs-id/c-library:test.speed',
       '//package/fy/cli-rust:test.speed',
       '//package/secret-store/cli:test.speed',
-      '//package/sound-engine/core-rust:test.speed',
       '//package/advisor/pi-plugin:verify.source-lint',
       '//package/cargo-shadow/cli:{test.archive,test.prepare-archive,test.replay}',
       '//package/config/tofu:test',

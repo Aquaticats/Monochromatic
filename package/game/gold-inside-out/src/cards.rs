@@ -141,7 +141,7 @@ mod linux {
     use bevy::render::renderer::{RenderAdapter, RenderAdapterInfo, RenderDevice, RenderInstance, RenderQueue};
     use bevy::render::settings::{RenderCreation, WgpuFeatures, WgpuSettings};
     use bevy::tasks::block_on;
-    use std::ffi::{CStr, c_char, c_int, c_void};
+    use std::ffi::{CStr, c_char, c_void};
 
     type Vulkan = wgpu::hal::api::Vulkan;
 
@@ -270,7 +270,6 @@ mod linux {
     /// but a card can be asked whether it could show one here.
     enum Screen {
         Wayland { display: *mut c_void, close: unsafe extern "C" fn(*mut c_void), _lib: libloading::Library },
-        X11 { display: *mut c_void, visual: u64, close: unsafe extern "C" fn(*mut c_void) -> c_int, _lib: libloading::Library },
     }
     impl Screen {
         fn open() -> Option<Self> {
@@ -279,30 +278,16 @@ mod linux {
                 // That line can be used only once, and the window needs it.
                 return None;
             }
+            if !set("WAYLAND_DISPLAY") {
+                return None;
+            }
             // Safety: these are the documented functions of the system's own libraries.
             unsafe {
-                if set("WAYLAND_DISPLAY") {
-                    let lib = libloading::Library::new("libwayland-client.so.0").ok()?;
-                    let connect = *lib.get::<unsafe extern "C" fn(*const c_char) -> *mut c_void>(b"wl_display_connect\0").ok()?;
-                    let close = *lib.get::<unsafe extern "C" fn(*mut c_void)>(b"wl_display_disconnect\0").ok()?;
-                    let display = patient(|| connect(std::ptr::null()));
-                    return (!display.is_null()).then_some(Screen::Wayland { display, close, _lib: lib });
-                }
-                if !set("DISPLAY") {
-                    return None;
-                }
-                let lib = libloading::Library::new("libX11.so.6").ok()?;
-                let connect = *lib.get::<unsafe extern "C" fn(*const c_char) -> *mut c_void>(b"XOpenDisplay\0").ok()?;
-                let close = *lib.get::<unsafe extern "C" fn(*mut c_void) -> c_int>(b"XCloseDisplay\0").ok()?;
-                let screen = *lib.get::<unsafe extern "C" fn(*mut c_void) -> c_int>(b"XDefaultScreen\0").ok()?;
-                let visual = *lib.get::<unsafe extern "C" fn(*mut c_void, c_int) -> *mut c_void>(b"XDefaultVisual\0").ok()?;
-                let number = *lib.get::<unsafe extern "C" fn(*mut c_void) -> std::ffi::c_ulong>(b"XVisualIDFromVisual\0").ok()?;
+                let lib = libloading::Library::new("libwayland-client.so.0").ok()?;
+                let connect = *lib.get::<unsafe extern "C" fn(*const c_char) -> *mut c_void>(b"wl_display_connect\0").ok()?;
+                let close = *lib.get::<unsafe extern "C" fn(*mut c_void)>(b"wl_display_disconnect\0").ok()?;
                 let display = patient(|| connect(std::ptr::null()));
-                if display.is_null() {
-                    return None;
-                }
-                let visual = number(visual(display, screen(display)));
-                Some(Screen::X11 { display, visual: visual as u64, close, _lib: lib })
+                return (!display.is_null()).then_some(Screen::Wayland { display, close, _lib: lib });
             }
         }
         fn shown_by(&self, entry: &ash::Entry, vk: &ash::Instance, phys: vk::PhysicalDevice) -> bool {
@@ -315,7 +300,6 @@ mod linux {
                 let can = |name: &CStr| entry.get_instance_proc_addr(vk.handle(), name.as_ptr()).is_some();
                 match self {
                     Screen::Wayland { display, .. } => can(c"vkGetPhysicalDeviceWaylandPresentationSupportKHR") && ash::khr::wayland_surface::Instance::new(entry, vk).get_physical_device_wayland_presentation_support(phys, 0, &mut *(*display).cast()),
-                    Screen::X11 { display, visual, .. } => can(c"vkGetPhysicalDeviceXlibPresentationSupportKHR") && ash::khr::xlib_surface::Instance::new(entry, vk).get_physical_device_xlib_presentation_support(phys, 0, &mut *(*display).cast(), *visual as vk::VisualID),
                 }
             }
         }
@@ -337,9 +321,6 @@ mod linux {
             unsafe {
                 match self {
                     Screen::Wayland { display, close, .. } => close(*display),
-                    Screen::X11 { display, close, .. } => {
-                        close(*display);
-                    }
                 }
             }
         }
