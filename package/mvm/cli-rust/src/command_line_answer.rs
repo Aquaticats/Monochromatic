@@ -250,6 +250,19 @@ use crate::libvirt_destroy_answer::answer as libvirt_destroy_answer;
 /// ```
 use crate::libvirt_list_answer::answer as libvirt_list_answer;
 
+/// Import the libvirt exec answer.
+/// What:
+///     `answer` answers `mvm --backend libvirt exec` for a Linux machine through the guest agent.
+///     Its sibling is today's TypeScript exec that stays for Windows and ReactOS machines.
+/// Why:
+///     The command runs its guest command without Node while other families and the daemon start stay handed over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { exec } from './exec.ts';
+/// ```
+use crate::libvirt_exec_answer::answer as libvirt_exec_answer;
+
 /// Import the Hyper-V list answer.
 /// What:
 ///     `answer` answers `mvm --backend hyper-v list` from the notes and states read over SSH.
@@ -635,6 +648,8 @@ fn command_answer_of(
             beam_exec_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "podman" {
             podman_exec_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "libvirt" {
+            libvirt_exec_answer(subcommand.1, issued.raw_words.as_slice())
         } else {
             return None;
         }

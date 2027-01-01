@@ -584,6 +584,19 @@ mod libvirt_destroy_texts;
 mod running_virsh_for_libvirt;
 
 /// What:
+///     Runs one command in a Linux libvirt guest through the QEMU guest agent and words its failures.
+/// Why:
+///     The guest agent's marker,
+///     status requests and error sentences stay out of the exec answer file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runGuestCommand } from './guest-exec.ts';
+/// ```
+#[cfg(unix)]
+mod libvirt_exec_answer;
+
+/// What:
 ///     Reads the provider records in the account's folder,
 ///     decides whether a record's owner process still lives,
 ///     and reads the mark of this computer.

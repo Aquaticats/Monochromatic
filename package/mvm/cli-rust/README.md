@@ -201,6 +201,32 @@ an empty command,
 another logger level or destination,
 or a malformed Podman command variable.
 
+### `libvirt exec`
+
+`--backend libvirt exec <name> -- <command…>` is answered here for a Linux machine with a usable `meta.json` record:
+the command runs through the QEMU guest agent as today's marked shell command,
+the guest's captured standard output and standard error come back apart and its exit status becomes this program's status,
+with today's quit sentences for a refused or unconfirmed launch,
+a result carrying no marker,
+a result too large for libvirt to hand over,
+a domain that is gone or has not answered for five minutes,
+a missing session daemon and a virsh call stopped at the deadline of its request plus thirty seconds.
+The words after `--` reach the guest's shell the way every backend quotes them,
+and the call is handed over before libvirt is asked for `--stdin`,
+an invalid machine name,
+an empty command,
+`--verbose`,
+`--host`,
+another logger level or destination,
+a malformed virsh or qemu-img command variable,
+a `meta.json` record that cannot be read or does not pass today's checks,
+a Windows or ReactOS machine,
+or a call when no session daemon answers the daemon question.
+Today's logger warning line for a discarded result is not printed;
+the failure sentence under it is today's.
+A session daemon that leaves between the launch and a status request prints today's session-unavailable sentence here,
+where today's program restarts the daemon and repeats the request once.
+
 ### `libvirt destroy`
 
 `--backend libvirt destroy <name>` and its hidden `rm` alias are answered here for one named machine:
@@ -445,6 +471,7 @@ which the branch scan's own parser refuses),
 and `mvm --backend podman list`,
 `mvm --backend libvirt list`,
 `mvm --backend libvirt destroy`,
+`mvm --backend libvirt exec`,
 `mvm --backend hyper-v list`
 and `mvm --backend aws list` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
