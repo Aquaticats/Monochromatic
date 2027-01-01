@@ -29,7 +29,6 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -53,7 +52,6 @@ import androidx.compose.material3.MaterialTheme
 // ```
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -779,20 +777,19 @@ class SlintFlickableNumericTest {
         assertFlickableClose("contentY after shrink", state.contentY.value, -50f, 1f)
     }
 
-    // What: `aContentHeightWrittenAfterCompositionSizesTheContentInTheSameFrame` changes content height in a side effect.
-    // Why: a bound content height that follows a layout row changes after composition, as a changed callback writes it;
-    // the content box must use the new height in that frame instead of forcing the stale one onto its layout child.
+    // What: `aLayoutChildKeepsItsPreferredHeightBesideATallerContentHeight` lays a layout child in a Flickable whose
+    // content height is taller than the child.
+    // Why: content height sets the scroll extent, not the size of a layout child; stretching the child to that height
+    // moved every fold row in the template editor while the height caught up.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // test('content height after composition sizes the content now', () => { ... });
+    // test('layout child keeps preferred height', () => { ... });
     // ```
     @Test
-    fun aContentHeightWrittenAfterCompositionSizesTheContentInTheSameFrame() {
+    fun aLayoutChildKeepsItsPreferredHeightBesideATallerContentHeight() {
         // The content height the Flickable reads through its binding.
         val wantedHeight = mutableStateOf(100f)
-        // Whether the side effect that changes the content height after composition runs.
-        val bump = mutableStateOf(false)
         // The state being scrolled.
         lateinit var state: FlickableElementState
         rule.setContent {
@@ -802,27 +799,26 @@ class SlintFlickableNumericTest {
                 remembered.contentHeight.bind { wantedHeight.value }
                 remembered.attach(rememberSlintFlickableState())
                 state = remembered
-                // Change the content height after composition, as a changed callback does.
-                SideEffect {
-                    if (bump.value && wantedHeight.value != 200f) {
-                        wantedHeight.value = 200f
-                    }
-                }
                 Box(Modifier.requiredSize(200.dp, 300.dp).background(Color.White).testTag("root")) {
                     SlintFlickableElement(state, Modifier.fillMaxSize().testTag("flick")) {
-                        Box(Modifier.fillMaxSize().fillMaxHeight().testTag("filler"))
+                        // A vertical layout child whose height is its own preferred height.
+                        SlintVerticalLayout(modifier = Modifier.testTag("body")) {
+                            // One cell that prefers 50 px and accepts more, so a bounded box would stretch it.
+                            Cell(infoV = { LayoutInfo(preferred = 50f) }) {
+                                Box(Modifier.fillMaxSize().testTag("filler"))
+                            }
+                        }
                     }
                 }
             }
         }
         rule.waitForIdle()
         val before = rule.onNodeWithTag("filler", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertFlickableClose("filler before the change", before.height, 100f, 1f)
-        rule.mainClock.autoAdvance = false
-        rule.runOnUiThread { bump.value = true }
-        rule.mainClock.advanceTimeByFrame()
+        assertFlickableClose("filler height beside a 100 px content", before.height, 50f, 1f)
+        rule.runOnIdle { wantedHeight.value = 200f }
+        rule.waitForIdle()
         val after = rule.onNodeWithTag("filler", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertFlickableClose("filler height written after composition", after.height, 200f, 1f)
+        assertFlickableClose("filler height beside a 200 px content", after.height, 50f, 1f)
     }
 
     // What: `contentIsClippedAtTheViewportAndKeepsItsPlaceAcrossRestoration` checks clipping and saved scroll place.
