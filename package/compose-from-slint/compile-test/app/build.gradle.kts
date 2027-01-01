@@ -171,6 +171,7 @@ abstract class GenerateKotlinTask @Inject constructor(
             "root_key_scope.slint" to "*",
             "touch_events.slint" to "*",
             "touch_long_press.slint" to "*",
+            "touch_cancel.slint" to "*",
             "font_variations.slint" to "*",
             "font_scroll.slint" to "*",
             "platform_os.slint" to "*",
