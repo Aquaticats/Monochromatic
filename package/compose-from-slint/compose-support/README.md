@@ -261,7 +261,8 @@ the versions the music player's Android app uses.
 `width`,
 `height` and `close-policy`,
 the window size,
-system insets and a fold band.
+system insets and a fold band that lies across the height or stands upright across the width.
+Giving both fold kinds at once is refused.
 
 - Slint 1.19.1's viewer clamps a popup inside its window.
   The measured fixtures are in `fixtures/slint_popup_measurements.json`,
@@ -272,8 +273,18 @@ system insets and a fold band.
   one at -40 by -30 stops at 0 by 0,
   and one 500 by 400 fills 0 by 0 at 400 by 300.
 - Android additionally clamps the popup inside the safe area left by system insets
-  and keeps it on the side of a fold band it opened on.
-  A popup taller than the screen or the chosen side of the fold is capped there and scrolls inside itself.
+  and keeps it on the side of a fold band it opened on,
+  whether the fold lies across the height or stands upright across the width.
+  A popup is no wider than the chosen side of an upright fold,
+  and one taller than the screen or the chosen side of a lying fold is capped there and scrolls inside itself.
+- A menu that scrolls stays open when the finger lifts.
+  The popup closes on a tap only,
+  so a scroll,
+  a drag away from a row,
+  or a tap that only stops a fling leaves it open;
+  a tap on a row still runs the row first and closes after it.
+  This goes beyond Slint,
+  whose popup itself never scrolls.
 - The three `close-policy` values follow Slint's builtin documentation and runtime.
   The viewer measured the default `close-on-click` closing after a click inside (the row's click ran first)
   and after a click outside,
@@ -294,9 +305,11 @@ system insets and a fold band.
 `SlintPopupLayoutNumericTest` holds the four popup fixtures against Slint's numbers.
 `SlintPopupBehaviorTest` exercises the close policies,
 Escape,
-Android's back gesture and focus round trip with real clicks and keys.
+Android's back gesture and focus round trip with real clicks and keys,
+and drags,
+row taps and fling stops on a tall menu.
 `SlintPopupPlayerMenuTest` holds the player song menu at system insets,
-a fold,
+a lying fold and an upright fold on either side of the menu's wish,
 200 percent text and right to left,
 and checks its TalkBack group name and the Tab order inside it.
 `SlintPopupPerformanceTest` changes one menu row and counts its composition and measures.
