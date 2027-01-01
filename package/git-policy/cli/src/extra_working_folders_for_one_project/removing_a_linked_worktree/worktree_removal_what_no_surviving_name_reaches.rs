@@ -291,19 +291,11 @@ fn a_reference_is_gone(
     before: &[String],
     now: &[String],
 ) -> bool {
-    for one in before {
-        let mut still_listed: bool = false;
-        for name in now {
-            if name.as_str() == one.as_str() {
-                still_listed = true;
-                break;
-            }
-        }
-        if !still_listed {
-            return true;
-        }
-    }
-    return false;
+    let listed: std::collections::HashSet<&str> =
+        now.iter().map(|name| return name.as_str()).collect();
+    return before
+        .iter()
+        .any(|name| return !listed.contains(name.as_str()));
 }
 
 /// What:
