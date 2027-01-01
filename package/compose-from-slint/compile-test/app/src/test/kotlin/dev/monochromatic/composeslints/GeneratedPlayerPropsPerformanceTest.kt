@@ -85,6 +85,8 @@ import androidx.compose.ui.unit.dp
 // Why: the counts run on the exact Kotlin the generator wrote from the player's Slint files.
 import dev.monochromatic.composeslints.player.AppWindow
 import dev.monochromatic.composeslints.player.AppWindowState
+import dev.monochromatic.composeslints.player.FolderNamesApp
+import dev.monochromatic.composeslints.player.FolderNamesState
 import dev.monochromatic.composeslints.player.S_FolderRailCell
 import dev.monochromatic.composeslints.player.S_SettingsTemplateRow
 import dev.monochromatic.composeslints.player.S_TrackListRow
@@ -198,6 +200,33 @@ class GeneratedPlayerPropsPerformanceTest {
         }
     }
 
+    // What: `emptyFolderNamesApp` draws nothing where Android's own folder name list stands.
+    // Why: AppWindowState also asks for that app-drawn pane, and this measurement needs none of its rows.
+    private val emptyFolderNamesApp = object : FolderNamesApp {
+        @Composable
+        override fun FolderNames(
+            state: FolderNamesState,
+            modifier: Modifier,
+        ) {
+            Box(modifier)
+        }
+
+        // A list that draws nothing has no focus to take.
+        override fun focusList(state: FolderNamesState) {}
+
+        // A list that draws nothing has no row to scroll to.
+        override fun requestScroll(
+            state: FolderNamesState,
+            key: String,
+        ) {}
+
+        // A list that draws nothing has no current row to show.
+        override fun revealCurrent(state: FolderNamesState) {}
+
+        // A list that draws nothing has no ringed row to show.
+        override fun revealRing(state: FolderNamesState) {}
+    }
+
     // What: `newSettingsState()` builds the Settings page state with twelve invented template rows.
     // Why: the real page scrolls only when its template rows fill the body.
     //
@@ -233,7 +262,7 @@ class GeneratedPlayerPropsPerformanceTest {
     // function newWindowState(): AppWindowState { ... }
     // ```
     private fun newWindowState(): AppWindowState {
-        val state = AppWindowState(emptyTrackListPaneApp)
+        val state = AppWindowState(emptyFolderNamesApp, emptyTrackListPaneApp)
         state.folderTitle.set("Lantern Harbour")
         state.foldedTitle.set("Lantern Harbour")
         state.libraryName.set("Folders")
