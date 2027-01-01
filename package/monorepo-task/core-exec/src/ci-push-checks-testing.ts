@@ -18,10 +18,7 @@ export {
   HEAVY_LINUX_JOB,
   HEAVY_LINUX_JOBS,
 } from './ci-push-checks-catalogue.data.ts';
-export {
-  appendCargoSettings,
-  cargoHomeOf,
-} from './ci-push-checks-cargo-runner-settings.ts';
+export * from './ci-push-checks-cargo-runner-settings.ts';
 export {
   HEAVY_LINUX_CHECK_MILLISECONDS,
   HEAVY_LINUX_JOB_TARGET_MILLISECONDS,
@@ -291,6 +288,7 @@ export * from './ci-push-checks-fuzz-testing.ts';
 export * from './ci-push-checks-guard-inspections-testing.ts';
 export * from './ci-push-checks-plugin-bundles-testing.ts';
 export {
+  LINT_CHANGED_FILES_ONLY,
   type Absence,
   type Ancestry,
   type ChangedPaths,

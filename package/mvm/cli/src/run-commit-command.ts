@@ -87,6 +87,7 @@ export async function runCommitInAMachine({
     ...(args.asNormalUser === undefined ? {} : { asNormalUser: args.asNormalUser, }),
     ...(args.commit === undefined ? {} : { commit: args.commit, }),
     ...(args.image === undefined ? {} : { image: args.image, }),
+    ...((args.keepNoDisk === true) ? { keepNoDisk: true, } : {}),
     ...(args.name === undefined ? {} : { name: args.name, }),
     ...((host === undefined) || (host === '') ? {} : { host, }),
     ...(args.location === undefined ? {} : { location: args.location, }),

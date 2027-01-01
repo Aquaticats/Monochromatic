@@ -187,11 +187,16 @@ pub fn run_fixture_root() -> PathBuf {
             // ```ts
             // const root = join(target ?? join(manifestDir, 'target'), 'test-fixtures');
             // ```
-            return target
-                .unwrap_or_else(|| {
-                    return PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target");
-                })
-                .join("test-fixtures");
+            // A folder the run named is used as named.
+            // Only the usual one moves out of a marked cache,
+            // because the Git guard exempts a repository below such a folder.
+            return super::fixture_root_outside_marked_cache::fixture_root_outside_marked_folders(
+                target
+                    .unwrap_or_else(|| {
+                        return PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target");
+                    })
+                    .join("test-fixtures"),
+            );
         },
         PathBuf::from,
     );

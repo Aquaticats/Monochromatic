@@ -28,11 +28,8 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_constants::
 /// Import the disk-weight options record the container bounds builder takes.
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight::DiskWeightOptions;
 
-/// Import the test image's package root and subject crate names that the bounds derive from.
-use crate::container_image_containerfile::{
-    IMAGE_PACKAGE_ROOT,
-    SUBJECT_CRATE,
-};
+/// Import the test image's package root that the bounds derive from.
+use crate::container_image_containerfile::IMAGE_PACKAGE_ROOT;
 /// Import the gate limit and bounds records and the builders that turn a processor count into the two containers' arguments.
 use crate::container_image_gate_limits::{
     GateContainerBounds,
@@ -90,9 +87,9 @@ pub fn fixture_root_arguments() -> Vec<String> {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const root = `${IMAGE_PACKAGE_ROOT}/${SUBJECT_CRATE}/target/gate-fixtures`;
+    // const root = `${IMAGE_PACKAGE_ROOT}/gate-fixtures`;
     // ```
-    let root: String = format!("{IMAGE_PACKAGE_ROOT}/{SUBJECT_CRATE}/target/gate-fixtures");
+    let root: String = format!("{IMAGE_PACKAGE_ROOT}/gate-fixtures");
     // What: `mount_argument` binds the machine's btrfs folder to the container fixture root read-write.
     // Why:
     //  the controls create subvolumes and fixtures below that folder, so the mount must be writable.

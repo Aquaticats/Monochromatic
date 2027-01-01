@@ -2,9 +2,18 @@
 
 /// The previous player's FLAC and Ogg clocks both count frames per channel.
 #[test]
-fn ogg_flac_start_playback_and_seek_meet_the_previous_cost() {
+fn ogg_flac_matches_the_previous_samples() {
+    crate::mp3_speed_tests::verify(
+        "tone-flac.oga",
+        include_bytes!("../../../music-player/desktop-app/fixture/tone-flac.oga"),
+    );
+}
+
+/// The previous player's FLAC and Ogg clocks both count frames per channel.
+#[test]
+fn how_fast_ogg_flac_starts_plays_and_seeks() {
     let mut failures = Vec::new();
-    crate::mp3_speed_tests::check(
+    crate::mp3_speed_tests::time(
         "tone-flac.oga",
         include_bytes!("../../../music-player/desktop-app/fixture/tone-flac.oga"),
         &mut failures,

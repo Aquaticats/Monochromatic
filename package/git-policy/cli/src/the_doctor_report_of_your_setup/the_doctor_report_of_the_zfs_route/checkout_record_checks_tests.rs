@@ -342,7 +342,7 @@ fn words_a_shell_reads(command: &str) -> Vec<Vec<u8>> {
 ///  A checkout path holding a space and a `$` reaches the printed command as one word,
 ///  and the shell reads that word back as the path itself.
 /// Why:
-///  `SPEC.md` makes `monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes` the one owner of a path inside a printed command,
+///  `SPEC.md` makes `monochromatic_quoting_a_word_for_every_shell::shell_quotes` the one owner of a path inside a printed command,
 ///  and a path printed bare is split at its space and expands its `$` instead of reaching the run.
 ///
 /// In TS you'd write (pseudocode):

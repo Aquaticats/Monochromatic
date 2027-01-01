@@ -44,11 +44,17 @@ use crate::running_the_real_git_program::running_a_git_command_reading_its_answe
 use crate::uploading_large_files::reading_the_configuration_a_push_carries::lfs_command_line_configuration::child_configuration_variables;
 /// The hosts a text names.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::hosts_in;
-/// The program lookup.
-use crate::uploading_large_files::deciding_when_a_push_uploads_and_reading_a_host_key_refusal::lfs_pre_push::find_program;
+/// The program lookup,
+/// and the words that say a login was refused.
+use crate::uploading_large_files::deciding_when_a_push_uploads_and_reading_a_host_key_refusal::lfs_pre_push::{
+    find_program,
+    reads_as_a_login_failure,
+};
 /// The folders searched and the refusal that names them.
 use crate::uploading_large_files::running_the_large_file_upload_before_a_push::lfs_program_search::{
     ProgramSearch,
+    git_lfs_version,
+    git_lfs_version_awaiting,
     missing_program_message,
 };
 /// The command of one upload run,
@@ -80,7 +86,10 @@ use crate::uploading_large_files::running_the_large_file_upload_before_a_push::l
     failed_upload,
     guard_failed_message,
     missing_program_attempt,
+    note_of_a_stopped_attempt,
     start_failed_attempt,
+    stopped_for_no_progress,
+    stopped_git_lfs_note,
     stopped_upload_tail,
     stopped_upload_words,
 };
@@ -104,9 +113,7 @@ use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::push_patience;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::STOPPED_EXIT_CODE;
 /// What ended a stopped child,
-/// which the controls of the stop's words still ask for.
-#[cfg(test)]
-#[cfg(test)]
+/// whose stall cause the stop message names.
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::StopCause;
 /// Owned OS text for arguments.
 use std::ffi::OsString;
@@ -211,14 +218,25 @@ pub fn run_upload_interactive(
                     //  The stop's own sentence already ends with a full stop, so the tail starts after one full stop and not
                     //  after a second one.
                     let server: Option<String> = upload_server_of(plan, relayed.as_slice());
-                    let _written = diagnostics.write_all(
-                        format!(
-                            "{} {}\n",
-                            stopped_upload_words(&cause, server.as_deref()),
-                            stopped_upload_tail()
-                        )
-                        .as_bytes(),
-                    );
+                    let stopped_words: String = stopped_upload_words(&cause, server.as_deref());
+                    let explanation: String = match &cause {
+                        StopCause::Stalled(_) => {
+                            let version: Option<String> =
+                                git_lfs_version(program.as_path(), directory, environment);
+                            let shown: String =
+                                String::from_utf8_lossy(relayed.as_slice()).into_owned();
+                            format!(
+                                "{stopped_words} {} {}",
+                                stopped_git_lfs_note(
+                                    version.as_deref(),
+                                    reads_as_a_login_failure(shown.as_str()),
+                                ),
+                                stopped_upload_tail()
+                            )
+                        }
+                        _ => format!("{stopped_words} {}", stopped_upload_tail()),
+                    };
+                    let _written = diagnostics.write_all(format!("{explanation}\n").as_bytes());
                     return Some(i32::try_from(STOPPED_EXIT_CODE).unwrap_or(1));
                 }
             };
@@ -344,7 +362,17 @@ pub fn run_upload_bounded(
             }
             Err(other) => return Err(other),
         };
-        if let Some(failed) = failed_upload(&attempt, remote.as_os_str()) {
+        let note: Option<String> = if stopped_for_no_progress(&attempt) {
+            let version: Option<String> = git_lfs_version(
+                Path::new(program.as_str()),
+                git.cwd.as_path(),
+                git.environment.as_slice(),
+            );
+            Some(note_of_a_stopped_attempt(&attempt, version.as_deref()))
+        } else {
+            None
+        };
+        if let Some(failed) = failed_upload(&attempt, remote.as_os_str(), note) {
             return Ok(Some(failed));
         }
     }
@@ -411,7 +439,18 @@ pub async fn run_upload_bounded_awaiting(
                     return Err(other);
                 }
             };
-        if let Some(failed) = failed_upload(&attempt, remote.as_os_str()) {
+        let note: Option<String> = if stopped_for_no_progress(&attempt) {
+            let version: Option<String> = git_lfs_version_awaiting(
+                Path::new(program.as_str()),
+                git.cwd.as_path(),
+                git.environment.as_slice(),
+            )
+            .await;
+            Some(note_of_a_stopped_attempt(&attempt, version.as_deref()))
+        } else {
+            None
+        };
+        if let Some(failed) = failed_upload(&attempt, remote.as_os_str(), note) {
             return Ok(Some(failed));
         }
     }

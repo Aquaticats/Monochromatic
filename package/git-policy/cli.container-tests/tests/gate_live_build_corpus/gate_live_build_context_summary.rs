@@ -25,6 +25,10 @@ pub fn materialize_minimal_repository(root: &Path) {
         "{}\n",
     )
     .expect("planning data is written");
+    let sample: PathBuf = root.join("package/chromapm/cli/tests/what_other_programs_read");
+    fs::create_dir_all(sample.as_path()).expect("sample exchange folder exists");
+    fs::write(sample.join("case.txt"), "sample exchange\n")
+        .expect("sample exchange file is written");
     for crate_entries in CRATE_ENTRIES {
         let crate_directory: PathBuf = root.join("package").join(crate_entries.crate_folder);
         fs::create_dir_all(crate_directory.as_path()).expect("crate directory exists");

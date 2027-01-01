@@ -186,9 +186,9 @@ fn program_identity_and_image_helpers_match_the_script_module() {
         fixture_root_arguments(),
         vec![
             String::from("--volume"),
-            format!("{RENTED_BTRFS_ROOT}:/work/package/git-policy/cli/target/gate-fixtures:rw"),
+            format!("{RENTED_BTRFS_ROOT}:/work/package/gate-fixtures:rw"),
             String::from("--env"),
-            String::from("CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures"),
+            String::from("CLI_GIT_TEST_ROOT=/work/package/gate-fixtures"),
         ]
     );
     assert_eq!(
@@ -227,13 +227,10 @@ fn gate_suite_container_gets_the_machines_btrfs_fixture_folder() {
     let arguments: Vec<String> = fixture_root_arguments();
     assert_eq!(arguments.first().map(String::as_str), Some("--volume"));
     assert!(arguments.iter().any(|argument| {
-        return argument
-            == &format!(
-                "{RENTED_BTRFS_ROOT}:/work/package/git-policy/cli/target/gate-fixtures:rw"
-            );
+        return argument == &format!("{RENTED_BTRFS_ROOT}:/work/package/gate-fixtures:rw");
     }));
     assert!(!arguments.contains(&String::from("--tmpfs")));
     assert!(arguments.contains(&String::from(
-        "CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures"
+        "CLI_GIT_TEST_ROOT=/work/package/gate-fixtures"
     )));
 }

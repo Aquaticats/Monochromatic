@@ -166,10 +166,7 @@ pub fn toolchain_of(
     variable: Option<&str>,
 ) -> Option<String> {
     let mut chosen: Option<String> = variable.map(str::to_string);
-    let first: Option<&str> = match arguments.first() {
-        Some(word) => word.to_str(),
-        None => None,
-    };
+    let first: Option<&str> = arguments.first().and_then(|word| return word.to_str());
     if let Some(text) = first
         && let Some(name) = text.strip_prefix('+')
     {
@@ -488,8 +485,9 @@ pub fn read_ledger(folder: &Path) -> Option<PathBuf> {
 /// ```ts
 /// const NOT_BUILDING_VERBS = ['metadata', 'tree', 'fmt', /* ... */];
 /// ```
-const NOT_BUILDING_VERBS: [&str; 19] = [
+const NOT_BUILDING_VERBS: [&str; 20] = [
     "add",
+    "clean",
     "config",
     "fetch",
     "fmt",
@@ -521,6 +519,13 @@ const NOT_BUILDING_VERBS: [&str; 19] = [
 /// const mayCompile = (args: string[]): boolean => !NOT_BUILDING_VERBS.includes(findVerb(args) ?? 'help')
 /// ```
 pub(crate) fn may_compile(arguments: &[OsString]) -> bool {
+    // A help or version word before `--` makes cargo print and stop, which builds nothing.
+    if crate::verb::words_before_double_dash(arguments)
+        .iter()
+        .any(|word| return crate::verb::HELP_OR_VERSION_WORDS.contains(&word.as_str()))
+    {
+        return false;
+    }
     // What: `let Some(verb) = ... else` takes the subcommand out of the words, or answers no when there is none.
     // Why: `cargo` with no subcommand builds nothing.
     //
@@ -600,6 +605,7 @@ pub fn apply_keyed_build_dir(
     command: &mut Command,
     arguments: &[OsString],
     working_directory: &Path,
+    cargo_program: &Path,
 ) {
     if std::env::var_os(BUILD_DIR_VARIABLE).is_some() {
         return;
@@ -628,6 +634,18 @@ pub fn apply_keyed_build_dir(
         return;
     };
     let folder: PathBuf = keyed_build_dir(&base, &toolchain, &root);
+    // A linked worktree's missing build folder is filled from the main checkout before Cargo runs,
+    // for a command that builds only; one look at the folder is what an ordinary call costs.
+    #[cfg(target_os = "linux")]
+    if may_compile(arguments) && !folder.exists() {
+        crate::copying_the_build_folder::fill_from_main_checkout(
+            cargo_program,
+            &root,
+            &base,
+            &toolchain,
+            &folder,
+        );
+    }
     leave_ledger(&folder, &root);
     mark_built(&folder, arguments);
     command.env(BUILD_DIR_VARIABLE, &folder);

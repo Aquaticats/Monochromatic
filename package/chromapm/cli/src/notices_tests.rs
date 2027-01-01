@@ -2207,6 +2207,47 @@ fn a_line_this_crate_says_carries_no_character_a_reader_cannot_see() {
     );
 }
 
+/// A fallback word a notice carries gets the pwsh sentence once,
+/// and a sentence already there is not repeated.
+#[test]
+fn a_fallback_word_in_a_line_gets_the_pwsh_note_once() {
+    let value: &[u8] = b"a's$chromapm_note";
+    let spelling: String =
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(value);
+    assert!(
+        !monochromatic_quoting_a_word_for_every_shell::shell_quotes::printed_word_is_for_pwsh(
+            value
+        ),
+        "the value has no common spelling"
+    );
+    let line: String = format!("run `chromapm update {spelling}`");
+    let mut said: Vec<u8> = Vec::new();
+    say_on(&mut said, line.as_str(), &TheBoundAStreamRanOut::not_yet());
+    let text: String = String::from_utf8_lossy(said.as_slice()).into_owned();
+    assert_eq!(
+        text.matches("Not for pwsh").count(),
+        1,
+        "the line says the sentence once: {text}"
+    );
+    assert!(
+        text.contains("in pwsh type `'a''s$chromapm_note'` instead"),
+        "the sentence names what to type in pwsh: {text}"
+    );
+    let mut again: Vec<u8> = Vec::new();
+    let already_named: String = format!("Not for pwsh; {line}");
+    say_on(
+        &mut again,
+        already_named.as_str(),
+        &TheBoundAStreamRanOut::not_yet(),
+    );
+    let twice: String = String::from_utf8_lossy(again.as_slice()).into_owned();
+    assert_eq!(
+        twice.matches("Not for pwsh").count(),
+        1,
+        "a line that already states the sentence gets no second one: {twice}"
+    );
+}
+
 /// A multi-line notice keeps each line when the terminal receives it.
 #[test]
 fn a_notice_of_several_lines_reaches_the_stream_as_several_lines() {

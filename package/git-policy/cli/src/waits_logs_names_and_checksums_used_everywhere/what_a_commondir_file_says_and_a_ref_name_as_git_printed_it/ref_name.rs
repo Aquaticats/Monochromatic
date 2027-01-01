@@ -239,7 +239,9 @@ impl RefName {
     /// shellQuote(refName.os)
     /// ```
     pub fn spoken(&self) -> String {
-        return monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(self.bytes());
+        return monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
+            self.bytes(),
+        );
     }
 
     /// What:

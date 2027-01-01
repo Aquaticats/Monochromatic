@@ -163,7 +163,7 @@ fn folders_from_answer(
     answer: &[u8],
 ) -> Result<Vec<CacheFolder>, String> {
     let mut folders: Vec<CacheFolder> = Vec::new();
-    for line in answer.split(is_line_feed) {
+    for line in answer.split(is_answer_line_break) {
         if line.is_empty() {
             continue;
         }
@@ -201,9 +201,9 @@ fn folders_from_answer(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const isLineFeed = (byte: number): boolean => byte === 0x0a;
+/// const isAnswerLineBreak = (byte: number): boolean => byte === 0x0a;
 /// ```
-fn is_line_feed(byte: &u8) -> bool {
+fn is_answer_line_break(byte: &u8) -> bool {
     return *byte == b'\n';
 }
 

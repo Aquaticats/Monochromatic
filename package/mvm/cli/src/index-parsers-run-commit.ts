@@ -71,6 +71,22 @@ const againWhenTakenAwayOption = withDefault(
 
 /**
  TODO: deprecate Optique
+ Option parser for `--keep-no-disk`, which leaves no disk, snapshot or template
+ of the run behind, for a job that rents a machine once.
+ */
+const keepNoDiskOption = withDefault(
+  flag(
+    '--keep-no-disk',
+    {
+      description:
+        message`Leave no disk, snapshot or template of this run behind when it ends, including a machine taken away or a run ended early: the machine starts from a fresh disk of the day's image, and a provider that keeps nothing anyway accepts the option unchanged`,
+    },
+  ),
+  false,
+);
+
+/**
+ TODO: deprecate Optique
  Option parser for `--as-normal-user`, which runs the command as the normal
  account instead of root and leaves the default root.
  */
@@ -212,6 +228,7 @@ export const runCommitCmd: SubcommandParser = command(
       asNormalUser: asNormalUserOption,
       commitOption,
       imageOption,
+      keepNoDisk: keepNoDiskOption,
       nameOption: optional(
         option(
           '--name',
@@ -261,6 +278,7 @@ export const runCommitCmd: SubcommandParser = command(
         ...(v.asNormalUser ? { asNormalUser: true, } : {}),
         ...(v.commitOption === undefined ? {} : { commit: v.commitOption, }),
         ...(v.imageOption === undefined ? {} : { image: v.imageOption, }),
+        ...(v.keepNoDisk ? { keepNoDisk: true, } : {}),
         ...(v.nameOption === undefined ? {} : { name: v.nameOption, }),
         ...(v.locationOption === undefined ? {} : { location: v.locationOption, }),
         ...(v.prefixOption === undefined ? {} : { prefix: v.prefixOption, }),

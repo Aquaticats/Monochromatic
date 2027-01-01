@@ -162,6 +162,7 @@ pub fn run_program(
         &mut command,
         arguments,
         &env::current_dir().unwrap_or_default(),
+        vetted.spelled(),
     );
     crate::shadow_identity::mark_start(
         &mut command,

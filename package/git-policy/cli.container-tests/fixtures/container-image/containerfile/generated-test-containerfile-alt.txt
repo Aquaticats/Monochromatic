@@ -9,7 +9,6 @@ RUN ["cargo","nextest","run","--offline","--locked","--features","test-only-swit
 COPY clippy.toml cli-git.config.jsonc /work/
 COPY --chown=1000:1000 package/disposable-test-folders /work/package/disposable-test-folders
 COPY --chown=1000:1000 package/jsonc-edit /work/package/jsonc-edit
-COPY --chown=1000:1000 package/catalog-specifier /work/package/catalog-specifier
 COPY --chown=1000:1000 package/dependent-version-bump-check /work/package/dependent-version-bump-check
 COPY --chown=1000:1000 package/parallel-work-within-a-budget /work/package/parallel-work-within-a-budget
 COPY --chown=1000:1000 package/starting-and-watching-programs /work/package/starting-and-watching-programs
@@ -17,6 +16,6 @@ COPY --chown=1000:1000 package/fix-packages-after-copying-a-folder /work/package
 COPY --chown=1000:1000 package/forbidden-strings /work/package/forbidden-strings
 COPY --chown=1000:1000 package/linter /work/package/linter
 COPY --chown=1000:1000 package/zfs /work/package/zfs
-RUN ["sh","-c","find '/work/package/disposable-test-folders/core-rust' '/work/package/jsonc-edit/core-rust' '/work/package/catalog-specifier/core-rust' '/work/package/dependent-version-bump-check/core-rust' '/work/package/parallel-work-within-a-budget/core-rust' '/work/package/starting-and-watching-programs/core-rust' '/work/package/fix-packages-after-copying-a-folder/core-rust' '/work/package/forbidden-strings/cli' '/work/package/forbidden-strings/core' '/work/package/linter/monochromatic-lint' '/work/package/zfs/request-to-openzfs-kernel-device' -type f -exec touch {} + && cargo 'nextest' 'run' '--offline' '--locked' '--features' 'test-only-switches' '--all-targets' '--no-run'"]
+RUN ["sh","-c","find '/work/package/disposable-test-folders/core-rust' '/work/package/jsonc-edit/core-rust' '/work/package/dependent-version-bump-check/core-rust' '/work/package/parallel-work-within-a-budget/core-rust' '/work/package/starting-and-watching-programs/core-rust' '/work/package/fix-packages-after-copying-a-folder/core-rust' '/work/package/forbidden-strings/cli' '/work/package/forbidden-strings/core' '/work/package/linter/monochromatic-lint' '/work/package/zfs/request-to-openzfs-kernel-device' -type f -exec touch {} + && cargo 'nextest' 'run' '--offline' '--locked' '--features' 'test-only-switches' '--all-targets' '--no-run'"]
 COPY --chown=1000:1000 package/git-policy/cli /work/package/git-policy/cli
 RUN ["sh","-c","find '/work/package/git-policy/cli/src' '/work/package/git-policy/cli/README.md' -type f -exec touch {} + && cargo 'nextest' 'run' '--offline' '--locked' '--features' 'test-only-switches' '--all-targets' '--no-run'"]
