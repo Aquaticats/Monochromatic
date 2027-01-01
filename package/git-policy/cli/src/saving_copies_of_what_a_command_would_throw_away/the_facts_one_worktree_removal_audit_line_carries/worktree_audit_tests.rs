@@ -35,6 +35,19 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::fixture_zfs_binding_record::{
+    publish_under,
+    record_naming,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
+    home_folder,
+    slot_of,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::{
+    BindingReading,
+    read_binding_reading,
+};
 use std::ffi::{
     OsStr,
     OsString,
@@ -611,6 +624,62 @@ fn real_git_keeps_the_head_of_a_worktree_whose_administration_ends_in_a_space() 
     assert_eq!(
         worktree_head(linked.as_path()),
         Some(String::from("refs/heads/topic"))
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A worktree whose repository holds a filled binding record under its slot name is not counted by a status start.
+#[test]
+fn a_bound_clone_worktree_leaves_the_count_out_and_starts_no_status() {
+    let root: PathBuf = fixture("worktree-audit-bound-clone");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    std::fs::write(repo.join("tracked.txt"), b"one\n").expect("tracked file");
+    git(repo.as_path(), &["add", "--", "tracked.txt"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    git(
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "-b", "topic", "../topic"],
+    );
+    let linked: PathBuf = root.join("topic");
+    let common: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
+    let registration: PathBuf = common.join("worktrees").join("topic");
+    let pointer: Vec<u8> = std::fs::read(linked.join(".git")).expect("pointer reads");
+    publish_under(
+        common.as_path(),
+        &record_naming(
+            Phase::Filled,
+            linked.as_path(),
+            registration.as_path(),
+            Some(pointer),
+        ),
+        slot_of(linked.as_path()).expect("the slot name").as_str(),
+    );
+    let home: PathBuf = home_folder(common.as_path());
+    let record = read_binding_reading(home.as_path(), "topic");
+    assert!(
+        matches!(record, BindingReading::Record(_)),
+        "the fixture holds a readable binding record"
+    );
+    let shim: PathBuf = root.join("counting-git");
+    let starts: PathBuf = root.join("starts.log");
+    let script: String = format!("#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nexec {} \"$@\"\n", starts.display(), monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT);
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(shim.as_path(), script.as_bytes());
+    let reading: GitContext = GitContext {
+        real_git: shim,
+        overlay: isolated_overlay().into_iter().chain(crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::switch_off()).collect(),
+        global_prefix: Vec::new(),
+        common_dir: Some(common.clone()),
+        step_record: CurrentStepRecord::nothing(),
+    };
+    let facts: Vec<AuditFact> =
+        removal_facts(&reading, linked.as_path(), OsStr::new("../topic"), false);
+    assert_eq!(value(&facts, "changed"), "");
+    assert_eq!(value(&facts, "head"), "refs/heads/topic");
+    let log: String = std::fs::read_to_string(starts.as_path()).unwrap_or_default();
+    assert!(
+        !log.split_whitespace().any(|word| return word == "status"),
+        "the audit started no status for a bound clone: {log}"
     );
     remove(root.as_path());
 }
