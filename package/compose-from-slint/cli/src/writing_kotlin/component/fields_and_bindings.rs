@@ -420,10 +420,15 @@ impl Writer {
                     .expect("writing into a String cannot fail");
             }
         } else if !written_id.is_empty() {
+            // A scope root's state class inherits `slintTestId`; a child reaches it through its field name.
+            let test_id_target = if field.field.is_empty() {
+                "slintTestId".to_string()
+            } else {
+                format!("{}.slintTestId", field.field)
+            };
             writeln!(
                 out,
-                "{indent}{}.slintTestId.init({})",
-                field.field,
+                "{indent}{test_id_target}.init({})",
                 kotlin_string(&written_id)
             )
             .expect("writing into a String cannot fail");
