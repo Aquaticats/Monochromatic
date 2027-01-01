@@ -5,9 +5,11 @@ package dev.monochromatic.composeslints
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { createComposeRule, onNodeWithContentDescription, performClick } from '@compose/ui/test';
+// import { createComposeRule, onAllNodesWithContentDescription, onNodeWithContentDescription, performClick } from '@compose/ui/test';
 // ```
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -101,6 +103,56 @@ class GeneratedListViewTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithContentDescription("New Song").assertExists()
         composeTestRule.onNodeWithContentDescription("Paper Harbour").assertDoesNotExist()
+    }
+
+    // What: `equalRowsBothDrawInAGeneratedList` draws two rows with identical content.
+    // Why: a music library holds equal rows (two headings or two songs), and both must appear instead of a duplicate-key crash.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('two equal rows both draw', () => { ... });
+    // ```
+    @Test
+    fun equalRowsBothDrawInAGeneratedList() {
+        // The generated state of the song list.
+        val state = ListViewExampleState()
+        // Two identical rows with the same kind, title, supporting line, current flag and index.
+        val sameRow = S_SongRow(kind = 0, title = "Same Song", supporting = "2:10", current = false, index = 1)
+        // Put the equal pair into the model before drawing.
+        state.songs.set(listOf(sameRow, sameRow.copy()))
+        // Draw the generated window.
+        composeTestRule.setContent {
+            ListViewExample(state)
+        }
+        composeTestRule.waitForIdle()
+        // Both equal rows are drawn and each carries its own accessible row label.
+        composeTestRule.onAllNodesWithContentDescription("Same Song").assertCountEquals(2)
+    }
+
+    // What: `differentRowsWithTheSameHashBothDrawInAGeneratedList` draws two different rows whose value hash is equal.
+    // Why: generated rows must not vanish or crash when two different songs happen to hash alike.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('two different rows with the same hash both draw', () => { ... });
+    // ```
+    @Test
+    fun differentRowsWithTheSameHashBothDrawInAGeneratedList() {
+        // The generated state of the song list.
+        val state = ListViewExampleState()
+        // "Aa" and "BB" are different Strings with the same Java hash, so these two rows differ but hash alike.
+        val firstRow = S_SongRow(kind = 0, title = "Aa", supporting = "2:10", current = false, index = 1)
+        val secondRow = S_SongRow(kind = 0, title = "BB", supporting = "2:10", current = false, index = 2)
+        // Put the colliding pair into the model before drawing.
+        state.songs.set(listOf(firstRow, secondRow))
+        // Draw the generated window.
+        composeTestRule.setContent {
+            ListViewExample(state)
+        }
+        composeTestRule.waitForIdle()
+        // Both different rows draw with their own labels.
+        composeTestRule.onNodeWithContentDescription("Aa").assertExists()
+        composeTestRule.onNodeWithContentDescription("BB").assertExists()
     }
 
     // What: `aMillionRowListViewDrawsFromACountWithNoSizedRowList` draws a million-row list from a number.
