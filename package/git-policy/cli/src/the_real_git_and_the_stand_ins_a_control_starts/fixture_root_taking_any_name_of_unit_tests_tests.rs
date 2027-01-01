@@ -28,7 +28,7 @@
 use std::process::Command;
 use std::time::Duration;
 
-use super::in_a_fixture_root_taking_any_name;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::call_catching_panics::call_catching_panics;
 /// What:
 ///  `output_of_within_bound` runs a command to its end and ends it at the ceiling it is given,
