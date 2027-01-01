@@ -26,9 +26,9 @@ import {
   asAccount,
   splitArms,
 } from './fixture.run-the-zfs-worktree-add-tests.ts';
-import {
-  type ArchiveOutcome,
-  type GuestShareResult,
+import type {
+  ArchiveOutcome,
+  GuestShareResult,
 } from './one-add-suite-guest-share.ts';
 import {
   accountFailureOf,

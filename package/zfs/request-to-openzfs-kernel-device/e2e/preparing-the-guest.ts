@@ -44,22 +44,19 @@ import {
 } from './prepare-the-ubuntu-guest-build.ts';
 import { loadTheBuiltModuleStep, } from './load-the-built-module-step.ts';
 import { loadTheTemplateModuleStep, } from './load-the-template-module-step.ts';
-import { host, } from './host-commands.ts';
-import {
-  ZFS_ADD_TESTS_PUSH_TIMEOUT_MS,
-} from './fixture.build-the-zfs-add-tests-outside-the-guest.ts';
 import {
   moduleCacheDirectoryOf,
 } from './preparing-the-module-cache-on-this-machine.ts';
 import {
-  ZFS_MODULE_ARCHIVE_FILE_NAME,
-  type StoredModuleArchive,
   type StoredModuleChoice,
   chooseStoredModule,
 } from './storing-the-openzfs-module-of-a-rented-guest.ts';
 import {
   storedModuleAttemptLines,
 } from './using-a-stored-openzfs-module-in-a-guest.ts';
+import {
+  pushStoredModuleToGuest,
+} from './pushing-the-stored-openzfs-module-into-a-guest.ts';
 import type { Options, } from './the-options-a-guest-run-names.ts';
 
 //region Preparing the guest
@@ -370,41 +367,44 @@ async function prepareUbuntu({
     'tail --lines=20 /root/zfs-build.log',
   ];
   /**
-   The stored module this guest may try, or undefined when none matched its kernel and OpenZFS release.
+   What trying the chosen stored module answered: its guest path, and why pushing failed when it did.
    */
-  const storedArchive: StoredModuleArchive | undefined = storedModule?.archive;
-  /**
-   Why the chosen stored module could not be pushed, when the push failed.
-   */
-  let pushProblem = '';
-  /**
-   The tar path inside the guest when a stored module was chosen and pushed.
-   */
-  const storedArchivePath = (storedArchive === undefined)
-    ? undefined
-    : await (async function pushOrExplain(): Promise<string | undefined> {
-      try {
-        return await pushStoredModuleToGuest({
+  const storedAttempt = await (async function pushOrExplain(): Promise<{
+    readonly guestPath?: string;
+    readonly pushProblem: string;
+  }> {
+    /**
+     The stored module to try, absent when none matched this guest.
+     */
+    const storedArchive = storedModule?.archive;
+    if (storedArchive === undefined)
+      return { pushProblem: '', };
+    try {
+      return {
+        guestPath: await pushStoredModuleToGuest({
           options,
           archive: storedArchive,
-        },);
-      }
-      catch (error: unknown) {
-        pushProblem = `pushing the stored module failed: ${String(error,)}`;
-        return undefined;
-      }
-    })();
+        },),
+        pushProblem: '',
+      };
+    }
+    catch (error: unknown) {
+      return {
+        pushProblem: `pushing the stored module failed: ${String(error,)}`,
+      };
+    }
+  })();
   /**
    The script lines that build the module in the guest, after the stored attempt when one is tried.
    */
-  const build = (storedArchivePath === undefined)
+  const build = (storedAttempt.guestPath === undefined)
     ? [
-      `echo ${shellQuote(`zfs prepare: building OpenZFS ${OPENZFS_RELEASE} in the guest for kernel ${kernelRelease} because ${(pushProblem === '') ? (storedModule?.reason ?? 'no stored module was named') : pushProblem}`,)}`,
+      `echo ${shellQuote(`zfs prepare: building OpenZFS ${OPENZFS_RELEASE} in the guest for kernel ${kernelRelease} because ${(storedAttempt.pushProblem === '') ? (storedModule?.reason ?? 'no stored module was named') : storedAttempt.pushProblem}`,)}`,
       ...buildLines,
     ].join('\n',)
     : [
       ...storedModuleAttemptLines({
-        archivePath: storedArchivePath,
+        archivePath: storedAttempt.guestPath,
         openZfsRelease: OPENZFS_RELEASE,
       },),
       'if test "$stored_module_used" = no; then',
@@ -418,42 +418,6 @@ async function prepareUbuntu({
     log: 'guest-build.log',
     timeout: PREPARE_BUILD_TIMEOUT_MS,
   },);
-}
-
-/**
- Push one stored module tar into a guest and answer the path the guest reads it at.
-
- @param options - guest options naming the backend and guest
-
- @param archive - stored module archive to push
-
- @returns the tar path inside the guest, or its host path on a local backend
-
- @throws Error when `mvm push` failed
- */
-async function pushStoredModuleToGuest({
-  options,
-  archive,
-}: {
-  readonly options: Options;
-  readonly archive: StoredModuleArchive;
-},): Promise<string> {
-  if (options.backend.local === true)
-    return archive.tarPath;
-  await host({
-    options,
-    command: 'mvm',
-    args: [
-      ...options.backend.mvmArgumentWords,
-      'push',
-      options.name,
-      archive.tarPath,
-      options.backend.pushDestinationOf(ZFS_MODULE_ARCHIVE_FILE_NAME,),
-    ],
-    log: 'guest-stored-module-push.log',
-    timeoutMs: ZFS_ADD_TESTS_PUSH_TIMEOUT_MS,
-  },);
-  return `${options.backend.pushedFolder}/${ZFS_MODULE_ARCHIVE_FILE_NAME}`;
 }
 
 //endregion Preparing the guest

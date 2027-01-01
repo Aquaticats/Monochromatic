@@ -384,7 +384,7 @@ export function addSuitePlanBeforeTheArchiveListOf(): readonly AddSuiteShare[] {
       'pkg::native_binary': {
         testcases: Object.fromEntries(MEASURED_ADD_SUITE_FULL_TEST_NAMES.map(function caseOf(name: string,): readonly [
           string,
-          Record<string, never>,
+          object,
         ] {
           return [
             name,
@@ -395,7 +395,7 @@ export function addSuitePlanBeforeTheArchiveListOf(): readonly AddSuiteShare[] {
       pkg: {
         testcases: Object.fromEntries(REMOVAL_LINEAGE_ARM_TEST_NAMES.map(function caseOf(name: string,): readonly [
           string,
-          Record<string, never>,
+          object,
         ] {
           return [
             name,
@@ -405,7 +405,11 @@ export function addSuitePlanBeforeTheArchiveListOf(): readonly AddSuiteShare[] {
       },
     },
   },);
-  return addSuitePlanOf({ listJson, },).shares;
+  /**
+   The plan the measured list makes.
+   */
+  const plan = addSuitePlanOf({ listJson, },);
+  return plan.shares;
 }
 
 /**

@@ -8,7 +8,6 @@ import {
 } from 'node:path';
 
 import {
-  createTheGuestAsAProgram,
   destroyTheGuestAsAProgram,
 } from './running-the-recipe-create-and-destroy-steps.ts';
 import {
@@ -33,9 +32,9 @@ import {
   addSuiteFiltersetOf,
 } from './the-add-suite-split-across-guests.ts';
 import {
-  destroyAfterFailedAttempt,
   endOfASuiteGuest,
   failureResultOf,
+  failureWordsOfAttempt,
 } from './the-add-suite-guest-share-helpers.ts';
 import type {
   Options,
@@ -47,9 +46,8 @@ import {
 import {
   secondsSince,
 } from './the-add-suite-step-seconds.ts';
-import {
-  failureTextWithStandingMachines,
-  type StandingMachine,
+import type {
+  StandingMachine,
 } from './the-add-suite-standing-machines.ts';
 import {
   installZfsAddTestsBuild,
@@ -69,8 +67,12 @@ import type {
   GuestShare,
   GuestShareResult,
 } from './one-add-suite-guest-share.ts';
-import type {
-  PrecreatedGuest,
+import {
+  makeOrUseAttemptGuest,
+} from './making-or-using-a-prewarmed-guest.ts';
+import {
+  refuseAfterArchiveFailed,
+  type PrecreatedGuest,
 } from './prewarming-add-suite-guests.ts';
 
 //region Constants
@@ -84,16 +86,6 @@ const GUEST_SHARE_ATTEMPTS = 3;
 //endregion Constants
 
 //region One attempt
-
-/**
- Refuse to go on with a guest step when the archive can no longer come.
-
- @param signal - the suite's archive-failure signal
- */
-function refuseAfterArchiveFailed(signal?: AbortSignal,): void {
-  if (signal?.aborted === true)
-    throw new Error(String(signal.reason ?? 'the add suite archive cannot come any more',),);
-}
 
 /**
  One attempt to run and destroy this guest.
@@ -178,25 +170,14 @@ export async function tryingOneGuestShare({
   const machineState = { mayExist: false, };
   try {
     refuseAfterArchiveFailed(abortSignal,);
-    if (precreated !== undefined) {
-      /**
-       What the create that started while the archive was building answered.
-       */
-      const created = await precreated.outcome;
-      if (!created.ok)
-        throw new Error(created.errorText,);
-      machineState.mayExist = true;
-      timings.push(`${share.name} attempt ${attempt} create ${String(secondsSince(precreated.startedAt,),)} s (while the archive built)`,);
-    }
-    else {
-      /**
-       When this guest's create started.
-       */
-      const createStart = Date.now();
-      await createTheGuestAsAProgram({ options: guestOptions, },);
-      machineState.mayExist = true;
-      timings.push(`${share.name} attempt ${attempt} create ${String(secondsSince(createStart,),)} s`,);
-    }
+    await makeOrUseAttemptGuest({
+      guestOptions,
+      shareName: share.name,
+      attempt,
+      timings,
+      machineState,
+      ...((precreated === undefined) ? {} : { precreated, }),
+    },);
     refuseAfterArchiveFailed(abortSignal,);
     /**
      When this guest's prepare started.
@@ -342,29 +323,19 @@ export async function tryingOneGuestShare({
      */
     const failureText = String(error,);
     /**
-     What destroying this attempt's guest after its failure failed with, or empty text when it was destroyed.
+     The failure words, including a failed destroy, and whether the destroy failed.
      */
-    const destroyFailureText = machineState.mayExist
-      ? await destroyAfterFailedAttempt({
-        options,
-        guestOptions,
-        share,
-        timings,
-        standingMachines,
-      },)
-      : '';
-    /**
-     The failure words including a destroy failure when the guest could not be destroyed.
-     */
-    const message = (destroyFailureText === '')
-      ? failureText
-      : `${failureText}; destroying the guest also failed: ${destroyFailureText}`;
-    /**
-     The failure words with every standing machine and its ending command appended.
-     */
-    const failureMessage = failureTextWithStandingMachines({
-      message,
-      machines: standingMachines,
+    const {
+      failureMessage,
+      destroyFailureText,
+    } = await failureWordsOfAttempt({
+      error,
+      machineState,
+      options,
+      guestOptions,
+      share,
+      timings,
+      standingMachines,
     },);
     if ((destroyFailureText !== '') || (abortSignal?.aborted === true)) {
       /**

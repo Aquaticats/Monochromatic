@@ -91,7 +91,8 @@ async function fileExists(path: string,): Promise<boolean> {
     return true;
   }
   catch (error: unknown) {
-    if (Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT'))
+    if ((Error.isError(error,) && ('code' in error))
+      && (error.code === 'ENOENT'))
       return false;
     throw error;
   }
@@ -106,7 +107,13 @@ async function fileExists(path: string,): Promise<boolean> {
 
  @returns whether the file appeared
  */
-async function waitForFile(path: string, deadline: number,): Promise<boolean> {
+async function waitForFile({
+  path,
+  deadline,
+}: {
+  readonly path: string;
+  readonly deadline: number;
+},): Promise<boolean> {
   while (Date.now() < deadline) {
     // oxlint-disable-next-line no-await-in-loop -- one look at the file per pause
     if (await fileExists(path,))
@@ -126,14 +133,22 @@ async function waitForFile(path: string, deadline: number,): Promise<boolean> {
  */
 async function linesOf(path: string,): Promise<readonly string[]> {
   try {
-    return (await readFile(path, 'utf8',))
+    return (await readFile(
+      path,
+      'utf8',
+    ))
       .split('\n',)
       .filter(function hasText(line: string,): boolean {
-        return line.trim().length > 0;
+        /**
+         This line without surrounding spaces.
+         */
+        const trimmed = line.trim();
+        return trimmed.length > 0;
       },);
   }
   catch (error: unknown) {
-    if (Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT'))
+    if ((Error.isError(error,) && ('code' in error))
+      && (error.code === 'ENOENT'))
       return [];
     throw error;
   }
@@ -213,8 +228,14 @@ export async function holdTheAddSuitePrewarmedGuestClaims({
   /**
    The world where the archive sleeps after its machine is listed.
    */
-  const prewarmWorld = join(folder, 'prewarm-while-building',);
-  await mkdir(prewarmWorld, { recursive: true, },);
+  const prewarmWorld = join(
+    folder,
+    'prewarm-while-building',
+  );
+  await mkdir(
+    prewarmWorld,
+    { recursive: true, },
+  );
   /**
    The stand-in world whose archive build sleeps while guest creates run.
    */
@@ -239,7 +260,10 @@ export async function holdTheAddSuitePrewarmedGuestClaims({
   /**
    The prewarm world's logs folder.
    */
-  const prewarmLogs = join(prewarmWorld, 'logs',);
+  const prewarmLogs = join(
+    prewarmWorld,
+    'logs',
+  );
   /**
    The running suite child.
    */
@@ -256,30 +280,34 @@ export async function holdTheAddSuitePrewarmedGuestClaims({
     ],
   },);
   /**
-   Whether the suite had already closed when the prewarm event was read.
-   */
-  let prewarmClosed = false;
-  void prewarmChild.closed.then(function closed(): void {
-    prewarmClosed = true;
-  },);
-  /**
    Whether the first predicted guest announced its create while the archive slept.
    */
-  const prewarmEvent = await waitForFile(
-    join(
+  const prewarmEvent = await waitForFile({
+    path: join(
       prewarmSetup.state,
       `prewarm-started-${predictedNames[0] ?? ''}`,
     ),
-    Date.now() + CHILD_WAIT_MS,
-  );
+    deadline: Date.now() + CHILD_WAIT_MS,
+  },);
   /**
    Whether the suite was still running when the prewarm event appeared, read before awaiting its close.
    */
-  const prewarmStillRunning = !prewarmClosed;
+  /**
+   The child process the suite runs in.
+   */
+  const prewarmChildProcess = prewarmChild.child;
+  /**
+   Whether the suite was still running when the prewarm event appeared.
+   */
+  const prewarmStillRunning = (prewarmChildProcess.exitCode === null)
+    && (prewarmChildProcess.signalCode === null);
   /**
    The calls the stand-in had recorded while the archive build still ran.
    */
-  const midCalls = await linesOf(join(prewarmSetup.state, 'calls.txt',),);
+  const midCalls = await linesOf(join(
+    prewarmSetup.state,
+    'calls.txt',
+  ),);
   /**
    Whether a guest's prepare exec had already run while the archive build still ran.
    */
@@ -296,7 +324,7 @@ export async function holdTheAddSuitePrewarmedGuestClaims({
     new Promise<readonly unknown[]>(function giveUp(resolve) {
       setTimeout(
         function late() {
-          prewarmChild.child.kill('SIGKILL',);
+          prewarmChildProcess.kill('SIGKILL',);
           resolve(['timed out',],);
         },
         CHILD_WAIT_MS,
@@ -310,7 +338,10 @@ export async function holdTheAddSuitePrewarmedGuestClaims({
   /**
    Every call the prewarm suite's stand-in answered.
    */
-  const prewarmCalls = await linesOf(join(prewarmSetup.state, 'calls.txt',),);
+  const prewarmCalls = await linesOf(join(
+    prewarmSetup.state,
+    'calls.txt',
+  ),);
   /**
    The guest names the prewarm suite created.
    */
@@ -318,7 +349,10 @@ export async function holdTheAddSuitePrewarmedGuestClaims({
   /**
    The machines left in the prewarm stand-in's store, without the stand-in archive machine its run-commit never deletes.
    */
-  const prewarmMachines = (await linesOf(join(prewarmSetup.state, 'machines.txt',),))
+  const prewarmMachines = (await linesOf(join(
+    prewarmSetup.state,
+    'machines.txt',
+  ),))
     .filter(function notArchive(line: string,): boolean {
       return !line.startsWith(`${prewarmName}-archive `,);
     },);
@@ -340,7 +374,7 @@ export async function holdTheAddSuitePrewarmedGuestClaims({
   hold({
     claim: prewarmHolds
       ? 'the whole suite creates the measured plan guests while the archive build runs, reuses the matching plan shares, and leaves no machine standing'
-      : `the whole suite creates the measured plan guests while the archive build runs, reuses the matching plan shares, and leaves no machine standing: event=${String(prewarmEvent,)}, runningAtEvent=${String(prewarmStillRunning,)}, closed=${String(prewarmClosed,)}, prepareEarly=${String(prepareBeforeArchiveEnded,)}, status=${String(prewarmClosedResult[0],)}, creates=${JSON.stringify(prewarmCreates,)}, expected=${JSON.stringify(predictedNames,)}, machines=${JSON.stringify(prewarmMachines,)}, said=${JSON.stringify(prewarmSaid,)}`,
+      : `the whole suite creates the measured plan guests while the archive build runs, reuses the matching plan shares, and leaves no machine standing: event=${String(prewarmEvent,)}, runningAtEvent=${String(prewarmStillRunning,)}, prepareEarly=${String(prepareBeforeArchiveEnded,)}, status=${String(prewarmClosedResult[0],)}, creates=${JSON.stringify(prewarmCreates,)}, expected=${JSON.stringify(predictedNames,)}, machines=${JSON.stringify(prewarmMachines,)}, said=${JSON.stringify(prewarmSaid,)}`,
     holds: prewarmHolds,
   },);
   await holdTheAddSuitePrewarmFailureClaims({ folder, },);

@@ -161,6 +161,9 @@ export async function moduleCacheHolds({
   readonly release: string;
   readonly openZfsRelease?: string;
 },): Promise<boolean> {
+  /**
+   Whether every cached path this guest reads can be accessed.
+   */
   const filesHold = await canReadCachedPath(join(
     cacheDirectory,
     'opt',
@@ -185,6 +188,9 @@ export async function moduleCacheHolds({
   if (!filesHold)
     return false;
   try {
+    /**
+     The release marker text, trimmed.
+     */
     const marker = (await readFile(
       join(
         cacheDirectory,

@@ -24,7 +24,6 @@ import {
   addSuitePlanBeforeTheArchiveListOf,
 } from './the-add-suite-share-plan.ts';
 import {
-  guestNameOfShare,
   rentedSharesOfPlan,
 } from './the-add-suite-rented-shares.ts';
 import {
@@ -57,6 +56,14 @@ export const PREWARM_GRACE_MS = 100;
 //region Types
 
 /**
+ What one prewarmed create answered: success, or the failure text.
+ */
+type CreateAnswer = { readonly ok: true } | {
+  readonly ok: false;
+  readonly errorText: string;
+};
+
+/**
  One guest whose create is under way while the archive builds.
 
  The outcome never rejects: a failed create already removed the machine it asked for, and the caller decides whether a
@@ -79,10 +86,7 @@ export type PrecreatedGuest = {
   /**
    What the create answered: success, or the failure text.
    */
-  readonly outcome: Promise<{ readonly ok: true } | {
-    readonly ok: false;
-    readonly errorText: string;
-  }>;
+  readonly outcome: Promise<CreateAnswer>;
 };
 
 //endregion Types
@@ -123,37 +127,6 @@ export function prewarmGuestNamesOf({
   },);
   return shares.map(function nameOf(share: { readonly name: string },): string {
     return share.name;
-  },);
-}
-
-/**
- The name of a prewarmed guest from the measured plan, for a plan whose real shares may differ.
-
- @param runName - the run's name
-
- @param index - plan index
-
- @param module - plan module label
-
- @returns the guest name
-
- @example
- ```ts
- predictedGuestNameOf({ runName: 'suite', index: 0, module: 'add-family' });
- ```
- */
-export function predictedGuestNameOf({
-  runName,
-  index,
-  module,
-}: {
-  readonly runName: string;
-  readonly index: number;
-  readonly module: string;
-},): string {
-  return guestNameOfShare({
-    runName,
-    share: { index, module, },
   },);
 }
 
@@ -243,9 +216,13 @@ export async function startPrewarmedGuest({
     guestOptions.logDir,
     { recursive: true, },
   );
+  /**
+   The backend kind this guest is made on.
+   */
+  const { kind: backendKind, } = guestOptions.backend;
   machines.add({
     name,
-    backendKind: guestOptions.backend.kind,
+    backendKind,
   },);
   /**
    Whether the create child confirmed a machine may exist.
@@ -258,20 +235,22 @@ export async function startPrewarmedGuest({
   /**
    What the create answered, held here so an unused guest can be dropped without an unhandled rejection.
    */
-  const outcome = createTheGuestAsAProgram({ options: guestOptions, endsWithArchive: false, },)
-    .then(function made(): { readonly ok: true } {
+  const outcome = (async function createIt(): Promise<CreateAnswer> {
+    try {
+      await createTheGuestAsAProgram({
+        options: guestOptions,
+        endsWithArchive: false,
+      },);
       state.mayExist = true;
       return { ok: true, };
-    },)
-    .catch(function failed(error: unknown): {
-      readonly ok: false;
-      readonly errorText: string;
-    } {
+    }
+    catch (error: unknown) {
       return {
         ok: false,
         errorText: String(error,),
       };
-    },);
+    }
+  })();
   return {
     name,
     guestOptions,
@@ -309,7 +288,10 @@ export async function startPrewarmedGuests({
   /**
    The predicted guest names.
    */
-  const names = prewarmGuestNamesOf({ options, suiteOnly, },);
+  const names = prewarmGuestNamesOf({
+    options,
+    suiteOnly,
+  },);
   if (names.length === 0)
     return [];
   console.log(`zfs add suite: starting the creates of the ${String(names.length,)} measured-plan guests while the archive builds`,);
@@ -320,6 +302,38 @@ export async function startPrewarmedGuests({
       machines,
     },);
   },),);
+}
+
+/**
+ Refuse to continue a guest step when the archive can no longer come.
+
+ @param signal - the suite's archive-failure signal, when one can stop the share
+
+ @throws Error naming why the archive cannot come any more
+
+ @example
+ ```ts
+ refuseAfterArchiveFailed(abortSignal);
+ ```
+ */
+export function refuseAfterArchiveFailed(signal?: AbortSignal,): void {
+  if (signal?.aborted === true)
+    throw new Error(String(signal.reason ?? 'the add suite archive cannot come any more',),);
+}
+
+/**
+ Resolve after the prewarm grace, as one arm of the race against the archive settling.
+
+ @returns the grace marker
+
+ @example
+ ```ts
+ await prewarmGrace();
+ ```
+ */
+async function prewarmGrace(): Promise<'grace'> {
+  await delay(PREWARM_GRACE_MS,);
+  return 'grace';
 }
 
 /**
@@ -358,15 +372,14 @@ export async function prewarmWhileArchiveBuilds({
   /**
    Whether the archive had already settled during the grace.
    */
-  const marker = { ended: false, };
-  void archivePromise.then(function ended(): void {
-    marker.ended = true;
-  },);
-  await Promise.race([
-    delay(PREWARM_GRACE_MS,),
-    archivePromise,
+  const winner = await Promise.race([
+    (async function waitArchive(): Promise<'archive'> {
+      await archivePromise;
+      return 'archive';
+    })(),
+    prewarmGrace(),
   ],);
-  if (marker.ended || abortSignal.aborted)
+  if ((winner !== 'grace') || abortSignal.aborted)
     return [];
   return await startPrewarmedGuests({
     options,
@@ -406,12 +419,12 @@ export function matchPrewarmedGuests({
   /**
    The precreated guest for each plan share name.
    */
-  const byName = new Map(precreated.map(function pairOf(guest: PrecreatedGuest,): readonly [string, PrecreatedGuest] {
-    return [
+  const byName = new Map<string, PrecreatedGuest>();
+  for (const guest of precreated)
+    byName.set(
       guest.name,
       guest,
-    ];
-  },),);
+    );
   /**
    The guests this plan does not use, or every precreated guest when the archive failed.
    */
@@ -420,7 +433,10 @@ export function matchPrewarmedGuests({
       return !shareNames.includes(guest.name,);
     },)
     : precreated;
-  return { byName, unused, };
+  return {
+    byName,
+    unused,
+  };
 }
 
 //endregion Precreating
@@ -447,31 +463,44 @@ export async function destroyPrecreatedGuest({
 }: {
   readonly precreated: PrecreatedGuest;
   readonly machines: SuiteMachines;
-},): Promise<StandingMachine | undefined> {
+},): Promise<readonly StandingMachine[]> {
   /**
    What the prewarmed create answered.
    */
   const created = await precreated.outcome;
   if (!created.ok) {
     machines.remove(precreated.name,);
-    return undefined;
+    return [];
   }
-  if (!precreated.state.mayExist) {
+  /**
+   Whether this create confirmed a machine may exist.
+   */
+  const { mayExist, } = precreated.state;
+  if (!mayExist) {
     machines.remove(precreated.name,);
-    return undefined;
+    return [];
   }
   try {
-    await destroyTheGuestAsAProgram({ options: precreated.guestOptions, endsWithArchive: false, },);
+    await destroyTheGuestAsAProgram({
+      options: precreated.guestOptions,
+      endsWithArchive: false,
+    },);
     machines.remove(precreated.name,);
-    return undefined;
+    return [];
   }
   catch (error: unknown) {
-    const { kind: backendKind, } = precreated.guestOptions.backend;
+    /**
+     The backend kind the standing machine was made on.
+     */
+    const { kind: backendKind, } = precreated.guestOptions
+      .backend;
     console.error(`zfs add suite: destroying prewarmed guest '${precreated.name}' failed: ${String(error,)}`,);
-    return {
-      name: precreated.name,
-      backendKind,
-    };
+    return [
+      {
+        name: precreated.name,
+        backendKind,
+      },
+    ];
   }
 }
 
@@ -501,15 +530,13 @@ export async function destroyPrecreatedGuests({
   /**
    What ending each prewarmed guest answered.
    */
-  const ended = await Promise.all(precreated.map(async function endOne(guest: PrecreatedGuest,): Promise<StandingMachine | undefined> {
+  const ended = await Promise.all(precreated.map(async function endOne(guest: PrecreatedGuest,): Promise<readonly StandingMachine[]> {
     return await destroyPrecreatedGuest({
       precreated: guest,
       machines,
     },);
   },),);
-  return ended.filter(function stands(machine: StandingMachine | undefined,): machine is StandingMachine {
-    return machine !== undefined;
-  },);
+  return ended.flat();
 }
 
 //endregion Removing unused prewarmed guests

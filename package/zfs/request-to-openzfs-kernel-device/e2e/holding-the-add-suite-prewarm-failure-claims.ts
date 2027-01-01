@@ -63,7 +63,8 @@ async function fileExists(path: string,): Promise<boolean> {
     return true;
   }
   catch (error: unknown) {
-    if (Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT'))
+    if ((Error.isError(error,) && ('code' in error))
+      && (error.code === 'ENOENT'))
       return false;
     throw error;
   }
@@ -78,7 +79,13 @@ async function fileExists(path: string,): Promise<boolean> {
 
  @returns whether the file appeared
  */
-async function waitForFile(path: string, deadline: number,): Promise<boolean> {
+async function waitForFile({
+  path,
+  deadline,
+}: {
+  readonly path: string;
+  readonly deadline: number;
+},): Promise<boolean> {
   while (Date.now() < deadline) {
     // oxlint-disable-next-line no-await-in-loop -- one look at the file per pause
     if (await fileExists(path,))
@@ -98,14 +105,22 @@ async function waitForFile(path: string, deadline: number,): Promise<boolean> {
  */
 async function linesOf(path: string,): Promise<readonly string[]> {
   try {
-    return (await readFile(path, 'utf8',))
+    return (await readFile(
+      path,
+      'utf8',
+    ))
       .split('\n',)
       .filter(function hasText(line: string,): boolean {
-        return line.trim().length > 0;
+        /**
+         This line without surrounding spaces.
+         */
+        const trimmed = line.trim();
+        return trimmed.length > 0;
       },);
   }
   catch (error: unknown) {
-    if (Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT'))
+    if ((Error.isError(error,) && ('code' in error))
+      && (error.code === 'ENOENT'))
       return [];
     throw error;
   }
@@ -133,8 +148,14 @@ export async function holdTheAddSuitePrewarmFailureClaims({
   /**
    The world where the archive fails after the prewarmed guests are asked for.
    */
-  const redWorld = join(folder, 'prewarm-archive-red',);
-  await mkdir(redWorld, { recursive: true, },);
+  const redWorld = join(
+    folder,
+    'prewarm-archive-red',
+  );
+  await mkdir(
+    redWorld,
+    { recursive: true, },
+  );
   /**
    The stand-in world whose archive build sleeps and then fails.
    */
@@ -164,13 +185,19 @@ export async function holdTheAddSuitePrewarmFailureClaims({
       '--name',
       'suite-red',
       '--log-dir',
-      join(redWorld, 'logs',),
+      join(
+        redWorld,
+        'logs',
+      ),
     ],
   },);
   /**
    The red archive's remaining machines, without the stand-in archive machine its run-commit never deletes.
    */
-  const redMachines = (await linesOf(join(redSetup.state, 'machines.txt',),))
+  const redMachines = (await linesOf(join(
+    redSetup.state,
+    'machines.txt',
+  ),))
     .filter(function notArchive(line: string,): boolean {
       return !line.startsWith('suite-red-archive ',);
     },);
@@ -185,8 +212,18 @@ export async function holdTheAddSuitePrewarmFailureClaims({
     ),
     'utf8',
   );
+  /**
+   Whether the red-archive claim held.
+   */
+  /**
+   The guest creates this red run asked for.
+   */
+  const redCreates = guestCreateNamesOf(redRun.calls,);
+  /**
+   Whether the red-archive claim held.
+   */
   const redHolds = (redRun.status !== '0')
-    && (guestCreateNamesOf(redRun.calls,).length > 0)
+    && (redCreates.length > 0)
     && (redMachines.length === 0)
     && redLog.includes('no test ran',);
   hold({
@@ -198,8 +235,14 @@ export async function holdTheAddSuitePrewarmFailureClaims({
   /**
    The world where a prewarmed guest cannot be made.
    */
-  const badWorld = join(folder, 'prewarm-guest-cannot-be-made',);
-  await mkdir(badWorld, { recursive: true, },);
+  const badWorld = join(
+    folder,
+    'prewarm-guest-cannot-be-made',
+  );
+  await mkdir(
+    badWorld,
+    { recursive: true, },
+  );
   /**
    The stand-in world whose creates all fail after recording their machine.
    */
@@ -230,16 +273,25 @@ export async function holdTheAddSuitePrewarmFailureClaims({
       '--name',
       'suite-bad',
       '--log-dir',
-      join(badWorld, 'logs',),
+      join(
+        badWorld,
+        'logs',
+      ),
     ],
   },);
   /**
    The failing-guest run's remaining machines, without the stand-in archive machine its run-commit never deletes.
    */
-  const badMachines = (await linesOf(join(badSetup.state, 'machines.txt',),))
+  const badMachines = (await linesOf(join(
+    badSetup.state,
+    'machines.txt',
+  ),))
     .filter(function notArchive(line: string,): boolean {
       return !line.startsWith('suite-bad-archive ',);
     },);
+  /**
+   Whether the failing-guest claim held.
+   */
   const badHolds = (badRun.status !== '0')
     && (badMachines.length === 0);
   hold({
@@ -251,8 +303,14 @@ export async function holdTheAddSuitePrewarmFailureClaims({
   /**
    The world where the suite is interrupted while its prewarmed creates wait.
    */
-  const stopWorld = join(folder, 'prewarm-interrupted',);
-  await mkdir(stopWorld, { recursive: true, },);
+  const stopWorld = join(
+    folder,
+    'prewarm-interrupted',
+  );
+  await mkdir(
+    stopWorld,
+    { recursive: true, },
+  );
   /**
    The stand-in world whose creates hold after recording their machines.
    */
@@ -287,7 +345,10 @@ export async function holdTheAddSuitePrewarmFailureClaims({
       '--name',
       'suite-stop',
       '--log-dir',
-      join(stopWorld, 'logs',),
+      join(
+        stopWorld,
+        'logs',
+      ),
     ],
   },);
   /**
@@ -295,21 +356,29 @@ export async function holdTheAddSuitePrewarmFailureClaims({
    */
   const stopDeadline = Date.now() + CHILD_WAIT_MS;
   /**
-   Whether every prewarmed create announced its recorded machine.
+   One look per prewarmed guest for its recorded-machine event, all within the same deadline.
    */
-  let allStoppedCreatesStarted = stopNames.length > 0;
-  for (const name of stopNames) {
-    // oxlint-disable-next-line no-await-in-loop -- one event file per prewarmed guest, in a fixed order
-    if (!(await waitForFile(
-      join(
+  const stoppedCreateEvents = await Promise.all(stopNames.map(async function eventOf(name: string,): Promise<boolean> {
+    return await waitForFile({
+      path: join(
         stopSetup.state,
         `stop-started-${name}`,
       ),
-      stopDeadline,
-    )))
-      allStoppedCreatesStarted = false;
-  }
-  stopChild.child.kill('SIGTERM',);
+      deadline: stopDeadline,
+    },);
+  },),);
+  /**
+   Whether every prewarmed create announced its recorded machine.
+   */
+  const allStoppedCreatesStarted = (stopNames.length > 0)
+    && stoppedCreateEvents.every(function announced(went: boolean,): boolean {
+      return went;
+    },);
+  /**
+   The child process the suite runs in.
+   */
+  const stopChildProcess = stopChild.child;
+  stopChildProcess.kill('SIGTERM',);
   /**
    What the interrupt child's close event carried.
    */
@@ -319,7 +388,7 @@ export async function holdTheAddSuitePrewarmFailureClaims({
     new Promise<readonly unknown[]>(function giveUp(resolve) {
       setTimeout(
         function late() {
-          stopChild.child.kill('SIGKILL',);
+          stopChildProcess.kill('SIGKILL',);
           resolve(['timed out',],);
         },
         CHILD_WAIT_MS,
@@ -329,7 +398,13 @@ export async function holdTheAddSuitePrewarmFailureClaims({
   /**
    The interrupt run's remaining machines.
    */
-  const stopMachines = await linesOf(join(stopSetup.state, 'machines.txt',),);
+  const stopMachines = await linesOf(join(
+    stopSetup.state,
+    'machines.txt',
+  ),);
+  /**
+   Whether the interrupt claim held.
+   */
   const stopHolds = allStoppedCreatesStarted
     && (stopClosed[1] === 'SIGTERM')
     && (stopMachines.length === 0);

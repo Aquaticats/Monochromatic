@@ -81,7 +81,15 @@ export type StoredModuleChoice = {
 /**
  The text one info file holds, one `key=value` line per fact.
 
- @param info - the facts the info file carries
+ @param ok - whether the module build succeeded
+
+ @param kernelRelease - the kernel release the module was built for
+
+ @param openZfsRelease - the OpenZFS release the module reports
+
+ @param btfMode - the BTF mode the module carries
+
+ @param reason - why the build failed, empty when it succeeded
 
  @returns the info text ending in a newline
 
@@ -97,13 +105,20 @@ export function moduleInfoText({
   btfMode,
   reason,
 }: StoredModuleInfo,): string {
-  return [
-    `ok=${ok ? 'yes' : 'no'}`,
-    `kernel_release=${kernelRelease}`,
-    `openzfs_release=${openZfsRelease}`,
-    `btf_mode=${btfMode}`,
-    `reason=${reason.replaceAll('\n', ' ',)}`,
-  ].join('\n',) + '\n';
+  return `${
+    [
+      `ok=${ok ? 'yes' : 'no'}`,
+      `kernel_release=${kernelRelease}`,
+      `openzfs_release=${openZfsRelease}`,
+      `btf_mode=${btfMode}`,
+      `reason=${
+        reason.replaceAll(
+          '\n',
+          ' ',
+        )
+      }`,
+    ].join('\n',)
+  }\n`;
 }
 
 /**
@@ -148,11 +163,16 @@ export function moduleInfoFromText(text: string,): StoredModuleInfo {
 }
 
 /**
+ Absence of a stored-module info file in a folder.
+ */
+export const NO_MODULE_INFO: unique symbol = Symbol('the folder holds no stored-module info file',);
+
+/**
  Read one folder's stored module info, or nothing when the folder holds no info file.
 
  @param folder - the folder that may hold {@link ZFS_MODULE_INFO_FILE_NAME}
 
- @returns the parsed info, or undefined when the info file is absent
+ @returns the parsed info, or {@link NO_MODULE_INFO} when the info file is absent
 
  @throws Error when the info file exists but could not be read for another reason
 
@@ -161,7 +181,7 @@ export function moduleInfoFromText(text: string,): StoredModuleInfo {
  const info = await moduleInfoInFolder('/work/add-tests-build');
  ```
  */
-export async function moduleInfoInFolder(folder: string,): Promise<StoredModuleInfo | undefined> {
+export async function moduleInfoInFolder(folder: string,): Promise<StoredModuleInfo | typeof NO_MODULE_INFO> {
   try {
     return moduleInfoFromText(await readFile(
       join(
@@ -175,7 +195,7 @@ export async function moduleInfoInFolder(folder: string,): Promise<StoredModuleI
     if (Error.isError(error,)
       && ('code' in error)
       && (error.code === 'ENOENT'))
-      return undefined;
+      return NO_MODULE_INFO;
     throw error;
   }
 }
@@ -241,7 +261,7 @@ export async function storedModuleInFolder({
    What this folder's info file says, absent when it has none.
    */
   const info = await moduleInfoInFolder(folder,);
-  if (info === undefined)
+  if (info === NO_MODULE_INFO)
     return { reason: `the folder ${folder} holds no ${ZFS_MODULE_INFO_FILE_NAME}`, };
   if (!info.ok)
     return { reason: `the stored module build in ${folder} failed${(info.reason === '') ? '' : `: ${info.reason}`}`, };
@@ -311,6 +331,9 @@ export async function chooseStoredModule({
   const reasons: string[] = [];
   for (const folder of folders) {
     try {
+      /**
+       What this folder's stored module answered.
+       */
       // oxlint-disable-next-line no-await-in-loop -- one folder is read before the next, and the first matching one wins
       const choice = await storedModuleInFolder({
         folder,
@@ -356,7 +379,9 @@ export async function stageModuleArchiveInCache({
    What the archive machine's info file says, absent when it wrote none.
    */
   const info = await moduleInfoInFolder(sourceFolder,);
-  if ((info === undefined) || !info.ok || (info.openZfsRelease !== OPENZFS_RELEASE)
+  if ((info === NO_MODULE_INFO)
+    || (!info.ok)
+    || (info.openZfsRelease !== OPENZFS_RELEASE)
     || (info.btfMode !== REAL_BTF_MODE))
     return '';
   if (resolve(sourceFolder,) === resolve(cacheDirectory,))
@@ -365,7 +390,8 @@ export async function stageModuleArchiveInCache({
    What the cache folder already holds, absent when it holds no info file.
    */
   const existing = await moduleInfoInFolder(cacheDirectory,);
-  if ((existing?.ok === true)
+  if ((existing !== NO_MODULE_INFO)
+    && existing.ok
     && (existing.kernelRelease === info.kernelRelease)
     && (existing.openZfsRelease === info.openZfsRelease)
     && (existing.btfMode === REAL_BTF_MODE))

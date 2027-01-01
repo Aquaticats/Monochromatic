@@ -179,6 +179,11 @@ export function passRowOf(name: string,): string {
  @param repeats - how many PASS rows each non-account test gets
 
  @param empty - whether the non-account logs carry no result rows
+
+ @example
+ ```ts
+ await writePullLogs({ state, shares });
+ ```
  */
 export async function writePullLogs({
   state,

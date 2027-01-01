@@ -37,6 +37,26 @@ import { setTimeout as wait, } from 'node:timers/promises';
 
 import { machineStoreUnder, } from './fixture.the-home-a-check-writes-under.ts';
 
+/**
+ Whether a name holds only characters Google Cloud accepts.
+
+ @param name - machine name to check
+
+ @returns whether every character is a lowercase letter, digit or hyphen
+
+ @example
+ ```ts
+ isGcloudMachineName('suite-part-1'); // true
+ ```
+ */
+function isGcloudMachineName(name: string,): boolean {
+  for (const character of name) {
+    if (!'abcdefghijklmnopqrstuvwxyz0123456789-'.includes(character,))
+      return false;
+  }
+  return true;
+}
+
 //region The words of one call
 
 /**
@@ -1258,7 +1278,7 @@ if (verb === 'list') {
 if (verb === 'create') {
   // The name rule of the real one for Google Cloud (`package/mvm/cli/src/backend/gcloud`), met by the first real run of the
   // rented suite on 2027-01-01: a share named after a Rust module asked for a machine with underscores.
-  if (/[^a-z0-9-]/.test(name ?? '',)) {
+  if (!isGcloudMachineName(name ?? '',)) {
     console.error(`mvm: invalid VM name "${name ?? ''}": only lowercase letters, digits and hyphens are allowed for Google Compute Engine machine names`,);
     process.exit(1,);
   }
