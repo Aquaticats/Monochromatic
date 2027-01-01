@@ -747,9 +747,9 @@ fn a_planted_name_is_a_finding_only_where_the_data_places_its_file_in_the_progra
     ];
     let plan: ThePlan = ThePlan::of(planning, lifted, crate_folder.as_path(), files.as_slice())
         .expect("the planted documents");
-    let planted: &str = "use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;\n\
+    let planted: &str = "use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;\n\
         use crate::scan_helper::code_lines;\n\
-        // a comment naming monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture is no use\n\
+        // a comment naming crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture is no use\n\
         use crate::a_library_helper::thing;\n\
         use crate::nowhere_at_all::thing;\n";
     let found: Vec<String> = findings_in(root.as_path(), &plan, "process/the_tests.rs", planted);
@@ -757,7 +757,7 @@ fn a_planted_name_is_a_finding_only_where_the_data_places_its_file_in_the_progra
         found,
         vec![
             String::from(
-                "process/the_tests.rs:1 writes monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture, whose file \
+                "process/the_tests.rs:1 writes crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture, whose file \
                  the_real_git_and_the_stand_ins_a_control_starts/git_fixtures_shared_by_the_controls.rs the placement data puts in cli"
             ),
             String::from(
