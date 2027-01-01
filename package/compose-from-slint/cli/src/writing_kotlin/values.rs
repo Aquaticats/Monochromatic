@@ -260,7 +260,8 @@ impl Writer {
                 format!("{prefix}assignedHeight")
             };
             // A component root has the size its caller gave it, whatever length it wrote for itself;
-            // the root of a repeated or conditional scope keeps its written length.
+            // the root of a repeated or conditional scope keeps its written length;
+            // a component instance reads the length its own root wrote before its first measure.
             let component_root = is_root
                 && element
                     .borrow()

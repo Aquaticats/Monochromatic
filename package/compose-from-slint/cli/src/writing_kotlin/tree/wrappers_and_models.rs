@@ -41,20 +41,22 @@ use super::super::writer_state::Writer;
 use super::super::element::ComponentCtx;
 
 /// What:
-/// `use super::super::element_sizes_and_addresses::{element_has_content_size, fills_parent_size};` imports the
-/// parent-fill and content-size checks.
+/// `use super::super::element_sizes_and_addresses::{element_has_content_size, fills_parent_size, source_binding_is_length};`
+/// imports the parent-fill,
+/// content-size and written-length checks.
 /// Why:
 /// a full-parent child fills its parent's final box,
-/// and a full-parent overlay with no content must match that box
-/// rather than measure to zero height.
+/// a full-parent overlay with no content must match that box rather than measure to zero height,
+/// and a placed size follows a length written on the element or its component root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { elementHasContentSize, fillsParentSize } from '../element_sizes_and_addresses';
+/// import { elementHasContentSize, fillsParentSize, sourceBindingIsLength } from '../element_sizes_and_addresses';
 /// ```
 use super::super::element_sizes_and_addresses::{
     element_has_content_size,
     fills_parent_size,
+    source_binding_is_length,
 };
 
 /// What:
@@ -327,44 +329,6 @@ pub(crate) fn has_place_bindings(element: &ElementRc) -> bool {
 }
 
 /// What:
-/// `element_has_length_binding(element, property)` says whether an element or an inherited component root writes a length binding.
-/// Why:
-/// only a written length fixes a placed element's size;
-/// an unset or percent axis still fills the parent.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function elementHasLengthBinding(element: ElementRc, property: string): boolean { ... }
-/// ```
-pub(crate) fn element_has_length_binding(
-    element: &ElementRc,
-    property: &str,
-) -> bool {
-    // Walk the element and its component base roots for a source binding on the axis.
-    let mut current = element.clone();
-    loop {
-        let borrowed = current.borrow();
-        for (name, cell) in borrowed.real_bindings() {
-            if name.as_str() == property {
-                let binding = cell.borrow();
-                if binding.from_source {
-                    return true;
-                }
-            }
-        }
-        let base = borrowed.base_type.clone();
-        drop(borrowed);
-        // A component instance inherits its root element's written size.
-        match base {
-            ElementType::Component(component) => {
-                current = component.root_element.clone();
-            }
-            _ => return false,
-        }
-    }
-}
-
-/// What:
 /// `slint_place_size_arguments(state_path, element)` spells the width,
 /// height and fill arguments of SlintPlace.
 /// Why:
@@ -384,12 +348,12 @@ pub(crate) fn slint_place_size_arguments(
     let fills_width = fills_parent_size(element, "width", None);
     let fills_height = fills_parent_size(element, "height", None);
     // A written fixed length reads the element's Prop; a filled, unset or percent axis passes NaN.
-    let width = if !fills_width && element_has_length_binding(element, "width") {
+    let width = if !fills_width && source_binding_is_length(element, "width") {
         format!("{state_path}.width.value")
     } else {
         "Float.NaN".to_string()
     };
-    let height = if !fills_height && element_has_length_binding(element, "height") {
+    let height = if !fills_height && source_binding_is_length(element, "height") {
         format!("{state_path}.height.value")
     } else {
         "Float.NaN".to_string()

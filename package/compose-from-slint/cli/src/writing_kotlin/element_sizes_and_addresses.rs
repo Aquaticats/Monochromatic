@@ -109,35 +109,54 @@ pub(crate) fn source_binding_is_percent(
 }
 
 /// What:
-/// `source_binding_is_length(element, property)` says whether the element writes a non-percent binding.
+/// `source_binding_is_length(element, property)` says whether the element or a component root it inherits writes a
+/// non-percent binding.
 /// Why:
-/// only an authored fixed length is passed as a Cell width or height override.
+/// a component instance reads the length its root wrote before its first measure,
+/// while a Cell override and a placed size still need only authored fixed lengths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function sourceBindingIsLength(element: ElementRc, property: string): boolean {
-///   return realBindings.some(([name, cell]) => name === property && cell.fromSource && cell.expression.ty() !== Type.Percent);
+///   let current = element;
+///   while (current) {
+///     for (const [name, cell] of current.realBindings) {
+///       if (name === property && cell.fromSource && cell.expression.ty() !== Type.Percent) return true;
+///     }
+///     current = current.baseType.kind === 'component' ? current.baseType.component.rootElement : undefined;
+///   }
+///   return false;
 /// }
 /// ```
 pub(crate) fn source_binding_is_length(
     element: &ElementRc,
     property: &str,
 ) -> bool {
-    // Inspect every source-written binding of this element.
-    let borrowed = element.borrow();
-    for (name, cell) in borrowed.real_bindings() {
-        // Only a source binding of the named property decides.
-        if name.as_str() != property {
-            continue;
+    // Walk this element and every component root it inherits.
+    let mut current = element.clone();
+    loop {
+        let borrowed = current.borrow();
+        // Inspect every source-written binding of this element.
+        for (name, cell) in borrowed.real_bindings() {
+            // Only a source binding of the named property decides.
+            if name.as_str() != property {
+                continue;
+            }
+            // Borrow the binding record for this check.
+            let binding = cell.borrow();
+            // A non-percent source binding is a length.
+            if binding.from_source && binding.expression.ty() != Type::Percent {
+                return true;
+            }
         }
-        // Borrow the binding record for this check.
-        let binding = cell.borrow();
-        // A non-percent source binding is a length.
-        if binding.from_source && binding.expression.ty() != Type::Percent {
-            return true;
+        let base = borrowed.base_type.clone();
+        drop(borrowed);
+        // A component instance inherits its root element's written size.
+        match base {
+            ElementType::Component(component) => current = component.root_element.clone(),
+            _ => return false,
         }
     }
-    return false;
 }
 
 /// What:

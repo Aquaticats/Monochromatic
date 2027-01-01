@@ -730,6 +730,8 @@ so a row whose height follows its content and whose width its parent layout assi
 An element's `width` or `height` read by a child resolves to the length Compose assigned
 when no fixed binding is written,
 so a `parent.width` or `parent.height` expression follows the solved cell.
+A read of another component's `width` or `height` follows a length that component wrote on its root,
+so it is known before the component's first measure and while its parent layout hides it.
 A child whose width or height binding names its parent's own size is marked
 `widthFillsParent` or `heightFillsParent`:
 a layout solves that axis without reading the binding back as the child's fixed size,
@@ -765,6 +767,8 @@ while that content fills the row's height without a binding loop.
 with the numbers `slint-viewer` 1.19.1 drew in the repository's nested session,
 then checks double text and right-to-left placement and the screen-reader names.
 `GeneratedPreferredHeightTest` draws the preferred-height row.
+`example/component_height_read.slint` shows a placed marker reading a hidden component's written height,
+and `GeneratedComponentHeightReadTest` draws it on the first drawing.
 
 ## Text input
 
