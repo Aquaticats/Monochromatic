@@ -495,6 +495,31 @@ mod ssh_to_a_host;
 mod hyper_v_list_answer;
 
 /// What:
+///     Answers `mvm --backend hyper-v exec` from the machine's note,
+///     PowerShell Direct or the relay and guest ssh.
+/// Why:
+///     A command runs inside a Hyper-V machine without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { hyperVExec } from './backend/hyper-v/machine-command.ts';
+/// ```
+#[cfg(unix)]
+mod hyper_v_exec_answer;
+
+/// What:
+///     Answers `mvm --backend utm list` from the Mac's notes and UTM's machine list.
+/// Why:
+///     The listing prints today's rows without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { utmBackend } from './backend/utm/operations.ts';
+/// ```
+#[cfg(unix)]
+mod utm_list_answer;
+
+/// What:
 ///     Answers a host backend's `list` and its `ls` alias from the hosts file and the printed rows.
 /// Why:
 ///     Hyper-V and Windows Sandbox share the same listing flow.
@@ -517,6 +542,32 @@ mod host_list_answering;
 /// ```
 #[cfg(unix)]
 mod notes_on_a_host;
+
+/// What:
+///     Answers `mvm --backend hyper-v destroy <name>` from notes read over SSH
+///     and today's host destroy script.
+/// Why:
+///     One named Hyper-V machine ends without starting Node,
+///     and every other case is handed over before a changing command goes out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { destroyHyperVMachine } from './backend/hyper-v/destroy.ts';
+/// ```
+#[cfg(unix)]
+mod hyper_v_destroy_answer;
+
+/// What:
+///     Builds the PowerShell that removes one machine's deadline task on a Windows host.
+/// Why:
+///     The Hyper-V listing's clean-up and its destroy both end a machine's task along with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { removeDeadlineTaskScript } from './backend/hyper-v/scheduled-task.ts';
+/// ```
+#[cfg(unix)]
+mod hyper_v_deadline_task_script;
 
 /// What:
 ///     Answers `mvm --backend windows-sandbox list` from the notes and open sandboxes read over SSH.
@@ -798,6 +849,20 @@ mod gcloud_logger_warning;
 mod gcloud_list_answer;
 
 /// What:
+///     Shares Amazon's sign-in,
+///     signed requests,
+///     XML and JSON answers,
+///     pages,
+///     fallback reads and local records between `list` and `destroy`.
+/// Why:
+///     Both commands ask Amazon and read the same local files the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as aws from './backend/aws/index.ts';
+/// ```
+mod aws_requests;
+
 ///     Sends the Compute Engine writes a destroy needs over HTTPS.
 /// Why:
 ///     A delete waits for its operation and retries only where today's program retries.
@@ -895,6 +960,20 @@ mod gcloud_destroy_answer;
 /// ```
 #[cfg(unix)]
 mod aws_list_answer;
+
+/// What:
+///     Answers `mvm --backend aws destroy <name>` from Amazon EC2's signed requests,
+///     the schedule and launch template removals,
+///     the local records and the host folder.
+/// Why:
+///     The plain destroy prints today's lines and exits with today's status without starting Node,
+///     and every other form is handed over before anything changes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { awsDestroy } from './backend/aws/destroy.ts';
+/// ```
+mod aws_destroy_answer;
 
 /// What:
 ///     Builds and orders the candidate machine types a Google Cloud sizes listing chooses from.

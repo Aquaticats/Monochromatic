@@ -24,6 +24,7 @@ import {
 } from '../price-lists/beam-price-list.ts';
 import { NO_PRICE_RATE, } from '../price-lists/price-list-types.ts';
 import { PREFERRED_TIER, } from '../beam-configuration.ts';
+import { refuseRunNameReading, } from '../refuse-run-name-reading.ts';
 import { rentalOfBeamTier, } from '../rental-kind.ts';
 import { isRecord as isBeamRecord, } from '../plain-record.ts';
 import {
@@ -262,6 +263,8 @@ export async function beamContainerDestroy(target: DestroyTarget,): Promise<void
       `the beam-container backend looks no sandbox up by an identifier: name the machine instead, as mvm --backend beam-container destroy <name>, and list the names with mvm --backend beam-container list`,
     );
   }
+  if (target.by === 'run-name')
+    refuseRunNameReading({ kind: 'beam-container', },);
   /**
    Machine name without mvm's prefix.
    */

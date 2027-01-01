@@ -155,6 +155,16 @@ mvm --backend auto exec dev-01 -- uname -a
 mvm --backend auto destroy dev-01
 ```
 
+`destroy` ends the machines one word names.
+On Google Cloud,
+`mvm --backend gcloud destroy --by run-name <name>` ends every machine `run-commit --name <name>` made,
+whatever random digits their names carry or however the name was cut to fit,
+including a create Google already accepted that the listing does not show yet,
+and leaves every other machine standing;
+when none stands it says so in one line and succeeds,
+and a machine that could not be ended is named and the command fails.
+Other backends refuse `--by run-name` in one sentence.
+
 `create`,
 `run`,
 `run-commit` and `sizes` take `--rental spot|on-demand` to rent only a machine billed that way:

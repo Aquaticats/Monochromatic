@@ -457,13 +457,13 @@ pub(crate) fn by_option() -> Arg {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return choice_option("by", "READING", &["id", "name"], "Which reading the one word of a destroy takes: id, the machine's provider identifier, which only the OVHcloud backend reads; or name, every machine the project's listing holds under that name on OVHcloud and the one machine of that name on every other backend. With no --by, a word that fits one reading is read that way, and a word that is both a machine's name and another machine's identifier is refused with the two commands that settle it");
+    // return choice_option("by", "READING", &["id", "name", "run-name"], "Which reading the one word of a destroy takes: id, the machine's provider identifier, which only the OVHcloud backend reads; name, every machine the project's listing holds under that name on OVHcloud and the one machine of that name on every other backend; or run-name, every Google Cloud machine a run-commit of that name made, which only the Google Cloud backend reads. With no --by, a word that fits one reading is read that way, and a word that is both a machine's name and another machine's identifier is refused with the two commands that settle it");
     // ```
     return choice_option(
         "by",
         "READING",
-        &["id", "name"],
-        "Which reading the one word of a destroy takes: id, the machine's provider identifier, which only the OVHcloud backend reads; or name, every machine the project's listing holds under that name on OVHcloud and the one machine of that name on every other backend. With no --by, a word that fits one reading is read that way, and a word that is both a machine's name and another machine's identifier is refused with the two commands that settle it",
+        &["id", "name", "run-name"],
+        "Which reading the one word of a destroy takes: id, the machine's provider identifier, which only the OVHcloud backend reads; name, every machine the project's listing holds under that name on OVHcloud and the one machine of that name on every other backend; or run-name, every Google Cloud machine a run-commit of that name made, which only the Google Cloud backend reads. With no --by, a word that fits one reading is read that way, and a word that is both a machine's name and another machine's identifier is refused with the two commands that settle it",
     );
 }
 

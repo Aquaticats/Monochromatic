@@ -19,6 +19,9 @@
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
+/// Turns the logger's file sink off for programs this test starts.
+mod file_sink_off;
+
 /// Import the filesystem calls that build the sandbox and its kept files.
 use std::fs;
 /// Import `PermissionsExt` to make the stand-in scripts executable.
@@ -799,7 +802,9 @@ fn run_sizes_program(
     if stand_in_gcloud {
         command.env("MVM_GCLOUD_COMMAND", sandbox.gcloud_command.as_str());
     }
-    return command.output().expect("the program under test must start");
+    return file_sink_off::with_file_sink_off(command)
+        .output()
+        .expect("the program under test must start");
 }
 
 /// Run one program with the case's environment.

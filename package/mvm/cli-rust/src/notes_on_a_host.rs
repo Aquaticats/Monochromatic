@@ -22,8 +22,7 @@ mod notes;
 /// What:
 ///     `host_root_folder`,
 /// `host_folder_child_path`,
-/// `notes_folder_path`,
-/// `note_path` and `power_shell_quote` name and quote paths on the host,
+/// `note_file_path` and `power_shell_quote` name and quote paths on the host,
 ///     `host_file_read_failure_detail` words a failed file read,
 ///     and `remove_host_file` and `read_host_text` read and change one file.
 ///     Their sibling is today's `host-files.ts`.
@@ -36,10 +35,12 @@ mod notes;
 /// export { hostRootFolder, hostFolderChildPath, powerShellQuote, ... } from './backend/hosts/host-files.ts';
 /// ```
 pub(crate) use host_files::{
+    HostOs,
+    folder_of,
     host_folder_child_path,
     host_root_folder,
-    note_path,
-    notes_folder_path,
+    note_file_path,
+    posix_quote,
     power_shell_quote,
     read_host_text,
     remove_host_file,

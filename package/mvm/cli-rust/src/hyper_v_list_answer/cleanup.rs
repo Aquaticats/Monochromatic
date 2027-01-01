@@ -36,18 +36,20 @@ use std::collections::HashMap;
 /// ```
 use monochromatic_javascript_text::trim_javascript;
 
-/// Import the PowerShell quoting helper.
+/// Import the note file path the destroy also removes.
 /// What:
-///     `power_shell_quote` doubles single quotes inside outer quotes.
-///     Its sibling is today's `powerShellSingleQuoted`.
+///     `note_file_path` names one attempt's note file under the host root.
+///     Its sibling is today's `hostNotePath`.
 /// Why:
-///     Folder and machine identifiers are embedded in the clean-up scripts.
+///     Only the ended attempt's own note is removed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const powerShellSingleQuoted = (text) => `'${text.replaceAll("'", "''")}'`;
+/// hostNotePath({ attempt, os: 'windows' });
 /// ```
 use crate::notes_on_a_host::{
+    HostOs,
+    note_file_path,
     power_shell_quote,
     remove_host_file,
 };
@@ -187,24 +189,6 @@ fn end_maker_process_script(
     .join("\n");
 }
 
-/// PowerShell that removes one machine's deadline task.
-/// What:
-///     `fn remove_deadline_task_script(machine_id: &str) -> String` unregisters `mvm-deadline-<id>` quietly.
-///     Its sibling is today's `removeDeadlineTaskScript`.
-/// Why:
-///     Ending a machine takes its scheduled deadline task along.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const removeDeadlineTaskScript = ({ machineId }) => `Unregister-ScheduledTask -TaskName 'mvm-deadline-${machineId}' ...`;
-/// ```
-fn remove_deadline_task_script(machine_id: &str) -> String {
-    let task_name: String = power_shell_quote(format!("mvm-deadline-{machine_id}").as_str());
-    return format!(
-        "Unregister-ScheduledTask -TaskName {task_name} -Confirm:$false -ErrorAction SilentlyContinue | Out-Null"
-    );
-}
-
 /// PowerShell that ends what a cut-off create left and removes its folder.
 /// What:
 ///     `fn clean_up_script(folder: &str, machine_id: Option<&str>) -> String` runs the maker end,
@@ -227,6 +211,29 @@ fn clean_up_script(
     let wait_ms: u64 = DEFAULT_MAKER_WAIT_MILLISECONDS;
     let settle_ms: u64 = DEFAULT_SETTLE_MILLISECONDS;
     let mut lines: Vec<String> = Vec::new();
+    let find_machine = |prefix: &str, out: &mut Vec<String>| {
+        out.push(format!("{prefix}$mvmRound = @()"));
+        out.push(format!(
+            "{prefix}$mvmRound += Get-VM | Where-Object {{ ($_.Path -eq {quoted_folder}) -or $_.Path.StartsWith({quoted_folder} + \"\\\", [StringComparison]::OrdinalIgnoreCase) }}"
+        ));
+        if let Some(id_text) = machine_id {
+            let quoted_id: String = power_shell_quote(id_text);
+            out.push(format!(
+                "{prefix}$mvmRound += Get-VM | Where-Object {{ $_.Id.ToString() -eq {quoted_id} }}"
+            ));
+        }
+        out.push(format!(
+            "{prefix}$mvmRound = @($mvmRound | Sort-Object Id -Unique)"
+        ));
+    };
+    find_machine("", &mut lines);
+    lines.push(String::from("if ($mvmRound.Count -gt 0) {"));
+    lines.push(String::from(
+        "  foreach ($mvmMachine in $mvmRound) { Write-Output (\"MACHINE \" + $mvmMachine.Id.ToString()) }",
+    ));
+    lines.push(String::from("  Write-Output 'FOLDER_LEFT'"));
+    lines.push(String::from("  exit 0"));
+    lines.push(String::from("}"));
     lines.push(end_maker_process_script(folder, wait_ms));
     lines.push(String::from("$mvmQuiet = $false"));
     lines.push(format!(
@@ -234,41 +241,16 @@ fn clean_up_script(
         wait_ms + (settle_ms * SETTLE_GAP_ALLOWANCE)
     ));
     lines.push(String::from("while ((Get-Date) -lt $mvmDeadline) {"));
-    lines.push(String::from("  $mvmRound = @()"));
-    lines.push(format!(
-        "  $mvmRound += Get-VM | Where-Object {{ ($_.Path -eq {quoted_folder}) -or $_.Path.StartsWith({quoted_folder} + \"\\\", [StringComparison]::OrdinalIgnoreCase) }}"
-    ));
-    if let Some(id_text) = machine_id {
-        let quoted_id: String = power_shell_quote(id_text);
-        lines.push(format!(
-            "  $mvmRound += Get-VM | Where-Object {{ $_.Id.ToString() -eq {quoted_id} }}"
-        ));
-    }
-    lines.push(String::from(
-        "  $mvmRound = @($mvmRound | Sort-Object Id -Unique)",
-    ));
+    find_machine("  ", &mut lines);
     lines.push(String::from("  if ($mvmRound.Count -eq 0) {"));
     lines.push(String::from("    if ($mvmQuiet) { break }"));
     lines.push(String::from("    $mvmQuiet = $true"));
     lines.push(String::from("  } else {"));
-    lines.push(String::from("    $mvmQuiet = $false"));
-    lines.push(String::from("    foreach ($mvmMachine in $mvmRound) {"));
     lines.push(String::from(
-        "      $mvmFoundId = $mvmMachine.Id.ToString()",
+        "    foreach ($mvmMachine in $mvmRound) { Write-Output (\"MACHINE \" + $mvmMachine.Id.ToString()) }",
     ));
-    lines.push(String::from(
-        "      Stop-VM -VM $mvmMachine -Force -TurnOff -ErrorAction SilentlyContinue",
-    ));
-    lines.push(String::from(
-        "      Remove-VM -VM $mvmMachine -Force -ErrorAction SilentlyContinue",
-    ));
-    lines.push(String::from(
-        "      if ($null -ne (Get-VM -Id $mvmFoundId -ErrorAction SilentlyContinue)) { Write-Output (\"MACHINE \" + $mvmFoundId) }",
-    ));
-    if let Some(id_text) = machine_id {
-        lines.push(format!("      {}", remove_deadline_task_script(id_text)));
-    }
-    lines.push(String::from("    }"));
+    lines.push(String::from("    Write-Output 'FOLDER_LEFT'"));
+    lines.push(String::from("    exit 0"));
     lines.push(String::from("  }"));
     lines.push(format!("  Start-Sleep -Milliseconds {settle_ms}"));
     lines.push(String::from("}"));
@@ -424,8 +406,8 @@ pub(super) fn clear_gone_notes(
         if !gone {
             continue;
         }
-        let path: String = note_path_for_remove(note.attempt.as_str());
-        remove_host_file(host, alias, path.as_str())?;
+        let path: String = note_file_path(HostOs::Windows, note.attempt.as_str());
+        remove_host_file(host, alias, HostOs::Windows, path.as_str())?;
         removed.push(note.attempt.clone());
     }
     let mut kept: Vec<HostNote> = Vec::new();
@@ -435,21 +417,4 @@ pub(super) fn clear_gone_notes(
         }
     }
     return Ok(kept);
-}
-
-/// Path of one note file to remove after clean-up proved its machine gone.
-/// What:
-///     `fn note_path_for_remove(attempt: &str) -> String` joins the attempt's file onto today's notes folder.
-///     Its sibling is today's `hostNotePath`.
-/// Why:
-///     Only the ended attempt's own file is removed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// hostNotePath({ attempt, os: 'windows' });
-/// ```
-fn note_path_for_remove(attempt: &str) -> String {
-    let root: String = crate::notes_on_a_host::host_root_folder();
-    let folder: String = crate::notes_on_a_host::notes_folder_path(root.as_str());
-    return crate::notes_on_a_host::note_path(folder.as_str(), attempt);
 }

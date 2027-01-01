@@ -659,6 +659,7 @@ dependencies = [
  "monochromatic-empty-home",
  "monochromatic-fix-packages-after-copying-a-folder",
  "monochromatic-jsonc-edit",
+ "monochromatic-parallel-work-within-a-budget",
  "monochromatic-putting-a-hook-into-every-shell",
  "monochromatic-quoting-a-word-for-every-shell",
  "monochromatic-speed-comparison-in-turns",

@@ -261,6 +261,38 @@ function headWithin({
 }
 
 /**
+ The words one machine name carries before `-e` and its random hexadecimal
+ digits, cut to that place's own limit.
+
+ @param words - folded words, such as those {@link runCommitWordsOf} gives
+
+ @param limits - the place's name limits and random digit count
+
+ @returns the words before the random suffix
+
+ @example
+ ```ts
+ machineNameHeadFor({ limits: GCLOUD_PLACE_NAME_LIMITS, words: 'memory-rented' }); // 'memory-rented'
+ ```
+ */
+export function machineNameHeadFor({
+  limits,
+  words,
+}: {
+  readonly limits: PlaceNameLimits;
+  readonly words: string;
+},): string {
+  /**
+   Suffix length of `-e` and this place's random hexadecimal digits.
+   */
+  const suffixLength = 2 + limits.machineRandomHexDigits;
+  return headWithin({
+    budget: limits.machineNameMaxChars - suffixLength,
+    words,
+  },);
+}
+
+/**
  One machine name built for one place: the words, cut to that place's own
  limit, then `-e` and that place's random hexadecimal digits.
 
@@ -293,8 +325,8 @@ export function machineNameFor({
    Suffix that keeps two runs apart.
    */
   const suffix = `-e${random}`;
-  return `${headWithin({
-    budget: limits.machineNameMaxChars - suffix.length,
+  return `${machineNameHeadFor({
+    limits,
     words,
   },)}${suffix}`;
 }

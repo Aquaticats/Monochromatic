@@ -291,15 +291,16 @@ export type SizesRequest = {
 //region What a destroy ends
 
 /**
- Which reading of one word a destroy was asked to take: the machine's name, or
- the provider's own identifier for it.
+ Which reading of one word a destroy was asked to take: the machine's name, the
+ provider's own identifier for it, or the name a Google Cloud `run-commit` was
+ given.
 
  @example
  ```ts
  const reading: DestroyReading = 'id';
  ```
  */
-export type DestroyReading = 'id' | 'name';
+export type DestroyReading = 'id' | 'name' | 'run-name';
 
 /**
  The one word a destroy ends a machine by, and which reading of it the caller
