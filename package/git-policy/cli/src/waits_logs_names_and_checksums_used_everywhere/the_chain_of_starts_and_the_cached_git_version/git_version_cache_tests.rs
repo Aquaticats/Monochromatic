@@ -11,30 +11,25 @@
 //!  that holds it until its own exec,
 //!  and an exec of the same file in that window is refused with `ETXTBSY` (issue 6517).
 
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::*;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_version::{
     GitRelease,
     ask_git_version,
     ask_git_version_cached,
 };
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    remove,
-};
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
-    REAL_GIT,
-    git_context,
-};
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 
 /// A context whose Git is the executable at `path`.
 fn context_for(path: &Path) -> GitContext {
     return GitContext {
         real_git: path.to_path_buf(),
-        ..git_context()
+        ..GitContext::for_a_control_fixture()
     };
 }
 
@@ -57,7 +52,8 @@ fn cache_in(root: &Path) -> PathBuf {
 /// The text of the host Git's answer,
 /// as the version check parses it.
 fn host_release() -> (u64, u64, u64) {
-    return ask_git_version(&git_context()).expect("the host Git is supported");
+    return ask_git_version(&GitContext::for_a_control_fixture())
+        .expect("the host Git is supported");
 }
 
 /// Record `text` for the executable at `path` so a later hit is visible by its text.
@@ -495,11 +491,11 @@ fn a_failed_answer_is_not_recorded() {
 fn the_cached_answer_equals_the_live_answer() {
     let root: PathBuf = fixture("version-cache-equal");
     let cache: PathBuf = cache_in(root.as_path());
-    let live: Result<GitRelease, String> = ask_git_version(&git_context());
+    let live: Result<GitRelease, String> = ask_git_version(&GitContext::for_a_control_fixture());
     let first: Result<GitRelease, String> =
-        ask_git_version_cached(&git_context(), Some(cache.as_path()));
+        ask_git_version_cached(&GitContext::for_a_control_fixture(), Some(cache.as_path()));
     let second: Result<GitRelease, String> =
-        ask_git_version_cached(&git_context(), Some(cache.as_path()));
+        ask_git_version_cached(&GitContext::for_a_control_fixture(), Some(cache.as_path()));
     assert_eq!(first, live);
     assert_eq!(second, live);
     remove(root.as_path());

@@ -731,7 +731,7 @@ mod version_cache;
 /// ```ts
 /// import * as strace from './support_fixture_directories/the_statements_of_the_run';
 /// ```
-use crate::support_fixture_directories::the_statements_of_the_run as strace;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run as strace;
 
 /// Reads a `strace` trace of a wrapped commit into process starts and sync calls per program,
 /// for the budget controls.

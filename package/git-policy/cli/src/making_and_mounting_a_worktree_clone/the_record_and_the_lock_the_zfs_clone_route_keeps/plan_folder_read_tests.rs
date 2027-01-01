@@ -41,7 +41,7 @@ use std::path::{
 /// One fixture's common directory,
 /// and the plan folder a planted plan makes.
 fn with_plans(name: &str) -> (PathBuf, PathBuf) {
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(name);
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(name);
     let common: PathBuf = root.join(".git");
     std::fs::create_dir_all(common.as_path()).expect("the fixture's common directory");
     let folder: PathBuf = plans_folder(common.as_path());
@@ -124,7 +124,7 @@ fn refiled(
 /// which is the state every add meets with no removal standing.
 #[test]
 fn a_missing_folder_holds_no_plan() {
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("plans-missing");
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("plans-missing");
     let common: PathBuf = root.join(".git");
     assert_eq!(
         the_plan_naming_the_clone(
@@ -432,7 +432,7 @@ fn a_plan_file_that_is_a_link_is_refused() {
 #[test]
 fn a_plan_folder_that_is_a_link_is_refused() {
     let root: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(
             "plans-link-folder",
         );
     let real_common: PathBuf = root.join("real").join(".git");
