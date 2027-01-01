@@ -243,7 +243,6 @@ export async function holdTheAddSuitePrewarmFailureClaims({
     world: stopWorld,
     controls: {
       'create-announces-under-way-in': 'stop-started',
-      'create-continues-when': 'let-create-go',
       'create-records-machine': 'yes',
       'create-state': 'active',
       'run-commit-creates-machine': 'yes',
@@ -320,5 +319,6 @@ export async function holdTheAddSuitePrewarmFailureClaims({
       && (stopClosed[1] === 'SIGTERM')
       && (stopMachines.length === 0),
   },);
+}
 
 //endregion The failure claims
