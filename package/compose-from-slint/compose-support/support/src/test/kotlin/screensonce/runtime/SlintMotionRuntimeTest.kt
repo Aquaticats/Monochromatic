@@ -409,6 +409,9 @@ class SlintMotionRuntimeTest {
                 rule.waitForIdle()
                 rule.mainClock.advanceTimeBy(0, ignoreFrameDuration = true)
             }
+            if (frame >= 14 && frame <= 25) {
+                println("timer debug frame=$frame clock=${rule.mainClock.currentTime} now=${SlintMotionRuntime.nowNanos / 1000000L} count=$count")
+            }
             if (count != expectedCounts[frame - 1]) {
                 throw AssertionError("restart timer frame $frame expected ${expectedCounts[frame - 1]}, got $count")
             }
@@ -424,16 +427,18 @@ class SlintMotionRuntimeTest {
     // ```
     @Test
     fun animationTickFollowsTheFrameClock() {
-        hostScreen {}
+        hostScreen { SlintMotionRuntime.animationTickMs() }
         val baseline = rule.runOnIdle { return@runOnIdle SlintMotionRuntime.animationTickMs() }
         rule.waitForIdle()
         rule.mainClock.advanceTimeBy(0, ignoreFrameDuration = true)
         rule.mainClock.advanceTimeBy(16, ignoreFrameDuration = true)
         rule.waitForIdle()
         val after16 = rule.runOnIdle { return@runOnIdle SlintMotionRuntime.animationTickMs() }
+        println("tick debug baseline=$baseline clock16=${rule.mainClock.currentTime} after16=$after16 now=${SlintMotionRuntime.nowNanos / 1000000L} active=${SlintMotionRuntime.active}")
         rule.mainClock.advanceTimeBy(112, ignoreFrameDuration = true)
         rule.waitForIdle()
         val after128 = rule.runOnIdle { return@runOnIdle SlintMotionRuntime.animationTickMs() }
+        println("tick debug clock128=${rule.mainClock.currentTime} after128=$after128 now=${SlintMotionRuntime.nowNanos / 1000000L} active=${SlintMotionRuntime.active}")
         val json = motionMeasurements("slint_motion_frame_measurements.json").getJSONObject("animation_tick.slint")
         val expected = csvFloats(json.getString("tick_milliseconds"))
         assertClose("tick 0", baseline - baseline, expected[0])

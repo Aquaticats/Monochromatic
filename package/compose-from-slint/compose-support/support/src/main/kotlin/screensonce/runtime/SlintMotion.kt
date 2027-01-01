@@ -3,8 +3,8 @@
 // recomposing a running animation, and must stop cleanly when the screen leaves composition.
 package screensonce.runtime
 
-// What: `Composable`, `CompositionLocalProvider`, `DisposableEffect`, `LaunchedEffect`, `MutableState` and
-// `mutableStateOf` let the runtime drive one frame loop per screen and remember its state.
+// What: `Composable`, `CompositionLocalProvider`, `DisposableEffect`, `LaunchedEffect`, `MutableState`,
+// `mutableStateOf` and `remember` let the runtime drive one frame loop per screen and remember its state.
 // Why: a screen's animations and timers need a frame clock tied to the composition, which cancels on leave.
 //
 // In TS you'd write (pseudocode):
@@ -19,6 +19,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 // What: `Brush`, `Color` and `SolidColor` are Compose's paint values, so animated brushes and colours interpolate
@@ -691,6 +692,9 @@ fun SlintMotionHost(
     // Remember the previous setting to restore it on disposal.
     val previousReducedMotion = SlintMotionRuntime.reducedMotion
     SlintMotionRuntime.reducedMotion = reducedMotion
+    // Start the screen at time zero before composing content, so a request made during this composition keeps
+    // the frame loop running.
+    remember { SlintMotionRuntime.reset() }
     // Read the active flag so this host starts and stops its frame loop with animations.
     val active = SlintMotionRuntime.active
     LaunchedEffect(active) {
@@ -702,8 +706,6 @@ fun SlintMotionHost(
         }
     }
     DisposableEffect(Unit) {
-        // Start the screen at time zero with no stale listeners from a previous screen.
-        SlintMotionRuntime.reset()
         onDispose {
             SlintMotionRuntime.reducedMotion = previousReducedMotion
             SlintMotionRuntime.reset()
