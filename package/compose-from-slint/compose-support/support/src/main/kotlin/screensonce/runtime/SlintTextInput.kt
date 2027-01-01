@@ -588,12 +588,10 @@ fun textInputInfoV(
         constraints = constraints,
         density = metrics.density,
     )
-    // Compose's whole-pixel height of the laid-out lines.
-    val measuredHeight = measured.size.height.toFloat() / metrics.density.density
     // Slint's fractional line height for the field's font times its laid-out line count, before ceiling.
     val fractionalHeight = metrics.naturalLineHeight(fontSize, fontWeight, false, fontFamily, 1f) * measured.lineCount
-    // The field's height in logical pixels, ceiled as Slint ceils its line box and never below Compose's drawn height.
-    val height = maxOf(measuredHeight, ceil(fractionalHeight))
+    // The field's height in logical pixels, ceiled as Slint ceils its whole paragraph line box.
+    val height = ceil(fractionalHeight)
     return LayoutInfo(
         min = height,
         preferred = height,
