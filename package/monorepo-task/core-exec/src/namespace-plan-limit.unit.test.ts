@@ -11,6 +11,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  ALLOWED_BEYOND,
   billingPeriodOf,
   decisionOf,
   INCLUDED,
@@ -44,27 +45,27 @@ await describe({
       name: billingPeriodOf.name,
       children: [
         {
-          name: 'spans the turn of the year',
+          name: 'spans the turn of the year and asks up to the day before each last one',
           now: '2026-12-31T23:00:00Z',
-          days: ['2026-12-26', '2026-12-31', '2027-01-01', '2027-01-25',],
+          days: ['2026-12-26', '2026-12-30', '2027-01-01', '2027-01-24',],
           next: '2027-01-26',
         },
         {
           name: 'still counts to the last month on the day before the start',
           now: '2027-01-25T23:59:59Z',
-          days: ['2026-12-26', '2026-12-31', '2027-01-01', '2027-01-25',],
+          days: ['2026-12-26', '2026-12-30', '2027-01-01', '2027-01-24',],
           next: '2027-01-26',
         },
         {
           name: 'begins at midnight of the start day',
           now: '2027-01-26T00:00:00Z',
-          days: ['2027-01-26', '2027-01-31', '2027-02-01', '2027-02-25',],
+          days: ['2027-01-26', '2027-01-30', '2027-02-01', '2027-02-24',],
           next: '2027-02-26',
         },
         {
           name: 'ends February at its own last day',
           now: '2028-02-27T12:00:00Z',
-          days: ['2028-02-26', '2028-02-29', '2028-03-01', '2028-03-25',],
+          days: ['2028-02-26', '2028-02-28', '2028-03-01', '2028-03-24',],
           next: '2028-03-26',
         },
       ].map(function periodCase({ name, now, days, next, },) {
@@ -106,7 +107,11 @@ await describe({
         },
         {
           name: 'stops for the cache alone',
-          used: { ...LITTLE, cacheGigabyteHours: INCLUDED.cacheGigabyteHours - KEPT_FREE.cacheGigabyteHours, },
+          used: {
+            ...LITTLE,
+            cacheGigabyteHours: (INCLUDED.cacheGigabyteHours + ALLOWED_BEYOND.cacheGigabyteHours)
+              - KEPT_FREE.cacheGigabyteHours,
+          },
           onGitHub: false,
           stoppedUntil: '',
           decision: 'stop',

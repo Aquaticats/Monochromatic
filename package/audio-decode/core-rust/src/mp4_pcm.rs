@@ -244,40 +244,10 @@ impl Pcm {
         return match self {
             Self::I16Be => Ok(pcm::signed16(input, -1, i16::from_be_bytes)),
             Self::I16Le => Ok(pcm::signed16(input, -1, i16::from_le_bytes)),
-            Self::I24Be => Ok(pcm::integers(input, -1, signed24_big)),
-            Self::I24Le => Ok(pcm::integers(input, -1, signed24_little)),
+            Self::I24Be => Ok(pcm::integers(input, -1, pcm::signed24_big)),
+            Self::I24Le => Ok(pcm::integers(input, -1, pcm::signed24_little)),
             Self::F32Be => pcm::floats(input, f32::from_be_bytes),
             Self::F32Le => pcm::floats(input, f32::from_le_bytes),
         };
     }
-}
-
-/// Decode one big-endian packed 24-bit signed sample from its three bytes,
-/// sign-extending the top byte into the 32-bit integer and shifting off the alignment padding.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function signed24Big([high, middle, low]: Uint8Array): number {
-///   return new DataView(new Uint8Array([high, middle, low, 0]).buffer).getInt32(0, false) >> 8;
-/// }
-/// ```
-fn signed24_big(bytes: [u8; 3]) -> i64 {
-    let [high, middle, low] = bytes;
-    // `from_be_bytes` reads the four bytes as a signed 32-bit integer, then `>> 8` drops the padding.
-    return i64::from(i32::from_be_bytes([high, middle, low, 0]) >> 8);
-}
-
-/// Decode one little-endian packed 24-bit signed sample from its three bytes,
-/// placing the bytes in the upper part of a 32-bit word and shifting the padding back out.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function signed24Little([low, middle, high]: Uint8Array): number {
-///   return new DataView(new Uint8Array([0, low, middle, high]).buffer).getInt32(0, true) >> 8;
-/// }
-/// ```
-fn signed24_little(bytes: [u8; 3]) -> i64 {
-    let [low, middle, high] = bytes;
-    // `from_le_bytes` reads the same padded word in little-endian order.
-    return i64::from(i32::from_le_bytes([0, low, middle, high]) >> 8);
 }

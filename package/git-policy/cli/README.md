@@ -3902,6 +3902,14 @@ read from its kept-worktree notice without claiming or removing the record.
 Nothing is removed or changed,
 and the exit status never depends on it.
 
+The doctor also names each worktree whose ignored-state copy an interrupted `git worktree add` still owes,
+one line each on standard error,
+beginning `git monochromatic-git-policy-cli doctor:`,
+with the first command run in that worktree as the way on.
+It makes no copy,
+changes nothing,
+and the exit status never depends on it.
+
 The doctor also names each unfinished ZFS add that the commit service tried and could not settle,
 one line each on standard error,
 beginning `zfs: unfinished add:`,
