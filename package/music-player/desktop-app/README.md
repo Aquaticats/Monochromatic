@@ -2645,7 +2645,13 @@ filling the window with Back in a narrow one.
 On Linux the page holds its title alone.
 On macOS and Windows it holds one row,
 **Notifications**,
-saying what notifications are for,
+whose bell and library group colours and centred icon match Android's page.
+The shared page also holds Android's music row,
+**Music on this device**,
+which no desktop system asks for and which no desktop shows.
+A row that is not shown takes no room,
+so a single row stands where the first of two would and is round at all its corners.
+The notification row says what notifications are for,
 what goes without them and whether they are allowed now,
 **Allowed** or **Not allowed**,
 or **Not known yet** on Windows before a first toast.
@@ -2677,7 +2683,8 @@ the memory page and Licenses are built from the same three,
 and Search takes the last one,
 because its header holds the query field.
 `src/ui_permissions.rs` opens and closes it,
-and `ui_permissions_window_tests` covers the row,
+and `ui_permissions_window_tests` covers both rows,
+alone and together,
 both ways of opening,
 the ways back,
 the empty body,

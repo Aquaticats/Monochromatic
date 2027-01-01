@@ -380,7 +380,12 @@ fun Modifier.slintSemantics(
 ): Modifier {
     // An explicit none removes the element and its children from the accessibility tree.
     if (state.accessibleRole.value == AccessibleRole.None) {
-        return this.clearAndSetSemantics { }
+        // What: `testId` is the written element id that must stay a test tag.
+        // Why: a cleared semantics node loses a test tag applied after it, so the tag goes inside the clear block.
+        val testId = state.slintTestId.value
+        return this.clearAndSetSemantics {
+            if (testId.isNotEmpty()) this[SemanticsProperties.TestTag] = testId
+        }
     }
     // Without authored semantics and without a fallback there is nothing to add.
     if (!state.hasAccessibleSemantics() && fallbackAction == null) {
@@ -406,7 +411,11 @@ fun Modifier.slintMeasuredTextSemantics(
 ): Modifier {
     // An explicit none removes the element and its children from the accessibility tree.
     if (state.accessibleRole.value == AccessibleRole.None) {
-        return this.clearAndSetSemantics { }
+        // The written element id stays a test tag even when the measured text clears its semantics.
+        val testId = state.slintTestId.value
+        return this.clearAndSetSemantics {
+            if (testId.isNotEmpty()) this[SemanticsProperties.TestTag] = testId
+        }
     }
     // An authored label replaces the drawn characters as the spoken name.
     if (state.accessibleLabel.value != null) {

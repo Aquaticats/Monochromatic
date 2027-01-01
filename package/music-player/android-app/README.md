@@ -3139,12 +3139,22 @@ reduced motion,
 window size,
 insets and reading direction.
 The host writes the generated `Theme`,
-`Sp` and `Fold` globals and follows each platform change while the screen stands,
+`Sp` and `Fold` globals,
+the line-height factors of Material's text roles,
+and follows each platform change while the screen stands,
 including the motion scales,
 the reading direction and the text size.
-The generated Permissions page mirrors its notification row when the reading direction changes while it stands,
+The generated Permissions page mirrors its rows when the reading direction changes while it stands,
 and its title stands level with the Back arrow at 100,
 130 and 200 percent text.
+`GeneratedPermissionsPageParityTest` reads both pages' spoken texts,
+roles,
+states and actions and finds them equal,
+`GeneratedPermissionsPagePicturesTest` draws the side-by-side pages at 100 and 200 percent,
+light and dark,
+right to left and with each permission denied,
+and writes their pictures when the shots folder is named,
+and `GeneratedPermissionsPageGeometryTest` measures every spoken node's drawn bounds in dp.
 The wiring tests
 [`GeneratedScreenFromSlintWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/GeneratedScreenFromSlintWiringTest.kt)
 and

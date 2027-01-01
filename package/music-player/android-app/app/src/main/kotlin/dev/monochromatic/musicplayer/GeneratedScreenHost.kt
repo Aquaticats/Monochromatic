@@ -55,6 +55,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 // ```
 import androidx.compose.runtime.remember
 
+// What:     `import androidx.compose.ui.text.TextStyle` reads each Material role's size and line height.
+// Why:      the generated Theme's line-height factors come from those Material roles.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { TextStyle } from '@compose/ui/text';
+// ```
+import androidx.compose.ui.text.TextStyle
+
 // What:     `import androidx.compose.ui.graphics.Color` is the accent colour the host reports.
 // Why:      HostAnswers.accentColor is a Compose colour and transparent means no accent.
 //
@@ -282,6 +291,31 @@ private data class SlintFoldValues(
     /** True when the fold hides pixels under it. */
     val occluding: Boolean = false,
 )
+
+/**
+ * Roboto Flex's ascent plus descent divided by its units per em, from the bundled font's hhea metrics.
+ *
+ * The hhea table gives ascent 1900 and descent -500 over 2048 units
+ * (`package/font/roboto-flex/android-res/font/roboto_flex.ttf`).
+ */
+private const val ROBOTO_FLEX_NATURAL_LINE_HEIGHT_RATIO: Float = 2400f / 2048f
+
+/**
+ * Returns the factor that turns Roboto Flex's natural line height into the line height of [style].
+ *
+ * A generated screen keeps Android's line spacing while the desktop keeps the font's own.
+ */
+private fun lineHeightFactor(style: TextStyle): Float {
+    /** The role's size in sp at 100 percent. */
+    val size = style.fontSize.value
+    /** The role's line height in sp at 100 percent. */
+    val line = style.lineHeight.value
+    // A role without a usable line height keeps the font's natural line height.
+    if (size <= 0f || line <= 0f || !line.isFinite()) {
+        return 1f
+    }
+    return (line / size) / ROBOTO_FLEX_NATURAL_LINE_HEIGHT_RATIO
+}
 
 // What: `private class RobotoFlexHost` answers every generated font request with the bundled Roboto Flex.
 // Why: the player has one bundled font, and each requested optical size and grade selects its family axes.
@@ -567,6 +601,37 @@ internal fun generatedScreenHost(
         // The generated Theme global's inversion switch from the player's theme.
         if (Theme.invertTheme.value != inversion.enabled) {
             Theme.invertTheme.value = inversion.enabled
+        }
+        // Each text kind's line-height factor from its Material role, so generated text keeps Android's line spacing.
+        /** The body large role's line-height factor. */
+        val bodyLargeLineFactor = lineHeightFactor(playerTypography.bodyLarge)
+        if (Theme.bodyLargeLineFactor.value != bodyLargeLineFactor) {
+            Theme.bodyLargeLineFactor.value = bodyLargeLineFactor
+        }
+        /** The body medium role's line-height factor. */
+        val bodyMediumLineFactor = lineHeightFactor(playerTypography.bodyMedium)
+        if (Theme.bodyMediumLineFactor.value != bodyMediumLineFactor) {
+            Theme.bodyMediumLineFactor.value = bodyMediumLineFactor
+        }
+        /** The body small role's line-height factor. */
+        val bodySmallLineFactor = lineHeightFactor(playerTypography.bodySmall)
+        if (Theme.bodySmallLineFactor.value != bodySmallLineFactor) {
+            Theme.bodySmallLineFactor.value = bodySmallLineFactor
+        }
+        /** The title large role's line-height factor. */
+        val titleLargeLineFactor = lineHeightFactor(playerTypography.titleLarge)
+        if (Theme.titleLargeLineFactor.value != titleLargeLineFactor) {
+            Theme.titleLargeLineFactor.value = titleLargeLineFactor
+        }
+        /** The title medium role's line-height factor. */
+        val titleMediumLineFactor = lineHeightFactor(playerTypography.titleMedium)
+        if (Theme.titleMediumLineFactor.value != titleMediumLineFactor) {
+            Theme.titleMediumLineFactor.value = titleMediumLineFactor
+        }
+        /** The label large role's line-height factor. */
+        val labelLargeLineFactor = lineHeightFactor(playerTypography.labelLarge)
+        if (Theme.labelLargeLineFactor.value != labelLargeLineFactor) {
+            Theme.labelLargeLineFactor.value = labelLargeLineFactor
         }
         // The screen's own reduced-motion property follows what BigMotion.kt knows, when it has one.
         if (reducedMotionProperty != null && reducedMotionProperty.value != !bigMotion) {

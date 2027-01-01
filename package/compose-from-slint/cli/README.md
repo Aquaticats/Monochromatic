@@ -114,6 +114,7 @@ The supported subset of this piece:
   wrap,
   overflow and `max-lines`,
   letter spacing,
+  `line-height-factor` on `Text`,
   picture source and fit,
   touch `enabled`,
   `pressed`,
@@ -613,6 +614,11 @@ through a binding,
 or inherited from a component's root.
 Each becomes a `Prop` on the element state and reaches both the `Cell` or `SlintBoxCell`
 that its parent layout reads and the element's own `infoH` and `infoV`.
+A read of `preferred-width` or `preferred-height` without its own written binding
+uses `intrinsicInfoH` or `intrinsicInfoV` instead,
+which leaves out the element's own written width or height as Slint's preferred size does.
+So a row whose height follows its content's preferred height while its content fills that height
+draws without a binding loop.
 A `width` or `height` written as a percentage,
 including `100%`,
 becomes `widthPercent` or `heightPercent` on the cell,
@@ -628,10 +634,13 @@ the generator refuses it by property name and line because the layout support ha
 a binding that depends on the window,
 a 100 percent width,
 a parent-sized child and centre and end self-alignment.
+`example/preferred_height_row.slint` shows a row whose height follows its content's preferred height
+while that content fills the row's height without a binding loop.
 `writing_layout_constraints.rs` checks the written bindings and cells and the percentage refusal.
 `GeneratedLayoutConstraintsTest` draws the example under Robolectric and compares its bounds
 with the numbers `slint-viewer` 1.19.1 drew in the repository's nested session,
 then checks double text and right-to-left placement and the screen-reader names.
+`GeneratedPreferredHeightTest` draws the preferred-height row.
 
 ## Text input
 
@@ -1095,13 +1104,13 @@ Every state passes the composition's text metrics into its children and row stat
 so wrapped text at 200 percent text measures before its row composes.
 A layout's `min-width`,
 `max-width`,
-`preferred-width`,
 `min-height`,
 `max-height`,
-`preferred-height`,
 `horizontal-stretch` and `vertical-stretch` reads without its own written binding
 use the layout info function,
-as Slint's lowered references do.
+as Slint's lowered references do;
+a `preferred-width` or `preferred-height` read uses the intrinsic layout info,
+which leaves out the element's own written width or height.
 A written zero width or height now draws at zero,
 while an unset or percent axis still fills its parent.
 
