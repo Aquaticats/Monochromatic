@@ -54,7 +54,7 @@ pub(super) enum Restored {
     /// the checked-out bytes are kept at this path when there was a place to keep them.
     TheirWriteStays(
         /// Where the checked-out bytes were kept,
-        /// or nothing when no place was named to keep them in.
+        /// or nothing when the branch holds no checked-out bytes to keep.
         Option<PathBuf>,
     ),
     /// The step could not run,

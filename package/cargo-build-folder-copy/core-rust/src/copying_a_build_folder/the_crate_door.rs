@@ -99,7 +99,8 @@ pub struct DestinationPackageManifest {
 pub enum CopyOutcome {
     /// The copy was published under the destination's build directory name.
     Filled(
-        /// The counts of the clone the published copy holds.
+        /// The counts of the clone the published copy holds,
+        /// all zero when the add staged the state itself.
         FillingStats,
     ),
     /// The destination already held a build folder,
