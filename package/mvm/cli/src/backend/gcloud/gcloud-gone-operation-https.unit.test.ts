@@ -146,7 +146,10 @@ async function reasonAgainst({
       ...extra,
     },
     fixture,
-    work: async () => await gcloudMachineGoneReasonOf(NAME, ZONE,),
+    work: async () => await gcloudMachineGoneReasonOf({
+      name: NAME,
+      zone: ZONE,
+    },),
   },);
   return {
     reason,
@@ -292,7 +295,10 @@ await describe({
           apiUrl: server.apiUrl,
           extra: { MVM_GCLOUD_ZONES: ZONE, },
           fixture,
-          work: async () => await gcloudMachineGoneReasonOf(NAME, ZONE,),
+          work: async () => await gcloudMachineGoneReasonOf({
+            name: NAME,
+            zone: ZONE,
+          },),
         },);
         expect(reason,).toBe(MACHINE_STILL_STANDS,);
         expect(server.requests.some(function isOperations(request,) {

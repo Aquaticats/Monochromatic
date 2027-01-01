@@ -8,12 +8,10 @@
  @module
  */
 
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
 import { machineMayStillStandSentence, } from '../../machine-may-still-stand.ts';
-import { runCommitCommandWasLost, } from '../run-commit/command-was-lost.ts';
 import type {
   RunCommitAttempt,
   RunCommitPort,
@@ -25,9 +23,7 @@ import {
   GCLOUD_GUEST_IO_WEIGHT_AVAILABLE,
 } from './run-commit-disk-weight.ts';
 import {
-  MACHINE_STILL_STANDS,
   RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
-  type RunCommitMachineGoneReason,
 } from '../run-commit/machine-gone.ts';
 import {
   GcloudRunCommitFailureError,
@@ -55,10 +51,10 @@ import {
   isGcloudRegionDiskQuotaNear,
   readGcloudRegionDiskQuota,
 } from './run-commit-disk-quota.ts';
-import {
-  guestCommandOutcomeOf,
-  type GuestCommandOutcome,
+import type {
+  GuestCommandOutcome,
 } from '../run-commit/connection-lost.ts';
+import { gcloudStreamOutcome, } from './gcloud-stream-outcome.ts';
 import {
   streamGcloudCommand,
 } from './run-commit-stream.ts';
@@ -69,7 +65,6 @@ import {
 } from './runner.ts';
 import {
   gcloudMachineGoneAfterPull,
-  gcloudMachineGoneReasonOf,
   targetOfGcloudCommandStream,
 } from './target-of-a-gcloud-command-stream.ts';
 import { resolveGcloudZones, } from './zones.ts';
@@ -246,13 +241,13 @@ export function createGcloudRunCommitPort({
     },
     async machineGoneAfterPull(name,): Promise<Awaited<ReturnType<typeof gcloudMachineGoneAfterPull>>> {
       /**
-       Zone the machine stood in, when its create recorded it.
+       Recorded state of this machine, when its create recorded it.
        */
-      const zone = machines.get(name,)?.zone;
+      const state = machines.get(name,);
       return await gcloudMachineGoneAfterPull({
         name,
         rl,
-        ...(zone === undefined ? {} : { zone, }),
+        ...((state === undefined) ? {} : { zone: state.zone, }),
       },);
     },
     async removeTemplate({ templateName, },): Promise<void> {
@@ -314,12 +309,16 @@ export function createGcloudRunCommitPort({
       words,
     },): Promise<number> {
       /**
+       Recorded state of this machine, when its create recorded it.
+       */
+      const state = machines.get(name,);
+      /**
        Resolved machine and connection facts, or absent when the machine is gone.
        */
-      const resolved = await targetOfGcloudCommandStream(
+      const resolved = await targetOfGcloudCommandStream({
         name,
-        machines.get(name,)?.zone,
-      );
+        ...((state === undefined) ? {} : { zone: state.zone, }),
+      },);
       if (resolved.kind === 'gone')
         return RUN_COMMIT_MACHINE_GONE_EXIT_STATUS;
       return await streamGcloudCommand({
@@ -335,64 +334,13 @@ export function createGcloudRunCommitPort({
       signal,
       words,
     },): Promise<GuestCommandOutcome> {
-      /**
-       Resolved machine and connection facts, or absent when the machine is gone.
-       */
-      const resolved = await targetOfGcloudCommandStream(
-        name,
-        machines.get(name,)?.zone,
-      );
-      if (resolved.kind === 'gone') {
-        return {
-          code: RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
-          detail: 'the machine is gone',
-          goneReason: resolved.reason ?? { kind: 'unknown', },
-          kind: 'connection-lost',
-        };
-      }
-      /**
-       Exit status the streamed command reported.
-       */
-      const code = await streamGcloudCommand({
+      return await gcloudStreamOutcome({
         ioWeightAvailable,
+        machines,
         name,
+        rl,
         ...(signal === undefined ? {} : { signal, }),
-        target: resolved.target,
         words,
-      },);
-      // The detached stream gave up or its machine went away: the command may still be writing there, so the run is
-      // a lost one and keeps no template, with the status that says which loss it was.
-      if (runCommitCommandWasLost(code,)) {
-        /**
-         Why Google Cloud's operation says the machine is gone, when the stream ended with its gone status.
-         */
-        let goneReason: RunCommitMachineGoneReason | undefined;
-        if (code === RUN_COMMIT_MACHINE_GONE_EXIT_STATUS) {
-          try {
-            /**
-             Reason the listing and operations answer.
-             */
-            const reason = await gcloudMachineGoneReasonOf(
-              name,
-              machines.get(name,)?.zone,
-            );
-            goneReason = (reason === MACHINE_STILL_STANDS) ? { kind: 'unknown', } : reason;
-          }
-          catch (error: unknown) {
-            rl.debug(`could not ask Google Cloud why ${name} is gone after its command stream: ${caughtValueText(error,)}`,);
-            goneReason = { kind: 'unknown', };
-          }
-        }
-        return {
-          code,
-          detail: `the command stream ended with status ${String(code,)}`,
-          kind: 'connection-lost',
-          ...((goneReason === undefined) ? {} : { goneReason, }),
-        };
-      }
-      return guestCommandOutcomeOf({
-        code,
-        detail: `gcloud compute ssh exited ${String(code,)}`,
       },);
     },
     guestFlushesDiskBeforeTemplateSave: true,

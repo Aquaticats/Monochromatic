@@ -759,7 +759,7 @@ await describe({
             };
             expect(line.provider,).toBe(PROVIDER,);
             expect(line.end,).toBe('kept',);
-            expect(line.machineName,).toMatch(/^mvm-/u,);
+            expect(String(line.machineName,).startsWith('mvm-',),).toBe(true,);
             expect(line.reason,).toBeUndefined();
             expect(Date.parse(line.readyAt,),).toBeLessThanOrEqual(Date.parse(line.endedAt,),);
           },

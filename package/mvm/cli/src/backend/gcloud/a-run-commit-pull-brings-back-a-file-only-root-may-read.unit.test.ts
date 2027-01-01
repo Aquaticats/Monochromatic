@@ -208,6 +208,39 @@ async function pulledFrom({
 }
 
 /**
+ Whether a value names one run-commit machine of the named run: mvm's prefix,
+ the run name, a hyphen and hexadecimal digits.
+
+ @param machineName - machine name under test
+
+ @param runName - run name the machine belongs to
+
+ @returns whether it is that run's machine name
+ */
+function isRunMachineName(
+  machineName: unknown,
+  runName: string,
+): boolean {
+  /**
+   Prefix every machine of this run carries.
+   */
+  const prefix = `mvm-${runName}-`;
+  if ((typeof machineName) !== 'string')
+    return false;
+  if (!machineName.startsWith(prefix,))
+    return false;
+  /**
+   Random hexadecimal suffix after the run name.
+   */
+  const suffix = machineName.slice(prefix.length,);
+  return (suffix !== '')
+    && (suffix.split('',)
+      .every(function hexDigit(c,) {
+        return '0123456789abcdef'.includes(c,);
+      },));
+}
+
+/**
  Position of the first call holding the text, or -1 when none does.
 
  @param calls - every call of a run
@@ -481,7 +514,10 @@ await describe({
           provider: 'gcloud',
           reason: 'spot-taken-back',
         },);
-        expect(String(taken[0]?.machineName,),).toMatch(new RegExp(`^mvm-${ENDED_RUN_NAME}-[0-9a-f]+$`, 'u',),);
+        expect(isRunMachineName(
+          taken[0]?.machineName,
+          ENDED_RUN_NAME,
+        ),).toBe(true,);
       },
     },),
     it({
@@ -507,7 +543,10 @@ await describe({
           end: 'kept',
           provider: 'gcloud',
         },);
-        expect(String(lines[0]?.machineName,),).toMatch(new RegExp(`^mvm-${ENDED_RUN_NAME}-[0-9a-f]+$`, 'u',),);
+        expect(isRunMachineName(
+          lines[0]?.machineName,
+          ENDED_RUN_NAME,
+        ),).toBe(true,);
         expect(lines[0]?.reason,).toBeUndefined();
       },
     },),
@@ -535,7 +574,10 @@ await describe({
           end: 'kept',
           provider: 'gcloud',
         },);
-        expect(String(lines[0]?.machineName,),).toMatch(new RegExp(`^mvm-${ENDED_RUN_NAME}-[0-9a-f]+$`, 'u',),);
+        expect(isRunMachineName(
+          lines[0]?.machineName,
+          ENDED_RUN_NAME,
+        ),).toBe(true,);
         expect(lines[0]?.reason,).toBeUndefined();
       },
     },),
@@ -571,7 +613,10 @@ await describe({
           provider: 'gcloud',
           reason: 'spot-taken-back',
         },);
-        expect(String(taken[0]?.machineName,),).toMatch(new RegExp(`^mvm-${ENDED_RUN_NAME}-[0-9a-f]+$`, 'u',),);
+        expect(isRunMachineName(
+          taken[0]?.machineName,
+          ENDED_RUN_NAME,
+        ),).toBe(true,);
         const operationsCalls = run.calls.filter(function isOperations(call,) {
           return call.startsWith('compute operations list ',);
         },);

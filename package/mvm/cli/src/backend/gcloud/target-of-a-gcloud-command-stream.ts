@@ -60,10 +60,13 @@ export type GcloudCommandStreamTarget =
  if (resolved.kind === 'target') await connect(resolved.target);
  ```
  */
-export async function targetOfGcloudCommandStream(
-  name: string,
-  zone?: string,
-): Promise<GcloudCommandStreamTarget> {
+export async function targetOfGcloudCommandStream({
+  name,
+  zone,
+}: {
+  readonly name: string;
+  readonly zone?: string;
+},): Promise<GcloudCommandStreamTarget> {
   /**
    What the listing resolved, without writing anything yet.
    */
@@ -108,10 +111,13 @@ export async function targetOfGcloudCommandStream(
  const reason = await gcloudMachineGoneReasonOf('dev');
  ```
  */
-export async function gcloudMachineGoneReasonOf(
-  name: string,
-  zone?: string,
-): Promise<RunCommitMachineGoneReason | typeof MACHINE_STILL_STANDS> {
+export async function gcloudMachineGoneReasonOf({
+  name,
+  zone,
+}: {
+  readonly name: string;
+  readonly zone?: string;
+},): Promise<RunCommitMachineGoneReason | typeof MACHINE_STILL_STANDS> {
   /**
    What the listing resolved.
    */
@@ -153,10 +159,10 @@ export async function gcloudMachineGoneAfterPull({
   readonly zone?: string;
 },): Promise<RunCommitMachineGoneReason | typeof MACHINE_STILL_STANDS> {
   try {
-    return await gcloudMachineGoneReasonOf(
+    return await gcloudMachineGoneReasonOf({
       name,
-      zone,
-    );
+      ...(zone === undefined ? {} : { zone, }),
+    },);
   }
   catch (error: unknown) {
     rl.debug(`could not ask Google Cloud whether ${name} still exists after a file pull failed: ${
@@ -185,10 +191,14 @@ async function resolvedTargetOf(name: string,): Promise<GcloudCommandStreamTarge
      */
     const target = await resolveGcloudTarget({ name, },);
     if (machineStatusSaysGone(target.machine,)) {
+      /**
+       Machine row the listing answered.
+       */
+      const machineRow = target.machine;
       return {
         kind: 'gone',
         project: target.project,
-        zone: target.machine.zone,
+        zone: machineRow.zone,
         zones: target.zones,
       };
     }
@@ -235,13 +245,19 @@ async function reasonOfGone({
    */
   const { project, } = resolved;
   /**
-   Zone the machine stood in, or empty when the listing did not name it.
+   Zone the machine stood in, or empty when neither the caller nor the listing named it.
    */
-  const chosenZone = zone ?? resolved.zone ?? '';
+  const chosenZone = chosenZoneOf({
+    resolved,
+    ...(zone === undefined ? {} : { zone, }),
+  },);
   /**
    Zones to ask operations in.
    */
-  const zones = (chosenZone === '') ? (resolved.zones ?? []) : [chosenZone,];
+  const zones = zonesToAsk({
+    chosenZone,
+    resolved,
+  },);
   if ((project === undefined) || (zones.length === 0))
     return { kind: 'unknown', };
   return await gcloudGoneOperationReason({
@@ -249,4 +265,50 @@ async function reasonOfGone({
     project,
     zones,
   },);
+}
+
+/**
+ Zone one gone machine stood in, when either the caller or the listing named it.
+
+ @param resolved - gone answer of the listing
+
+ @param zone - zone the caller named, when any
+
+ @returns the zone, or empty text when unknown
+ */
+function chosenZoneOf({
+  resolved,
+  zone,
+}: {
+  readonly resolved: Extract<GcloudCommandStreamTarget, { readonly kind: 'gone'; }>;
+  readonly zone?: string;
+},): string {
+  if (zone !== undefined)
+    return zone;
+  return resolved.zone ?? '';
+}
+
+/**
+ Zones whose operations are asked for one gone machine.
+
+ @param chosenZone - zone the machine stood in, empty when unknown
+
+ @param resolved - gone answer of the listing
+
+ @returns the zones to ask
+ */
+function zonesToAsk({
+  chosenZone,
+  resolved,
+}: {
+  readonly chosenZone: string;
+  readonly resolved: Extract<GcloudCommandStreamTarget, { readonly kind: 'gone'; }>;
+},): readonly string[] {
+  if (chosenZone !== '')
+    return [chosenZone,];
+  /**
+   Zones the listing searched.
+   */
+  const { zones, } = resolved;
+  return zones ?? [];
 }

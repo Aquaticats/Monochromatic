@@ -377,7 +377,9 @@ export function readArgumentFallback({
         return `the ${resource} ${verb} read carries a --filter this HTTPS path does not understand`;
       continue;
     }
-    if ((name === 'filter') && (resource === 'operations') && (verb === 'list')) {
+    if ((name === 'filter')
+      && (resource === 'operations')
+      && (verb === 'list')) {
       if (!isGoneMachineFilter(value))
         return `the ${resource} ${verb} read carries a --filter this HTTPS path does not understand`;
       continue;

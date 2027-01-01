@@ -15,6 +15,8 @@
  */
 
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import type { RunCommitMachineGoneReason, } from '../run-commit/machine-gone.ts';
 import { gcloudAnswerPauseMs, } from './a-gcloud-call-that-got-no-answer.ts';
@@ -31,6 +33,11 @@ import {
 } from './runner.ts';
 
 //region Constants
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
 
 /**
  Environment variable overriding {@link GCLOUD_GONE_OPERATION_WAIT_MS}, in
@@ -135,12 +142,15 @@ export async function gcloudGoneOperationReason({
         '--format=json(operationType,targetLink)',
         GCLOUD_KEEP_WARNINGS,
       ],
-      deadlineMs: Math.min(remainingMs, LIST_TIMEOUT_MS,),
+      deadlineMs: Math.min(
+        remainingMs,
+        LIST_TIMEOUT_MS,
+      ),
     },);
     /**
      Operations of this machine the listing answered.
      */
-    let operations: readonly unknown[];
+    let operations: readonly unknown[] = [];
     try {
       /**
        Parsed JSON answer of the listing.
@@ -154,7 +164,12 @@ export async function gcloudGoneOperationReason({
         return { kind: 'unknown', };
       operations = parsed;
     }
-    catch {
+    catch (error: unknown) {
+      tagged({
+        l,
+        tag: gcloudGoneOperationReason.name,
+      },)
+        .debug(`could not ask Google Cloud's operations why the machine is gone: ${caughtValueText(error,)}`,);
       // A failed question leaves the reason unknown, without the machine being counted against Google.
       return { kind: 'unknown', };
     }
@@ -163,9 +178,15 @@ export async function gcloudGoneOperationReason({
      */
     let deleted = false;
     for (const operation of operations) {
-      if ((!isRecord(operation,))
-        || ((typeof operation.targetLink) !== 'string')
-        || (!operation.targetLink.endsWith(`/instances/${fullName}`,)))
+      if (!isRecord(operation,))
+        continue;
+      /**
+       Target link text of this operation.
+       */
+      const { targetLink, } = operation;
+      if ((typeof targetLink) !== 'string')
+        continue;
+      if (!targetLink.endsWith(`/instances/${fullName}`,))
         continue;
       if (operation.operationType === PREEMPTED_OPERATION_TYPE)
         return { kind: 'spot-taken-back', };

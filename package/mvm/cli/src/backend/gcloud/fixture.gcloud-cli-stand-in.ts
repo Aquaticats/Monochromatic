@@ -510,17 +510,21 @@ async function editWorld(change: (current: StandInWorld,) => StandInWorld,): Pro
 
  @param current - the world the machines vanish from
 
- @param project - project id the operation's targetLink carries
-
  @param operationType - operation a vanished machine leaves, or none
+
+ @param project - project id the operation's targetLink carries
 
  @returns the world after the vanishing
  */
-function withoutAllInstances(
-  current: StandInWorld,
-  project: string,
-  operationType: 'preempted' | 'delete' | 'none',
-): StandInWorld {
+function withoutAllInstances({
+  current,
+  operationType,
+  project,
+}: {
+  readonly current: StandInWorld;
+  readonly operationType: 'preempted' | 'delete' | 'none';
+  readonly project: string;
+},): StandInWorld {
   /**
    Machines that vanish with this change.
    */
@@ -546,15 +550,33 @@ function withoutAllInstances(
         zone: `${API_BASE}/${project}/zones/${instance.zone}`,
       };
     },);
+  /**
+   Fields left after the vanishing's disks and operations are added.
+   */
+  const removedFields = (autoDeleted.size === 0)
+    ? {}
+    : {
+      disks: (current.disks ?? [])
+        .filter(function keepsDisk(disk,) {
+          return !autoDeleted.has(disk.name,);
+        },),
+    };
+  /**
+   Operations fields after vanished machines add theirs.
+   */
+  const operationFields = (operations.length === 0)
+    ? {}
+    : {
+      operations: [
+        ...(current.operations ?? []),
+        ...operations,
+      ],
+    };
   return {
     ...current,
-    disks: (autoDeleted.size === 0)
-      ? current.disks
-      : (current.disks ?? []).filter(function keepsDisk(disk,) {
-        return !autoDeleted.has(disk.name,);
-      },),
+    ...removedFields,
+    ...operationFields,
     instances: [],
-    ...((operations.length === 0) ? {} : { operations: [...(current.operations ?? []), ...operations,], }),
   };
 }
 
@@ -956,9 +978,13 @@ async function listOperations({
      Machine name the filter asks operations for.
      */
     const targetName = targetFilter.slice(targetFilter.indexOf('instances/',) + 'instances/'.length,);
-    answerJson((world.operations ?? [])
+    /**
+     Operations of this machine the world holds.
+     */
+    const matching = (world.operations ?? [])
       .filter(function sameMachine(operation,) {
-        return operation.targetLink.endsWith(`/instances/${targetName}`,);
+        return operation.targetLink
+          .endsWith(`/instances/${targetName}`,);
       },)
       .map(function withKind(operation,) {
         return {
@@ -966,7 +992,8 @@ async function listOperations({
           name: 'operation-gone',
           ...operation,
         };
-      },),);
+      },);
+    answerJson(matching,);
     return;
   }
   /**
@@ -3382,7 +3409,11 @@ async function computeSsh({
   if (readinessProbe) {
     if (world.machineVanishesAfterReadinessProbe === true) {
       await editWorld(function vanishAfterProbe(current,) {
-        return withoutAllInstances(current, world.project ?? DEFAULT_PROJECT, world.vanishOperationType ?? 'preempted',);
+        return withoutAllInstances({
+          current,
+          operationType: world.vanishOperationType ?? 'preempted',
+          project: world.project ?? DEFAULT_PROJECT,
+        },);
       },);
     }
     return;
@@ -3404,7 +3435,11 @@ async function computeSsh({
       const { answerStandInGuestCommand, } = await import('./fixture.gcloud-guest-files.ts');
       if (world.guestVanishesWithTheCommand === true) {
         await editWorld(function vanishWithCommand(current,) {
-          return withoutAllInstances(current, world.project ?? DEFAULT_PROJECT, world.vanishOperationType ?? 'preempted',);
+          return withoutAllInstances({
+            current,
+            operationType: world.vanishOperationType ?? 'preempted',
+            project: world.project ?? DEFAULT_PROJECT,
+          },);
         },);
       }
       await answerStandInGuestCommand({
@@ -3414,7 +3449,11 @@ async function computeSsh({
       if (world.guestVanishesAfterCommand === true) {
         await editWorld(function vanishAfterCommand(current,) {
           return {
-            ...withoutAllInstances(current, world.project ?? DEFAULT_PROJECT, world.vanishOperationType ?? 'preempted',),
+            ...withoutAllInstances({
+              current,
+              operationType: world.vanishOperationType ?? 'preempted',
+              project: world.project ?? DEFAULT_PROJECT,
+            },),
             guestVanishesAfterCommand: false,
           };
         },);
@@ -3470,7 +3509,11 @@ async function computeSsh({
     }
     if (world.guestVanishesWithTheCommand === true) {
       await editWorld(function vanishWithCommand(current,) {
-        return withoutAllInstances(current, world.project ?? DEFAULT_PROJECT, world.vanishOperationType ?? 'preempted',);
+        return withoutAllInstances({
+          current,
+          operationType: world.vanishOperationType ?? 'preempted',
+          project: world.project ?? DEFAULT_PROJECT,
+        },);
       },);
     }
   }

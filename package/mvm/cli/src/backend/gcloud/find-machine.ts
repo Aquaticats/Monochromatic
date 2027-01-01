@@ -37,7 +37,9 @@ export class GcloudMachineNotFoundError extends Error {
   /**
    @param message - words a person reads
 
-   @param context - project and zones the listing asked
+   @param project - project the listing asked
+
+   @param zones - zones the listing searched
    */
   constructor(
     message: string,
