@@ -482,7 +482,7 @@ impl Writer {
             let indented = statement.replace('\n', "\n        ");
             body.push_str("        ");
             body.push_str(&indented);
-            body.push();
+            body.push('\n');
         }
         body.push_str("    }");
         return body;
