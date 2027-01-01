@@ -1586,6 +1586,86 @@ Way 2 > Way 3 > Way 1 > Way 4.
    and add a proof that a conflict fixture builds its file with links from chromapm
    and that `rg 'copy_node_modules' package/git-policy/cli/src` finds nothing.
 
+##### What is done
+
+**Written by Claude**,
+on 2027-01-01T12:57:00-05:00,
+unapproved and non-final.
+The owner's answer of 2026-12-31 at 13:28,
+"Build it like this (Recommended)",
+accepted Way 2.
+This revision of the chromapm half is Claude's and has no owner acceptance of its own.
+
+- The verb `chromapm package-links --folder <destination> --from <source> [--leave-out <relative>]...`
+  exists in `package/chromapm/cli` on branch
+  `feat/chromapm-cli-package-links-gives-a-folder-the-links-of-another`
+  in commits `a0ccb719d2e` to `f28f849f408`.
+  Its code is in `package/chromapm/cli/src/toolchain/package_links.rs`,
+  `package/chromapm/cli/src/toolchain/package_links/the_package_folders.rs`,
+  `package/chromapm/cli/src/toolchain/package_links/the_copy_of_dependency_trees.rs`
+  and `package/chromapm/cli/src/toolchain/commands/the_package_links_verb.rs`.
+- Its controls are `package/chromapm/cli/tests/package_links.rs` with its module files.
+  They were red on commit `a0ccb719d2e` before the verb existed:
+  every control failed with `unrecognized subcommand 'package-links'`.
+  They passed on commit `c2da3a647c3`.
+  The controls show:
+  inside links rewritten to the destination tree,
+  outside links keeping their target,
+  a dangling link keeping its text on one line,
+  file modes kept,
+  the cache list shared with `leaves-out` and every `--leave-out`,
+  package folders read from `pnpm-workspace.yaml` at any depth,
+  refusals for a destination equal to or inside the source,
+  a missing folder,
+  a climbing leave-out and a destination holding `node_modules`,
+  no write through a link leaving the destination,
+  a failure halfway naming what it wrote and leaving paths it did not make,
+  the whole account folder unchanged,
+  no program started and no connection opened under `strace`,
+  the help naming the verb in two lines,
+  and twice as many packages giving twice the entries and calls and no more.
+- The cache rule is shared:
+  `package/chromapm/cli/src/toolchain/leaves_out/shared.rs` exposes
+  `matches_cache_rule` as `pub(crate)`,
+  and `package/chromapm/cli/src/toolchain/leaves_out.rs` re-exports it.
+- For this repository today's fixed `package/*/*` matched 248 package `node_modules` folders.
+  `pnpm-workspace.yaml` lines 535 and 539 also name `package/ssg/aquati.cat/fastly-serve`,
+  which has a `node_modules` folder,
+  so the result differs at that one folder,
+  which the old copy missed.
+  Root `node_modules` is copied as before.
+  Measured with `find package -name node_modules -type d` and `pnpm-workspace.yaml:535,539`.
+- `package/wg/cli-quicker-exempt/src/update_entry_points_source_tests.rs`
+  lists `package-links` among the offline verbs,
+  and `package/chromapm/cli/README.md` documents the verb and its exit code.
+- On commit `f28f849f408` on one rented Beam machine (prefix `lk-final`),
+  `cargo fmt --check` answered 0,
+  `cargo clippy --all-targets --all-features -- -D warnings` answered 0,
+  and the whole chromapm suite ran 1835 tests:
+  1831 passed,
+  4 failed and 7 skipped.
+  The 4 failures are in `init_puts_its_hook_into_every_shell`
+  and also failed on base commit `4a651d27336` on the same image;
+  their message is
+  `chromapm: /root/mvm-run-commit/repository: no allowed folders list applies here`.
+  The `package/wg/cli-quicker-exempt` suite ran 364 tests:
+  358 passed,
+  6 failed and 23 skipped;
+  the 6 failures say `/usr/bin/bwrap` is missing on the image.
+- `monochromatic-lint` over the changed files had 0 errors,
+  and `quick-checks-before-main.ts` passed every check it chose.
+
+What is open:
+
+- The Git program is not changed in this branch:
+  `package/git-policy/cli/src/merging_without_touching_your_files/`
+  `reading_the_checkout_where_a_merge_or_pull_would_write/built_files_in_conflict_folder.rs`
+  still calls `copy_node_modules`,
+  and that replacement and its deletion are the next task.
+- The installed wrapper `0.6.1-alpha.154` was not run here with this chromapm;
+  the flow it calls (`chromapm install --frozen-lockfile`) is unchanged
+  and its tests passed in the suite above.
+
 ##### Does the choice need the owner
 
 No question is needed to build Way 2.
