@@ -849,9 +849,16 @@ open class RectangleState : ItemState() {
 // class TextState extends ItemState { text = new Prop(''); fontSize = new Prop(14); ... }
 // ```
 open class TextState : ItemState() {
+    // What: `metricsCell` is the Compose state holding the measurer the drawn text uses.
+    // Why: a changed text scale installs a new measurer, and a cached layout info must recompute after it.
+    private val metricsCell = slintMutableStateOf<SlintTextMetrics?>(null)
     // What: `var metrics: SlintTextMetrics?` is the measurer the drawn text uses, installed by the composable.
     // Why: text layout info must measure the same font and density Compose draws with.
-    var metrics: SlintTextMetrics? = null
+    var metrics: SlintTextMetrics?
+        get() = metricsCell.value
+        set(value) {
+            metricsCell.value = value
+        }
 
     // What: `override fun applyTextMetrics` installs the measurer on this text state.
     // Why: a text inside a conditional or repeated row measured before its composable still measures with real metrics.
