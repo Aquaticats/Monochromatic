@@ -312,43 +312,59 @@ fn no_first_frame_after_a_wheel_step_touch_drag_or_fling_shows_an_empty_or_wrong
             delta_x: 0.0,
             delta_y: -120.0,
         });
-    let frame: Frame = rendered.frame_image_after(FRAME_MS);
+    let wheel_frame: Frame = rendered.frame_image_after(FRAME_MS);
     let after: f32 = rendered.app.global::<TrackLayout>().get_scroll_y();
     assert!(
         after < before - 1.0,
         "the wheel moved the list from {before} to {after}"
     );
-    assert_rows_are_drawn(&rendered, &frame, "first frame of a wheel step");
+    assert_rows_are_drawn(&rendered, &wheel_frame, "first frame of a wheel step");
 
     rendered.wait(400);
     let before_touch: f32 = rendered.app.global::<TrackLayout>().get_scroll_y();
     touch(&rendered, 1, x, y, TouchPhase::Started);
-    let frame: Frame = rendered.frame_image_after(FRAME_MS);
-    assert_rows_are_drawn(&rendered, &frame, "frame when a touch drag starts");
+    let touch_start_frame: Frame = rendered.frame_image_after(FRAME_MS);
+    assert_rows_are_drawn(
+        &rendered,
+        &touch_start_frame,
+        "frame when a touch drag starts",
+    );
     touch(&rendered, 1, x, y - 40.0, TouchPhase::Moved);
-    let frame: Frame = rendered.frame_image_after(FRAME_MS);
+    let touch_move_frame: Frame = rendered.frame_image_after(FRAME_MS);
     let dragged: f32 = rendered.app.global::<TrackLayout>().get_scroll_y();
     assert!(
         dragged < before_touch - 1.0,
         "the touch drag moved the list from {before_touch} to {dragged}"
     );
-    assert_rows_are_drawn(&rendered, &frame, "first frame of a touch drag move");
+    assert_rows_are_drawn(
+        &rendered,
+        &touch_move_frame,
+        "first frame of a touch drag move",
+    );
     rendered.wait(FRAME_MS);
     touch(&rendered, 1, x, y - 100.0, TouchPhase::Moved);
-    let frame: Frame = rendered.frame_image_after(FRAME_MS);
-    assert_rows_are_drawn(&rendered, &frame, "first frame of a second touch drag move");
+    let touch_second_frame: Frame = rendered.frame_image_after(FRAME_MS);
+    assert_rows_are_drawn(
+        &rendered,
+        &touch_second_frame,
+        "first frame of a second touch drag move",
+    );
     let before_release: f32 = rendered.app.global::<TrackLayout>().get_scroll_y();
     touch(&rendered, 1, x, y - 100.0, TouchPhase::Ended);
-    let frame: Frame = rendered.frame_image_after(FRAME_MS);
+    let fling_frame: Frame = rendered.frame_image_after(FRAME_MS);
     let flung: f32 = rendered.app.global::<TrackLayout>().get_scroll_y();
     assert!(
         flung < before_release - 0.1,
         "the release flung the list from {before_release} to {flung}"
     );
-    assert_rows_are_drawn(&rendered, &frame, "first frame of a touch fling");
+    assert_rows_are_drawn(&rendered, &fling_frame, "first frame of a touch fling");
     rendered.wait(800);
-    let frame: Frame = rendered.frame_image_after(FRAME_MS);
-    assert_rows_are_drawn(&rendered, &frame, "settled frame after a touch fling");
+    let settled_frame: Frame = rendered.frame_image_after(FRAME_MS);
+    assert_rows_are_drawn(
+        &rendered,
+        &settled_frame,
+        "settled frame after a touch fling",
+    );
 }
 
 #[test]
@@ -361,13 +377,13 @@ fn no_first_frame_after_a_key_or_scrollbar_jump_shows_an_empty_or_wrong_row() {
     for key in ["End", "PageUp", "Home", "PageDown", "End", "Home"] {
         let before: f32 = rendered.app.global::<TrackLayout>().get_scroll_y();
         tap(&rendered.app, key);
-        let frame: Frame = rendered.frame_image_after(FRAME_MS);
+        let key_frame: Frame = rendered.frame_image_after(FRAME_MS);
         let after: f32 = rendered.app.global::<TrackLayout>().get_scroll_y();
         assert!(
             (after - before).abs() > 1.0,
             "{key} moved the list from {before} to {after}"
         );
-        assert_rows_are_drawn(&rendered, &frame, &format!("first frame after {key}"));
+        assert_rows_are_drawn(&rendered, &key_frame, &format!("first frame after {key}"));
     }
     rendered.wait(160);
     let position = LogicalPosition::new(1194.0, 66.0);
@@ -383,13 +399,13 @@ fn no_first_frame_after_a_key_or_scrollbar_jump_shows_an_empty_or_wrong_row() {
     window.dispatch_event(WindowEvent::PointerMoved {
         position: LogicalPosition::new(1194.0, 420.0),
     });
-    let frame: Frame = rendered.frame_image_after(FRAME_MS);
+    let drag_frame: Frame = rendered.frame_image_after(FRAME_MS);
     let after: f32 = rendered.app.global::<TrackLayout>().get_scroll_y();
     assert!(
         after < before - 100.0,
         "the scrollbar drag moved the list from {before} to {after}"
     );
-    assert_rows_are_drawn(&rendered, &frame, "first frame of a scrollbar drag");
+    assert_rows_are_drawn(&rendered, &drag_frame, "first frame of a scrollbar drag");
     window.dispatch_event(WindowEvent::PointerReleased {
         position: LogicalPosition::new(1194.0, 420.0),
         button: slint::platform::PointerEventButton::Left,
@@ -401,8 +417,8 @@ fn no_first_frame_after_reveal_or_a_search_result_shows_an_empty_or_wrong_row() 
     let names: Vec<String> = one_folder(3_000);
     let rendered = shown_rendered(WIDTH, HEIGHT, &names, Some(0));
     press(&rendered.app, ShortcutAction::Reveal);
-    let frame: Frame = rendered.frame_image_after(FRAME_MS);
-    assert_rows_are_drawn(&rendered, &frame, "first frame after reveal playing");
+    let reveal_frame: Frame = rendered.frame_image_after(FRAME_MS);
+    assert_rows_are_drawn(&rendered, &reveal_frame, "first frame after reveal playing");
     let reveal_scroll: f32 = (-rendered.app.global::<TrackLayout>().get_scroll_y()).max(0.0);
     assert!(
         reveal_scroll <= 1.0,
@@ -435,10 +451,10 @@ fn no_first_frame_after_reveal_or_a_search_result_shows_an_empty_or_wrong_row() 
             duration: 200.0,
         },
     );
-    let frame: Frame = rendered.frame_image_after(FRAME_MS);
+    let search_frame: Frame = rendered.frame_image_after(FRAME_MS);
     assert_rows_are_drawn(
         &rendered,
-        &frame,
+        &search_frame,
         "first frame after opening a Search result",
     );
     assert_eq!(
@@ -453,8 +469,12 @@ fn no_first_frame_after_the_window_changes_form_shows_an_empty_or_wrong_row() {
     let names: Vec<String> = one_folder(300);
     let rendered = shown_rendered(FORM_WIDTH, FORM_HEIGHT, &names, Some(120));
     press(&rendered.app, ShortcutAction::Reveal);
-    let frame: Frame = rendered.frame_image_after(FRAME_MS);
-    assert_rows_are_drawn(&rendered, &frame, "first frame after reveal before folding");
+    let wide_frame: Frame = rendered.frame_image_after(FRAME_MS);
+    assert_rows_are_drawn(
+        &rendered,
+        &wide_frame,
+        "first frame after reveal before folding",
+    );
     let wide_scroll: f32 = rendered.app.global::<TrackLayout>().get_scroll_y();
     assert!(
         wide_scroll < -120.0 * 48.0 + 1.0,
@@ -464,21 +484,25 @@ fn no_first_frame_after_the_window_changes_form_shows_an_empty_or_wrong_row() {
         .app
         .window()
         .set_size(LogicalSize::new(FOLDED_WIDTH as f32, FORM_HEIGHT as f32));
-    let frame: Frame = rendered.frame_image_after(FRAME_MS);
-    assert_rows_are_drawn(&rendered, &frame, "first frame after folding");
+    let folded_frame: Frame = rendered.frame_image_after(FRAME_MS);
+    assert_rows_are_drawn(&rendered, &folded_frame, "first frame after folding");
     let folded_scroll: f32 = rendered.app.global::<TrackLayout>().get_scroll_y();
     assert!(
         (folded_scroll - wide_scroll).abs() < 1.0,
         "the folded list keeps the place {wide_scroll}, scroll is {folded_scroll}"
     );
-    let frame: Frame = rendered.frame_image_after(80);
-    assert_rows_are_drawn(&rendered, &frame, "frame after the restore timer");
+    let timer_frame: Frame = rendered.frame_image_after(80);
+    assert_rows_are_drawn(&rendered, &timer_frame, "frame after the restore timer");
     rendered
         .app
         .window()
         .set_size(LogicalSize::new(FORM_WIDTH as f32, FORM_HEIGHT as f32));
-    let frame: Frame = rendered.frame_image_after(FRAME_MS);
-    assert_rows_are_drawn(&rendered, &frame, "first frame after unfolding again");
+    let unfolded_frame: Frame = rendered.frame_image_after(FRAME_MS);
+    assert_rows_are_drawn(
+        &rendered,
+        &unfolded_frame,
+        "first frame after unfolding again",
+    );
     let restored_scroll: f32 = rendered.app.global::<TrackLayout>().get_scroll_y();
     assert!(
         (restored_scroll - wide_scroll).abs() < 1.0,
@@ -491,18 +515,26 @@ fn no_first_frame_after_a_shorter_list_or_taller_rows_shows_an_empty_or_wrong_ro
     let names: Vec<String> = one_folder(300);
     let rendered = shown_rendered(WIDTH, HEIGHT, &names, Some(120));
     press(&rendered.app, ShortcutAction::Reveal);
-    let frame: Frame = rendered.frame_image_after(FRAME_MS);
-    assert_rows_are_drawn(&rendered, &frame, "first frame after reveal");
+    let reveal_frame: Frame = rendered.frame_image_after(FRAME_MS);
+    assert_rows_are_drawn(&rendered, &reveal_frame, "first frame after reveal");
 
     crate::ui_text_scale::set_text_scale(&rendered.app, 2.0);
     project(&rendered.app);
-    let frame: Frame = rendered.frame_image_after(FRAME_MS);
-    assert_rows_are_drawn(&rendered, &frame, "first frame after the rows grew taller");
+    let tall_frame: Frame = rendered.frame_image_after(FRAME_MS);
+    assert_rows_are_drawn(
+        &rendered,
+        &tall_frame,
+        "first frame after the rows grew taller",
+    );
 
     let few: Vec<String> = one_folder(5);
     apply_update(&rendered.app, &Update::Library(paths_of(&few).into()));
     apply_update(&rendered.app, &Update::Queue(few.into()));
     project(&rendered.app);
-    let frame: Frame = rendered.frame_image_after(FRAME_MS);
-    assert_rows_are_drawn(&rendered, &frame, "first frame after the list got shorter");
+    let short_frame: Frame = rendered.frame_image_after(FRAME_MS);
+    assert_rows_are_drawn(
+        &rendered,
+        &short_frame,
+        "first frame after the list got shorter",
+    );
 }

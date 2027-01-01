@@ -300,7 +300,7 @@ fn one_pixel_scroll_cost(height: f32) -> Cost {
                 delta_y: -1.0,
             });
         settle();
-        advance(400);
+        advance(16);
     });
     let after_scroll: f32 = -app.global::<crate::TrackLayout>().get_scroll_y();
     let after_built: i32 = app.global::<crate::TrackLayout>().get_built_rows();
