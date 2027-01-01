@@ -115,7 +115,12 @@ as the repository's other Rust programs do.
     once for all windows of an app.
     What it cannot write stops it,
     with the file and line in the `.slint` file.
-    There is no mode that goes on without it.
+    There is no mode that writes output past a refusal;
+    `--list-what-is-missing` writes nothing and prints every refusal once,
+    for counting what a screen still needs,
+    as
+    [what each player screen still needs](what-each-player-screen-still-needs-from-the-compose-generator.md)
+    records.
 2.  **The support code**,
     Kotlin that every output needs:
     properties,
@@ -352,6 +357,13 @@ and the places with Slint's own colors.
   which this page promises.
   This is looked at before the generator becomes a package,
   because it also decides whether layout code of our own is needed.
+
+What each player screen still needs from the generator,
+piece by piece and with the counts,
+is recorded in
+[what each player screen still needs](what-each-player-screen-still-needs-from-the-compose-generator.md)
+and its
+[CSV](what-each-player-screen-still-needs-from-the-compose-generator.csv).
 
 The differences between the two apps are listed in three records and settled in D215 to D217.
 
