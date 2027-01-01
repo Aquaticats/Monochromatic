@@ -138,6 +138,10 @@ class SlintTextMetrics(
         val key = NaturalLineHeightKey(fontFamily = fontFamily, fontWeight = fontWeight, fontItalic = fontItalic)
         // Return the ratio already measured for this font.
         naturalLineHeightRatios[key]?.let { return it }
+        // What: `probeDensity` keeps the device density while fixing the text scale at 100 percent.
+        // Why: Android's non-linear text scaling changes how a huge probe size converts to pixels, so the probe
+        // must measure at the neutral scale to give the font's true ratio at every system text size.
+        val probeDensity = Density(density.density, 1f)
         // The style at the probe size with the font's own natural line height.
         val probeStyle = baseStyle.copy(
             fontFamily = fontFamily ?: baseStyle.fontFamily,
@@ -155,13 +159,12 @@ class SlintTextMetrics(
             overflow = TextOverflow.Clip,
             softWrap = false,
             maxLines = 1,
-            density = density,
+            density = probeDensity,
         )
         // The measured line height in logical pixels at 100 percent text scale.
-        val logicalHeight = measured.size.height.toFloat() / (density.density * density.fontScale)
+        val logicalHeight = measured.size.height.toFloat() / probeDensity.density
         // A font that could not be measured keeps the natural height Slint uses for a missing face.
         val ratio = if (logicalHeight > 0f) logicalHeight / NATURAL_LINE_HEIGHT_PROBE_SIZE else 1f
-        println("SLINT_TEXT_PROBE height=${measured.size.height} density=${density.density} fontScale=${density.fontScale} ratio=$ratio")
         // Cache the ratio for the next text of this font.
         naturalLineHeightRatios[key] = ratio
         return ratio
