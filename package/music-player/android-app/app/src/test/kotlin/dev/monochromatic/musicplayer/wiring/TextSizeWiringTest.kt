@@ -18,6 +18,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInputModeManager
@@ -32,6 +33,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -45,9 +47,12 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -262,6 +267,49 @@ class TextSizeWiringTest {
         composeTestRule.waitForIdle()
         rowNode().assertExists()
         numberNode(PANE_TITLE_LABEL, DEFAULT_PANE_TITLE_SP).assertDoesNotExist()
+    }
+
+    @Test
+    fun theGeneratedPageIsBuiltOnlyWhenOpened() {
+        showHost()
+        composeTestRule.openSettings()
+        rowNode().performScrollTo()
+        numberNode(PANE_TITLE_LABEL, DEFAULT_PANE_TITLE_SP).assertDoesNotExist()
+        rowNode().performClick()
+        composeTestRule.waitForIdle()
+        numberNode(PANE_TITLE_LABEL, DEFAULT_PANE_TITLE_SP).assertExists()
+    }
+
+    @Test
+    fun theKeyboardStepsTheNumberStartsTypingAndMovesOnWithTab() {
+        openPage()
+        composeTestRule.useKeyboard(inputModes)
+        numberNode(PANE_TITLE_LABEL, DEFAULT_PANE_TITLE_SP).requestFocus()
+        composeTestRule.waitForIdle()
+        numberNode(PANE_TITLE_LABEL, DEFAULT_PANE_TITLE_SP).assertIsFocused()
+        numberNode(PANE_TITLE_LABEL, DEFAULT_PANE_TITLE_SP).performKeyInput {
+            pressKey(Key.DirectionLeft)
+        }
+        composeTestRule.waitForIdle()
+        numberNode(PANE_TITLE_LABEL, DEFAULT_PANE_TITLE_SP - 1).assertIsDisplayed()
+        numberNode(PANE_TITLE_LABEL, DEFAULT_PANE_TITLE_SP - 1).performKeyInput {
+            pressKey(Key.DirectionRight)
+        }
+        composeTestRule.waitForIdle()
+        numberNode(PANE_TITLE_LABEL, DEFAULT_PANE_TITLE_SP).assertIsDisplayed()
+        numberNode(PANE_TITLE_LABEL, DEFAULT_PANE_TITLE_SP).performKeyInput {
+            pressKey(Key.Enter)
+        }
+        composeTestRule.waitForIdle()
+        fieldNode().assertIsFocused()
+        fieldNode().performKeyInput { pressKey(Key.Escape) }
+        composeTestRule.waitForIdle()
+        numberNode(PANE_TITLE_LABEL, DEFAULT_PANE_TITLE_SP).assertIsFocused()
+        numberNode(PANE_TITLE_LABEL, DEFAULT_PANE_TITLE_SP).performKeyInput {
+            pressKey(Key.Tab)
+        }
+        composeTestRule.waitForIdle()
+        plusNode(PANE_TITLE_LABEL).assertIsFocused()
     }
 
     @Test
