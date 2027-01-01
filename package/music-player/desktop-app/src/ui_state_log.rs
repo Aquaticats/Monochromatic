@@ -256,11 +256,10 @@ pub(crate) fn emit(
         let state = read_screen();
         let mut ring_title: Option<String> = None;
         if let Some(ring) = state.ring_track {
-            for row in &state.shown_rows {
-                if row.kind == 0 && row.index == ring {
-                    ring_title = Some(row.title.clone());
-                    break;
-                }
+            if let Some(position) = state.shown_track_position(Some(ring))
+                && let Some(row) = state.shown_rows.get(position)
+            {
+                ring_title = Some(row.title.clone());
             }
         }
         StateSnapshot {

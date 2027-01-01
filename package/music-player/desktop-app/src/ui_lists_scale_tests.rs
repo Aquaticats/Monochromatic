@@ -19,8 +19,8 @@ use slint::{
 };
 
 use super::ui_window_thread_cost_tests::{
-    cost_of,
     Cost,
+    cost_of,
 };
 use crate::ui_screen::{
     apply_update,
