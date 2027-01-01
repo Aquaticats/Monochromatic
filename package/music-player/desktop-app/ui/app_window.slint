@@ -735,124 +735,143 @@ export component AppWindow inherits Window {
         }
     }
 
-    // Unfolded layout: a row of two columns. The left column, up to the pane split, holds the folder header, the folder
-    // picker and the transport deck from top to bottom; the right column holds the track header and the track list, or the
-    // first-run pane. The left column's fixed width keeps the split (and the Open pill with it) at the fold or the centre
-    // whatever the folder names are (D210), and the right column takes the rest. The cells stay in declaration order for Tab
-    // (D106): the Open pill, the folder picker, the track list, the deck, then the search and settings buttons after this
-    // block.
-    HorizontalLayout {
+    // Unfolded layout: one column flexbox that wraps into the two panes at the window's height. The cells stand in
+    // Tab order (D106): the Open pill, the folder picker, the track list, the deck, then the search and settings
+    // buttons after this block. Their layout-order places the deck at the foot of the left column while its declaration
+    // stays after the track list, so focus keeps the asked order. Each cell's fixed width follows the split (the fold's
+    // centre when an upright fold crosses the window, else half the window; D210), so the Open pill stays put whatever
+    // the folder names are.
+    FlexboxLayout {
         visible: root.unfolded && root.route < 2;
-        left-column := VerticalLayout {
-            // The left column ends at the split: the fold's centre when an upright fold crosses the window, else half the
-            // window (D210); it takes no stretch so the right column takes the rest.
+        // The flexbox takes the window's full width so its two columns fit the pane split.
+        width: root.width;
+        // The flexbox takes the window's full height so its cells wrap into the two columns at the window's foot.
+        height: root.height;
+        flex-direction: column;
+        flex-wrap: wrap;
+        spacing: 0px;
+        alignment: start;
+        cross-axis-alignment: start;
+        cross-axis-line-alignment: start;
+        unfolded-folders-header := UnfoldedFoldersHeader {
+            layout-order: 0;
+            // The left header spans the left pane, from the window's start edge to the split.
             width: root.pane-split-x;
-            horizontal-stretch: 0;
-            vertical-stretch: 1;
-            unfolded-folders-header := UnfoldedFoldersHeader {
-                title: root.library-name;
-                end-inset: root.pane-clearance;
-                band-top: Fold.band-top(root.width, root.height);
-                band-bottom: Fold.band-bottom(root.width, root.height);
-                open => { root.open-files(); }
-            }
-            FolderPickerPane {
-                vertical-stretch: 1;
-                end-clearance: root.pane-clearance;
-                band-top: Fold.band-top(root.width, root.height);
-                band-bottom: Fold.band-bottom(root.width, root.height);
-                bottom-inset: root.under-button;
-                cells: root.rail-cells;
-                current-folder: root.current-folder;
-                current-cell: root.current-cell;
-                ring-folder: root.ring-folder;
-                ring-place: root.folder-ring-place;
-                ring-tick: root.folder-ring-tick;
-                active: root.unfolded;
-                reduced-motion: root.reduced-motion;
-                wants-focus: root.focus-request == 1;
-                focus-tick: root.focus-tick;
-                select-folder(name) => { root.select-folder(name); }
-                name-pointer-event(name, kind) => { root.name-pointer-event(name, kind); }
-                page-rows(n) => { root.folder-page-rows = n; }
-                focused => { root.list-focused(1); }
-            }
-            // The left column's deck place keeps the deck's content height while the card travels in, and collapses to
-            // nothing in a short window so the folder list takes the room and the round button floats over it (D162).
-            Rectangle {
-                // This place reserves the deck's content height, or none in a short window, so the folder list keeps
-                // its height while the card travels in.
-                height: root.deck-short ? 0px : side-deck.full-height;
-                side-deck := TransportDeck {
-                    visible: root.deck-in-place;
-                    // The deck fills the width of the place the left column reserved for it.
-                    width: parent.width;
-                    // The deck fills the height of the place the left column reserved for it.
-                    height: parent.height;
-                    end-clearance: root.pane-clearance;
-                    title: root.deck-title;
-                    folder: root.deck-folder;
-                    subtitle: root.deck-subtitle;
-                    position-seconds: root.position;
-                    duration-seconds: root.duration;
-                    playing: root.playing;
-                    mode: root.playback-mode;
-                    shuffle-folder-label: root.shuffle-folder-label;
-                    seek(s) => { root.seek(s); }
-                    previous => { root.prev(); }
-                    toggle-play => { root.toggle-play(); }
-                    next => { root.next(); }
-                    select-mode(m) => { root.select-mode(m); }
-                    reveal-playing => { root.reveal-playing(); }
-                    reveal-folder => { root.reveal-folder(); }
-                    reveal-enabled: root.route == 0;
-                    output-missing: root.sound-output-missing;
-                    folder-missing: root.folder-missing;
-                }
-            }
+            title: root.library-name;
+            end-inset: root.pane-clearance;
+            band-top: Fold.band-top(root.width, root.height);
+            band-bottom: Fold.band-bottom(root.width, root.height);
+            open => { root.open-files(); }
         }
-        right-column := VerticalLayout {
-            // The right column takes the rest of the window's width, from the split to the end edge (D210), and all its
-            // height.
+        FolderPickerPane {
+            layout-order: 1;
+            // The folder pane spans the left pane between the window's start edge and the split.
+            width: root.pane-split-x;
+            // The folder pane takes the height its header and the deck's place leave in the left column, so it ends at
+            // the deck's top and at the window foot when the deck collapses in a short window.
+            height: max(0px, root.height - unfolded-folders-header.height - (root.deck-short ? 0px : side-deck.full-height));
+            end-clearance: root.pane-clearance;
+            band-top: Fold.band-top(root.width, root.height);
+            band-bottom: Fold.band-bottom(root.width, root.height);
+            bottom-inset: root.under-button;
+            cells: root.rail-cells;
+            current-folder: root.current-folder;
+            current-cell: root.current-cell;
+            ring-folder: root.ring-folder;
+            ring-place: root.folder-ring-place;
+            ring-tick: root.folder-ring-tick;
+            active: root.unfolded;
+            reduced-motion: root.reduced-motion;
+            wants-focus: root.focus-request == 1;
+            focus-tick: root.focus-tick;
+            select-folder(name) => { root.select-folder(name); }
+            name-pointer-event(name, kind) => { root.name-pointer-event(name, kind); }
+            page-rows(n) => { root.folder-page-rows = n; }
+            focused => { root.list-focused(1); }
+        }
+        unfolded-track-header := UnfoldedTrackHeader {
+            layout-order: 3;
+            // The track header spans the right pane, from the split to the window's end edge.
             width: root.width - root.pane-split-x;
-            horizontal-stretch: 0;
-            vertical-stretch: 1;
-            unfolded-track-header := UnfoldedTrackHeader {
-                folder-title: root.folder-title;
-                show-search: root.library-available;
-                start-inset: root.pane-clearance;
-                band-top: Fold.band-top(root.width, root.height);
-                band-bottom: Fold.band-bottom(root.width, root.height);
-            }
-            if root.first-run-state != 0 : FirstRunPane {
-                vertical-stretch: 1;
-                state: root.first-run-state;
-                title: root.first-run-title;
-                body: root.first-run-body;
-                primary-label: root.first-run-primary-label;
-                primary => { root.first-run-primary(); }
-            }
-            if root.first-run-state == 0 : TrackListPane {
-                vertical-stretch: 1;
-                start-clearance: root.pane-clearance;
-                rows: root.track-rows;
-                scroll-offset: root.scroll-offset;
-                scroll-tick: root.scroll-tick;
-                ring-index: root.ring-track;
-                ring-place: root.track-ring-place;
-                ring-tick: root.track-ring-tick;
-                ring-offset: root.track-ring-offset;
-                ring-height: root.track-ring-height;
-                menu-tick: root.track-menu-tick;
-                menu-index: root.track-menu-index;
-                menu-offset: root.track-menu-offset;
-                active: root.unfolded;
-                wants-focus: root.focus-request == 2;
-                focus-tick: root.focus-tick;
-                play(i) => { root.select-index(i); }
-                open-menu(i, x, y) => { root.show-track-menu(i, x, y); }
-                page-rows(n) => { root.track-page-rows = n; }
-                focused => { root.list-focused(2); }
+            folder-title: root.folder-title;
+            show-search: root.library-available;
+            start-inset: root.pane-clearance;
+            band-top: Fold.band-top(root.width, root.height);
+            band-bottom: Fold.band-bottom(root.width, root.height);
+        }
+        if root.first-run-state != 0 : FirstRunPane {
+            layout-order: 4;
+            // The first-run pane spans the right pane, from the split to the window's end edge.
+            width: root.width - root.pane-split-x;
+            // The first-run pane takes the height the track header leaves in the right column, down to the window foot.
+            height: max(0px, root.height - unfolded-track-header.height);
+            state: root.first-run-state;
+            title: root.first-run-title;
+            body: root.first-run-body;
+            primary-label: root.first-run-primary-label;
+            primary => { root.first-run-primary(); }
+        }
+        if root.first-run-state == 0 : TrackListPane {
+            layout-order: 4;
+            // The track pane spans the right pane, from the split to the window's end edge.
+            width: root.width - root.pane-split-x;
+            // The track pane takes the height the track header leaves in the right column, down to the window foot.
+            height: max(0px, root.height - unfolded-track-header.height);
+            start-clearance: root.pane-clearance;
+            rows: root.track-rows;
+            scroll-offset: root.scroll-offset;
+            scroll-tick: root.scroll-tick;
+            ring-index: root.ring-track;
+            ring-place: root.track-ring-place;
+            ring-tick: root.track-ring-tick;
+            ring-offset: root.track-ring-offset;
+            ring-height: root.track-ring-height;
+            menu-tick: root.track-menu-tick;
+            menu-index: root.track-menu-index;
+            menu-offset: root.track-menu-offset;
+            active: root.unfolded;
+            wants-focus: root.focus-request == 2;
+            focus-tick: root.focus-tick;
+            play(i) => { root.select-index(i); }
+            open-menu(i, x, y) => { root.show-track-menu(i, x, y); }
+            page-rows(n) => { root.track-page-rows = n; }
+            focused => { root.list-focused(2); }
+        }
+        // The left column's deck place keeps the deck's content height while the card travels in, and collapses to
+        // nothing in a short window so the folder list takes the room and the round button floats over it (D162). It
+        // stands after the track list in declaration order for Tab, and layout-order 2 puts it at the left column's foot.
+        Rectangle {
+            layout-order: 2;
+            // The deck place spans the left pane, from the window's start edge to the split.
+            width: root.pane-split-x;
+            // This place reserves the deck's content height, or none in a short window, so the folder list keeps
+            // its height while the card travels in.
+            height: root.deck-short ? 0px : side-deck.full-height;
+            side-deck := TransportDeck {
+                visible: root.deck-in-place;
+                // The deck fills the width of the place the left column reserved for it.
+                width: parent.width;
+                // The deck fills the height of the place the left column reserved for it.
+                height: parent.height;
+                end-clearance: root.pane-clearance;
+                title: root.deck-title;
+                folder: root.deck-folder;
+                subtitle: root.deck-subtitle;
+                position-seconds: root.position;
+                duration-seconds: root.duration;
+                playing: root.playing;
+                mode: root.playback-mode;
+                shuffle-folder-label: root.shuffle-folder-label;
+                seek(s) => { root.seek(s); }
+                previous => { root.prev(); }
+                toggle-play => { root.toggle-play(); }
+                next => { root.next(); }
+                select-mode(m) => { root.select-mode(m); }
+                reveal-playing => { root.reveal-playing(); }
+                reveal-folder => { root.reveal-folder(); }
+                reveal-enabled: root.route == 0;
+                output-missing: root.sound-output-missing;
+                folder-missing: root.folder-missing;
             }
         }
     }
