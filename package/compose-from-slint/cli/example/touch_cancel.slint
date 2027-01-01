@@ -1,0 +1,159 @@
+// Shows a long-press row in a generated ListView, a generated Flickable and a sideways Flickable, with the row
+// cut from the player's song_row.slint and invented words. The row reports every press, cancel, up, click and timer
+// opening, so a test can see that a scrolling parent cancels the press as Slint's TouchArea does.
+import { ListView } from "std-widgets.slint";
+
+export component TouchCancelRow inherits Rectangle {
+    in property <string> label: "Row";
+    width: 240px;
+    height: 72px;
+    background: #EEEEEE;
+
+    callback down();
+    callback cancel();
+    callback up();
+    callback click();
+    callback open();
+    callback pressed-changed(bool);
+
+    row-touch := TouchArea {
+        width: parent.width;
+        height: parent.height;
+        mouse-cursor: pointer;
+        accessible-role: list-item;
+        accessible-label: root.label;
+
+        hold := Timer {
+            interval: 500ms;
+            running: false;
+            triggered => {
+                self.stop();
+                root.open();
+            }
+        }
+
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                root.down();
+                hold.start();
+            }
+            if (event.kind == PointerEventKind.up) {
+                root.up();
+                hold.stop();
+            }
+            if (event.kind == PointerEventKind.cancel) {
+                root.cancel();
+                hold.stop();
+            }
+        }
+        clicked => { root.click(); }
+        changed pressed => { root.pressed-changed(self.pressed); }
+    }
+}
+
+export component TouchCancelList inherits Window {
+    width: 240px;
+    height: 240px;
+    background: white;
+
+    @testable in-out property <int> downs: 0;
+    @testable in-out property <int> cancels: 0;
+    @testable in-out property <int> ups: 0;
+    @testable in-out property <int> clicks: 0;
+    @testable in-out property <int> opens: 0;
+    @testable in-out property <bool> row-pressed: false;
+    @testable out property <length> scroll-offset: -list.content-y;
+
+    list := ListView {
+        x: 0px;
+        y: 0px;
+        width: 240px;
+        height: 240px;
+        vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+        horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+        for index in 6 : TouchCancelRow {
+            width: list.width;
+            height: 72px;
+            down => { root.downs += 1; }
+            cancel => { root.cancels += 1; }
+            up => { root.ups += 1; }
+            click => { root.clicks += 1; }
+            open => { root.opens += 1; }
+            pressed-changed(value) => { root.row-pressed = value; }
+        }
+    }
+}
+
+export component TouchCancelFlickable inherits Window {
+    width: 240px;
+    height: 240px;
+    background: white;
+
+    @testable in-out property <int> downs: 0;
+    @testable in-out property <int> cancels: 0;
+    @testable in-out property <int> ups: 0;
+    @testable in-out property <int> clicks: 0;
+    @testable in-out property <int> opens: 0;
+    @testable in-out property <bool> row-pressed: false;
+    @testable out property <length> scroll-offset: -flick.content-y;
+
+    flick := Flickable {
+        x: 0px;
+        y: 0px;
+        width: 240px;
+        height: 240px;
+        interactive: true;
+        mouse-drag-pan-enabled: true;
+        content-width: self.width;
+        content-height: 432px;
+        for index in 6 : TouchCancelRow {
+            x: 0px;
+            y: index * 72px;
+            width: flick.width;
+            height: 72px;
+            down => { root.downs += 1; }
+            cancel => { root.cancels += 1; }
+            up => { root.ups += 1; }
+            click => { root.clicks += 1; }
+            open => { root.opens += 1; }
+            pressed-changed(value) => { root.row-pressed = value; }
+        }
+    }
+}
+
+export component TouchCancelHorizontal inherits Window {
+    width: 240px;
+    height: 240px;
+    background: white;
+
+    @testable in-out property <int> downs: 0;
+    @testable in-out property <int> cancels: 0;
+    @testable in-out property <int> ups: 0;
+    @testable in-out property <int> clicks: 0;
+    @testable in-out property <int> opens: 0;
+    @testable in-out property <bool> row-pressed: false;
+    @testable out property <length> scroll-offset: -flick.content-x;
+
+    flick := Flickable {
+        x: 0px;
+        y: 0px;
+        width: 240px;
+        height: 240px;
+        interactive: true;
+        mouse-drag-pan-enabled: true;
+        content-width: 720px;
+        content-height: 72px;
+        for index in 3 : TouchCancelRow {
+            x: index * 240px;
+            y: 0px;
+            width: 240px;
+            height: 72px;
+            down => { root.downs += 1; }
+            cancel => { root.cancels += 1; }
+            up => { root.ups += 1; }
+            click => { root.clicks += 1; }
+            open => { root.opens += 1; }
+            pressed-changed(value) => { root.row-pressed = value; }
+        }
+    }
+}
