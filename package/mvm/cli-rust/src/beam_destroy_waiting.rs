@@ -212,11 +212,8 @@ fn destroy_poll_ms() -> u64 {
 /// ```
 fn read_listing(command: &BeamCommand) -> Result<Vec<Machine>, String> {
     // What: the listing command's answer, or the missing-program sentence.
-    // Why:  a command that cannot start is today's caught error detail.
-    let answer: BeamAnswer = match run_with(command, &["vm", "list"], LIST_TIMEOUT_MS) {
-        Ok(found) => found,
-        Err(sentence) => return Err(sentence),
-    };
+    // Why:  a command that cannot start is today's caught error detail, which `?` returns as this function's error.
+    let answer: BeamAnswer = run_with(command, &["vm", "list"], LIST_TIMEOUT_MS)?;
     // What: the readable machines or the failure detail.
     // Why:  an incomplete listing's message is its safe summary, as today's caught error text is.
     return match machines_from_list_answer(&answer) {

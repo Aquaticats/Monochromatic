@@ -65,7 +65,6 @@ use serde_json::Value;
 ///     `parse_beam_command` reads the configured command once,
 ///     `run_with` runs one call with a chosen deadline,
 ///     `BeamAnswer` carries its streams and status,
-///     `BeamCommand` carries the executable and leading words,
 ///     and `LIST_TIMEOUT_MS` is today's listing bound.
 ///     Their sibling is the template listing and the delete call this module makes.
 /// Why:
@@ -77,7 +76,6 @@ use serde_json::Value;
 /// ```
 use crate::beam_list_command::{
     BeamAnswer,
-    BeamCommand,
     LIST_TIMEOUT_MS,
     names_host,
     names_verbose,
