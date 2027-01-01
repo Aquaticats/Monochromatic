@@ -133,11 +133,8 @@ fn chromapm_worker_runs(folder: &Path) -> Option<bool> {
     let start_directory: Result<PathBuf, String> =
         StartDirectory::read_from_the_process().into_outcome();
     let search_path: Option<std::ffi::OsString> = std::env::var_os("PATH");
-    let Some(program): Option<PathBuf> =
-        find_chromapm_for_folder(folder, search_path.as_deref(), &start_directory)
-    else {
-        return None;
-    };
+    let program: PathBuf =
+        find_chromapm_for_folder(folder, search_path.as_deref(), &start_directory)?;
     let mut command: Command = Command::new(program.as_path());
     command
         .arg("fetch")
@@ -149,10 +146,7 @@ fn chromapm_worker_runs(folder: &Path) -> Option<bool> {
         command.current_dir(directory.as_path());
     }
     let output: std::process::Output =
-        match output_of_within_bound(&mut command, PLUMBING_STEP_CEILING) {
-            Ok(output) => output,
-            Err(_) => return None,
-        };
+        output_of_within_bound(&mut command, PLUMBING_STEP_CEILING).ok()?;
     if !output.status.success() {
         return None;
     }
@@ -173,22 +167,12 @@ pub(crate) fn chromapm_worker_refusal_sentence() -> String {
     );
 }
 
-/// The report of a typed removal refused after waiting for chromapm's worker.
-pub(crate) fn chromapm_worker_refusal_report(
-    target: &Path,
-    forced: bool,
-) -> String {
-    let force_hint: &str = match forced {
-        true => "",
-        false => {
-            " A removal that must take the folder anyway passes `--force`, which deletes the worktree whatever it holds, exactly as real Git does."
-        }
-    };
+/// The report of a typed unforced removal refused after waiting for chromapm's worker.
+pub(crate) fn chromapm_worker_refusal_report(target: &Path) -> String {
     return format!(
-        "monochromatic-git-policy-cli: refusing to remove the worktree {}: the worker chromapm started for this folder is still running after waiting {} s. Nothing was removed. The same command can be typed again when it is done.{}",
+        "monochromatic-git-policy-cli: refusing to remove the worktree {}: the worker chromapm started for this folder is still running after waiting {} s. Nothing was removed. The same command can be typed again when it is done. A removal that must take the folder anyway passes `--force`, which deletes the worktree whatever it holds, exactly as real Git does.",
         target.display(),
-        OWN_SERVICE_RELINK_WAIT.as_secs(),
-        force_hint
+        OWN_SERVICE_RELINK_WAIT.as_secs()
     );
 }
 

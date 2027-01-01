@@ -211,14 +211,6 @@ pub fn remove_with(
     request: &RemoveRequest<'_>,
 ) -> RemoveOutcome {
     let target: &Path = request.plan.target.as_path();
-    if request.plan.force
-        && crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_own_service_work::waits_for_the_chromapm_worker(target)
-    {
-        let report: String =
-            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_own_service_work::chromapm_worker_refusal_report(target, true);
-        debug(TAG, report.as_str());
-        return RemoveOutcome::Refused(report);
-    }
     if !request.plan.force
         && let Some(outcome) =
             crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_of_a_plain_worktree_resume::resume_a_recorded_plain_removal(request)

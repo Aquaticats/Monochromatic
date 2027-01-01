@@ -376,7 +376,7 @@ pub(super) fn no_process_of_the_table_works_in_the_worktree(
                 return Some(RemoveOutcome::Refused(report));
             }
             Ok(WorktreeProcessLook::ChromapmWorkerStillThere) => {
-                let report: String = chromapm_worker_refusal_report(target, false);
+                let report: String = chromapm_worker_refusal_report(target);
                 debug(TAG, report.as_str());
                 return Some(RemoveOutcome::Refused(report));
             }
