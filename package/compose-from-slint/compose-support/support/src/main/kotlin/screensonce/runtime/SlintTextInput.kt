@@ -21,6 +21,7 @@ import android.view.KeyEvent as AndroidKeyEvent
 // ```
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 // What: `androidx.compose.foundation.text.BasicTextField` is Compose's own text field with a state object.
 // Why: using the state object keeps the caret, selection and input method composition in one place.
 //
@@ -1489,7 +1490,12 @@ fun SlintTextInput(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = contentAlignment,
             ) {
-                innerTextField()
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    propagateMinConstraints = true,
+                ) {
+                    innerTextField()
+                }
             }
         }
     }
