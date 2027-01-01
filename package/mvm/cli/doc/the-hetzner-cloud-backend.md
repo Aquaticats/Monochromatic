@@ -31,7 +31,7 @@ pants --no-pantsd run //package/mvm/cli:run -- --backend hetzner create --vcpus 
 
 # List or destroy every mvm-managed server (scoped by the mvm=true label)
 pants --no-pantsd run //package/mvm/cli:run -- --backend hetzner list
-pants --no-pantsd run //package/mvm/cli:run -- --backend hetzner destroy --all
+pants --no-pantsd run //package/mvm/cli:run -- --backend hetzner destroy --all --no-enforce-one-round
 ```
 
 `destroy` returns only once the action Hetzner answered the delete with has reported the server gone.
@@ -40,7 +40,7 @@ the server leaves the account when a read of `GET /actions/{id}` reports `succes
 and that action is what the wait reads,
 never the project's listing.
 `destroy` reads the action every second and says each status once,
-`destroy --all` sends every delete before it waits for any of them,
+`destroy --all --no-enforce-one-round` sends every delete before it waits for any of them,
 and the wait gives up after five minutes with an error that names the machine,
 its action and the status that action last reported,
 and prints `mvm --backend hetzner list` and `mvm --backend hetzner destroy <name>`.
@@ -86,7 +86,7 @@ Notes:
    An ephemeral `run`,
    or a crash between create and destroy,
    can leave an orphan;
-   sweep with `--backend hetzner destroy --all` (or `list` to inspect).
+   sweep with `--backend hetzner destroy --all --no-enforce-one-round` (or `list` to inspect).
    Tunables:
   `MVM_HCLOUD_SERVER_TYPE`,
    `MVM_HCLOUD_LOCATIONS`.

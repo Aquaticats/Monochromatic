@@ -563,6 +563,12 @@ export const QUICK_CHECKS: readonly QuickCheck[] = [
     buildsFirst: MVM_BUILD_TARGET,
   },
   {
+    name: 'the source folders of each TypeScript package, which use each other in no new loop',
+    calledBy: ['package/**/src/**/*.ts',],
+    runs: [unitTestCommand('package/monorepo-task/core-exec/src/source-folders-of-a-package-use-each-other-in-no-new-loop.unit.test.ts',),],
+    buildsFirst: CORE_EXEC_BUILD_TARGET,
+  },
+  {
     name: 'the folders a build makes against what Pants leaves out',
     calledBy: [
       'pants.toml',
