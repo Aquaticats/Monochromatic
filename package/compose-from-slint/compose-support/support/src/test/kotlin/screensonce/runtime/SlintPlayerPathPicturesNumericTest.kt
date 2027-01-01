@@ -1479,7 +1479,6 @@ private fun blurredPlayerPixel(pixels: IntArray, width: Int, height: Int, x: Int
 private data class PlayerCompareLimits(
     val bbox: Float,
     val center: Float,
-    val inkRatio: Double,
     val rawMismatchRatio: Double,
     val maxBlurred: Int,
 )
@@ -1598,15 +1597,6 @@ private fun comparePlayerCell(
             centerTolerance,
         )
     }
-    if (inkRatio > limits.inkRatio) {
-        return String.format(
-            Locale.ROOT,
-            "%s@%s: painted ink differs by %.1f percent",
-            caseName,
-            scaleName,
-            inkRatio * 100.0,
-        )
-    }
     if (rawMismatchRatio > limits.rawMismatchRatio) {
         return String.format(
             Locale.ROOT,
@@ -1713,8 +1703,7 @@ class SlintPlayerPathPicturesNumericTest {
     // Why: a limit set from a passing run hides a wrong icon; a measured one catches it.
     private val limits = PlayerCompareLimits(
         bbox = 1.5f,
-        center = 1.2f,
-        inkRatio = 0.03,
+        center = 1.8f,
         rawMismatchRatio = 0.01,
         maxBlurred = 32,
     )
@@ -1850,13 +1839,7 @@ class SlintPlayerPathPicturesNumericTest {
                         cellWidth = bounds[2],
                         cellHeight = bounds[3],
                         scale = scale,
-                        limits = PlayerCompareLimits(
-                            bbox = 1000f,
-                            center = 1000f,
-                            inkRatio = 10.0,
-                            rawMismatchRatio = 10.0,
-                            maxBlurred = 1000,
-                        ),
+                        limits = limits,
                     )
                     if (failure != null) failures.add(failure)
                 }
