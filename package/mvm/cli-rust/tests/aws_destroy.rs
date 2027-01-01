@@ -1085,6 +1085,15 @@ fn stops_waiting_when_amazon_never_says_terminated() {
     assert_eq!(count_requests(&snapshot, "Name=instance-id"), 2);
 }
 
+/// How long one call to Amazon may take in the test with a call that never answers.
+/// What:
+///     Milliseconds,
+///     as the variable `MVM_AWS_CALL_DEADLINE_MS` takes them.
+/// Why:
+///     The bound also holds for the calls that do answer.
+///     On a full machine Node's first call once took longer than 200 milliseconds (2027-01-01).
+const HANGING_CALL_DEADLINE_MS: &str = "3000";
+
 /// A hanging terminate request ends at the call deadline and is sent once.
 #[test]
 fn reports_a_hanging_terminate_at_its_deadline() {
@@ -1103,16 +1112,16 @@ fn reports_a_hanging_terminate_at_its_deadline() {
         &|inner: &Sandbox| {
             write_machine_record(inner, MACHINE_NAME, REGION, Some(SCHEDULE_NAME));
         },
-        &[("MVM_AWS_CALL_DEADLINE_MS", "200")],
+        &[("MVM_AWS_CALL_DEADLINE_MS", HANGING_CALL_DEADLINE_MS)],
         FRESH_EXPIRATION,
         true,
     );
     assert_eq!(snapshot.status, Some(1));
     assert_eq!(count_requests(&snapshot, "TerminateInstances"), 1);
     assert!(
-        snapshot
-            .stderr
-            .contains("did not finish before its 200ms deadline"),
+        snapshot.stderr.contains(
+            format!("did not finish before its {HANGING_CALL_DEADLINE_MS}ms deadline").as_str()
+        ),
         "the failure must name the deadline: {}",
         snapshot.stderr
     );

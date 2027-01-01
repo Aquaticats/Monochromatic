@@ -33,6 +33,24 @@ use crate::gcloud_https_pages::{
     read_all_pages,
 };
 
+/// Import the project-wide aggregated reader and its failure cases.
+/// What:
+///     `read_aggregated_instances` asks every zone's instances in one request,
+///     `AggregatedFailure::Fallback` sends the caller to today's per-zone reader,
+///     and `AggregatedFailure::Stop` carries the answer ending the read.
+///     Their sibling is `read_zoned` for named zones and machine types.
+/// Why:
+///     A listing without named zones asks every project zone in one request and one connection.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readAggregatedInstances } from './gcloud-https-listings.ts';
+/// ```
+use crate::gcloud_instances_aggregated::{
+    AggregatedFailure,
+    read_aggregated_instances,
+};
+
 /// Import the side-by-side per-zone reader.
 /// What:
 ///     `read_zoned` asks each zone's pages side by side and answers their items in zone order.
@@ -183,27 +201,59 @@ pub(crate) fn read_zones(
     return zones_from_list_answer(&value, "zones list");
 }
 
-/// Read one instances listing attempt.
+/// Read one instances listing attempt with or without the aggregated request.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function askOnce(project, zones): Promise<MachinesRead> { ... }
+/// async function askOnce(project, zones, useAggregated): Promise<MachinesRead> { ... }
 /// ```
 fn read_instances_attempt(
     project: &str,
     zones: &[String],
     context: &GcloudReadContext,
+    use_aggregated: bool,
 ) -> Result<MachinesRead, crate::gcloud_https_pages::GcloudReadError> {
-    let items: Vec<Value> = read_zoned(
-        context,
-        project,
-        zones,
-        "instances",
-        "compute.instances.list",
-        "instances list",
-        None,
-        &[],
-    )?;
+    // What: the instance records of every selected zone.
+    // Why:  a default-zone listing reads one aggregated request and other calls read one zone's pages each.
+    let items: Vec<Value> = if use_aggregated {
+        match read_aggregated_instances(context, project, zones) {
+            Ok(aggregated) => aggregated,
+            Err(AggregatedFailure::Fallback) => read_zoned(
+                context,
+                project,
+                zones,
+                "instances",
+                "compute.instances.list",
+                "instances list",
+                None,
+                &[],
+            )?,
+            Err(AggregatedFailure::Stop {
+                answer,
+            }) => {
+                return match value_of_answer(&answer, project, "instances list") {
+                    Err(error) => Err(error),
+                    Ok(_value) => Err(crate::gcloud_https_pages::GcloudReadError {
+                        message: String::from(
+                            "the gcloud command for instances list printed JSON that is not a list",
+                        ),
+                        not_whole: false,
+                    }),
+                };
+            }
+        }
+    } else {
+        read_zoned(
+            context,
+            project,
+            zones,
+            "instances",
+            "compute.instances.list",
+            "instances list",
+            None,
+            &[],
+        )?
+    };
     let answer: GcloudAnswer = answer_with_items(items.as_slice());
     let value: Value = value_of_answer(&answer, project, "instances list")?;
     return machines_from_list_answer(&value, "instances list").map_err(|message| {
@@ -233,9 +283,19 @@ pub(crate) fn read_instances(
     zones: &[String],
     base: &GcloudReadContext,
 ) -> Result<MachinesRead, String> {
+    // What: the zone entries the environment names.
+    // Why:  the aggregated request is kept for the unnamed every-zone listing that measured sixteen connections.
+    let entries: Vec<String> = crate::gcloud_sizes_folders::parse_zone_list(
+        std::env::var(crate::gcloud_sizes_settings::GCLOUD_ZONES_ENV)
+            .unwrap_or_default()
+            .as_str(),
+    );
+    // What: whether this call asks Google for every zone at once.
+    // Why:  a named zone set keeps today's per-zone calls and warnings.
+    let use_aggregated: bool = entries.is_empty() && zones.len() > 1;
     return ask_until_answers("the instances list", || {
         let context: GcloudReadContext = base.for_deadline(list_timeout_ms());
-        return read_instances_attempt(project, zones, &context);
+        return read_instances_attempt(project, zones, &context, use_aggregated);
     })
     .map_err(|error| {
         return error.message;
