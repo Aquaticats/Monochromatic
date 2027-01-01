@@ -1,12 +1,13 @@
 //! What:
 //! The controls of the two rules a printed path obeys:
-//! the quoted form a shell reads as one word,
+//! the shared one-line form a shell reads as one word,
 //! and the shown form a sentence carries on one line.
 //! Why:
 //! Both rules stand between a folder's name and a person's command line,
 //! so each awkward byte is held twice:
-//! against what a real shell makes of the quoted form,
-//! and against the rule that a shown path holds no character a reader cannot see.
+//! against what a real shell makes of the shared quoted form,
+//! and against the rule that a shown path holds no character a reader cannot see,
+//! and the sentence rule is shown to leave every quoted word as it is.
 //! The values are file names a kernel accepts:
 //! a space,
 //! a single quote,
@@ -19,8 +20,9 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! for (const value of AWKWARD) {
-//!   expect(theWords(quotedForAShell(value))).toEqual([Buffer.from(value)]);
-//!   expect(shownInASentence(value)).not.toMatch(/[\u0000-\u001f\u007f-\u009f]/);
+//!   const quoted = shellQuoteOnOneLine(Buffer.from(value));
+//!   expect(theWords(quoted)).toEqual([Buffer.from(value)]);
+//!   expect(shownInASentence(quoted)).toBe(quoted);
 //! }
 //! ```
 
@@ -28,10 +30,9 @@ use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 use std::process::Command;
 
-use super::{
-    quoted_for_a_shell,
-    shown_in_a_sentence,
-};
+use monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote_on_one_line;
+
+use super::shown_in_a_sentence;
 use crate::test_scratch::scratch;
 
 /// What:
@@ -111,9 +112,10 @@ fn a_plain_path_is_one_bare_word() {
     let fixture_home = root.path().join("home");
     let path_buf = fixture_home.join(".local/share/monochromatic-dev/toolchain-global");
     let path: &Path = path_buf.as_path();
-    assert_eq!(quoted_for_a_shell(path), path.to_string_lossy().to_string());
+    let quoted: String = shell_quote_on_one_line(path.as_os_str().as_bytes());
+    assert_eq!(quoted, path.to_string_lossy().to_string());
     assert_eq!(
-        words_from_bash(&quoted_for_a_shell(path)),
+        words_from_bash(&quoted),
         vec![path.as_os_str().as_bytes().to_vec()]
     );
 }
@@ -122,7 +124,7 @@ fn a_plain_path_is_one_bare_word() {
 /// never no word at all.
 #[test]
 fn an_empty_path_is_an_empty_word() {
-    let quoted: String = quoted_for_a_shell(Path::new(""));
+    let quoted: String = shell_quote_on_one_line(b"");
     assert_eq!(quoted, "''");
     assert_eq!(words_from_bash(&quoted), vec![Vec::<u8>::new()]);
 }
@@ -131,8 +133,7 @@ fn an_empty_path_is_an_empty_word() {
 #[test]
 fn an_awkward_path_is_one_word_a_shell_reads_back() {
     for value in AWKWARD {
-        let path: &Path = Path::new(value);
-        let quoted: String = quoted_for_a_shell(path);
+        let quoted: String = shell_quote_on_one_line(value.as_bytes());
         assert_eq!(
             words_from_bash(&quoted),
             vec![value.as_bytes().to_vec()],
@@ -155,13 +156,29 @@ fn an_awkward_path_is_one_word_a_shell_reads_back() {
 }
 
 /// A path that is no text at all keeps its bytes,
-/// which a shell reads back through the `$'...'` form.
+/// which a shell reads back through the printable `printf` run.
 #[test]
 fn a_path_of_bytes_that_are_no_text_keeps_every_byte() {
     let bytes: &[u8] = b"a space \xff and \x1b[31m";
-    let path: &Path = Path::new(std::ffi::OsStr::from_bytes(bytes));
-    let quoted: String = quoted_for_a_shell(path);
+    let quoted: String = shell_quote_on_one_line(bytes);
     assert_eq!(words_from_bash(&quoted), vec![bytes.to_vec()], "{quoted}");
+}
+
+/// A word the shared one-line rule quoted is printable ASCII,
+/// so the sentence rule changes nothing in it.
+#[test]
+fn shown_in_a_sentence_changes_nothing_in_a_word_the_one_line_rule_quoted() {
+    for value in AWKWARD {
+        let quoted: String = shell_quote_on_one_line(value.as_bytes());
+        assert_eq!(
+            shown_in_a_sentence(Path::new(quoted.as_str())),
+            quoted,
+            "the sentence rule leaves the quoted word {value:?} as it is"
+        );
+    }
+    let non_utf8: &[u8] = b"a space \xff and \x1b[31m";
+    let quoted: String = shell_quote_on_one_line(non_utf8);
+    assert_eq!(shown_in_a_sentence(Path::new(quoted.as_str())), quoted);
 }
 
 /// An awkward path is shown with every character nobody can see escaped,
@@ -184,9 +201,9 @@ fn an_awkward_path_is_shown_with_the_unseeable_escaped() {
         "a soft\u{00ad}hyphen"
     );
     // What: a backslash of the text's own, which is shown as it is.
-    // Why: a printed line carries commands whose `$'...'` spelling is made of backslashes, so a rule that doubled
-    //  every backslash of a line would change the commands in it; the shown form is therefore not one a reader can read
-    //  back byte for byte, which the module's own documentation says.
+    // Why: a printed line carries commands whose `"$(printf '...')"` spelling is made of backslashes, so a rule that
+    //  doubled every backslash of a line would change the commands in it; the shown form is therefore not one a reader
+    //  can read back byte for byte, which the module's own documentation says.
     assert_eq!(shown_in_a_sentence(Path::new("a\\nline")), "a\\nline");
     // What: a backtick of the text's own, which is shown as it is.
     // Why: the backticks of a printed sentence delimit the commands in it, so escaping every backtick of a line would
