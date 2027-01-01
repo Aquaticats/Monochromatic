@@ -5747,9 +5747,8 @@ without `PROJECT` it opens the home folder.
 `pants --no-pantsd export-codegen //package/ide/app:run.bundle [PROJECT]` does the same from the package directory.
 As in the sibling applications,
 `build` is the release build and `build:debug` the debug build;
-`run` starts the debug binary that `build:debug`,
-the tests,
-and the inspection tasks use.
+`run` builds `build:debug` first when needed and starts the debug binary that the tests and the inspection tasks use,
+and `run.bundle` builds `bundle` first when needed and starts `dist/monochromatic-ide`.
 `pants --no-pantsd export-codegen //package/ide/app:lint.release` checks the application binary under the release profile,
 where code behind `cfg(debug_assertions)` is absent and unused items show only there.
 The release build unsets `SLINT_EMIT_DEBUG_INFO`,

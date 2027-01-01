@@ -13,9 +13,10 @@ and opens a fix-forward issue for each package it newly breaks.
 
 ## What it does
 
-The command typed in these recordings is `task-daily-update-status`,
-the package's bin name;
+The command typed in these recordings is `task-daily-update-status`;
 each scenario's shell start-up maps it to a bundle built from the same entry.
+The package declares no `bin` entries;
+each program starts by its file path.
 The recordings use invented files and names.
 The daily update status recording uses labelled stand-ins for `systemctl` and `systemd-analyze`
 and an invented Git repository at `~/Projects/update-demo`;
@@ -344,9 +345,9 @@ PATH or by shipping a Pants plugin that overrides the goal;
 neither is small compared with this guard,
 so both were left out.
 
-## Binaries
+## Programs
 
-### task-tsrs
+### tsrs-filter
 
 Wrapper for `tsrs` that cleans stale incremental caches and
 filters out diagnostics originating from `node_modules/` paths.
@@ -364,7 +365,7 @@ The TypeScript 7 `--build` mode has a cache invalidation bug
 ([#2666](https://github.com/microsoft/typescript-go/issues/2666))
 where stale `.tsbuildinfo` files cause false negatives after dependency updates.
 To work around this,
-`task-tsrs` deletes all `dist/**/*.tsbuildinfo` files
+`src/tsrs-filter.ts` deletes all `dist/**/*.tsbuildinfo` files
 before each invocation,
 forcing a clean check every time.
 
@@ -405,14 +406,14 @@ and each active expensive file the check leaves out stands there with its reason
 
 ```sh
 # Default: runs tsrs --build with filtering
-task-tsrs --build
+node package/monorepo-task/core-exec/src/tsrs-filter.ts --build
 
 # Forward any tsrs arguments
-task-tsrs --build --noEmit
-task-tsrs --noEmit -p tsconfig.json
+node package/monorepo-task/core-exec/src/tsrs-filter.ts --build --noEmit
+node package/monorepo-task/core-exec/src/tsrs-filter.ts --noEmit -p tsconfig.json
 
 # Without arguments, defaults to --build
-task-tsrs
+node package/monorepo-task/core-exec/src/tsrs-filter.ts
 ```
 
 **`TSRS_SINGLE_THREADED` requests TypeScript single-threaded mode.
@@ -428,7 +429,7 @@ and `off` opt out.
 
 See `TROUBLESHOOTING.typescript.md` section "JSR packages ship `.ts` source files that `skipLibCheck` cannot skip" for the full root cause analysis.
 
-### task-playwright-image
+### playwright-image
 
 Makes the Playwright container image available locally;
 it is what `pants --no-pantsd export-codegen //:prepare.playwright` runs.
@@ -460,7 +461,7 @@ changes the tag.
 
 ```sh
 # Repository root
-task-playwright-image
+node package/monorepo-task/core-exec/src/playwright-image.ts
 ```
 
 ### playwright-image.yml start check
@@ -475,7 +476,7 @@ What it needs,
 what a failure means and how to run it on a local image:
 `doc/runbook/publish-playwright-image.md`.
 
-### task-chromapm
+### chromapm
 
 The root `chromapm:*` tasks use the Node entry in `src/chromapm.ts`.
 It walks up to the nearest `chromapm.lock.json` and reads the `chromapm` row.
@@ -499,12 +500,12 @@ Its own diagnostics go to standard error,
 so consumers of `bin --json` can read standard output directly.
 
 ```sh
-task-chromapm install --lockfile-only --frozen-lockfile --offline
+node package/monorepo-task/core-exec/src/chromapm.ts install --lockfile-only --frozen-lockfile --offline
 ```
 
 See [the package manager reference](../../chromapm/cli/README.md) for command and layout details.
 
-### task-daily-update
+### daily-update
 
 The daily update of the toolchain locks and the dependency locks,
 and the report of what it breaks.
@@ -989,7 +990,7 @@ unapproved and non-final,
 written on 2026-12-27,
 no review by another vendor has read it.
 
-### task-daily-update-status
+### daily-update-status
 
 The daily update's own state as a sentence a session or a person meets,
 because a timer left off or a toolchain lock nobody moved is otherwise silent.
@@ -1031,11 +1032,11 @@ and each unread answer is said rather than guessed:
   or one where the units were never installed,
   is told what could not be read and is not called faulty.
 
-### task-take-plugin-bundles
+### take-plugin-bundles
 
 Takes the committed bundle files a red `plugin-bundles` run built into the checkout.
 `pants --no-pantsd run //package/monorepo-task/core-exec:take.plugin.bundles` runs it;
-the package bin is `task-take-plugin-bundles`.
+its entry is `src/take-plugin-bundles.ts`.
 Given a run number it reads that run;
 given none it asks GitHub for the newest failed `push-checks` run of the branch checked out.
 It refuses a run of another commit unless `--allow-another-commit` is given.
@@ -1067,7 +1068,7 @@ pants --no-pantsd run //package/monorepo-task/core-exec:take.plugin.bundles -- 1
 pants --no-pantsd run //package/monorepo-task/core-exec:take.plugin.bundles
 ```
 
-### task-oxlint
+### oxlint-wrapper
 
 Wrapper for `oxlint` that augments diagnostics with extra guidance from `oxlint-augment.ts`.
 The repository runs lint through this wrapper,
@@ -1076,13 +1077,13 @@ The wrapper never removes diagnostics or converts Oxlint failures to success.
 
 ```sh
 # Type-aware lint from the shared config (what the Pants lint.oxlint target runs)
-task-oxlint
+node package/monorepo-task/core-exec/src/oxlint-wrapper.ts
 
 # Auto-fix
-task-oxlint --fix
+node package/monorepo-task/core-exec/src/oxlint-wrapper.ts --fix
 
 # Any oxlint arguments are forwarded
-task-oxlint src/
+node package/monorepo-task/core-exec/src/oxlint-wrapper.ts src/
 ```
 
 Several behaviors differ from invoking `oxlint` directly.
@@ -1128,7 +1129,7 @@ and behavior-changing fixes should not be iterated on their own.
 Oxlint's piped default reporter is not stable across versions.
 The guidance injector needs graphical diagnostic boundaries to place notes beside their matching findings.
 Consequently,
-`task-oxlint` uses the graphical reporter even when piped,
+`src/oxlint-wrapper.ts` uses the graphical reporter even when piped,
 while an explicit format always wins.
 Non-graphical formats may not receive added guidance,
 but their diagnostics and exit status still pass through unchanged.
@@ -1733,23 +1734,23 @@ with the measurement beside it.
 
 ## Flags
 
-### task-tsrs
+### tsrs-filter
 
 No flags of its own.
 All arguments are forwarded directly to `tsrs`.
 Defaults to `--build` when no arguments are provided.
 
-### task-playwright-image
+### playwright-image
 
 No flags and no arguments;
 it reads `playwright.Dockerfile` in the current directory and needs `podman` on `PATH`.
 
-### task-chromapm
+### chromapm
 
 No flags of its own;
 every argument is passed to `chromapm`.
 
-### task-oxlint
+### oxlint-wrapper
 
 No flags of its own;
 all arguments are forwarded to `oxlint`.
@@ -6365,7 +6366,7 @@ refuses another commit's run unless `--allow-another-commit` is given,
 takes no run of a pull request,
 says each path it wrote,
 and commits nothing.
-Its bin is `task-take-plugin-bundles` (`src/take-plugin-bundles.ts`).
+Its entry is `src/take-plugin-bundles.ts`.
 The daily update takes the same artifact for the update commit with `src/daily-update-plugin-bundles*.ts`,
 applying the same path and commit refusals and committing the files it writes with explicit paths;
 a run whose commit is not the update commit is refused by the take command and never taken by the update.
