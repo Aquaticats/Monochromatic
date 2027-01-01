@@ -138,6 +138,65 @@ private fun talkBackFieldNodes(view: View): List<TalkBackFieldNode> {
     return found
 }
 
+// What:  counts how many times the label appears in TalkBack's text and descriptions.
+// Why: a field whose label is read twice burdens a screen-reader user.
+//
+// In TS you'd write (pseudocode):
+// What: `labelOccurrences(nodes, label)` counts how many times the label appears in TalkBack's text and descriptions.
+// Why: a field whose label is read twice burdens a screen-reader user.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function labelOccurrences(nodes, label) { return nodes.flatMap(n => [n.info.text, n.info.contentDescription]).filter(Boolean).reduce((n, t) => n + t.split(label).length - 1, 0); }
+// ```
+private fun labelOccurrences(
+    nodes: List<TalkBackFieldNode>,
+    label: String,
+): Int = nodes.sumOf { node ->
+    listOfNotNull(
+        node.info.text?.toString(),
+        node.info.contentDescription?.toString(),
+    ).sumOf { text -> text.split(label).size - 1 }
+}
+
+// What: `childIds(node)` lists the virtual child ids Android keeps for one accessibility node.
+// Why: TalkBack reads the label attached under the editable node, not on a sibling.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function childIds(node) { return Array.from({length: node.info.childCount}, (_, i) => (node.info.getChildId(i) >>> 32)); }
+// ```
+private fun childIds(node: TalkBackFieldNode): List<Int> =
+    (0 until node.info.childCount).map { index ->
+        val packed: Long = node.info.javaClass
+            .getMethod("getChildId", Integer.TYPE)
+            .invoke(node.info, index) as Long
+        (packed ushr (Long.SIZE_BITS - Int.SIZE_BITS)).toInt()
+    }
+
+// What: `descendantsOf(nodes, id)` walks the accessibility subtree under one node id.
+// Why: the label node is a child of the EditText node in Compose's Android accessibility tree.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function descendantsOf(nodes, id) { const byId = new Map(nodes.map(n => [n.id, n])); const out = []; const stack = [...childIds(byId.get(id))]; while (stack.length) { const next = byId.get(stack.pop()); if (!next) continue; out.push(next); stack.push(...childIds(next)); } return out; }
+// ```
+private fun descendantsOf(
+    nodes: List<TalkBackFieldNode>,
+    id: Int,
+): List<TalkBackFieldNode> {
+    val byId = nodes.associateBy { it.id }
+    val found = mutableListOf<TalkBackFieldNode>()
+    val pending = ArrayDeque<Int>()
+    byId[id]?.let { pending.addAll(childIds(it)) }
+    while (pending.isNotEmpty()) {
+        val next = byId[pending.removeLast()] ?: continue
+        found += next
+        pending.addAll(childIds(next))
+    }
+    return found
+}
+
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w1200dp-h1200dp-mdpi")
@@ -169,15 +228,16 @@ class SlintTextInputTalkBackTest {
         val emptyField = fields.single().info
         assertTrue("the empty field is editable", emptyField.isEditable)
         assertTrue("the empty field is enabled", emptyField.isEnabled)
-        val dump = nodes.joinToString(" || ") { node ->
-            val childIds = (0 until node.info.childCount).map { index ->
-                val packed: Long = node.info.javaClass.getMethod("getChildId", Integer.TYPE).invoke(node.info, index) as Long
-                (packed ushr (Long.SIZE_BITS - Int.SIZE_BITS)).toInt()
-            }
-            "id=${node.id} children=$childIds class=${node.info.className} editable=${node.info.isEditable} focusable=${node.info.isFocusable} text=${node.info.text} desc=${node.info.contentDescription} hint=${node.info.hintText}"
-        }
-        assertEquals("the field's label is its description; nodes=$dump", "Template", emptyField.contentDescription?.toString())
         assertEquals("the empty field has no text", "", emptyField.text?.toString().orEmpty())
+        assertEquals(
+            "TalkBack is given the field's label once when empty",
+            1,
+            labelOccurrences(nodes, "Template"),
+        )
+        assertTrue(
+            "the field's label hangs under its editable node",
+            descendantsOf(nodes, fields.single().id).any { it.info.contentDescription?.toString() == "Template" },
+        )
         rule.onNodeWithTag("field").performClick()
         rule.waitForIdle()
         rule.onNodeWithTag("field").performTextInput("aé花")
@@ -188,14 +248,15 @@ class SlintTextInputTalkBackTest {
         fields = nodes.filter { it.info.className?.toString() == "android.widget.EditText" }
         val filledField = fields.single().info
         assertEquals("the field carries its text", "aé花", filledField.text?.toString())
-        assertEquals("the label stays once beside the text", "Template", filledField.contentDescription?.toString())
-        val occurrences = nodes.sumOf { node ->
-            listOfNotNull(
-                node.info.text?.toString(),
-                node.info.contentDescription?.toString(),
-            ).sumOf { text -> text.split("Template").size - 1 }
-        }
-        assertEquals("TalkBack hears the label once", 1, occurrences)
+        assertEquals(
+            "TalkBack is given the field's label once beside its text",
+            1,
+            labelOccurrences(nodes, "Template"),
+        )
+        assertTrue(
+            "the field's label stays under its editable node",
+            descendantsOf(nodes, fields.single().id).any { it.info.contentDescription?.toString() == "Template" },
+        )
     }
 
     @Test
