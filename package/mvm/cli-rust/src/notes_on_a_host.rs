@@ -90,3 +90,34 @@ pub(crate) struct StateAnswer {
     /// State word today's backend reports.
     pub(crate) state: String,
 }
+
+/// Find the note a machine name names among the notes of one host.
+/// What:
+///     `pub(crate) fn noted_machine_by_name` answers the first note whose name matches,
+///     or today's refusal saying no note matches.
+///     Its sibling is today's `findNotedMachine` with `by: 'name'`.
+/// Why:
+///     A command names a machine by its note's name and must refuse an unknown name before acting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const found = notes.find((note) => note.name === word); if (found === undefined) throw new Error(`no machine recorded in mvm's notes on this host matches name ${word}; nothing is ended, and a machine UTM lists under that name without a note is somebody else's`); return found;
+/// ```
+pub(crate) fn noted_machine_by_name<'notes>(
+    notes: &'notes [HostNote],
+    word: &str,
+) -> Result<&'notes HostNote, String> {
+    let mut found: Option<&HostNote> = Option::None;
+    for note in notes {
+        if note.name == word {
+            found = Some(note);
+            break;
+        }
+    }
+    let Some(note) = found else {
+        return Err(format!(
+            "no machine recorded in mvm's notes on this host matches name {word}; nothing is ended, and a machine UTM lists under that name without a note is somebody else's"
+        ));
+    };
+    return Ok(note);
+}

@@ -330,6 +330,19 @@ use crate::hyper_v_list_answer::answer as hyper_v_list_answer;
 /// ```
 use crate::utm_list_answer::answer as utm_list_answer;
 
+/// Import the UTM exec answer.
+/// What:
+///     `answer` answers `mvm --backend utm exec` for a Linux guest over SSH.
+///     Its sibling is today's TypeScript exec that stays for `--stdin` and starter machines.
+/// Why:
+///     The dispatcher hands the parsed call to the backend's own module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { exec } from './backend/utm/utm-guest-operations.ts';
+/// ```
+use crate::utm_exec_answer::answer as utm_exec_answer;
+
 /// Import the Windows Sandbox list answer.
 /// What:
 ///     `answer` answers `mvm --backend windows-sandbox list` from the notes and open sandboxes read over SSH.
@@ -711,6 +724,8 @@ fn command_answer_of(
             podman_exec_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "libvirt" {
             libvirt_exec_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "utm" {
+            utm_exec_answer(subcommand.1, issued.raw_words.as_slice())
         } else {
             return None;
         }

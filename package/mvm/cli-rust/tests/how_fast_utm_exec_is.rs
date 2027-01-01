@@ -143,11 +143,8 @@ fn write_world(
         ),
     )
     .expect("the utmctl stand-in must be writable");
-    fs::set_permissions(
-        utmctl_script.as_path(),
-        fs::Permissions::from_mode(0o700),
-    )
-    .expect("the utmctl stand-in must be executable");
+    fs::set_permissions(utmctl_script.as_path(), fs::Permissions::from_mode(0o700))
+        .expect("the utmctl stand-in must be executable");
     fs::write(
         hosts,
         format!("{{\"hosts\":{{\"{HOST_ALIAS}\":{{\"backends\":[\"utm\"]}}}}}}"),
@@ -299,8 +296,12 @@ fn utm_exec_costs_at_most_a_quarter_over_running_todays_program_directly() {
         .tempdir_in(runtime_parent.as_path())
         .expect("the runtime folder must be creatable");
     let runtime: PathBuf = runtime_dir.path().to_path_buf();
-    let (utmctl_command, guest_command): (String, String) =
-        write_world(host_root.as_path(), hosts.as_path(), state.as_path(), root.path());
+    let (utmctl_command, guest_command): (String, String) = write_world(
+        host_root.as_path(),
+        hosts.as_path(),
+        state.as_path(),
+        root.path(),
+    );
     let stand_in: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../cli/src/backend/hosts/fixture.ssh-stand-in.ts");
     let words: Vec<String> = vec![

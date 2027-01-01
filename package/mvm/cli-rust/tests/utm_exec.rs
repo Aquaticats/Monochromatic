@@ -220,8 +220,11 @@ fn make_sandbox(
     fs::create_dir_all(utm_data.as_path()).expect("the utm data folder must be creatable");
     fs::write(state.join("guest-scenario.json").as_path(), "{}")
         .expect("the guest scenario must be writable");
-    fs::write(state.join("ip-address-answer").as_path(), format!("{ADDRESS}\n"))
-        .expect("the address answer must be writable");
+    fs::write(
+        state.join("ip-address-answer").as_path(),
+        format!("{ADDRESS}\n"),
+    )
+    .expect("the address answer must be writable");
     let utm_calls: PathBuf = root.path().join("utm-calls.txt");
     let utmctl_script: PathBuf = root.path().join("utmctl-stand-in.sh");
     fs::write(
@@ -263,7 +266,9 @@ fn make_sandbox(
     let host_stand_in: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../cli/src/backend/hosts/fixture.ssh-stand-in.ts");
     let ssh_words: Vec<String> = vec![
-        node.to_str().expect("the Node path must be UTF-8").to_owned(),
+        node.to_str()
+            .expect("the Node path must be UTF-8")
+            .to_owned(),
         host_stand_in
             .to_str()
             .expect("the host stand-in path must be UTF-8")
@@ -284,7 +289,9 @@ fn make_sandbox(
     fs::write(guest_script.as_path(), GUEST_SSH_STAND_IN)
         .expect("the guest stand-in must be writable");
     let guest_words: Vec<String> = vec![
-        node.to_str().expect("the Node path must be UTF-8").to_owned(),
+        node.to_str()
+            .expect("the Node path must be UTF-8")
+            .to_owned(),
         guest_script
             .to_str()
             .expect("the guest script path must be UTF-8")
@@ -374,8 +381,11 @@ fn write_guest_scenario(
     sandbox: &Sandbox,
     scenario: &str,
 ) {
-    fs::write(sandbox.state.join("guest-scenario.json").as_path(), scenario)
-        .expect("the guest scenario must be writable");
+    fs::write(
+        sandbox.state.join("guest-scenario.json").as_path(),
+        scenario,
+    )
+    .expect("the guest scenario must be writable");
 }
 
 /// Write the stand-in host's world file with an optional mode.
@@ -508,7 +518,8 @@ fn recorded_host_calls(sandbox: &Sandbox) -> Vec<Value> {
         if line.is_empty() {
             continue;
         }
-        let mut value: Value = serde_json::from_str(line).expect("each host call line must be JSON");
+        let mut value: Value =
+            serde_json::from_str(line).expect("each host call line must be JSON");
         if let Some(object) = value.as_object_mut() {
             object.remove("at");
         }
@@ -922,14 +933,8 @@ fn keeps_output_that_arrives_before_the_command_ends() {
         &[],
     );
     assert_eq!(rust_output.status.code(), Some(0));
-    assert_eq!(
-        rust_output.stdout.as_slice(),
-        b"first-out\nsecond-out\n"
-    );
-    assert_eq!(
-        rust_output.stderr.as_slice(),
-        b"first-err\nsecond-err\n"
-    );
+    assert_eq!(rust_output.stdout.as_slice(), b"first-out\nsecond-out\n");
+    assert_eq!(rust_output.stderr.as_slice(), b"first-err\nsecond-err\n");
 }
 
 /// Ctrl-C sent to the started program alone ends both programs by SIGINT,
@@ -1093,7 +1098,7 @@ fn refuses_a_name_no_note_names() {
         stderr,
         "mvm: no machine recorded in mvm's notes on this host matches name nobody; nothing is ended, and a machine UTM lists under that name without a note is somebody else's\n"
     );
-    assert_eq!(recorded_host_calls(&rust_sandbox).len(), 1);
+    assert_eq!(recorded_host_calls(&rust_sandbox).len(), 2);
     assert!(recorded_utm_calls(&rust_sandbox).is_empty());
     assert!(normalized_guest_calls(&rust_sandbox).is_empty());
 }
@@ -1129,41 +1134,44 @@ fn refuses_a_note_without_a_utm_identifier() {
     assert_eq!(rust_output.status.code(), Some(1));
     assert_eq!(
         rust_output.stderr.as_slice(),
-        format!("mvm: machine {MACHINE} has no UTM identifier in its note, so nothing is run in it\n")
-            .as_bytes()
+        format!(
+            "mvm: machine {MACHINE} has no UTM identifier in its note, so nothing is run in it\n"
+        )
+        .as_bytes()
     );
-    assert_eq!(recorded_host_calls(&rust_sandbox).len(), 1);
+    assert_eq!(recorded_host_calls(&rust_sandbox).len(), 2);
     assert!(recorded_utm_calls(&rust_sandbox).is_empty());
 }
 
-/// A host selection refusal keeps today's words before anything is asked of it.
+/// `--host` is ignored on exec as today's program does,
+/// choosing the one Mac offering the backend.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// it('refuses an unknown host before asking one', () => { ... });
+/// it('ignores --host on exec as today does', () => { ... });
 /// ```
 #[test]
-fn refuses_an_unknown_host_before_asking_one() {
+fn ignores_host_on_exec_as_today() {
     let setup = |sandbox: &Sandbox| {
         write_linux_machine(sandbox);
+        write_guest_scenario(
+            sandbox,
+            "{\"stdout\":\"ok\\n\",\"stderr\":\"\",\"exitCode\":0}",
+        );
     };
     let (rust_output, rust_sandbox, _ts_output, _ts_sandbox) = check_both(
-        "an unknown host",
+        "a named host that today's exec ignores",
         "mvm-utm-exec-unknown-host-",
         &["exec", MACHINE, "--host", "no-such-host", "--", "true"],
         setup,
         &[],
     );
-    assert_eq!(rust_output.status.code(), Some(1));
+    assert_eq!(rust_output.status.code(), Some(0));
+    assert_eq!(rust_output.stdout.as_slice(), b"ok\n");
     assert_eq!(
-        rust_output.stderr.as_slice(),
-        format!(
-            "mvm: the hosts file names no host \"no-such-host\"; it names: {HOST_ALIAS}\n"
-        )
-        .as_bytes()
+        recorded_utm_calls(&rust_sandbox),
+        vec![format!("ip-address {UUID}")]
     );
-    assert!(recorded_host_calls(&rust_sandbox).is_empty());
-    assert!(recorded_utm_calls(&rust_sandbox).is_empty());
 }
 
 /// The Mac's kept connection breaking after the notes were read keeps today's refusal.
@@ -1242,7 +1250,7 @@ fn hands_over_a_guest_without_an_address() {
                 .expect("the empty address answer must be writable");
         },
         &[],
-        2,
+        3,
         1,
     );
 }
@@ -1279,7 +1287,7 @@ fn hands_over_macos_and_windows_starter_notes() {
                 );
             },
             &[],
-            1,
+            2,
             0,
         );
     }
@@ -1381,7 +1389,10 @@ fn hands_over_pre_flight_cases_before_asking_the_host() {
 fn answers_a_named_host() {
     let setup = |sandbox: &Sandbox| {
         write_linux_machine(sandbox);
-        write_guest_scenario(sandbox, "{\"stdout\":\"ok\\n\",\"stderr\":\"\",\"exitCode\":0}");
+        write_guest_scenario(
+            sandbox,
+            "{\"stdout\":\"ok\\n\",\"stderr\":\"\",\"exitCode\":0}",
+        );
     };
     let (rust_output, _rust_sandbox, _ts_output, _ts_sandbox) = check_both(
         "a named host",

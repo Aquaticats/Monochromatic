@@ -507,6 +507,31 @@ mod hyper_v_list_answer;
 mod utm_list_answer;
 
 /// What:
+///     Answers `mvm --backend utm exec <name> -- <command…>` for a Linux guest of a Mac.
+/// Why:
+///     The ordinary exec runs the guest command over SSH without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { utmBackend } from './backend/utm/operations.ts';
+/// ```
+#[cfg(unix)]
+mod utm_exec_answer;
+
+/// What:
+///     Holds the UTM settings,
+///     `utmctl` call and starter-note check that every UTM answer shares.
+/// Why:
+///     Listing and exec ask the Mac with the same words and timeout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { utmList, utmIpAddress } from './backend/utm/utm-list.ts';
+/// ```
+#[cfg(unix)]
+mod utm_on_a_mac;
+
+/// What:
 ///     Answers a host backend's `list` and its `ls` alias from the hosts file and the printed rows.
 /// Why:
 ///     Hyper-V and Windows Sandbox share the same listing flow.
