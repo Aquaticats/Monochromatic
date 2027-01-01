@@ -8,7 +8,7 @@
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
 import { existsSync, } from 'node:fs';
-import { chmod, mkdir, mkdtempDisposable, readFile, writeFile, } from 'node:fs/promises';
+import { chmod, mkdir, mkdtempDisposable, readFile, rm, writeFile, } from 'node:fs/promises';
 import { dirname, join, } from 'node:path';
 import { text, } from 'node:stream/consumers';
 import { setTimeout as wait, } from 'node:timers/promises';
@@ -179,6 +179,9 @@ const realGit = ${JSON.stringify(standingGitProgram,)};
 const main = ${JSON.stringify(main,)};
 if (args[0] === "worktree" && process.env.FAKE_GIT_WORKTREE_FOLDERS) {
   require("node:fs").appendFileSync(process.env.FAKE_GIT_WORKTREE_FOLDERS, args[1] + " " + process.cwd() + "\\n");
+}
+if (process.env.FAKE_GIT_COMMANDS) {
+  require("node:fs").appendFileSync(process.env.FAKE_GIT_COMMANDS, JSON.stringify({ args, cwd: process.cwd() }) + "\\n");
 }
 function run(argsToRun) {
   return spawnSync(realGit, argsToRun, { cwd: process.cwd(), env: process.env, stdio: "inherit" });
@@ -720,12 +723,241 @@ await describe({
           args: ['worktree', 'list', '--porcelain',],
           environment: fixture.environment,
         },);
-        expect(worktrees,).not.toContain(mainWorktree,);
-        expect(existsSync(mainWorktree,),).toBe(false,);
+        expect(worktrees,).toContain(mainWorktree,);
+        expect(existsSync(mainWorktree,),).toBe(true,);
         // An add started in the main checkout is a clone of seconds; one started in a linked worktree copies for minutes.
         const commands = (await readFile(askedIn, 'utf8',)).split('\n',);
         expect(commands,).toContain(`add ${fixture.main}`,);
-        expect(commands,).toContain(`remove ${fixture.main}`,);
+        expect(commands,).not.toContain(`remove ${fixture.main}`,);
+      },
+    },),
+    it({
+      name: 'asks main in one standing detached worktree for red checks of two landings without adding another worktree',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-standing-',),);
+        const commandsFile = join(folder.path, 'git-commands.jsonl',);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature-a', variables: { FAKE_GIT_COMMANDS: commandsFile, }, },);
+        const worktreeB = join(folder.path, 'worktree-b',);
+        await gitStep({ cwd: fixture.main, args: ['worktree', 'add', '--quiet', '-b', 'feature-b', worktreeB,], environment: fixture.environment, },);
+        await commitFile({ root: worktreeB, path: 'feature-b.txt', content: 'feature-b\n', message: 'on feature-b', environment: fixture.environment, },);
+        const fixtureB = { ...fixture, worktree: worktreeB, branch: 'feature-b', };
+        const shared = 'The folder package/x/src holds module files but no mod.rs to list them in, so the file `shared.rs` is not listed in any top doc.';
+        const mainWorktrees: string[] = [];
+        async function redOnBoth({ worktree, }: StreamingRequest,): Promise<QuickChecksOutcome> {
+          if ((worktree === fixture.worktree) || (worktree === worktreeB)) {
+            return {
+              exitStatus: 1,
+              output: await redCheckReportOf({
+                worktree,
+                name: LINT_CHECK_NAME,
+                seconds: '0.1',
+                lines: [lintFindingLine({ message: shared, filename: 'package/x/src/shared.rs', },),],
+              },),
+            };
+          }
+          mainWorktrees.push(worktree,);
+          return {
+            exitStatus: 1,
+            output: await redCheckReportOf({
+              worktree,
+              name: LINT_CHECK_NAME,
+              seconds: '0.1',
+              lines: [lintFindingLine({ message: shared, filename: 'package/x/src/shared.rs', },),],
+            },),
+          };
+        }
+        const first = await runLanding({ fixture, quickChecks: redOnBoth, },);
+        expect(first.status,).toBe(0,);
+        const second = await runLanding({ fixture: fixtureB, quickChecks: redOnBoth, },);
+        expect(second.status,).toBe(0,);
+        expect(mainWorktrees,).toHaveLength(2,);
+        expect(mainWorktrees[0],).toBe(mainWorktrees[1],);
+        const commands = (await readFile(commandsFile, 'utf8',)).trim().split('\n',).map((line,) => JSON.parse(line,) as { args: string[]; cwd: string; },);
+        const adds = commands.filter((command,) => (command.args[0] === 'worktree') && (command.args[1] === 'add') && (command.cwd === fixture.main),);
+        const detaches = commands.filter((command,) => (command.args[0] === 'checkout') && command.args.includes('--detach',),);
+        expect(adds,).toHaveLength(1,);
+        expect(detaches.length,).toBeGreaterThan(0,);
+        expect(existsSync(mainWorktrees[0] ?? ''),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'asks main in a worktree made anew when a lock file changed on main between two landings',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-standing-lock-',),);
+        const commandsFile = join(folder.path, 'git-commands.jsonl',);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature-a', variables: { FAKE_GIT_COMMANDS: commandsFile, }, },);
+        await commitFile({ root: fixture.main, path: 'pnpm-lock.yaml', content: 'lock one\n', message: 'first lock', environment: fixture.environment, },);
+        await gitStep({ cwd: fixture.main, args: ['push', '--quiet', 'origin', 'main',], environment: fixture.environment, },);
+        const worktreeB = join(folder.path, 'worktree-b',);
+        await gitStep({ cwd: fixture.main, args: ['worktree', 'add', '--quiet', '-b', 'feature-b', worktreeB,], environment: fixture.environment, },);
+        await commitFile({ root: worktreeB, path: 'feature-b.txt', content: 'feature-b\n', message: 'on feature-b', environment: fixture.environment, },);
+        const fixtureB = { ...fixture, worktree: worktreeB, branch: 'feature-b', };
+        const shared = 'The folder package/x/src holds module files but no mod.rs to list them in, so the file `shared.rs` is not listed in any top doc.';
+        const mainWorktrees: string[] = [];
+        const mainLocks: string[] = [];
+        async function redOnBoth({ worktree, }: StreamingRequest,): Promise<QuickChecksOutcome> {
+          if ((worktree === fixture.worktree) || (worktree === worktreeB)) {
+            return {
+              exitStatus: 1,
+              output: await redCheckReportOf({
+                worktree,
+                name: LINT_CHECK_NAME,
+                seconds: '0.1',
+                lines: [lintFindingLine({ message: shared, filename: 'package/x/src/shared.rs', },),],
+              },),
+            };
+          }
+          mainWorktrees.push(worktree,);
+          mainLocks.push(await readFile(join(worktree, 'pnpm-lock.yaml',), 'utf8',),);
+          return {
+            exitStatus: 1,
+            output: await redCheckReportOf({
+              worktree,
+              name: LINT_CHECK_NAME,
+              seconds: '0.1',
+              lines: [lintFindingLine({ message: shared, filename: 'package/x/src/shared.rs', },),],
+            },),
+          };
+        }
+        const first = await runLanding({ fixture, quickChecks: redOnBoth, },);
+        expect(first.status,).toBe(0,);
+        await commitFile({ root: fixture.main, path: 'pnpm-lock.yaml', content: 'lock two\n', message: 'second lock', environment: fixture.environment, },);
+        await gitStep({ cwd: fixture.main, args: ['push', '--quiet', 'origin', 'main',], environment: fixture.environment, },);
+        const second = await runLanding({ fixture: fixtureB, quickChecks: redOnBoth, },);
+        expect(second.status,).toBe(0,);
+        expect(mainWorktrees,).toHaveLength(2,);
+        expect(mainLocks,).toEqual(['lock one\n', 'lock two\n',],);
+        const commands = (await readFile(commandsFile, 'utf8',)).trim().split('\n',).map((line,) => JSON.parse(line,) as { args: string[]; cwd: string; },);
+        const adds = commands.filter((command,) => (command.args[0] === 'worktree') && (command.args[1] === 'add') && (command.cwd === fixture.main),);
+        const removals = commands.filter((command,) => (command.args[0] === 'worktree') && (command.args[1] === 'remove'),);
+        expect(adds,).toHaveLength(2,);
+        expect(removals,).toHaveLength(1,);
+        expect(removals[0]?.args,).toEqual(['worktree', 'remove', mainWorktrees[0] ?? '',],);
+      },
+    },),
+    it({
+      name: 'adds the standing worktree anew when its registered folder is gone',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-standing-gone-',),);
+        const commandsFile = join(folder.path, 'git-commands.jsonl',);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature-a', variables: { FAKE_GIT_COMMANDS: commandsFile, }, },);
+        const worktreeB = join(folder.path, 'worktree-b',);
+        await gitStep({ cwd: fixture.main, args: ['worktree', 'add', '--quiet', '-b', 'feature-b', worktreeB,], environment: fixture.environment, },);
+        await commitFile({ root: worktreeB, path: 'feature-b.txt', content: 'feature-b\n', message: 'on feature-b', environment: fixture.environment, },);
+        const fixtureB = { ...fixture, worktree: worktreeB, branch: 'feature-b', };
+        const shared = 'The folder package/x/src holds module files but no mod.rs to list them in, so the file `shared.rs` is not listed in any top doc.';
+        const mainWorktrees: string[] = [];
+        async function redOnBoth({ worktree }: StreamingRequest,): Promise<QuickChecksOutcome> {
+          if ((worktree === fixture.worktree) || (worktree === worktreeB)) {
+            return {
+              exitStatus: 1,
+              output: await redCheckReportOf({
+                worktree,
+                name: LINT_CHECK_NAME,
+                seconds: '0.1',
+                lines: [lintFindingLine({ message: shared, filename: 'package/x/src/shared.rs', },),],
+              },),
+            };
+          }
+          mainWorktrees.push(worktree,);
+          return {
+            exitStatus: 1,
+            output: await redCheckReportOf({
+              worktree,
+              name: LINT_CHECK_NAME,
+              seconds: '0.1',
+              lines: [lintFindingLine({ message: shared, filename: 'package/x/src/shared.rs', },),],
+            },),
+          };
+        }
+        const first = await runLanding({ fixture, quickChecks: redOnBoth, },);
+        expect(first.status,).toBe(0,);
+        const gone = mainWorktrees[0] ?? '';
+        await rm(gone, { recursive: true, },);
+        const second = await runLanding({ fixture: fixtureB, quickChecks: redOnBoth, },);
+        expect(second.status,).toBe(0,);
+        expect(mainWorktrees,).toEqual([gone, gone,],);
+        expect(existsSync(gone,),).toBe(true,);
+        const commands = (await readFile(commandsFile, 'utf8',)).trim().split('\n',).map((line,) => JSON.parse(line,) as { args: string[]; cwd: string; },);
+        const adds = commands.filter((command,) => (command.args[0] === 'worktree') && (command.args[1] === 'add') && (command.cwd === fixture.main),);
+        const prunes = commands.filter((command,) => (command.args[0] === 'worktree') && (command.args[1] === 'prune'),);
+        expect(adds,).toHaveLength(2,);
+        expect(prunes.length,).toBeGreaterThan(0,);
+      },
+    },),
+    it({
+      name: 'refuses to ask main in a standing worktree somebody changed and leaves their file as it is',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-standing-dirty-',),);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature-a', },);
+        const worktreeB = join(folder.path, 'worktree-b',);
+        await gitStep({ cwd: fixture.main, args: ['worktree', 'add', '--quiet', '-b', 'feature-b', worktreeB,], environment: fixture.environment, },);
+        await commitFile({ root: worktreeB, path: 'feature-b.txt', content: 'feature-b\n', message: 'on feature-b', environment: fixture.environment, },);
+        const fixtureB = { ...fixture, worktree: worktreeB, branch: 'feature-b', };
+        const shared = 'The folder package/x/src holds module files but no mod.rs to list them in, so the file `shared.rs` is not listed in any top doc.';
+        const onlyBranch = 'The folder package/x/src holds module files but no mod.rs to list them in, so the file `branch.rs` is not listed in any top doc.';
+        let mainWorktree = '';
+        let branchRun = 0;
+        let secondMainCalls = 0;
+        const result = await runLanding({
+          fixture,
+          quickChecks: async function firstRedOnMainThenBranchOnly({ worktree, }: { readonly worktree: string; readonly environment: NodeJS.ProcessEnv; }): Promise<QuickChecksOutcome> {
+            if (worktree === fixture.worktree) {
+              return {
+                exitStatus: 1,
+                output: await redCheckReportOf({
+                  worktree,
+                  name: LINT_CHECK_NAME,
+                  seconds: '0.1',
+                  lines: [lintFindingLine({ message: shared, filename: 'package/x/src/shared.rs', },),],
+                },),
+              };
+            }
+            mainWorktree = worktree;
+            return {
+              exitStatus: 1,
+              output: await redCheckReportOf({
+                worktree,
+                name: LINT_CHECK_NAME,
+                seconds: '0.1',
+                lines: [lintFindingLine({ message: shared, filename: 'package/x/src/shared.rs', },),],
+              },),
+            };
+          },
+        },);
+        expect(result.status,).toBe(0,);
+        await writeFile(join(mainWorktree, 'base.txt',), 'somebody changed this\n',);
+        const oldMain = await gitStep({ cwd: fixture.origin, args: ['rev-parse', 'main',], environment: fixture.environment, },);
+        const second = await runLanding({
+          fixture: fixtureB,
+          quickChecks: async function secondBranchOnly({ worktree, }: { readonly worktree: string; readonly environment: NodeJS.ProcessEnv; }): Promise<QuickChecksOutcome> {
+            branchRun += 1;
+            if (worktree === fixtureB.worktree) {
+              return {
+                exitStatus: 1,
+                output: await redCheckReportOf({
+                  worktree,
+                  name: LINT_CHECK_NAME,
+                  seconds: '0.1',
+                  lines: [lintFindingLine({ message: onlyBranch, filename: 'package/x/src/branch.rs', },),],
+                },),
+              };
+            }
+            secondMainCalls += 1;
+            return { exitStatus: 0, output: passedCheckReportOf(LINT_CHECK_NAME,), };
+          },
+        },);
+        expect(second.status,).not.toBe(0,);
+        expect(secondMainCalls,).toBe(0,);
+        expectRefusal({ lines: second.lines, expected: ['the quick checks are red; output is', 'quick-checks.log',], },);
+        expect(branchRun,).toBe(1,);
+        const refusedOutput = second.lines.join('\n',);
+        expect(refusedOutput,).toContain(mainWorktree,);
+        expect(refusedOutput,).toContain('base.txt',);
+        expect(refusedOutput,).toContain("red check counts as the branch's own",);
+        expect(refusedOutput,).toContain(`git worktree remove --force ${mainWorktree}`,);
+        expect(await readFile(join(mainWorktree, 'base.txt',), 'utf8',),).toBe('somebody changed this\n',);
+        expect(await gitStep({ cwd: fixture.origin, args: ['rev-parse', 'main',], environment: fixture.environment, },),).toBe(oldMain,);
       },
     },),
     it({
