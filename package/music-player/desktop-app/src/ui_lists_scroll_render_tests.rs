@@ -368,6 +368,51 @@ fn no_first_frame_after_a_wheel_step_touch_drag_or_fling_shows_an_empty_or_wrong
 }
 
 #[test]
+fn after_a_wheel_step_the_row_under_a_resting_pointer_is_the_shaded_one() {
+    let names: Vec<String> = one_folder(300);
+    let rendered = shown_rendered(WIDTH, HEIGHT, &names, None);
+    let x: f32 = 900.0;
+    let y: f32 = 300.0;
+    let position = LogicalPosition::new(x, y);
+    let window = rendered.app.window();
+    window.dispatch_event(WindowEvent::PointerMoved {
+        position,
+    });
+    rendered.wait(200);
+    // Two and a half rows, so that the pointer rests on another row than before.
+    window.dispatch_event(WindowEvent::PointerScrolled {
+        position,
+        delta_x: 0.0,
+        delta_y: -120.0,
+    });
+    // The shade fades in; the pointer does not move again.
+    rendered.wait(200);
+    let frame: Frame = rendered.frame_image_after(FRAME_MS);
+    let (_left, top, _width, height) = pane_box(&rendered.app);
+    let offset: f32 = -rendered.app.global::<TrackLayout>().get_scroll_y();
+    let tops: Vec<f32> = crate::ui_lists::published_tops();
+    let under_pointer: usize = row_at_px(&tops, offset + y - top);
+    let shaded: [u8; 3] = frame.at(x as usize, y as usize);
+    let mut compared: usize = 0;
+    for (index, row_top) in tops.iter().enumerate() {
+        let middle: f32 = top + row_top - offset + 24.0;
+        if index == under_pointer || middle < top || middle >= top + height {
+            continue;
+        }
+        compared += 1;
+        assert_ne!(
+            frame.at(x as usize, middle as usize),
+            shaded,
+            "row {index} looks like row {under_pointer}, the one under the pointer"
+        );
+    }
+    assert!(
+        compared > 5,
+        "only {compared} rows were compared with the one under the pointer"
+    );
+}
+
+#[test]
 fn no_first_frame_after_a_key_or_scrollbar_jump_shows_an_empty_or_wrong_row() {
     let names: Vec<String> = one_folder(3_000);
     let rendered = shown_rendered(WIDTH, HEIGHT, &names, None);

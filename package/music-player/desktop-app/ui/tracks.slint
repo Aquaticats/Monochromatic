@@ -391,6 +391,9 @@ export component TrackListPane inherits Rectangle {
             // scrollbar are those of the whole list. The bottom inset adds room so the last row scrolls clear of an overlay.
             content-height: TrackLayout.total-height + root.bottom-inset;
 
+            // A wheel step or a drag calls this before Slint looks which row lies under the pointer, while `changed content-y`
+            // runs after it. Without it the hover shade would fall on the row that the pointer's place held before the move.
+            flicked => { root.update-visible-rows(); }
             // The pane on screen publishes where the list is, for the pane that is not on screen and for the logs and tests.
             changed content-y => {
                 root.update-visible-rows();
