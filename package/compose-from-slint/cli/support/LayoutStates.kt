@@ -3,6 +3,7 @@ package screensonce.runtime
 // What: this file adds the generated-state wrappers around the real box layout support and its pure info functions.
 // Why: generated screens keep their written layout properties and test tags on state objects while the real
 // SlintHorizontalLayout and SlintVerticalLayout solve the cells from the box layout module.
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -273,6 +274,10 @@ private fun layoutModifier(
         } else if (heightValue > 0f) {
             result = result.then(Modifier.height(heightValue.dp))
         }
+    }
+    // Apply the written physical place; Slint's x/y is relative to the parent and ignores reading direction.
+    if (state.x.value != 0f || state.y.value != 0f) {
+        result = result.then(Modifier.absoluteOffset(state.x.value.dp, state.y.value.dp))
     }
     return result.slintAssignedSize(state).slintTestTag(state)
 }
