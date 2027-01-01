@@ -178,6 +178,7 @@ abstract class GenerateKotlinTask @Inject constructor(
             "tooltip_layout_cell.slint" to "*",
             "popup_animated_place.slint" to "*",
             "text_root_state.slint" to "*",
+            "headings.slint" to "*",
             "child_inline_props.slint" to "*",
             "repeater_item_name.slint" to "*",
             "about_slint.slint" to "*",
