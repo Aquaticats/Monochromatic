@@ -258,34 +258,34 @@ import dev.monochromatic.musicplayer.generated.SettingsPage
 // Why:      the wrapper fills its rows, words, selections, ranges and callbacks.
 import dev.monochromatic.musicplayer.generated.SettingsPageState
 
-// What:     `/** Log tag of the Settings page. */
-private const val SETTINGS_LOG_TAG: String = "SettingsPage"` names the log source of this page.
+// What:     `private const val SETTINGS_LOG_TAG: String = "SettingsPage"` names the log source of this page.
 // Why:      the wide split decision is logged under one tag.
+/** Log tag of the Settings page. */
 private const val SETTINGS_LOG_TAG: String = "SettingsPage"
 
-// What:     `/** Spoken name of the Settings page Back target. */
-private const val SETTINGS_BACK_SPOKEN_NAME: String = "Back to player"` names the Back target.
+// What:     `private const val SETTINGS_BACK_SPOKEN_NAME: String = "Back to player"` names the Back target.
 // Why:      TalkBack says where the Back arrow leads on Android.
+/** Spoken name of the Settings page Back target. */
 private const val SETTINGS_BACK_SPOKEN_NAME: String = "Back to player"
 
-// What:     `/** Material Symbols icon name of the Track rows row. */
-private const val SETTINGS_QUEUE_MUSIC_ICON: String = "queue_music"` names the Track rows icon.
+// What:     `private const val SETTINGS_QUEUE_MUSIC_ICON: String = "queue_music"` names the Track rows icon.
 // Why:      the shared page picks its queue-with-note path by that name.
+/** Material Symbols icon name of the Track rows row. */
 private const val SETTINGS_QUEUE_MUSIC_ICON: String = "queue_music"
 
-// What:     `/** Material Symbols icon name of the Playing track row. */
-private const val SETTINGS_PLAY_CIRCLE_ICON: String = "play_circle"` names the Playing track icon.
+// What:     `private const val SETTINGS_PLAY_CIRCLE_ICON: String = "play_circle"` names the Playing track icon.
 // Why:      the shared page picks its play-circle path by that name.
+/** Material Symbols icon name of the Playing track row. */
 private const val SETTINGS_PLAY_CIRCLE_ICON: String = "play_circle"
 
-// What:     `/** Percentages Left and Right move the Volume by on Android. */
-private const val SETTINGS_ARROW_STEP: Int = 1` is what Left and Right move the Volume by.
+// What:     `private const val SETTINGS_ARROW_STEP: Int = 1` is what Left and Right move the Volume by.
 // Why:      Android's volume row moves by one whole percent from the keyboard, unlike the desktop's five.
+/** Percentages Left and Right move the Volume by on Android. */
 private const val SETTINGS_ARROW_STEP: Int = 1
 
-// What:     `/** Percentages a TalkBack volume step moves by. */
-private const val SETTINGS_VOLUME_STEP: Int = 5` is what TalkBack's increment and decrement move by.
+// What:     `private const val SETTINGS_VOLUME_STEP: Int = 5` is what TalkBack's increment and decrement move by.
 // Why:      Android's slider has always stepped by a twentieth of its range, five whole percent, like the desktop.
+/** Percentages a TalkBack volume step moves by. */
 private const val SETTINGS_VOLUME_STEP: Int = 5
 
 // What:     `internal enum class SettingsLink` is the closed set of pages a link row of the list opens.
