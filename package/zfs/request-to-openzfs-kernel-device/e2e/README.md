@@ -1434,7 +1434,8 @@ so a failed shortcut never turns the suite red.
 ```sh
 # package/zfs/request-to-openzfs-kernel-device: the whole add suite in one command
 pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
-  zfs-add-suite --backend gcloud --name zfs-suite-quick --vcpus 8 --memory 16 --rental on-demand --quota-wait-seconds 300
+  zfs-add-suite --backend gcloud --name zfs-suite-quick --vcpus 8 --memory 16 \
+    --rental on-demand --quota-wait-seconds 300
 ```
 
 ### The root sweep's guest tests

@@ -242,6 +242,7 @@ export async function holdTheRentedWorkflowClaims({
     keepGuest: false,
     addTestsBuildDir,
     libraryTestsBuildDir,
+    suiteOnly: '',
     suiteRepeats: 2,
     includeJoined: true,
     vmNeeds: [],
