@@ -12,6 +12,7 @@
   ],
   "edition": "1.20",
   "experimentalFeatures": [
-    "internal-types"
+    "internal-types",
+    "testable"
   ]
 }

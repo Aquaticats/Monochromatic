@@ -259,7 +259,7 @@ left to right.
 Slint draws the 411 by 112 dp attribution band from y 64 to 176 dp
 with the "#MadeWithSlint" badge at (12, 76) dp,
 387 by 56 dp,
-and "Version 1.20.0 / https://slint.dev/" at (12, 140) dp,
+and "Version 1.20.0 / <https://slint.dev/>" at (12, 140) dp,
 387 by 24 dp.
 Compose draws a blank band of the same 112 dp height,
 because `AboutSlint` is the empty placeholder
