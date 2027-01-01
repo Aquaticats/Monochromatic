@@ -31,9 +31,10 @@ component NumberStepButton inherits Rectangle {
     property <length> weight: root.available ? 2px : 1px;
     // Length of each bar of the glyph.
     property <length> reach: 16px;
-    // The target is at least one touch target in each direction; the content layout adds 4 px around its circle.
+    // The target is at least one touch target in each direction.
     min-width: Theme.touch-target;
     min-height: Theme.touch-target;
+    // The content layout sizes the target around its 4 px padding and 40 px circle.
     preferred-width: button-content.preferred-width;
     preferred-height: button-content.preferred-height;
 
@@ -63,6 +64,7 @@ component NumberStepButton inherits Rectangle {
                 alignment: center;
                 cross-axis-alignment: center;
                 glyph-bar := Rectangle {
+                    // The bar is 16 px long and as thick as the glyph weight.
                     width: root.reach;
                     height: root.weight;
                     background: root.available ? Theme.on-secondary : Theme.on-surface.with-alpha(0.38);
@@ -73,6 +75,7 @@ component NumberStepButton inherits Rectangle {
                 alignment: center;
                 cross-axis-alignment: center;
                 glyph-upright := Rectangle {
+                    // The upright is 16 px long and as thick as the glyph weight.
                     width: root.weight;
                     height: root.reach;
                     background: root.available ? Theme.on-secondary : Theme.on-surface.with-alpha(0.38);
@@ -280,8 +283,10 @@ export component NumberStepper inherits HorizontalLayout {
     // surface, so an input is visible before focus and typing differs by color, weight and fill. A layout centres the
     // number and its unit with even side space, and the cell grows with the text past the caller's least width.
     number-cell := Rectangle {
+        // The cell keeps the caller's least width and the height one line needs, never under 48 px.
         min-width: root.number-width;
         min-height: root.control-height;
+        // The cell grows wider when the number and unit pair outgrows that least width.
         preferred-width: pair-row.preferred-width;
         border-radius: root.number-radius;
         border-width: root.editing ? 2px : 1px;
