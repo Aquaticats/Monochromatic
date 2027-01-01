@@ -1172,6 +1172,10 @@ const ANDROID_APP_CHECKS: readonly PushCheck[] = [
     marker: `${MARKER_MASTHEAD}-music-player-android-app-v1`,
     reads: [
       'package/music-player/android-app/',
+      'package/compose-from-slint/cli/',
+      'package/compose-from-slint/compose-support/support/src/',
+      'package/music-player/desktop-app/ui/',
+      'package/music-player/desktop-app/asset/icon.svg',
       'package/music-player/desktop-app/Cargo.toml',
       'package/linter/kotlin/',
       'package/gradle/switch-library-sites/switch-library-sites.gradle.kts',
@@ -1190,6 +1194,10 @@ const ANDROID_APP_CHECKS: readonly PushCheck[] = [
     task: '//package/music-player/android-app:test:instrumented',
     reads: [
       'package/music-player/android-app/',
+      'package/compose-from-slint/cli/',
+      'package/compose-from-slint/compose-support/support/src/',
+      'package/music-player/desktop-app/ui/',
+      'package/music-player/desktop-app/asset/icon.svg',
       'package/font/roboto-flex/',
       'package/music-player/desktop-app/Cargo.toml',
       'package/linter/kotlin/',
