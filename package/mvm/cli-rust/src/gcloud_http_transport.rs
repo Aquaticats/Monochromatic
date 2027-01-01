@@ -109,17 +109,16 @@ pub(crate) enum FetchOutcome {
 fn url_parts(url: &str) -> Option<(bool, String, u16, String)> {
     // What: whether the URL asks for TLS.
     // Why:  https and http connect through different streams.
-    let secure: bool;
-    let rest: &str;
-    if let Some(after) = url.strip_prefix("https://") {
-        secure = true;
-        rest = after;
-    } else if let Some(after) = url.strip_prefix("http://") {
-        secure = false;
-        rest = after;
-    } else {
-        return None;
-    }
+    let secure: bool = url.starts_with("https://");
+    // What: the URL after its scheme.
+    // Why:  the host and path follow the scheme.
+    let rest: &str = match url.strip_prefix("https://") {
+        Some(after) => after,
+        None => match url.strip_prefix("http://") {
+            Some(after) => after,
+            None => return None,
+        },
+    };
     // What: the authority before the path, and the path with query.
     // Why:  the host and port are joined for connecting and the path goes on the request line.
     let (authority, path): (&str, String) = match rest.find('/') {
@@ -237,8 +236,8 @@ fn read_response<R: BufRead>(reader: &mut R) -> Result<(u16, String), std::io::E
             if size == 0 {
                 loop {
                     let mut trailer: String = String::new();
-                    let count: usize = reader.read_line(&mut trailer)?;
-                    if count == 0 || trailer == "\r\n" || trailer == "\n" {
+                    let trailer_count: usize = reader.read_line(&mut trailer)?;
+                    if trailer_count == 0 || trailer == "\r\n" || trailer == "\n" {
                         break;
                     }
                 }

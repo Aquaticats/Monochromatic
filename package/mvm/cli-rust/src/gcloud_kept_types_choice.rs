@@ -12,7 +12,7 @@
 /// What:
 ///     `GcloudMachineType` holds a type's name,
 /// zone,
-/// sizes and optional architecture.
+/// sizes.
 ///     Its sibling is the kept file's record,
 /// which carries the same fields.
 /// Why:
@@ -80,16 +80,14 @@ use crate::kept_machine_types_file::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const fromKept = (type) => ({ name: type.name, zone: type.zone, region: type.region, vcpus: type.vcpus, memoryGiB: type.memoryGiB, architecture: type.architecture });
+/// const fromKept = (type) => ({ name: type.name, zone: type.zone, vcpus: type.vcpus, memoryGiB: type.memoryGiB });
 /// ```
 fn from_kept_type(kept: &crate::kept_machine_types_file::KeptMachineType) -> GcloudMachineType {
     return GcloudMachineType {
         name: kept.name.clone(),
         zone: kept.zone.clone(),
-        region: kept.region.clone(),
         vcpus: kept.vcpus,
         memory_gib: kept.memory_gib,
-        architecture: kept.architecture.clone(),
     };
 }
 
@@ -122,9 +120,7 @@ pub(crate) fn kept_types_for_wanted(
     // Why:  a zone without a young answer makes the kept file insufficient.
     let mut young: Vec<&KeptZone> = Vec::with_capacity(zones.len());
     for zone in zones {
-        let Some(answer) = kept.get(zone.as_str()) else {
-            return None;
-        };
+        let answer = kept.get(zone.as_str())?;
         if !kept_answer_is_fresh(answer.read_at_ms, now_ms) {
             return None;
         }

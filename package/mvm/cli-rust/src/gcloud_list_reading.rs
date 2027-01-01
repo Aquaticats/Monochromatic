@@ -76,23 +76,18 @@ pub(crate) struct GcloudMachine {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type GcloudMachineType = { name: string; zone: string; region: string; vcpus: number; memoryGiB: number; architecture?: string };
+/// type GcloudMachineType = { name: string; zone: string; vcpus: number; memoryGiB: number };
 /// ```
 pub(crate) struct GcloudMachineType {
     /// Machine type name.
     pub(crate) name: String,
     /// Zone the type is offered in.
     pub(crate) zone: String,
-    /// Region of that zone.
-    pub(crate) region: String,
     /// Virtual CPUs the type has.
     pub(crate) vcpus: f64,
     /// Memory the type has,
     /// in gibibytes.
     pub(crate) memory_gib: f64,
-    /// Architecture the provider reported,
-    /// when any.
-    pub(crate) architecture: Option<String>,
 }
 
 /// What one instances listing read holds.
@@ -153,9 +148,7 @@ fn number_of(value: &Value) -> Option<f64> {
         }
         return None;
     }
-    let Some(text) = value.as_str() else {
-        return None;
-    };
+    let text: &str = value.as_str()?;
     if text.trim().is_empty() {
         return None;
     }
@@ -315,7 +308,7 @@ pub(crate) fn machines_from_list_answer(
 ///     a name,
 ///     zone,
 ///     numeric vCPUs and memory,
-///     and reads architecture when present.
+///     and reads the sizes.
 ///     Its sibling is today's `machineTypeOfRecord`.
 /// Why:
 ///     The size columns of the listing come from these records.
@@ -359,18 +352,11 @@ fn machine_type_of_record(
             "the gcloud command for {what} answered a record with an empty zone"
         ));
     }
-    let architecture: Option<String> = object
-        .get("architecture")
-        .and_then(Value::as_str)
-        .map(str::to_owned);
-    let region: String = region_of_zone(zone.as_str());
     return Ok(GcloudMachineType {
         name: name.to_owned(),
         zone,
-        region,
         vcpus,
         memory_gib: memory_mb / MEBIBYTES_PER_GIBIBYTE,
-        architecture,
     });
 }
 

@@ -257,6 +257,54 @@ fn instances_answer(items: Vec<Value>) -> Value {
     return Value::Object(root);
 }
 
+/// Build an answer object holding a list of records under `items`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const itemsAnswer = (items) => ({ items });
+/// ```
+fn items_answer(items: Vec<Value>) -> Value {
+    let mut root = serde_json::Map::new();
+    root.insert("items".to_owned(), Value::Array(items));
+    return Value::Object(root);
+}
+
+/// Build a paged answer carrying a next-page token.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pageAnswer = (items, nextPageToken) => ({ items, nextPageToken });
+/// ```
+fn page_answer(
+    items: Vec<Value>,
+    next_page_token: &str,
+) -> Value {
+    let mut root = serde_json::Map::new();
+    root.insert("items".to_owned(), Value::Array(items));
+    root.insert("nextPageToken".to_owned(), Value::from(next_page_token));
+    return Value::Object(root);
+}
+
+/// Build one offered machine-type record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const machineType = (name, zone, guestCpus, memoryMb) => ({ name, zone, guestCpus, memoryMb });
+/// ```
+fn stand_in_machine_type(
+    name: &str,
+    zone: &str,
+    guest_cpus: Value,
+    memory_mb: Value,
+) -> Value {
+    let mut root = serde_json::Map::new();
+    root.insert("name".to_owned(), Value::from(name));
+    root.insert("zone".to_owned(), Value::from(zone));
+    root.insert("guestCpus".to_owned(), guest_cpus);
+    root.insert("memoryMb".to_owned(), memory_mb);
+    return Value::Object(root);
+}
+
 /// Build one instances record.
 ///
 /// In TS you'd write (pseudocode):
@@ -538,16 +586,12 @@ fn answers_several_machines_with_states_and_sizes() {
             ]));
         }
         if target.contains("/machineTypes") {
-            return json_reply(&serde_json::json!({
-                "items": [{
-                    "name": "n4-standard-16",
-                    "zone": ZONE,
-                    "guestCpus": 16,
-                    "memoryMb": 65536,
-                    "architecture": "X86_64",
-                    "description": "not asked for"
-                }]
-            }));
+            return json_reply(&items_answer(vec![stand_in_machine_type(
+                "n4-standard-16",
+                ZONE,
+                Value::from(16),
+                Value::from(65536),
+            )]));
         }
         return Reply::Json(404, String::from("{\"error\":{\"message\":\"not found\"}}"));
     });
@@ -573,20 +617,18 @@ fn answers_two_pages() {
                     ZONE,
                 )]));
             }
-            return json_reply(&serde_json::json!({
-                "items": [instance("mvm-yd-01", "RUNNING", "e2-medium", ZONE)],
-                "nextPageToken": "second-page"
-            }));
+            return json_reply(&page_answer(
+                vec![instance("mvm-yd-01", "RUNNING", "e2-medium", ZONE)],
+                "second-page",
+            ));
         }
         if target.contains("/machineTypes") {
-            return json_reply(&serde_json::json!({
-                "items": [{
-                    "name": "e2-medium",
-                    "zone": ZONE,
-                    "guestCpus": 2,
-                    "memoryMb": 4096
-                }]
-            }));
+            return json_reply(&items_answer(vec![stand_in_machine_type(
+                "e2-medium",
+                ZONE,
+                Value::from(2),
+                Value::from(4096),
+            )]));
         }
         return Reply::Json(404, String::from("{\"error\":{\"message\":\"not found\"}}"));
     });
@@ -700,14 +742,12 @@ fn answers_the_record_cases_where_the_providers_words_matter() {
         if target.contains("/machineTypes") {
             // What: a machine type whose size fields arrive as numeric text and without architecture.
             // Why:  today's parser reads numbers written as text and treats absent architecture as optional.
-            return json_reply(&serde_json::json!({
-                "items": [{
-                    "name": "n4-highcpu-4",
-                    "zone": ZONE,
-                    "guestCpus": "4",
-                    "memoryMb": "8192"
-                }]
-            }));
+            return json_reply(&items_answer(vec![stand_in_machine_type(
+                "n4-highcpu-4",
+                ZONE,
+                Value::from("4"),
+                Value::from("8192"),
+            )]));
         }
         return Reply::Json(404, String::from("{\"error\":{\"message\":\"not found\"}}"));
     });
@@ -739,14 +779,12 @@ fn answers_an_incomplete_listing_beside_a_readable_machine() {
             ]));
         }
         if target.contains("/machineTypes") {
-            return json_reply(&serde_json::json!({
-                "items": [{
-                    "name": "e2-medium",
-                    "zone": ZONE,
-                    "guestCpus": 2,
-                    "memoryMb": 4096
-                }]
-            }));
+            return json_reply(&items_answer(vec![stand_in_machine_type(
+                "e2-medium",
+                ZONE,
+                Value::from(2),
+                Value::from(4096),
+            )]));
         }
         return Reply::Json(404, String::from("{\"error\":{\"message\":\"not found\"}}"));
     });
@@ -777,14 +815,12 @@ fn answers_the_ls_alias_and_prefix_filter() {
             ]));
         }
         if target.contains("/machineTypes") {
-            return json_reply(&serde_json::json!({
-                "items": [{
-                    "name": "e2-medium",
-                    "zone": ZONE,
-                    "guestCpus": 2,
-                    "memoryMb": 4096
-                }]
-            }));
+            return json_reply(&items_answer(vec![stand_in_machine_type(
+                "e2-medium",
+                ZONE,
+                Value::from(2),
+                Value::from(4096),
+            )]));
         }
         return Reply::Json(404, String::from("{\"error\":{\"message\":\"not found\"}}"));
     });
