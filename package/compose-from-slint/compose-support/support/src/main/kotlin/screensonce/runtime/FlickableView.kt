@@ -37,17 +37,17 @@ import androidx.compose.foundation.verticalScroll
 // ```
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-// What: `Box`, `fillMaxSize`, `wrapContentHeight` and `wrapContentWidth` lay out viewport and content.
-// Why: the viewport clips the content and the content box takes the written or measured content size while its layout child keeps its own preferred size.
+// What: `Box`, `fillMaxSize`, `fillMaxWidth` and `wrapContentHeight` lay out viewport and content.
+// Why: the viewport clips the content and the content box takes the written or measured content size while its layout child keeps its own preferred height.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Box, fillMaxSize, wrapContentHeight, wrapContentWidth } from '@compose/foundation/layout';
+// import { Box, fillMaxSize, fillMaxWidth, wrapContentHeight } from '@compose/foundation/layout';
 // ```
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.wrapContentWidth
 // What: the bring-into-view relocation API reveals a focused child inside the scroll viewport.
 // Why: a focused element scrolls into view even when it is below the visible content.
 //
@@ -493,19 +493,19 @@ private fun SlintFlickableSurface(
                     // Count the local this content restores while an opening is measured.
                     SlintMeasurement.recordCompositionLocals(1)
                     CompositionLocalProvider(LocalLayoutDirection provides deviceLayoutDirection) {
-                        // What: The wrapping `Box` measures the Slint content unbounded on both axes, so a layout child
-                        // takes its own preferred size instead of being stretched or shrunk to the content box.
-                        // Why: a Flickable's content width and height decide the scroll extent, not the size of the
-                        // children inside it; a layout child left to the written content-height was stretched while the
-                        // height caught up, moving every fold row below it.
+                        // What: The wrapping `Box` fills the content width and measures the Slint content unbounded in
+                        // height, so a layout child takes its own preferred height instead of being stretched to the
+                        // content box.
+                        // Why: a Flickable's content height decides the scroll extent, and stretching a layout child to a
+                        // written content-height that came one frame late moved every fold row below it.
                         //
                         // In TS you'd write (pseudocode):
                         // ```ts
-                        // <Box modifier={Modifier.wrapContentWidth(unbounded = true, align = Alignment.Start).wrapContentHeight(unbounded = true, align = Alignment.Top)}>{content()}</Box>
+                        // <Box modifier={Modifier.fillMaxWidth().wrapContentHeight(unbounded = true, align = Alignment.Top)}>{content()}</Box>
                         // ```
                         Box(
                             modifier = Modifier
-                                .wrapContentWidth(unbounded = true, align = Alignment.Start)
+                                .fillMaxWidth()
                                 .wrapContentHeight(unbounded = true, align = Alignment.Top),
                         ) {
                             content()
