@@ -20,10 +20,7 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::re
     ask_to_retire,
     reach,
 };
-use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_address_of_a_worktree::{
-    socket_address_of,
-    the_address_is_there,
-};
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_address_of_a_worktree::socket_address_of;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::{
     Bind,
     address_text,
@@ -336,13 +333,13 @@ pub fn retire_the_services_of_this_guest(
     while started.elapsed() < bound
         && addresses
             .iter()
-            .any(|address| return the_address_is_there(address))
+            .any(|address| return an_address_answers(address))
     {
         std::thread::sleep(ADDRESS_LOOK_PAUSE);
     }
     let answering: Vec<String> = addresses
         .iter()
-        .filter(|address| return the_address_is_there(address))
+        .filter(|address| return an_address_answers(address))
         .map(|address| return address_text(address))
         .collect();
     assert!(
@@ -350,4 +347,10 @@ pub fn retire_the_services_of_this_guest(
         "the commit services of this guest did not retire; still answering at {}",
         answering.join(", ")
     );
+}
+
+/// Whether a service answers at  now:
+/// a stale socket file alone does not.
+fn an_address_answers(address: &Bind) -> bool {
+    return !matches!(reach(address), Reached::Nothing);
 }
