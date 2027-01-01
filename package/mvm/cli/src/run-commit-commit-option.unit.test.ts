@@ -24,7 +24,10 @@ import {
   runCli,
   type Sandbox,
 } from './fixture.cli-harness.ts';
-import { copyGitRepository, } from './fixture.git-repository.ts';
+import {
+  copyGitRepository,
+  FIXTURE_REMOTE_URL,
+} from './fixture.git-repository.ts';
 import {
   beamCalls,
   beamEnv,
@@ -82,7 +85,10 @@ function cliEnv({
 },): Record<string, string> {
   return {
     ...beamEnv({ state, }),
-    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_CONFIG_GLOBAL: join(
+      sandbox.home,
+      'global-gitconfig',
+    ),
     GIT_CONFIG_NOSYSTEM: '1',
     PATH: `${sandbox.bin}:${GIT_DIRECTORY}`,
   };
@@ -207,6 +213,13 @@ await describe({
           sandbox.home,
           'git-fixture',
         ), },);
+        await writeFile(
+          join(
+            sandbox.home,
+            'global-gitconfig',
+          ),
+          `[url "${fixture.bare}"]\n\tinsteadOf = ${FIXTURE_REMOTE_URL}\n`,
+        );
         await writeFile(
           join(
             fixture.work,
