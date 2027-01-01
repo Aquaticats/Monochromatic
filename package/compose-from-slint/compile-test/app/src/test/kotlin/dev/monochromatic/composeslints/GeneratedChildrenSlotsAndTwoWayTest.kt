@@ -51,6 +51,7 @@ import dev.monochromatic.composeslints.screens.TwoWaySampleState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -77,6 +78,18 @@ class GeneratedChildrenSlotsAndTwoWayTest {
     // ```
     @get:Rule
     val composeTestRule = createComposeRule()
+
+    // What: `resetMeter()` puts the shared global back at its written starting value before each case.
+    // Why: a global is one singleton for the whole run, so a click in one case must not change the next case.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // beforeEach(() => { Meter.level.set(40); });
+    // ```
+    @Before
+    fun resetMeter() {
+        Meter.level.set(40)
+    }
 
     // What: `assertPlace` checks one node's logical place and size against Slint's numbers.
     // Why: Slint's layout solver owns the expected cells, so a wrong slot cell shows up in logical pixels.
