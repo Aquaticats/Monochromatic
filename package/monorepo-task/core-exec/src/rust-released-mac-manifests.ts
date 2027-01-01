@@ -227,8 +227,8 @@ export function releasedMacClosureOfManifests({
          */
         const header = trimmed
           .slice(
-            1,
-            -1,
+          1,
+          -1,
           )
           .trim();
         active = (!trimmed.startsWith('[[',)) && headerHoldsForMac(header,);
