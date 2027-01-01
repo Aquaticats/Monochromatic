@@ -2417,7 +2417,7 @@ against 0.1 ms to rename into the trash.
 
 The add records a cleanup job in the common Git directory as soon as the worktree is available.
 It then requests package repair before sending the wake for cleanup.
-This gives the service a chance to handle relinking and Cargo preparation before a long deletion starts.
+This gives the service a chance to handle relinking before a long deletion starts.
 The add never waits for that deletion.
 A trash emptied inside the add made ten concurrent adds spend more than ten minutes each on this host on 2026-11-10,
 with 2,182 of 2,796 blocked samples inside `unlink` or `rmdir` and the drive 99% busy
@@ -11305,14 +11305,15 @@ for the repair itself;
 the call is in `repair_created` of `src/running_the_real_git_program/what_one_ignored_file_copy_is_handed_and_answers/worktree_copy.rs`.
 
 A copy,
-a clone and a snapshot keep links and other package-manager state exactly as the source had them,
-while Cargo build folders are left out for `cargo-shadow` to fill at a package's first build,
-which is wrong for tools that record the place they were installed or built at.
+a clone and a snapshot keep links and other package-manager state exactly as the source had them.
+That is wrong for tools that record the place they were installed or built at,
+and Cargo build folders are left out for `cargo-shadow` to fill at a package's first build.
 pnpm's links climb out of the tree by a fixed number of levels to reach the shared store,
 so in a worktree at another depth they are dead,
 and Node then resolves the name through a parent `node_modules` to the source's packages without any error.
 Cargo bakes the source's paths into what it built (`CARGO_MANIFEST_DIR`,
 build script output).
+Users of real Cargo with a shared `build-dir` keyed by path and no `cargo-shadow` can meet an older worktree's crates at a reused path.
 The toolchain launchers copied into `.cache/chromapm-launchers` name the lock the source holds
 (`chromapm.lock.json`).
 After every rung has filled a new worktree and the ignored files are in place,
@@ -11342,25 +11343,18 @@ and a repair of that worktree runs as for any other checkout
 (`package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_request.rs`,
 `RepairSwitch::from_arguments`).
 
-The two facts Git is asked for on the repair's behalf,
-the folders that hold a tracked `Cargo.toml` and the repository's common Git directory,
-are asked only where the repair reads them
+The repository's common Git directory is asked only where the repair reads it
 (`src/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/the_git_facts_a_package_repair_is_given.rs`):
-a `--no-checkout` add's repair answers before it reads either,
-so that add starts no Git process for them,
-and a repair told nothing about a fact it does not read is handed no answer
-(`RepairRequest::manifest_directories`).
-The manifest folders are listed before the repair is called,
-because one answer serves the whole repair;
-the common directory travels as `CommonDirectoryAskedAtMostOnce`,
+a `--no-checkout` add's repair answers before it reads it,
+so that add starts no Git process for it.
+The common directory travels as `CommonDirectoryAskedAtMostOnce`,
 which the repair asks the first time one of its readers uses the directory and answers every later reader from that
 one ask,
-so an ordinary add whose repair reads no common directory starts no Git process for it,
-and a repair whose Cargo lane and relink hand-over both use it pays one
+so an ordinary add whose repair reads it starts one Git process
 (`RepairRequest::common_directory`).
 
 The repairs,
-of which the two that rewrite link layouts in place are the service's work whenever a service answers:
+which rewrite link layouts in place and are the service's work whenever a service answers:
 
 - pnpm,
   when the worktree holds `pnpm-lock.yaml` and a copied `node_modules`:
@@ -11410,66 +11404,24 @@ of which the two that rewrite link layouts in place are the service's work whene
   A service that reads the line must also claim the record to hold it;
   a service that read the line and ended without claiming leaves the record pending,
   and the add claims and relinks it here.
-- Cargo,
-  for every Cargo workspace among the worktree's tracked `Cargo.toml` files (found with `git ls-files`,
-  so no walk reads `node_modules` or build output):
-  The Git program copies no Cargo build folder for a new worktree:
-  every copy,
-  clone and snapshot asks chromapm for whole build folders,
-  so a Cargo `target` folder without a tracked file below it is left out,
+- Cargo build folders:
+  the copy leaves each Cargo build folder out whole unless a tracked file stands below it,
   and `cargo-shadow` fills a package's build folder from the main checkout at the package's first build,
   as the decision [a build folder is copied at the first build of its package](../../../doc/decision/a-build-folder-is-copied-at-the-first-build-of-its-package.md) states.
-  Before the add answers,
-  it reads each workspace with `cargo metadata --locked --offline --no-deps` where the worktree already holds copied build state,
-  and cleans the worktree's own crates out of that state with `cargo clean --offline --package <member>` for every member,
-  so registry and git dependencies are reused and the worktree's own crates rebuild with the worktree's own paths.
-  That clean is not the add's work,
-  and it runs only where the worktree's own build directory holds state a build could reuse:
-  Cargo keeps the fingerprints that make an artifact fresh inside the build directory,
-  so a worktree that starts without one rebuilds its own crates by itself,
-  and a copied `target/` alone is no reason to clean.
-  When Cargo keeps the build directory outside the worktree and the worktree has none,
-  nothing is copied there.
-  The workspaces are repaired side by side on as many threads as the host's available parallelism (the standard library reads the
-  CPU quota of the control group,
-  so a capped session gets its own share).
-  The add's clean does not pass `--locked`,
-  because a committed `Cargo.lock` that disagrees with its manifest (ten workspaces of this
-  repository do) makes Cargo refuse;
-  the lock is read before and put back byte for byte after,
-  so the new worktree stays as checked out.
-  That clean runs in a worktree another command may already be working in,
-  and nothing read after it can tell Cargo's own rewrite of that lock from a command's or person's newer write,
-  so the bytes standing there when the clean ends are kept whole before the checked-out ones go back:
-  under the repository's Git directory,
+  The Git program starts no Cargo for a worktree it creates,
+  so it runs no Cargo look or clean.
+  Users of real Cargo with a shared `build-dir` keyed by path and no `cargo-shadow` can meet an older worktree's crates at a reused path.
+  A `Cargo.lock` that a `cargo-shadow` clean displaces is kept whole under the repository's Git directory,
   in `monochromatic-git-policy-cli-displaced-locks`,
   under a directory named by the lock's own path in hexadecimal,
   one file per displacement,
-  written and synced before the write that displaces them.
-  A lock whose bytes cannot be kept,
-  and a repair handed no Git directory to keep them in,
-  is left exactly as the clean found it,
-  because the checked-out bytes are in the branch and those are not;
-  the worktree then shows the difference.
-  The add's Cargo finding names every kept copy.
-  A displaced directory on another filesystem than the worktree
-  (a linked worktree whose Git directory the main checkout holds) cannot exchange a file with the lock,
-  so there the checked-out bytes are written over it as before,
-  and the one window that leaves is the one no step from outside the writer closes.
-  A lock that is not the resolution's and not the checked-out one is left exactly as it is found,
-  and the job's diagnostic log says which file it was.
-  A clean that stops anyway names the lock,
-  the workspace,
-  `cargo update --offline --workspace` there and the clean the add would have run,
-  in Cargo's own words for whatever stopped it.
-  Nothing is cloned or cleaned when the source and the worktree share one build directory,
-  when the source has no such workspace,
-  when the worktree's build directory already holds state,
-  or when a clean would reach a directory outside the worktree:
-  a copied `target/` (or `target_directory`) that is a link to a directory elsewhere,
+  and one warning line names a copy or a lock whose bytes could not be kept;
+  a lock whose bytes cannot be kept is left as the clean found it,
+  because the checked-out bytes are in the branch and those are not,
+  and the worktree then shows the difference.
+  A copied `target/` (or `target_directory`) that is a link to a directory elsewhere,
   and a copied `node_modules` that is one,
   are the person's own links,
-  and a clean or an install through them would delete or rewrite the files of the checkout they name,
   so the repair leaves them alone and the worktree's first build recompiles what it needs.
 - Toolchain:
   when a launcher record under `.cache/chromapm-launchers` names a toolchain lock other than the worktree's,
@@ -11780,13 +11732,12 @@ When a tool handed work over,
 `has work queued` replaces the completion claim for the whole line.
 The queued time measures the hand-over.
 It says nothing about the duration or success of the later tool.
-The Cargo report distinguishes a job written before an unsuccessful wake from a job the add could not record.
 A build is free to compile any missing dependency itself.
 The detail of work the add handed over names where its progress shows:
 the queue's own states,
 `<git-common-dir>/monochromatic-git-policy-cli/work/{pending,claimed,done,failed}`,
 and the commit service's journal,
-so a person who reads that a filling happens after the add returns is told where to look for what became of it.
+so a person who reads that a relink happens after the add returns is told where to look for what became of it.
 The detail of a relink's hand-over a service took also names the record that hand-over wrote,
 which is the name the queue files under those states,
 so one look there answers whether the relinking has finished.
@@ -11798,12 +11749,11 @@ that names the reason
 and the command to run,
 for example `pnpm --dir <worktree> install --offline --frozen-lockfile`.
 
-The three repairs are waits of one task of the runtime,
-and neither the type check of each tracked manifest nor the read of the launcher records runs there:
-both are jobs of the process's blocking pool,
-so a filesystem that stops answering them holds no tool's quiet window or ceiling.
+The two repairs are waits of one task of the runtime,
+and the read of the launcher records runs in a job of the process's blocking pool,
+so a filesystem that stops answering it holds no tool's quiet window or ceiling.
 The record that hands the relink over is written and woken by a job of that pool for the same reason:
-the task that polls the Cargo repair never waits on a socket or on a write.
+the task that polls the repairs never waits on a socket or on a write.
 That has one limit:
 where the system refuses to start a pool thread (`ulimit -u`,
 the control group's `pids.max`),
@@ -11832,7 +11782,6 @@ A clone-filled worktree is repaired at the add's end
 through the same repair a copied worktree gets:
 `pnpm install --offline --frozen-lockfile` first where a lock and a `node_modules` are there,
 with the same one online install after missing offline metadata as a copied worktree gets,
-the Cargo workspace-member clean with the cross-filesystem lockfile restore,
 and the chromapm launchers'.
 That runs only where the route serves the add,
 which plan step 19's migration makes possible,
@@ -18870,7 +18819,7 @@ and `a_claim_of_another_namespace_whose_time_is_ahead_is_refused_and_named_and_n
   and a read that fails is said too and is never taken for the end of the output.
   The notes reach the person with a failure of a repair tool
   and are kept in the tool's result,
-  where a reader of its output (the `cargo metadata` of a repair) refuses output that was not taken whole.
+  where a reader of its output refuses output that was not taken whole.
   The files are emptied after the read on every path that ends a step,
   a stop included.
   A descendant that keeps appending after its leader has exited therefore holds nothing up.
@@ -30795,14 +30744,8 @@ or `restoreDirty`,
 `releaseClaim`),
 `copyIgnored`,
 `handOverTrash` and `repairs_the_service_runs_for_a_new_worktree`.
-`work` sums time spent on worker threads by name over all threads (`cargoRepairWorkspace`,
-`cargoCloneTree`,
-`cargoClean`,
-`cargoMetadataWorktree`,
-`cargoMetadataSource`,
-`repairPnpm`,
+`work` sums time spent on worker threads by name over all threads (`repairPnpm`,
 `repairToolchain`,
-`repairCargo`,
 `readConfig`,
 `trashIgnored`,
 `untrackedScan`);

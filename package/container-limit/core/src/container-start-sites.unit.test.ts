@@ -400,12 +400,14 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/mvm/cli/src/backend/asks-each-place-in-turn/run-commit-quota-refusals.ts',
     // The refusal of an unknown backend lists every name; `podman` is one of them.
     'package/mvm/cli-rust/src/backend_refusal.rs',
-    // The dispatcher names the podman backend word and its list answer; it starts no container.
+    // The dispatcher names the podman backend word and its list and destroy answers; it starts no container.
     'package/mvm/cli-rust/src/command_line_answer.rs',
+    // The Podman destroy answer names the provider word it removes for and its record; it starts no container.
+    'package/mvm/cli-rust/src/podman_destroy_answer.rs',
     // The Podman list answer names the provider word it hands over and lists for; it starts no container.
     'package/mvm/cli-rust/src/podman_list_answer.rs',
-    // The command runner reads the Podman command variable and its default name; it lists containers only.
-    'package/mvm/cli-rust/src/podman_list_command.rs',
+    // The command runner reads the Podman command variable and its default name; it runs only Podman commands.
+    'package/mvm/cli-rust/src/podman_command.rs',
     // Lists every provider a machine record may name; `podman` is one of them.
     'package/mvm/cli-rust/src/reading_provider_records.rs',
     // Says for each provider whether it rents by the spot or on-demand; `podman` rents nothing.
@@ -418,8 +420,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/mvm/cli/src/backend/run-report/run-report.ts',
     'package/mvm/cli/src/backend/run-report/run-summary-lines.ts',
     'package/mvm/cli/src/backend/ovh/images.ts',
+    'package/github-actions-step/core/src/github-actions-step-support-program.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-support.ts',
-    'package/monorepo-task/core-exec/src/github-actions-step-support-program.ts',
     'package/monorepo-task/core-exec/src/music-player-alpine-action-podman.ts',
     // The desktop app's task-definition tests compare BUILD wording and name `podman build` only in that test, starting no container.
     'package/music-player/desktop-app/src/task_definition_tests.rs',

@@ -386,7 +386,7 @@ fn pause_for(held: Option<Duration>) {
 /// What:
 ///  Stop the child's whole process group.
 /// Why:
-///   pnpm and Cargo start helpers;
+///   pnpm and the toolchain program start helpers;
 /// stopping only the leader would leave them running against the worktree.
 ///
 /// In TS you'd write (pseudocode):

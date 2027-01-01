@@ -14,7 +14,7 @@ use crate::update_entry_points::{
     CHROMAPM_VERBS,
     MatchReason,
     PANTS_TARGETS,
-    TOOLCHAIN_SCRIPT_TAILS,
+    TOOLCHAIN_SCRIPT_TAIL,
     classify,
 };
 /// Fixture paths.
@@ -168,7 +168,7 @@ fn a_similarly_named_program_does_not_match() {
 /// because only the resolved executable name is trusted.
 #[test]
 fn a_forged_first_word_does_not_match() {
-    let launcher = launcher_path(TOOLCHAIN_SCRIPT_TAILS[0]);
+    let launcher = launcher_path(TOOLCHAIN_SCRIPT_TAIL);
     assert_eq!(
         classify_line("/usr/bin/curl", &["chromapm", "https://example.org"]),
         None
@@ -201,7 +201,7 @@ fn a_forged_first_word_does_not_match() {
 /// so the check stays usable for real launches.
 #[test]
 fn the_real_executables_match_whatever_the_first_word_says() {
-    let launcher = launcher_path(TOOLCHAIN_SCRIPT_TAILS[0]);
+    let launcher = launcher_path(TOOLCHAIN_SCRIPT_TAIL);
     assert_eq!(
         classify_line(
             "/usr/bin/pants",
@@ -228,40 +228,36 @@ fn the_real_executables_match_whatever_the_first_word_says() {
     );
 }
 
-/// Accepts the launcher run by node,
-/// from the source and from the built entry,
-/// and rejects other scripts and lookalike paths.
+/// Accepts the launcher run by node and rejects other scripts and lookalike paths.
 #[test]
 fn toolchain_scripts_run_by_node_match() {
-    for tail in TOOLCHAIN_SCRIPT_TAILS {
-        let script = launcher_path(tail);
-        assert_eq!(
-            classify_line("/usr/bin/node", &["node", &script]),
-            Some(MatchReason::ToolchainScript),
-            "{script}"
-        );
-        assert_eq!(
-            classify_line("/usr/bin/node", &["node", &script, "--global"]),
-            Some(MatchReason::ToolchainScript)
-        );
-        assert_eq!(
-            classify_line("/usr/bin/other", &["other", &script]),
-            None,
-            "{script}"
-        );
-        let backup = format!("{script}.bak");
-        assert_eq!(
-            classify_line("/usr/bin/node", &["node", &backup]),
-            None,
-            "{backup}"
-        );
-        let sibling_package = script.replace("core-exec", "core-exec-evil");
-        assert_eq!(
-            classify_line("/usr/bin/node", &["node", &sibling_package]),
-            None,
-            "{sibling_package}"
-        );
-    }
+    let script = launcher_path(TOOLCHAIN_SCRIPT_TAIL);
+    assert_eq!(
+        classify_line("/usr/bin/node", &["node", &script]),
+        Some(MatchReason::ToolchainScript),
+        "{script}"
+    );
+    assert_eq!(
+        classify_line("/usr/bin/node", &["node", &script, "--global"]),
+        Some(MatchReason::ToolchainScript)
+    );
+    assert_eq!(
+        classify_line("/usr/bin/other", &["other", &script]),
+        None,
+        "{script}"
+    );
+    let backup = format!("{script}.bak");
+    assert_eq!(
+        classify_line("/usr/bin/node", &["node", &backup]),
+        None,
+        "{backup}"
+    );
+    let sibling_package = script.replace("core-exec", "core-exec-evil");
+    assert_eq!(
+        classify_line("/usr/bin/node", &["node", &sibling_package]),
+        None,
+        "{sibling_package}"
+    );
     for script in [
         "/repo/package/monorepo-task/core-exec/src/chromapm.unit.test.ts",
         "/repo/package/monorepo-task/core-exec/src/chromapm-lock-read.ts",

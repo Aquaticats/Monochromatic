@@ -342,6 +342,17 @@ with the idle worktrees that held some of them.
 and that work is given up.
 No copy of it was bundled.
 
+**Written by Claude**,
+on 2027-01-01:
+four days later GitHub held 657 branches again,
+610 of them wholly on `main`.
+373 of those had no worktree here and no commit younger than a day,
+and they were deleted;
+nothing was lost with them.
+So that no new ones pile up,
+`land-a-branch-on-main.ts` now deletes the branch it landed at GitHub,
+as long as GitHub still stands on the commit that landed.
+
 ## Checks and waits that a session adds on its own
 
 A session had run all checks at GitHub for its branch before each landing,

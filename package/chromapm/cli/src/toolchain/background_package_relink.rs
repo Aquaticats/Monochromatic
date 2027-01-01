@@ -24,24 +24,6 @@ use std::path::{
     PathBuf,
 };
 
-/// Imports the library's answer whether pnpm must relink the folder,
-/// the look that gives it and the relink itself.
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_pnpm::{
-    PnpmNeed,
-    need_of,
-    repair_pnpm,
-};
-/// Imports how one repair ended,
-/// which says whether a cause must be recorded.
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::Outcome;
-/// Imports the environment a repair reads and the library's own bounds for the tool it starts.
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::{
-    REPAIR_TOOL_CEILING,
-    RepairEnvironment,
-    TOOL_QUIET_WINDOW,
-    workers_for,
-};
-
 /// Imports the pnpm home directory rule,
 /// whose store links are the valid links that leave the folder.
 use crate::toolchain::layout::pnpm_home_dir;
@@ -49,56 +31,44 @@ use crate::toolchain::layout::pnpm_home_dir;
 /// which carries the worker's `PATH` and home folder variables.
 use crate::toolchain::scope::EnvMap;
 
-/// The folder pnpm keeps inside a project's `node_modules`.
-const MODULES: &str = "node_modules";
-
 /// What:
-/// The environment the repair library reads for one pnpm relink.
+/// Whether the repair library sees work for pnpm in a folder,
+/// and the library's relink of that folder.
 /// Why:
-/// The worker's search path and starting directory decide which pnpm runs,
-/// and the library's own quiet window and ceiling bound it as the Git wrapper's add does.
+/// The rest of this file names no type of the library,
+/// so it compiles where the library does not.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const env = { searchPath: env.pathVariable(), quietWindow: TOOL_QUIET_WINDOW, ... };
+/// type LibraryRelink = [hasWork: (folder: string, env: Env) => boolean, relink: (folder: string, env: Env) => string | undefined];
 /// ```
-fn repair_environment(env_map: &EnvMap) -> RepairEnvironment {
-    return RepairEnvironment {
-        search_path: env_map.path_variable(),
-        // What: one quiet window from the library bounds a tool that shows no sign of work.
-        // Why: the same window protects the Git wrapper's repair and this worker's relink.
-        quiet_window: TOOL_QUIET_WINDOW,
-        // What: the same window stands for an open connection,
-        // because the library's pnpm repair opens one only for its online retry and the ceiling still bounds it.
-        // Why: this worker has no separate connected window of its own.
-        connected_window: TOOL_QUIET_WINDOW,
-        // What: the library's whole-tool ceiling bounds the relink.
-        // Why: a pnpm run that keeps working must still end within the same limit as the wrapper's.
-        ceiling: REPAIR_TOOL_CEILING,
-        // What: a notice threshold no worker log needs before the tool ends.
-        // Why: the worker's output goes to the fetch log, and the person reads `fetch status`.
-        notice_after: TOOL_QUIET_WINDOW,
-        // What: the start is given the quiet window as its bound.
-        // Why: a pnpm that cannot start ends well before it, and no new limit is shipped here.
-        start_ceiling: TOOL_QUIET_WINDOW,
-        // What: the notice write bound is the same large span.
-        // Why: the notice threshold is never reached, so no notice write waits on a shorter bound.
-        notice_write_ceiling: TOOL_QUIET_WINDOW,
-        // What: one thread runs this one relink.
-        // Why: every worker of this record runs one relink at a time, and the pnpm tool itself may use processes.
-        workers: workers_for(1),
-        // What: the pnpm relink reads no Cargo build environment.
-        // Why: only the Cargo lane of the library asks this fact.
-        cargo_build_environment_is_set: false,
-        // What: no manifest folder above the folder is named by chromapm.
-        // Why: only the Cargo lane searches above the folder for a manifest.
-        last_folder_searched_for_a_manifest_above: None,
-        // What: the directory this worker was started in,
-        // as a path or the operating system's words for why there is none.
-        // Why: a relative entry of the search path resolves from the directory the caller's path named.
-        start_directory: std::env::current_dir().map_err(|error| return error.to_string()),
-    };
-}
+type LibraryRelink = (
+    fn(&Path, &EnvMap) -> bool,
+    fn(&Path, &EnvMap) -> Result<(), String>,
+);
+
+/// What:
+/// The library's two answers on Linux,
+/// and an empty list on every other system.
+/// Why:
+/// The library starts and watches pnpm with calls only Linux has,
+/// and chromapm is also built for the Mac,
+/// where a copied folder is relinked by an ordinary `pnpm install`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_LIBRARY: readonly LibraryRelink[] = process.platform === 'linux' ? [[hasWork, relink]] : [];
+/// ```
+const THE_LIBRARY: &[LibraryRelink] = &[
+    #[cfg(target_os = "linux")]
+    (
+        super::background_package_relink_library::the_library_sees_work,
+        super::background_package_relink_library::relink_with_the_library,
+    ),
+];
+
+/// The folder pnpm keeps inside a project's `node_modules`.
+const MODULES: &str = "node_modules";
 
 /// What:
 /// A path with its `.` and `..` components folded without asking the file system.
@@ -234,11 +204,9 @@ pub(super) fn the_folder_needs_relinking(
     home: &Path,
     env_map: &EnvMap,
 ) -> bool {
-    let environment: RepairEnvironment = repair_environment(env_map);
-    let needs: bool = match need_of(folder, &environment) {
-        PnpmNeed::Nothing => false,
-        PnpmNeed::NoProgram(_) | PnpmNeed::Needed => true,
-    };
+    let needs: bool = THE_LIBRARY
+        .iter()
+        .any(|(sees_work, _relink)| return sees_work(folder, env_map));
     return needs && a_link_leaves_the_folder(folder, home, env_map);
 }
 
@@ -266,20 +234,8 @@ pub(super) fn relink_the_copied_packages(
     if !the_folder_needs_relinking(folder, home, env_map) {
         return Ok(());
     }
-    let environment: RepairEnvironment = repair_environment(env_map);
-    let Some(finding) = repair_pnpm(folder, &environment) else {
-        return Ok(());
-    };
-    return match finding.outcome {
-        Outcome::Repaired {
-            ..
-        }
-        | Outcome::Queued {
-            ..
-        } => Ok(()),
-        Outcome::Failed {
-            reason,
-            run_instead,
-        } => Err(format!("{reason}; run {run_instead}")),
+    return match THE_LIBRARY.first() {
+        Some((_sees_work, relink)) => relink(folder, env_map),
+        None => Ok(()),
     };
 }
