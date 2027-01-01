@@ -76,10 +76,8 @@ impl HttpGet for UnavailableNetwork {
     }
 }
 
-/// What:
-/// How many times this test thread asked for the real HTTP client.
-/// Why:
-/// A control proves that an install whose tools all stand builds no client by reading this count around one run.
+// What: how many times this test thread asked for the real HTTP client.
+// Why: a control proves that an install whose tools all stand builds no client by reading this count around one run.
 #[cfg(test)]
 thread_local! {
     /// The count for the thread reading now.

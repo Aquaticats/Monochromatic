@@ -57,6 +57,12 @@ pub use self::a_client_that_never_reaches_the_network::UnavailableNetwork;
 /// The real client,
 /// or a client that fails every request with the reason it could not be built.
 pub use self::a_client_that_never_reaches_the_network::connect_or_explain;
+/// The controls that read and clear how many clients a test thread built.
+#[cfg(test)]
+pub(crate) use self::a_client_that_never_reaches_the_network::{
+    client_builds_in_this_test,
+    reset_client_builds_in_this_test,
+};
 /// The redirect rule the real client applies,
 /// exported so its tests can state it alone.
 pub use self::one_request_and_its_redirects::resolve_location;
