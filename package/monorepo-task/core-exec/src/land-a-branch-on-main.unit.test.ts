@@ -43,6 +43,11 @@ const COMMIT_DIGITS = 40;
 const ORIGIN_WAIT_MILLISECONDS = 5_000;
 
 /**
+ How long a landing of a test waits for the origin, where the branch never comes to stand on the landed commit.
+ */
+const FURTHER_PUSH_WAIT_SECONDS = 5;
+
+/**
  How often the test looks for the delayed merge on origin/main.
  */
 const ORIGIN_LOOK_MILLISECONDS = 50;
@@ -594,6 +599,64 @@ await describe({
         const landed = expectLanded({ lines: result.lines, },);
         expect(result.lines[0],).toBe('worktree clean on feature',);
         expect(await gitStep({ cwd: fixture.origin, args: ['rev-parse', 'main',], environment: fixture.environment, },),).toBe(landed,);
+      },
+    },),
+    it({
+      name: 'fetches main alone and leaves the branches of others at the origin',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-main-alone-',),);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
+        await gitStep({ cwd: fixture.origin, args: ['branch', 'the-branch-of-somebody-else', 'main',], environment: fixture.environment, },);
+        const calls: string[] = [];
+        const result = await runLanding({ fixture, quickChecks: greenChecks({ calls, },), },);
+        expect(result.status,).toBe(0,);
+        expectLanded({ lines: result.lines, },);
+        expect(await gitStep({
+          cwd: fixture.main,
+          args: ['for-each-ref', '--format=%(refname)', 'refs/remotes/origin/the-branch-of-somebody-else',],
+          environment: fixture.environment,
+        },),).toBe('',);
+      },
+    },),
+    it({
+      name: 'deletes the landed branch at the origin and leaves the worktree on its local branch',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-deletes-',),);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
+        await gitStep({ cwd: fixture.worktree, args: ['push', '--quiet', 'origin', 'feature',], environment: fixture.environment, },);
+        const calls: string[] = [];
+        const result = await runLanding({ fixture, quickChecks: greenChecks({ calls, },), },);
+        expect(result.status,).toBe(0,);
+        expectLanded({ lines: result.lines, },);
+        expect(await gitStep({ cwd: fixture.origin, args: ['for-each-ref', '--format=%(refname)', 'refs/heads',], environment: fixture.environment, },),).toBe('refs/heads/main',);
+        expect(await gitStep({ cwd: fixture.worktree, args: ['rev-parse', '--abbrev-ref', 'HEAD',], environment: fixture.environment, },),).toBe('feature',);
+      },
+    },),
+    it({
+      name: 'keeps a branch somebody pushed further while it landed and says so',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-keeps-',),);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
+        await gitStep({ cwd: fixture.worktree, args: ['push', '--quiet', 'origin', 'feature',], environment: fixture.environment, },);
+        const other = join(folder.path, 'the-clone-of-somebody-else',);
+        await gitStep({ cwd: folder.path, args: ['clone', '--quiet', '--branch', 'feature', fixture.origin, other,], environment: fixture.environment, },);
+        await commitFile({ root: other, path: 'more.txt', content: 'more\n', message: 'more work', environment: fixture.environment, },);
+        const further = await gitStep({ cwd: other, args: ['rev-parse', 'HEAD',], environment: fixture.environment, },);
+        const calls: string[] = [];
+        const result = await runLanding({
+          fixture,
+          quickChecks: greenChecks({
+            calls,
+            onCall: async (): Promise<void> => {
+              await gitStep({ cwd: other, args: ['push', '--quiet', 'origin', 'feature',], environment: fixture.environment, },);
+            },
+          },),
+          deadlineSeconds: FURTHER_PUSH_WAIT_SECONDS,
+        },);
+        expect(result.status,).toBe(0,);
+        expect(result.lines.some((line,) => line.startsWith('landed ',)),).toBe(true,);
+        expect(lastLineOf(result.lines,),).toBe(`feature stays at the origin: it stands on ${further}, not on the commit that landed`,);
+        expect(await gitStep({ cwd: fixture.origin, args: ['rev-parse', 'refs/heads/feature',], environment: fixture.environment, },),).toBe(further,);
       },
     },),
     it({

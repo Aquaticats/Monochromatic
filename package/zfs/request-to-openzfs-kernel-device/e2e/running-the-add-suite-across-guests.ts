@@ -1,13 +1,12 @@
 // Running the whole ZFS add suite from one command across several rented guests.
 //
-// What:  starts the add tests archive build on a rented machine, waits until the archive's machine stands before any
-//        guest is made, then starts the test guests' create, prepare and pool beside the archive build, gives each
-//        guest one measured-time share of the archive, runs the delegated account arm on a guest of its own, destroys
-//        each guest as soon as its share is done (also when another failed), replaces a guest the provider took back
-//        by running that guest's share again, and gathers every guest's log into one log with one `Summary [` line
-//        and any `FAIL` lines.
-// Why side by side: create and prepare cost about 4.5 to 6 minutes while the archive build costs about 10 minutes on a
-//        rented machine, so overlapping them and sharing the suite over two guests brings the whole to a quarter hour.
+// What:  builds the add tests archive on a rented machine, reads the archive's test list and the share plan the
+//        workflow uses, starts one guest per share of the plan with its own log folder, runs the delegated account and
+//        joined modules' shares, destroys each guest as soon as its share is done (also when another failed), replaces
+//        a guest the provider took back by running that guest's share again, and gathers every guest's log into one
+//        log with one `Summary [` line and any `FAIL` lines.
+// Why one guest per share: the tests use fixed places that exist once on a system, and the workflow runs each share of
+//        the plan as its own job, so the rented way gives each share its own guest.
 
 import {
   mkdir,
@@ -18,40 +17,37 @@ import {
 } from 'node:path';
 
 import {
-  ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS,
-} from './building-the-add-tests-on-a-rented-machine.ts';
+  storedModuleFoldersForSuite,
+} from './stored-module-folders-for-a-rented-add-suite.ts';
 import {
   waitForArchiveMachine,
 } from './waiting-for-the-archive-machine.ts';
 import {
   asAccount,
-  asRoot,
   splitArms,
 } from './fixture.run-the-zfs-worktree-add-tests.ts';
-import {
-  runOneGuestShare,
-  type ArchiveOutcome,
-  type GuestShare,
-  type GuestShareResult,
+import type {
+  ArchiveOutcome,
+  GuestShareResult,
 } from './one-add-suite-guest-share.ts';
 import {
   accountFailureOf,
 } from './the-add-suite-account-result.ts';
 import {
-  DEFAULT_ADD_SUITE_GUESTS,
+  includeJoinedModulesOf,
+  suiteOnlyWordOf,
+} from './the-add-suite-share-plan.ts';
+import {
   mergeAddSuiteLogs,
-  type AddSuitePartLog,
 } from './the-add-suite-split-across-guests.ts';
-import {
-  archiveAndNamesOf,
-  namesOf,
-} from './the-add-suite-archive-names.ts';
-import {
-  narrowAddSuiteTests,
-} from './the-add-suite-narrowing.ts';
 import {
   ADD_SUITE_MAIN_MODULE,
 } from './the-add-suite-selected-modules.ts';
+import {
+  coverageProblemsOfRentedRun,
+  partsOfRentedShares,
+  rentedPlanOfArchive,
+} from './the-add-suite-rented-run-results.ts';
 import {
   secondsSince,
 } from './the-add-suite-step-seconds.ts';
@@ -65,9 +61,6 @@ import {
 import type {
   Options,
 } from './the-options-a-guest-run-names.ts';
-import {
-  backendForShareOf,
-} from './the-add-suite-guest-share-helpers.ts';
 import {
   archiveOutcomeOf,
   destroyRemainingMachinesOnce,
@@ -83,6 +76,21 @@ import {
 import {
   runThisMachineAddSuiteShare,
 } from './the-add-suite-on-this-machine.ts';
+import {
+  rentedSharesOfPlan,
+} from './the-add-suite-rented-shares.ts';
+import {
+  startTheAddSuiteShares,
+} from './starting-the-add-suite-shares.ts';
+import {
+  destroyPrecreatedGuests,
+  matchPrewarmedGuests,
+  prewarmWhileArchiveBuilds,
+  type PrecreatedGuest,
+} from './prewarming-add-suite-guests.ts';
+import {
+  ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS,
+} from './building-the-add-tests-on-a-rented-machine.ts';
 
 //region Constants
 
@@ -106,9 +114,9 @@ const LOG_FILE_MODE = 0o600;
 //region The whole suite
 
 /**
- Build the archive on a rented machine and run the add suite across several guests side by side.
+ Build the archive on a rented machine and run every share of the workflow's plan on a guest of its own.
 
- @param options - run options, including backend, name, guest count and log directory
+ @param options - run options, including backend, name, suite-only word, joined modules and log directory
 
  @throws Error when the archive build or any test failed, after every guest was destroyed and the combined log written
 
@@ -140,6 +148,17 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
     { recursive: true, },
   );
   /**
+   The narrowing word the option or the workflow's environment names, resolved once so the plan and the shares agree.
+   */
+  const suiteOnly = suiteOnlyWordOf(((options.suiteOnly === undefined) ? {} : { explicit: options.suiteOnly, }),);
+  /**
+   Whether joined modules outside the add family run, as the flag, `INCLUDE_JOINED` or a suite-only word says.
+   */
+  const includeJoined = includeJoinedModulesOf({
+    ...((options.includeJoined === undefined) ? {} : { explicit: options.includeJoined, }),
+    suiteOnly,
+  },);
+  /**
    Every machine this suite asks a provider for, so a signal ends them before the suite goes.
    */
   const machines = suiteMachines();
@@ -160,11 +179,7 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
    */
   const archiveAbort = new AbortController();
   /**
-   What the archive build has settled with, kept beside its promise so the suite can stop before guests.
-   */
-  const archiveState: { outcome?: ArchiveOutcome; } = {};
-  /**
-   The archive build, started before the guests so it overlaps their create and prepare.
+   The archive build, started before any guest so the machine is asked for first.
    */
   const archivePromise = (async function archiveOutcomeWithAbort(): Promise<ArchiveOutcome> {
     /**
@@ -174,7 +189,6 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
       options,
       buildDirectory,
     },);
-    archiveState.outcome = outcome;
     if (!outcome.ok) {
       archiveAbort.abort(outcome.errorText,);
       killChildrenThatEndWithTheArchive();
@@ -185,64 +199,6 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
       machines.remove(archiveMachineName,);
     return outcome;
   })();
-  /**
-   How many suite guests the tests are shared over, beside the account guest.
-   */
-  const guestCount = options.suiteGuests ?? DEFAULT_ADD_SUITE_GUESTS;
-  /**
-   The full test names the suite covers, used only when the archive list cannot be read.
-   */
-  const fallbackNames = [
-    ...asRoot.map(function fullName(name: string,): string {
-      return `${ADD_SUITE_MAIN_MODULE}::${name}`;
-    },),
-    ...splitArms.map(function fullName(arm: { readonly name: string },): string {
-      return `${ADD_SUITE_MAIN_MODULE}::${arm.name}`;
-    },),
-    `${ADD_SUITE_MAIN_MODULE}::${asAccount}`,
-  ];
-  narrowAddSuiteTests({
-    allNames: fallbackNames,
-    ...((options.suiteOnly === undefined) ? {} : { only: options.suiteOnly, }),
-  },);
-  /**
-   The archive outcome and the full test names, awaited by the guests after their prepare and by the summary.
-   */
-  const archiveAndNamesPromise = archiveAndNamesOf({
-    archivePromise,
-    buildDirectory,
-    fallbackNames,
-    ...((options.suiteOnly === undefined) ? {} : { suiteOnly: options.suiteOnly, }),
-  },);
-  /**
-   Every listed test name, or the fallback list when the archive build failed.
-   */
-  const namesPromise = namesOf(archiveAndNamesPromise,);
-  /**
-   The guest shares with their names and roles; the last one only runs the delegated account arm.
-   */
-  const shares: readonly GuestShare[] = [
-    ...Array.from(
-      { length: guestCount, },
-      function shareOf(
-        _unused: unknown,
-        index: number,
-      ): GuestShare {
-        return {
-          name: `${options.name}-part-${String(index + 1,)}`,
-          index,
-          runsAccount: false,
-          accountOnly: false,
-        };
-      },
-    ),
-    {
-      name: `${options.name}-account`,
-      index: guestCount,
-      runsAccount: true,
-      accountOnly: true,
-    },
-  ];
   /**
    The suite's own process number, which every create names in `--end-with-process`, so a machine ends when this
    suite is gone even after a SIGKILL.
@@ -264,62 +220,87 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
    */
   await waitForArchiveMachine({
     options,
-    machineName: `${options.name}-archive`,
+    machineName: archiveMachineName,
     archiveBuild: archivePromise,
     buildBoundMs: ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS,
   },);
   /**
-   What the archive build has settled with so far, when it settled before the guests were started.
+   One precreated guest per share of the measured plan, empty when the archive ended before their start.
    */
-  const { outcome: settledArchiveOutcome } = archiveState;
-  /**
-   Whether the archive already failed before any guest was made.
-   */
-  const archiveFailedBeforeGuests = settledArchiveOutcome?.ok === false;
-  /**
-   Every guest's share started once the archive's machine stands, so their prepare overlaps its build.
-   */
-  const resultsPromise = archiveFailedBeforeGuests
-    ? Promise.resolve([] as readonly GuestShareResult[])
-    : (function startAllShares(): Promise<readonly GuestShareResult[]> {
-      for (const share of shares)
-        machines.add({
-          name: share.name,
-          backendKind: backendForShareOf({
-            options: {
-              ...options,
-              name: share.name,
-            },
-          },)
-            .kind,
-        },);
-      return Promise.all(shares.map(function startShare(share: GuestShare,): Promise<GuestShareResult> {
-        return runOneGuestShare({
-          options,
-          share,
-          archivePromise,
-          namesPromise,
-          guestCount,
-          abortSignal: archiveAbort.signal,
-        },);
-      },),);
-    })();
-  /**
-   The archive outcome and the expected test names after the archive build ends.
-   */
-  const archiveAndNames = await archiveAndNamesPromise;
+  const precreated: readonly PrecreatedGuest[] = await prewarmWhileArchiveBuilds({
+    options,
+    suiteOnly,
+    machines,
+    archivePromise,
+    abortSignal: archiveAbort.signal,
+  },);
   /**
    What the archive build answered.
    */
-  const { outcome } = archiveAndNames;
+  const outcome = await archivePromise;
   /**
-   Seconds the archive build took, from the step start.
+   The folders whose stored OpenZFS module a guest may use, the caller's cache before the archive build folder.
    */
+  const storedModuleDirectories = await storedModuleFoldersForSuite({
+    archiveOk: outcome.ok,
+    buildDirectory,
+  },);
+  /**
+   The plan the archive list and the narrowing word make, empty when the archive failed.
+   */
+  const plan = await rentedPlanOfArchive({
+    outcome,
+    buildDirectory,
+    suiteOnly,
+    includeJoined,
+  },);
+  /**
+   Every share of the plan on a guest of its own, none when the archive failed.
+   */
+  const shares = rentedSharesOfPlan({
+    options,
+    plan,
+  },);
+  /**
+   The precreated guest for each share name, and the prewarmed guests the plan does not use.
+   */
+  const {
+    byName: precreatedByName,
+    unused: unusedPrecreated,
+  } = matchPrewarmedGuests({
+    precreated,
+    shareNames: shares.map(function nameOf(share: { readonly name: string },): string {
+      return share.name;
+    },),
+    archiveOk: outcome.ok,
+  },);
+  /**
+   Start every share's guest side by side, each with its own name, reusing a precreated create whose name matches.
+   */
+  const resultsPromise = (outcome.ok && (shares.length > 0))
+    ? startTheAddSuiteShares({
+      options,
+      shares,
+      archivePromise,
+      abortSignal: archiveAbort.signal,
+      storedModuleDirectories,
+      precreatedByName,
+      machines,
+    },)
+    : Promise.resolve([] as readonly GuestShareResult[]);
+  /**
+   The prewarmed machines the plan did not use or that the archive failed to make useful, ended now.
+   */
+  const destroyUnusedPromise = destroyPrecreatedGuests({
+    precreated: unusedPrecreated,
+    machines,
+  },);
   timings.push(`archive run-commit ${String(secondsSince(suiteStarted,),)} s`,);
   /**
    Every guest's result.
    */
   const results = await resultsPromise;
+  await destroyUnusedPromise;
   for (const result of results) {
     timings.push(...result.timings,);
     if ((result.standingMachines ?? []).length === 0)
@@ -338,21 +319,40 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
    */
   const archiveFailed = !outcome.ok;
   /**
-   The index of the guest that ran the delegated account arm.
+   The index of the share that ran the delegated account arm.
    */
-  const accountShareIndex = shares.findIndex(function isAccount(share: GuestShare,): boolean {
+  const accountShareIndex = shares.findIndex(function isAccount(share,): boolean {
     return share.runsAccount;
   },);
   /**
    The guest that ran the delegated account arm, whose log says whether it passed.
    */
-  const accountResult = results[accountShareIndex];
+  const accountResult = (accountShareIndex === (-1)) ? undefined : results[accountShareIndex];
   /**
-   Why the delegated account arm failed, or empty text when it passed and an archive came.
+   Why the delegated account arm failed, or empty text when it passed, was not selected, or the archive failed.
    */
-  const accountFailure = archiveFailed
+  const accountFailure = (archiveFailed || (!plan.accountSelected))
     ? ''
     : accountFailureOf((accountResult === undefined) ? {} : { accountResult, },);
+  /**
+   Every share's log part in share order, so the merged summary follows the plan.
+   */
+  const parts = archiveFailed
+    ? []
+    : partsOfRentedShares({
+      shares,
+      results,
+    },);
+  /**
+   Mismatches between result rows and the plan's tests, empty when every planned test has its result rows.
+   */
+  const coverageProblems = archiveFailed
+    ? []
+    : coverageProblemsOfRentedRun({
+      plan,
+      parts,
+      suiteRepeats: options.suiteRepeats ?? 1,
+    },);
   /**
    The combined log and its summary.
    */
@@ -365,15 +365,18 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
       noTestRan: true,
     }
     : {
-      parts: results.map(function logOf(result: GuestShareResult,): AddSuitePartLog {
-        return result.log;
-      },),
-      expectedNames: archiveAndNames.names,
-      wholeTestCount: archiveAndNames.wholeNames
+      parts,
+      expectedNames: plan.names,
+      wholeTestCount: plan.wholeNames
         .length,
-      splitArmNames: splitArms.map(function armName(arm: { readonly name: string },): string {
-        return arm.name;
-      },),
+      splitArmNames: splitArms
+        .map(function armName(arm: { readonly name: string },): string {
+          return `${ADD_SUITE_MAIN_MODULE}::${arm.name}`;
+        },)
+        .filter(function selected(name: string,): boolean {
+          return plan.names
+            .includes(name,);
+        },),
       elapsedSeconds: (Date.now() - suiteStarted) / MILLISECONDS_PER_SECOND,
       ...((accountFailure === '') ? {} : { accountFailure, }),
       accountName: `${ADD_SUITE_MAIN_MODULE}::${asAccount}`,
@@ -438,6 +441,7 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
     outcome,
     neverRanNames,
     failedNames,
+    coverageProblems,
     standingMachines,
     combinedLogPath,
   },);

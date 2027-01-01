@@ -104,6 +104,7 @@ use crate::destroy_text::refused;
 /// import { listBeamMachines } from './backend/beam/machine-presence.ts';
 /// ```
 use crate::beam_list_command::{
+    BEAM_REMEDY,
     BeamCommand,
     LIST_TIMEOUT_MS,
     names_host,
@@ -146,8 +147,8 @@ use crate::beam_text_masking::mask_beam_text;
 
 /// Import the streaming runner.
 /// What:
-///     `run_streaming` forwards bytes as they arrive.
-///     Its sibling is the gone listing runner.
+///     `run_streaming` starts one program with streamed output and a deadline.
+///     Its sibling is the answer type it hands back.
 /// Why:
 ///     One ordinary exec uses this streaming call.
 ///
@@ -155,16 +156,47 @@ use crate::beam_text_masking::mask_beam_text;
 /// ```ts
 /// import { streamBeamCommand } from './backend/beam/stream-beam-command.ts';
 /// ```
-use crate::beam_exec_streaming::{
+use crate::running_a_program_with_streamed_output::run_streaming;
+
+/// Import the streaming answer type and its write refusal sentence.
+/// What:
+///     `StreamingAnswer` carries the status,
+///     both streams' tails and the marker fields the runner answered,
+///     and `standard_output_write_message` words a failed write of the caller's output.
+///     Their sibling is the gone listing runner's answer.
+/// Why:
+///     Every field below decides a gone machine,
+///     an output refusal,
+///     a timeout or the exit status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { streamBeamCommand } from './backend/beam/stream-beam-command.ts';
+/// ```
+use crate::streaming_a_programs_output::{
     StreamingAnswer,
-    run_streaming,
+    standard_output_write_message,
 };
+
+/// Import the shell-line builder shared with Podman's exec.
+/// What:
+///     `shell_line_from_words` turns the caller's words into one line a POSIX shell reads.
+///     Its sibling is the Beam wrapper that gives that line its end marker.
+/// Why:
+///     Beam and Podman quote their words the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { shellLineFromWords } from './exec-shell.ts';
+/// ```
+use crate::shell_line_from_exec_words::shell_line_from_words;
 
 /// Import the end marker and Beam's output-too-large words.
 /// What:
 ///     `BEAM_STREAM_END_MARKER` is the marker the guest wrapper prints,
-///     and `is_beam_output_too_large` recognises Beam's message ceiling refusal.
-///     Their sibling is the streaming runner that filters the marker.
+///     `is_beam_output_too_large` recognises Beam's message ceiling refusal,
+///     and `stream_stderr` reads standard error while stripping the marker.
+///     Their sibling is the shared streaming runner that forwards standard output.
 /// Why:
 ///     The wrapper prints the marker,
 ///     and the refusal names the limit.
@@ -176,6 +208,7 @@ use crate::beam_exec_streaming::{
 use crate::beam_streamed_stderr::{
     BEAM_STREAM_END_MARKER,
     is_beam_output_too_large,
+    stream_stderr,
 };
 
 /// Import the atomic counter and clock for the guest script's heredoc delimiter.
@@ -296,33 +329,6 @@ fn deadline_ms() -> u64 {
         return parsed as u64;
     }
     return STREAM_EXEC_TIMEOUT_MS;
-}
-
-/// Quote one word so a POSIX shell reads it back as that word alone.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const posixQuotedWord = (word) => `'${word.replaceAll("'", "'\\''")}'`;
-/// ```
-fn posix_quoted_word(word: &str) -> String {
-    return format!("'{}'", word.replace('\'', "'\\''"));
-}
-
-/// Build the line the guest's POSIX shell reads from the caller's words.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const shellLineFromWords = ({ osFamily: 'linux', words }) => words.length === 1 ? words[0] : words.map(posixQuotedWord).join(' ');
-/// ```
-fn shell_line_from_words(words: &[String]) -> String {
-    if words.len() == 1 {
-        return words[0].clone();
-    }
-    let mut quoted: Vec<String> = Vec::with_capacity(words.len());
-    for word in words {
-        quoted.push(posix_quoted_word(word.as_str()));
-    }
-    return quoted.join(" ");
 }
 
 /// Build one heredoc delimiter that the guest script does not contain.
@@ -574,17 +580,42 @@ pub(crate) fn answer(
         beam_script_with_end_marker(command_line.as_str()),
     ];
     let full_name: String = format!("{VM_PREFIX}{name}");
+    // What: the words Beam's client reads for this one streaming `vm exec` call,
+    // including the wrapper that prints the end marker.
+    // Why:  the shared streaming runner starts the executable with leading words
+    // and then these words in order.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const args = ['--no-input', 'vm', 'exec', '--cwd', '/root', fullName, '--', ...wrappedWords];
+    // ```
+    let mut args: Vec<String> = vec![
+        String::from("--no-input"),
+        String::from("vm"),
+        String::from("exec"),
+        String::from("--cwd"),
+        String::from("/root"),
+        full_name.clone(),
+        String::from("--"),
+    ];
+    for word in wrapped_words {
+        args.push(word);
+    }
+    // What: what Beam answered, or the missing-program sentence.
+    // Why:  the refusal below words whichever failure ended the call.
     let answer: StreamingAnswer = match run_streaming(
-        &command_words,
-        full_name.as_str(),
-        wrapped_words.as_slice(),
+        command_words.executable.as_str(),
+        command_words.leading.as_slice(),
+        BEAM_REMEDY,
+        args.as_slice(),
         deadline_ms(),
+        stream_stderr,
     ) {
         Ok(found) => found,
         Err(message) => return refused(message),
     };
     if let Some(reason) = answer.stdout_write_error.as_deref() {
-        return refused(format!("cannot write standard output: {reason}"));
+        return refused(standard_output_write_message(reason));
     }
     let stderr_text: &str = answer.stderr_tail.as_str();
     let stdout_text: &str = answer.stdout_tail.as_str();

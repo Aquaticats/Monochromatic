@@ -17,7 +17,7 @@ import { open, } from 'node:fs/promises';
 import {
   COMMAND_NOT_FOUND_STATUS,
   StepExitError,
-} from './github-actions-step-support-program.ts';
+} from './github-actions-step-support.ts';
 import { splitWhitespace, } from './shell-word-splitting.ts';
 
 export { wordsOf, } from './shell-word-splitting.ts';
