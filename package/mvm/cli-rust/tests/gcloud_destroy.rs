@@ -273,8 +273,8 @@ fn empty_seed() -> WorldSeed {
 
 /// Start a stand-in server over one world seed.
 fn start_server(seed: WorldSeed) -> TestServer {
-    let listener: std::net::TcpListener =
-        std::net::TcpListener::bind("127.0.0.1:0").expect("the stand-in server must bind a free port");
+    let listener: std::net::TcpListener = std::net::TcpListener::bind("127.0.0.1:0")
+        .expect("the stand-in server must bind a free port");
     let port: u16 = listener
         .local_addr()
         .expect("the stand-in server must report its address")
@@ -323,17 +323,11 @@ fn start_server(seed: WorldSeed) -> TestServer {
         while !worker_stop.load(Ordering::SeqCst) {
             match listener.accept() {
                 Ok((stream, _address)) => {
-                    let stop_for_connection: Arc<AtomicBool> = Arc::clone(&worker_stop);
                     let requests_for_connection: Arc<Mutex<Vec<RecordedRequest>>> =
                         Arc::clone(&worker_requests);
                     let world_for_connection: Arc<Mutex<WorldState>> = Arc::clone(&worker_world);
                     thread::spawn(move || {
-                        handle_connection(
-                            stream,
-                            world_for_connection,
-                            stop_for_connection,
-                            requests_for_connection,
-                        );
+                        handle_connection(stream, world_for_connection, requests_for_connection);
                         return;
                     });
                 }
@@ -358,7 +352,6 @@ fn start_server(seed: WorldSeed) -> TestServer {
 fn handle_connection(
     mut stream: std::net::TcpStream,
     world: Arc<Mutex<WorldState>>,
-    stop: Arc<AtomicBool>,
     requests: Arc<Mutex<Vec<RecordedRequest>>>,
 ) {
     use std::io::{
@@ -394,12 +387,10 @@ fn handle_connection(
         });
     }
     let (status, body): (u16, String) = {
-        let mut held = world.lock().unwrap_or_else(|error| return error.into_inner());
-        answer_request(
-            &mut held,
-            method.as_str(),
-            target.as_str(),
-        )
+        let mut held = world
+            .lock()
+            .unwrap_or_else(|error| return error.into_inner());
+        answer_request(&mut held, method.as_str(), target.as_str())
     };
     let response: String = format!(
         "HTTP/1.1 {status} OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
@@ -407,9 +398,6 @@ fn handle_connection(
     );
     let _ = stream.write_all(response.as_bytes());
     let _ = stream.flush();
-    while !stop.load(Ordering::SeqCst) {
-        return;
-    }
     return;
 }
 
@@ -417,10 +405,10 @@ fn handle_connection(
 fn zone_of_path(path: &str) -> String {
     let parts: Vec<&str> = path.split('/').collect();
     for (index, part) in parts.iter().enumerate() {
-        if *part == "zones" {
-            if let Some(zone) = parts.get(index + 1) {
-                return (*zone).to_owned();
-            }
+        if *part == "zones"
+            && let Some(zone) = parts.get(index + 1)
+        {
+            return (*zone).to_owned();
         }
     }
     return String::new();
@@ -489,26 +477,6 @@ fn items_body(items: Vec<Value>) -> String {
     return Value::Object(root).to_string();
 }
 
-/// Serialise one operation record.
-fn operation_json(operation: &Operation) -> Value {
-    let mut record = serde_json::Map::new();
-    record.insert("name".to_owned(), Value::from(operation.name.as_str()));
-    record.insert(
-        "zone".to_owned(),
-        Value::from(format!(
-            "https://example.invalid/compute/v1/projects/{PROJECT}/zones/{}",
-            operation.zone
-        )),
-    );
-    if operation.fails {
-        record.insert(
-            "error".to_owned(),
-            Value::from("operation refused"),
-        );
-    }
-    return Value::Object(record);
-}
-
 /// Answer one request against the world and return its HTTP status and body.
 fn answer_request(
     world: &mut WorldState,
@@ -551,11 +519,7 @@ fn answer_request(
     }
     if method == "DELETE" && path.contains("/instances/") {
         let zone: String = zone_of_path(path);
-        let name: String = path
-            .rsplit('/')
-            .next()
-            .unwrap_or("")
-            .to_owned();
+        let name: String = path.rsplit('/').next().unwrap_or("").to_owned();
         let action: DeleteAction = world
             .delete_actions
             .first()
@@ -620,12 +584,9 @@ fn answer_request(
             .next()
             .unwrap_or("")
             .to_owned();
-        let position: Option<usize> = world
-            .operations
-            .iter()
-            .position(|operation| {
-                return operation.name == name;
-            });
+        let position: Option<usize> = world.operations.iter().position(|operation| {
+            return operation.name == name;
+        });
         let Some(index) = position else {
             return (404, error_body("not found"));
         };
@@ -839,10 +800,7 @@ fn normalized_target(target: &str) -> String {
 
 /// Read the stand-in's requests as sorted normalised lines.
 fn normalized_requests(server: &TestServer) -> Vec<String> {
-    let held = server
-        .requests
-        .lock()
-        .expect("the request log must lock");
+    let held = server.requests.lock().expect("the request log must lock");
     let mut lines: Vec<String> = held
         .iter()
         .map(|request| {
@@ -863,10 +821,7 @@ fn count_requests(
     method: &str,
     path_suffix: &str,
 ) -> usize {
-    let held = server
-        .requests
-        .lock()
-        .expect("the request log must lock");
+    let held = server.requests.lock().expect("the request log must lock");
     return held
         .iter()
         .filter(|request| {
@@ -885,10 +840,7 @@ fn request_ids_for(
     method: &str,
     path_suffix: &str,
 ) -> Vec<String> {
-    let held = server
-        .requests
-        .lock()
-        .expect("the request log must lock");
+    let held = server.requests.lock().expect("the request log must lock");
     let mut ids: Vec<String> = Vec::new();
     for request in held.iter() {
         let (path, query): (&str, &str) = match request.target.split_once('?') {
@@ -920,10 +872,7 @@ fn world_snapshot(server: &TestServer) -> String {
     disks.sort_by_key(|value| {
         return value.to_string();
     });
-    return items_body(vec![
-        Value::Array(instances),
-        Value::Array(disks),
-    ]);
+    return items_body(vec![Value::Array(instances), Value::Array(disks)]);
 }
 
 /// Whether the stand-in world still holds one instance.
@@ -1052,14 +1001,7 @@ fn check_both(
     zones: &str,
     extra_env: &[(&str, &str)],
 ) -> (TestServer, TestServer, Sandbox, Sandbox, Output, Output) {
-    return check_both_with(
-        name,
-        args,
-        seed,
-        zones,
-        extra_env,
-        true,
-    );
+    return check_both_with(name, args, seed, zones, extra_env, true);
 }
 
 /// A labelled machine and its boot disk are ended and the provider record is removed.
@@ -1117,7 +1059,10 @@ fn ends_the_named_machine_and_its_record() {
         "both programs must print the same lines"
     );
     assert_eq!(rust_output.stderr, ts_output.stderr);
-    assert_eq!(normalized_requests(&rust_server), normalized_requests(&ts_server));
+    assert_eq!(
+        normalized_requests(&rust_server),
+        normalized_requests(&ts_server)
+    );
     assert_eq!(world_snapshot(&rust_server), world_snapshot(&ts_server));
     assert!(!has_instance(&rust_server, ZONE, "mvm-dev"));
     assert!(!has_disk(&rust_server, ZONE, "mvm-dev"));
@@ -1127,11 +1072,20 @@ fn ends_the_named_machine_and_its_record() {
         record_folder_snapshot(ts_sandbox.records.as_path())
     );
     let stdout: String = String::from_utf8_lossy(rust_output.stdout.as_slice()).into_owned();
-    assert!(stdout.contains("destroying mvm-dev in us-central1-a"), "{stdout:?}");
-    assert!(stdout.contains("ended 1 Google Cloud instance named mvm-dev"), "{stdout:?}");
+    assert!(
+        stdout.contains("destroying mvm-dev in us-central1-a"),
+        "{stdout:?}"
+    );
+    assert!(
+        stdout.contains("ended 1 Google Cloud instance named mvm-dev"),
+        "{stdout:?}"
+    );
     assert!(stdout.contains("VM dev destroyed"), "{stdout:?}");
     assert!(stdout.contains("went over HTTPS"), "{stdout:?}");
-    assert_eq!(count_requests(&rust_server, "DELETE", "/instances/mvm-dev"), 1);
+    assert_eq!(
+        count_requests(&rust_server, "DELETE", "/instances/mvm-dev"),
+        1
+    );
     assert_eq!(count_requests(&rust_server, "POST", "/wait"), 1);
     assert_eq!(count_requests(&rust_server, "GET", "/disks"), 2);
     assert_eq!(count_requests(&rust_server, "GET", "/instances"), 3);
@@ -1145,14 +1099,13 @@ fn ends_only_the_machine_the_name_names() {
     seed.instances.push(labelled_instance("mvm-dev-2", ZONE));
     seed.disks.push(labelled_disk("mvm-dev", ZONE));
     seed.disks.push(labelled_disk("mvm-dev-2", ZONE));
-    let (rust_server, _ts_server, _rust_sandbox, _ts_sandbox, rust_output, _ts_output) =
-        check_both(
-            "a sibling whose name begins the same way",
-            &["destroy", "dev"],
-            &seed,
-            ZONE,
-            &[],
-        );
+    let (rust_server, _ts_server, _rust_sandbox, _ts_sandbox, rust_output, _ts_output) = check_both(
+        "a sibling whose name begins the same way",
+        &["destroy", "dev"],
+        &seed,
+        ZONE,
+        &[],
+    );
     assert_eq!(rust_output.status.code(), Some(0));
     assert!(!has_instance(&rust_server, ZONE, "mvm-dev"));
     assert!(has_instance(&rust_server, ZONE, "mvm-dev-2"));
@@ -1182,14 +1135,13 @@ fn ends_nothing_for_a_machine_without_the_label() {
     let mut disk: DiskSeed = labelled_disk("mvm-dev", ZONE);
     disk.labels = Vec::new();
     seed.disks.push(disk);
-    let (rust_server, _ts_server, _rust_sandbox, _ts_sandbox, rust_output, _ts_output) =
-        check_both(
-            "a machine without the label",
-            &["destroy", "dev"],
-            &seed,
-            ZONE,
-            &[],
-        );
+    let (rust_server, _ts_server, _rust_sandbox, _ts_sandbox, rust_output, _ts_output) = check_both(
+        "a machine without the label",
+        &["destroy", "dev"],
+        &seed,
+        ZONE,
+        &[],
+    );
     assert_eq!(rust_output.status.code(), Some(1));
     assert!(has_instance(&rust_server, ZONE, "mvm-dev"));
     assert!(has_disk(&rust_server, ZONE, "mvm-dev"));
@@ -1207,24 +1159,30 @@ fn ends_nothing_for_a_machine_without_the_label() {
 fn ends_one_name_in_two_zones() {
     let mut seed: WorldSeed = empty_seed();
     seed.instances.push(labelled_instance("mvm-dev", ZONE));
-    seed.instances.push(labelled_instance("mvm-dev", SECOND_ZONE));
+    seed.instances
+        .push(labelled_instance("mvm-dev", SECOND_ZONE));
     seed.disks.push(labelled_disk("mvm-dev", ZONE));
     seed.disks.push(labelled_disk("mvm-dev", SECOND_ZONE));
     let zones: String = format!("{ZONE},{SECOND_ZONE}");
-    let (rust_server, _ts_server, _rust_sandbox, _ts_sandbox, rust_output, _ts_output) =
-        check_both(
-            "one name in two zones",
-            &["destroy", "dev"],
-            &seed,
-            zones.as_str(),
-            &[],
-        );
+    let (rust_server, _ts_server, _rust_sandbox, _ts_sandbox, rust_output, _ts_output) = check_both(
+        "one name in two zones",
+        &["destroy", "dev"],
+        &seed,
+        zones.as_str(),
+        &[],
+    );
     assert_eq!(rust_output.status.code(), Some(0));
     assert!(!has_instance(&rust_server, ZONE, "mvm-dev"));
     assert!(!has_instance(&rust_server, SECOND_ZONE, "mvm-dev"));
-    assert_eq!(count_requests(&rust_server, "DELETE", "/instances/mvm-dev"), 2);
+    assert_eq!(
+        count_requests(&rust_server, "DELETE", "/instances/mvm-dev"),
+        2
+    );
     let stdout: String = String::from_utf8_lossy(rust_output.stdout.as_slice()).into_owned();
-    assert!(stdout.contains("ended 2 Google Cloud instances named mvm-dev"), "{stdout:?}");
+    assert!(
+        stdout.contains("ended 2 Google Cloud instances named mvm-dev"),
+        "{stdout:?}"
+    );
 }
 
 /// One 503 asks the same delete again with the same request id.
@@ -1238,16 +1196,18 @@ fn asks_a_delete_again_with_the_same_request_id_after_one_503() {
         ("MVM_GCLOUD_ANSWER_PAUSE_MS", "5"),
         ("MVM_GCLOUD_ANSWER_WAIT_MS", "1000"),
     ];
-    let (rust_server, ts_server, _rust_sandbox, _ts_sandbox, rust_output, _ts_output) =
-        check_both(
-            "a delete that failed once with 503",
-            &["destroy", "dev"],
-            &seed,
-            ZONE,
-            &extra,
-        );
+    let (rust_server, ts_server, _rust_sandbox, _ts_sandbox, rust_output, _ts_output) = check_both(
+        "a delete that failed once with 503",
+        &["destroy", "dev"],
+        &seed,
+        ZONE,
+        &extra,
+    );
     assert_eq!(rust_output.status.code(), Some(0));
-    assert_eq!(count_requests(&rust_server, "DELETE", "/instances/mvm-dev"), 2);
+    assert_eq!(
+        count_requests(&rust_server, "DELETE", "/instances/mvm-dev"),
+        2
+    );
     let rust_ids: Vec<String> = request_ids_for(&rust_server, "DELETE", "/instances/mvm-dev");
     assert_eq!(rust_ids.len(), 2);
     assert_eq!(rust_ids[0], rust_ids[1]);
@@ -1269,23 +1229,28 @@ fn does_not_ask_a_refused_delete_again() {
     seed.instances.push(labelled_instance("mvm-dev", ZONE));
     seed.disks.push(labelled_disk("mvm-dev", ZONE));
     seed.delete_actions.push(DeleteAction::Fail(403));
-    let (rust_server, _ts_server, rust_sandbox, _ts_sandbox, rust_output, _ts_output) =
-        check_both(
-            "a delete refused with 403",
-            &["destroy", "dev"],
-            &seed,
-            ZONE,
-            &[],
-        );
+    let (rust_server, _ts_server, rust_sandbox, _ts_sandbox, rust_output, _ts_output) = check_both(
+        "a delete refused with 403",
+        &["destroy", "dev"],
+        &seed,
+        ZONE,
+        &[],
+    );
     assert_eq!(rust_output.status.code(), Some(1));
-    assert_eq!(count_requests(&rust_server, "DELETE", "/instances/mvm-dev"), 1);
+    assert_eq!(
+        count_requests(&rust_server, "DELETE", "/instances/mvm-dev"),
+        1
+    );
     assert_eq!(count_requests(&rust_server, "POST", "/wait"), 0);
     assert!(has_instance(&rust_server, ZONE, "mvm-dev"));
     assert!(has_disk(&rust_server, ZONE, "mvm-dev"));
     write_gcloud_record(&rust_sandbox, "dev");
     let stderr: String = String::from_utf8_lossy(rust_output.stderr.as_slice()).into_owned();
     assert!(stderr.contains("did not confirm it gone"), "{stderr:?}");
-    assert!(stderr.contains("gcloud compute instances delete exited 1"), "{stderr:?}");
+    assert!(
+        stderr.contains("gcloud compute instances delete exited 1"),
+        "{stderr:?}"
+    );
 }
 
 /// A running operation is waited for by name until it is DONE.
@@ -1296,13 +1261,7 @@ fn waits_for_a_running_operation_until_it_is_done() {
     seed.disks.push(labelled_disk("mvm-dev", ZONE));
     seed.wait_polls = 1;
     let (rust_server, _ts_server, _rust_sandbox, _ts_sandbox, rust_output, _ts_output) =
-        check_both(
-            "a running operation",
-            &["destroy", "dev"],
-            &seed,
-            ZONE,
-            &[],
-        );
+        check_both("a running operation", &["destroy", "dev"], &seed, ZONE, &[]);
     assert_eq!(rust_output.status.code(), Some(0));
     assert_eq!(count_requests(&rust_server, "POST", "/wait"), 2);
     assert!(!has_instance(&rust_server, ZONE, "mvm-dev"));
@@ -1319,16 +1278,18 @@ fn treats_a_not_found_on_a_repeat_as_a_finished_delete() {
         ("MVM_GCLOUD_ANSWER_PAUSE_MS", "5"),
         ("MVM_GCLOUD_ANSWER_WAIT_MS", "1000"),
     ];
-    let (rust_server, _ts_server, _rust_sandbox, _ts_sandbox, rust_output, _ts_output) =
-        check_both(
-            "a delete whose first answer was lost after it applied",
-            &["destroy", "dev"],
-            &seed,
-            ZONE,
-            &extra,
-        );
+    let (rust_server, _ts_server, _rust_sandbox, _ts_sandbox, rust_output, _ts_output) = check_both(
+        "a delete whose first answer was lost after it applied",
+        &["destroy", "dev"],
+        &seed,
+        ZONE,
+        &extra,
+    );
     assert_eq!(rust_output.status.code(), Some(0));
-    assert_eq!(count_requests(&rust_server, "DELETE", "/instances/mvm-dev"), 2);
+    assert_eq!(
+        count_requests(&rust_server, "DELETE", "/instances/mvm-dev"),
+        2
+    );
     let rust_ids: Vec<String> = request_ids_for(&rust_server, "DELETE", "/instances/mvm-dev");
     assert_eq!(rust_ids.len(), 2);
     assert_eq!(rust_ids[0], rust_ids[1]);
@@ -1339,14 +1300,13 @@ fn treats_a_not_found_on_a_repeat_as_a_finished_delete() {
 #[test]
 fn reports_a_machine_already_gone() {
     let seed: WorldSeed = empty_seed();
-    let (rust_server, _ts_server, _rust_sandbox, _ts_sandbox, rust_output, _ts_output) =
-        check_both(
-            "a machine already gone",
-            &["destroy", "gone"],
-            &seed,
-            ZONE,
-            &[],
-        );
+    let (rust_server, _ts_server, _rust_sandbox, _ts_sandbox, rust_output, _ts_output) = check_both(
+        "a machine already gone",
+        &["destroy", "gone"],
+        &seed,
+        ZONE,
+        &[],
+    );
     assert_eq!(rust_output.status.code(), Some(1));
     assert_eq!(count_requests(&rust_server, "DELETE", "/instances/"), 0);
     assert_eq!(count_requests(&rust_server, "POST", "/wait"), 0);
@@ -1388,7 +1348,10 @@ fn answers_a_refused_listing_and_deletes_nothing() {
     assert_eq!(count_requests(&rust_server, "DELETE", "/instances/"), 0);
     assert!(has_instance(&rust_server, ZONE, "mvm-dev"));
     let stderr: String = String::from_utf8_lossy(rust_output.stderr.as_slice()).into_owned();
-    assert!(stderr.contains("got no answer from gcloud for the instances list"), "{stderr:?}");
+    assert!(
+        stderr.contains("got no answer from gcloud for the instances list"),
+        "{stderr:?}"
+    );
 }
 
 /// An identifier reading and an invalid name are refused before any request.
@@ -1411,7 +1374,7 @@ fn refuses_an_identifier_reading_and_an_invalid_name() {
     );
     let (rust_invalid, _ts_invalid, _d, _e, output_invalid, _f) = check_both(
         "an invalid name",
-        &["destroy", "Bad_Name"],
+        &["destroy", "bad_name"],
         &seed,
         ZONE,
         &[],
@@ -1475,7 +1438,8 @@ fn expect_handover_without_changes(
 fn hands_over_a_kept_template_disk_before_changing_anything() {
     let mut seed: WorldSeed = empty_seed();
     let mut disk: DiskSeed = labelled_disk("mvm-wt-a", ZONE);
-    disk.labels.push(("mvm-template".to_owned(), "wt-a".to_owned()));
+    disk.labels
+        .push(("mvm-template".to_owned(), "wt-a".to_owned()));
     seed.disks.push(disk);
     let (_server, _sandbox, _output) = expect_handover_without_changes(
         "a kept template disk",
@@ -1536,12 +1500,8 @@ fn hands_over_a_standing_host_folder_before_any_request() {
 #[test]
 fn hands_over_all_before_any_request() {
     let seed: WorldSeed = empty_seed();
-    let (server, _sandbox, _output) = expect_handover_without_changes(
-        "--all",
-        &["destroy", "--all"],
-        &seed,
-        &|_sandbox| {},
-    );
+    let (server, _sandbox, _output) =
+        expect_handover_without_changes("--all", &["destroy", "--all"], &seed, &|_sandbox| {});
     assert!(
         server
             .requests
