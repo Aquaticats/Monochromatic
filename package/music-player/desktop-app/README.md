@@ -2232,6 +2232,9 @@ placed by layouts (D214):
 [one that opens a page](ui/settings_list_row.slint),
 [one with a switch](ui/settings_switch_row.slint)
 and [the volume](ui/settings_volume_row.slint) with [its slider](ui/settings_volume_slider.slint).
+With a lying fold every row,
+heading and notice whose words would lie on the hinge moves below it by itself (E3).
+In the wide form the list and the open page stand side by side in one layout.
 `src/settings_layout.rs` holds the 100 percent layout numbers as pure functions,
 and the window tests compare the real layout with them.
 Rows,
@@ -2362,6 +2365,7 @@ The slider is 48 px high.
 A screen reader hears a slider named `Volume` with its percentage.
 With the row's ring,
 Left and Right move by 5,
+Page Up and Page Down by 10,
 Home is 0 and End is 100,
 while Up and Down continue through the rows as before.
 The mouse wheel over the slider scrolls the page and changes nothing.
