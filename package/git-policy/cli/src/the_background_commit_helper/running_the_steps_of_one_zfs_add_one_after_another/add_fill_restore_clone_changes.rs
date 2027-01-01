@@ -217,7 +217,7 @@ pub(crate) fn clone_changed_since_questions(
             }
             child.extend_from_slice(name.as_bytes());
             if !path_was_known(child.as_slice(), input, questions) {
-                return Err(format!("DIAG unknown child {:?} in folder {:?}", String::from_utf8_lossy(child.as_slice()), String::from_utf8_lossy(&folder)));
+                return Ok(true);
             }
         }
     }

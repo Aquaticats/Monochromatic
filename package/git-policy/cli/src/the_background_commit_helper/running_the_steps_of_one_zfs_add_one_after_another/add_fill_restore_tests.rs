@@ -1193,44 +1193,93 @@ fn a_tracked_file_deleted_after_the_questions_is_written_again() {
     remove(root.as_path());
 }
 
+/// What:
+///  A tracked folder whose name also begins a sibling sorts before the paths below it,
+///  and the restore still asks Git only once for the clone's questions.
+/// Why:
+///  `package/pack-old/y.txt` sorts between `package/pack` and `package/pack/x.txt`,
+///  so a lookup for `package/pack` alone finds the sibling;
+///  the move of `package/.cache` changes `package`'s time and asks whether `package/pack` is known.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const questions = cloneQuestions(input);
+/// leaveOutTheClone(input, questions);
+/// expect(cloneChangedSinceQuestions(input, questions)).toBe(false);
+/// expect(counts(log).status).toBe(1);
+/// expect(counts(log).lsFilesOthers).toBe(2);
+/// ```
 #[test]
-fn diag_nested_worktrees_keep_questions() {
-    let root: PathBuf = fixture("fill-restore-nested-worktrees");
+fn clone_questions_with_a_prefixed_sibling_are_reused() {
+    let root: PathBuf = fixture("fill-restore-prefixed-sibling");
     let mut f: ACloneTwoCommitsApart = a_clone_two_commits_apart(root.as_path());
     let repo: PathBuf = root.join("repo");
-    let mut exclude: Vec<u8> = std::fs::read(repo.join(".git/info/exclude"))
-        .expect("the exclude file");
-    exclude.extend_from_slice(b".cache/\nlogs/\n");
-    std::fs::write(repo.join(".git/info/exclude"), exclude.as_slice())
-        .expect("the extra ignore rules");
-    let other: PathBuf = repo.join(".claude/worktrees/other");
-    f.source.nested.push(other);
-    f.plan.destination = repo.join(".claude/worktrees/new");
-    std::fs::create_dir_all(f.slot.join(".claude/worktrees/other"))
-        .expect("the nested worktree folder");
-    std::fs::write(f.slot.join(".claude/worktrees/other/.git"), b"gitdir: x\n")
-        .expect("the marker");
-    std::fs::write(f.slot.join(".claude/worktrees/other/marker"), b"x\n")
-        .expect("a file");
-    std::fs::write(f.slot.join(".claude/kept-cache"), b"cache\n")
-        .expect("the ignored cache");
-    std::fs::create_dir_all(f.slot.join("kept/target/.cache"))
-        .expect("the ignored cache under a tracked folder");
-    std::fs::write(f.slot.join("kept/target/.cache/state"), b"cache\n")
-        .expect("the cache file");
-    std::fs::write(f.slot.join("kept/target/kept.txt"), b"kept\n")
-        .expect("the tracked file");
-    std::fs::create_dir_all(f.slot.join("logs/old"))
-        .expect("the logs folder");
-    std::fs::write(f.slot.join("logs/old/a.log"), b"log\n")
-        .expect("the ignored log");
-    let context: GitContext = git_context();
+    let mut exclude: Vec<u8> =
+        std::fs::read(repo.join(".git/info/exclude")).expect("the exclude file");
+    exclude.extend_from_slice(b".cache/\n");
+    std::fs::write(repo.join(".git/info/exclude"), exclude.as_slice()).expect("the cache rule");
+    let template = f.capture.entries[0].clone();
+    for path in ["package/pack-old/y.txt", "package/pack/x.txt"] {
+        let mut entry = template.clone();
+        entry.path = path.as_bytes().to_vec();
+        f.capture.entries.push(entry);
+    }
+    f.capture
+        .entries
+        .sort_by(|left, right| return left.path.cmp(&right.path));
+    for path in ["package/pack-old/y.txt", "package/pack/x.txt"] {
+        let full: PathBuf = f.slot.join(path);
+        std::fs::create_dir_all(full.parent().expect("the file's folder"))
+            .expect("the tracked folder");
+        std::fs::write(full.as_path(), b"old\n").expect("the tracked file");
+    }
+    std::fs::create_dir_all(f.slot.join("package/.cache")).expect("the ignored cache");
+    std::fs::write(f.slot.join("package/.cache/state"), b"cache\n").expect("the cache file");
+    let log: PathBuf = root.join("git-calls.log");
+    let script: PathBuf = a_git_script(
+        root.as_path(),
+        "git-logging-the-prefixed-sibling",
+        format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{log}'\nexec {REAL_GIT} \"$@\"\n",
+            log = log.display()
+        )
+        .as_str(),
+    );
+    let context: GitContext = a_context_running(script.as_path());
     let stops: Stops = Stops::none();
-    let input: FillInput<'_> = input_of(&f, &context, context.real_git.as_path(), &stops);
+    let input: FillInput<'_> = input_of(&f, &context, script.as_path(), &stops);
     let questions: StageQuestions = clone_questions(&input).expect("the clone's questions");
-    let _ = leave_out_the_clone(&input, Arc::new(PackageLeaveOuts::none()), Some(&questions))
-        .expect("the leave-out");
+    let left_out: Option<TrashManifest> =
+        leave_out_the_clone(&input, Arc::new(PackageLeaveOuts::none()), Some(&questions))
+            .expect("the leave-out");
     let changed: bool = clone_changed_since_questions(&input, &questions).expect("the look");
-    assert!(!changed, "the questions still hold after the leave-out");
+    assert!(
+        changed == false,
+        "the questions still hold after the leave-out"
+    );
+    let restored = restore_the_clone(&input, false, left_out, Some(questions));
+    assert!(restored.is_ok(), "{restored:?}");
+    let said: String = std::fs::read_to_string(log.as_path()).expect("the log");
+    let lines: Vec<&str> = said.lines().collect();
+    let counts = |subcommand: &str, word: Option<&str>| -> usize {
+        return lines
+            .iter()
+            .filter(|line| {
+                let words: Vec<&str> = line.split(' ').collect();
+                return words.contains(&subcommand)
+                    && word.is_none_or(|wanted| return words.contains(&wanted));
+            })
+            .count();
+    };
+    assert_eq!(
+        counts("status", Some("--porcelain=v2")),
+        1,
+        "only the clone's one status run asks the tracked and ignored questions: {said}"
+    );
+    assert_eq!(
+        counts("ls-files", Some("--others")),
+        2,
+        "the clone's untracked listing and the proof list untracked paths once each: {said}"
+    );
     remove(root.as_path());
 }
