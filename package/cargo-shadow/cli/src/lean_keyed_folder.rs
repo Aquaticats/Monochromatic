@@ -166,10 +166,7 @@ pub fn toolchain_of(
     variable: Option<&str>,
 ) -> Option<String> {
     let mut chosen: Option<String> = variable.map(str::to_string);
-    let first: Option<&str> = arguments
-        .first()
-        .map(std::ffi::OsString::as_os_str)
-        .and_then(std::ffi::OsStr::to_str);
+    let first: Option<&str> = arguments.first().and_then(|word| return word.to_str());
     if let Some(text) = first
         && let Some(name) = text.strip_prefix('+')
     {
