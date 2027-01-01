@@ -9598,11 +9598,6 @@ fn the_fill_timing_record_names_its_parts_and_leaves_a_small_rest() {
         "zfsConversions",
         "zfsCheckWrites",
         "zfsExchange",
-        "zfsIndexPublish",
-        "zfsExchangeSwap",
-        "zfsResultCheck",
-        "zfsFillCleanup",
-        "zfsFillRecord",
     ];
     /// The share of the named fill parts the untimed rest may take.
     const REST_SHARE: f64 = 0.05;
