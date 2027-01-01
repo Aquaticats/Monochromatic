@@ -40,6 +40,7 @@ use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_af
     clone_questions,
     leave_out_the_clone,
 };
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_fill_restore_clone_changes::clone_changed_since_questions;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::Stops;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
@@ -1189,5 +1190,30 @@ fn a_tracked_file_deleted_after_the_questions_is_written_again() {
         std::fs::read(f.slot.join("plain.txt")).expect("the tracked file stands again"),
         TARGET_PLAIN
     );
+    remove(root.as_path());
+}
+
+#[test]
+fn diag_nested_worktrees_keep_questions() {
+    let root: PathBuf = fixture("fill-restore-nested-worktrees");
+    let mut f: ACloneTwoCommitsApart = a_clone_two_commits_apart(root.as_path());
+    let other: PathBuf = root.join("repo/.claude/worktrees/other");
+    f.source.nested.push(other);
+    std::fs::create_dir_all(f.slot.join(".claude/worktrees/other"))
+        .expect("the nested worktree folder");
+    std::fs::write(f.slot.join(".claude/worktrees/other/.git"), b"gitdir: x\n")
+        .expect("the marker");
+    std::fs::write(f.slot.join(".claude/worktrees/other/marker"), b"x\n")
+        .expect("a file");
+    std::fs::write(f.slot.join(".claude/kept-cache"), b"cache\n")
+        .expect("the ignored cache");
+    let context: GitContext = git_context();
+    let stops: Stops = Stops::none();
+    let input: FillInput<'_> = input_of(&f, &context, context.real_git.as_path(), &stops);
+    let questions: StageQuestions = clone_questions(&input).expect("the clone's questions");
+    let _ = leave_out_the_clone(&input, Arc::new(PackageLeaveOuts::none()), Some(&questions))
+        .expect("the leave-out");
+    let changed: bool = clone_changed_since_questions(&input, &questions).expect("the look");
+    assert!(!changed, "the questions still hold after the leave-out");
     remove(root.as_path());
 }
