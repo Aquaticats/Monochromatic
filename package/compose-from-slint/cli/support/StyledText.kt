@@ -178,13 +178,13 @@ open class StyledTextState : ItemState() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // infoH(ownHeight = NaN): Info { const w = this.text.value.text.length * this.defaultFontSize.value * 0.6; return { min: w, preferred: w }; }
+    // infoH(ownHeight = NaN): LayoutInfo { const w = this.text.value.text.length * this.defaultFontSize.value * 0.6; return { min: w, preferred: w }; }
     // ```
-    override fun infoH(ownHeight: Float): Info {
+    override fun infoH(ownHeight: Float): LayoutInfo {
         // One rough advance per plain character at the default font size.
         val preferred = text.value.text.length * defaultFontSize.value * 0.6f
         // Both minimum and preferred are the single-line text width.
-        return Info(min = preferred, preferred = preferred)
+        return LayoutInfo(min = preferred, preferred = preferred)
     }
 
     // What: `override fun infoV(assignedWidth)` reports the styled text's line height.
@@ -192,13 +192,13 @@ open class StyledTextState : ItemState() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // infoV(assignedWidth: number): Info { const h = this.defaultFontSize.value; return { min: h, preferred: h }; }
+    // infoV(assignedWidth: number): LayoutInfo { const h = this.defaultFontSize.value; return { min: h, preferred: h }; }
     // ```
-    override fun infoV(assignedWidth: Float): Info {
+    override fun infoV(assignedWidth: Float): LayoutInfo {
         // One line high at the default font size.
         val line = defaultFontSize.value
         // The text reports that height as both minimum and preferred.
-        return Info(min = line, preferred = line)
+        return LayoutInfo(min = line, preferred = line)
     }
 }
 

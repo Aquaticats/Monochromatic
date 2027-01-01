@@ -226,10 +226,6 @@ import androidx.compose.ui.text.style.TextMotion
 // ```
 import androidx.compose.ui.text.style.TextAlign
 
-// What: `import androidx.compose.ui.text.style.TextMotion` turns on Android's linear subpixel advances.
-// Why: Slint lays text out with fractional advances, so Compose must draw the same widths.
-import androidx.compose.ui.text.style.TextMotion
-
 // What: `import androidx.compose.ui.text.style.TextOverflow` cuts overflow text.
 // Why: Slint's `overflow` maps onto clipping or an ellipsis.
 //
