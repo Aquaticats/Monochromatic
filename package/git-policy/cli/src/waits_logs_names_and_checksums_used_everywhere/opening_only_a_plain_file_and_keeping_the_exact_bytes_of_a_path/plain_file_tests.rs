@@ -161,7 +161,7 @@ fn the_text_reader_takes_the_callers_own_limit() {
 fn anything_that_is_not_a_plain_file_is_refused_at_once() {
     let parent: PathBuf = fixture("plain-file-kinds");
     let pipe: PathBuf = parent.join("pipe");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         pipe.as_path(),
         0o600,
     )
@@ -234,7 +234,7 @@ fn a_plain_file_is_written_and_anything_else_is_refused() {
         "the file it points at keeps its bytes"
     );
     let pipe: PathBuf = parent.join("pipe");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         pipe.as_path(),
         0o600,
     )
@@ -283,7 +283,7 @@ fn bytes_that_are_not_text_are_refused_as_text() {
 fn the_non_blocking_open_answers_a_pipe_and_a_directory_at_once() {
     let parent: PathBuf = fixture("plain-file-open-without-blocking");
     let pipe: PathBuf = parent.join("pipe");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         pipe.as_path(),
         0o600,
     )

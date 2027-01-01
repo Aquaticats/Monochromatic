@@ -1,0 +1,14 @@
+{
+  "native/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits_tests.rs": {
+    "crate": "cli",
+    "folder": "checking_the_source_tree_against_the_rules",
+    "file": "longest_waits_tests",
+    "why": "It reads the files of other folders to check the ceilings they use, so it moved to the source-check folder."
+  },
+  "native/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits_control_window.rs": {
+    "crate": "cli",
+    "folder": "how_long_the_program_waits_for_git_steps",
+    "file": "longest_waits_control_window",
+    "why": "It holds the test-only stall ceiling seam beside the ceilings it changes."
+  }
+}

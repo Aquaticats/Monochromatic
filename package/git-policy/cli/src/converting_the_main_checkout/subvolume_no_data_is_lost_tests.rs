@@ -589,7 +589,7 @@ fn a_file_turned_into_a_named_pipe_after_the_listing_is_not_waited_for_on(
         done = true;
         std::fs::remove_file(&copy_taken_away).expect("take the copy away");
         std::fs::remove_file(&planted).expect("take the file away");
-        crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
             planted.as_path(),
             0o600,
         )
