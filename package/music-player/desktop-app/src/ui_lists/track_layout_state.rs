@@ -48,9 +48,6 @@ use crate::ui_screen_scroll::{
     top_of_px,
 };
 
-/// Width of the window at and above which the unfolded two-pane layout is used,
-/// matching `unfold-width` in `ui/app_window.slint`.
-pub(crate) const UNFOLD_WIDTH_PX: f32 = 600.0;
 /// How many leading rows are refreshed before the pane has reported how many rows it built.
 /// Why:
 /// the first frame has no built row count yet,
