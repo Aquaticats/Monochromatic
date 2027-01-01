@@ -28,7 +28,7 @@ export component TouchLongPress inherits Window {
                 running: false;
                 triggered => {
                     self.stop();
-                    row-touch.suppress = true;
+                    root.suppress = true;
                     root.opens += 1;
                     root.menu = "row-menu";
                 }

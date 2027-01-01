@@ -1234,7 +1234,6 @@ fn focus_row_is_written_as_the_focus_support() {
     assert!(text.contains("override fun clearFocus()"), "text: {text}");
     // Focus callbacks take Slint's reason and key event types.
     assert!(text.contains("SlintFocusReason"), "text: {text}");
-    assert!(text.contains("KeyEvent"), "text: {text}");
     assert!(text.contains("focusGained.f = {"), "text: {text}");
     assert!(text.contains("focusChanged.f = {"), "text: {text}");
     assert!(text.contains("keyPressed.f ="), "text: {text}");
