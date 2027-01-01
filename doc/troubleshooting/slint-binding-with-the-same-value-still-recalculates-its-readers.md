@@ -177,6 +177,6 @@ found no issue about bindings in general.
 
 What could be offered is an improvement:
 to compare a binding's new value before its readers are computed again.
-Nobody has tried that in Slint's code yet.
+We have not tried that in Slint's code.
 By the owner's word nothing goes to Slint before the player's next alpha
 ([issue 7390](https://github.com/Aquaticats/Monochromatic/issues/7390)).
