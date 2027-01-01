@@ -216,6 +216,30 @@ pub(super) struct ResolvedElement {
 // ```ts
 // class ComponentCtx { componentType; scopes; scopeOfOwner; }
 // ```
+// What: `pub(super) struct InlineElementState` is one generated subclass for a child element with inline properties.
+// Why: a builtin's shared support state class cannot hold properties written on one instance,
+// so that instance needs a generated state class with those fields.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type InlineElementState = { stateClass: string; baseClass: string; element: ElementRc };
+// ```
+pub(super) struct InlineElementState {
+    // The generated Kotlin state class name of the child element.
+    pub(super) state_class: String,
+    // The support or component state class it extends.
+    pub(super) base_class: String,
+    // The child element whose inline declarations become fields.
+    pub(super) element: ElementRc,
+}
+
+// What: `pub(super) struct ComponentCtx` is one component's scope tree and element lookup.
+// Why: every expression and binding in that component resolves elements against this table.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class ComponentCtx { componentType; scopes; scopeOfOwner; }
+// ```
 pub(super) struct ComponentCtx {
     // Every scope of this component, the root scope at index zero.
     pub(super) scopes: Vec<ScopeDef>,
@@ -225,6 +249,8 @@ pub(super) struct ComponentCtx {
     pub(super) popup_content_of: BTreeMap<usize, usize>,
     // Tooltip element address to the content scope its child lives in.
     pub(super) tooltip_content_of: BTreeMap<usize, usize>,
+    // Generated subclasses for child elements that declare their own properties.
+    pub(super) inline_states: Vec<InlineElementState>,
 }
 
 impl ComponentCtx {
@@ -240,33 +266,16 @@ impl ComponentCtx {
         let is_global = component.is_global();
         // The Kotlin type name of the component's written name.
         let component_type = names::type_name(&component.id);
-        // The base class: the inherited component's state class, or the support root state class.
+        // The base class: the inherited component's state class, or the support state class of its builtin root.
         let base_class = match &component.root_element.borrow().base_type {
             // A component inheriting another component extends that component's state class.
             ElementType::Component(parent) => names::state_class(&parent.id),
-            // A component whose root is a Path extends the Path state class.
-            ElementType::Builtin(builtin) if builtin.name == "Path" => "PathState".to_string(),
-            // A component inheriting FocusScope extends the real focus scope wrapper state.
-            ElementType::Builtin(builtin) if builtin.name == "FocusScope" => {
-                "SlintFocusScopeElementState".to_string()
-            }
-            // A component inheriting TouchArea extends the real touch wrapper state.
-            ElementType::Builtin(builtin) if builtin.name == "TouchArea" => {
-                "SlintTouchAreaElementState".to_string()
-            }
-            // A component inheriting a box layout extends that layout's real state.
-            ElementType::Builtin(builtin) if builtin.name == "HorizontalLayout" => {
-                "HorizontalLayoutState".to_string()
-            }
-            // A component inheriting a vertical layout extends the real column state.
-            ElementType::Builtin(builtin) if builtin.name == "VerticalLayout" => {
-                "VerticalLayoutState".to_string()
-            }
-            // A component inheriting a flexbox extends the real flexbox state.
-            ElementType::Builtin(builtin) if builtin.name == "FlexboxLayout" => {
-                "FlexboxLayoutState".to_string()
-            }
-            // Any other component inherits the root state properties.
+            // A component inheriting a builtin extends that builtin's support state class.
+            ElementType::Builtin(builtin) => item_state_class(builtin.name.as_str()).map_or_else(
+                || return "SlintRootState".to_string(),
+                |name| return name.to_string(),
+            ),
+            // Any other root inherits the root state properties.
             _ => "SlintRootState".to_string(),
         };
         // The component root element address, used to map the root scope.
@@ -311,6 +320,7 @@ impl ComponentCtx {
             scope_of_owner: BTreeMap::new(),
             popup_content_of: BTreeMap::new(),
             tooltip_content_of: BTreeMap::new(),
+            inline_states: Vec::new(),
         };
         ctx.scope_of_owner.insert(root_ptr, 0);
         // Names of generated scope classes already used in this component.
@@ -593,11 +603,12 @@ fn add_nested_scope(
     // The generated state class and composable names of this scope.
     let view_name = format!("Scope_{component_type}_{unique}");
     let state_class = format!("{view_name}State");
-    // Used names inside the new scope start with the root element's own declared properties.
+    // Used names inside the new scope start with the root element's own and inherited declared properties.
     let mut used: BTreeSet<String> = BTreeSet::new();
     for name in element.borrow().property_declarations.keys() {
         used.insert(names::property_field(name));
     }
+    add_inherited_property_fields(element, &mut used);
     // The property holding the enclosing scope's state; chosen so it cannot clash with a written property.
     let mut outer_field = "outer".to_string();
     let mut outer_suffix = 1usize;
@@ -768,6 +779,21 @@ fn collect_field(
         suffix += 1;
     }
     used.insert(field.clone());
+    // A child that declares its own properties gets a generated state class holding them.
+    let mut state_class = state_class;
+    if has_written_property_declarations(element) {
+        // The generated state class name is unique across the package by component, scope and field.
+        let inline_class = format!(
+            "Element_{component_type}_{scope_index}_{}State",
+            names::pascal(&field)
+        );
+        ctx.inline_states.push(InlineElementState {
+            state_class: inline_class.clone(),
+            base_class: state_class.clone(),
+            element: element.clone(),
+        });
+        state_class = inline_class;
+    }
     // Record the field and its address in this scope.
     let index = ctx.scopes[scope_index].fields.len();
     ctx.scopes[scope_index]
@@ -1106,6 +1132,54 @@ fn component_state_class(component: &Rc<Component>) -> String {
     if component.id == "ScrollView" {
         return "ScrollViewElementState".to_string();
     }
+    // Slint's AboutSlint has no Compose drawing yet and takes the empty placeholder state.
+    if component.id == "AboutSlint" {
+        return "EmptyState".to_string();
+    }
     // Every other component uses its generated state class.
     return names::state_class(&component.id);
+}
+
+// What: `has_written_property_declarations(element)` says whether a child element declares properties of its own.
+// Why: only such a child needs a generated state class extending its support state class.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function hasWrittenPropertyDeclarations(element: ElementRc): boolean {
+//   return [...element.propertyDeclarations.keys()].some(n => !n.includes('layoutinfo') && !n.includes('layout-info'));
+// }
+// ```
+fn has_written_property_declarations(element: &ElementRc) -> bool {
+    // Any non-internal written declaration needs a field on the element's state class.
+    return element.borrow().property_declarations.keys().any(|name| {
+        return !name.contains("layoutinfo") && !name.contains("layout-info");
+    });
+}
+
+// What: `add_inherited_property_fields(element, used)` reserves property names inherited from a component base.
+// Why: a repeated row's item or index field must not hide a property inherited by its state class.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function addInheritedPropertyFields(element: ElementRc, used: Set<string>): void {
+//   let base = element.baseType; while (base is Component) { for (n of base.root.propertyDeclarations.keys()) used.add(camel(n)); base = base.root.baseType; }
+// }
+// ```
+fn add_inherited_property_fields(
+    element: &ElementRc,
+    used: &mut BTreeSet<String>,
+) {
+    // Walk the component inheritance chain from the element's base to its root.
+    let mut base_type = element.borrow().base_type.clone();
+    let mut visited: BTreeSet<usize> = BTreeSet::new();
+    while let ElementType::Component(component) = base_type {
+        let address = Rc::as_ptr(component) as usize;
+        if !visited.insert(address) {
+            break;
+        }
+        for name in component.root_element.borrow().property_declarations.keys() {
+            used.insert(names::property_field(name));
+        }
+        base_type = component.root_element.borrow().base_type.clone();
+    }
 }

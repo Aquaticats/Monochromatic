@@ -116,10 +116,7 @@ pub fn select(
                 }
             }
             for root in exported {
-                if !roots
-                    .iter()
-                    .any(|found| return Rc::ptr_eq(found, &root))
-                {
+                if !roots.iter().any(|found| return Rc::ptr_eq(found, &root)) {
                     roots.push(root);
                 }
             }

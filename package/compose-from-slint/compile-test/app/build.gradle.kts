@@ -173,6 +173,12 @@ abstract class GenerateKotlinTask @Inject constructor(
             "popup_text_input.slint" to "*",
             "tooltip_layout_cell.slint" to "*",
             "popup_animated_place.slint" to "*",
+            "text_root_state.slint" to "*",
+            "child_inline_props.slint" to "*",
+            "repeater_item_name.slint" to "*",
+            "about_slint.slint" to "*",
+            "text_input_two_way.slint" to "*",
+            "list_view_scroll_two_way.slint" to "*",
         )
         for ((name, component) in files) {
             execOperations.exec {

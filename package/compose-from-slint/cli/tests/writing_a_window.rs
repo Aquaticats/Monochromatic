@@ -1621,5 +1621,8 @@ fn two_screens_share_each_reached_component_and_global_once() {
     assert!(!first.contains("fun SecondScreen("), "text: {first}");
     // The shared component and global are not duplicated in a screen file.
     assert!(!first.contains("object SharedTheme"), "text: {first}");
-    assert!(!first.contains("open class SharedBoxState"), "text: {first}");
+    assert!(
+        !first.contains("open class SharedBoxState"),
+        "text: {first}"
+    );
 }

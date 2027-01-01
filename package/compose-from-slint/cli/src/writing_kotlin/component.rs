@@ -367,6 +367,8 @@ impl Writer {
         out.push_str("}\n\n");
         // Nested scopes do not own this component's definition slot.
         self.current_slot = None;
+        // Emit one state class per child element that declares properties of its own.
+        self.emit_inline_element_states(&ctx, out);
         // Emit one state class and one view composable for each nested `if` or `for` scope.
         for scope_index in 1..ctx.scopes.len() {
             self.emit_scope(&ctx, scope_index, out);
@@ -374,6 +376,41 @@ impl Writer {
         // Leave the component at its root scope for the next component.
         self.current_scope = 0;
         self.in_composable = false;
+    }
+
+    // What: `emit_inline_element_states(ctx, out)` writes the state class of each child with inline properties.
+    // Why: a builtin's shared support state class cannot hold properties written on one instance.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // emitInlineElementStates(ctx: ComponentCtx, out: string): void
+    // ```
+    fn emit_inline_element_states(
+        &mut self,
+        ctx: &ComponentCtx,
+        out: &mut String,
+    ) {
+        // Collect the class data before borrowing self mutably for declarations.
+        let inline_states: Vec<(String, String, i_slint_compiler::object_tree::ElementRc)> = ctx
+            .inline_states
+            .iter()
+            .map(|state| {
+                return (
+                    state.state_class.clone(),
+                    state.base_class.clone(),
+                    state.element.clone(),
+                );
+            })
+            .collect();
+        for (state_class, base_class, element) in inline_states {
+            // The class's own declarations use the element's written line for any refusal.
+            self.current_location = location_of_element(&element.borrow());
+            self.in_composable = false;
+            writeln!(out, "@Stable\nclass {state_class} : {base_class}() {{")
+                .expect("writing into a String cannot fail");
+            self.emit_declared_fields(&element.borrow(), out, "    ");
+            out.push_str("}\n\n");
+        }
     }
 
     // What: `emit_content_scope(ctx, scope_index, out)` writes a popup's or tip's lazy content state and view.

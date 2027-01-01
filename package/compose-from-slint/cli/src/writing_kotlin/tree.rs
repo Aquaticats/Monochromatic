@@ -343,6 +343,10 @@ impl Writer {
                 if component.id == "ScrollView" {
                     let children = self.render_children(&field.element, ctx, element_path);
                     format!("SlintScrollViewElement({receiver}) {{\n{children}\n}}")
+                } else if component.id == "AboutSlint" {
+                    // Slint's AboutSlint draws an embedded logo on the desktop; Compose uses an empty placeholder for now.
+                    let children = self.render_children(&field.element, ctx, element_path);
+                    format!("Empty({receiver}) {{\n{children}\n}}")
                 } else {
                     let compose_name = names::compose_name(&component.id);
                     let children = field.element.borrow().children.clone();
