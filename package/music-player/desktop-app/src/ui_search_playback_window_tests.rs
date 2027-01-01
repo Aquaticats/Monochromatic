@@ -28,6 +28,11 @@ use i_slint_backend_testing::ElementHandle;
 use music_player::command::Update;
 use music_player::keymap::ShortcutAction;
 use music_player::search_service::SearchAnswer;
+use search_core::search_results::{
+    SearchResult,
+    SearchResultKind,
+    SearchState,
+};
 use slint::platform::{
     PointerEventButton,
     WindowEvent,
@@ -52,6 +57,7 @@ use crate::ui_test_shortcuts::press;
 use crate::ui_test_support::{
     advance,
     focus_label,
+    fresh_window_at,
     settle,
     tap,
 };
@@ -261,13 +267,13 @@ fn rgb(color: slint::Color) -> [u8; 3] {
 /// function assertMark(rendered, title, selected, description) { ... }
 /// ```
 fn assert_mark(
-    rendered: &Rendered,
+    app: &AppWindow,
     title: &str,
     selected: bool,
     description: Option<&str>,
 ) {
     // The check lands on the row a listener hears.
-    let row: ElementHandle = row_with_title(&rendered.app, title);
+    let row: ElementHandle = row_with_title(app, title);
     // Only the current track reads as selected.
     assert_eq!(
         row.accessible_item_selected(),
@@ -387,12 +393,12 @@ fn the_search_results_move_the_playing_mark_when_the_deck_starts_the_next_song()
     open_search_with_query(&rendered, &inbox, QUERY, 30);
     // The first song is marked playing and the next starts unmarked.
     assert_mark(
-        &rendered,
+        &rendered.app,
         "Lantern 00",
         true,
         Some("Current track, playing"),
     );
-    assert_mark(&rendered, "Lantern 01", false, None);
+    assert_mark(&rendered.app, "Lantern 01", false, None);
     // Move the Search ring to the next row before the song changes.
     tap(&rendered.app, "Down");
     advance(32);
@@ -426,9 +432,9 @@ fn the_search_results_move_the_playing_mark_when_the_deck_starts_the_next_song()
     );
     rendered.wait(100);
     // The mark moved to the song that started, with its drawn fill and bar.
-    assert_mark(&rendered, "Lantern 00", false, None);
+    assert_mark(&rendered.app, "Lantern 00", false, None);
     assert_mark(
-        &rendered,
+        &rendered.app,
         "Lantern 01",
         true,
         Some("Current track, playing"),
@@ -470,12 +476,17 @@ fn a_pause_and_a_resume_change_the_current_result_state() {
     // Pause the playing song.
     crate::ui_screen::apply_update(&rendered.app, &Update::Playing(false));
     rendered.wait(100);
-    assert_mark(&rendered, "Lantern 00", true, Some("Current track, paused"));
+    assert_mark(
+        &rendered.app,
+        "Lantern 00",
+        true,
+        Some("Current track, paused"),
+    );
     // Resume the same song.
     crate::ui_screen::apply_update(&rendered.app, &Update::Playing(true));
     rendered.wait(100);
     assert_mark(
-        &rendered,
+        &rendered.app,
         "Lantern 00",
         true,
         Some("Current track, playing"),
@@ -509,8 +520,8 @@ fn a_song_outside_the_results_leaves_no_result_marked() {
     );
     rendered.wait(100);
     // No result row is marked and no bar is drawn.
-    assert_mark(&rendered, FIRST, false, None);
-    assert_mark(&rendered, SECOND, false, None);
+    assert_mark(&rendered.app, FIRST, false, None);
+    assert_mark(&rendered.app, SECOND, false, None);
     assert!(
         ElementHandle::find_by_element_id(&rendered.app, "SearchPage::current-bar")
             .next()
@@ -527,7 +538,7 @@ fn a_song_outside_the_results_leaves_no_result_marked() {
         },
     );
     rendered.wait(100);
-    assert_mark(&rendered, SECOND, true, Some("Current track, playing"));
+    assert_mark(&rendered.app, SECOND, true, Some("Current track, playing"));
     // Clearing the current song clears the mark.
     crate::ui_screen::apply_update(
         &rendered.app,
@@ -538,7 +549,7 @@ fn a_song_outside_the_results_leaves_no_result_marked() {
         },
     );
     rendered.wait(100);
-    assert_mark(&rendered, SECOND, false, None);
+    assert_mark(&rendered.app, SECOND, false, None);
 }
 
 /// What:
@@ -568,7 +579,7 @@ fn a_library_read_again_with_new_numbers_keeps_the_search_mark_on_the_song() {
     rendered.wait(100);
     // The same song stays marked after the renumbering.
     assert_mark(
-        &rendered,
+        &rendered.app,
         "Lantern 00",
         true,
         Some("Current track, playing"),
@@ -583,9 +594,9 @@ fn a_library_read_again_with_new_numbers_keeps_the_search_mark_on_the_song() {
         },
     );
     rendered.wait(100);
-    assert_mark(&rendered, "Lantern 00", false, None);
+    assert_mark(&rendered.app, "Lantern 00", false, None);
     assert_mark(
-        &rendered,
+        &rendered.app,
         "Lantern 01",
         true,
         Some("Current track, playing"),
@@ -617,7 +628,7 @@ fn a_trash_and_its_undo_change_the_search_mark() {
     );
     crate::ui_screen::apply_update(&rendered.app, &Update::Playing(false));
     rendered.wait(100);
-    assert_mark(&rendered, "Lantern 01", false, None);
+    assert_mark(&rendered.app, "Lantern 01", false, None);
     // Undo restores the queue, selects the restored song, and announces it.
     let (restored_library, _restored_queue): (Update, Update) = two_lists(&names);
     crate::ui_screen::apply_update(&rendered.app, &restored_library);
@@ -639,7 +650,12 @@ fn a_trash_and_its_undo_change_the_search_mark() {
         },
     );
     rendered.wait(100);
-    assert_mark(&rendered, "Lantern 01", true, Some("Current track, paused"));
+    assert_mark(
+        &rendered.app,
+        "Lantern 01",
+        true,
+        Some("Current track, paused"),
+    );
 }
 
 /// What:
@@ -652,13 +668,55 @@ fn a_trash_and_its_undo_change_the_search_mark() {
 /// ```
 fn song_change_cost(count: usize) -> Cost {
     let names: Vec<String> = song_names(count);
-    let (rendered, inbox): (Rendered, Arc<Mutex<Vec<SearchAnswer>>>) =
-        search_window(1200, &names, Some(0));
-    open_search_with_query(&rendered, &inbox, QUERY, count);
+    let (app, _host) = fresh_window_at(1200.0, 900.0);
+    let (library, queue): (Update, Update) = two_lists(&names);
+    crate::ui_search::install_rows_model(&app);
+    crate::ui_screen::apply_update(&app, &library);
+    crate::ui_screen::apply_update(&app, &queue);
+    crate::ui_screen::apply_update(
+        &app,
+        &Update::NowPlaying {
+            index: Some(0),
+            name: names[0].clone(),
+            duration: 200.0,
+        },
+    );
+    crate::ui_screen::apply_update(&app, &Update::Playing(true));
+    press(&app, ShortcutAction::Search);
+    advance(32);
+    let results: Vec<SearchResult> = names
+        .iter()
+        .enumerate()
+        .map(|(position, name)| {
+            return SearchResult {
+                kind: SearchResultKind::Track,
+                name: format!("Lantern {position:02}"),
+                parent_context: Some("Aster Vale".to_owned()),
+                index_in_library: Some(position),
+                name_in_library: name.clone(),
+                folder_name: "Aster Vale".to_owned(),
+                tier: 0,
+                name_highlights: Vec::new(),
+                parent_highlights: Vec::new(),
+            };
+        })
+        .collect();
+    let view = crate::ui_search_model::search_view_of(
+        &SearchState::Results {
+            items: results,
+            truncated: false,
+        },
+        Some(0),
+        true,
+        true,
+    );
+    crate::ui_search_apply::show_view(&app, view, QUERY, false);
+    settle();
+    advance(100);
     // Count the allocator requests made by the update and its settling.
     let cost: Cost = cost_of(|| {
         crate::ui_screen::apply_update(
-            &rendered.app,
+            &app,
             &Update::NowPlaying {
                 index: Some(1),
                 name: names[1].clone(),
@@ -668,15 +726,11 @@ fn song_change_cost(count: usize) -> Cost {
         settle();
         advance(16);
     });
-    rendered.wait(100);
+    settle();
+    advance(100);
     // The measured update must really move the mark.
-    assert_mark(&rendered, "Lantern 00", false, None);
-    assert_mark(
-        &rendered,
-        "Lantern 01",
-        true,
-        Some("Current track, playing"),
-    );
+    assert_mark(&app, "Lantern 00", false, None);
+    assert_mark(&app, "Lantern 01", true, Some("Current track, playing"));
     return cost;
 }
 
