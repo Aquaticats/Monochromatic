@@ -33,6 +33,10 @@
         {
           "block": "layout-cargo-build-folder-copy",
           "job": "cargo-build-folder-copy"
+        },
+        {
+          "block": "layout-git-policy-test-fixtures",
+          "job": "git-policy-test-fixtures"
         }
       ],
       "faults": []

@@ -13,7 +13,7 @@
 //! expect(checkContainer(datasetWith({ canmount: 1 }))).toMatchObject({ kind: 'finding', field: 'canmount' });
 //! ```
 
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::control_home;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_datasets::{
     DatasetBuilder,
     dataset,

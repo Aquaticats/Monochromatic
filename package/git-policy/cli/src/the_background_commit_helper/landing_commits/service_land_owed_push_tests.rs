@@ -21,7 +21,7 @@ use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_land_group::land_group;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::Arrival;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text;
 use std::collections::HashMap;
 use std::time::{
     Duration,
@@ -280,9 +280,9 @@ fn every_command_says_which_commit_is_held() {
 fn a_batchs_programs_are_held_against_the_record_its_commit_becomes() {
     use std::ffi::OsString;
     let root: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("service-land-owed-push-programs");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("service-land-owed-push-programs");
     let repo: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");
     let base: String = String::from("a".repeat(40));
     let commit: String = String::from("b".repeat(40));
@@ -351,9 +351,9 @@ fn a_batchs_programs_are_held_against_the_record_its_commit_becomes() {
 #[test]
 fn a_batchs_hold_names_the_command_that_will_decide_the_checks() {
     let root: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("service-land-owed-push-holder");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("service-land-owed-push-holder");
     let repo: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");
     let work_dir: PathBuf = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(git_dir.as_path());
     let holder: String = String::from("11520000/4242/linux:1700000000");
@@ -426,9 +426,9 @@ fn a_batchs_hold_names_the_command_that_will_decide_the_checks() {
 fn a_batch_that_never_lands_gives_back_the_values_held_against_its_pushes() {
     use std::ffi::OsString;
     let root: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("service-land-owed-push-programs-dropped");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("service-land-owed-push-programs-dropped");
     let repo: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");
     let base: String = String::from("a".repeat(40));
     let commit: String = String::from("b".repeat(40));

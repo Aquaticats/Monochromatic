@@ -41,7 +41,7 @@ use serde_json::Value;
 
 /// Import one Podman command answer.
 /// What:
-///     `PodmanAnswer` holds the exit status and both streams of one Podman run.
+///     `ProgramAnswer` holds the exit status and both streams of one program run.
 ///     Its sibling is the parsed machine list this module builds.
 /// Why:
 ///     The reader words failures from these fields.
@@ -50,7 +50,7 @@ use serde_json::Value;
 /// ```ts
 /// import type { PodmanAnswer } from './podman/runner.ts';
 /// ```
-use crate::podman_list_command::PodmanAnswer;
+use crate::running_a_program_with_a_deadline::ProgramAnswer;
 
 /// Import one displayed machine.
 /// What:
@@ -92,7 +92,7 @@ const VM_PREFIX: &str = "mvm-";
 /// Quote a Podman answer's words as an error message does,
 /// keeping both ends of a long output.
 /// What:
-///     `fn podman_output_excerpt(answer: &PodmanAnswer) -> String` joins standard error and standard output,
+///     `fn podman_output_excerpt(answer: &ProgramAnswer) -> String` joins standard error and standard output,
 ///     trims with JavaScript's trim and passes the text to the shared excerpt builder.
 ///     Its sibling is today's `podmanOutputExcerpt`.
 /// Why:
@@ -102,7 +102,7 @@ const VM_PREFIX: &str = "mvm-";
 /// ```ts
 /// const podmanOutputExcerpt = (answer) => excerptOfCommandOutput(`${answer.stderr}${answer.stdout}`.trim());
 /// ```
-fn podman_output_excerpt(answer: &PodmanAnswer) -> String {
+fn podman_output_excerpt(answer: &ProgramAnswer) -> String {
     // What: the answer's two streams joined in today's order and trimmed as JavaScript trims.
     // Why:  today's excerpt reads exactly these words.
     let combined: String = format!("{}{}", answer.stderr, answer.stdout);
@@ -165,6 +165,7 @@ fn machine_of_row(row: &Value) -> Option<Machine> {
         status: state,
         vcpus: None,
         memory_gib: None,
+        reason: None,
     });
 }
 
@@ -180,7 +181,7 @@ fn machine_of_row(row: &Value) -> Option<Machine> {
 /// ```ts
 /// function podmanList(answer) { if (answer.status !== 0) throw new Error(`podman ps failed with status ${answer.status ?? 'none'}: ${podmanOutputExcerpt(answer)}`); const text = answer.stdout.trim(); if (text === '') return []; const parsed = JSON.parse(text); if (!Array.isArray(parsed)) return []; return parsed.map(machineOfRow).filter(Boolean); }
 /// ```
-pub(crate) fn podman_list(answer: &PodmanAnswer) -> Result<Vec<Machine>, String> {
+pub(crate) fn podman_list(answer: &ProgramAnswer) -> Result<Vec<Machine>, String> {
     if answer.status != Some(0) {
         // What: the status word today's message prints, or `none` when no status exists.
         // Why:  a killed or timed-out command has no numeric status.

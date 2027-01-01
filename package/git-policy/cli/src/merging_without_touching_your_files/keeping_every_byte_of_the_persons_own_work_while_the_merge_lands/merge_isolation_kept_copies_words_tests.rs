@@ -18,7 +18,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::Holder;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::proc_fd_holder_scan::scan_proc_fd_holders_until;
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_kept_copies::KeptCopy;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::in_a_helper;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::in_a_helper;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::{
     helper_directory,
     verdict_in_a_helper,
@@ -156,7 +156,7 @@ fn the_name_never_reaches_the_line(directory: &std::path::Path) -> Vec<String> {
     // The helper has to inherit the configured fixture path before checking any descriptor.
     // A file created on a different mount can make the holder check inconclusive.
     if let Some(root) = std::env::var_os(
-        crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::FIXTURE_ROOT_VARIABLE,
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::FIXTURE_ROOT_VARIABLE,
     ) && !directory.starts_with(&root)
     {
         return vec![String::from("the helper ignored the configured fixture root")];

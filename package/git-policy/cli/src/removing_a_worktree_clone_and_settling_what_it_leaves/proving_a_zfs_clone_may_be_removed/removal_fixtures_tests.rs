@@ -19,7 +19,7 @@
 //! expect(proveTheLineage(pool, fixture.recorded, fixture.originInventory)).toThrow();
 //! ```
 
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_destruction_plan_a_control_plants::{
     ACloneAPlanNames,
     APlanAControlPlants,
