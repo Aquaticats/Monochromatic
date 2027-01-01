@@ -107,6 +107,7 @@ export async function holdTheRentedWorkflowClaims({
     folder,
     name: 'suite-rental-world',
     listJson: ADD_ONLY_LIST_JSON,
+    extraEnvironment: { SUITE_ONLY: '', },
     extraArguments: [
       '--rental',
       'on-demand',
@@ -185,6 +186,7 @@ export async function holdTheRentedWorkflowClaims({
     folder,
     name: 'suite-no-machine-world',
     listJson: ADD_ONLY_LIST_JSON,
+    extraEnvironment: { SUITE_ONLY: '', },
     controls: {
       'run-commit-creates-machine': 'no',
       'run-commit-exit': '120',
