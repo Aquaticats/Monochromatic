@@ -591,6 +591,12 @@ pub(crate) mod no_file_outside_an_index_re_exports_a_name_tests;
 #[path = "source_scan_banned_lines_tests.rs"]
 pub(crate) mod source_scan_banned_lines_tests;
 
+/// The check that no file under the bottom folder names another top folder of the program;
+/// never in the release build.
+#[cfg(test)]
+#[path = "no_file_of_the_bottom_folder_names_another_top_folder_tests.rs"]
+mod no_file_of_the_bottom_folder_names_another_top_folder_tests;
+
 /// That scan under the names each ban of this folder calls it by.
 pub(crate) use source_scan_banned_lines_tests::{
     HoldingLine,
