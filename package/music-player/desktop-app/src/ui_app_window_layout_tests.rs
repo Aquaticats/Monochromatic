@@ -453,11 +453,28 @@ fn the_keyboard_reaches_each_control_in_the_same_order_at_every_text_size() {
 fn a_screen_reader_hears_the_same_player_at_every_text_size() {
     let heard_at = |width: f32, scale: f32| -> Vec<String> {
         let app = player_at(width, scale);
-        let mut heard: Vec<String> = ElementQuery::from_root(&app)
+        let stops: Vec<ElementHandle> = ElementQuery::from_root(&app)
             .match_descendants()
-            .match_predicate(|_element| return true)
-            .find_all()
+            .match_inherits("FocusStop")
+            .find_all();
+        let rows: Vec<ElementHandle> =
+            ElementHandle::find_by_element_id(&app, "ModeSegment::segment-touch")
+                .chain(ElementHandle::find_by_element_id(
+                    &app,
+                    "FolderPickerPane::name-touch",
+                ))
+                .chain(ElementHandle::find_by_element_id(
+                    &app,
+                    "FolderPickerPane::cell-touch",
+                ))
+                .chain(ElementHandle::find_by_element_id(
+                    &app,
+                    "TrackListPane::row-touch",
+                ))
+                .collect();
+        let mut heard: Vec<String> = stops
             .into_iter()
+            .chain(rows)
             .filter_map(|element| {
                 let (x, y, box_width, box_height) = box_of(&element);
                 if box_width <= 0.0

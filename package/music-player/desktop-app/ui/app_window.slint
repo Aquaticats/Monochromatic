@@ -757,6 +757,9 @@ export component AppWindow inherits Window {
             layout-order: 0;
             // The left header spans the left pane, from the window's start edge to the split.
             width: root.pane-split-x;
+            // The header's own height is its row height plus any lying-fold strip; the flexbox cell takes that same
+            // height so the folder pane starts at its bottom.
+            preferred-height: root.top-row-height;
             title: root.library-name;
             end-inset: root.pane-clearance;
             band-top: Fold.band-top(root.width, root.height);
@@ -793,6 +796,9 @@ export component AppWindow inherits Window {
             layout-order: 3;
             // The track header spans the right pane, from the split to the window's end edge.
             width: root.width - root.pane-split-x;
+            // The header's own height is its row height plus any lying-fold strip; the flexbox cell takes that same
+            // height so the track pane starts at its bottom.
+            preferred-height: root.top-row-height;
             folder-title: root.folder-title;
             show-search: root.library-available;
             start-inset: root.pane-clearance;
