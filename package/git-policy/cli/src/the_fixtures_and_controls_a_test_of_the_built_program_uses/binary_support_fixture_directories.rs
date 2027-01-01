@@ -276,7 +276,7 @@ pub fn fixture_in(
     let cache_calls: PathBuf = root.join("chromapm-cache-folders-calls");
     let calls: PathBuf = root.join("chromapm-forget-calls");
     let script: String = format!(
-        "#!/bin/sh\nif [ \"$1\" = \"leaves-out\" ]; then exec cat '{}'; fi\nif [ \"$1\" = \"cache-folders\" ]; then printf '%s\\n' \"$*\" >> '{}'; while IFS= read -r line || [ -n \"$line\" ]; do printf '%s\\n' \"$line\"; done < '{}'; exit 0; fi\nif [ \"$1\" = \"forget\" ]; then printf '%s\\n' \"$2\" >> '{}'; exit 0; fi\nexit 1\n",
+        "#!/bin/sh\nif [ \"$1\" = \"leaves-out\" ]; then exec cat '{}'; fi\nif [ \"$1\" = \"cache-folders\" ]; then printf '%s\\n' \"$*\" >> '{}'; while IFS= read -r line || [ -n \"$line\" ]; do printf '%s\\n' \"$line\"; done < '{}'; exit 0; fi\nif [ \"$1\" = \"fetch\" ] && [ \"$2\" = \"status\" ]; then printf '%s\\n' \"chromapm fetch: nothing is being fetched in $4\"; exit 0; fi\nif [ \"$1\" = \"forget\" ]; then printf '%s\\n' \"$2\" >> '{}'; exit 0; fi\nexit 1\n",
         answer.display(),
         cache_calls.display(),
         cache_answer.display(),
