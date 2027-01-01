@@ -862,6 +862,15 @@ fun playerHost(
             currentIndex = state.currentIndex,
         )
     }
+    /** Measure of the playing track, read from the library-wide measures so the deck shows it on any folder. */
+    val playingMeasure: TrackMeasure? = state.currentIndex
+        ?.let { index -> controller.uriAt(index) }
+        ?.let { uri -> state.measures[uri] }
+    // The engine reports zero until the restored file is open; the list measure already knows the length.
+    /** Length the deck shows: the engine's when reported, else the list measure, else zero (unknown). */
+    val shownDurationSec: Double = playbackProgress.duration.takeIf { secs -> secs > 0.0 }
+        ?: playingMeasure?.durationSec?.takeIf { secs -> secs > 0.0 }
+        ?: 0.0
     /** Player model built from the controller snapshot and the sampled progress, before the templates apply. */
     val builtModel: PlayerContentModel = buildPlayerContent(
         pageLabels = state.pageLabels,
@@ -874,7 +883,7 @@ fun playerHost(
         outputMissing = controller.outputMissing,
         mode = state.playbackMode,
         positionSec = playbackProgress.position,
-        durationSec = playbackProgress.duration,
+        durationSec = shownDurationSec,
         libraryName = libraryName,
         folderOpen = folderOpen,
         entries = rowEntries,
@@ -1025,16 +1034,12 @@ fun playerHost(
             log = { line -> Log.i(MEASURE_TAG, line) },
         )
     }
-    /** Measure of the playing track, read from the library-wide measures so the deck shows it on any folder. */
-    val playingMeasure: TrackMeasure? = state.currentIndex
-        ?.let { index -> controller.uriAt(index) }
-        ?.let { uri -> state.measures[uri] }
     /** Player model with the saved track-row and playing-track templates applied. */
     val model: PlayerContentModel = PlayerHostModel.contentWithTemplates(
         base = builtModel,
         pageItems = state.pageItems,
         currentIndex = state.currentIndex,
-        durationSec = playbackProgress.duration,
+        durationSec = shownDurationSec,
         trackRowsTemplate = trackRowsTemplate,
         playingTemplate = templates.lastValid.getValue(TemplateKind.PLAYING_TRACK),
         playingPlace = playingPlace,

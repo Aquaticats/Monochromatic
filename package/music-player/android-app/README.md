@@ -2567,6 +2567,13 @@ at the slider node itself:
 the position slider says **Track position** and its elapsed and total time,
 such as **0:03 of 0:12**,
 and the volume slider says **Volume** and its percentage.
+While a restored song's length is not known yet,
+its total clock is an empty place,
+the slider rests at its start,
+and TalkBack hears only the elapsed time,
+such as **0:36**;
+when the list measure or the engine knows the length,
+the total clock and the handle at the saved place appear.
 While TalkBack rests on the position slider,
 the spoken time stays at the moment focus arrived while the song plays on;
 a seek,

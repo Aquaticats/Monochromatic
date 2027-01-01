@@ -49,8 +49,10 @@ export component SeekRow inherits HorizontalLayout {
 
     // Elapsed time in the deck's clock format.
     property <string> elapsed-label: DeckLabels.clock(root.position-seconds);
-    // Total time in the deck's clock format; its minute places set the fixed clock width.
-    property <string> total-label: DeckLabels.clock(root.duration-seconds);
+    // Total time in the deck's clock format; empty while the length is unknown so no invented total is drawn.
+    property <string> total-label: root.duration-seconds > 0 ? DeckLabels.clock(root.duration-seconds) : "";
+    // Text whose width sets both fixed clock cells; the shortest clock keeps the empty total place while the length is unknown.
+    property <string> clock-width-label: root.duration-seconds > 0 ? root.total-label : DeckLabels.clock(0);
     // Playhead as a fraction of the track, clamped to zero to one.
     property <float> fraction: DeckLabels.progress-fraction(root.position-seconds, root.duration-seconds);
 
@@ -77,8 +79,9 @@ export component SeekRow inherits HorizontalLayout {
         }
         root.earlier-position = root.position-seconds;
     }
-    // What the seek bar tells a screen reader: its name comes from the stop, and this is the time in the song.
-    property <string> spoken-time: DeckLabels.clock(root.spoken-position) + " of " + root.total-label;
+    // What the seek bar tells a screen reader: its name comes from the stop, and this is the time in the song; while
+    // the length is unknown it speaks only the elapsed time, the same as the drawn clocks.
+    property <string> spoken-time: root.duration-seconds > 0 ? DeckLabels.clock(root.spoken-position) + " of " + root.total-label : DeckLabels.clock(root.spoken-position);
     // True for a moment after the time on the bar jumped while the keyboard is on it. Orca keeps silent about a
     // description that is nearly the same as the one before, as "0:05 of 0:40" after "0:00 of 0:40" is, and it says a
     // description that follows an empty one. So the description is empty first and the new time comes after it.
@@ -180,7 +183,7 @@ export component SeekRow inherits HorizontalLayout {
             font-variations: Theme.variations(self.font-size, 0);
             opacity: 0;
             accessible-role: none;
-            text: root.total-label;
+            text: root.clock-width-label;
             font-size: root.font-time;
             wrap: no-wrap;
         }

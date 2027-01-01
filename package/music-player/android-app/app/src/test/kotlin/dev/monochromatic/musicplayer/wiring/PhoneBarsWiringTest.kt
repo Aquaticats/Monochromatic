@@ -105,6 +105,12 @@ private const val PLAYING_FOLDER = "Album"
 /** Name of the invented folder, too long to fit beside the three actions at large text. */
 private const val LONG_FOLDER = "Aster Vale with a very long invented folder name that cannot fit beside the actions"
 
+/** Known length of the invented deck's song, so the total clock has digits to measure. */
+private const val KNOWN_LENGTH_SEC: Double = 90.0
+
+/** Label of [KNOWN_LENGTH_SEC] in the deck's clock format. */
+private const val KNOWN_LENGTH_LABEL: String = "1:30"
+
 // What:     `class PhoneBarsWiringTest` groups the cases of the phone's deck and top bar at large text.
 // Why:      The layout rules are pure and tested on the JVM; these cases pin that the composables really apply them,
 //           through the bounds the screen shows.
@@ -144,7 +150,7 @@ class PhoneBarsWiringTest {
                                 title = "",
                                 subtitle = "",
                                 positionSec = 0.0,
-                                durationSec = 0.0,
+                                durationSec = KNOWN_LENGTH_SEC,
                                 playing = false,
                                 mode = PlaybackMode.IN_ORDER,
                                 shuffleFolderLabel = SHORT_FOLDER,
@@ -180,7 +186,7 @@ class PhoneBarsWiringTest {
     fun theModeControlOuterEdgesMatchTheClocks() {
         renderPhoneScreen()
         val elapsed = composeTestRule.onAllNodes(hasText("0:00")).onFirst().getUnclippedBoundsInRoot()
-        val total = composeTestRule.onAllNodes(hasText("0:00")).onLast().getUnclippedBoundsInRoot()
+        val total = composeTestRule.onAllNodes(hasText(KNOWN_LENGTH_LABEL)).onLast().getUnclippedBoundsInRoot()
         val firstSegment = placedBounds("Repeat track")
         val lastSegment = placedBounds("Shuffle all folders")
         assertTrue(
@@ -284,7 +290,7 @@ class DeckOwnRowWiringTest {
                             folderLabel = PLAYING_FOLDER,
                             subtitle = "",
                             positionSec = 0.0,
-                            durationSec = 0.0,
+                            durationSec = KNOWN_LENGTH_SEC,
                             playing = false,
                             mode = mode(),
                             shuffleFolderLabel = SHORT_FOLDER,
@@ -327,7 +333,7 @@ class DeckOwnRowWiringTest {
     fun theModeRowSpansTheClocksAndTheShuffleSegmentTakesTheWidthLeft() {
         renderDeck { PlaybackMode.IN_ORDER }
         val elapsed = composeTestRule.onAllNodes(hasText("0:00")).onFirst().getUnclippedBoundsInRoot()
-        val total = composeTestRule.onAllNodes(hasText("0:00")).onLast().getUnclippedBoundsInRoot()
+        val total = composeTestRule.onAllNodes(hasText(KNOWN_LENGTH_LABEL)).onLast().getUnclippedBoundsInRoot()
         val repeat = placedBounds("Repeat track")
         val inOrder = placedBounds("Play in order")
         val shuffle = placedBounds("Shuffle $SHORT_FOLDER")
