@@ -18,20 +18,26 @@ path = "src/main.rs"
 clap = { workspace = true, features = ["wrap_help"] }
 # Reads and writes the RFC 3339 moments the spot-machine log holds, printed as UTC with milliseconds.
 jiff = { workspace = true, default-features = false, features = ["std"] }
-# Reads the terminal width today's listing uses when standard output is a terminal.
-libc = { workspace = true }
+# Trims text as JavaScript's String.prototype.trim does, so failure words match today's program.
+monochromatic-javascript-text = { path = "../../javascript-text/core-rust", version = "=0.1.0-alpha.1" }
 # Finds the traces a branch may not publish, so the scan answers without starting Node.
 monochromatic-machine-traces-in-text = { path = "../../machine-traces-in-text/core-rust", version = "=0.1.0-alpha.1" }
+# Runs one Beam command to its end within its ceiling and keeps its captured output.
+monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 # Parses the JSON lines of the spot-machine log.
 serde_json = { workspace = true }
 # Names a kept machine-types file by the digest of its project, so no project id stands in clear.
 sha2 = { workspace = true }
+# Reads the width of this terminal, as Node's process.stdout.columns does.
+terminal_size = { workspace = true }
 
 [dev-dependencies]
 # Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
 monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 # Takes turns of the handed-over call and the same call without the hand-over and judges their ratio.
 monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
+# Sends one signal to the child started by a test.
+libc = { workspace = true }
 # Disposable folders for fake checkouts, stand-in programs and working folders.
 tempfile = { workspace = true }
 
@@ -56,3 +62,4 @@ libc = ">=0.2.192"
 serde_json = ">=1.0.158"
 sha2 = ">=0.11.3"
 tempfile = ">=3.27.0"
+terminal_size = ">=0.4.4"

@@ -47,6 +47,20 @@ use std::process::{
 ///     The hanging case measures how long the Rust program waits before ending Beam.
 use std::time::Instant;
 
+/// Import the number of bytes each stream keeps from a started program.
+/// What:
+///     `STEP_OUTPUT_LIMIT` is the most bytes of one stream the shared runner keeps,
+///     the last ones.
+///     Its sibling is the whole-stream capture today's TypeScript program uses.
+/// Why:
+///     The long-answer case builds an answer just past this limit to check it is refused,
+/// not shortened.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { STEP_OUTPUT_LIMIT } from '@monochromatic-dev/starting-and-watching-programs';
+/// ```
+use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::STEP_OUTPUT_LIMIT;
 /// Import the JSON value type that writes the stand-in's world.
 use serde_json::Value;
 /// Import the disposable folder builder.
@@ -529,6 +543,70 @@ fn answers_an_answer_that_is_no_json() {
         "an answer that is no JSON",
         &["list"],
         with_field(world(Vec::new()), "listAnswer", Value::from("not json\n")),
+    );
+}
+
+/// Failure words are trimmed as JavaScript trims them,
+/// removing a leading byte-order mark and keeping U+0085.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('trims failure words as JavaScript does', () => { checkBoth('JavaScript trim', ['list'], withField(world([]), 'listAnswer', '\u0085not json\uFEFF')); });
+/// ```
+#[test]
+fn trims_failure_words_as_javascript_does() {
+    check_both(
+        "an answer whose failure words carry JavaScript whitespace",
+        &["list"],
+        with_field(
+            world(Vec::new()),
+            "listAnswer",
+            Value::from("\u{0085}not json\u{FEFF}"),
+        ),
+    );
+}
+
+/// An answer longer than the shared runner keeps ends in a plain refusal,
+/// never in the shorter list its kept tail could still parse to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('refuses an answer longer than the kept limit', () => { ... });
+/// ```
+#[test]
+fn refuses_an_answer_longer_than_the_kept_limit() {
+    // What: a valid machine list preceded by more spaces than the shared runner keeps.
+    // Why:  the kept tail of that answer is itself valid JSON, so only a refusal keeps it from printing a shorter list.
+    let list = Value::Array(vec![stand_in_machine("mvm-yd-99", 2, 4, "running")]).to_string();
+    let answer: String = format!("{}{list}", " ".repeat(STEP_OUTPUT_LIMIT));
+    // What: a world whose stand-in writes that long answer as its listing.
+    // Why:  the Rust program must refuse it without starting Node.
+    let sandbox: Sandbox = make_sandbox(
+        "mvm-beam-list-long-answer-",
+        with_field(world(Vec::new()), "listAnswer", Value::from(answer)),
+    );
+    let node: PathBuf = node_on_path();
+    let output: Output = program_command(Path::new(BIN), &[], &["list"], &sandbox, node.as_path())
+        .output()
+        .expect("the Rust program must start");
+    assert!(
+        !sandbox.node_marker.exists(),
+        "the Rust program must answer a long listing without starting Node"
+    );
+    let stdout: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
+    let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "a cut-off listing must be refused: stdout={stdout:?} stderr={stderr:?}"
+    );
+    assert!(
+        stdout.is_empty(),
+        "a cut-off listing must print no rows: {stdout:?}"
+    );
+    assert!(
+        stderr.starts_with("mvm: the beam command for vm list"),
+        "a cut-off listing must end in a plain refusal: {stderr:?}"
     );
 }
 
