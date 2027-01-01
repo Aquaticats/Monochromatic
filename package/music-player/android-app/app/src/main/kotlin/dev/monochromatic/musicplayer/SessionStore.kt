@@ -1664,13 +1664,6 @@ object SessionStore {
         return null
     }
 
-    // What:     `getSharedPreferences` opens one app-private named primitive store.
-    // Why:      All operations must resolve the same file with private visibility.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // function prefs(context: Context): SharedPreferences { /* open private store */ }
-    // ```
     // What:     `private fun prefs(context: Context): SharedPreferences` returns the session file opened for this
     //           application process.
     // Why:      Every session read and write shares the one handle opened by the first process read.
@@ -1845,13 +1838,12 @@ object SessionStore {
             }
         }
         for ((key, value) in settingsValues) {
-            if (!isSettingKey(key)) {
-                continue
+            // Only a setting key whose session value differs needs copying.
+            /** Whether session lacks this key or holds another value. */
+            val differs: Boolean = !sessionValues.containsKey(key) || sessionValues[key] != value
+            if (isSettingKey(key) && differs) {
+                putSettingValue(editor = editor, key = key, value = value)
             }
-            if (sessionValues.containsKey(key) && sessionValues[key] == value) {
-                continue
-            }
-            putSettingValue(editor = editor, key = key, value = value)
         }
         editor.putBoolean(KEY_SETTINGS_MIRROR_COMPLETE, true)
         if (!editor.commit()) {
@@ -1887,14 +1879,13 @@ object SessionStore {
             }
         }
         for ((key, value) in sessionValues) {
-            if (!isSettingKey(key)) {
-                continue
+            // Only a setting key absent from settings or holding another value needs copying.
+            /** Whether settings lacks this key or holds another value. */
+            val differs: Boolean = !settingsValues.containsKey(key) || settingsValues[key] != value
+            if (isSettingKey(key) && differs) {
+                putSettingValue(editor = editor, key = key, value = value)
+                changed = true
             }
-            if (settingsValues.containsKey(key) && settingsValues[key] == value) {
-                continue
-            }
-            putSettingValue(editor = editor, key = key, value = value)
-            changed = true
         }
         if (changed && !editor.commit()) {
             Log.w(LOG_TAG, "could not sync the settings file from the session file")
