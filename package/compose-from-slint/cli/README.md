@@ -76,6 +76,7 @@ The supported subset of this piece:
   constants,
   conditions,
   `min` and `max`,
+  an array's `length` as the Kotlin list's `size`,
   user callbacks and callbacks invoked from them
 - what a screen reader hears through `accessible-role`,
   `accessible-label`,

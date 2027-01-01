@@ -438,6 +438,16 @@ impl Writer {
             // A builtin maps to its support helper.
             Callable::Builtin(builtin) => {
                 let name = format!("{builtin:?}");
+                // An array's length is the size of the Kotlin list holding its rows.
+                if name == "ArrayLength" {
+                    // The one argument is the model expression, rendered as a Kotlin list.
+                    if let Some(array) = rendered.first() {
+                        return format!("({array}).size");
+                    }
+                    // A call without an array has no list to count.
+                    self.refuse("builtin function `ArrayLength` without an array can't be written as Compose yet".to_string());
+                    return "0".to_string();
+                }
                 // Pick the Kotlin support function or constant for this builtin.
                 let helper = match name.as_str() {
                     "ColorWithAlpha" => Some("colorWithAlpha"),
