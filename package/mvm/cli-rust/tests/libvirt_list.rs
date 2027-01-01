@@ -650,7 +650,13 @@ fn answers_a_listing_that_never_answers() {
     );
     assert!(
         (LEAST_HANGING_MILLIS..=MOST_HANGING_MILLIS).contains(&rust_elapsed),
-        "the Rust program must end a hanging listing at today's deadline, but took {rust_elapsed} ms"
+        "the Rust program must end a hanging listing at today's deadline, but took {rust_elapsed} ms; rust status={:?} stdout={:?} stderr={:?} ts status={:?} stdout={:?} stderr={:?}",
+        rust_output.status.code(),
+        String::from_utf8_lossy(rust_output.stdout.as_slice()),
+        String::from_utf8_lossy(rust_output.stderr.as_slice()),
+        ts_output.status.code(),
+        String::from_utf8_lossy(ts_output.stdout.as_slice()),
+        String::from_utf8_lossy(ts_output.stderr.as_slice()),
     );
     assert_eq!(
         (

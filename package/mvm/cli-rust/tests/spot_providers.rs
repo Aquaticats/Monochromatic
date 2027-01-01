@@ -340,8 +340,10 @@ fn both_programs_answer_spot_providers_scenarios_word_for_word() {
                 ts_stdout.as_str(),
                 ts_stderr.as_str()
             ),
-            "the two programs must answer the {} case alike",
-            scenario.name
+            "the two programs must answer the {} case alike; rust status={:?} stdout={rust_stdout:?} stderr={rust_stderr:?} ts status={:?} stdout={ts_stdout:?} stderr={ts_stderr:?}",
+            scenario.name,
+            rust_output.status.code(),
+            ts_output.status.code(),
         );
         assert_eq!(
             rust_output.status.code(),
@@ -351,7 +353,7 @@ fn both_programs_answer_spot_providers_scenarios_word_for_word() {
         );
         assert_eq!(
             rust_stdout, scenario.expected,
-            "the {} case must print today's lines",
+            "the {} case must print today's lines; rust stderr={rust_stderr:?} ts stdout={ts_stdout:?} ts stderr={ts_stderr:?}",
             scenario.name
         );
         assert_eq!(
