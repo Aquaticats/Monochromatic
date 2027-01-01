@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -28,6 +29,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -263,12 +265,15 @@ internal fun fileDetailsDialog(
             Log.i(FILE_DETAILS_LOG_TAG, "file details shown")
         }
     }
+    /** Reading direction of the composition around the dialog window. */
+    val outerDirection = LocalLayoutDirection.current
     // A quick answer opens with everything in the list; a slow one opens after the short wait, tall and reading.
     if (openedTall || rowsReady) {
         Dialog(
             onDismissRequest = onDismiss,
             properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
         ) {
+            CompositionLocalProvider(LocalLayoutDirection provides outerDirection) {
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
@@ -352,6 +357,7 @@ internal fun fileDetailsDialog(
                 }
                 // Put the keyboard on Close once the dialog stands.
                 LaunchedEffect(state) {
+                    withFrameNanos { }
                     state.reset(false)
                 }
                 // Restore the saved list place once the rows stand, then remember every later scroll place.
@@ -391,6 +397,7 @@ internal fun fileDetailsDialog(
                         FileDetailsDialog(state, Modifier.fillMaxSize())
                     }
                 }
+            }
             }
         }
     }

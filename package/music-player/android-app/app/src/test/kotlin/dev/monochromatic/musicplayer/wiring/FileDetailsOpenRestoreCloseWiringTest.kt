@@ -29,6 +29,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.LimitedProviderCalls
 import dev.monochromatic.musicplayer.Track
@@ -263,12 +265,11 @@ class FileDetailsOpenRestoreCloseWiringTest {
         }
     }
 
-    /** Scrolls the dialog's list by [distancePx] once its first effects have settled. */
-    private fun scrollListBy(distancePx: Float) {
+    /** Scrolls the dialog's list down by a finger once its first effects have settled. */
+    private fun scrollList() {
         settleFrames()
-        composeTestRule
-            .onNode(hasScrollAction())
-            .performSemanticsAction(SemanticsActions.ScrollBy) { scroll -> check(scroll(0f, distancePx)) }
+        composeTestRule.onNodeWithTag("short-fold", useUnmergedTree = true)
+            .performTouchInput { swipeUp() }
         settleFrames()
     }
 
@@ -467,7 +468,7 @@ class FileDetailsOpenRestoreCloseWiringTest {
             }
         }
         waitForText("Sound")
-        scrollListBy(300f)
+        scrollList()
         /** Visible rows and their places before the rebuild. */
         val before: List<DialogText> = rowTexts()
         holdRows.set(true)
@@ -578,7 +579,7 @@ class FileDetailsOpenRestoreCloseWiringTest {
             }
         }
         waitForText("Sound")
-        scrollListBy(300f)
+        scrollList()
         /** Peak text before the level arrives. */
         val oldPeak: String = fileDetailsTruePeakText(measure.value)
         /** Playback level text before the level arrives. */
