@@ -36,6 +36,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -46,11 +47,17 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.core.app.ApplicationProvider
+import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowInfoTracker
+import androidx.window.layout.WindowInfoTrackerDecorator
+import androidx.window.layout.WindowLayoutInfo
 import dev.monochromatic.musicplayer.FOLDER_PICKER_TAG
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
@@ -73,10 +80,6 @@ import dev.monochromatic.musicplayer.core.SEARCH_TRACK_PAUSE_ACTION
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
-import androidx.window.layout.FoldingFeature
-import androidx.window.layout.WindowInfoTracker
-import androidx.window.layout.WindowInfoTrackerDecorator
-import androidx.window.layout.WindowLayoutInfo
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlinx.coroutines.awaitCancellation
@@ -405,6 +408,35 @@ class SearchPageInTheAppWiringTest {
         val rootWidth = composeTestRule.onRoot().fetchSemanticsNode().boundsInRoot.width
         val back = composeTestRule.onNodeWithContentDescription(SEARCH_BACK_LABEL).getUnclippedBoundsInRoot()
         assertTrue("Back stands on the end side: ${back.left}", back.left.value > rootWidth / 2f)
+    }
+
+    /** A recreation keeps the query and the caret the person placed in the middle of it. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aRecreatedActivityKeepsTheQueryAndCaretInTheField() {
+        controller.searchHost = SearchHost()
+        controller.openLibrary(alpha(count = 4))
+        /** Restores Compose state the way a recreated activity does. */
+        val restoration = StateRestorationTester(composeTestRule)
+        restoration.setContent {
+            inputModes = LocalInputModeManager.current
+            playerTheme {
+                playerHost(controller = controller, feedback = FeedbackHostState(), onChooseFolder = { })
+            }
+        }
+        composeTestRule.waitForIdle()
+        openSearch()
+        typeQuery("lan")
+        composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL)
+            .performTextInputSelection(TextRange(0))
+        composeTestRule.waitForIdle()
+        restoration.emulateSavedInstanceStateRestore()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL).performTextInput("x")
+        composeTestRule.waitForIdle()
+        /** Edit box Android gives TalkBack after the recreation and one typed letter. */
+        val box = talkBackNodes(rootView())
+            .filter { node -> node.info.className?.toString() == "android.widget.EditText" }.single()
+        assertEquals("the caret stayed at the start of the kept query", "xlan", box.info.text?.toString())
     }
 
     /** Unfinished input-method letters show in the field and wait until the keyboard commits them. */

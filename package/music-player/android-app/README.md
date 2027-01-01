@@ -3210,8 +3210,10 @@ which no person sees,
 and `LicensesPage`
 and `TextSizePage`,
 which the app's Settings page shows,
-and `FileDetailsDialog`,
-which the track menu shows.
+`FileDetailsDialog`,
+which the track menu shows,
+and `SearchPage`,
+which the player's Search destination shows.
 One generator run receives every name in that list;
 the generator writes one Kotlin file for each reached `.slint` component,
 global,
@@ -3247,12 +3249,40 @@ The generated Licenses page lists the notice blocks lazily,
 shows Loading licenses while the asset is read and its failure message when it cannot be read,
 and leaves the "Made with Slint" band out because Android sets `shows-about-slint` false;
 its section and subsection titles are TalkBack headings.
+[`SearchPageInTheAppWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/SearchPageInTheAppWiringTest.kt)
+opens the Search page through the real host and checks the field,
+Clear,
+the no-match and scanning words,
+the playing row's state and action,
+Back and its returned focus,
+the wide two-pane layout,
+200 percent text,
+right to left,
+composing text,
+a lying and an upright fold,
+reduced motion,
+and arrow keys through the results.
 The generated Text size page reads its four values from the generated `TextSize` global,
 which [`TextSizeAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TextSizeAccess.kt) fills from the saved
 settings and updates after every stepper press,
 typed number and reset;
 its own frame keeps the status bar and navigation bar clear,
 and Android's Back while a number is typed restores the old number and stays on the page.
+The generated Search page is drawn by `searchRoute` in
+[`SearchAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SearchAccess.kt):
+it builds each result row from the page's `SearchState`,
+wraps its title and parent folder into at most two lines from measured text at the system text scale,
+gives each row one spoken label of name,
+kind,
+parent folder and action word (and the current track's state when it is the playing result),
+and reports the rows on screen to the host;
+its query field takes focus and the system keyboard on opening,
+its Clear hides while the field is empty,
+Ctrl+F puts the caret at the end in its own event,
+arrow keys move the ring and Enter opens the ringed result,
+and Back returns focus to the top bar's Search button.
+Its shared Slint file carries `line-height-scale` and `field-speaks-for-itself` as properties whose defaults keep the
+desktop unchanged.
 [`PermissionsWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/PermissionsWiringTest.kt)
 opens it through the real app and checks both presses,
 Back,
