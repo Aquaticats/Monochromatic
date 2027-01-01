@@ -49,6 +49,8 @@ export component TrackMenu inherits Rectangle {
     in property <length> band-top: 0px;
     // Bottom edge of the lying fold's widened hinge band in this popup's pixels; zero when no lying fold crosses the window.
     in property <length> band-bottom: 0px;
+    // True when the heading hops off the lying fold's band with the rows; the desktop leaves the heading in place (false).
+    in property <bool> heading-clears-fold: false;
     // Room the card keeps above and below itself in the window.
     in property <length> edge-margin: 8px;
     // Least width of the card: the Android menu width of 280 px.
@@ -174,34 +176,44 @@ export component TrackMenu inherits Rectangle {
     }
 
     // Heading: the track name, one line, ellipsized, in the secondary role. It stays at the top while the rows scroll.
-    heading := HorizontalLayout {
+    heading := RowClearOfLyingFold {
+        at-layout-place: true;
+        // The heading hops off the band when the host asks for it; the desktop leaves it in place.
+        band-top: root.heading-clears-fold ? root.band-top : 0px;
+        band-bottom: root.heading-clears-fold ? root.band-bottom : 0px;
+        // The heading text starts below the heading's top padding.
+        text-inset: 8px;
+        text-height: root.heading-clears-fold ? heading-text.preferred-height : 0px;
+        row-height: heading-row.preferred-height;
         // The heading starts at the card's start edge.
         x: 0px;
         // The heading starts at the card's top edge.
         y: 0px;
         // The heading spans the card's width.
         width: root.width;
-        // The heading takes the height its name line and padding ask for, never the card's height.
-        height: heading.preferred-height;
-        padding-left: 16px + root.start-inset;
-        padding-right: 16px;
-        padding-top: 8px;
-        padding-bottom: 8px;
-        heading-text := Text {
-            font-variations: Theme.variations(self.font-size, 0);
-            text: root.title;
-            color: Theme.on-surface-variant;
-            font-size: Theme.body-small;
-            wrap: no-wrap;
-            overflow: elide;
-            vertical-alignment: center;
-            // The name never asks for width, so a long track name is ellipsized instead of widening the card.
-            preferred-width: 0px;
-            min-width: 0px;
-            // The menu's keyboard stop carries the song's name for assistive technology, so the drawn heading adds
-            // no second accessible name.
-            accessible-role: none;
-            accessible-label: "";
+        heading-row := HorizontalLayout {
+            // The heading row spans the card's width.
+            width: parent.width;
+            padding-left: 16px + root.start-inset;
+            padding-right: 16px;
+            padding-top: 8px;
+            padding-bottom: 8px;
+            heading-text := Text {
+                font-variations: Theme.variations(self.font-size, 0);
+                text: root.title;
+                color: Theme.on-surface-variant;
+                font-size: Theme.body-small;
+                wrap: no-wrap;
+                overflow: elide;
+                vertical-alignment: center;
+                // The name never asks for width, so a long track name is ellipsized instead of widening the card.
+                preferred-width: 0px;
+                min-width: 0px;
+                // The menu's keyboard stop carries the song's name for assistive technology, so the drawn heading adds
+                // no second accessible name.
+                accessible-role: none;
+                accessible-label: "";
+            }
         }
     }
 
@@ -387,6 +399,8 @@ export component TrackMenu inherits Rectangle {
                                     default-color: row-card.foreground;
                                     default-font-size: Theme.label-large;
                                     vertical-alignment: center;
+                                    // The row's button already speaks the label, so the drawn label adds no second accessible text.
+                                    accessible-role: none;
                                 }
 
                                 // Inline value, in the secondary role, separated by a middle dot.
