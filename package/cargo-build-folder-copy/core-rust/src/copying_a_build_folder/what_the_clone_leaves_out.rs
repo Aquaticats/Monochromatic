@@ -133,6 +133,15 @@ fn is_a_profile_folder(directory: &Path) -> bool {
     return false;
 }
 
+/// What:
+///  `impl WhatTheCloneLeavesOut` answers the walk's one question about a directory.
+/// Why:
+///  The walk holds this filter as one value and asks it before it lists a directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// leavesOut(source: string, relative: string): boolean
+/// ```
 impl WhatTheCloneLeavesOut {
     /// What:
     ///  Whether the directory at `relative` below `source` is left out of the clone,

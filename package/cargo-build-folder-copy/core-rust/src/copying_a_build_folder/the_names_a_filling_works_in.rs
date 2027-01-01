@@ -115,7 +115,9 @@ fn read_a_regular_file_without_waiting(
     // ```ts
     // import { open, constants } from 'node:fs/promises';
     // ```
+    /// Import the trait that gives the open file handle `read_to_end`.
     use std::io::Read as _;
+    /// Import the trait that gives the open options `custom_flags`.
     use std::os::unix::fs::OpenOptionsExt as _;
     let mut options: std::fs::OpenOptions = std::fs::OpenOptions::new();
     options.read(true);

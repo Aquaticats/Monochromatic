@@ -446,6 +446,17 @@ struct SpelledWord {
     escaped: Vec<u8>,
 }
 
+/// What:
+///  The spelling of one word,
+///  built one run at a time.
+/// Why:
+///  The quoting loop closes the open run of one kind before it starts another,
+///  and the text spelled so far is what the finished word answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class SpelledWord { text = ''; literal = ''; escaped: number[] = []; }
+/// ```
 impl SpelledWord {
     /// What:
     ///  An empty spelling.

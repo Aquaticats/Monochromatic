@@ -98,15 +98,26 @@ pub struct DestinationPackageManifest {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum CopyOutcome {
     /// The copy was published under the destination's build directory name.
-    Filled(FillingStats),
+    Filled(
+        /// The counts of the clone the published copy holds.
+        FillingStats,
+    ),
     /// The destination already held a build folder,
     /// which was kept.
-    AlreadyThere(FillingStats),
+    AlreadyThere(
+        /// The counts of the clone this filling made,
+        /// all zero when the folder was there before it cloned.
+        FillingStats,
+    ),
     /// There was no staged state or source build folder to copy.
     NothingToCopy,
     /// The copy could not be made,
     /// and the failure says why and whether the source was absent.
-    Failed(FillFailure),
+    Failed(
+        /// Why the copy failed,
+        /// and whether the source build directory was absent.
+        FillFailure,
+    ),
 }
 
 /// What:

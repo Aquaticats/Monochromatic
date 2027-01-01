@@ -21,6 +21,8 @@
 //! try { ... } finally { room.release(); }
 //! ```
 
+/// Import the condition variable and mutex the budget is held in,
+/// and the poison error that says a holder panicked while it held them.
 use std::sync::{
     Condvar,
     Mutex,
@@ -151,6 +153,18 @@ pub struct OpenFileRoom {
     held: usize,
 }
 
+/// What:
+///  `impl Drop` for the room one clone holds,
+///  which gives its descriptors back to the budget.
+/// Why:
+///  A clone that ends on any path,
+///  including a failed one,
+///  must leave its room for the next caller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class OpenFileRoom { drop() { this.release(); } }
+/// ```
 impl Drop for OpenFileRoom {
     /// Gives this guard's descriptors back and wakes every waiter.
     fn drop(&mut self) {
@@ -217,6 +231,7 @@ pub fn said_out_of_open_files(said: &str) -> bool {
     return said.contains("Too many open files");
 }
 
+/// The controls of this file's open-file budget.
 #[cfg(test)]
 #[path = "tree_clone_open_files_tests.rs"]
 mod tests;

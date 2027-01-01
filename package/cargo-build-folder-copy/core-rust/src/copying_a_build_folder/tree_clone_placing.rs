@@ -18,6 +18,8 @@
 //! function placeSlices(placing: ThePlacing, slices: number[][]): string[][];
 //! ```
 
+/// Import the answer a removed CMake cache gives
+/// and the step that removes a cache naming another folder.
 use crate::copying_a_build_folder::tree_clone_cmake_cache::{
     CacheAnswer,
     remove_a_cmake_cache_that_names_another_folder,

@@ -29,6 +29,7 @@ use crate::copying_a_build_folder::tree_clone_entries_and_places::{
     Kind,
     compare_by_relative_path,
 };
+/// Import the share of the process's open-file limit every open of a clone holds.
 use crate::copying_a_build_folder::tree_clone_open_files::hold_open_file_room;
 /// Import which folders a filling's clone leaves out before it clones them.
 use crate::copying_a_build_folder::what_the_clone_leaves_out::WhatTheCloneLeavesOut;

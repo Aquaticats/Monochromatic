@@ -42,7 +42,10 @@ use std::path::{
 pub enum Staged {
     /// The worktree's own copied state now sits at this staging path,
     /// under this job's marker.
-    Staged(PathBuf),
+    Staged(
+        /// The staging path the copied build state was moved to.
+        PathBuf,
+    ),
     /// The worktree held no build state of its own to move.
     Nothing,
 }

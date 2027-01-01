@@ -52,10 +52,18 @@ pub(super) enum Restored {
     /// A write landed after the reading,
     /// so that file is left where it is;
     /// the checked-out bytes are kept at this path when there was a place to keep them.
-    TheirWriteStays(Option<PathBuf>),
+    TheirWriteStays(
+        /// Where the checked-out bytes were kept,
+        /// or nothing when no place was named to keep them in.
+        Option<PathBuf>,
+    ),
     /// The step could not run,
     /// so nothing was written and the lock is exactly as it was found.
-    LeftAsFound(String),
+    LeftAsFound(
+        /// What the step could not do,
+        /// in words for the person.
+        String,
+    ),
 }
 
 /// What:

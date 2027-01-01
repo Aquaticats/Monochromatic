@@ -114,14 +114,21 @@ pub enum ToolEnd {
     /// The program did not start,
     /// or ended with a failure status;
     /// the text names the status and the tail of its output.
-    Failed(String),
+    Failed(
+        /// The status the program ended with and the tail of its output.
+        String,
+    ),
     /// The program showed no sign of work for its window,
     /// and was stopped.
     TimedOut,
     /// The program ran as long as the ceiling allows,
     /// whatever it showed,
     /// and was stopped with its whole process group.
-    CeilingReached(Duration),
+    CeilingReached(
+        /// The ceiling the program ran to,
+        /// which is the longest the wrapper lets one repair tool run.
+        Duration,
+    ),
 }
 
 /// What:

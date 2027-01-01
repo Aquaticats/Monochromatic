@@ -74,11 +74,12 @@ use crate::copying_a_build_folder::tree_clone::clone_tree_with_filter;
 /// Import the clone of a directory tree with its modes,
 /// times and links.
 use crate::copying_a_build_folder::tree_clone_entries_and_places::Cloned;
+/// Import the type of the one exclusive copy of a single file the clone places.
 use crate::copying_a_build_folder::tree_clone_placing::CopyFileExclusively;
-/// Import what a filling answers and the words about a clean that stopped,
-/// and lend the answers on under this file's name,
-/// where the service and the add read them.
+/// Import the words about a clean that stopped.
 use crate::copying_a_build_folder::what_a_filling_answers::end_reason;
+/// Lend a filling's answers and the guidance past a stopped clean on under this file's name,
+/// where the service and the add read them.
 pub use crate::copying_a_build_folder::what_a_filling_answers::{
     FillFailure,
     Filled,

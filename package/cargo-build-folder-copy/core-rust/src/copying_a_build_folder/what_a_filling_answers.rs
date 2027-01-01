@@ -99,6 +99,16 @@ pub struct FillFailure {
     pub source_missing: bool,
 }
 
+/// What:
+///  `impl FillFailure` holds the one constructor this crate words a failure with.
+/// Why:
+///  Only a failed clone of an absent source build directory is a missing source,
+///  so a failure worded from a reason alone is never one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const other = (reason: string): FillFailure => ({ reason, sourceMissing: false });
+/// ```
 impl FillFailure {
     /// A failure that is not a missing source.
     pub(super) fn other(reason: String) -> FillFailure {
@@ -109,7 +119,26 @@ impl FillFailure {
     }
 }
 
+/// What:
+///  `impl From<String> for FillFailure` turns a reason into a failure.
+/// Why:
+///  The steps of a filling return a reason as text,
+///  and `?` then turns it into the failure the door answers with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const failure: FillFailure = new FillFailure(reason);
+/// ```
 impl From<String> for FillFailure {
+    /// What:
+    ///  Turn the reason text into a failure that is not a missing source.
+    /// Why:
+    ///  `?` on a step that failed with a reason words that failure through this conversion.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// from(reason: string): FillFailure { return other(reason); }
+    /// ```
     fn from(reason: String) -> FillFailure {
         return FillFailure::other(reason);
     }
