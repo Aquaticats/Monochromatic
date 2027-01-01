@@ -497,6 +497,173 @@ fn list_what_is_missing_names_every_refusal_once_without_writing() {
     );
 }
 
+// What: `accessibility_properties_and_actions_are_written` generates the accessibility example.
+// Why: every accessibility property and action the player uses must reach the generated Kotlin
+// under the written names, never refused and never dropped.
+#[test]
+fn accessibility_properties_and_actions_are_written() {
+    // Generated window text, support files and file name.
+    let (text, support, name) = generate("accessibility.slint");
+    // The window file keeps the written component name.
+    assert_eq!(name, "AccessibilitySample.kt");
+    // The state class and composable keep the written names.
+    assert!(text.contains("open class AccessibilitySampleState : SlintRootState()"));
+    assert!(text.contains(
+        "fun AccessibilitySample(state: AccessibilitySampleState, modifier: Modifier = Modifier)"
+    ));
+    // Roles and names.
+    assert!(text.contains("openButton.accessibleRole.bind { AccessibleRole.Button }"));
+    assert!(text.contains("openButton.accessibleLabel.bind { \"Open folder\" }"));
+    assert!(text.contains("openButton.accessibleDescription.bind { \"Shows the chosen folder\" }"));
+    // Checkable, checked, item place and enabled state.
+    assert!(text.contains("playSwitch.accessibleCheckable.bind { true }"));
+    assert!(text.contains("playSwitch.accessibleChecked.bind { playOnSelect.value }"));
+    assert!(text.contains("folderA.accessibleItemIndex.bind {"));
+    assert!(text.contains("folderA.accessibleItemCount.bind {"));
+    assert!(text.contains("folderA.accessibleItemSelectable.bind { true }"));
+    assert!(text.contains("folderA.accessibleItemSelected.bind { false }"));
+    assert!(text.contains("triggerButton.accessibleEnabled.bind { enabled.value }"));
+    // Expandable and expanded state with its action.
+    assert!(text.contains("triggerButton.accessibleExpandable.bind { true }"));
+    assert!(text.contains("triggerButton.accessibleExpanded.bind { folderOpen.value }"));
+    assert!(text.contains("triggerButton.actionExpand.f = {"));
+    // List and radio-group delegated focus and item count.
+    assert!(text.contains("folderList.accessibleDelegateFocus.bind {"));
+    assert!(text.contains("modeGroup.accessibleItemCount.bind {"));
+    assert!(text.contains("modeGroup.accessibleDelegateFocus.bind { modeIndex.value }"));
+    // Slider and spinbox values, limits, step and actions.
+    assert!(text.contains("volumeSlider.accessibleValue.bind { \"25\" }"));
+    assert!(text.contains("volumeSlider.accessibleValueMinimum.bind {"));
+    assert!(text.contains("volumeSlider.accessibleValueMaximum.bind {"));
+    assert!(text.contains("volumeSlider.accessibleValueStep.bind {"));
+    assert!(
+        text.contains("volumeSlider.actionSetValue.f = { a0 -> valueSet.f?.invoke(a0); Unit }")
+    );
+    assert!(text.contains("volumeSlider.actionIncrement.f = {"));
+    assert!(text.contains("volumeSlider.actionDecrement.f = {"));
+    assert!(text.contains("sizeSpinbox.accessibleReadOnly.bind { false }"));
+    // Text input wrapper properties and live regions.
+    assert!(text.contains("templateField.accessiblePlaceholderText.bind { \"Type a template\" }"));
+    assert!(text.contains("templateField.accessibleReadOnly.bind { true }"));
+    assert!(text.contains("politeNote.accessibleLiveRegion.bind { AccessibleLiveness.Polite }"));
+    assert!(text.contains("alertNote.accessibleLiveRegion.bind { AccessibleLiveness.Assertive }"));
+    assert!(text.contains("quietNote.accessibleLiveRegion.bind { AccessibleLiveness.Off }"));
+    // The support file for the new state names is emitted with the same package and licence.
+    assert!(
+        support
+            .iter()
+            .any(|(path, _)| return path == "support/Accessibility.kt")
+    );
+}
+
+// What: `all_accessible_role_values_are_written` generates one rectangle per Slint accessible role.
+// Why: the role property accepts every value Slint's AccessibleRole enum names, not only the roles the player uses today.
+#[test]
+fn all_accessible_role_values_are_written() {
+    // The roles in the compiler's order, each written as a source value and its Kotlin constant.
+    let roles: [(&str, &str); 30] = [
+        ("none", "None"),
+        ("button", "Button"),
+        ("checkbox", "Checkbox"),
+        ("combobox", "Combobox"),
+        ("groupbox", "Groupbox"),
+        ("image", "Image"),
+        ("list", "List"),
+        ("slider", "Slider"),
+        ("spinbox", "Spinbox"),
+        ("tab", "Tab"),
+        ("tab-list", "TabList"),
+        ("tab-panel", "TabPanel"),
+        ("text", "Text"),
+        ("table", "Table"),
+        ("tree", "Tree"),
+        ("progress-indicator", "ProgressIndicator"),
+        ("text-input", "TextInput"),
+        ("switch", "Switch"),
+        ("list-item", "ListItem"),
+        ("radio-button", "RadioButton"),
+        ("radio-group", "RadioGroup"),
+        ("window-title-bar", "WindowTitleBar"),
+        ("banner", "Banner"),
+        ("complementary", "Complementary"),
+        ("content-info", "ContentInfo"),
+        ("form", "Form"),
+        ("main", "Main"),
+        ("navigation", "Navigation"),
+        ("region", "Region"),
+        ("search", "Search"),
+    ];
+    // A disposable folder for the fixture.
+    let folder = fixture_folder();
+    // Path of the fixture file.
+    let fixture = folder.path().join("roles.slint");
+    // Build one rectangle per role.
+    let mut source = String::from("export component Roles inherits Window {\n    width: 100px;\n");
+    for (written, _constant) in roles {
+        source.push_str(&format!(
+            "    Rectangle {{ accessible-role: {written}; }}\n"
+        ));
+    }
+    source.push_str("}\n");
+    // Write the fixture.
+    std::fs::write(&fixture, source).expect("writing the fixture");
+    // Generate every exported component.
+    let files = window_to_kotlin(&options_for(fixture)).expect("every role is written");
+    // The window text.
+    let text = &files[0].1;
+    // Each written role becomes its Kotlin constant.
+    for (_written, constant) in roles {
+        assert!(
+            text.contains(&format!(
+                "accessibleRole.bind {{ AccessibleRole.{constant} }}"
+            )),
+            "missing role {constant}: {text}"
+        );
+    }
+}
+
+// What: `refused_property_fixture(property, expected_name)` checks one property at line 4 is refused by name and line.
+// Why: Slint's accessibility surface has parts the player does not use, and they stay refused rather than skipped.
+fn refused_property_fixture(
+    property: &str,
+    expected_name: &str,
+) {
+    // A disposable folder for the fixture.
+    let folder = fixture_folder();
+    // Path of the fixture file.
+    let fixture = folder.path().join("fixture.slint");
+    // The property stands on line 4 of the fixture.
+    let source = format!(
+        "export component Refused inherits Window {{\n    width: 100px;\n    Rectangle {{\n        {property}\n    }}\n}}\n"
+    );
+    // Write the fixture.
+    std::fs::write(&fixture, source).expect("writing the fixture");
+    // Ask the generator for it.
+    let refusal =
+        window_to_kotlin(&options_for(fixture)).expect_err("the property must be refused");
+    // The refusal names the property and its line.
+    assert!(refusal.contains(expected_name), "refusal: {refusal}");
+    assert!(refusal.contains("fixture.slint:4"), "refusal: {refusal}");
+}
+
+// What: `unused_accessibility_properties_stay_refused_by_name_and_line` checks three Slint accessibility parts left out.
+// Why: the player never sets orientation, id or selection offsets, so they stay refused instead of written unreliably.
+#[test]
+fn unused_accessibility_properties_stay_refused_by_name_and_line() {
+    // A text-orientation property the player never writes.
+    refused_property_fixture(
+        "accessible-orientation: Orientation.horizontal;",
+        "accessible-orientation",
+    );
+    // An element id the player never writes.
+    refused_property_fixture("accessible-id: \"node\";", "accessible-id");
+    // A selection-offsets action the player never writes.
+    refused_property_fixture(
+        "accessible-action-set-selection-offsets(a, b) => { }",
+        "accessible-action-set-selection-offsets",
+    );
+}
+
 // What: asking for a component the file does not declare stops the run naming the component and file.
 // Why: a mistyped window name must not produce an empty output in silence.
 #[test]

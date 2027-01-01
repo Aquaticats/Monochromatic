@@ -738,7 +738,8 @@ pub(super) fn callback_signature(
         // Default, increment and decrement actions take no arguments.
         "accessible-action-default"
         | "accessible-action-increment"
-        | "accessible-action-decrement" => {
+        | "accessible-action-decrement"
+        | "accessible-action-expand" => {
             return Some(Function {
                 return_type: Type::Void,
                 args: Vec::new(),
