@@ -151,15 +151,12 @@ pub(crate) fn property_is_assigned_in_component(
                 lhs,
                 ..
             } = node
+                && let Expression::PropertyReference(reference) = lhs.as_ref()
             {
-                if let Expression::PropertyReference(reference) = lhs.as_ref() {
-                    let referenced = reference.element();
-                    let referenced_borrow = referenced.borrow();
-                    if std::ptr::eq(&*referenced_borrow, element)
-                        && reference.declared_name() == name
-                    {
-                        found = true;
-                    }
+                let referenced = reference.element();
+                let referenced_borrow = referenced.borrow();
+                if std::ptr::eq(&*referenced_borrow, element) && reference.declared_name() == name {
+                    found = true;
                 }
             }
         });
