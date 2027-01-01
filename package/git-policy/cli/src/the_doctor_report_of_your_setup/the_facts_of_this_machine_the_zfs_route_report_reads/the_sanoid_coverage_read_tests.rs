@@ -15,7 +15,7 @@
 /// The reader under test and the configured path relative to home.
 use super::{
     store_path_text,
-    the_sanoid_coverage_read,
+    the_sanoid_coverage_read_with,
 };
 /// A fixture's pool responses.
 use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::a_scripted_pool_for_each_control::AScriptedPool;
@@ -203,11 +203,21 @@ impl SnapshotMachine {
     /// ```
     fn read_with_search_path(
         &self,
-        _search_path: Option<&OsStr>,
+        search_path: Option<&OsStr>,
     ) -> SanoidReport {
         let tree = the_pool_inventory(&self.pool, &self.fixture.checkout, CHECKOUT_DATASET)
             .and_then(|inventory| return inventory.tree);
-        return the_sanoid_coverage_read(&self.fixture.places, &self.mounts, tree);
+        // What:     the fixture's checkout is where the question runs, and the fixture's own folder is its start directory.
+        // Why:      A control hands both in, so it neither reads nor changes this process's directory.
+        let start_directory: Result<PathBuf, String> = Ok(self.fixture.checkout.clone());
+        return the_sanoid_coverage_read_with(
+            &self.fixture.places,
+            self.fixture.checkout.as_path(),
+            &self.mounts,
+            tree,
+            search_path,
+            &start_directory,
+        );
     }
 
     /// What:
@@ -476,11 +486,9 @@ fn the_sanoid_file_and_pool_change_the_report_and_leave_the_file_alone() {
         "{:?}",
         changed.lines
     );
-    assert!(
-        std::fs::read(path)
-            .expect("the empty file remains")
-            .is_empty()
-    );
+    assert!(std::fs::read(path)
+        .expect("the empty file remains")
+        .is_empty());
 }
 
 /// What:

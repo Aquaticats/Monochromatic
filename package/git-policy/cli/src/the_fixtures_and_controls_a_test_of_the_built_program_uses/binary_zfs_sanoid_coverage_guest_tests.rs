@@ -255,11 +255,9 @@ fn sanoid_fixture_refuses_a_different_machine() {
     let wrong: String = format!("other-{}", machine_hostname());
     let error = reserve_fixture(wrong.as_str(), &directory).expect_err("a different guest");
     assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
-    assert!(
-        !directory
-            .try_exists()
-            .expect("the unused path can be checked")
-    );
+    assert!(!directory
+        .try_exists()
+        .expect("the unused path can be checked"));
 }
 
 /// A fresh directory on the named guest is usable only once,
@@ -514,7 +512,7 @@ fn facts(
         tree: gather_tree(pool, subtree),
         config_path: path,
         config: read_sanoid_conf(text),
-        store_path: format!("{root}/home/.local/share/pnpm/store"),
+        store_path: format!("{root}/home/fixture-store"),
     };
 }
 
@@ -1057,7 +1055,7 @@ fn store_finding(pool: &Pool) {
     let text: String = generated_text(&decision);
     let mut facts_of_the_store: CoverageFacts =
         facts(pool, "decided", &decision, text.as_str(), "store-config");
-    facts_of_the_store.store_path = format!("{}/decided/home/.npm/pnpm-store", pool.fixture);
+    facts_of_the_store.store_path = format!("{}/decided/home/.npm/fixture-store", pool.fixture);
     let answer: CoverageAnswer = check_coverage(&facts_of_the_store);
     let finding: &CoverageFinding = finding_of(&answer, FIELD_STORE_COVERAGE);
     assert_eq!(finding.correction, None);
