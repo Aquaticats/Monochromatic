@@ -20,7 +20,7 @@ package dev.monochromatic.musicplayer
 // ```
 import android.content.Context
 
-// What:     `import androidx.activity.compose.BackHandler` intercepts Android's system Back while a page covers the player.
+// What:     `import androidx.activity.compose.BackHandler` intercepts Android's system Back off the player.
 // Why:      Back returns from Settings to the player, as the hand-written host does.
 //
 // In TS you'd write (pseudocode):
@@ -128,6 +128,18 @@ import dev.monochromatic.musicplayer.core.TrackRowLineSource
 /** Whether the player screen draws the generated `AppWindow` instead of the hand-written host. */
 internal const val WHOLE_WINDOW_FROM_SLINT_ENABLED: Boolean = false
 
+/** Route number of the player page in the generated window. */
+private const val ROUTE_PLAYER: Int = 0
+
+/** Route number of the Search page in the generated window. */
+private const val ROUTE_SEARCH: Int = 1
+
+/** Route number of the Settings page in the generated window. */
+private const val ROUTE_SETTINGS: Int = 2
+
+/** Least route number of a Settings number page, whose Back returns to the Settings list first. */
+private const val FIRST_NUMBER_PAGE_ROUTE: Int = 4
+
 // What:     `private fun Prop<T>.setIfChanged(next)` writes a generated property only when it changed.
 // Why:      Every generated Prop is Compose state, so an unchanged write would redraw for nothing.
 //
@@ -149,6 +161,7 @@ private fun <T> Prop<T>.setIfChanged(next: T) {
 // ```ts
 // class WholeWindowTrackListHost { entries: TrackListEntry[] = []; }
 // ```
+/** Holds the entries of the shown folder, shared with the app-drawn song list. */
 private class WholeWindowTrackListHost {
     /** Rows of the shown folder, in list order. */
     var entries: List<TrackListEntry> = emptyList()
@@ -163,6 +176,7 @@ private class WholeWindowTrackListHost {
 //   TrackListPane(state, modifier) { return <TrackList entries={host.entries} onPlay={state.play} />; }
 // }
 // ```
+/** Draws the shared song list place with Android's own lazy list. */
 private class GeneratedTrackListApp(
     /** Host values shared with the wrapper. */
     private val host: WholeWindowTrackListHost,
@@ -238,7 +252,9 @@ private fun slintRailCellsOf(sections: List<RailSection>): List<S_FolderRailCell
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function railCellContaining(sections, folder) { return sections.flatMap((s) => s.cells).find((c) => c.names.includes(folder))?.key ?? ""; }
+// function railCellContaining(sections, folder) {
+//   return sections.flatMap((s) => s.cells).find((c) => c.names.includes(folder))?.key ?? "";
+// }
 // ```
 /** Returns the key of the rail cell listing [folder], or empty when none does. */
 private fun railCellContaining(sections: List<RailSection>, folder: String?): String {
@@ -314,7 +330,7 @@ fun wholeWindowFromSlint(
     /** Android context that the saved settings are read and written through. */
     val context: Context = LocalContext.current
     /** Saved route of the generated window: 0 player, 1 search, 2 Settings. */
-    var route: Int by rememberSaveable { mutableStateOf(0) }
+    var route: Int by rememberSaveable { mutableStateOf(ROUTE_PLAYER) }
     /** Whether the folded cover shows the folder picker. */
     var pickerOpen: Boolean by rememberSaveable { mutableStateOf(false) }
     /** What the person typed into Search. */
@@ -413,9 +429,9 @@ fun wholeWindowFromSlint(
     /** The app's four saved text sizes, shared with the generated window. */
     val appTextSizes: TextSizes = textSizes
 
-    // Back returns from a page to the player, as the hand-written host does; a number page returns to Settings first.
-    BackHandler(enabled = route != 0) {
-        route = if (route >= 4) 2 else 0
+    // Back returns from a page to the player; a number page returns to Settings first.
+    BackHandler(enabled = route != ROUTE_PLAYER) {
+        route = if (route >= FIRST_NUMBER_PAGE_ROUTE) ROUTE_SETTINGS else ROUTE_PLAYER
     }
 
     // What:     `SideEffect` copies the app's state into the generated window after each composition.
@@ -430,7 +446,11 @@ fun wholeWindowFromSlint(
         window.pickerOpen.setIfChanged(pickerOpen)
         window.folderTitle.setIfChanged(model.folderTitle)
         window.foldedTitle.setIfChanged(
-            if (model.sections.isNotEmpty()) model.folderTitle else model.libraryName.takeIf { model.folderOpen }.orEmpty(),
+            if (model.sections.isNotEmpty()) {
+                model.folderTitle
+            } else {
+                model.libraryName.takeIf { model.folderOpen }.orEmpty()
+            },
         )
         window.libraryName.setIfChanged(model.libraryName)
         window.currentFolder.setIfChanged(model.currentFolder.orEmpty())
@@ -510,13 +530,13 @@ fun wholeWindowFromSlint(
         window.layoutChanged.f = { }
         window.hoverIsStale.f = { }
         // Routes.
-        window.openSettings.f = { route = 2 }
-        window.settingsBack.f = { route = 0 }
+        window.openSettings.f = { route = ROUTE_SETTINGS }
+        window.settingsBack.f = { route = ROUTE_PLAYER }
         window.openSearch.f = {
             query = ""
-            route = 1
+            route = ROUTE_SEARCH
         }
-        window.closeSearch.f = { route = 0 }
+        window.closeSearch.f = { route = ROUTE_PLAYER }
         window.searchQueryEdited.f = { text -> query = text }
         window.searchClear.f = { query = "" }
         window.searchOpen.f = { }
