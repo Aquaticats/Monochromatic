@@ -38,9 +38,7 @@ use smithay::{
 pub fn popup_logical_size(popup: &PopupSurface) -> Option<Size<i32, Logical>> {
     let surface = popup.wl_surface().clone();
     return smithay::wayland::compositor::with_states(&surface, |states| {
-        let data = states
-            .data_map
-            .get::<RendererSurfaceStateUserData>()?;
+        let data = states.data_map.get::<RendererSurfaceStateUserData>()?;
         let guard = data
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);

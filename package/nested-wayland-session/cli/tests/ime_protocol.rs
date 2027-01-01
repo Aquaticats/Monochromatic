@@ -603,7 +603,10 @@ fn exercise_composition(
     if scale == 1.0 {
         let (background, total) = background_pixels(&before, text_rect, scale, FIELD_COLOUR);
         if background != total {
-            bail!("the field already had drawn text before typing: {} pixels", total - background);
+            bail!(
+                "the field already had drawn text before typing: {} pixels",
+                total - background
+            );
         }
     }
 
@@ -802,11 +805,8 @@ fn candidate_moves_left_when_it_would_leave_the_screen() -> Result<()> {
 /// The candidate list follows a caret that moves along a line.
 #[test]
 fn candidate_follows_the_caret_when_it_moves() -> Result<()> {
-    let session = start_with_client_arguments(
-        Some("fcitx-pinyin"),
-        "1",
-        &["--preedit-moves-caret"],
-    )?;
+    let session =
+        start_with_client_arguments(Some("fcitx-pinyin"), "1", &["--preedit-moves-caret"])?;
     wait_for_input_method(&session)?;
     let first_type = ask(&session, "type ni")?;
     if first_type != "ok" {
@@ -827,12 +827,9 @@ fn candidate_follows_the_caret_when_it_moves() -> Result<()> {
         return rect == (160, 104, 2, 24);
     })?;
     let second_candidate = wait_candidate(&session, "the second placed candidate")?;
-    if second_candidate.0 != second_caret.0
-        || second_candidate.1 != second_caret.1 + second_caret.3
+    if second_candidate.0 != second_caret.0 || second_candidate.1 != second_caret.1 + second_caret.3
     {
-        bail!(
-            "candidate {second_candidate:?} did not follow the moved caret {second_caret:?}"
-        );
+        bail!("candidate {second_candidate:?} did not follow the moved caret {second_caret:?}");
     }
     let picture = take_screenshot(&session, "moved.png")?;
     assert_typed_text_visible(&picture, DEFAULT_CARET, 640, 1.0, "after the caret moved")?;
@@ -842,11 +839,8 @@ fn candidate_follows_the_caret_when_it_moves() -> Result<()> {
 /// The candidate list follows a caret that wraps onto a new line.
 #[test]
 fn candidate_follows_a_wrapped_line() -> Result<()> {
-    let session = start_with_client_arguments(
-        Some("fcitx-pinyin"),
-        "1",
-        &["--preedit-wraps-caret"],
-    )?;
+    let session =
+        start_with_client_arguments(Some("fcitx-pinyin"), "1", &["--preedit-wraps-caret"])?;
     wait_for_input_method(&session)?;
     let first_type = ask(&session, "type ni")?;
     if first_type != "ok" {
@@ -870,9 +864,7 @@ fn candidate_follows_a_wrapped_line() -> Result<()> {
     if wrapped_candidate.0 != wrapped_caret.0
         || wrapped_candidate.1 != wrapped_caret.1 + wrapped_caret.3
     {
-        bail!(
-            "candidate {wrapped_candidate:?} did not follow the wrapped caret {wrapped_caret:?}"
-        );
+        bail!("candidate {wrapped_candidate:?} did not follow the wrapped caret {wrapped_caret:?}");
     }
     let picture = take_screenshot(&session, "wrapped.png")?;
     assert_typed_text_visible(&picture, DEFAULT_CARET, 640, 1.0, "after the line wrapped")?;
@@ -962,7 +954,10 @@ fn candidate_follows_the_list_when_it_changes_size() -> Result<()> {
         bail!("wider candidate {wider:?} leaves the screen on the right (width 640)");
     }
     if wider.0 >= caret.0 {
-        bail!("wider candidate {wider:?} did not move left from x={}", caret.0);
+        bail!(
+            "wider candidate {wider:?} did not move left from x={}",
+            caret.0
+        );
     }
     if wider.1 != caret.1 + caret.3 {
         bail!("wider candidate {wider:?} is not below caret {caret:?}");
