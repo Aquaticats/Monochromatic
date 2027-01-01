@@ -48,6 +48,11 @@ import {
 const ZONE = 'us-central1-a';
 
 /**
+ Deadline given to a request that never answers, in milliseconds.
+ */
+const HANGING_DEADLINE_MS = 50;
+
+/**
  Answers one request with JSON.
  
  @param response - HTTP response
@@ -524,6 +529,32 @@ await describe({
           answer,
           what: 'zones list',
         },),).toThrow(GcloudAnswerNotWholeError,);
+      },
+    },),
+    it({
+      name: 'says a request its deadline ended as timed out when the wall clock stands still',
+      fn: async ctx => {
+        await using fixture = await prepareGcloudHttpsFixture({},);
+        await using server = await startGcloudHttpsServer(function neverAnswers() {},);
+        /**
+         Moment the wall clock stays at while the request waits.
+         */
+        const frozenNow = Date.now();
+        ctx.sinon.stub(Date, 'now',).returns(frozenNow,);
+        /**
+         Answer of the request that outlived its deadline.
+         */
+        const answer = await withGcloudHttpsEnvironment({
+          apiUrl: server.apiUrl,
+          fixture,
+          work: async () => await runGcloud({
+            args: ['compute', 'zones', 'list',],
+            deadlineMs: HANGING_DEADLINE_MS,
+          },),
+        },);
+        expect(answer.timedOut,).toBe(true,);
+        expect(answer.deadlineMs,).toBe(HANGING_DEADLINE_MS,);
+        expect(answer.apiUnanswered,).not.toBe(true,);
       },
     },),
     it({

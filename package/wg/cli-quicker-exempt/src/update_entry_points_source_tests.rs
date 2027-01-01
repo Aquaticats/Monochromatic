@@ -41,6 +41,7 @@ const OFFLINE_VERBS: &[&str] = &[
     "use",
     "forget",
     "leaves-out",
+    "package-links",
     "catalog-specifiers",
     "cache-folders",
 ];

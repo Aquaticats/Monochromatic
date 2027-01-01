@@ -196,19 +196,35 @@ fn wait_writes(
     controller.poll_music_folder_events();
 }
 
+/// What:
+///     `is_listening_file` says whether `path` names a listening-state record by its own file name.
+/// Why:
+///     a stand-in refuses only the file kind it means,
+///     even when its folder's name holds "listening".
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isListeningFile(path: string): boolean { return basename(path).startsWith("listening-"); }
+/// ```
+fn is_listening_file(path: &Path) -> bool {
+    return path
+        .file_name()
+        .is_some_and(|name| return name.to_string_lossy().starts_with("listening-"));
+}
+
 fn counting_hooks(counter: Arc<AtomicUsize>) -> DesktopTestHooks {
     let append_counter = Arc::clone(&counter);
     let new_counter = Arc::clone(&counter);
     return DesktopTestHooks {
         on_open_read: None,
         before_append: Some(Box::new(move |path| {
-            if path.to_string_lossy().contains("listening") {
+            if is_listening_file(path) {
                 append_counter.fetch_add(1, Ordering::SeqCst);
             }
             return Ok(());
         })),
         before_new_file: Some(Box::new(move |path| {
-            if path.to_string_lossy().contains("listening") {
+            if is_listening_file(path) {
                 new_counter.fetch_add(1, Ordering::SeqCst);
             }
             return Ok(());
@@ -625,7 +641,7 @@ fn a_folder_that_cannot_be_written_keeps_the_sealed_state_in_the_session_and_mov
     let hooks = DesktopTestHooks {
         on_open_read: None,
         before_append: Some(Box::new(move |path| {
-            if path.to_string_lossy().contains("listening") && append_flag.load(Ordering::SeqCst) {
+            if is_listening_file(path) && append_flag.load(Ordering::SeqCst) {
                 return Err(std::io::Error::new(
                     std::io::ErrorKind::PermissionDenied,
                     "stand-in",
@@ -634,7 +650,7 @@ fn a_folder_that_cannot_be_written_keeps_the_sealed_state_in_the_session_and_mov
             return Ok(());
         })),
         before_new_file: Some(Box::new(move |path| {
-            if path.to_string_lossy().contains("listening") && new_flag.load(Ordering::SeqCst) {
+            if is_listening_file(path) && new_flag.load(Ordering::SeqCst) {
                 return Err(std::io::Error::new(
                     std::io::ErrorKind::PermissionDenied,
                     "stand-in",
@@ -1383,9 +1399,7 @@ fn holding_hooks(held: &Arc<AtomicBool>) -> DesktopTestHooks {
     let (at_append, at_new_file) = (Arc::clone(held), Arc::clone(held));
     let wait = |holding: &AtomicBool, path: &Path| {
         let deadline = Instant::now() + A_HANG;
-        while path.to_string_lossy().contains("listening")
-            && holding.load(Ordering::SeqCst)
-            && Instant::now() < deadline
+        while is_listening_file(path) && holding.load(Ordering::SeqCst) && Instant::now() < deadline
         {
             std::thread::sleep(Duration::from_millis(5));
         }

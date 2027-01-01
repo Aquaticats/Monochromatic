@@ -1,0 +1,19 @@
+// A rounded card with a translucent blurred drop shadow offset right and down.
+export component DropShadowRound inherits Window {
+    width: 96px;
+    height: 72px;
+    background: white;
+
+    card := Rectangle {
+        x: 24px;
+        y: 16px;
+        width: 48px;
+        height: 40px;
+        border-radius: 12px;
+        background: #3366CC;
+        drop-shadow-blur: 8px;
+        drop-shadow-offset-x: 3px;
+        drop-shadow-offset-y: 4px;
+        drop-shadow-color: #00000080;
+    }
+}

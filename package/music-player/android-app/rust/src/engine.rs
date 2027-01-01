@@ -964,7 +964,9 @@ impl Engine {
     ///  a `&mut self` control method returning nothing.
     /// Why:
     ///       Pause:
-    ///  the callback emits silence on its next buffer while KEEPING the audio already buffered (so resume is instant).
+    ///  the worker pauses the AAudio stream on its own thread,
+    ///      keeping the audio already buffered,
+    ///  so the device rests and resume goes on with the next sample.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -982,13 +984,23 @@ impl Engine {
         // What:     `self.control.playing.store(false, Ordering::Release);`. Atomically
         //           write `false` into the `playing` gate with `Release` ordering (same
         //           pairing as in `play`).
-        // Why:      Tell the realtime callback to stop draining the ring on its next buffer.
+        // Why:      Tell the realtime callback to stop draining the ring on its next buffer,
+        //           and tell the worker to pause the AAudio stream on its own thread.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // Atomics.store(this.control.playing, 0, 0); // 0 = false
         // ```
         self.control.playing.store(false, Ordering::Release);
+        // What:     `let _ = self.tx.send(Command::Pause);` queues the word that pausing was asked for.
+        // Why:      The worker pauses the stream on its own thread, and a sleeping worker wakes at once.
+        //           A worker that is gone pauses nothing anyway.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.tx.send({ kind: "pause" });
+        // ```
+        let _ = self.tx.send(Command::Pause);
     }
 
     /// What:

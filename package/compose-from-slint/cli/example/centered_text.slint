@@ -1,0 +1,49 @@
+// Shows a conditional text centered in its circle and a stretched text centered in its layout cell.
+export component CenteredText inherits Window {
+    width: 120px;
+    height: 80px;
+    background: white;
+    in property <bool> show-icon: true;
+
+    frame := Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 120px;
+        height: 80px;
+        background: white;
+
+        // The letters of the Text size row's icon circle: an unplaced conditional text centers in the circle.
+        icon-circle := Rectangle {
+            x: 10px;
+            y: 10px;
+            width: 40px;
+            height: 40px;
+            border-radius: 20px;
+            background: #FFAEE4;
+            if root.show-icon : Text {
+                text: "Aa";
+                color: #000000;
+                font-size: 20px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+
+        // A text that stretches across its cell centers its one letter in the whole cell, as a rail cell does.
+        row := HorizontalLayout {
+            x: 60px;
+            y: 10px;
+            width: 50px;
+            height: 40px;
+            alignment: stretch;
+            cross-axis-alignment: center;
+            Text {
+                text: "L";
+                color: #000000;
+                font-size: 20px;
+                horizontal-alignment: center;
+                horizontal-stretch: 1;
+            }
+        }
+    }
+}

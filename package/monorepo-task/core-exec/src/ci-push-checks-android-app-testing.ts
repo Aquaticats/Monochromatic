@@ -72,6 +72,7 @@ export {
   type WatchedRun,
 } from './ci-push-checks-android-app-run.ts';
 export {
+  ANDROID_APP_COMPOSE_FROM_SLINT_TOOLS,
   ANDROID_APP_TOOLS,
   ANDROID_APP_TOOLS_OF_TASK,
   androidAppToolsOfTasks,
@@ -93,6 +94,7 @@ export {
 } from './ci-push-checks-android-app-device-tests-logic.ts';
 export { tasksOf, } from './ci-push-checks-android-app-device-tests-run.ts';
 export {
+  ANDROID_APP_COMPOSE_FROM_SLINT_SHARD_TASK,
   ANDROID_APP_GRADLE_FAMILIES,
   ANDROID_APP_LINTER_KOTLIN_SHARD_TASK,
   ANDROID_APP_SETUP_MILLISECONDS,
@@ -104,6 +106,7 @@ export {
   androidAppShardTasksOf,
 } from './ci-push-checks-android-app-shards.ts';
 export {
+  ANDROID_APP_COMPOSE_FROM_SLINT_MILLISECONDS,
   ANDROID_APP_LINTER_KOTLIN_MILLISECONDS,
   ANDROID_APP_MILLISECONDS,
   ANDROID_APP_TASK_DEPENDENCIES,

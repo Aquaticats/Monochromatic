@@ -1,0 +1,378 @@
+// The heading of the player panel: the folder and title of the playing track, the line under them and, while sound
+// output or the folder is missing, the line that says what is wrong. The title row and the line under it are placed by
+// layouts (D214); the measured heading plan places the glyph origins of the folder, slash and title, and the folder and
+// title are separate press targets. The deck gives the side padding as `leading-room` and `trailing-room`, so a short
+// name reaches the 48 px target minimum. A lying fold moves the whole heading below its band (E3).
+import { Theme } from "theme.slint";
+import { DeckLabels, HeadingColumn, HeadingPlan } from "deck_labels.slint";
+import { StateLayer } from "state_layer.slint";
+import { Focus, KeyBadge, Keys } from "focus.slint";
+import { Tip } from "tip.slint";
+import { RowClearOfLyingFold } from "row_clear_of_lying_fold.slint";
+import { StateLine } from "state_line.slint";
+
+// Position the glyph origin separately from the ink rectangle. The two lines
+// have a common visible start even when their first letters have different bearings.
+component HeadingName inherits Rectangle {
+    in property <HeadingColumn> column;
+    in property <length> size;
+    in property <length> line-height;
+    in property <int> weight;
+    in property <color> ink;
+    first := Text {
+        font-variations: Theme.variations(self.font-size, 0);
+        // Measured glyph origin of the first line, less the column's ink edge, so its visible stroke starts on the
+        // column's edge.
+        x: root.column.first.origin - root.column.edge;
+        // A single line centers in the measured row height; a wrapped column starts its first line at the top.
+        y: root.column.last.text == "" ? (root.height - root.line-height) / 2 : 0px;
+        // The drawn text keeps its own measured advance so Slint never wraps or elides it.
+        width: self.preferred-width;
+        // One measured heading line, tall enough for the scaled font.
+        height: root.line-height;
+        text: root.column.first.text;
+        font-size: root.size;
+        font-weight: root.weight;
+        letter-spacing: root.column.first.spacing;
+        color: root.ink;
+        accessible-role: none;
+        wrap: no-wrap;
+    }
+    second-line := Text {
+        font-variations: Theme.variations(self.font-size, 0);
+        visible: root.column.last.text != "";
+        // Measured glyph origin of the second line, less the column's ink edge, so the two lines share one start.
+        x: root.column.last.origin - root.column.edge;
+        // The second line starts one measured line below the first.
+        y: root.line-height;
+        // The drawn text keeps its own measured advance so Slint never wraps or elides it.
+        width: self.preferred-width;
+        // One measured heading line, tall enough for the scaled font.
+        height: root.line-height;
+        text: root.column.last.text;
+        font-size: root.size;
+        font-weight: root.weight;
+        letter-spacing: root.column.last.spacing;
+        color: root.ink;
+        accessible-role: none;
+        wrap: no-wrap;
+    }
+}
+
+// The folder and title of the playing track, the line under them and the state line, placed by layouts.
+export component DeckHeading inherits Rectangle {
+    // Folder that holds the playing track, drawn before the title with a separator; empty hides the folder part.
+    in property <string> folder;
+    // Title of the playing track, drawn bold on the title line.
+    in property <string> title;
+    // Preformatted line under the title, such as the track index and loudness.
+    in property <string> subtitle;
+    // False when there is no list to jump in (Search is open), so the heading is plain text with no click target.
+    in property <bool> reveal-enabled: true;
+    // True while there is no sound output.
+    in property <bool> output-missing;
+    // True while the open folder or its drive is away.
+    in property <bool> folder-missing;
+    // The deck's vertical padding above the heading, carried inside it so the press targets start at the deck's top edge.
+    in property <length> top-padding: 16px;
+    // The deck's side padding before the heading content, which a short name's press target may use.
+    in property <length> leading-room: 0px;
+    // The deck's side padding after the heading content, which a short name's press target may use.
+    in property <length> trailing-room: 0px;
+    // Top edge of a lying fold's widened hinge band in window pixels; zero when none crosses the window (E3).
+    in property <length> band-top: 0px;
+    // Bottom edge of a lying fold's widened hinge band in window pixels; zero when none crosses the window (E3).
+    in property <length> band-bottom: 0px;
+    // Window top edge of the heading before any fold strip, as the deck's layout places it.
+    in property <length> row-top: 0px;
+    // Fires when the user presses the folder part of the title line.
+    callback reveal-folder();
+    // Fires when the user presses the title part of the title line.
+    callback reveal-playing();
+
+    // Which of the two the line says; without any sound output nothing is heard, so that comes first.
+    property <bool> state-shown: root.output-missing || root.folder-missing;
+    // Font size of the folder and title, a Theme token that already follows the system text scale through Sp.
+    property <length> font-title: Theme.title-medium;
+    // Font size of the line under the title.
+    property <length> font-sub: Theme.body-small;
+    // The confirmed desktop study leaves six logical pixels between the visible
+    // slash and either name. The callback measures in the display's pixel grid.
+    property <length> separator-padding: 6px;
+    // The measured plan over the width the deck's layout gives the heading.
+    property <HeadingPlan> plan: DeckLabels.heading(
+        root.folder, root.title, root.width, root.font-title, root.separator-padding,
+        { paper: Theme.deck, primary: Theme.on-surface, secondary: Theme.on-surface-variant });
+    // One measured line of the title style.
+    property <length> line-height: root.font-title * 1.5;
+    // True when either name takes a second line (D207).
+    property <bool> two-lines: root.plan.folder.last.text != "" || root.plan.title.last.text != "";
+    // The title row's height: one measured line, or two when either name wraps.
+    property <length> title-lines-height: root.two-lines ? 2 * root.line-height : root.line-height;
+    // Measured left edge and ink width of the folder column.
+    property <length> folder-x: root.plan.folder.edge;
+    property <length> folder-w: root.plan.folder.ink-width;
+    // Measured left edge and ink width of the title column.
+    property <length> title-x: root.plan.title.edge;
+    property <length> title-w: root.plan.title.ink-width;
+    // Minimum touch target for every control, matching the Theme token.
+    property <length> target: Theme.touch-target;
+    // Height of a press target: the 48 px target or the top padding plus the measured title lines, whichever is taller.
+    property <length> title-line-h: max(root.target, root.top-padding + root.title-lines-height);
+    // Room available to the folder press target: the deck's outer start edge up to the slash's visible ink, or the title.
+    property <length> folder-room-start: -root.leading-room;
+    property <length> folder-room-end: root.plan.separator.text != ""
+        ? root.folder-x + root.folder-w + root.separator-padding
+        : (root.title == "" ? root.width + root.trailing-room : root.title-x);
+    // Width of the folder press target: the measured ink width, widened to the 48 px target within its room.
+    property <length> folder-target-w: max(root.folder-w, min(root.target, max(0px, root.folder-room-end - root.folder-room-start)));
+    // Left edge of the folder press target: centered on its ink and kept inside its room.
+    property <length> folder-target-x: max(root.folder-room-start, min(root.folder-room-end - root.folder-target-w, root.folder-x - (root.folder-target-w - root.folder-w) / 2));
+    // Room available to the title press target: past the slash's visible ink, or the folder, up to the deck's outer end.
+    property <length> title-room-start: root.plan.separator.text != ""
+        ? root.title-x - root.separator-padding
+        : (root.folder == "" ? -root.leading-room : root.folder-x + root.folder-w);
+    property <length> title-room-end: root.width + root.trailing-room;
+    // Width of the title press target: the measured ink width, widened to the 48 px target within its room.
+    property <length> title-target-w: max(root.title-w, min(root.target, max(0px, root.title-room-end - root.title-room-start)));
+    // Left edge of the title press target: centered on its ink and kept inside its room.
+    property <length> title-target-x: max(root.title-room-start, min(root.title-room-end - root.title-target-w, root.title-x - (root.title-target-w - root.title-w) / 2));
+    // Height of the heading's content before any lying-fold strip.
+    property <length> content-height: heading-content.preferred-height;
+    // Height of the heading's text block from the title's top to the state line's bottom, kept off a fold's band.
+    property <length> text-block-height: max(0px, root.content-height - root.top-padding);
+    // Distance a lying fold moves the whole heading down below its band (E3).
+    out property <length> fold-shift: fold-row.shift;
+
+    // The heading's height includes its own top padding, so the deck's vertical layout keeps the same total and the
+    // press targets start at the deck's top edge.
+    height: root.content-height + root.fold-shift;
+    fold-row := RowClearOfLyingFold {
+        // The fold row spans the heading's width.
+        width: parent.width;
+        // Its height is the heading's content plus the strip that moves it.
+        height: parent.height;
+        band-top: root.band-top;
+        band-bottom: root.band-bottom;
+        row-top: root.row-top;
+        row-height: root.content-height;
+        text-inset: root.top-padding;
+        text-height: root.text-block-height;
+        heading := Rectangle {
+            // The heading box spans the row's width.
+            width: parent.width;
+            // Its box is the heading's content height before any strip, so the strip moves it whole.
+            height: root.content-height;
+
+            // Hover and pressed layer behind the folder part, drawn under its text.
+            StateLayer {
+                // The shade follows the folder press target, which lies over the measured column.
+                x: root.folder-target-x;
+                // The shade starts at the heading's top, the deck's top edge.
+                y: 0px;
+                // The shade has the folder press target's width.
+                width: root.folder-target-w;
+                // The shade has the press target's least height.
+                height: root.title-line-h;
+                radius: 8px;
+                hovered: folder-touch.has-hover;
+                pressed: folder-touch.pressed;
+                disabled: !root.reveal-enabled;
+                tint: Theme.on-surface-variant;
+            }
+            // Hover and pressed layer behind the title part, drawn under its text.
+            StateLayer {
+                // The shade follows the title press target, which lies over the measured column.
+                x: root.title-target-x;
+                // The shade starts at the heading's top, the deck's top edge.
+                y: 0px;
+                // The shade has the title press target's width.
+                width: root.title-target-w;
+                // The shade has the press target's least height.
+                height: root.title-line-h;
+                radius: 8px;
+                hovered: title-touch.has-hover;
+                pressed: title-touch.pressed;
+                disabled: !root.reveal-enabled;
+                tint: Theme.on-surface;
+            }
+
+            // The title row and the line under it, placed top to bottom without a gap.
+            heading-content := VerticalLayout {
+                // The content starts at the heading's left edge.
+                x: 0px;
+                // The content starts at the heading's top edge.
+                y: 0px;
+                // The content spans the heading's width.
+                width: parent.width;
+                // The content spans the heading's height, which holds its top padding.
+                height: parent.height;
+                padding-top: root.top-padding;
+                spacing: 0px;
+
+                // The measured title columns, placed on their measured line height.
+                heading-title-row := Rectangle {
+                    // The row fills the heading's width.
+                    horizontal-stretch: 1;
+                    // The row is as tall as the measured one or two title lines.
+                    height: root.title-lines-height;
+                    folder-text := HeadingName {
+                        // Measured ink edge of the folder column relative to the heading's content start.
+                        x: root.folder-x;
+                        // The folder column starts at the top of the measured title lines.
+                        y: 0px;
+                        // Measured ink width of the folder column.
+                        width: root.folder-w;
+                        // The full measured title height, so a one-line column centers in two lines.
+                        height: root.title-lines-height;
+                        column: root.plan.folder;
+                        size: root.font-title;
+                        line-height: root.line-height;
+                        weight: 500;
+                        ink: Theme.on-surface-variant;
+                    }
+                    sep-text := Text {
+                        font-variations: Theme.variations(self.font-size, 0);
+                        // Measured glyph origin of the slash relative to the heading's content start.
+                        x: root.plan.separator.origin;
+                        // The slash line centers in a wrapped two-line title row.
+                        y: (root.title-lines-height - root.line-height) / 2;
+                        // The slash keeps its own advance width so it draws whole.
+                        width: self.preferred-width;
+                        // One measured heading line, tall enough for the scaled font.
+                        height: root.line-height;
+                        text: root.plan.separator.text;
+                        font-size: root.font-title;
+                        font-weight: 400;
+                        color: Theme.on-surface-variant;
+                        accessible-role: none;
+                        wrap: no-wrap;
+                    }
+                    title-text := HeadingName {
+                        // Measured ink edge of the title column relative to the heading's content start.
+                        x: root.title-x;
+                        // The title column starts at the top of the measured title lines.
+                        y: 0px;
+                        // Measured ink width of the title column.
+                        width: root.title-w;
+                        // The full measured title height: one line, or two when either name wraps.
+                        height: root.title-lines-height;
+                        column: root.plan.title;
+                        size: root.font-title;
+                        line-height: root.line-height;
+                        weight: 700;
+                        ink: Theme.on-surface;
+                    }
+                    // A standalone Slint preview has no Rust context for font measurements.
+                    if !root.plan.ready: Text {
+                        font-variations: Theme.variations(self.font-size, 0);
+                        // The fallback text spans the whole title row.
+                        width: parent.width;
+                        // The fallback text is one measured heading line tall.
+                        height: root.line-height;
+                        text: root.folder == "" ? root.title : root.folder + " / " + root.title;
+                        font-size: root.font-title;
+                        color: Theme.on-surface;
+                        horizontal-alignment: center;
+                        overflow: elide;
+                    }
+                }
+                // The line that says what is wrong, placed under the title.
+                if root.state-shown : state-line := StateLine {
+                    // The state line fills the heading's width so its parts wrap inside the deck's padding.
+                    horizontal-stretch: 1;
+                    words: root.output-missing ? "No sound output" : "Folder not there";
+                    glyph: root.output-missing
+                        ? "M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"
+                        // Material "folder off".
+                        : "M2.81 2.81 1.39 4.22l.9.9C2.11 5.42 2 5.7 2 6v12c0 1.1.9 2 2 2h13.17l2.61 2.61 1.41-1.41L2.81 2.81zM4 18V8h1.17l10 10H4zm18-10v10c0 .34-.09.66-.23.94L20 17.17V8h-8.83L8.02 4.85 8.17 4H10l2 2h8c1.1 0 2 .9 2 2z";
+                    place: root.subtitle;
+                    size: root.font-sub;
+                }
+                // The button around the title says the title alone, so this line keeps its own words: the song's place and loudness.
+                if !root.state-shown : subtitle-text := Text {
+                    font-variations: Theme.variations(self.font-size, 0);
+                    // The line spans the heading's width and elides at the end when it is too long.
+                    horizontal-stretch: 1;
+                    // The 100 percent line keeps today's whole-pixel line height (Theme.body-small-line, 16 px at 100
+                    // percent) while a larger text size grows it.
+                    min-height: root.font-sub * 4 / 3;
+                    text: root.subtitle;
+                    accessible-role: text;
+                    font-size: root.font-sub;
+                    color: Theme.on-surface-variant;
+                    horizontal-alignment: center;
+                    wrap: no-wrap;
+                    overflow: elide;
+                }
+            }
+
+            // Click target over the folder part of the title line, from the deck's top edge so it is at least 48 px high.
+            folder-touch := TouchArea {
+                // The target covers the measured folder column widened to the 48 px minimum within its room.
+                x: root.folder-target-x;
+                // The target starts at the deck's top edge, where the heading's top padding begins.
+                y: 0px;
+                // The target's width is the measured column widened to the target minimum.
+                width: root.folder-target-w;
+                // The target's height is at least 48 px, or the top padding plus the measured title lines.
+                height: root.title-line-h;
+                visible: root.folder != "";
+                enabled: root.reveal-enabled;
+                mouse-cursor: root.reveal-enabled ? pointer : default;
+                accessible-role: button;
+                accessible-label: "Show folder of playing track";
+                accessible-description: root.folder;
+                clicked => {
+                    Focus.ring-visible = false;
+                    root.reveal-folder();
+                }
+                Tooltip {
+                    Tip {
+                        text: "Show the folder of the playing track (\{Keys.texts.deck-folder})";
+                    }
+                }
+            }
+            KeyBadge {
+                // The badge sits at the folder ink's end, over the measured column.
+                x: root.folder-x + root.folder-w - self.width;
+                // The badge sits on the deck's top edge.
+                y: 0px;
+                text: root.folder == "" ? "" : Keys.badges.deck-folder;
+            }
+            // Click target over the title part of the title line, the same height as the folder target: jumps to the playing track.
+            title-touch := TouchArea {
+                // The target covers the measured title column widened to the 48 px minimum within its room.
+                x: root.title-target-x;
+                // The target starts at the deck's top edge, where the heading's top padding begins.
+                y: 0px;
+                // The target's width is the measured column widened to the target minimum.
+                width: root.title-target-w;
+                // The target's height is at least 48 px, or the top padding plus the measured title lines.
+                height: root.title-line-h;
+                visible: root.title != "";
+                enabled: root.reveal-enabled;
+                mouse-cursor: root.reveal-enabled ? pointer : default;
+                accessible-role: button;
+                accessible-label: "Show playing track";
+                accessible-description: root.title;
+                clicked => {
+                    Focus.ring-visible = false;
+                    root.reveal-playing();
+                }
+                Tooltip {
+                    Tip {
+                        text: "Show the playing track (\{Keys.texts.deck-title})";
+                    }
+                }
+            }
+            KeyBadge {
+                // The badge sits at the title ink's end, over the measured column.
+                x: root.title-x + root.title-w - self.width;
+                // The badge sits on the deck's top edge.
+                y: 0px;
+                text: root.title == "" ? "" : Keys.badges.deck-title;
+            }
+        }
+    }
+}

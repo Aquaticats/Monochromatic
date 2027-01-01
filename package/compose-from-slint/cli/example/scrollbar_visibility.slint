@@ -1,0 +1,65 @@
+// Shows a scroll bar whose visibility depends on the height its caller gives it, beside a list taller than its view.
+component ListBar inherits Rectangle {
+    in property <length> content-height: 0px;
+    property <length> range: max(0px, root.content-height - root.height);
+    out property <bool> scrollable: root.range > 0.5px && root.height > 0px;
+
+    width: 12px;
+    visible: root.scrollable;
+    background: #CCCCCC;
+
+    thumb := Rectangle {
+        x: 4px;
+        y: 0px;
+        width: 4px;
+        height: 48px;
+        border-radius: 2px;
+        background: #333333;
+    }
+}
+
+// A list with a header row and a scroll bar at the right edge of the scrolling body.
+export component ScrollbarVisibility inherits Window {
+    width: 200px;
+    height: 120px;
+    background: white;
+    in property <bool> tall: true;
+
+    frame := Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 200px;
+        height: 120px;
+        background: white;
+
+        VerticalLayout {
+            x: 0px;
+            y: 0px;
+            width: 200px;
+            height: 120px;
+            spacing: 0px;
+            Rectangle {
+                height: 20px;
+                background: #EEEEEE;
+            }
+            body-flick := Flickable {
+                vertical-stretch: 1;
+                min-height: 0px;
+                content-width: 200px;
+                content-height: root.tall ? 300px : 50px;
+                Rectangle {
+                    width: 200px;
+                    height: root.tall ? 300px : 50px;
+                    background: #DDDDDD;
+                }
+            }
+        }
+
+        bar := ListBar {
+            x: 188px;
+            y: 20px;
+            height: body-flick.height;
+            content-height: body-flick.content-height;
+        }
+    }
+}

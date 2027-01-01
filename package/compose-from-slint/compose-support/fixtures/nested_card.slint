@@ -1,0 +1,40 @@
+// Numeric case: a row solves a card to its maximum width and the column below follows the card's wrapped height.
+import "../../../ide/app/asset/font/InterVariable.ttf";
+
+export component NestedCard inherits Window {
+    width: 360px;
+    height: 400px;
+    background: white;
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        padding: 16px;
+        spacing: 12px;
+        row := HorizontalLayout {
+            width: 100%;
+            spacing: 8px;
+            red := Rectangle { width: 60px; height: 20px; background: #FF0000; }
+            card := VerticalLayout {
+                min-width: 100px;
+                max-width: 260px;
+                horizontal-stretch: 1;
+                padding: 16px;
+                spacing: 4px;
+                title := Text {
+                    text: "Harbour lights across the bay";
+                    font-family: "Inter Variable";
+                    font-size: 28px;
+                    wrap: word-wrap;
+                    color: #000000;
+                }
+                second := Text {
+                    text: "and the boats";
+                    font-family: "Inter Variable";
+                    font-size: 14px;
+                    color: #000000;
+                }
+            }
+        }
+        green := Rectangle { width: 100px; height: 20px; background: #00FF00; }
+    }
+}

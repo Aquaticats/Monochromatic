@@ -1,0 +1,13 @@
+// Numeric case: a percent width resolves against the column cross basis after padding.
+export component PercentSpacingColumn inherits Window {
+    width: 100px;
+    height: 100px;
+    background: white;
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        padding-left: 10px;
+
+        child := Rectangle { width: 50%; height: 20px; background: #FF0000; }
+    }
+}
