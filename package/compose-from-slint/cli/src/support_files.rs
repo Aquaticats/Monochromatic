@@ -55,10 +55,7 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
         include_str!("../support/ColorChannels.kt"),
     ),
     // The StyledText element, its state and the markdown helper `@markdown` becomes.
-    (
-        "StyledText.kt",
-        include_str!("../support/StyledText.kt"),
-    ),
+    ("StyledText.kt", include_str!("../support/StyledText.kt")),
     // The wrap-then-elide drawing Slint's max-lines does.
     (
         "MaxLinesText.kt",

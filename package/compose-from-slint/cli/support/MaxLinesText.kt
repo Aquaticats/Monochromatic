@@ -232,8 +232,10 @@ fun MaxLinesText(
         }
         // The measured width of the canvas in dp.
         val widthDp = with(density) { layoutResult.size.width.toDp() }
+        // The height of the kept lines in dp; lines beyond max-lines take no room.
+        val keptHeightPx = if (plan.elided) layoutResult.getLineBottom(plan.lastLine) else layoutResult.size.height
         // The measured height of the canvas in dp.
-        val heightDp = with(density) { layoutResult.size.height.toDp() }
+        val heightDp = with(density) { keptHeightPx.toDp() }
         // Draw the measured layout, cutting only the last kept line when the text is elided.
         Canvas(modifier = Modifier.size(widthDp, heightDp)) {
             if (!plan.elided) {
@@ -284,15 +286,14 @@ private fun planElision(
     }
     // The character range start of the last kept line.
     val lineStart = layoutResult.getLineStart(lastLine)
-    // The character range end of the last kept line.
-    val lineEnd = layoutResult.getLineEnd(lastLine)
+    // The visible character range end of the last kept line, without its trailing spaces.
+    val lineEnd = layoutResult.getLineEnd(lastLine, true)
     // The horizontal start of the last kept line in the paragraph.
     val lineStartX = layoutResult.getHorizontalPosition(lineStart, true)
     // The horizontal end of the last kept line's full text.
     val lineEndX = layoutResult.getHorizontalPosition(lineEnd, true)
     // Whether later lines or a too-wide single line cut the text.
     val textCut = layoutResult.lineCount > maxLines ||
-        lineEnd < text.length ||
         lineEndX - lineStartX > maxWidth + 0.01f
     if (!textCut) {
         // The text fits on its lines, so nothing is elided.
