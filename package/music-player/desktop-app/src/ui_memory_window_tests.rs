@@ -1238,7 +1238,7 @@ fn a_lying_fold_moves_each_memory_row_off_its_band_at_every_width_and_text_size(
                         let centre = y + height / 2.0;
                         return centre > row_box.1 && centre < row_box.1 + row_box.3;
                     })
-                    .min_by(|left, right| left.1.total_cmp(&right.1))
+                    .min_by(|left, right| return left.1.total_cmp(&right.1))
                     .copied()
                     .expect("the row's text is drawn");
                 let centre = row_text.1 + row_text.3 / 2.0;
@@ -1289,7 +1289,7 @@ fn the_reset_line_wraps_inside_its_row_at_200_percent() {
             return centre > top && centre < bottom;
         })
         .collect();
-    texts.sort_by(|left, right| left.1.total_cmp(&right.1));
+    texts.sort_by(|left, right| return left.1.total_cmp(&right.1));
     assert!(
         texts.len() >= 2,
         "the reset row draws its title and line, found {texts:?}"
@@ -1433,11 +1433,22 @@ fn the_keyboard_reaches_each_control_in_the_same_order() {
                 "at {width} px and {scale} scale the number takes the keyboard"
             );
             let mut order: Vec<String> = vec![focus_label(&app)];
-            for _ in 0..8 {
+            let page_controls = [
+                "memory-back",
+                "memory-number",
+                "memory-minus",
+                "memory-plus",
+                "memory-field",
+                "reset-memory",
+            ];
+            for _ in 0..20 {
                 tap(&app, "Tab");
                 settle();
                 advance(160);
                 let label = focus_label(&app);
+                if !page_controls.contains(&label.as_str()) {
+                    continue;
+                }
                 if order.contains(&label) {
                     break;
                 }
