@@ -11,8 +11,12 @@
  @module
  */
 
+import { existsSync, } from 'node:fs';
 import { readFile, } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 
 import {
   DEV_TOOLS_CARGO_SHADOW_BIN_DIR,
@@ -211,6 +215,22 @@ export async function cargoShadowMainCommitOf({
 }: {
   readonly root: string;
 },): Promise<string> {
+  /**
+   Folder of the Git checkout holding one folder, when one stands above it.
+   */
+  function gitRootOf(folder: string,): string | undefined {
+    let current = folder;
+    while (!existsSync(join(current, '.git',))) {
+      const parent = dirname(current,);
+      if (parent === current)
+        return undefined;
+      current = parent;
+    }
+    return current;
+  }
+  const gitRoot = gitRootOf(root,);
+  if (gitRoot === undefined)
+    return 'main';
   try {
     /**
      Git answer naming the last commit touching cargo-shadow or its crates.
@@ -224,7 +244,7 @@ export async function cargoShadowMainCommitOf({
         '--',
         ...CARGO_SHADOW_SOURCE_FOLDERS,
       ],
-      root,
+      root: gitRoot,
     },);
     /**
      Commit text Git printed.
