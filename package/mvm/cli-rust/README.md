@@ -76,6 +76,26 @@ when the call named a host alias,
 or when the configured Podman command variable is malformed.
 One sentence differs from the TypeScript program:
 an answer that is not JSON prints `mvm: podman ps printed no JSON: <excerpt>` instead of Node's `JSON.parse` message.
+`--backend gcloud list` and its `ls` alias are answered here from Compute Engine's HTTPS API,
+with the sign-in read from gcloud's configuration files and token command,
+the ordered zones,
+the paginated instances per zone and the machine types the rows name:
+the same rows,
+sizes,
+gone times,
+prefix filter and count,
+record and request failure words,
+masking of the project and every token,
+and exit status are printed without Node,
+through the TLS client of rustls with the embedded public roots.
+The call is handed over before any request when a sweep line waits,
+when a run-owned record of this computer names an owner that ended,
+when the Google Cloud gone-run sweep is due,
+when the call is verbose,
+when the call named a host alias,
+when `MVM_GCLOUD_COMMAND` names a stand-in command,
+when gcloud's configuration carries an auth setting or cannot be read,
+or when the configured project or sign-in cannot be read.
 The reading of the provider records stands in its own module for other commands to use,
 and the listing's record checks stand in one module both listings call.
 The reading of a kept zone list,
@@ -113,6 +133,11 @@ machine types and dated price list without Node when all three are young.
 prints the worktree each record names and hands over when a sweep line waits or a run-owned owner ended.
 `--backend podman list` runs one `podman ps` call with today's words and deadline without Node,
 prints the worktree each record names and hands over when a sweep line waits or a run-owned owner ended.
+`--backend gcloud list` reads the zones,
+instances and machine types from Compute Engine's HTTPS API without Node,
+prints the rows with their sizes,
+regions and gone times,
+and hands over when a cleanup would start or the sign-in or records are not plain.
 Every other call replaces itself with Node running `package/mvm/cli/src/cli.ts` in the checkout that holds it,
 including a call whose words after `--` belong to the machine's command.
 
