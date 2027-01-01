@@ -15,7 +15,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.conformance.benchRobotoFlex
 import examples.player.support.LocalSlintFontHost
-import examples.player.support.SlintMotionHost
 import examples.player.support.SlintFontHost
 
 // What: `LicensesPageExample` draws the generated LicensesPage with the bench palette, reading direction and text scale.
@@ -28,22 +27,20 @@ import examples.player.support.SlintFontHost
 @Composable
 fun LicensesPageExample(dark: Boolean, rtl: Boolean, textScale: Float) {
     // The generated state carries the invented content of this screen.
+    val screenState = remember(dark, rtl, textScale) {
+        Theme.schemeOverride.set(if (dark) 2 else 1)
+        LicensesPageState().apply {
+        lines.set(listOf("Notices", "This program is free software.", "", "Roboto Flex: SIL Open Font License 1.1", "Slint: Royalty-free license"))
+        }
+    }
     // The player's sizes pass through sp under the bench font scale, matching the Sp table Slint uses.
     val density = LocalDensity.current
     CompositionLocalProvider(
         LocalDensity provides Density(density.density, textScale),
         LocalSlintFontHost provides SlintFontHost { request -> benchRobotoFlex(request.axes.map { it.tag to it.value }) },
     ) {
-        SlintMotionHost {
-        val screenState = remember(dark, rtl, textScale) {
-            Theme.schemeOverride.set(if (dark) 2 else 1)
-            LicensesPageState().apply {
-            lines.set(listOf("Notices", "This program is free software.", "", "Roboto Flex: SIL Open Font License 1.1", "Slint: Royalty-free license"))
-            }
-        }
         Box(Modifier.fillMaxSize().background(Theme.canvas.value), contentAlignment = AbsoluteAlignment.TopLeft) {
             LicensesPage(screenState)
-        }
         }
     }
 }

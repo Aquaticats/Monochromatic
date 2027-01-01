@@ -15,7 +15,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.conformance.benchRobotoFlex
 import examples.player.support.LocalSlintFontHost
-import examples.player.support.SlintMotionHost
 import examples.player.support.SlintFontHost
 
 // What: `SettingsPageExample` draws the generated SettingsPage with the bench palette, reading direction and text scale.
@@ -28,32 +27,30 @@ import examples.player.support.SlintFontHost
 @Composable
 fun SettingsPageExample(dark: Boolean, rtl: Boolean, textScale: Float) {
     // The generated state carries the invented content of this screen.
+    val screenState = remember(dark, rtl, textScale) {
+        Theme.schemeOverride.set(if (dark) 2 else 1)
+        SettingsPageState().apply {
+        rows.set(listOf(
+            S_SettingsTemplateRow(label = "Track rows", line = "3:20 −1.0 dBTP", icon = "queue_music"),
+            S_SettingsTemplateRow(label = "Playing track", line = "1 of 4 −1.0 dBTP", icon = "play_circle"),
+        ))
+        autoPlayEnabled.set(false)
+        autoPlayText.set("Select first, then Play")
+        textSizeSummary.set("20, 20, 14, 14")
+        textSizeSpoken.set("Pane titles 20, group heading letters 20, folder names 14, track titles 14")
+        memorySummary.set("Automatic")
+        appVolumePercent.set(80)
+        volumeText.set("80%")
+        }
+    }
     // The player's sizes pass through sp under the bench font scale, matching the Sp table Slint uses.
     val density = LocalDensity.current
     CompositionLocalProvider(
         LocalDensity provides Density(density.density, textScale),
         LocalSlintFontHost provides SlintFontHost { request -> benchRobotoFlex(request.axes.map { it.tag to it.value }) },
     ) {
-        SlintMotionHost {
-        val screenState = remember(dark, rtl, textScale) {
-            Theme.schemeOverride.set(if (dark) 2 else 1)
-            SettingsPageState().apply {
-            rows.set(listOf(
-                S_SettingsTemplateRow(label = "Track rows", line = "3:20 −1.0 dBTP", icon = "queue_music"),
-                S_SettingsTemplateRow(label = "Playing track", line = "1 of 4 −1.0 dBTP", icon = "play_circle"),
-            ))
-            autoPlayEnabled.set(false)
-            autoPlayText.set("Select first, then Play")
-            textSizeSummary.set("20, 20, 14, 14")
-            textSizeSpoken.set("Pane titles 20, group heading letters 20, folder names 14, track titles 14")
-            memorySummary.set("Automatic")
-            appVolumePercent.set(80)
-            volumeText.set("80%")
-            }
-        }
         Box(Modifier.fillMaxSize().background(Theme.canvas.value), contentAlignment = AbsoluteAlignment.TopLeft) {
             SettingsPage(screenState)
-        }
         }
     }
 }
