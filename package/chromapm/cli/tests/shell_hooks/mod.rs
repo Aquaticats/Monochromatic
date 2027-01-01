@@ -681,7 +681,7 @@ pub fn start_pwsh_session(
 /// ```ts
 /// function runShellArmFrom(fixture, shell, startDir, env, prelude, commands, withHook): string { ... }
 /// ```
-fn run_shell_arm_from(
+pub fn run_shell_arm_from(
     fixture: &Fixture,
     shell: &str,
     start_dir: &Path,
