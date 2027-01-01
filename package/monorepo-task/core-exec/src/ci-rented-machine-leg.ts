@@ -68,10 +68,11 @@ const RUSTUP_PROGRAMS = join(
 );
 
 /**
- The system's own folders of programs. They come first, as on a machine of GitHub, because tests name programs such as
- `/usr/bin/git`; the folders `mvm` adds bring a Git and a Podman of their own.
+ The folders of programs of a machine of GitHub, in its order. They come before the folders `mvm` adds.
  */
 const SYSTEM_PROGRAMS = [
+  '/usr/local/sbin',
+  '/usr/local/bin',
   '/usr/sbin',
   '/usr/bin',
   '/sbin',

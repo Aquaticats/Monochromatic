@@ -17,7 +17,7 @@ export const PREPARATION_FAILED_STATUS = 90;
 /**
  What `mvm run-commit` ends with when no machine could be rented, so the command never started.
  */
-export const NO_MACHINE_STATUS = 122;
+export const NO_MACHINE_STATUS = 120;
 
 /**
  What a package list or shard may hold, since both go into a command line.
