@@ -754,6 +754,8 @@ export component SearchPage inherits Rectangle {
                         width: parent.width;
                         // The stop fills the same target's height.
                         height: parent.height;
+                        // Clear appears only while the field has text, so it is no screen-reader stop when empty.
+                        visible: field.text != "";
                         enabled: field.text != "";
                         accessible-enabled: field.text != "";
                         activated => {
