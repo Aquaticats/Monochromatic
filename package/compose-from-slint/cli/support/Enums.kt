@@ -5,19 +5,30 @@ package screensonce.runtime
 // text field in `SlintTextInput.kt`, which every output copies, so a generated screen keeps one declaration
 // of each.
 
-// What: `enum class TextOverflow` is Slint's `TextOverflow`.
-// Why: a text's `overflow` property holds it.
+// What: `enum class SlintTextOverflow` is Slint's text overflow, named apart from Compose's own `TextOverflow`.
+// Why: a text's `overflow` property holds it, and the layout info reads it to shrink an elided text to its dots
+// without the two enums colliding once the support files travel together.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// enum TextOverflow { Clip, Elide }
+// enum SlintTextOverflow { Clip, Elide }
 // ```
-enum class TextOverflow {
+enum class SlintTextOverflow {
     // Cut off at the edge.
     Clip,
     // Cut off with an ellipsis.
     Elide,
 }
+
+// What: `typealias TextOverflow = SlintTextOverflow` keeps the generated name for Slint's overflow enum.
+// Why: generated screens name this enum as Slint names it, while support code that also imports Compose's enum
+// reads the apart name above.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type TextOverflow = SlintTextOverflow;
+// ```
+typealias TextOverflow = SlintTextOverflow
 
 // What: `enum class ImageFit` is Slint's `ImageFit`.
 // Why: a picture's `image-fit` property holds it.
