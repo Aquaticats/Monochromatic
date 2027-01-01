@@ -155,6 +155,7 @@ class SlintTextMetrics(
             overflow = TextOverflow.Clip,
             softWrap = false,
             maxLines = 1,
+            density = density,
         )
         // The measured line height in logical pixels at 100 percent text scale.
         val logicalHeight = measured.size.height.toFloat() / (density.density * density.fontScale)
@@ -298,6 +299,7 @@ fun textInfoH(
         overflow = TextOverflow.Clip,
         softWrap = false,
         maxLines = 1,
+        density = metrics.density,
     )
     // The preferred width in logical pixels.
     val preferred = singleLine.size.width.toFloat() / metrics.density.density
@@ -394,6 +396,7 @@ fun textInfoV(
         softWrap = wrap,
         maxLines = lineLimit,
         constraints = constraints,
+        density = metrics.density,
     )
     // The text's height in logical pixels.
     val height = measured.size.height.toFloat() / metrics.density.density
