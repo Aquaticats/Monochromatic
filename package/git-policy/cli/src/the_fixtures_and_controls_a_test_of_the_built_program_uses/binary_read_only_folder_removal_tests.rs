@@ -394,6 +394,7 @@ fn a_service_started_with_a_removal_waiting_picks_it_up_without_a_wake() {
     let git_dir: PathBuf = repo.join(".git");
     let registration: PathBuf = std::fs::canonicalize(git_dir.join("worktrees/linked"))
         .expect("the registration of the linked worktree");
+    record(git_dir.as_path(), linked.as_path()).expect("the record of this program");
     let item = git_policy_cli::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::worktree_removal_item(
         git_dir.as_path(),
         linked.as_path(),
