@@ -70,11 +70,13 @@ rfd = { workspace = true }
 ringbuf = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
+# `backend-winit-wayland` keeps X11 out of the Linux window (doc/decision/no-x11.md); the general
+# `backend-winit` feature would bring winit's X11 side too.
 # `unstable-fontique-013` exposes Slint's shared fontique collection so the Windows build can append
 # installed Chinese font families to the Han fallback list (slint-ui/slint#14829). Remove the feature
 # and the call in src/main_startup_backend.rs once a parley release after 0.14.0 (or the Slint release
 # carrying it) includes parley PR #689.
-slint = { workspace = true, features = [ "backend-winit", "renderer-femtovg", "renderer-software", "unstable-fontique-013", ] }
+slint = { workspace = true, features = [ "backend-winit-wayland", "renderer-femtovg", "renderer-software", "unstable-fontique-013", ] }
 # A file read into memory ahead of whoever reads it (package/file-read-ahead/core-rust): the playing track
 # and the next one are held through it (src/read_ahead.rs). A path dependency like truepeak-core because it
 # is an unpublished in-repo crate with its own empty [workspace] table.
