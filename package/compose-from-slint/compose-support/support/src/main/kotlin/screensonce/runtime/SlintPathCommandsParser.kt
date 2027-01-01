@@ -396,7 +396,7 @@ private class SlintContourCollector {
 // ```ts
 // function parseSvgCommands(commands: string, collector: SlintContourCollector): void { ... }
 // ```
-internal fun parseSvgCommands(
+private fun parseSvgCommands(
     commands: String,
     collector: SlintContourCollector,
 ) {
@@ -597,7 +597,7 @@ internal fun parseSvgCommands(
 // ```ts
 // function appendElements(elements: SlintPathCommand[], collector: SlintContourCollector): void { ... }
 // ```
-internal fun appendElements(
+private fun appendElements(
     elements: List<SlintPathCommand>,
     collector: SlintContourCollector,
 ) {
