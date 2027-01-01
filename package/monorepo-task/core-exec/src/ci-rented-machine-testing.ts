@@ -4,6 +4,10 @@
  @module
  */
 
+export {
+  isRentedCheckId,
+  RENTED_CHECKS,
+} from './ci-rented-checks.data.ts';
 export { googleSignInConfigurationOf, } from './ci-google-sign-in-configuration.ts';
 export {
   isSafeInACommandLine,
