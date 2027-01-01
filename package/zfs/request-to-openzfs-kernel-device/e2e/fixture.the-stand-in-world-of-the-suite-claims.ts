@@ -370,11 +370,7 @@ export async function runRecipeChild({
       .toString('utf8',);
   })();
   /**
-   The timer that ends the child at its bound, cleared when the child ends first.
-   */
-  let boundTimer: ReturnType<typeof setTimeout> | undefined;
-  /**
-   What the child's close event carried: exit status first.
+   What the child's close event carried: exit status first, or the timeout mark when its bound passed.
    */
   const closed = await Promise.race([
     once(
@@ -383,16 +379,19 @@ export async function runRecipeChild({
     ),
     // oxlint-disable-next-line promise/avoid-new -- bridges a timer without a promise API
     new Promise<readonly unknown[]>(function giveUp(resolve) {
-      boundTimer = setTimeout(
+      /**
+       The timer that ends the child at its bound, unref'd so it does not hold the process open.
+       */
+      const timer = setTimeout(
         function late() {
           child.kill('SIGKILL',);
           resolve(['timed out',],);
         },
         CHILD_BOUND_MS,
       );
+      timer.unref();
     },),
   ],);
-  clearTimeout(boundTimer,);
   return {
     said: await errorText,
     status: String(closed[0] ?? 'signal',),

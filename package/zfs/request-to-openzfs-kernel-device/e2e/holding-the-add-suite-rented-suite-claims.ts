@@ -160,12 +160,16 @@ function planShareCreatesOf(run: SuiteWorldAnswer,): readonly string[] {
   /**
    The names the plan's shares asked for.
    */
-  const shareNames = run.shares.map(function nameOf(share: GuestShare,): string {
-    return share.name;
-  },);
+  const shareNames = new Set(
+    run
+      .shares
+      .map(function nameOf(share: GuestShare,): string {
+        return share.name;
+      },),
+  );
   return guestCreateNamesOf(run.calls,)
     .filter(function isPlanShare(name: string,): boolean {
-      return shareNames.includes(name,);
+      return shareNames.has(name,);
     },);
 }
 
@@ -204,6 +208,16 @@ export async function holdTheAddSuiteRentedSuiteClaims({
    */
   const manualGuestNames = planShareCreatesOf(manualRun,);
   /**
+   Every guest create name the manual run's stand-in answered.
+   */
+  const manualCreates = guestCreateNamesOf(manualRun.calls,);
+  /**
+   How many plan shares the manual run has.
+   */
+  const manualShareCount = manualRun
+    .shares
+    .length;
+  /**
    Whether every part of the manual run claim held.
    */
   const manualHolds = (manualRun.status === '0')
@@ -221,7 +235,7 @@ export async function holdTheAddSuiteRentedSuiteClaims({
   hold({
     claim: manualHolds
       ? 'the rented whole suite creates one guest per plan share, no two shares on one guest, and leaves every share log at suite-share-<index>/step10-suite.log'
-      : `the rented whole suite creates one guest per plan share, no two shares on one guest, and leaves every share log at suite-share-<index>/step10-suite.log: status=${manualRun.status}, shares=${String(manualRun.shares.length,)}, planCreates=${JSON.stringify(manualGuestNames,)}, creates=${JSON.stringify(guestCreateNamesOf(manualRun.calls,),)}, said=${JSON.stringify(manualRun.said,)}`,
+      : `the rented whole suite creates one guest per plan share, no two shares on one guest, and leaves every share log at suite-share-<index>/step10-suite.log: status=${manualRun.status}, shares=${String(manualShareCount,)}, planCreates=${JSON.stringify(manualGuestNames,)}, creates=${JSON.stringify(manualCreates,)}, said=${JSON.stringify(manualRun.said,)}`,
     holds: manualHolds,
   },);
   /**
@@ -275,7 +289,7 @@ export async function holdTheAddSuiteRentedSuiteClaims({
   const flagLibraryShare = joinedFlagRun.shares
     .at(-1,);
   /**
-   The result rows the joined and library logs hold, empty when the run did not end with status 0.
+   The result rows the joined share's log holds, empty when the run did not end with status 0.
    */
   const flagJoinedNames = (joinedFlagRun.status === '0') && (flagJoinedShare !== undefined)
     ? await resultNamesOfShareLog({
@@ -283,12 +297,25 @@ export async function holdTheAddSuiteRentedSuiteClaims({
       share: flagJoinedShare,
     },)
     : [];
+  /**
+   The result rows the library share's log holds, empty when the run did not end with status 0.
+   */
   const flagLibraryNames = (joinedFlagRun.status === '0') && (flagLibraryShare !== undefined)
     ? await resultNamesOfShareLog({
       answer: joinedFlagRun,
       share: flagLibraryShare,
     },)
     : [];
+  /**
+   Every guest create name the include-joined flag run's stand-in answered.
+   */
+  const flagCreates = guestCreateNamesOf(joinedFlagRun.calls,);
+  /**
+   How many plan shares the include-joined flag run has.
+   */
+  const flagShareCount = joinedFlagRun
+    .shares
+    .length;
   /**
    Whether every part of the include-joined flag claim held.
    */
@@ -306,7 +333,7 @@ export async function holdTheAddSuiteRentedSuiteClaims({
   hold({
     claim: joinedFlagHolds
       ? 'the include-joined flag runs the joined module beside the add family, account and library shares, each on a guest of its own'
-      : `the include-joined flag runs the joined module beside the add family, account and library shares, each on a guest of its own: status=${joinedFlagRun.status}, shares=${String(joinedFlagRun.shares.length,)}, creates=${JSON.stringify(guestCreateNamesOf(joinedFlagRun.calls,),)}, joinedRows=${JSON.stringify(flagJoinedNames,)} (has=${String(flagJoinedNames.includes(JOINED_TEST,),)}), libraryRows=${JSON.stringify(flagLibraryNames,)} (has=${String(flagLibraryNames.includes(LIBRARY_TEST,),)}), said=${JSON.stringify(joinedFlagRun.said,)}`,
+      : `the include-joined flag runs the joined module beside the add family, account and library shares, each on a guest of its own: status=${joinedFlagRun.status}, shares=${String(flagShareCount,)}, creates=${JSON.stringify(flagCreates,)}, joinedRows=${JSON.stringify(flagJoinedNames,)} (has=${String(flagJoinedNames.includes(JOINED_TEST,),)}), libraryRows=${JSON.stringify(flagLibraryNames,)} (has=${String(flagLibraryNames.includes(LIBRARY_TEST,),)}), said=${JSON.stringify(joinedFlagRun.said,)}`,
     holds: joinedFlagHolds,
   },);
   /**
