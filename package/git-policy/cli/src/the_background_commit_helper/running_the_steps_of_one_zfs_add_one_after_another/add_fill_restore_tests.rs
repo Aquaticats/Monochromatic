@@ -1029,12 +1029,8 @@ fn writes_after_the_clone_questions_are_set_aside_and_named() {
     let root: PathBuf = fixture("fill-restore-late-writes");
     let f: ACloneTwoCommitsApart = a_clone_two_commits_apart(root.as_path());
     let origin_file: PathBuf = f.source.root.join("inherited-folder/from-source.txt");
-    std::fs::create_dir_all(
-        origin_file
-            .parent()
-            .expect("the inherited folder's parent")
-    )
-    .expect("the origin inherited folder");
+    std::fs::create_dir_all(origin_file.parent().expect("the inherited folder's parent"))
+        .expect("the origin inherited folder");
     std::fs::write(origin_file.as_path(), b"from source\n").expect("the origin file");
     std::fs::create_dir_all(f.slot.join("inherited-folder")).expect("the clone inherited folder");
     std::fs::hard_link(
@@ -1068,8 +1064,14 @@ fn writes_after_the_clone_questions_are_set_aside_and_named() {
         .expect("the restore completes")
         .expect("the three late paths are set aside");
     assert_eq!(kept.entries.len(), 3, "three late paths are moved");
-    let trash: PathBuf = f.slot.join(".claude/cli-git-trash").join(kept.name.as_str());
-    fn kept_bytes(path: &Path, into: &mut Vec<Vec<u8>>) {
+    let trash: PathBuf = f
+        .slot
+        .join(".claude/cli-git-trash")
+        .join(kept.name.as_str());
+    fn kept_bytes(
+        path: &Path,
+        into: &mut Vec<Vec<u8>>,
+    ) {
         if path.is_dir() {
             for listed in std::fs::read_dir(path).expect("a kept folder lists") {
                 kept_bytes(listed.expect("a kept entry").path().as_path(), into);
@@ -1089,15 +1091,27 @@ fn writes_after_the_clone_questions_are_set_aside_and_named() {
             &mut bytes,
         );
     }
-    for expected in [b"late file\n".as_slice(), b"folder file\n".as_slice(), b"late inside\n".as_slice()] {
+    for expected in [
+        b"late file\n".as_slice(),
+        b"folder file\n".as_slice(),
+        b"late inside\n".as_slice(),
+    ] {
         assert!(
-            bytes.iter().any(|found| return found.as_slice() == expected),
+            bytes
+                .iter()
+                .any(|found| return found.as_slice() == expected),
             "the trash holds {:?}: {bytes:?}",
             String::from_utf8_lossy(expected)
         );
     }
-    assert!(!f.slot.join("late-file.txt").exists(), "the late file is moved");
-    assert!(!f.slot.join("late-folder").exists(), "the late folder is moved");
+    assert!(
+        !f.slot.join("late-file.txt").exists(),
+        "the late file is moved"
+    );
+    assert!(
+        !f.slot.join("late-folder").exists(),
+        "the late folder is moved"
+    );
     assert!(
         !f.slot.join("inherited-folder/late.txt").exists(),
         "the late file in the listed folder is moved"

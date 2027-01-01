@@ -53,6 +53,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     StageQuestions,
     stage_questions,
 };
+use super::add_fill_restore_clone_changes::clone_changed_since_questions;
 use super::add_fill_post_restore_check::check_the_written_paths;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::SnapshotSource;
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest;
@@ -157,16 +158,17 @@ fn restore_and_name_what_was_kept(
     // if (freshProof) publishCleanRemoves(home, slot, nonce, stageQuestions(...).untracked);
     // ```
     input.stops.hold("restore")?;
-    let questions: StageQuestions = match questions_before {
-        Some(found) => end_step_with(
-            begin_step("zfsCleanList"),
-            Ok::<StageQuestions, String>(found),
-        )?,
-        None => end_step_with(
-            begin_step("zfsCleanList"),
-            stage_questions(input.context, target, input.clone_root),
-        )?,
-    };
+    let questions: StageQuestions = end_step_with(
+        begin_step("zfsCleanList"),
+        match questions_before {
+            Some(found) => match clone_changed_since_questions(input, &found) {
+                Ok(false) => Ok(found),
+                Ok(true) => stage_questions(input.context, target, input.clone_root),
+                Err(error) => Err(error),
+            },
+            None => stage_questions(input.context, target, input.clone_root),
+        },
+    )?;
     let untracked: Vec<Vec<u8>> =
         untracked_still_present(input.clone_root, questions.untracked.as_slice());
     if fresh_proof {

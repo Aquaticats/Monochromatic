@@ -40,6 +40,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     StageQuestions,
     stage_questions,
 };
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_proof_when_a_clone_was_made::read_when_now;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::prune_snapshot_beside_destination_with_candidates;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_ladder_target::Target;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_shared::{
@@ -90,7 +91,10 @@ pub(super) fn clone_questions(input: &FillInput<'_>) -> Result<StageQuestions, S
         differs: false,
         line: String::new(),
     };
-    return stage_questions(input.context, &target, input.clone_root);
+    let asked_at = read_when_now();
+    let mut questions: StageQuestions = stage_questions(input.context, &target, input.clone_root)?;
+    questions.asked_at = asked_at;
+    return Ok(questions);
 }
 
 /// The clone's untracked and ignored folders,

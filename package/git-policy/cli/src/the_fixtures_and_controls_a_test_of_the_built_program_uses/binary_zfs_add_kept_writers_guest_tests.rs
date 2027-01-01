@@ -573,7 +573,8 @@ fn an_untracked_file_written_after_the_listing_and_before_the_snapshot_is_not_se
 ///  The ZFS add asks the clone's questions before the leave-out and reuses them at the restore;
 ///  a writer during that window is still kept and named.
 #[test]
-fn a_file_a_folder_and_a_file_below_an_untracked_folder_written_after_the_leave_outs_are_set_aside_and_named() {
+fn a_file_a_folder_and_a_file_below_an_untracked_folder_written_after_the_leave_outs_are_set_aside_and_named()
+ {
     if !guest() {
         return;
     }
@@ -603,19 +604,30 @@ fn a_file_a_folder_and_a_file_below_an_untracked_folder_written_after_the_leave_
     let output: Output = output_of_the_started_child(child);
     let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(output.status.success(), "the add succeeds: {stderr}");
-    assert!(!slot.join("late-file.txt").exists(), "the late file is moved: {stderr}");
-    assert!(!slot.join("late-folder").exists(), "the late folder is moved: {stderr}");
+    assert!(
+        !slot.join("late-file.txt").exists(),
+        "the late file is moved: {stderr}"
+    );
+    assert!(
+        !slot.join("late-folder").exists(),
+        "the late folder is moved: {stderr}"
+    );
     assert!(
         !slot.join("inherited-folder/late.txt").exists(),
         "the late file in the listed folder is moved: {stderr}"
     );
     let kept_file: String =
         kept_path_in(&stderr, "late-file.txt").expect("the line names late-file.txt");
-    assert_eq!(std::fs::read(kept_file.as_str()).ok().as_deref(), Some(file_bytes));
+    assert_eq!(
+        std::fs::read(kept_file.as_str()).ok().as_deref(),
+        Some(file_bytes)
+    );
     let kept_folder: String =
         kept_path_in(&stderr, "late-folder").expect("the line names late-folder");
     assert_eq!(
-        std::fs::read(PathBuf::from(kept_folder).join("notes.txt")).ok().as_deref(),
+        std::fs::read(PathBuf::from(kept_folder).join("notes.txt"))
+            .ok()
+            .as_deref(),
         Some(folder_bytes)
     );
     let kept_inside: String = kept_path_in(&stderr, "inherited-folder/late.txt")

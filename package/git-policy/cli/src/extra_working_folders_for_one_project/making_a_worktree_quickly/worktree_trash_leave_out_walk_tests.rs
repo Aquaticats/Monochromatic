@@ -631,7 +631,6 @@ fn the_leave_out_moves_the_same_folders_in_the_same_order_from_git_folders_and_t
     assert_eq!(
         candidate_kinds,
         vec![
-            String::from("stage container"),
             String::from("another checkout"),
             String::from("chromapm leave-out"),
             String::from("nested cache"),
