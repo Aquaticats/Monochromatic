@@ -1100,10 +1100,11 @@ and count row states made,
 screen compositions,
 window measures and allocated bytes.
 On the rented 4-vCPU Beam machine on 2027-01-01,
-the 1,000-row case reported:
+the two cases reported:
 
 ```text
-PERF generated-rows existing=1000 rowStatesMade=1 screenCompositions=0 windowMeasures=0 allocationsBytes=1608912 heightBefore=21998.0 heightAfter=22020.0
+PERF generated-rows existing=1000 rowStatesMade=1 screenCompositions=0 windowMeasures=0 allocationsBytes=708656 heightBefore=21998.0 heightAfter=22020.0
+PERF generated-rows existing=10 rowStatesMade=1 screenCompositions=0 windowMeasures=0 allocationsBytes=94112 heightBefore=218.0 heightAfter=240.0
 ```
 
 The player files use `preferred-height` of layouts holding `for` or `if` in
