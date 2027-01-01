@@ -610,6 +610,7 @@ fn list_key_expression(
         Some(Type::Struct(_)) => return format!("{item_expr}.hashCode()"),
         _ => return format!("{item_expr}?.hashCode() ?: 0"),
     }
+}
 
 // What: `has_accessibility_bindings(element)` says whether an element writes any accessible property or action.
 // Why: only a layout with written accessibility needs the SlintSemantics wrapper around its layout call.
