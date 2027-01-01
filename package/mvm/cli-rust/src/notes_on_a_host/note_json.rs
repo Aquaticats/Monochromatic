@@ -65,7 +65,7 @@ use crate::ssh_to_a_host::HostSsh;
 /// type NoteState = 'ready' | 'making';
 /// ```
 #[derive(Clone, PartialEq, Eq)]
-pub(super) enum NoteState {
+pub(crate) enum NoteState {
     /// The machine stands and the note names its identifier.
     Ready,
     /// The machine may still be half made.
@@ -86,22 +86,38 @@ pub(super) enum NoteState {
 /// type HostNote = { name: string; attempt: string; folder: string; computer: string; state: 'ready' | 'making'; machineId?: string };
 /// ```
 #[derive(Clone)]
-pub(super) struct HostNote {
+pub(crate) struct HostNote {
+    /// Backend that wrote the note.
+    pub(crate) backend: String,
     /// Machine name without mvm's prefix.
-    pub(super) name: String,
+    pub(crate) name: String,
     /// Identifier of the create attempt.
-    pub(super) attempt: String,
+    pub(crate) attempt: String,
     /// Attempt folder on the host.
-    pub(super) folder: String,
+    pub(crate) folder: String,
     /// Computer the note was written on.
-    pub(super) computer: String,
+    pub(crate) computer: String,
     /// Whether the machine stands or is still being made.
-    pub(super) state: NoteState,
+    pub(crate) state: NoteState,
     /// The machine's own identifier when the note carries one.
-    pub(super) machine_id: Option<String>,
+    pub(crate) machine_id: Option<String>,
     /// The original parsed JSON value,
     /// kept so an old note is written whole into its own file.
-    pub(super) raw: Value,
+    pub(crate) raw: Value,
+}
+
+/// Keep one JSON string field as an owned value.
+/// What:
+///     `fn owned_optional_string(text: &str) -> Option<String>` wraps the text in `Some` as an owned `String`.
+/// Why:
+///     A present string field must be owned by the parsed note.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ownedOptionalString = (text: string) => text;
+/// ```
+fn owned_optional_string(text: &str) -> Option<String> {
+    return Some(text.to_owned());
 }
 
 /// Read one optional string field from a note's JSON object.
@@ -124,7 +140,7 @@ fn optional_string(
     let Some(value) = object.get(field) else {
         return Some(Option::None);
     };
-    return value.as_str().map(|text| return Some(text.to_owned()));
+    return value.as_str().map(owned_optional_string);
 }
 
 /// Whether a parsed JSON value is one whole host note.
@@ -148,7 +164,7 @@ pub(super) fn host_note_of(value: &Value) -> Option<HostNote> {
     if folder.is_empty() {
         return Option::None;
     }
-    let _backend: &str = object.get("backend").and_then(Value::as_str)?;
+    let backend: String = object.get("backend").and_then(Value::as_str)?.to_owned();
     let _created_at: &str = object.get("createdAt").and_then(Value::as_str)?;
     let _pid = object.get("pid").and_then(Value::as_number)?;
     let _process_start: Option<String> = optional_string(object, "processStart")?;
@@ -182,6 +198,7 @@ pub(super) fn host_note_of(value: &Value) -> Option<HostNote> {
         NoteState::Making
     };
     return Some(HostNote {
+        backend,
         name,
         attempt,
         folder,
@@ -204,8 +221,10 @@ pub(super) fn host_note_of(value: &Value) -> Option<HostNote> {
 /// const noteText = (note) => `${JSON.stringify(note)}\n`;
 /// ```
 pub(super) fn note_text(note: &HostNote) -> String {
-    let encoded: String =
-        serde_json::to_string(&note.raw).unwrap_or_else(|_error| return String::from("null"));
+    let encoded: String = match serde_json::to_string(&note.raw) {
+        Ok(text) => text,
+        Err(_error) => String::from("null"),
+    };
     return format!("{encoded}\n");
 }
 
