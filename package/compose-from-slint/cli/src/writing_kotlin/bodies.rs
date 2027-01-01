@@ -220,10 +220,11 @@ impl Writer {
         &mut self,
         expression: &Expression,
         ctx: &ComponentCtx,
+        return_label: Option<&str>,
     ) -> String {
         // A changed callback has no parameters.
         let old_parameters = std::mem::take(&mut self.current_parameters);
-        let body_text = self.render_body(expression, ctx, &Type::Void, None, false);
+        let body_text = self.render_body(expression, ctx, &Type::Void, return_label, false);
         self.current_parameters = old_parameters;
         return body_text;
     }
@@ -620,9 +621,22 @@ impl Writer {
                     "{prefix}{}.onChanged",
                     names::property_field(&property_name)
                 );
-                let body_text = self.render_changed_lambda(&expression, ctx);
-                writeln!(out, "{indent}{target} {{ {body_text} }}")
-                    .expect("writing into a String cannot fail");
+                // A changed handler with an early return needs a labeled lambda.
+                let has_return = expression_contains_return(&expression);
+                let return_label = if has_return {
+                    Some("changed".to_string())
+                } else {
+                    None
+                };
+                let body_text =
+                    self.render_changed_lambda(&expression, ctx, return_label.as_deref());
+                if let Some(label_text) = return_label {
+                    writeln!(out, "{indent}{target} {label_text}@{{ {body_text} }}")
+                        .expect("writing into a String cannot fail");
+                } else {
+                    writeln!(out, "{indent}{target} {{ {body_text} }}")
+                        .expect("writing into a String cannot fail");
+                }
             }
         }
     }
