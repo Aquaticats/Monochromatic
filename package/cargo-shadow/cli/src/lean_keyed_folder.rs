@@ -44,29 +44,6 @@ use crate::lean_text::{
     read_regular_text,
     read_small_text,
 };
-/// Import the call that sets a file's times.
-/// What:
-///     `rustix` is a library of safe wrappers around the system calls of Unix.
-///     `utimensat` sets the times of the file a path names,
-///     `Timestamps` and `Timespec` carry them,
-///     `UTIME_NOW` asks for the kernel's present time,
-///     `CWD` and `AtFlags` say how the path is read.
-/// Why:
-///     The mark of a build takes the kernel's own time,
-///     which is the clock every other file time comes from.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { utimesSync } from 'node:fs';
-/// ```
-use rustix::fs::{
-    AtFlags,
-    CWD,
-    Timespec,
-    Timestamps,
-    UTIME_NOW,
-    utimensat,
-};
 /// The digest that keys a workspace.
 use sha2::{
     Digest,
@@ -557,37 +534,7 @@ pub fn mark_built(
     folder: &Path,
     arguments: &[OsString],
 ) {
-    // A command that compiles nothing is no build of the folder.
-    if !may_compile(arguments) {
-        return;
-    }
-    let ledger: PathBuf = folder.join(LEDGER_FILE);
-    // What: `utimensat` is the system call that sets a file's access and modification times.
-    // `UTIME_NOW` in the nanosecond field asks the kernel to write its own present time,
-    // `SYMLINK_NOFOLLOW` never follows a link,
-    // `CWD` is where a relative path would start,
-    // and `let _ =` drops the answer.
-    // Why: Cargo writes nothing when a build finds everything fresh,
-    // so this is the mark the cleanup reads to see that the folder was built today.
-    // A folder whose mark cannot be set is judged by its other times.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // try { utimesSync(ledger, 'now', 'now') } catch {}
-    // ```
-    let now: Timespec = Timespec {
-        tv_sec: 0,
-        tv_nsec: UTIME_NOW,
-    };
-    let _ = utimensat(
-        CWD,
-        &ledger,
-        &Timestamps {
-            last_access: now,
-            last_modification: now,
-        },
-        AtFlags::SYMLINK_NOFOLLOW,
-    );
+    crate::lean_cargo_folder::mark_file(&folder.join(LEDGER_FILE), arguments);
 }
 
 /// What:
@@ -624,9 +571,13 @@ pub fn apply_keyed_build_dir(
     };
     let variable: Option<String> = std::env::var("RUSTUP_TOOLCHAIN").ok();
     let Some(toolchain) = toolchain_of(arguments, variable.as_deref()) else {
-        // With no toolchain Cargo names the folder itself, and the shadow only records whose it is.
-        crate::lean_cargo_folder::note_cargo_folder(&base, arguments, working_directory);
-        return Ok(());
+        // With no toolchain Cargo names the folder itself, and the shadow prepares that folder.
+        return crate::lean_cargo_folder::prepare_cargo_named_folder(
+            cargo_program,
+            arguments,
+            working_directory,
+            &base,
+        );
     };
     let start: PathBuf = crate::shadow_step::start_dir(arguments, working_directory);
     let Some(found) = crate::workspace::find_cargo_root(&start) else {

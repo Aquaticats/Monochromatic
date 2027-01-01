@@ -63,3 +63,16 @@ because that package's own crate compiles again in every worktree
 - As before:
   no build waits once its copy is there,
   and all of the waste stays.
+
+## What holds since 2027-01-01
+
+Unapproved and non-final;
+written by Claude;
+no owner acceptance quoted for this extension.
+An ordinary `cargo` call that names no toolchain now gets the same copy at the first build of a package in a linked
+worktree,
+into the folder Cargo names from `{workspace-path-hash}`,
+and the reused-path clean runs there too
+(`package/cargo-shadow/cli/README.md`,
+mechanism A,
+and [the reused-path page](../../package/cargo-shadow/cli/doc/a-reused-worktree-path-recompiles-its-own-crates-2027-01-01.md)).
