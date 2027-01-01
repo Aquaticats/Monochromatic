@@ -3261,11 +3261,13 @@ the transient messages,
 which the player's Search destination shows,
 `SongRow` and `HeadingRow`,
 which stand as the items of the track list's `LazyColumn` in `TrackListPane.kt`,
-and `CoverTopRow`,
+`CoverTopRow`,
 `HeaderActions`,
 `UnfoldedFoldersHeader` and
 `UnfoldedTrackHeader`,
-which draw the player's top bars in both layouts.
+which draw the player's top bars in both layouts,
+and `FolderPickerPane` with its `FolderNameLine` and `FolderNameHeading` rows,
+which the folder picker shows.
 One generator run receives every name in that list;
 the generator writes one Kotlin file for each reached `.slint` component,
 global,
@@ -3279,6 +3281,8 @@ the app keeps the `LazyColumn` with its keys,
 scroll and keyboard handling and draws each item with the shared `SongRow` and `HeadingRow`,
 so a whole-window generation names `TrackListPane` with the generator's `--app-drawn` option.
 It still compiles in the compile-test check below so nothing in its file is lost unseen.
+`FolderNames` is app-drawn on Android for the same reason:
+the app hosts its lazy list and keyboard while its rows come from the shared `.slint` file.
 Every generated screen is wrapped in
 [`generatedScreenHost`](app/src/main/kotlin/dev/monochromatic/musicplayer/GeneratedScreenHost.kt),
 the one place that answers what it asks its host for:

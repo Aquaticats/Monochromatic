@@ -1,5 +1,5 @@
 // What:     `package dev.monochromatic.musicplayer` places the folder picker beside the other player composables.
-// Why:      The picker is a stateless composable that screens import without reaching into MainActivity.
+// Why:      The picker is a generated screen from the desktop's folders.slint, wrapped in the app's host answers.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -7,158 +7,53 @@
 // ```
 package dev.monochromatic.musicplayer
 
-// What:     Imports from `core` bring in the rail section and cell models built by `railFor`.
-// Why:      The picker draws the rail and names from the same model the library index produces.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { RailCell, RailSection } from "core/FolderRail";
-// ```
-import dev.monochromatic.musicplayer.core.RailCell
-import dev.monochromatic.musicplayer.core.RailSection
-import dev.monochromatic.musicplayer.core.TabletopBand
-import dev.monochromatic.musicplayer.core.TabletopRowHop
-import dev.monochromatic.musicplayer.rail.RailLetterPlace
-import dev.monochromatic.musicplayer.rail.railOffsetShowingLetters
-
-// What:     `import androidx.compose.ui.platform.testTag` puts a name on a composable's node that a test can search
-//           for.
-// Why:      The folder browser has no other handle a wiring case can measure, and D83 names it beside the track
-//           list, so the case holds its bounds through this name while a message floats over the page.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { testTag } from "compose/ui/platform";
-// ```
-import androidx.compose.ui.platform.testTag
-
-// What:     Imports from `androidx.compose.foundation` bring in layout, lazy list, scrolling, selection,
-//           and background helpers.
-// Why:      The rail scrolls on its own, the names list is lazy, and every target is selectable.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { LazyColumn, verticalScroll, selectable } from "compose/foundation";
-// ```
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
-
-// What:     Imports from `androidx.compose.material3` and `runtime` bring in the theme accessor, text,
-//           and the coroutine scope used to animate the list.
-// Why:      Colors and type come from the Material roles, and a rail tap launches one scroll animation.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { MaterialTheme, Text } from "material3";
-// ```
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.focus.focusProperties
-import dev.monochromatic.musicplayer.core.FocusRingPlacement
-import dev.monochromatic.musicplayer.core.ringAfter
-import dev.monochromatic.musicplayer.core.startFocus
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.foundation.layout.Column
-import dev.monochromatic.musicplayer.core.HostKeyZone
-import dev.monochromatic.musicplayer.core.KeyActivateRow
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
-
-// What:     Imports from `androidx.compose.ui` bring in modifiers, alignment, geometry, colors, and semantics.
-// Why:      The indicator is drawn in the draw phase, and each target publishes radio-button semantics.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { Modifier, Color, Offset, Size } from "compose/ui";
-// ```
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.monochromatic.musicplayer.core.HostKeyZone
+import dev.monochromatic.musicplayer.core.KeyActivateRow
+import dev.monochromatic.musicplayer.core.RailCell
+import dev.monochromatic.musicplayer.core.RailSection
+import dev.monochromatic.musicplayer.core.TabletopBand
+import dev.monochromatic.musicplayer.core.ringAfter
+import dev.monochromatic.musicplayer.core.startFocus
+import dev.monochromatic.musicplayer.generated.Focus
+import dev.monochromatic.musicplayer.generated.FolderNamesApp
+import dev.monochromatic.musicplayer.generated.FolderNamesState
+import dev.monochromatic.musicplayer.generated.FolderPickerPane
+import dev.monochromatic.musicplayer.generated.FolderPickerPaneState
+import dev.monochromatic.musicplayer.generated.PickerLayout
+import dev.monochromatic.musicplayer.generated.S_FolderRailCell
+import dev.monochromatic.musicplayer.generated.TextSize
+import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow
+import dev.monochromatic.musicplayer.rail.RailLetterPlace
+import dev.monochromatic.musicplayer.rail.railOffsetShowingLetters
+import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-// What:     `private val RAIL_WIDTH: Dp = 48.dp` is the width of the letter rail column.
-// Why:      One 48dp cell fills the column, so the rail is exactly one touch target wide, and the cell's focus ring
-//           lies just inside its edge (D120) because the scrolling column clips anything outside it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const RAIL_WIDTH = 48;
-// ```
-/** Width of the letter rail column: one minimum touch target; the focus ring of a cell lies inside the cell. */
-private val RAIL_WIDTH: Dp = 48.dp
-
-// What:     `private val RAIL_CELL_SIZE: Dp = 48.dp` is the side of each rail cell.
-// Why:      Every rail cell stays a 48dp target so it meets the touch-target minimum.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const RAIL_CELL_SIZE = 48;
-// ```
-/** Side length of one rail cell, which is also its minimum touch target. */
+/** Height of one rail cell in dp, which the shared rail layout uses for its rows. */
 private val RAIL_CELL_SIZE: Dp = 48.dp
 
-// What:     `private val RAIL_HIGHLIGHT_SIZE: Dp = 32.dp` is the diameter of the current cell's circle.
-// Why:      The circle sits inside the 48dp cell and leaves room for the touch target around it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const RAIL_HIGHLIGHT_SIZE = 32;
-// ```
-/** Diameter of the circle behind the rail label of the current folder's cell. */
-private val RAIL_HIGHLIGHT_SIZE: Dp = 32.dp
-
-// What:     `private val SECTION_HAIRLINE_HEIGHT: Dp = 1.dp` is the thickness of the rule between sections.
-// Why:      A hairline separates writing systems without adding a heavier divider to the rail.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const SECTION_HAIRLINE_HEIGHT = 1;
-// ```
-/** Thickness of the hairline drawn between writing-system sections of the rail. */
-private val SECTION_HAIRLINE_HEIGHT: Dp = 1.dp
-
-// What:     `private val RAIL_BOUNDARY_WIDTH: Dp = 1.dp` is the thickness of the rule between the rail and the names.
-// Why:      D34 specifies a one-pixel rule so the letter targets read as separate from the folder names.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const RAIL_BOUNDARY_WIDTH = 1;
-// ```
-/** Width of the vertical rule drawn between the letter rail and the folder names in light mode. */
-private val RAIL_BOUNDARY_WIDTH: Dp = 1.dp
-
-/** Number of rail cells that Page up and Page down move the focus ring by. */
+/** Number of rail cells that Page up and Page down move the rail's keyboard ring by. */
 private const val RAIL_PAGE_CELLS: Int = 8
 
 // What:     `internal fun cellsInOrder(sections: List<RailSection>): List<RailCell>` flattens every section's cells.
@@ -308,8 +203,128 @@ private fun emptyFolderPicker(modifier: Modifier) {
     Box(modifier = modifier.fillMaxSize().testTag(FOLDER_PICKER_TAG))
 }
 
-// What:     `@Composable fun folderPickerPane(...)` draws the letter rail beside the wrapped folder names.
-// Why:      The caller owns the library and the current folder, so the picker stays stateless and previewable.
+
+// What:     The host values the app-drawn names list reads while it composes.
+// Why:      The generated FolderPickerPane state needs one interface object, and the values change with each call.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class FolderNamesHost { cells = []; currentFolder = null; scroll = null; ... }
+// ```
+/** Host values shared between the wrapper and the generated app interface. */
+private class FolderNamesHost(
+    initialCells: List<RailCell>,
+    initialFolder: String?,
+    initialCellKey: String?,
+) {
+    /** Rail cells in flat order, as Compose state so the app-drawn list redraws when a new library arrives. */
+    var cells: List<RailCell> by mutableStateOf(initialCells)
+    /** Folder shown as current, as Compose state so the list redraws when it changes. */
+    var currentFolder: String? by mutableStateOf(initialFolder)
+    /** Key of the current folder's rail cell, as Compose state so the list opens at its letter. */
+    var currentCellKey: String? by mutableStateOf(initialCellKey)
+    /** Scroll position kept across a turned screen. */
+    var scroll: FolderNamesScroll? = null
+    /** Coroutine scope that runs scroll jumps. */
+    var scope: CoroutineScope? = null
+    /** Called with a folder name when a name target is activated. */
+    var onSelectFolder: (String) -> Unit = { }
+    /** Reports the first and last letter whose rows touch the viewport. */
+    var onLettersInView: (Int, Int) -> Unit = { _, _ -> }
+    /** Reports the names viewport height in dp. */
+    var onViewportHeight: (Float) -> Unit = { }
+    /** Height of the names viewport in dp, as Compose state so a size change redraws the list. */
+    var viewportHeightDp: Float by mutableStateOf(0f)
+    /** True while the names list holds keyboard focus. */
+    var listFocused: Boolean = false
+    /** Screen density in pixels per dp. */
+    var density: Float = 1f
+    /** Drawn rail cell places in pixels. */
+    var railPlaces: List<RailLetterPlace> = emptyList()
+    /** First letter whose rows touch the viewport, or -1. */
+    var firstLetterInView: Int = -1
+    /** Last letter whose rows touch the viewport, or -1. */
+    var lastLetterInView: Int = -1
+    /** Number of rail cells. */
+    var cellCount: Int = 0
+    /** Number of folder names across all cells. */
+    var nameCount: Int = 0
+    /** Runs a reveal of the current folder name when the shared screen asks for it. */
+    var revealCurrent: (() -> Unit)? = null
+    /** Runs a keyboard focus request for the names list when the shared screen asks for it. */
+    var focusList: (() -> Unit)? = null
+}
+
+// What:     `GeneratedFolderNamesApp` draws the names list in Android's own lazy list and forwards the
+//           shared list functions.
+// Why:      The shared FolderNames component is app-drawn on Android, while its rows still come from the shared
+//           Slint file.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class GeneratedFolderNamesApp implements FolderNamesApp { FolderNames(state, modifier) { ... } }
+// ```
+/** Draws the shared folder name rows in Android's lazy list and forwards the shared list functions. */
+private class GeneratedFolderNamesApp(
+    /** Host values shared with the wrapper. */
+    private val host: FolderNamesHost,
+) : FolderNamesApp {
+    /** Draws the lazy list of shared folder name rows. */
+    @Composable
+    override fun FolderNames(state: FolderNamesState, modifier: Modifier) {
+        /** Scroll position of the names list. */
+        val scroll: FolderNamesScroll = host.scroll ?: return
+        /** Rail cells read here so a new library recomposes this app-drawn list. */
+        val cells: List<RailCell> = host.cells
+        /** Current folder read here so a changed selection recomposes this app-drawn list. */
+        val currentFolder: String? = host.currentFolder
+        /** Current cell key read here so the list opens at the right letter when it changes. */
+        val currentCellKey: String? = host.currentCellKey
+        /** Viewport height read here so a rotation recomposes this app-drawn list. */
+        val viewportHeightDp: Float = host.viewportHeightDp
+        SideEffect {
+            if (state.viewportHeight.value != viewportHeightDp) state.viewportHeight.value = viewportHeightDp
+            /** Whether the names list holds keyboard focus. */
+            val focus: Boolean = host.listFocused
+            if (state.hasFocus.value != focus) state.hasFocus.value = focus
+        }
+        folderNameList(
+            cells = cells,
+            currentFolder = currentFolder,
+            currentCellKey = currentCellKey,
+            scroll = scroll,
+            onSelectFolder = { name -> host.onSelectFolder(name) },
+            onLettersInView = { first, last -> host.onLettersInView(first, last) },
+            modifier = modifier,
+            onViewportHeight = { height -> host.onViewportHeight(height) },
+        )
+    }
+
+    /** Scrolls the names list to the heading of the cell with [key]. */
+    override fun requestScroll(state: FolderNamesState, key: String) {
+        /** Scroll position to move. */
+        val scroll: FolderNamesScroll = host.scroll ?: return
+        /** Scope that runs the suspend scroll. */
+        val scope: CoroutineScope = host.scope ?: return
+        scope.launch { scroll.jumpTo(key) }
+    }
+
+    /** Reveals the current folder's name when the host has a scroll action. */
+    override fun revealCurrent(state: FolderNamesState) {
+        host.revealCurrent?.invoke()
+    }
+
+    /** Reveals the ringed folder's name; the list's own effect does this as the ring moves. */
+    override fun revealRing(state: FolderNamesState): Unit = Unit
+
+    /** Takes keyboard focus for the names list when the host has a focus action. */
+    override fun focusList(state: FolderNamesState) {
+        host.focusList?.invoke()
+    }
+}
+
+// What:     `@Composable fun folderPickerPane(...)` draws the generated folder picker behind the app's host functions.
+// Why:      The shared Slint component draws the rail and shared rows, while the app hosts the lazy list and keyboard.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -334,433 +349,215 @@ fun folderPickerPane(
     onSelectFolder: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // What:     `sections.isEmpty()` is true when there is no folder to list, and `return` ends the function there.
-    // Why:      A rail and a names list that hold nothing would still be composed as scrolling, focusable areas,
-    //           which a screen reader, Tab and a switch stop on without anything to say. So neither is composed at all.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (sections.length === 0) return <emptyFolderPicker modifier={modifier} />;
-    // ```
     if (sections.isEmpty()) {
         emptyFolderPicker(modifier = modifier)
         return
     }
-    /** Flat list of every cell, in rail order. */
+    /** Flat rail cells in rail order. */
     val cells: List<RailCell> = remember(sections) { cellsInOrder(sections) }
-    /** Key of the cell listing the current folder, used for the rail highlight and the opening scroll. */
+    /** Key of the cell listing the current folder, for highlight and opening. */
     val currentCellKey: String? = remember(sections, currentFolder) { cellKeyForFolder(sections, currentFolder) }
-    // What:     `rememberSaveable` keeps a value across a screen built anew, such as after a rotation.
-    // Why:      The names list comes back showing what it showed.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const scroll = useSessionStorage(() => new FolderNamesScroll());
-    // ```
-    /** Scroll position of the names list, which a rail tap moves. */
+    /** Scroll position kept across a turned screen. */
     val scroll: FolderNamesScroll = rememberSaveable(saver = FolderNamesScroll.SAVER) { FolderNamesScroll() }
-    /** Coroutine scope that runs the scroll animation started by a rail tap. */
+    /** Scope that runs rail-tap scroll animations. */
     val scope = rememberCoroutineScope()
-    /** Cell the user last tapped on the rail, forgotten when the current folder changes. */
-    val tappedCellKey = remember(currentFolder) { mutableStateOf<String?>(null) }
-    /** First letter whose heading or names are in view, or -1 before the list lays out. */
-    var firstLetterInView: Int by remember { mutableIntStateOf(-1) }
-    /** Last letter whose heading or names are in view, or -1 before the list lays out. */
-    var lastLetterInView: Int by remember { mutableIntStateOf(-1) }
-    /** Hinge band of tabletop posture in window pixels, or null when the window is not half-opened (E3). */
-    val tabletopBand: TabletopBand? = LocalTabletopBand.current
-    // What:     `val railHop` holds where the rail's labels laid out, and the strip they need (E3).
-    // Why:      The rail is an ordinary scrolling column, so each cell's label reports its own window bounds and the
-    //           holder answers the strip from them.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const railHop = useMemo(() => new TabletopChildHop(), []);
-    // ```
-    /** Where the rail's labels laid out, and the strip the rail opens at the hinge band. */
-    val railHop = remember { TabletopChildHop() }
-    /** The strip the rail opens, recomputed only when the labels' own bounds change it. */
-    val railHopHop: TabletopRowHop by remember(railHop, tabletopBand) { derivedStateOf { railHop.hop(tabletopBand) } }
-    Row(modifier = modifier.fillMaxSize().testTag(FOLDER_PICKER_TAG)) {
-        letterRail(
-            sections = sections,
-            currentCellKey = railHighlightKey(tappedKey = tappedCellKey.value, currentKey = currentCellKey),
-            hop = railHopHop,
-            boundsOf = railHop,
-            firstLetterInView = firstLetterInView,
-            lastLetterInView = lastLetterInView,
-            namesMovingByRailTap = scroll.movingByRailTap,
-            onCellSelected = { cellKey ->
-                tappedCellKey.value = cellKey
-                scope.launch { scroll.jumpTo(cellKey) }
-            },
-        )
-        // What:     The light-mode rail boundary is a one-pixel rule in the outline-variant role.
-        // Why:      D34 keeps a visible rail line in light mode, and the dark theme keeps its stable black surfaces.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (!dark) rail.append(<div style={{ width: 1, background: scheme.outlineVariant }} />);
-        // ```
-        if (!isPlayerInDarkTheme()) {
-            Box(
-                modifier = Modifier
-                    .testTag(RAIL_BOUNDARY_TAG)
-                    .width(RAIL_BOUNDARY_WIDTH)
-                    .fillMaxHeight()
-                    .background(MaterialTheme.colorScheme.outlineVariant),
-            )
+    /** Host values shared between the wrapper and the generated app interface. */
+    val host = remember { FolderNamesHost(cells, currentFolder, currentCellKey) }
+    /** App drawing of the shared names component. */
+    val app: FolderNamesApp = remember(host) { GeneratedFolderNamesApp(host) }
+    /** Generated folder picker state, kept across redraws. */
+    val state: FolderPickerPaneState = remember(app) {
+        FolderPickerPaneState(folderNamesApp = app).apply {
+            hostList.init(true)
+            selectFolder.f = { name -> host.onSelectFolder(name) }
+            namePointerEvent.f = { name, kind -> }
+            focused.f = { }
+            pageRows.f = { }
         }
-        folderNameList(
-            cells = cells,
-            currentFolder = currentFolder,
-            currentCellKey = currentCellKey,
-            scroll = scroll,
-            onSelectFolder = onSelectFolder,
-            onLettersInView = { first, last ->
-                firstLetterInView = first
-                lastLetterInView = last
-            },
-            modifier = Modifier.weight(1f),
-        )
     }
-}
-
-// What:     `@Composable private fun letterRail(...)` draws the one-column rail of writing-system cells.
-// Why:      The rail scrolls on its own with no scrollbar, and a hairline separates each writing system.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function letterRail(props: { sections: RailSection[]; currentCellKey: string | null;
-//   onCellSelected(key: string): void }): UIElement;
-// ```
-/**
- * Draws the rail column, with a hairline before every section after the first.
- *
- * The rail is one keyboard focus stop. While it holds focus a focus ring marks one cell, the arrow, Home, End and
- * page keys move the ring, a typed letter jumps to the first cell with that glyph, and Enter does what a tap on the
- * cell does. The cells themselves take no focus, so Tab passes the rail in one step (D106).
- */
-@Composable
-private fun letterRail(
-    sections: List<RailSection>,
-    currentCellKey: String?,
-    hop: TabletopRowHop,
-    boundsOf: TabletopChildHop,
-    firstLetterInView: Int,
-    lastLetterInView: Int,
-    namesMovingByRailTap: Boolean,
-    onCellSelected: (String) -> Unit,
-) {
-    /** Focus state of the rail as one list. */
-    val zone: ListZoneState = rememberListZone(HostKeyZone.FOLDERS)
-    /** Every cell in rail order, which is the order the ring walks. */
-    val cells: List<RailCell> = remember(sections) { cellsInOrder(sections) }
-    /** Key of the cell the focus ring is on, or null when the ring has not started. */
-    var ringKey: String? by remember { mutableStateOf<String?>(null) }
-    /** Scroll position of the rail column, which the follow rule moves. */
-    val railScroll: ScrollState = rememberScrollState()
-    /** Height of the rail's visible part in pixels, or 0 before layout. */
-    var railHeightPx: Int by remember { mutableIntStateOf(0) }
-    /** Whether a finger or mouse button is down on the rail now, which holds the rail still. */
-    var railPressed: Boolean by remember { mutableStateOf(false) }
-    /** Whether the rail has taken its opening place, before which the rule jumps without a glide. */
-    var railPlaced: Boolean by remember { mutableStateOf(false) }
-    /** Whether the rail already stands at the offset the last applied rule answer asked for. */
-    var railSettled: Boolean by remember { mutableStateOf(false) }
-    /** Whether names changed while a finger held the rail, so the rail must catch up on release. */
-    var catchUpAfterRelease: Boolean by remember { mutableStateOf(false) }
-    /** Whether names were gliding from a rail tap when last composed, so arrival applies the rule again. */
-    var wasGlidingFromRailTap: Boolean by remember { mutableStateOf(false) }
-    /** Follow inputs last taken in, so a release that changed none of them leaves a hand-scrolled rail alone. */
-    var lastFollowInput: RailFollowInput? by remember { mutableStateOf<RailFollowInput?>(null) }
-    /** Density of the screen, which turns cell and hairline sizes into pixels. */
+    /** Density of the window, for lengths and pixels. */
     val density = LocalDensity.current
-    /** Height of one rail cell in pixels. */
-    val cellHeightPx: Int = with(density) { RAIL_CELL_SIZE.roundToPx() }
-    /** Height of the hairline between two writing systems in pixels. */
-    val hairlinePx: Int = with(density) { SECTION_HAIRLINE_HEIGHT.roundToPx() }
-    /** First cell index of each section after the first, before which a hairline stands. */
-    val sectionStarts: Set<Int> = remember(cells) {
-        sections.drop(1).map { section ->
-            cells.indexOfFirst { listed -> listed.key == section.cells.first().key }
-        }.toSet()
-    }
-    // What:     `railPlaces` is the drawn position of every rail cell in the rail's own content pixels.
-    // Why:      Section hairlines and the strip the hinge band inserts change each cell's place, so the rule takes
-    //           the cells' drawn positions instead of multiplying an index by a cell height.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const railPlaces = cells.map((cell, at) => ({ top: layoutTop(at) + hop.shiftOf(at), bottom: ... }));
-    // ```
-    /** Drawn top and bottom of every rail cell in rail content pixels, hairlines and tabletop strip included. */
-    val railPlaces: List<RailLetterPlace> = remember(cells, sectionStarts, cellHeightPx, hairlinePx, hop) {
-        /** Top of the next child the column lays out, before the hinge strip moves it. */
-        var layoutTopPx = 0
-        cells.indices.map { at ->
-            if (at in sectionStarts) {
-                layoutTopPx += hairlinePx
-            }
-            /** Top of this cell once the tabletop strip moves it. */
-            val drawnTopPx = layoutTopPx + hop.shiftOf(at)
-            layoutTopPx += cellHeightPx
-            RailLetterPlace(topPx = drawnTopPx, bottomPx = drawnTopPx + cellHeightPx)
-        }
-    }
-    // What:     `followInput` groups every value the rule depends on, so the effect restarts only when one changes.
-    // Why:      Rail scrolling itself does not change this value, so the rail can animate without restarting itself.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const followInput = {
-    //   first: firstLetterInView, last: lastLetterInView, places: railPlaces, height: railHeightPx
-    // };
-    // ```
-    /** Everything the follow rule reads besides the current rail offset. */
-    val followInput = RailFollowInput(
-        firstInView = firstLetterInView,
-        lastInView = lastLetterInView,
-        places = railPlaces,
-        railHeightPx = railHeightPx,
-    )
-    // What:     `LaunchedEffect` restarts its block when its keys change and cancels the old run, like a `useEffect`
-    //           cleanup. `animateScrollTo` is a suspend call that glides the rail's scroll state.
-    // Why:      The rule runs on every names change, rail tap arrival, resize, new library and release after a press,
-    //           and cancels a glide when a finger lands on the rail.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // useEffect(() => { follow(); return () => cancelGlide(); }, [followInput, namesMovingByRailTap, railPressed]);
-    // ```
-    LaunchedEffect(followInput, namesMovingByRailTap, railPressed) {
-        /** Whether a rail tap's glide arrived since the last composition of this effect. */
-        val glideArrived: Boolean = wasGlidingFromRailTap && !namesMovingByRailTap
-        wasGlidingFromRailTap = namesMovingByRailTap
-        if (namesMovingByRailTap) {
-            return@LaunchedEffect
-        }
-        /** Whether the names or rail geometry changed since the last time the effect took them in. */
-        val inputChanged: Boolean = followInput != lastFollowInput
-        if (railPressed) {
-            if (inputChanged) {
-                lastFollowInput = followInput
-            }
-            if (inputChanged || (railPlaced && !railSettled)) {
-                catchUpAfterRelease = true
-            }
-            return@LaunchedEffect
-        }
-        /** Whether this run of the effect has a reason to move or place the rail. */
-        val shouldApply: Boolean = inputChanged || glideArrived || !railPlaced || catchUpAfterRelease
-        if (!shouldApply) {
-            return@LaunchedEffect
-        }
-        lastFollowInput = followInput
-        catchUpAfterRelease = false
-        if (followInput.railHeightPx <= 0 || followInput.firstInView < 0 || followInput.lastInView < 0) {
-            return@LaunchedEffect
-        }
-        /** Offset the pure rule asks for. */
-        val targetOffsetPx: Int = railOffsetShowingLetters(
-            firstInView = followInput.firstInView,
-            lastInView = followInput.lastInView,
-            places = followInput.places,
-            railOffsetPx = railScroll.value,
-            railHeightPx = followInput.railHeightPx,
-        )
-        if (targetOffsetPx == railScroll.value) {
-            railPlaced = true
-            railSettled = true
-            return@LaunchedEffect
-        }
-        if (!railPlaced) {
-            railScroll.scrollTo(targetOffsetPx)
-            railPlaced = true
-            railSettled = true
-        } else {
-            railSettled = false
-            railScroll.animateScrollTo(targetOffsetPx, tween(durationMillis = MODE_SLIDE_MILLIS))
-            railSettled = true
-        }
-    }
-    LaunchedEffect(zone.focused) {
-        if (zone.focused && cells.none { cell -> cell.key == ringKey }) {
-            ringKey = startFocus(
+    /** Whether the last input was a keyboard, which shows the shared focus rings. */
+    val keyboardInput: Boolean = LocalInputModeManager.current.inputMode == InputMode.Keyboard
+    /** Pixels per dp. */
+    val densityValue: Float = density.density
+    /** Hinge band of tabletop posture in window pixels, or null. */
+    val tabletopBand: TabletopBand? = LocalTabletopBand.current
+    /** End clearance of the pane beside an upright fold, in dp. */
+    val endClearance: Float = LocalPaneEndClearance.current.value
+    /** Room under the list for the round deck button in a short window, in dp. */
+    val deckClearance: Float = deckButtonClearance().value
+    /** The app's four saved text sizes, shared with the generated screen. */
+    val appTextSizes = LocalAppTextSizes.current
+    /** First letter whose rows touch the viewport, or -1. */
+    var firstLetterInView: Int by remember { mutableIntStateOf(-1) }
+    /** Last letter whose rows touch the viewport, or -1. */
+    var lastLetterInView: Int by remember { mutableIntStateOf(-1) }
+    /** Height of the names viewport in dp. */
+    var viewportHeightDp: Float by remember { mutableFloatStateOf(0f) }
+    /** Focus state of the letter rail as one keyboard stop. */
+    val railZone: ListZoneState = rememberListZone(HostKeyZone.FOLDERS)
+    /** Key of the rail cell the keyboard ring is on, or null before it starts. */
+    var railRingKey: String? by remember { mutableStateOf<String?>(null) }
+    /** Launched effect placed below starts the rail ring on the current cell when focus arrives. */
+    LaunchedEffect(railZone.focused) {
+        if (railZone.focused && cells.none { cell -> cell.key == railRingKey }) {
+            railRingKey = startFocus(
                 selectable = cells.map { true },
                 preferred = cells.indexOfFirst { cell -> cell.key == currentCellKey }.takeIf { at -> at >= 0 },
             )?.let { at -> cells[at].key }
         }
     }
-    Column(
-        modifier = Modifier
-            .width(RAIL_WIDTH)
-            .fillMaxHeight()
-            .onGloballyPositioned { coordinates -> railHeightPx = coordinates.size.height }
-            .pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        /** Pointer event on the rail, seen before the scroll column handles it. */
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                        railPressed = event.changes.any { change -> change.pressed }
-                    }
+    /** Height of one rail cell in pixels. */
+    val cellHeightPx: Int = with(density) { RAIL_CELL_SIZE.roundToPx() }
+    /** Drawn rail cell places in pixels. */
+    val railPlaces: List<RailLetterPlace> = remember(cells, cellHeightPx) {
+        cells.indices.map { at ->
+            RailLetterPlace(topPx = at * cellHeightPx, bottomPx = (at + 1) * cellHeightPx)
+        }
+    }
+    /** Shared rail cell records, with the first cell of every later section marked. */
+    val railCells: List<S_FolderRailCell> = remember(sections) {
+        buildList {
+            sections.forEachIndexed { sectionIndex, section ->
+                section.cells.forEachIndexed { cellIndex, cell ->
+                    add(
+                        S_FolderRailCell(
+                            key = cell.key,
+                            label = cell.label,
+                            sectionStart = sectionIndex > 0 && cellIndex == 0,
+                        ),
+                    )
                 }
             }
-            .verticalScroll(railScroll)
-            .selectableGroup()
-            .listZone(zone = HostKeyZone.FOLDERS, state = zone) { command ->
+        }
+    }
+    /** Top of the lying fold's band in dp, or zero when none crosses. */
+    val bandTop: Float = tabletopBand?.topPx?.div(densityValue) ?: 0f
+    /** Bottom of the lying fold's band in dp, or zero when none crosses. */
+    val bandBottom: Float = tabletopBand?.bottomPx?.div(densityValue) ?: 0f
+    host.scroll = scroll
+    host.scope = scope
+    host.onSelectFolder = onSelectFolder
+    host.onLettersInView = { first, last ->
+        firstLetterInView = first
+        lastLetterInView = last
+    }
+    host.onViewportHeight = { height ->
+        if (viewportHeightDp != height) viewportHeightDp = height
+    }
+    host.density = densityValue
+    host.railPlaces = railPlaces
+    host.firstLetterInView = firstLetterInView
+    host.lastLetterInView = lastLetterInView
+    host.cellCount = cells.size
+    host.nameCount = cells.sumOf { cell -> cell.names.size }
+    remember(state) {
+        PickerLayout.railOffset.f = { _, _, _, _, _, _, _, _, offset, height, _ ->
+            /** First letter whose rows are in view. */
+            val first: Int = host.firstLetterInView
+            /** Last letter whose rows are in view. */
+            val last: Int = host.lastLetterInView
+            if (first < 0 || last < 0 || host.railPlaces.isEmpty() || host.density <= 0f) {
+                offset
+            } else {
+                /** Target offset the rail follow rule asks for, in logical pixels. */
+                val targetPx: Int = railOffsetShowingLetters(
+                    firstInView = first,
+                    lastInView = last,
+                    places = host.railPlaces,
+                    railOffsetPx = (offset * host.density).roundToInt(),
+                    railHeightPx = (height * host.density).roundToInt().coerceAtLeast(1),
+                )
+                targetPx / host.density
+            }
+        }
+        PickerLayout.railFoldInsert.f = { railTop, bandT, bandB, cellHeight, textInset, textHeight, _ ->
+            if (bandB <= bandT || host.cellCount <= 0) {
+                -1
+            } else {
+                /** First cell whose text touches the band, or -1. */
+                var found: Int = -1
+                for (at in 0 until host.cellCount) {
+                    /** Top of this cell's text before any strip. */
+                    val top: Float = railTop + at * cellHeight + textInset
+                    if (top < bandB && top + textHeight > bandT) {
+                        found = at
+                        break
+                    }
+                }
+                found
+            }
+        }
+        PickerLayout.nameCount.f = { _ -> host.nameCount }
+        true
+    }
+    SideEffect {
+        if (host.cells != cells) host.cells = cells
+        if (host.currentFolder != currentFolder) host.currentFolder = currentFolder
+        if (host.currentCellKey != currentCellKey) host.currentCellKey = currentCellKey
+        if (host.viewportHeightDp != viewportHeightDp) host.viewportHeightDp = viewportHeightDp
+        if (state.cells.value != railCells) state.cells.value = railCells
+        /** Folder shown as current. */
+        val folder: String = currentFolder.orEmpty()
+        if (state.currentFolder.value != folder) state.currentFolder.value = folder
+        /** Key of the current folder's rail cell. */
+        val key: String = currentCellKey.orEmpty()
+        if (state.currentCell.value != key) state.currentCell.value = key
+        if (state.bottomInset.value != deckClearance) state.bottomInset.value = deckClearance
+        if (state.endClearance.value != endClearance) state.endClearance.value = endClearance
+        if (state.bandTop.value != bandTop) state.bandTop.value = bandTop
+        if (state.bandBottom.value != bandBottom) state.bandBottom.value = bandBottom
+        /** Key of the rail cell holding the ring. */
+        val ringCell: String = railRingKey.orEmpty()
+        if (state.railRingCell.value != ringCell) state.railRingCell.value = ringCell
+        if (state.railFocused.value != railZone.focused) state.railFocused.value = railZone.focused
+        if (Focus.ringVisible.value != keyboardInput) Focus.ringVisible.value = keyboardInput
+        state.selectFolder.f = { name -> onSelectFolder(name) }
+        if (TextSize.paneTitle.value != appTextSizes.paneTitleSp.toFloat()) {
+            TextSize.paneTitle.value = appTextSizes.paneTitleSp.toFloat()
+        }
+        if (TextSize.groupHeading.value != appTextSizes.groupHeadingSp.toFloat()) {
+            TextSize.groupHeading.value = appTextSizes.groupHeadingSp.toFloat()
+        }
+        if (TextSize.folderName.value != appTextSizes.folderNameSp.toFloat()) {
+            TextSize.folderName.value = appTextSizes.folderNameSp.toFloat()
+        }
+        if (TextSize.trackTitle.value != appTextSizes.trackTitleSp.toFloat()) {
+            TextSize.trackTitle.value = appTextSizes.trackTitleSp.toFloat()
+        }
+    }
+    LaunchedEffect(state, firstLetterInView, lastLetterInView, viewportHeightDp, cells) {
+        state.followRail()
+    }
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .testTag(FOLDER_PICKER_TAG)
+            .listZone(zone = HostKeyZone.FOLDERS, state = railZone) { command ->
                 if (command == KeyActivateRow) {
-                    ringKey?.let { key -> onCellSelected(key) }
-                    return@listZone ringKey != null
+                    railRingKey?.let { key -> state.chooseCell(key) }
+                    return@listZone railRingKey != null
                 }
                 /** Cell the ring moves to, or null when the command does not move it. */
                 val moved: Int? = ringAfter(
                     command = command,
                     selectable = cells.map { true },
                     labels = cells.map { cell -> cell.label },
-                    current = cells.indexOfFirst { cell -> cell.key == ringKey }.takeIf { at -> at >= 0 },
+                    current = cells.indexOfFirst { cell -> cell.key == railRingKey }.takeIf { at -> at >= 0 },
                     page = RAIL_PAGE_CELLS,
                 )
                 if (moved != null) {
-                    ringKey = cells[moved].key
+                    railRingKey = cells[moved].key
                 }
                 moved != null
             },
-        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        sections.forEachIndexed { sectionIndex, section ->
-            if (sectionIndex > 0) {
-                /** Position of the section's first cell, which its hairline follows past the hinge band (E3). */
-                val firstCellAt: Int = cells.indexOfFirst { listed -> listed.key == section.cells.first().key }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .tabletopRowOffset(child = firstCellAt, hop = hop)
-                        .height(SECTION_HAIRLINE_HEIGHT)
-                        .background(MaterialTheme.colorScheme.outlineVariant),
-                )
+        // The picker is an area beside the hand-written player controls, so Tab hands on at its edges.
+        CompositionLocalProvider(LocalSlintFocusWholeWindow provides false) {
+            generatedScreenHost(reducedMotionProperty = state.reducedMotion) {
+                FolderPickerPane(state, Modifier.fillMaxSize())
             }
-            section.cells.forEach { cell ->
-                // What:     The rail's cells are numbered across its sections, which is how the strip names the cell
-                //           it starts above (E3).
-                // Why:      The rail opens its strip above one cell, and every cell after it follows whole.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const at = cells.indexOfCell(cell);
-                // <div style={{ position: "relative", top: hop.shiftOf(at) }}><RailCell ... /></div>
-                // ```
-                /** Position of this cell among all the rail's cells, across sections. */
-                val at: Int = cells.indexOfFirst { listed -> listed.key == cell.key }
-                Box(modifier = Modifier.tabletopRowOffset(child = at, hop = hop)) {
-                    railCellTarget(
-                        cell = cell,
-                        selected = cell.key == currentCellKey,
-                        ringed = zone.focused && cell.key == ringKey,
-                        boundsOf = boundsOf,
-                        cellIndex = at,
-                        hop = hop,
-                        onClick = { onCellSelected(cell.key) },
-                    )
-                }
-            }
-        }
-    }
-}
-
-// What:     `private data class RailFollowInput` groups the names-side values the rail follow rule reads.
-// Why:      Equality on one value lets the effect tell a changed names view from a recomposition that changed none.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// type RailFollowInput = { firstInView: number; lastInView: number; places: RailLetterPlace[]; railHeightPx: number };
-// ```
-/** Everything the follow rule reads besides the rail's own scroll offset. */
-private data class RailFollowInput(
-    /** First letter whose heading or names are in view. */
-    val firstInView: Int,
-    /** Last letter whose heading or names are in view. */
-    val lastInView: Int,
-    /** Drawn top and bottom of every rail cell in rail content pixels. */
-    val places: List<RailLetterPlace>,
-    /** Height of the rail's visible part in pixels. */
-    val railHeightPx: Int,
-)
-
-// What:     `@Composable private fun railCellTarget(...)` draws one 48dp rail cell.
-// Why:      The current folder's cell gets a circle and a graded label, which is a second channel besides color.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function railCellTarget(props: { cell: RailCell; selected: boolean; onClick(): void }): UIElement;
-// ```
-/**
- * Draws one rail label, highlighted with a circle and grade 150 text when it is the current cell.
- *
- * The cell takes no keyboard focus of its own; [ringed] draws the rail's focus ring on it while the rail is focused.
- */
-@Composable
-private fun railCellTarget(
-    cell: RailCell,
-    selected: Boolean,
-    ringed: Boolean,
-    boundsOf: TabletopChildHop,
-    cellIndex: Int,
-    hop: TabletopRowHop,
-    onClick: () -> Unit,
-) {
-    /** Lets the rail scroll the ringed cell into view when a key moves the ring there. */
-    val bringIntoView = remember { BringIntoViewRequester() }
-    LaunchedEffect(ringed) {
-        if (ringed) {
-            bringIntoView.bringIntoView()
-        }
-    }
-    /** Label style at weight 400, the base that the selected cell keeps while its grade turns bold (D218). */
-    val labelStyle: TextStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Normal)
-    /** Label style of the current cell, keeping weight 400 and taking grade 150. */
-    val selectedLabelStyle: TextStyle = emphasisedTextStyle(labelStyle)
-    Box(
-        modifier = Modifier
-            .size(RAIL_CELL_SIZE)
-            .bringIntoViewRequester(bringIntoView)
-            .keyboardFocusRing(visible = ringed, shape = CircleShape, placement = FocusRingPlacement.INSIDE)
-            .focusProperties { canFocus = false }
-            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (selected) {
-            Box(
-                modifier = Modifier
-                    .size(RAIL_HIGHLIGHT_SIZE)
-                    .background(
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        shape = CircleShape,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = cell.label,
-                    // What:     The label's own window bounds are what the rail's hinge rule measures (E3).
-                    // Why:      The band must not cut a glyph, and the glyph is smaller than the 48dp cell around it.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // <span ref={measure(cellIndex)}>{cell.label}</span>
-                    // ```
-                    modifier = Modifier.tabletopChildBounds(child = cellIndex, hop = boundsOf, drawnUnder = hop),
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    style = selectedLabelStyle,
-                )
-            }
-        } else {
-            Text(
-                text = cell.label,
-                // The rail's other cells report their own bounds the same way the selected one does (E3).
-                modifier = Modifier.tabletopChildBounds(child = cellIndex, hop = boundsOf, drawnUnder = hop),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = labelStyle,
-            )
         }
     }
 }
