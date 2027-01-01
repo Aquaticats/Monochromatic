@@ -79,7 +79,7 @@ fn today_sentence(
         "today's sentence function must answer zero: {:?}",
         String::from_utf8_lossy(output.stderr.as_slice())
     );
-    String::from_utf8_lossy(output.stdout.as_slice()).into_owned()
+    return String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
 }
 
 /// A hanging `beam vm new` ends at its deadline and words the failure as today's program does.
@@ -153,13 +153,26 @@ fn a_beam_that_answers_nothing_ends_at_its_deadline_and_says_todays_words() {
         elapsed < MOST_ELAPSED,
         "the deadline must end the call before the stand-in's own timer, took {elapsed:?}"
     );
-    let answer_json: String = serde_json::json!({
-        "status": answer.status,
-        "stdout": answer.stdout,
-        "stderr": answer.stderr,
-        "timedOut": answer.timed_out,
-    })
-    .to_string();
+    let mut answer_fields = serde_json::Map::new();
+    answer_fields.insert(
+        "status".to_owned(),
+        answer
+            .status
+            .map_or(serde_json::Value::Null, serde_json::Value::from),
+    );
+    answer_fields.insert(
+        "stdout".to_owned(),
+        serde_json::Value::from(answer.stdout.as_str()),
+    );
+    answer_fields.insert(
+        "stderr".to_owned(),
+        serde_json::Value::from(answer.stderr.as_str()),
+    );
+    answer_fields.insert(
+        "timedOut".to_owned(),
+        serde_json::Value::from(answer.timed_out),
+    );
+    let answer_json: String = serde_json::Value::Object(answer_fields).to_string();
     assert_eq!(
         beam_failure_text(&answer),
         today_sentence(node.as_path(), answer_json.as_str()),

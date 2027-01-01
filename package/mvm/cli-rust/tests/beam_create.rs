@@ -632,7 +632,7 @@ fn start_running(mut command: Command) -> Running {
             all.extend_from_slice(chunk.as_slice());
             let _ = sender.send(chunk);
         }
-        all
+        return all;
     });
     let stderr_reader = std::thread::spawn(move || {
         let mut reader = BufReader::new(stderr);
@@ -640,16 +640,16 @@ fn start_running(mut command: Command) -> Running {
         reader
             .read_to_end(&mut all)
             .expect("stderr must be readable");
-        all
+        return all;
     });
-    Running {
+    return Running {
         child,
         stdout_chunks: receiver,
         stdout_reader,
         stderr_reader,
         seen_stdout: Vec::new(),
         started: std::time::Instant::now(),
-    }
+    };
 }
 
 impl Running {
@@ -702,12 +702,12 @@ impl Running {
             .stderr_reader
             .join()
             .expect("the stderr reader must finish");
-        Outcome {
+        return Outcome {
             status,
             stdout,
             stderr,
             elapsed: self.started.elapsed(),
-        }
+        };
     }
 }
 
@@ -727,12 +727,12 @@ fn wait_for_path(path: &Path) {
 /// The key two outcomes are sorted and compared by.
 fn outcome_key(outcome: &Outcome) -> (Option<i32>, Option<i32>, String, String) {
     use std::os::unix::process::ExitStatusExt as _;
-    (
+    return (
         outcome.status.code(),
         outcome.status.signal(),
         normalized_info_times(String::from_utf8_lossy(outcome.stdout.as_slice()).as_ref()),
         String::from_utf8_lossy(outcome.stderr.as_slice()).into_owned(),
-    )
+    );
 }
 
 /// Assert both programs ended with the same status,
@@ -962,12 +962,12 @@ fn two_creates_of_one_name_at_once_answers_alike() {
         &ts_sandbox,
         node.as_path(),
     );
-    let rust_slow = start_running(rust_slow);
-    let rust_fast = start_running(rust_fast);
-    let ts_slow = start_running(ts_slow);
-    let ts_fast = start_running(ts_fast);
-    let mut rust_outcomes = vec![rust_slow.finish(), rust_fast.finish()];
-    let mut ts_outcomes = vec![ts_slow.finish(), ts_fast.finish()];
+    let rust_slow_running = start_running(rust_slow);
+    let rust_fast_running = start_running(rust_fast);
+    let ts_slow_running = start_running(ts_slow);
+    let ts_fast_running = start_running(ts_fast);
+    let mut rust_outcomes = [rust_slow_running.finish(), rust_fast_running.finish()];
+    let mut ts_outcomes = [ts_slow_running.finish(), ts_fast_running.finish()];
     rust_outcomes.sort_by_key(outcome_key);
     ts_outcomes.sort_by_key(outcome_key);
     assert!(
@@ -998,7 +998,7 @@ fn base36_text(mut value: u64) -> String {
     while text.len() < 8 {
         text.insert(0, '0');
     }
-    text
+    return text;
 }
 
 /// Build one well-formed Beam dev-tools template name for a made-at moment.
@@ -1007,7 +1007,7 @@ fn dev_tools_template_name(
     digest_prefix: &str,
 ) -> String {
     let millis = u64::try_from(made_at_ms).expect("the template moment must be after 1970");
-    format!("mvm-dt-{}-{digest_prefix}", base36_text(millis))
+    return format!("mvm-dt-{}-{digest_prefix}", base36_text(millis));
 }
 
 /// An expired dev-tools template is swept and the fresh one is booted,

@@ -334,7 +334,7 @@ pub(crate) fn stored_image_of_record(record: &TemplateRecord) -> StoredImage {
 /// ```
 fn name_parts_of(name: &str) -> Option<(f64, String)> {
     let rest: &str = name.strip_prefix(BEAM_DEVTOOLS_TEMPLATE_PREFIX)?;
-    if rest.len() != 17 {
+    if rest.len() != 17 || !rest.is_ascii() {
         return None;
     }
     let time_text: &str = &rest[0..8];
