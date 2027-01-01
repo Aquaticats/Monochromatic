@@ -31,10 +31,18 @@ smol_str = { workspace = true }
 spin_on = { workspace = true }
 
 [dev-dependencies]
+# Reads the processor time of the started generator and true with wait4 (tests/how_fast_the_players_screens_are_written.rs).
+libc = { workspace = true }
 # Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
 monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
+# Takes turns of the generator writing the player's twenty screens and true, and judges the ratio (tests/how_fast_the_players_screens_are_written.rs).
+monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
 # Disposable output folders for generated Kotlin (tests/writing_the_window.rs).
 tempfile = { workspace = true }
+
+# The speed test times the built generator, so tests build with the first optimisation level.
+[profile.test]
+opt-level = 1
 
 # Canonical lint policy, enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
 [lints.clippy]
@@ -59,6 +67,7 @@ i-slint-compiler = "slint-fork"
 [workspace.dependencies]
 clap = ">=4.6.10"
 i-slint-compiler = { git = "https://github.com/Aquaticat/slint", rev = "0a499eeced5befb255fa4129d2a3e7a8a6afca16" }
+libc = ">=0.2.192"
 smol_str = ">=0.3.7"
 spin_on = ">=0.1.1"
 tempfile = ">=3.27.0"
