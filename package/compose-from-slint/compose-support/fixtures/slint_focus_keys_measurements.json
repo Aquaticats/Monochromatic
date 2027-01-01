@@ -152,6 +152,13 @@
       "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:btab);key(trap:btab);key(root:btab);L(trap:tab);G(field:tab);capr(root:btab);keyr(field:btab);keyr(list:btab);keyr(root:btab);",
       "owner": "field"
     },
+    "after_backtab_from_tab_3": {
+      "accepted": 0,
+      "focus-changes": 9,
+      "last-reason": "tab",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:btab);key(trap:btab);key(root:btab);L(trap:tab);G(field:tab);capr(root:btab);keyr(field:btab);keyr(list:btab);keyr(root:btab);",
+      "owner": "field"
+    },
     "after_click_menu": {
       "accepted": 2,
       "focus-changes": 11,

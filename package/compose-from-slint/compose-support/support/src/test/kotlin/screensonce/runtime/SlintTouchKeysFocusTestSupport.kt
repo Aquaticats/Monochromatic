@@ -502,6 +502,10 @@ internal class TouchInputScreenState {
         }
         probeTouch.hasHoverChanged = { probeHoverChanges += 1 }
         probeTouch.pressedChanged = { probePressedChanges += 1 }
+        blockerTouch.scrollEvent = {
+            blockerScrolls += 1
+            SlintEventResult.Accept
+        }
     }
 
     // What: `observeChanges()` updates the hover and pressed change counters from the current states.
@@ -568,6 +572,17 @@ internal fun TouchInputScreen(state: TouchInputScreenState) {
         SlintTestPlace(80, 8, 120, 80) {
             SlintTouchArea(state.probeTouch, modifier = Modifier.testTag("probe-touch"))
         }
+        // The blocker lies under the list, as in the fixture where scroll-blocker is declared before scroll-list.
+        Box(
+            modifier = Modifier
+                .absoluteOffset(240.dp, 100.dp)
+                .requiredSize(80.dp, 120.dp)
+                .background(Color.Blue)
+                .testTag("scroll-blocker"),
+        )
+        SlintTestPlace(240, 100, 80, 120) {
+            SlintTouchArea(state.blockerTouch, modifier = Modifier.testTag("blocker-touch"))
+        }
         // The scrolling list whose rows reject wheel scrolling.
         LazyColumn(
             state = listState,
@@ -595,17 +610,6 @@ internal fun TouchInputScreen(state: TouchInputScreenState) {
                     SlintTouchArea(rowTouch, modifier = Modifier.testTag("row-touch-$index"))
                 }
             }
-        }
-        // The blocker drawn above the list's right edge, accepting wheel scrolls.
-        Box(
-            modifier = Modifier
-                .absoluteOffset(240.dp, 100.dp)
-                .requiredSize(80.dp, 120.dp)
-                .background(Color.Blue)
-                .testTag("scroll-blocker"),
-        )
-        SlintTestPlace(240, 100, 80, 120) {
-            SlintTouchArea(state.blockerTouch, modifier = Modifier.testTag("blocker-touch"))
         }
     }
 }

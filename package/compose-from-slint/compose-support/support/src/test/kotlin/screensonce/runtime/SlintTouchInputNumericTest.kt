@@ -227,7 +227,7 @@ class SlintTouchInputNumericTest {
         assertNumber("after_probe_drag", fixture, "probe-last-mouse-y", state.probeLastMouseY)
         assertText("after_probe_drag", fixture, "probe-log", state.probeLog)
 
-        // A wheel over the accepting blocker does not move the list underneath.
+        // A wheel at the blocker's center lands on the list drawn above it and reaches the row's scroll handler.
         rule.onNodeWithTag("blocker-touch", useUnmergedTree = true).performMouseInput {
             moveTo(center)
             scroll(50f)
@@ -237,7 +237,7 @@ class SlintTouchInputNumericTest {
         assertNumber("after_blocker_scroll", fixture, "row-scrolls", state.rowScrolls.toFloat())
         assertNumber("after_blocker_scroll", fixture, "list-y", state.listY)
 
-        // A wheel over a row is rejected by the row and scrolls the list by 50 px.
+        // A wheel over a row is rejected by the row and scrolls the list by another 50 px.
         rule.onNodeWithTag("scroll-list", useUnmergedTree = true).performMouseInput {
             moveTo(center)
             scroll(50f)
@@ -298,23 +298,24 @@ class SlintTouchInputNumericTest {
             LongPressScreen(state, longPressMillis)
         }
         rule.waitForIdle()
-        rule.mainClock.autoAdvance = false
         rule.onNodeWithTag("row-touch", useUnmergedTree = true).performTouchInput {
             down(center)
         }
-        rule.mainClock.advanceTimeByFrame()
-        rule.mainClock.advanceTimeBy(longPressMillis + 100L)
-        rule.mainClock.advanceTimeByFrame()
-        rule.mainClock.autoAdvance = true
+        // Let the press compose and start the hold before moving the clock past it.
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(longPressMillis - 100L)
+        rule.waitForIdle()
+        if (state.menuOpens != 0) {
+            throw AssertionError("a hold shorter than $longPressMillis ms must not open the menu, opened ${state.menuOpens}")
+        }
+        rule.mainClock.advanceTimeBy(200L)
         rule.waitForIdle()
         if (state.menuOpens != 1) {
             throw AssertionError("a long press should open the menu once, opened ${state.menuOpens}")
         }
-        rule.mainClock.autoAdvance = false
         rule.onNodeWithTag("row-touch", useUnmergedTree = true).performTouchInput {
             up()
         }
-        rule.mainClock.autoAdvance = true
         rule.waitForIdle()
         if (state.plays != 0) {
             throw AssertionError("the release after a long press must not play, plays were ${state.plays}")
