@@ -2426,8 +2426,8 @@ fn hold_a_place_for_slow_work(state: TheHeldSlowWork) {
     let (lock, changed) = &*state.released;
     let released = lock.lock().expect("the release lock");
     let still_held = changed
-        .wait_timeout_while(released, CLAIM_LEASE, |released: &mut bool| {
-            return !*released;
+        .wait_timeout_while(released, CLAIM_LEASE, |is_released: &mut bool| {
+            return !*is_released;
         })
         .expect("the release wait");
     drop(still_held);
