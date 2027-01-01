@@ -64,6 +64,6 @@ opt-level = 3
 [workspace.dependencies]
 anyhow = ">=1.0.105"
 serde = ">=1.0.230"
-serde_json = ">=1.0.157"
+serde_json = ">=1.0.158"
 tracing = ">=0.1.45"
 tracing-subscriber = ">=0.3.24"
