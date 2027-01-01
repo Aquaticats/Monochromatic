@@ -743,7 +743,7 @@ A popup's own `x`,
 and the popup state carries `stateInfo` for that animation.
 
 The combinations with the pieces that landed beside this one each have a small example cut from the player's files with invented words:
-`popup_contents_slot.slint` puts a component that takes contents in a popup and gives its child a percent width,
+`popup_contents_slot.slint` puts a component that takes contents in a popup and gives the popup's child and its layout cells a percent width,
 a minimum width and a stretch;
 `popup_in_supplied_contents.slint` writes a popup inside the contents one component supplies to another;
 `popup_text_input.slint` puts a text field in a popup whose edited handler writes a window property;
