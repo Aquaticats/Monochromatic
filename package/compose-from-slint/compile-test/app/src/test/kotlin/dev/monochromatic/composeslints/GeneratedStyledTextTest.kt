@@ -42,9 +42,9 @@ import androidx.compose.ui.text.style.TextDecoration
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { S_RowItem, StyledLabel, StyledLabelState } from './screens';
+// import { S_MenuRowItem, StyledLabel, StyledLabelState } from './screens';
 // ```
-import dev.monochromatic.composeslints.screens.S_RowItem
+import dev.monochromatic.composeslints.screens.S_MenuRowItem
 import dev.monochromatic.composeslints.screens.StyledLabel
 import dev.monochromatic.composeslints.screens.StyledLabelState
 
@@ -105,7 +105,7 @@ class GeneratedStyledTextTest {
         assertUnderlined("Open folder", 0, 1)
         // A new item changes both the spoken words and the underlined letter.
         composeTestRule.runOnIdle {
-            state.item.set(S_RowItem(labelBefore = "Close", access = "C", labelAfter = " window"))
+            state.item.set(S_MenuRowItem(labelBefore = "Close", access = "C", labelAfter = " window"))
         }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Close window").assertExists()
