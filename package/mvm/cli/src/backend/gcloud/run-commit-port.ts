@@ -47,6 +47,7 @@ import {
   removeOtherGcloudRunCommitTemplateDisks,
 } from './run-commit-templates.ts';
 import { RUN_COMMIT_TEMPLATE_LABEL, } from './run-commit-disk-owner.ts';
+import { gcloudRunCommitKeptLines, } from './run-commit-kept-lines.ts';
 import { endExpiredKeptDisksInBackground, } from './run-commit-kept-disk-expiry.ts';
 import {
   isGcloudRegionDiskQuotaNear,
@@ -190,9 +191,8 @@ export function createGcloudRunCommitPort({
         },);
       }
     },
-    fullNameOf(name: string,): string {
-      return `${VM_PREFIX}${name}`;
-    },
+    fullNameOf: function fullNameOf(name: string,): string { return `${VM_PREFIX}${name}`; },
+    ...gcloudRunCommitKeptLines({ machines, }),
     isRecoverableCreateFailure(error: unknown,): boolean {
       /**
        Kind of refusal this Google Cloud create ended with.

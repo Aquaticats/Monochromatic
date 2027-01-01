@@ -349,6 +349,9 @@ export function createLibvirtRunCommitPort({
       return isLocalCapacityFailure(error,);
     },
     kind: 'libvirt',
+    keptTemplateLifetimeOf(templateName,): string {
+      return `remove it with \`mvm --backend libvirt remove-template ${templateName}\``;
+    },
     async listTemplates(): Promise<readonly string[]> {
       return await listLocalRunCommitTemplates({ dir: templatesDirectory, },);
     },

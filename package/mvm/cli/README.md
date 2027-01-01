@@ -213,6 +213,25 @@ A provider that keeps nothing anyway accepts the option unchanged,
 and `auto` hands it on.
 It carries no number and no name.
 
+`run-commit` keeps a prepared template between runs of the same name on Beam and Google Cloud,
+and keeps none on Amazon,
+Hyper-V,
+UTM or in a container.
+Google Cloud keeps the machine's boot disk as the template and removes it 24 hours after it was made,
+or sooner with `mvm --backend gcloud remove-template <template name>`;
+Beam keeps its template until it is removed with `mvm --backend beam remove-template <template name>`.
+A normal end keeps the template,
+including a failed command;
+a signal,
+a lost connection or a failed setup keeps none,
+and a container-kind job that `auto` runs on a virtual machine keeps no new template when none stood.
+Each run prints one plain line when its machine starts:
+it starts from what was kept for the template on that provider,
+or it starts from nothing and says why.
+It prints one plain line when its machine is gone:
+what it kept for the next run of this name and until when,
+or that it kept nothing and why.
+
 `mvm --backend gcloud run-commit --again-when-taken-away`,
 also available with `--backend auto`,
 `--backend aws`

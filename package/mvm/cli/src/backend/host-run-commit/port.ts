@@ -176,6 +176,7 @@ export function createHostRunCommitPort({
   return {
     checkoutFetchLowSpeedLimitBytesPerSecond: RUN_COMMIT_FETCH_BOUNDS.localLowSpeedLimitBytesPerSecond,
     kind,
+    noKeptTemplateReason: 'this provider keeps no new template for this run',
     async createMachine(request,): Promise<CreatedMachine> {
       rl.debug(`creating ${label} run-commit machine ${request.name}`,);
       /**

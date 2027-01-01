@@ -61,6 +61,9 @@ export {
  */
 export const beamRunCommitPort: RunCommitPort = {
   kind: 'beam',
+  keptTemplateLifetimeOf(templateName,): string {
+    return `remove it with \`mvm --backend beam remove-template ${templateName}\``;
+  },
   runsCommandsAsRoot: true,
   claimsGuestPhaseStart: true,
   nameIsTaken(error: unknown,) {

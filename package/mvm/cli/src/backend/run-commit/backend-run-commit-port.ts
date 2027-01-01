@@ -61,6 +61,8 @@ export function containerRunCommitPort({
 },): RunCommitPort {
   return {
     checkoutFetchLowSpeedLimitBytesPerSecond: RUN_COMMIT_FETCH_BOUNDS.localLowSpeedLimitBytesPerSecond,
+    keepsNoNewTemplate: true,
+    noKeptTemplateReason: 'this provider keeps no new template for this run',
     async createMachine(request,): Promise<CreatedMachine> {
       return await backend.create({
         forOneCommand: true,
