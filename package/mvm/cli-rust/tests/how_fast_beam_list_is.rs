@@ -86,6 +86,13 @@ const MOST_TIMES_DIRECT: f64 = 1.25;
 /// Most the two control arms may differ before the run says nothing.
 const MOST_CONTROL_SPREAD: f64 = 2.0;
 
+/// Version number today's `isProviderRecord` accepts,
+/// copied from `PROVIDER_RECORD_VERSION` in `package/mvm/cli/src/backend/provider-record-types.ts:24`.
+const PROVIDER_RECORD_VERSION: i64 = 1;
+
+/// Number of made-up provider records the record-folder speed case holds.
+const RECORD_COUNT: usize = 30;
+
 /// Find Node on this test process's `PATH`.
 ///
 /// In TS you'd write (pseudocode):
@@ -146,6 +153,58 @@ fn write_world(state: &Path) {
     .expect("the world file must be writable");
 }
 
+/// Write a folder of made-up provider records both programs read before the listing.
+/// What:
+///     This function writes `count` valid `.json` provider records into `records`,
+///     one of which names the listed stand-in machine and its worktree.
+///     Its sibling is `write_world`,
+/// which writes the Beam stand-in's world.
+/// Why:
+///     The record folder has a measurable read cost and must let both arms answer without a sweep worker.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const writeRecords = (records, count) => { mkdirSync(records); for (let i = 0; i < count; i++) writeFileSync(join(records, `${i === 0 ? 'yd-01' : `other-${i}`}.json`), JSON.stringify(record)); };
+/// ```
+fn write_records(
+    records: &Path,
+    count: usize,
+) {
+    fs::create_dir_all(records).expect("the provider-record folder must be creatable");
+    for index in 0..count {
+        // What: the machine name this record stands for; the first matches the listed stand-in machine.
+        // Why:  one record must print a worktree clause beside its listing row.
+        let name: String = if index == 0 {
+            String::from("yd-01")
+        } else {
+            format!("other-{index}")
+        };
+        // What: one valid provider record both programs read and skip as unowned.
+        // Why:  its worktree is looked up by the listing while no sweep worker starts.
+        let mut record = serde_json::Map::new();
+        record.insert("version".to_owned(), Value::from(PROVIDER_RECORD_VERSION));
+        record.insert("name".to_owned(), Value::from(name.as_str()));
+        record.insert("provider".to_owned(), Value::from("beam"));
+        record.insert("state".to_owned(), Value::from("ready"));
+        record.insert("attempt".to_owned(), Value::from("attempt-1"));
+        record.insert(
+            "createdAt".to_owned(),
+            Value::from("2027-01-01T00:00:00+00:00"),
+        );
+        record.insert("pid".to_owned(), Value::from(1));
+        record.insert("processStart".to_owned(), Value::from("0"));
+        record.insert(
+            "worktree".to_owned(),
+            Value::from(format!("wt-{index:012}").as_str()),
+        );
+        fs::write(
+            records.join(format!("{name}.json")).as_path(),
+            Value::Object(record).to_string(),
+        )
+        .expect("the made-up record file must be writable");
+    }
+}
+
 /// The two programs that take turns and the environment both read.
 struct Programs {
     /// Today's TypeScript program's absolute path.
@@ -156,6 +215,8 @@ struct Programs {
     home: PathBuf,
     /// The stand-in state folder.
     state: PathBuf,
+    /// The case's own provider-record folder named through `MVM_PROVIDER_RECORDS_DIR`.
+    records: PathBuf,
     /// The disposable root kept alive while the turns run.
     _root: TempDir,
 }
@@ -182,7 +243,7 @@ impl TimeASide for Programs {
         command.env("MVM_BEAM_COMMAND", self.beam_command.as_str());
         command.env("MVM_FAKE_BEAM_DIR", self.state.as_os_str());
         command.env_remove("MVM_BACKEND");
-        command.env_remove("MVM_PROVIDER_RECORDS_DIR");
+        command.env("MVM_PROVIDER_RECORDS_DIR", self.records.as_os_str());
         command.env_remove("MVM_HOSTS_FILE");
         let output = command.output().expect("the timed program must start");
         let elapsed: Duration = started.elapsed();
@@ -211,12 +272,39 @@ impl TimeASide for Programs {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// it('costs at most 1.25 times node cli.ts list in turns', () => { ... });
+/// it('costs at most 1.25 times node cli.ts list in turns', () => { timeBeamList('mvm-fast-beam-list-', 0); });
 /// ```
 #[test]
 fn beam_list_costs_at_most_a_quarter_over_running_todays_program_directly() {
+    time_beam_list("mvm-fast-beam-list-", 0);
+}
+
+/// A folder of thirty provider records keeps the listing within a quarter of today's program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('costs at most 1.25 times node cli.ts list with thirty records', () => { timeBeamList('mvm-fast-beam-list-records-', RECORD_COUNT); });
+/// ```
+#[test]
+fn beam_list_with_thirty_provider_records_costs_at_most_a_quarter_over_running_todays_program_directly()
+ {
+    time_beam_list("mvm-fast-beam-list-records-", RECORD_COUNT);
+}
+
+/// Time one case of the listing in turns,
+/// with a chosen number of provider records.
+/// What:
+///     `fn time_beam_list` writes one stand-in world and optional record folder,
+///     then judges the Rust program against today's program in turns.
+///     Its sibling is the two test functions that name their case.
+/// Why:
+///     Both cases share the same exact timing and assertion shape.
+fn time_beam_list(
+    prefix: &str,
+    record_count: usize,
+) {
     let root: TempDir = Builder::new()
-        .prefix("mvm-fast-beam-list-")
+        .prefix(prefix)
         .tempdir_in(env!("CARGO_TARGET_TMPDIR"))
         .expect("the case folder must be creatable");
     let home: PathBuf = root.path().join("home");
@@ -224,6 +312,10 @@ fn beam_list_costs_at_most_a_quarter_over_running_todays_program_directly() {
     let state: PathBuf = root.path().join("beam-state");
     fs::create_dir_all(state.as_path()).expect("the state folder must be creatable");
     write_world(state.as_path());
+    let records: PathBuf = root.path().join("provider-records");
+    if record_count > 0 {
+        write_records(records.as_path(), record_count);
+    }
     let node: PathBuf = node_on_path();
     let stand_in: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../cli/src/backend/beam/fixture.beam-cli-stand-in.ts");
@@ -240,6 +332,7 @@ fn beam_list_costs_at_most_a_quarter_over_running_todays_program_directly() {
         beam_command,
         home,
         state,
+        records,
         _root: root,
     };
     let judged = compare_two_programs(

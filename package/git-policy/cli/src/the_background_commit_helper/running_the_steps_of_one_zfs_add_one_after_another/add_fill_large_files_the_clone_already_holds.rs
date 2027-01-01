@@ -236,9 +236,9 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::obje
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { BLOB_SIZE_CUTOFF, PlainPointer, plainPointer } from '../../uploading_large_files/reading_what_a_push_would_upload/is_a_blob_a_large_file_pointer.ts';
+/// import { BLOB_SIZE_CUTOFF, PlainPointer, plainPointer } from '../../waits_logs_names_and_checksums_used_everywhere/lines_about_worktrees_and_large_files/large_file_pointer.ts';
 /// ```
-use crate::uploading_large_files::reading_what_a_push_would_upload::is_a_blob_a_large_file_pointer::{
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::large_file_pointer::{
     BLOB_SIZE_CUTOFF,
     PlainPointer,
     plain_pointer,

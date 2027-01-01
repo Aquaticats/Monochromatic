@@ -96,8 +96,8 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
     Attempt,
     AttemptState,
-    a_process_runs,
     read_attempt,
+    the_named_owner_still_runs,
     what_the_records_say,
     write_attempt,
 };
@@ -278,10 +278,11 @@ pub(super) fn what_a_command_elsewhere_says(
     // ```
     if let Some(attempt) = read_attempt(home.as_path(), slot, Some(nonce)) {
         // An asking command that has ended asked for a try that nothing made: the next command asks again.
-        if attempt.state == AttemptState::Asked && a_process_runs(attempt.pid) {
+        let owner_still_runs: bool = the_named_owner_still_runs(home.as_path(), slot);
+        if attempt.state == AttemptState::Asked && owner_still_runs {
             return None;
         }
-        if attempt.state == AttemptState::Running && a_process_runs(attempt.pid) {
+        if attempt.state == AttemptState::Running && owner_still_runs {
             return None;
         }
         if attempt.state == AttemptState::Stays
