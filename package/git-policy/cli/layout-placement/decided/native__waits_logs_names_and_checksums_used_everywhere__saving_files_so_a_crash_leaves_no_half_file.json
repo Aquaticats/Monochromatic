@@ -1,0 +1,8 @@
+{
+  "native/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/log_rotation_cost_measurement_tests.rs": {
+    "crate": "cli",
+    "folder": "keeping_the_copies_and_audit_of_discarded_work",
+    "file": "log_rotation_cost_measurement_tests",
+    "why": "It measures the rotation of the audit log with the audit's own retention, so it moved beside the audit log it measures."
+  }
+}

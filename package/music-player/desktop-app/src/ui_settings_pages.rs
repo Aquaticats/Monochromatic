@@ -266,7 +266,7 @@ pub(crate) fn leave_page_for_route_switch(window: &AppWindow) {
         // ```ts
         // window.setLicensesLines(emptyModel());
         // ```
-        window.set_licenses_lines(slint::ModelRc::default());
+        window.set_licenses_blocks(slint::ModelRc::default());
         window.set_settings_start_on_licenses(false);
         return;
     }
@@ -387,7 +387,7 @@ pub(super) fn select_template(
 /// The editor value is dropped afterwards.
 pub(crate) fn close_settings(window: &AppWindow) {
     tracing::info!("closing Settings");
-    window.set_licenses_lines(slint::ModelRc::default());
+    window.set_licenses_blocks(slint::ModelRc::default());
     window.set_number_editing(false);
     window.set_settings_start_on_text_size(false);
     // What:     Clear the Memory row start flag when Settings closes. Comment on the new line.

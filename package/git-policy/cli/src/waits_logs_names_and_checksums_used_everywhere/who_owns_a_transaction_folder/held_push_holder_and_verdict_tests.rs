@@ -16,23 +16,16 @@
 
 use super::{
     Holding,
-    Verdict,
     holding_in,
     pid_of,
     proven_gone,
     this_command,
 };
-/// The record's writer,
-/// which stands beside the promotion that publishes it now.
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_holding_the_verdicts_and_the_promotion::with_holding;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
-use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::current_boot_id;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::current_birth_identity;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use std::path::PathBuf;
 
 /// How long the child this control started is waited for once it has been killed.
 /// Why:
@@ -47,20 +40,9 @@ use std::path::PathBuf;
 const A_CHILD_ENDS_WITHIN: std::time::Duration = FIXTURE_GIT_BOUND;
 
 /// One held push record's text,
-/// as the queue writes it.
+/// an example the holder reader takes.
 fn record_text() -> String {
-    return WorkItem {
-        kind: WorkKind::Push,
-        repository: PathBuf::from("/repository"),
-        git_dir: PathBuf::from("/repository/.git"),
-        branch_ref: String::from("refs/heads/main"),
-        oid: String::from("0123456789abcdef0123456789abcdef01234567"),
-        parent: String::from("fedcba9876543210fedcba9876543210fedcba98"),
-        created: String::from("2026-11-10T17:50:25.196Z"),
-        tries: 0,
-        transport: false,
-    }
-    .encode();
+    return String::from("{\"kind\":\"push\",\"repository\":\"/repository\"}\n");
 }
 
 /// What:
@@ -73,30 +55,6 @@ fn holder_of_an_ended_process(
     birth: &str,
 ) -> String {
     return format!("{}/{pid}/{birth}", current_boot_id());
-}
-
-/// What:
-///  A record gains the holding and keeps the item it already stated.
-/// Why:
-///   The holding is written by replacing the record whole,
-/// so a reader that knew the item must find it again beside the new words.
-#[test]
-fn a_record_keeps_its_item_and_gains_the_holding() {
-    let text: String = record_text();
-    let before: WorkItem = WorkItem::decode(text.as_str()).expect("the record the queue writes");
-    let holding: Holding = Holding {
-        holder: String::from("boot/42/linux:99"),
-        verdict: Verdict::Blocked,
-        reason: String::from("a secret was found"),
-    };
-    let written: String = with_holding(text.as_str(), &holding).expect("one JSON object");
-    let after: WorkItem = WorkItem::decode(written.as_str()).expect("the record with its holding");
-    assert_eq!(after, before, "the item is the one the queue wrote");
-    assert_eq!(
-        holding_in(written.as_str()),
-        holding,
-        "the holding is what was written"
-    );
 }
 
 /// What:
@@ -113,22 +71,6 @@ fn a_record_without_a_holding_reads_as_undecided() {
         !proven_gone(""),
         "no command is named, so none is proven gone"
     );
-}
-
-/// What:
-///  A text that is not one JSON object gains no holding.
-/// Why:
-///   A record the queue can still read by name must never be replaced by words this module guessed at.
-#[test]
-fn a_text_that_is_not_a_record_gains_no_holding() {
-    let holding: Holding = Holding {
-        holder: String::from("boot/42/linux:99"),
-        verdict: Verdict::Passed,
-        reason: String::new(),
-    };
-    assert_eq!(with_holding("not a record", &holding), None);
-    assert_eq!(with_holding("[1, 2]", &holding), None);
-    assert_eq!(holding_in("not a record"), Holding::undecided());
 }
 
 /// What:

@@ -168,6 +168,16 @@ export global Theme {
     out property <length> title-large-line: root.title-large * 3 / 2;
     out property <length> label-large-line: root.label-large * 10 / 7;
 
+    // The line height of each text kind as a factor of the font's natural line height, as Slint's
+    // `line-height-factor` reads it. The desktop leaves them at one, the font's own line height; the Android host
+    // writes each from the line height its Material text style gives that kind.
+    in property <float> body-large-line-factor: 1;
+    in property <float> body-medium-line-factor: 1;
+    in property <float> body-small-line-factor: 1;
+    in property <float> title-large-line-factor: 1;
+    in property <float> title-medium-line-factor: 1;
+    in property <float> label-large-line-factor: 1;
+
     // The 48 logical pixel minimum for every interactive target (C1).
     out property <length> touch-target: 48px;
 

@@ -4,82 +4,147 @@
 import { Theme } from "theme.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, FocusStop, FocusRing } from "focus.slint";
+import { RowClearOfLyingFold } from "row_clear_of_lying_fold.slint";
 
 // Settings' one line for as long as the folder cannot be written: the same title and the same link as the notice, with
-// no warning sign. It sits on the canvas and keeps the Learn more action at a 48 px target.
+// no warning sign. It sits on the canvas and keeps the Learn more action at a 48 px target. Its row grows with its
+// words, stays inside the upright fold clearance, and hops clear of a lying fold's band (E2, E3).
 export component FolderWriteNoticeSettingsLine inherits Rectangle {
     // The line stating that the folder cannot be written.
     in property <string> line;
     // Address of the help page the Learn more action hands to its callback.
     in property <string> help-url;
+    // Top edge of a lying fold's widened hinge band in window pixels; zero when no lying fold crosses the window (E3).
+    in property <length> band-top: 0px;
+    // Bottom edge of the lying fold's widened hinge band in window pixels; zero when no lying fold crosses the window.
+    in property <length> band-bottom: 0px;
+    // Top edge of this line's row in window pixels before any fold strip, so its words can hop off the band.
+    in property <length> top-in-window: 0px;
+    // Distance the line's text and button keep from the pane's end edge: the fold clearance when an upright fold
+    // crosses here (E2), and 8 px at no fold.
+    in property <length> end-clearance: 0px;
     // Fired with the help page address when Learn more is pressed.
     callback learn-more(string);
 
-    height: max(Theme.touch-target, row.preferred-height);
+    // Width of text the row keeps beside the Learn more button: ten body text sizes, about three ordinary words a
+    // line. Below that the button moves under the text (D214) instead of the sentence breaking into two words a line.
+    property <length> line-min-width: 10 * Theme.body-medium;
+    // Width the text would have beside the button: the line's width less its padding, gap and the button.
+    property <length> beside-text-width: max(0px, root.width - 16px - max(8px, root.end-clearance) - 8px
+        - learn-button.preferred-width);
+    // True when the text beside the button would be narrower than its least width, so the button stands under it.
+    property <bool> button-below: root.beside-text-width < root.line-min-width;
+    // Widest the text may be: its room beside the button, or the whole line when the button stands under it.
+    property <length> text-cap: root.button-below
+        ? max(0px, root.width - 16px - max(8px, root.end-clearance))
+        : root.beside-text-width;
+
+    // The line takes the height its row and any fold strip give it.
+    height: fold-row.preferred-height;
     background: transparent;
 
-    row := HorizontalLayout {
-        padding-left: 16px;
-        padding-right: 8px;
-        spacing: 8px;
-        alignment: center;
-        cross-axis-alignment: center;
+    fold-row := RowClearOfLyingFold {
+        band-top: root.band-top;
+        band-bottom: root.band-bottom;
+        // The whole row stands in for the line's text block, so the band is measured from its top in the window.
+        row-top: root.top-in-window;
+        row-height: notice-row.preferred-height;
+        text-height: notice-row.preferred-height;
 
-        line-text := Text {
-            font-variations: Theme.variations(self.font-size, 0);
-            horizontal-stretch: 1;
-            text: root.line;
-            color: Theme.on-surface;
-            font-size: Theme.body-medium;
-            wrap: word-wrap;
-            vertical-alignment: center;
-        }
+        // Flexbox because the button may wrap under the text when it would squeeze it (D214).
+        notice-row := FlexboxLayout {
+            // The row fills the line's width so its wrap and height follow that width.
+            width: parent.width;
+            flex-direction: row;
+            flex-wrap: wrap;
+            padding-left: 16px;
+            padding-right: max(8px, root.end-clearance);
+            spacing-horizontal: 8px;
+            spacing-vertical: 8px;
+            // While the button stays beside the text the pair keeps its centred place as it always had; when the
+            // button stands under the text the text fills the line and the button stands at the line's end.
+            alignment: root.button-below ? stretch : center;
+            cross-axis-alignment: center;
 
-        Rectangle {
-            width: max(Theme.touch-target, line-learn-text.preferred-width + 32px);
-            min-height: max(Theme.touch-target, line-learn-text.preferred-height + 8px);
-            StateLayer {
-                y: 4px;
-                width: parent.width;
-                height: parent.height - 8px;
-                radius: 20px;
-                tint: Theme.on-surface;
-                hovered: line-learn-touch.has-hover;
-                pressed: line-learn-touch.pressed;
-            }
-            // The Learn more button speaks its own name, so the drawn label adds no accessible text.
-            line-learn-text := Text {
+            line-text := Text {
                 font-variations: Theme.variations(self.font-size, 0);
-                text: "Learn more";
-                accessible-role: none;
-                font-size: Theme.label-large;
-                font-weight: 700;
-                color: Theme.primary;
-                horizontal-alignment: center;
+                horizontal-stretch: 1;
+                // The text fills its line up to the room left beside the button, and takes the whole line when the
+                // button stands under it.
+                max-width: root.text-cap;
+                // A long word with no place to break breaks inside itself instead of pushing the Learn more button.
+                min-width: 0px;
+                text: root.line;
+                color: Theme.on-surface;
+                font-size: Theme.body-medium;
+                wrap: word-wrap;
+                // The text box is at least the touch target so its single line stays centred at the same pixel as
+                // before and the flexbox's cross-axis centring has no fractional offset to round differently.
+                min-height: Theme.touch-target;
                 vertical-alignment: center;
-                min-height: max(Theme.touch-target, Theme.label-large-line);
             }
-            line-learn-touch := TouchArea {
-                x: 0px;
-                y: 0px;
-                width: parent.width;
-                height: parent.height;
-                mouse-cursor: pointer;
-                clicked => {
-                    Focus.ring-visible = false;
-                    root.learn-more(root.help-url);
+
+            // The button's place: beside the text it is as wide as the button; under the text it takes the whole line and
+            // the button stands at its end, the side it has beside the text.
+            HorizontalLayout {
+                horizontal-stretch: root.button-below ? 1 : 0;
+                alignment: end;
+                cross-axis-alignment: center;
+                learn-button := Rectangle {
+                    // Least 48 px touch target; the label's 16 px side padding sizes its width and its line sets its height.
+                    min-width: Theme.touch-target;
+                    min-height: Theme.touch-target;
+                    preferred-width: line-learn-content.preferred-width;
+                    preferred-height: line-learn-content.preferred-height;
+                    // Hover and pressed pill one 4 px inset inside the button.
+                    StateLayer {
+                        y: 4px;
+                        width: parent.width;
+                        height: parent.height - 8px;
+                        radius: (parent.height - 8px) / 2;
+                        tint: Theme.on-surface;
+                        hovered: line-learn-touch.has-hover;
+                        pressed: line-learn-touch.pressed;
+                    }
+                    line-learn-content := HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        alignment: center;
+                        cross-axis-alignment: center;
+                        // The Learn more button speaks its own name, so the drawn label adds no accessible text.
+                        line-learn-text := Text {
+                            font-variations: Theme.variations(self.font-size, 0);
+                            text: "Learn more";
+                            accessible-role: none;
+                            font-size: Theme.label-large;
+                            font-weight: 700;
+                            color: Theme.primary;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            // The label keeps at least the 48 px touch target and grows with its line at a larger text size.
+                            min-height: max(Theme.touch-target, Theme.label-large-line);
+                        }
+                    }
+                    line-learn-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            Focus.ring-visible = false;
+                            root.learn-more(root.help-url);
+                        }
+                    }
+                    line-learn-stop := FocusStop {
+                        label: "settings-folder-write-learn-more";
+                        spoken-name: "Learn more";
+                        activated => { root.learn-more(root.help-url); }
+                    }
+                    FocusRing {
+                        // The ring hugs the pill, one 4 px inset inside the button.
+                        y: 4px;
+                        height: parent.height - 8px;
+                        round: true;
+                        active: line-learn-stop.ring;
+                    }
                 }
-            }
-            line-learn-stop := FocusStop {
-                label: "settings-folder-write-learn-more";
-                spoken-name: "Learn more";
-                activated => { root.learn-more(root.help-url); }
-            }
-            FocusRing {
-                y: 4px;
-                height: parent.height - 8px;
-                round: true;
-                active: line-learn-stop.ring;
             }
         }
     }

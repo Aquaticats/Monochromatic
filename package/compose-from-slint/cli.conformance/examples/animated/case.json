@@ -1,0 +1,9 @@
+{
+  "component": "AnimatedBench",
+  "width": 240,
+  "height": 120,
+  "rtl": false,
+  "entry": "examples.animated.AnimatedExample",
+  "slint": "animated.slint",
+  "generated": true
+}

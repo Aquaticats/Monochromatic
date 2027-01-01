@@ -1,0 +1,26 @@
+// Shows a layout holding a `for` model whose rows report when their state is made, so a performance test can count
+// what adding one row costs at a thousand rows while the layout's preferred height is read.
+export component LayoutRowsPerformance inherits Window {
+    in-out property <[string]> rows: ["Harbour"];
+    callback row-made();
+    @testable out property <length> rows-height: rows-layout.preferred-height;
+
+    width: 200px;
+    height: 400px;
+    background: white;
+
+    rows-layout := VerticalLayout {
+        width: 120px;
+        spacing: 2px;
+        alignment: start;
+        for name in root.rows : row := Rectangle {
+            min-height: 20px;
+            background: #CCCCCC;
+            accessible-role: text;
+            accessible-label: name;
+            init => {
+                root.row-made();
+            }
+        }
+    }
+}

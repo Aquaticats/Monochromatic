@@ -17,22 +17,6 @@
 //! catalog.hasEntry('default', 'zod'); catalog.hasOverrideFor('fast-xml-parser'); catalog.isMember('package/a/b/package.json');
 //! ```
 
-/// Imports the glob compiler and matcher for the `packages` patterns.
-/// `GlobBuilder` builds a pattern;
-/// `GlobMatcher` tests a directory path against it.
-/// Why:
-/// pnpm selects workspace packages with glob patterns such as `package/*/*`,
-/// and its grammar is the one `globset` already implements for this repository.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { GlobBuilder, type GlobMatcher } from 'globset';
-/// ```
-use globset::{
-    GlobBuilder,
-    GlobMatcher,
-};
-
 /// Imports the YAML tree and loader.
 /// `YamlLoader::load_from_str` parses the workspace file into `Yaml` values.
 /// Why:
@@ -62,23 +46,6 @@ use std::collections::HashSet;
 
 /// The catalog name a bare `catalog:` reference selects and pnpm's error names.
 pub const DEFAULT_CATALOG_NAME: &str = "default";
-
-/// What:
-/// One compiled `packages` pattern and whether it excludes the directories it matches.
-/// Why:
-/// pnpm applies patterns in order and a leading `!` removes a directory from the workspace.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type PackagePattern = { exclude: boolean; matcher: GlobMatcher };
-/// ```
-#[derive(Debug)]
-struct PackagePattern {
-    /// Whether a leading `!` marks this pattern as an exclusion.
-    exclude: bool,
-    /// The compiled glob matched against a package directory.
-    matcher: GlobMatcher,
-}
 
 /// What:
 /// The workspace facts a manifest check reads from `pnpm-workspace.yaml`:
@@ -274,74 +241,6 @@ fn override_target_name(key: &str) -> &str {
         None => without_type,
     };
     return name;
-}
-
-/// What:
-/// `fn normalized_pattern(pattern: &str) -> String` removes empty and `.` segments from a `packages` pattern.
-/// Why:
-/// pnpm treats `./packages/*` and `packages//*` as `packages/*`,
-/// and globset needs the same directory spelling.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const normalizedPattern = (pattern: string): string =>
-///   pattern.split('/').filter((segment) => segment !== '' && segment !== '.').join('/');
-/// ```
-fn normalized_pattern(pattern: &str) -> String {
-    let mut segments: Vec<&str> = Vec::new();
-    for segment in pattern.split('/') {
-        if segment.is_empty() || segment == "." {
-            continue;
-        }
-        segments.push(segment);
-    }
-    return segments.join("/");
-}
-
-/// What:
-/// `fn compile_packages(patterns: &[String]) -> Result<Vec<PackagePattern>, String>` compiles the
-/// `packages` patterns in document order.
-/// Why:
-/// A pattern that globset refuses is a workspace file this check cannot judge,
-/// and compiling once lets every manifest test it cheaply.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function compilePackages(patterns: string[]): PackagePattern[] {
-///   return patterns.map((raw) => { const exclude = raw.startsWith('!'); const body = exclude ? raw.slice(1) : raw; return { exclude, matcher: new Glob(normalizedPattern(body), { literalSeparator: true }).compile(); }; });
-/// }
-/// ```
-fn compile_packages(patterns: &[String]) -> Result<Vec<PackagePattern>, String> {
-    let mut compiled: Vec<PackagePattern> = Vec::new();
-    for raw in patterns {
-        // What: `strip_prefix('!')` returns the pattern without one leading exclusion mark, or `None`.
-        // Why:  pnpm uses a leading `!` to exclude directories from the workspace.
-        let (exclude, body): (bool, &str) = match raw.strip_prefix('!') {
-            Some(rest) => (true, rest),
-            None => (false, raw.as_str()),
-        };
-        let normalized: String = normalized_pattern(body);
-        // What: `GlobBuilder::new(..).literal_separator(true).build()` turns `*` into a non-separator wildcard
-        //       and `**` into a wildcard across directory separators.
-        // Why:  pnpm's `*` matches one path segment, which globset only does with `literal_separator`.
-        let built = GlobBuilder::new(normalized.as_str())
-            .literal_separator(true)
-            .backslash_escape(false)
-            .build();
-        let glob = match built {
-            Ok(glob) => glob,
-            Err(error) => {
-                return Err(format!(
-                    "`packages` pattern {raw:?} is not a valid glob: {error}"
-                ));
-            }
-        };
-        compiled.push(PackagePattern {
-            exclude,
-            matcher: glob.compile_matcher(),
-        });
-    }
-    return Ok(compiled);
 }
 
 /// What:
@@ -547,6 +446,18 @@ impl WorkspaceCatalog {
         return member;
     }
 }
+
+/// The compiled `packages` patterns and their prefixes.
+mod the_patterns;
+/// The question a source walk asks about one directory.
+mod the_reach;
+/// Imports the compiled pattern type and its compiler.
+use self::the_patterns::{
+    PackagePattern,
+    compile_packages,
+};
+/// Re-exports the answer type so the public method can name it.
+pub use self::the_reach::DirectoryReach;
 
 /// Workspace parsing and matching controls stay out of the release build.
 #[cfg(test)]

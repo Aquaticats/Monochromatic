@@ -588,7 +588,7 @@ fn a_commit_lands_in_a_repository_whose_configuration_moves_its_objects() {
     let base: PathBuf = base_repository(&fixture);
     write(&base, "a.txt", "changed\n");
     let release: Option<(u64, u64, u64)> =
-        git_policy_cli::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_version::parse_git_version(
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::git_version_cache::parse_git_version(
             text(&fixture, &base, &["--version"]).as_bytes(),
         );
     let honors_the_setting: bool = release.expect("a release number") >= (2, 98, 0);

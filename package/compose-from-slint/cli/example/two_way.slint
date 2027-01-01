@@ -1,0 +1,111 @@
+// Shows two-way bindings between a child's property and a page's, across a component boundary to the window's
+// property, and with a global's property. The shapes come from the player's search.slint, app_window.slint
+// and settings.slint with invented words.
+
+export global Meter {
+    in-out property <int> level: 40;
+}
+
+component Panel inherits Rectangle {
+    in-out property <length> content-y: 0px;
+    width: 120px;
+    height: 30px;
+    background: #EEEEEE;
+
+    readout := Text {
+        x: 4px;
+        y: 4px;
+        text: root.content-y > 40px ? "past" : root.content-y > 20px ? "middle" : "top";
+        font-size: 12px;
+    }
+    nudge := TouchArea {
+        x: 60px;
+        y: 0px;
+        width: 60px;
+        height: 30px;
+        accessible-role: button;
+        accessible-label: "nudge panel";
+        clicked => {
+            root.content-y = root.content-y + 10px;
+        }
+    }
+}
+
+component Scroller inherits Rectangle {
+    in-out property <length> scroll-y <=> panel.content-y;
+    width: 120px;
+    height: 30px;
+
+    panel := Panel {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        content-y: 7px;
+    }
+}
+
+component Dial inherits Rectangle {
+    in-out property <int> level <=> Meter.level;
+    width: 120px;
+    height: 30px;
+    background: #DDDDDD;
+
+    readout := Text {
+        x: 4px;
+        y: 4px;
+        text: root.level > 41 ? "high" : root.level > 40 ? "raised" : root.level >= 40 ? "forty" : "low";
+        font-size: 12px;
+    }
+    bump := TouchArea {
+        x: 60px;
+        y: 0px;
+        width: 60px;
+        height: 30px;
+        accessible-role: button;
+        accessible-label: "bump dial";
+        clicked => {
+            root.level = root.level + 1;
+        }
+    }
+}
+
+export component TwoWaySample inherits Window {
+    in-out property <length> page-scroll: 33px;
+    in-out property <int> level <=> Meter.level;
+    width: 200px;
+    height: 140px;
+    background: #FFFFFF;
+
+    page := Scroller {
+        x: 0px;
+        y: 0px;
+        scroll-y <=> root.page-scroll;
+    }
+    dial := Dial {
+        x: 0px;
+        y: 40px;
+    }
+    raise := TouchArea {
+        x: 0px;
+        y: 90px;
+        width: 100px;
+        height: 40px;
+        accessible-role: button;
+        accessible-label: "raise global";
+        clicked => {
+            root.level = root.level + 1;
+        }
+    }
+    move-page := TouchArea {
+        x: 100px;
+        y: 90px;
+        width: 100px;
+        height: 40px;
+        accessible-role: button;
+        accessible-label: "move page";
+        clicked => {
+            root.page-scroll = root.page-scroll - 10px;
+        }
+    }
+}

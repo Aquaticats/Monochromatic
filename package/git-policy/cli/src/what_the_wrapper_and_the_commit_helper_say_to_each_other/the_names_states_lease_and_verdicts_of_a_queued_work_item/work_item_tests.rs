@@ -1420,7 +1420,7 @@ fn a_claim_whose_record_is_a_named_pipe_is_answered_at_once() {
     let queued: PathBuf = state_directory(work.as_path(), PENDING).join(waiting.id());
     std::fs::remove_file(queued.as_path()).expect("the record the enqueue wrote");
     // The permission bits of a queue entry: read and write for its owner alone, and nothing for anyone else.
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         queued.as_path(),
         0o600,
     )
@@ -2024,7 +2024,7 @@ fn a_queued_record_that_is_a_named_pipe_is_answered_at_once() {
         .expect("pending");
     let waiting: WorkItem = item(WorkKind::Push, "ppp");
     let entry: PathBuf = state_directory(work.as_path(), PENDING).join(waiting.id());
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         entry.as_path(),
         0o600,
     )
@@ -2064,7 +2064,7 @@ fn a_recovering_claim_that_is_a_named_pipe_is_answered_at_once() {
         .expect("recovering");
     let name: String = claim_file_name("push-ppq", "0123456789abcdef0123456789abcdef", &clock());
     let claim: PathBuf = state_directory(work.as_path(), RECOVERING).join(name);
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         claim.as_path(),
         0o600,
     )

@@ -423,14 +423,16 @@ fn the_text_size_row_opens_the_page_beside_the_list_in_a_wide_window() {
         "the wide list stays mounted"
     );
     assert!(has_type(&app, "TextSizePage"), "the page is mounted");
-    assert_eq!(
-        ElementHandle::find_by_element_id(&app, "TextSizePage::back-touch").count(),
-        0,
-        "the wide form has no Back control"
-    );
     let page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
         .next()
         .expect("the Text size page is mounted");
+    assert!(
+        page.query_descendants()
+            .match_id("SettingsPageHeader::back-touch")
+            .find_all()
+            .is_empty(),
+        "the wide form has no Back control"
+    );
     assert!(
         page.absolute_position().x > 0.0,
         "the page sits in the right pane, got x {}",
@@ -542,9 +544,14 @@ fn the_page_follows_a_width_change_between_its_two_forms() {
     settle();
     assert_eq!(app.get_route(), Route::TextSize.to_int());
     assert!(has_type(&app, "SettingsPage"));
-    assert_eq!(
-        ElementHandle::find_by_element_id(&app, "TextSizePage::back-touch").count(),
-        0,
+    let page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
+        .next()
+        .expect("the page stays mounted");
+    assert!(
+        page.query_descendants()
+            .match_id("SettingsPageHeader::back-touch")
+            .find_all()
+            .is_empty(),
         "the wide form removes the Back control"
     );
     assert!(
@@ -553,9 +560,6 @@ fn the_page_follows_a_width_change_between_its_two_forms() {
             .unwrap_or_default()
             .starts_with("Current page")
     );
-    let page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
-        .next()
-        .expect("the page stays mounted");
     assert!(page.absolute_position().x > 0.0);
 
     app.window().set_size(slint::PhysicalSize::new(
@@ -1302,6 +1306,472 @@ fn nothing_is_cut_or_overlaps_at_both_size_ends_in_the_narrowest_window() {
 
 //endregion
 
+//region Layout at every text size and fold
+
+/// What:
+/// `TARGET_SIZE` is the smallest side a hit area may have.
+/// Why:
+/// every button of the page must stay at least 48 by 48 px at every text size.
+const TARGET_SIZE: f32 = 48.0;
+
+/// What:
+/// `text_size_page_at` opens the Text size page at `width`,
+/// `height` and `scale` with the recording saver.
+/// Why:
+/// the layout tests set the window size and the system text size on the real window.
+fn text_size_page_at(
+    width: f32,
+    height: f32,
+    scale: f32,
+) -> AppWindow {
+    let (app, _host) = fresh_window_at(width, height);
+    clear_saves();
+    crate::ui_text_size::replace_saver(record_save);
+    load_library(&app);
+    open_settings(&app);
+    settle();
+    app.invoke_settings_open_text_size();
+    crate::ui_text_scale::set_text_scale(&app, scale);
+    settle();
+    advance(200);
+    return app;
+}
+
+/// Gives every visible text of the Text size page as `(x, y, width, height)` in window pixels.
+fn text_size_page_text_boxes(app: &AppWindow) -> Vec<(f32, f32, f32, f32)> {
+    let page = ElementHandle::find_by_element_type_name(app, "TextSizePage")
+        .next()
+        .expect("the Text size page");
+    return page
+        .query_descendants()
+        .match_inherits("Text")
+        .find_all()
+        .into_iter()
+        .filter_map(|element| {
+            let position = element.absolute_position();
+            let size = element.size();
+            if size.width <= 0.0 || size.height <= 0.0 || element.computed_opacity() <= 0.05 {
+                return None;
+            }
+            return Some((position.x, position.y, size.width, size.height));
+        })
+        .collect();
+}
+
+/// A made-up lying fold across the whole window width at `centre_y`,
+/// `height` logical pixels tall.
+fn lying_fold(
+    centre_y: f32,
+    height: f32,
+    width: f32,
+) -> music_player::fold::FoldAnswer {
+    return music_player::fold::FoldAnswer::Fold(music_player::fold::Fold {
+        bounds: music_player::fold::FoldBounds {
+            left: 0.0,
+            top: centre_y - height / 2.0,
+            right: width,
+            bottom: centre_y + height / 2.0,
+        },
+        orientation: music_player::fold::FoldOrientation::Lying,
+        separating: true,
+        occlusion: music_player::fold::FoldOcclusion::Hides,
+    });
+}
+
+/// A made-up upright fold of `width` logical pixels centred at `centre_x`,
+/// running the whole window height.
+fn upright_fold(
+    centre_x: f32,
+    width: f32,
+    height: f32,
+) -> music_player::fold::FoldAnswer {
+    return music_player::fold::FoldAnswer::Fold(music_player::fold::Fold {
+        bounds: music_player::fold::FoldBounds {
+            left: centre_x - width / 2.0,
+            top: 0.0,
+            right: centre_x + width / 2.0,
+            bottom: height,
+        },
+        orientation: music_player::fold::FoldOrientation::Upright,
+        separating: true,
+        occlusion: music_player::fold::FoldOcclusion::Hides,
+    });
+}
+
+/// A lying fold across each row of the Text size page moves that row's text below its band at every width and text
+/// size,
+/// leaving no text of the page on the band.
+#[test]
+fn a_lying_fold_moves_each_text_size_row_off_its_band_at_every_width_and_text_size() {
+    const TALL_WINDOW_HEIGHT: f32 = 1200.0;
+    const LYING_FOLD_HEIGHT: f32 = 40.0;
+    for width in [NARROW_WIDTH, 850.0, 1100.0] {
+        for scale in [1.0_f32, 2.0_f32] {
+            for row in 0..5 {
+                let app = text_size_page_at(width, TALL_WINDOW_HEIGHT, scale);
+                let before = text_size_page_text_boxes(&app);
+                let row_box = if row < 4 {
+                    let handle = ElementHandle::find_by_element_type_name(&app, "TextSizeRow")
+                        .nth(row)
+                        .expect("the Text size row");
+                    box_of(&handle)
+                } else {
+                    box_of(&labelled(&app, "Reset text sizes"))
+                };
+                let row_text = before
+                    .iter()
+                    .filter(|(_x, y, _width, height)| {
+                        let centre = y + height / 2.0;
+                        return centre > row_box.1 && centre < row_box.1 + row_box.3;
+                    })
+                    .min_by(|left, right| return left.1.total_cmp(&right.1))
+                    .copied()
+                    .expect("the row's text is drawn");
+                let centre = row_text.1 + row_text.3 / 2.0;
+                let fold = lying_fold(centre, LYING_FOLD_HEIGHT, width);
+                let band = music_player::fold::lying_band(&fold, width, TALL_WINDOW_HEIGHT)
+                    .expect("the lying fold crosses the window");
+                crate::ui_fold::apply_answer(&app, &fold);
+                settle();
+                advance(200);
+                let after = text_size_page_text_boxes(&app);
+                for (x, y, text_width, text_height) in &after {
+                    let top = *y;
+                    let bottom = *y + *text_height;
+                    let touches = bottom > band.0 + 0.5 && top < band.1 - 0.5;
+                    assert!(
+                        !touches,
+                        "row {row} at {width} px and {scale} scale: a text box at x {x}, y {top}..{bottom} (width {text_width}) sits on the lying fold band {band:?}"
+                    );
+                }
+                assert!(
+                    after
+                        .iter()
+                        .any(|(_x, y, _width, _height)| return *y >= band.1 - 0.5),
+                    "row {row} at {width} px and {scale} scale moved below the band {band:?}"
+                );
+            }
+        }
+    }
+}
+
+/// An upright fold beside the wide Text size page keeps its title,
+/// row text and stepper controls clear of the fold at both text sizes.
+#[test]
+fn an_upright_fold_keeps_the_wide_text_size_page_clear_of_its_band() {
+    const TALL_WINDOW_HEIGHT: f32 = 1000.0;
+    for width in [850.0, 1100.0] {
+        let centre = width * 0.43;
+        let fold = upright_fold(centre, 100.0, TALL_WINDOW_HEIGHT);
+        let split_x = centre.round();
+        let clearance = 50.0;
+        for scale in [1.0_f32, 2.0_f32] {
+            let (app, _host) = fresh_window_at(width, TALL_WINDOW_HEIGHT);
+            load_library(&app);
+            crate::ui_fold::apply_answer(&app, &fold);
+            settle();
+            open_settings(&app);
+            settle();
+            app.invoke_settings_open_text_size();
+            crate::ui_text_scale::set_text_scale(&app, scale);
+            settle();
+            advance(200);
+            let page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
+                .next()
+                .expect("the Text size page");
+            assert_eq!(
+                page.absolute_position().x,
+                split_x,
+                "at {width} px and {scale} scale the page starts at the fold"
+            );
+            for (x, y, text_width, text_height) in text_size_page_text_boxes(&app) {
+                assert!(
+                    x >= split_x + clearance - 0.5,
+                    "at {width} px and {scale} scale a text box at x {x}, y {y}..{} (width {text_width}, height {text_height}) starts left of the fold clearance {}",
+                    y + text_height,
+                    split_x + clearance
+                );
+            }
+            for element in ElementHandle::find_by_element_type_name(&app, "NumberStepper") {
+                let (x, _y, _width, _height) = box_of(&element);
+                assert!(
+                    x >= split_x + clearance - 0.5,
+                    "at {width} px and {scale} scale the stepper at x {x} starts left of the fold clearance {}",
+                    split_x + clearance
+                );
+            }
+        }
+    }
+}
+
+/// The reset line wraps inside its row at 200 percent instead of being cut on one line.
+#[test]
+fn the_reset_line_wraps_inside_its_row_at_200_percent() {
+    const TALL_WINDOW_HEIGHT: f32 = 1200.0;
+    let app = text_size_page_at(NARROW_WIDTH, TALL_WINDOW_HEIGHT, 2.0);
+    show_sizes(&app, all_at(15));
+    settle();
+    advance(200);
+    let reset = labelled(&app, "Reset text sizes");
+    let position = reset.absolute_position();
+    let size = reset.size();
+    let top = position.y;
+    let bottom = top + size.height;
+    let mut texts: Vec<(f32, f32, f32, f32)> = text_size_page_text_boxes(&app)
+        .into_iter()
+        .filter(|(_x, y, _width, height)| {
+            let centre = y + height / 2.0;
+            return centre > top && centre < bottom;
+        })
+        .collect();
+    texts.sort_by(|left, right| return left.1.total_cmp(&right.1));
+    assert!(
+        texts.len() >= 2,
+        "the reset row draws its title and line, found {texts:?}"
+    );
+    let line = texts[texts.len() - 1];
+    let table = music_player::text_scale::table_for_factor(2.0);
+    let one_line = music_player::text_scale::scaled_px(14.0, &table) * 10.0 / 7.0;
+    assert!(
+        line.3 > one_line * 1.5,
+        "at 443 px and 200 percent the reset line needs more than one line: its box is {} px tall and one 14 sp line is {one_line} px",
+        line.3
+    );
+}
+
+/// The Text size rows and their controls grow with the system text size at every width.
+#[test]
+fn the_text_size_rows_grow_with_the_text_at_every_width() {
+    const TALL_WINDOW_HEIGHT: f32 = 1200.0;
+    for width in [NARROW_WIDTH, 850.0, 1100.0] {
+        let small = text_size_page_at(width, TALL_WINDOW_HEIGHT, 1.0);
+        let large = text_size_page_at(width, TALL_WINDOW_HEIGHT, 2.0);
+        let reset_small = box_of(&labelled(&small, "Reset text sizes")).3;
+        let reset_large = box_of(&labelled(&large, "Reset text sizes")).3;
+        assert!(
+            reset_large > reset_small + 1.0,
+            "at {width} px the reset row is {reset_small} px at 100 percent and {reset_large} px at 200 percent"
+        );
+        let small_texts = text_size_page_text_boxes(&small);
+        let large_texts = text_size_page_text_boxes(&large);
+        assert!(
+            large_texts
+                .iter()
+                .map(|(_x, _y, _width, height)| return *height)
+                .sum::<f32>()
+                > small_texts
+                    .iter()
+                    .map(|(_x, _y, _width, height)| return *height)
+                    .sum::<f32>(),
+            "at {width} px the texts grow with the system text size"
+        );
+        let small_rows: Vec<ElementHandle> =
+            ElementHandle::find_by_element_type_name(&small, "TextSizeRow").collect();
+        let large_rows: Vec<ElementHandle> =
+            ElementHandle::find_by_element_type_name(&large, "TextSizeRow").collect();
+        let small_steppers: Vec<ElementHandle> =
+            ElementHandle::find_by_element_type_name(&small, "NumberStepper").collect();
+        let large_steppers: Vec<ElementHandle> =
+            ElementHandle::find_by_element_type_name(&large, "NumberStepper").collect();
+        assert_eq!(small_rows.len(), TextElement::ALL.len(), "at {width} px");
+        assert_eq!(large_rows.len(), TextElement::ALL.len(), "at {width} px");
+        for index in 0..TextElement::ALL.len() {
+            let row_small = box_of(&small_rows[index]).3;
+            let row_large = box_of(&large_rows[index]).3;
+            let stepper_small = box_of(&small_steppers[index]).2;
+            let stepper_large = box_of(&large_steppers[index]).2;
+            assert!(
+                row_large > row_small + 0.5 || stepper_large > stepper_small + 0.5,
+                "at {width} px row {index} is {row_small} px tall with a {stepper_small} px stepper at 100 percent and {row_large} px tall with a {stepper_large} px stepper at 200 percent"
+            );
+        }
+    }
+}
+
+/// Every button of the Text size page is at least 48 by 48 px at both text sizes and every width.
+#[test]
+fn every_button_of_the_text_size_page_is_at_least_48_by_48() {
+    const TALL_WINDOW_HEIGHT: f32 = 1200.0;
+    for width in [NARROW_WIDTH, 850.0, 1100.0] {
+        for scale in [1.0_f32, 2.0_f32] {
+            let app = text_size_page_at(width, TALL_WINDOW_HEIGHT, scale);
+            for id in [
+                "NumberStepper::number-stop",
+                "TextSizePage::reset-stop",
+                "TextSizePage::reset-touch",
+            ] {
+                let found: Vec<ElementHandle> =
+                    ElementHandle::find_by_element_id(&app, id).collect();
+                assert!(
+                    !found.is_empty(),
+                    "the page has {id} at {width} px and {scale} scale"
+                );
+                for element in found {
+                    let size = element.size();
+                    assert!(
+                        size.width >= TARGET_SIZE && size.height >= TARGET_SIZE,
+                        "at {width} px and {scale} scale {id} is {} by {} px",
+                        size.width,
+                        size.height
+                    );
+                }
+            }
+            let step_buttons: Vec<ElementHandle> =
+                ElementHandle::find_by_element_type_name(&app, "NumberStepButton").collect();
+            assert_eq!(
+                step_buttons.len(),
+                2 * TextElement::ALL.len(),
+                "the page has two step buttons per row at {width} px and {scale} scale"
+            );
+            for element in step_buttons {
+                let size = element.size();
+                assert!(
+                    size.width >= TARGET_SIZE && size.height >= TARGET_SIZE,
+                    "at {width} px and {scale} scale a step button is {} by {} px",
+                    size.width,
+                    size.height
+                );
+            }
+            for id in [
+                "SettingsPageHeader::back-touch",
+                "SettingsPageHeader::back-stop",
+            ] {
+                let found: Vec<ElementHandle> =
+                    ElementHandle::find_by_element_id(&app, id).collect();
+                if width < 600.0 {
+                    assert_eq!(found.len(), 1, "the narrow page has {id} at {width} px");
+                    let size = found[0].size();
+                    assert!(
+                        size.width >= TARGET_SIZE && size.height >= TARGET_SIZE,
+                        "at {width} px and {scale} scale {id} is {} by {} px",
+                        size.width,
+                        size.height
+                    );
+                } else {
+                    let page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
+                        .next()
+                        .expect("the Text size page is mounted");
+                    assert!(
+                        page.query_descendants().match_id(id).find_all().is_empty(),
+                        "the wide page has no {id} at {width} px"
+                    );
+                }
+            }
+        }
+    }
+}
+
+/// The keyboard reaches each control of the Text size page in the same order at every width and text size.
+#[test]
+fn the_keyboard_reaches_each_control_in_the_same_order() {
+    const TALL_WINDOW_HEIGHT: f32 = 1200.0;
+    for width in [NARROW_WIDTH, 850.0, 1100.0] {
+        for scale in [1.0_f32, 2.0_f32] {
+            let app = text_size_page_at(width, TALL_WINDOW_HEIGHT, scale);
+            assert_eq!(
+                focus_label(&app),
+                "text-size-0-number",
+                "at {width} px and {scale} scale the first number takes the keyboard"
+            );
+            let mut page_controls: Vec<String> =
+                vec!["text-size-back".to_owned(), "reset-text-sizes".to_owned()];
+            for index in 0..TextElement::ALL.len() {
+                for suffix in ["-number", "-minus", "-plus", "-field"] {
+                    page_controls.push(format!("text-size-{index}{suffix}"));
+                }
+            }
+            let mut order: Vec<String> = vec![focus_label(&app)];
+            for _ in 0..80 {
+                tap(&app, "Tab");
+                settle();
+                advance(160);
+                let label = focus_label(&app);
+                if !page_controls.contains(&label) {
+                    continue;
+                }
+                if order.contains(&label) {
+                    break;
+                }
+                order.push(label);
+            }
+            let mut expected: Vec<String> = vec![
+                "text-size-0-number".to_owned(),
+                "text-size-0-plus".to_owned(),
+            ];
+            for index in 1..TextElement::ALL.len() {
+                expected.push(format!("text-size-{index}-minus"));
+                expected.push(format!("text-size-{index}-field"));
+                expected.push(format!("text-size-{index}-plus"));
+            }
+            expected.push("reset-text-sizes".to_owned());
+            if width < 600.0 {
+                expected.push("text-size-back".to_owned());
+            }
+            expected.push("text-size-0-minus".to_owned());
+            expected.push("text-size-0-field".to_owned());
+            assert_eq!(order, expected, "at {width} px and {scale} scale");
+        }
+    }
+}
+
+/// A screen reader hears the same Text size page at every width and text size:
+/// its title,
+/// Back where it has one,
+/// and every stepper and reset control with its words and value.
+#[test]
+fn a_screen_reader_hears_the_same_at_every_width_and_text_size() {
+    const TALL_WINDOW_HEIGHT: f32 = 1200.0;
+    for width in [NARROW_WIDTH, 850.0, 1100.0] {
+        for scale in [1.0_f32, 2.0_f32] {
+            let app = text_size_page_at(width, TALL_WINDOW_HEIGHT, scale);
+            let page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
+                .next()
+                .expect("the Text size page");
+            let mut labels: Vec<String> = page
+                .query_descendants()
+                .match_inherits("FocusStop")
+                .find_all()
+                .into_iter()
+                .filter(|element| return element.accessible_role() != Some(AccessibleRole::None))
+                .chain(page.query_descendants().match_inherits("Text").find_all())
+                .filter_map(|element| return element.accessible_label())
+                .map(|label| return label.to_string())
+                .collect();
+            labels.sort();
+            labels.dedup();
+            let mut expected: Vec<String> =
+                vec!["Text size".to_owned(), "Reset text sizes".to_owned()];
+            for element in TextElement::ALL {
+                expected.push(format!("Smaller {}", element.label()));
+                expected.push(format!("Larger {}", element.label()));
+                expected.push(number_label(element, element.default_px()));
+            }
+            if width < 600.0 {
+                expected.push("Back".to_owned());
+            }
+            expected.sort();
+            expected.dedup();
+            assert_eq!(labels, expected, "at {width} px and {scale} scale");
+            let reset = labelled(&app, "Reset text sizes");
+            assert_eq!(
+                reset.accessible_description().as_deref(),
+                Some("All four are at their default sizes"),
+                "at {width} px and {scale} scale"
+            );
+            for element in TextElement::ALL {
+                let number = number_of(&app, element, element.default_px());
+                assert_eq!(
+                    number.accessible_value().as_deref(),
+                    Some(format!("{} sp", element.default_px()).as_str()),
+                    "at {width} px and {scale} scale"
+                );
+            }
+        }
+    }
+}
+
+//endregion
+
 /// What:
 /// `two_line_window_at` builds the window at `width` with measured tracks,
 /// so every track row has its second line.
@@ -1354,8 +1824,8 @@ fn a_track_title_never_meets_its_caption_in_a_row_that_holds_its_lines() {
         for px in [MIN_TEXT_SIZE_PX, MAX_TEXT_SIZE_PX] {
             let app = two_line_window_at(width);
             show_sizes(&app, TextSizes::default().with(TextElement::TrackTitle, px));
-            let titles = visible(&app, "TrackListPane::title-text");
-            let captions = visible(&app, "TrackListPane::supporting-text");
+            let titles = visible(&app, "SongRow::title-text");
+            let captions = visible(&app, "SongRow::supporting-text");
             assert!(
                 titles.len() >= 3,
                 "the rows are built at width {width}: {}",
@@ -1401,7 +1871,7 @@ fn a_single_line_track_title_keeps_twelve_px_above_and_below_its_text() {
     for px in [MIN_TEXT_SIZE_PX, MAX_TEXT_SIZE_PX] {
         let app = window_at(1200.0);
         show_sizes(&app, TextSizes::default().with(TextElement::TrackTitle, px));
-        let mut titles = visible(&app, "TrackListPane::title-text");
+        let mut titles = visible(&app, "SongRow::title-text");
         let mut rows = visible(&app, "TrackListPane::item");
         assert!(titles.len() >= 3);
         titles.sort_by(|left, right| return box_of(left).1.total_cmp(&box_of(right).1));
@@ -1471,7 +1941,7 @@ fn a_long_title_at_32_px_ends_in_an_ellipsis_inside_the_pane() {
         &app,
         TextSizes::default().with(TextElement::TrackTitle, MAX_TEXT_SIZE_PX),
     );
-    let titles = visible(&app, "TrackListPane::title-text");
+    let titles = visible(&app, "SongRow::title-text");
     assert_eq!(titles.len(), 2);
     let line_height = f32::from(MAX_TEXT_SIZE_PX) * 1.3;
     for title in &titles {
@@ -1624,8 +2094,12 @@ fn the_five_text_sites_read_the_global_and_hold_no_literal_size() {
         "the visible name and its invisible copy, which tells a cut name from a whole one for the tooltip; the Rust side measures the name at the same size (ui_picker/widths.rs)"
     );
     assert_eq!(
-        count(&tracks, "font-size: Sp.of(TextSize.track-title / 1px);"),
-        1
+        count(
+            &tracks,
+            "property <length> title-font: Sp.of(TextSize.track-title / 1px);"
+        ),
+        1,
+        "the track row's title size, which the song row component reads as a property"
     );
     for (file, text) in [
         ("bars.slint", &bars),

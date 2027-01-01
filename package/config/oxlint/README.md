@@ -75,12 +75,39 @@ it does not make the finding non-blocking.
 Warnings and errors both fail a lint run.
 Rule comments and migration pages must not describe `warn` as non-blocking.
 
+## Project guidance for upstream rules
+
+Oxlint's own help for three enabled upstream rules lacks this repository's policy.
+A person who meets a finding reads the guidance here.
+
+- `typescript/no-misused-promises`:
+async callbacks silently drop Promise rejections because the caller ignores the return value.
+Make the outer listener synchronous,
+and call `void (async function name() { try { ... } catch (e) { console.error(e); } })()` inside it.
+Adding `void` alone only silences the type error without handling rejections.
+- `typescript/no-non-null-assertion`:
+preserve fail-loud semantics.
+Replace `value!` with `nonNullishOrThrow(value,)` from `@monochromatic-dev/or-throw-core/ts`.
+Do not use optional chaining unless a missing value is intentionally accepted;
+Oxlint's optional-chaining help contradicts this policy.
+- `typescript/no-misused-spread`:
+spreading a string splits it into code points,
+which silently breaks grapheme clusters such as emoji and combining marks.
+Use a string API instead:
+`str !== str.toLowerCase()` detects an uppercase letter;
+`[allowed,].some(function has(c,) { return str.includes(c,); },)` tests membership;
+`str.charAt(i,)` inside a counted `for` loop scans by index.
+`Array.from(str)` and `for (const c of str)` silence this rule but keep the grapheme problem;
+use them only for deliberate code-point iteration with a comment saying why.
+Otherwise use a scoped `oxlint-disable-next-line typescript/no-misused-spread -- <why code points, why graphemes are irrelevant here>`.
+
 ## Type-aware options
 
 The shared config enables `options.typeAware` and `options.typeCheck`.
-The repository's Oxlint wrapper (`package/monorepo-task/core-exec/src/oxlint-wrapper.ts`)
-sets `OXLINT_TSGOLINT_PATH` to `tsrs-lint` from the root `tsrs` dependency,
-so type-aware rules and type checks run on `tsrs-lint`.
+Oxlint 1.92 and later chooses `tsrs-lint` over `tsgolint` when it stands beside Oxlint,
+so type-aware rules and type checks run on the root `tsrs` dependency's `node_modules/.bin/tsrs-lint`
+without an environment pin.
+`OXLINT_TSGOLINT_PATH` stays available as an explicit override.
 Consumers inherit both options through the root config import,
 so Pants targets do not need equivalent CLI flags.
 

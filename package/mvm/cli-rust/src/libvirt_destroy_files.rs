@@ -244,7 +244,10 @@ pub(crate) fn list_vm_names(tool: &VirshTool) -> Result<Vec<String>, ListingFail
                 message,
             });
         }
-        CallOutcome::SessionUnavailable | CallOutcome::CannotStart => {
+        CallOutcome::SessionUnavailable {
+            ..
+        }
+        | CallOutcome::CannotStart => {
             return Err(ListingFailure::HandOver);
         }
     }

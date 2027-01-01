@@ -1,0 +1,87 @@
+// Numeric case: a song list cut down from the player's track pane with invented songs.
+// A folder heading sits between the rows, one row is the playing track with its bar,
+// one name wraps onto two lines, every track has a second line, and a tap plays the song.
+import { ListView } from "std-widgets.slint";
+import "../../../ide/app/asset/font/InterVariable.ttf";
+
+export struct SongRow {
+    kind: int,
+    title: string,
+    supporting: string,
+    current: bool,
+    index: int,
+}
+
+export component PlayerSongList inherits Window {
+    width: 320px;
+    height: 260px;
+    background: white;
+    in property <[SongRow]> songs: [
+        { kind: 1, title: "Harbour Songs", supporting: "3 tracks", current: false, index: -1 },
+        { kind: 0, title: "Paper Harbour", supporting: "2:10", current: false, index: 1 },
+        { kind: 0, title: "Moss and Lantern", supporting: "3:45", current: true, index: 2 },
+        { kind: 0, title: "The Long Lantern Beneath the Harbour Bridge", supporting: "4:02", current: false, index: 3 },
+    ];
+    callback played(int);
+
+    list := ListView {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+        horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+        for song[place] in root.songs : row := Rectangle {
+            width: list.width;
+            height: song.kind == 1
+                ? 16px + title-text.preferred-height + 2px + supporting-text.preferred-height + 4px
+                : 12px + title-text.preferred-height + 2px + supporting-text.preferred-height + 12px;
+            background: song.current ? #DDE8F5 : transparent;
+            if song.current : current-bar := Rectangle {
+                x: 0px;
+                y: 0px;
+                width: 4px;
+                height: parent.height;
+                background: #1B4F8A;
+            }
+            title-text := Text {
+                x: 16px;
+                y: song.kind == 1 ? 16px : 12px;
+                width: parent.width - 32px;
+                text: song.title;
+                accessible-role: none;
+                font-family: "Inter Variable";
+                font-size: song.kind == 1 ? 14px : 16px;
+                font-weight: song.kind == 1 ? 500 : (song.current ? 700 : 400);
+                color: song.kind == 1 ? #1B4F8A : #101010;
+                vertical-alignment: center;
+                wrap: word-wrap;
+                max-lines: 2;
+                overflow: elide;
+            }
+            supporting-text := Text {
+                x: 16px;
+                y: title-text.y + title-text.preferred-height + 2px;
+                width: parent.width - 32px;
+                text: song.supporting;
+                accessible-role: none;
+                font-family: "Inter Variable";
+                font-size: 12px;
+                color: #444444;
+                vertical-alignment: center;
+                wrap: word-wrap;
+                max-lines: 2;
+                overflow: elide;
+            }
+            if song.kind == 0 : row-touch := TouchArea {
+                width: parent.width;
+                height: parent.height;
+                accessible-role: list-item;
+                accessible-label: song.supporting == "" ? song.title : song.title + ", " + song.supporting;
+                accessible-description: song.current ? "Current track" : "";
+                accessible-action-default => { root.played(song.index); }
+                clicked => { root.played(song.index); }
+            }
+        }
+    }
+}

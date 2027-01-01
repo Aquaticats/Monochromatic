@@ -17,6 +17,7 @@ import {
 import { versionOnlyPackageManifestPathsOfRange, } from './ci-push-checks-package-manifests-version-only.ts';
 import { isChangelogPath, } from './ci-push-checks-ignored-range-changes.ts';
 import type { ImportGraph, } from './ci-push-checks-package-tests-import-graph.ts';
+import { testFileSelectionsOfRange, } from './ci-push-checks-package-tests-selection-files.ts';
 import { lockImpactOfRange, } from './ci-push-checks-package-tests-lock-changes.ts';
 import {
   keptRedPackagesOf,
@@ -255,6 +256,15 @@ export async function selectTestedPackages({
     graph: presentGraph,
   },);
   /**
+   The changed package folders whose manifest changed beyond its version line.
+   */
+  const manifestFallbackForSelection = await manifestFallbackFoldersOf({
+    paths: relevantPaths,
+    textAt,
+    startCommit: changed.start,
+    headCommit,
+  },);
+  /**
    Every folder a change reaches, the testable ones among them or not.
    */
   const reached = importGraph === undefined
@@ -279,12 +289,7 @@ export async function selectTestedPackages({
         named: true,
       },),
       nonFileReached,
-      manifestFallback: await manifestFallbackFoldersOf({
-        paths: relevantPaths,
-        textAt,
-        startCommit: changed.start,
-        headCommit,
-      },),
+      manifestFallback: manifestFallbackForSelection,
       ...(testable.programStarts === undefined ? {} : {
         programStarts: testable.programStarts
           .filter(function isNotJobFile(start: {
@@ -301,14 +306,26 @@ export async function selectTestedPackages({
   /**
    The packages the push reaches and keeps red, before the sample.
    */
+  const redKept = keptRedPackagesOf({
+    redPackages,
+    testable,
+    graph,
+  },);
+  /**
+   The packages whose tests declare they read a changed path, including through the shared block.
+   */
+  const allReaders = readersOf({
+    paths: relevantPaths,
+    tested: testable.tested,
+    named: importGraph !== undefined,
+  },);
+  /**
+   The packages the push reaches and keeps red before a sample, each once.
+   */
   const reachedPackages = orderedFoldersOf([
     ...[
       ...reached,
-      ...readersOf({
-        paths: relevantPaths,
-        tested: testable.tested,
-        named: importGraph !== undefined,
-      },),
+      ...allReaders,
       ...(rootBuild?.listed ?? []),
       ...content.listed,
       ...listChanges.listed,
@@ -317,18 +334,56 @@ export async function selectTestedPackages({
       return testable.tested
         .has(folder,);
     },),
-    ...keptRedPackagesOf({
-      redPackages,
-      testable,
-      graph,
-    },),
+    ...redKept,
   ],);
-  return selectionWithSampleOf({
+  /**
+   The selection including the sample of ways the tests run.
+   */
+  const selection = selectionWithSampleOf({
     reachedPackages,
     changedJobFiles,
     tested: testable.tested,
     ...(testable.sampleProfile === undefined ? {} : { profile: testable.sampleProfile, }),
   },);
+  if (importGraph === undefined) return selection;
+  if (selection.all) return selection;
+  /**
+   The selected packages before any sample.
+   */
+  const selectedPackages = selection.packages;
+  if (selectedPackages.length === 0) return selection;
+  return {
+    ...selection,
+    testFiles: testFileSelectionsOfRange({
+      selection,
+      reachedPackages,
+      relevantPaths,
+      redKept,
+      nonFileReached,
+      allReaders,
+      listed: [
+        [
+          rootBuild?.listed ?? [],
+          'the root build listed it',
+        ],
+        [
+          content.listed,
+          'a content-read input listed it',
+        ],
+        [
+          listChanges.listed,
+          'a changed list listed it',
+        ],
+        [
+          catalogue.retasked ?? [],
+          'the check catalogue change listed it',
+        ],
+      ],
+      manifestFallback: manifestFallbackForSelection,
+      presentGraph,
+      importGraph,
+      ...(testable.programStarts === undefined ? {} : { programStarts: testable.programStarts, }),
+    },),
+  };
 }
-
 //endregion Selecting the packages one range tests

@@ -60,13 +60,13 @@ import dev.monochromatic.musicplayer.core.FolderWalkResult
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.playerHost
 import java.util.concurrent.LinkedBlockingQueue
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TestRule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -151,6 +151,27 @@ class SettingsExampleWiringTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
+    /**
+     * What:     The cleanup rule that wraps [composeTestRule] and puts the owner, stand-ins and stored folder back
+     *           after the composition has stopped.
+     * Why:      a page read still in the host's background when the case ends would otherwise call the native library
+     *           after the stand-ins were restored, which the host test lacks.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * const cleanupAfterHost = cleanupAfterHostStops(() => { /* reset owner, stand-ins and folder */ });
+     * ```
+     */
+    @get:Rule(order = HOST_CLEANUP_RULE_ORDER)
+    val cleanupAfterHost: TestRule = cleanupAfterHostStops {
+        owner?.follow { null }
+        owner = null
+        MusicFolderProcessOwner.replaceForTests(null)
+        LibraryRoot.clear(context)
+        MeasureInvalidation.take()
+        PrivateCacheCalls.resetForTests()
+    }
+
     /** Application context that the host reads the folder grant and settings through. */
     private val context: Context = ApplicationProvider.getApplicationContext()
 
@@ -183,17 +204,6 @@ class SettingsExampleWiringTest {
         PrivateCacheCalls.warm = { _, _, _ -> 0f }
         PrivateCacheCalls.store = { _, _, _, _ -> }
         PrivateCacheCalls.giveWayOnThisThread = { }
-    }
-
-    /** Removes the stand-ins and stored folder after each case. */
-    @After
-    fun tearDown() {
-        owner?.follow { null }
-        owner = null
-        MusicFolderProcessOwner.replaceForTests(null)
-        LibraryRoot.clear(context)
-        MeasureInvalidation.take()
-        PrivateCacheCalls.resetForTests()
     }
 
     /** Document URI of the invented track at [path] below the chosen folder. */

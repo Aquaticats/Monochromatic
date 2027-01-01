@@ -119,6 +119,8 @@ pub(crate) fn set_text_scale(
     FACTOR.set(text_scale);
     set_text_scale_on(app, text_scale);
     crate::ui_search_apply::relayout(app);
+    // An open File details dialog measures its cells and columns again at the new text size.
+    crate::ui_file_details::layout_changed(app);
     if let Some(index) = top_row {
         let lines = crate::ui_lists::publish_track_layout(
             app,

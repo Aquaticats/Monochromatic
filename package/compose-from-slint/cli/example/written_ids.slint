@@ -1,0 +1,18 @@
+// Shows an `if` element and a `for` row that each write their own id, so tests find each root under that id.
+export component WrittenIds inherits Window {
+    in-out property <bool> show: true;
+    in-out property <[string]> names: ["oak", "elm"];
+    width: 120px;
+    height: 80px;
+
+    VerticalLayout {
+        if root.show : shown := Text {
+            text: "shown";
+            font-size: 14px;
+        }
+        for name in root.names : row := Text {
+            text: name;
+            font-size: 14px;
+        }
+    }
+}

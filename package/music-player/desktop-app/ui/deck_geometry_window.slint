@@ -17,16 +17,42 @@ export component DeckGeometryWindow inherits Window {
     in property <string> playing-title: "Another Xronixle";
     in property <float> elapsed: 4;
     in property <float> duration: 227;
+    // True while the heading shows what is wrong and which state wins (D150).
+    in property <bool> output-missing;
+    in property <bool> folder-missing;
+    // False when the heading is plain text with no press targets.
+    in property <bool> reveal-enabled: true;
+    // Top and bottom of a lying fold's hinge band in the window's pixels, zero when none crosses it (E3).
+    in property <length> band-top: 0px;
+    in property <length> band-bottom: 0px;
 
-    // The deck under test, at the window's whole width.
-    deck := TransportDeck {
+    // The layout fills the window and keeps the deck at its top-left edge, so a fold strip that makes the deck taller
+    // does not move the deck's top edge. Its explicit origin takes it out of the window's content sizing, so the deck's
+    // width follows the window and cannot feed back into it.
+    VerticalLayout {
+        // The layout starts at the window's left edge.
+        x: 0px;
+        // The layout starts at the window's top edge.
+        y: 0px;
+        // The layout spans the window's width.
         width: root.width;
-        folder: root.playing-folder;
-        title: root.playing-title;
-        subtitle: "1 of 16";
-        position-seconds: root.elapsed;
-        duration-seconds: root.duration;
-        mode: root.mode;
-        shuffle-folder-label: root.shuffle-folder-label;
+        alignment: start;
+        cross-axis-alignment: start;
+        // The deck under test, at the window's whole width.
+        deck := TransportDeck {
+            width: root.width;
+            folder: root.playing-folder;
+            title: root.playing-title;
+            subtitle: "1 of 16";
+            position-seconds: root.elapsed;
+            duration-seconds: root.duration;
+            mode: root.mode;
+            shuffle-folder-label: root.shuffle-folder-label;
+            output-missing: root.output-missing;
+            folder-missing: root.folder-missing;
+            reveal-enabled: root.reveal-enabled;
+            band-top: root.band-top;
+            band-bottom: root.band-bottom;
+        }
     }
 }

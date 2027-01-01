@@ -168,6 +168,7 @@ pub(crate) fn run_aws_json(
         &[],
         words.as_slice(),
         env_entries.as_slice(),
+        Option::None,
         Some(deadline_ms),
     ) {
         Ok(found) => found,

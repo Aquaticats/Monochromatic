@@ -1,0 +1,135 @@
+{
+  "picture_in_conditional.slint": {
+    "component": "PictureInConditional",
+    "width": 180,
+    "height": 200,
+    "cases": {
+      "shown": {
+        "data": {
+          "show": true
+        },
+        "elements": {
+          "column": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 120,
+              "height": 100
+            }
+          ],
+          "top": [
+            {
+              "x": 8,
+              "y": 8,
+              "width": 104,
+              "height": 10
+            }
+          ],
+          "picture": [
+            {
+              "x": 8,
+              "y": 22,
+              "width": 104,
+              "height": 52
+            }
+          ],
+          "below": [
+            {
+              "x": 8,
+              "y": 78,
+              "width": 104,
+              "height": 10
+            }
+          ],
+          "row": [
+            {
+              "x": 0,
+              "y": 110,
+              "width": 180,
+              "height": 80
+            }
+          ],
+          "left": [
+            {
+              "x": 8,
+              "y": 118,
+              "width": 20,
+              "height": 10
+            }
+          ],
+          "row-picture": [
+            {
+              "x": 32,
+              "y": 118,
+              "width": 48,
+              "height": 56
+            }
+          ],
+          "right": [
+            {
+              "x": 84,
+              "y": 118,
+              "width": 20,
+              "height": 10
+            }
+          ]
+        }
+      },
+      "hidden": {
+        "data": {
+          "show": false
+        },
+        "elements": {
+          "column": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 120,
+              "height": 100
+            }
+          ],
+          "top": [
+            {
+              "x": 8,
+              "y": 8,
+              "width": 104,
+              "height": 10
+            }
+          ],
+          "below": [
+            {
+              "x": 8,
+              "y": 22,
+              "width": 104,
+              "height": 10
+            }
+          ],
+          "row": [
+            {
+              "x": 0,
+              "y": 110,
+              "width": 180,
+              "height": 80
+            }
+          ],
+          "left": [
+            {
+              "x": 8,
+              "y": 118,
+              "width": 20,
+              "height": 10
+            }
+          ],
+          "right": [
+            {
+              "x": 32,
+              "y": 118,
+              "width": 20,
+              "height": 10
+            }
+          ]
+        }
+      }
+    }
+  }
+}

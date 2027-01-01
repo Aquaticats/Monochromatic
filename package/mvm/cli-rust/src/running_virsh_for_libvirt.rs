@@ -222,7 +222,10 @@ pub(crate) enum CallOutcome {
         message: String,
     },
     /// The call could not connect to the session daemon.
-    SessionUnavailable,
+    SessionUnavailable {
+        /// Untrimmed standard error virsh printed before it gave up.
+        stderr: String,
+    },
     /// The virsh command could not start.
     CannotStart,
 }
@@ -320,6 +323,7 @@ fn start_virsh(
         &[],
         borrowed.as_slice(),
         env_entries.as_slice(),
+        Option::None,
         Some(deadline_ms),
     );
 }
@@ -362,6 +366,56 @@ pub(crate) fn probe_daemon(tool: &VirshTool) -> ProbeOutcome {
     };
 }
 
+/// What asking whether the session daemon answers came to,
+/// for a command that hands its call over when none answers.
+/// What:
+///     `Answered` means a daemon answered,
+///     `HandOver` means today's program would start a daemon or name a missing virsh,
+///     and `Failed` carries today's sentence for another failure.
+///     Its sibling is `ProbeOutcome`,
+///which tells the same cases apart for a caller that keeps them.
+/// Why:
+///     A command such as destroy answers only one of the three outcomes itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type DaemonAnswer = 'answered' | 'handOver' | { message: string };
+/// ```
+pub(crate) enum DaemonAnswer {
+    /// A session daemon answered the question.
+    Answered,
+    /// This program does not answer this call itself.
+    HandOver,
+    /// The question failed with today's sentence.
+    Failed {
+        /// The message without the `mvm: ` prefix.
+        message: String,
+    },
+}
+
+/// Ask the session daemon question for a command that hands the call over when none answers.
+/// What:
+///     `pub(crate) fn ask_daemon` runs `probe_daemon` and folds its four outcomes into three.
+///     Its sibling is `probe_daemon`.
+/// Why:
+///     A caller that prints only its own failure sentence reads one match of three arms.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const askDaemon = (tool) => probeDaemon(tool);
+/// ```
+pub(crate) fn ask_daemon(tool: &VirshTool) -> DaemonAnswer {
+    return match probe_daemon(tool) {
+        ProbeOutcome::Answered => DaemonAnswer::Answered,
+        ProbeOutcome::Absent | ProbeOutcome::CannotStart => DaemonAnswer::HandOver,
+        ProbeOutcome::Failed {
+            message,
+        } => DaemonAnswer::Failed {
+            message,
+        },
+    };
+}
+
 /// Run one virsh call for a destroy with today's words,
 /// environment and deadline.
 /// What:
@@ -381,17 +435,39 @@ pub(crate) fn run_virsh(
     tool: &VirshTool,
     args: &[&str],
 ) -> CallOutcome {
+    return run_virsh_with_deadline(tool, args, VIRSH_DEADLINE_MS);
+}
+
+/// Run one virsh call with a deadline of its own.
+/// What:
+///     `pub(crate) fn run_virsh_with_deadline` invokes `tool` with `--connect qemu:///session` and `args`,
+///     stopping it at `deadline_ms` and classifying its answer as `run_virsh` does.
+///     Its sibling is `run_virsh`,
+///which gives every call the listing's 120 seconds.
+/// Why:
+///     A guest agent request may wait at most the agent's timeout plus the margin,
+///     which is 90 seconds for today's 60-second request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function virshAnswer({ args, deadlineMs = VIRSH_DEADLINE_MS }) { ... }
+/// ```
+pub(crate) fn run_virsh_with_deadline(
+    tool: &VirshTool,
+    args: &[&str],
+    deadline_ms: u64,
+) -> CallOutcome {
     // What: every word after the executable, the connect pair included.
     // Why:  the started call and the command line in a failure name the same words.
     let tool_args: Vec<String> = invoked_words(tool, args);
-    let answer = start_virsh(tool, tool_args.as_slice(), VIRSH_DEADLINE_MS);
+    let answer = start_virsh(tool, tool_args.as_slice(), deadline_ms);
     let finished = match answer {
         Ok(found) => found,
         Err(_cannot_start) => return CallOutcome::CannotStart,
     };
     if finished.timed_out {
         return CallOutcome::Unresponsive {
-            message: unresponsive_message(tool, tool_args.as_slice(), VIRSH_DEADLINE_MS),
+            message: unresponsive_message(tool, tool_args.as_slice(), deadline_ms),
         };
     }
     if finished.status == Some(0) {
@@ -400,7 +476,9 @@ pub(crate) fn run_virsh(
         };
     }
     if finished.stderr.contains(CANNOT_CONNECT_TEXT) {
-        return CallOutcome::SessionUnavailable;
+        return CallOutcome::SessionUnavailable {
+            stderr: finished.stderr,
+        };
     }
     // What: the command line today's renderer prints for this call.
     // Why:  every step failure quotes it under the command's answer label.
@@ -408,6 +486,33 @@ pub(crate) fn run_virsh(
     return CallOutcome::Failed {
         command_line,
         failure: finished,
+    };
+}
+
+/// Read a call's trimmed output,
+/// or a word for its failure.
+/// What:
+///     `pub(crate) fn output_or` answers the trimmed standard output of a successful call
+///     and `fallback` for any other ending.
+///     Its sibling is `run_virsh`,
+///     which answers the call it reads.
+/// Why:
+///     A caller such as destroy treats every answer but success as one word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const outputOr = (outcome, fallback) => outcome.kind === 'success' ? outcome.output : fallback;
+/// ```
+pub(crate) fn output_or(
+    outcome: CallOutcome,
+    fallback: &str,
+) -> String {
+    return match outcome {
+        CallOutcome::Success {
+            output,
+            ..
+        } => output,
+        _other => fallback.to_owned(),
     };
 }
 

@@ -1,0 +1,48 @@
+// Shows a list repeated from an array model where every row owns a toggle and names its position.
+export struct RowItem {
+    id: int,
+    label: string,
+}
+
+component ToggleRow inherits Rectangle {
+    in property <RowItem> item;
+    in property <int> row-index;
+    in-out property <bool> on: false;
+
+    width: 140px;
+    height: 24px;
+    background: root.on ? #FFCCCC : #CCCCCC;
+    accessible-role: button;
+    accessible-label: root.item.label + (root.on ? " on" : " off");
+    accessible-action-default => { root.on = !root.on; }
+
+    Text {
+        text: root.item.label + " " + root.row-index;
+        font-size: 14px;
+    }
+    TouchArea {
+        clicked => { root.on = !root.on; }
+    }
+}
+
+export component RepeatedRows inherits Window {
+    callback row-made();
+    in-out property <[RowItem]> rows: [
+        { id: 0, label: "Alpha" },
+        { id: 1, label: "Beta" },
+        { id: 2, label: "Gamma" },
+        { id: 3, label: "Delta" },
+        { id: 4, label: "Epsilon" },
+    ];
+    width: 200px;
+    height: 200px;
+
+    VerticalLayout {
+        spacing: 2px;
+        for row[index] in root.rows : ToggleRow {
+            item: row;
+            row-index: index;
+            init => { root.row-made(); }
+        }
+    }
+}

@@ -25,20 +25,25 @@ import {
 const LINT_FAMILY = 'lint';
 
 /**
- The name the Oxlint wrapper is run by.
+ The runnable a whole-package Oxlint task starts the linter with.
  */
-const OXLINT_WRAPPER = 'oxlint-wrapper';
+const OXLINT_RUNNABLE = '//:oxlint';
+
+/**
+ The program name an Oxlint task starts directly in a shell line.
+ */
+const OXLINT_PROGRAM = 'oxlint';
 
 //endregion Constants
 
 //region The covered tasks
 
 /**
- Whether one body runs the Oxlint wrapper.
+ Whether one body runs Oxlint directly.
 
  @param body - the target that does the work
 
- @returns whether it runs the wrapper
+ @returns whether it runs oxlint
 
  @example
  ```ts
@@ -46,19 +51,20 @@ const OXLINT_WRAPPER = 'oxlint-wrapper';
  ```
  */
 function bodyRunsOxlintWrapper(body: BuildTarget,): boolean {
+  if (body.runnable === OXLINT_RUNNABLE) return true;
   /**
    What the body is given.
    */
   const given = givenByBlock({ block: body.text, },);
-  return given.scripts
-    .some(function scriptNames(script: string,): boolean {
-      return script.includes(OXLINT_WRAPPER,);
-    },)
-    || given.groups
-      .flat()
-      .some(function wordNames(word: string,): boolean {
-        return word.includes(OXLINT_WRAPPER,);
-      },);
+  return given.groups
+    .flat()
+    .some(function wordNames(word: string,): boolean {
+      /**
+       Last path segment of the word.
+       */
+      const base = word.slice(word.lastIndexOf('/',) + 1,);
+      return base === OXLINT_PROGRAM;
+    },);
 }
 
 /**

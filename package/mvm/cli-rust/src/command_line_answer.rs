@@ -263,6 +263,47 @@ use crate::libvirt_destroy_answer::answer as libvirt_destroy_answer;
 /// ```
 use crate::libvirt_list_answer::answer as libvirt_list_answer;
 
+/// Import the libvirt exec answer.
+/// What:
+///     `answer` answers `mvm --backend libvirt exec` for a Linux machine through the guest agent.
+///     Its sibling is today's TypeScript exec that stays for Windows and ReactOS machines.
+/// Why:
+///     The command runs its guest command without Node while other families and the daemon start stay handed over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { exec } from './exec.ts';
+/// ```
+use crate::libvirt_exec_answer::answer as libvirt_exec_answer;
+
+/// Import the Hyper-V list answer.
+/// What:
+///     `answer` answers `mvm --backend hyper-v list` from the notes and states read over SSH.
+///     Its sibling is the TypeScript listing that stays for every case this program hands over.
+/// Why:
+///     The command answers without Node while the hosts file,
+/// socket folder and SSH call are the plain cases.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printListing } from './list-command.ts';
+/// ```
+use crate::hyper_v_list_answer::answer as hyper_v_list_answer;
+
+/// Import the Windows Sandbox list answer.
+/// What:
+///     `answer` answers `mvm --backend windows-sandbox list` from the notes and open sandboxes read over SSH.
+///     Its sibling is the TypeScript listing that stays for every case this program hands over.
+/// Why:
+///     The command answers without Node while the hosts file,
+/// socket folder and SSH call are the plain cases.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printListing } from './list-command.ts';
+/// ```
+use crate::windows_sandbox_list_answer::answer as windows_sandbox_list_answer;
+
 /// The hidden words today's program answers before its ordinary parser.
 /// What:
 ///     These five words each run a background worker or tunnel process.
@@ -598,6 +639,10 @@ fn command_answer_of(
             aws_list_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "libvirt" {
             libvirt_list_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "hyper-v" {
+            hyper_v_list_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "windows-sandbox" {
+            windows_sandbox_list_answer(subcommand.1, issued.raw_words.as_slice())
         } else {
             return None;
         }
@@ -618,6 +663,8 @@ fn command_answer_of(
             beam_exec_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "podman" {
             podman_exec_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "libvirt" {
+            libvirt_exec_answer(subcommand.1, issued.raw_words.as_slice())
         } else {
             return None;
         }

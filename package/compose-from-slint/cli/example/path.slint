@@ -1,0 +1,62 @@
+// Shows two Path elements cut from the player's glyphs with invented words: a filled viewbox glyph inherited from
+// Path and drawn from `commands` text, and a stroked segment outline drawn from MoveTo, LineTo, ArcTo, CubicTo and
+// Close children.
+component ChipGlyph inherits Path {
+    width: 24px;
+    height: 24px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: #3366AA;
+    fill-rule: evenodd;
+    commands: "M4 4 L20 4 L20 20 L4 20 Z M8 8 L16 8 L16 16 L8 16 Z";
+    accessible-role: image;
+    accessible-label: "Chip glyph";
+}
+
+export component PathSample inherits Window {
+    width: 120px;
+    height: 72px;
+    background: white;
+
+    mark := ChipGlyph { }
+    outline := Path {
+        x: 40px;
+        y: 4px;
+        width: 72px;
+        height: 64px;
+        fill: #DDE2F9;
+        stroke: #353B4D;
+        stroke-width: 1px;
+        stroke-line-cap: butt;
+        stroke-line-join: round;
+        accessible-role: none;
+        MoveTo {
+            x: 0.5;
+            y: 0.5;
+        }
+        LineTo {
+            x: 71.5;
+            y: 0.5;
+        }
+        ArcTo {
+            x: 71.5;
+            y: 63.5;
+            radius-x: 8;
+            radius-y: 8;
+            sweep: true;
+        }
+        LineTo {
+            x: 0.5;
+            y: 63.5;
+        }
+        CubicTo {
+            control-1-x: 0.5;
+            control-1-y: 30;
+            control-2-x: 10;
+            control-2-y: 0.5;
+            x: 20;
+            y: 0.5;
+        }
+        Close { }
+    }
+}
