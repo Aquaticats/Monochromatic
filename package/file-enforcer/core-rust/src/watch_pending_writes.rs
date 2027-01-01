@@ -22,10 +22,10 @@ use crate::real_fs::{
     list_real,
 };
 /// Imports `Stamp`,
-/// `stamp_of` from `crate::real_fs_stamp`.
+/// `file_stamp` from `crate::real_fs_stamp`.
 use crate::real_fs_stamp::{
     Stamp,
-    stamp_of,
+    file_stamp,
 };
 /// Imports `WatchPaths` from `crate::run`.
 use crate::run::WatchPaths;
@@ -83,21 +83,6 @@ use std::time::{
 /// from a source change to its output,
 ///  while a closed save settles at once on its close event and waits none of it.
 pub(crate) const OPEN_WRITE_SETTLE_BOUND: Duration = Duration::from_secs(2);
-
-/// What:
-///  The metadata stamp of one path,
-/// or `None` when it is missing or cannot be inspected.
-/// Why:
-///  A saved stamp says whether a watched source changed before its watch was armed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function fileStamp(path: string): Stamp | undefined
-/// ```
-pub(super) fn file_stamp(path: &Path) -> Option<Stamp> {
-    let metadata = std::fs::symlink_metadata(path).ok()?;
-    return Some(stamp_of(&metadata));
-}
 
 /// What:
 ///  The pending paths this watch depends on.

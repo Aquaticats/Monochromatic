@@ -58,6 +58,9 @@ use crate::watch_cache::{
 use crate::watch_notification::WatchNotifier;
 /// Imports `cycle` from `crate::watch_round`.
 use crate::watch_round::cycle;
+/// Imports `source_baselines_before_look` from `crate::watch_cycle_guard`,
+/// which takes source stamp baselines before the cycle reads them.
+use crate::watch_cycle_guard::source_baselines_before_look;
 /// Imports `Value` from `serde_json`.
 use serde_json::Value;
 /// Imports `BTreeMap`,
@@ -193,7 +196,9 @@ impl CycleHarness {
         &mut self,
         changed: &BTreeSet<String>,
     ) -> Vec<Event> {
-        cycle(
+        let baselines =
+            source_baselines_before_look(self.dir.path(), &self.paths, changed, &self.cache);
+        let raced = cycle(
             &self.shared,
             &mut self.sink,
             &self.base,
@@ -202,7 +207,9 @@ impl CycleHarness {
             &mut self.notifier,
             &mut self.last_written,
             &self.cache,
+            &baselines,
         );
+        assert!(raced.is_empty(), "no source changed during this cycle: {raced:?}");
         return emitted_events(&mut self.peer);
     }
 
