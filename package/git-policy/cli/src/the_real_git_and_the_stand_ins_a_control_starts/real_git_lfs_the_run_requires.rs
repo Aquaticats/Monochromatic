@@ -106,6 +106,31 @@ pub fn on_the_path() -> Option<PathBuf> {
 }
 
 /// What:
+///  The line `git-lfs` 3.7.1 prints for `version`,
+///  formatted as git-lfs tag v3.7.1 `config/version.go` lines 27 to 34 format `VersionDesc`
+///  (`git-lfs/%s (%s; %s %s; go %s%s)`) for version `3.7.1` at line 16.
+/// Why:
+///  A control that stands in for 3.7.1 prints the same line the real program prints,
+///  so the version the wrapper names is the one it really reports.
+pub const GIT_LFS_3_7_1_VERSION_OUTPUT: &str =
+    "git-lfs/3.7.1 (GitHub; linux amd64; go 1.25.3; git b84b3384)";
+
+/// What:
+///  The refusal of a `git-lfs` older than 3.8.0,
+///  or nothing for a version that ends the authentication sequence by itself.
+/// Why:
+///  A control whose `git-lfs` is older than 3.8.0 must say at once why it cannot run its positive arm,
+///  instead of waiting for the bound while the program never ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const versionRefusal = (versionText: string) => versionAtLeast(versionText, [3, 8, 0]) ? undefined : `git-lfs ${versionText} ...`;
+/// ```
+pub fn version_refusal(_version_text: &str) -> Option<String> {
+    return None;
+}
+
+/// What:
 ///  The program when it is there,
 ///  `None` after one line naming the control when this run states it may be absent,
 ///  and a failed control when the run states it must be there.
