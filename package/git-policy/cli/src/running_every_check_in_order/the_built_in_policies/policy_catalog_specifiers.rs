@@ -339,7 +339,8 @@ fn run_failure(run: &ToolRun) -> Option<String> {
 
 /// The failure outcome of a chromapm start that did not answer as asked.
 fn failed_start(run: &ToolRun) -> PolicyOutcome {
-    let reason: String = run_failure(run).unwrap_or_else(|| String::from("it gave no answer"));
+    let reason: String =
+        run_failure(run).unwrap_or_else(|| return String::from("it gave no answer"));
     return not_checked(format!(
         "asking chromapm catalog-specifiers failed: {reason}"
     ));

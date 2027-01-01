@@ -355,7 +355,26 @@ fn the_workspace_changed_exchange_takes_the_all_tracked_call() {
         )
         .as_slice(),
     );
-    commit_sample_workspace(repo.as_path());
+    write(
+        repo.as_path(),
+        "pnpm-workspace.yaml",
+        sample_content(
+            "one-manifest-with-a-literal-version",
+            b"pnpm-workspace.yaml",
+        )
+        .as_slice(),
+    );
+    git(
+        repo.as_path(),
+        &[
+            "add",
+            "--",
+            "README.md",
+            "package/example/cli/package.json",
+            "pnpm-workspace.yaml",
+        ],
+    );
+    git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
     write(
         repo.as_path(),
         "pnpm-workspace.yaml",

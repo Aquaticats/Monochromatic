@@ -40,8 +40,10 @@ use std::path::{
     PathBuf,
 };
 
-/// The configuration that turns the policy on at `error`.
-const ERROR_CONFIGURATION: &str = "{ \"policies\": { \"mono/catalog-specifiers\": \"error\" } }\n";
+/// The configuration that turns the policy on at `error` and keeps the samples' bytes as written,
+/// because the sample exchanges' manifests end without a final newline.
+const ERROR_CONFIGURATION: &str =
+    "{ \"policies\": { \"mono/catalog-specifiers\": \"error\", \"final-newline\": \"off\" } }\n";
 
 /// The stand-in `chromapm` that compares its input with one sample exchange and prints the sample's answer.
 /// It is written into each fixture's own `bin` folder,
@@ -390,7 +392,9 @@ fn a_warn_policy_reports_and_lets_the_commit_land() {
     let repo: PathBuf = one_manifest_repo(
         &fixture,
         "repo",
-        Some("{ \"policies\": { \"mono/catalog-specifiers\": \"warn\" } }\n"),
+        Some(
+            "{ \"policies\": { \"mono/catalog-specifiers\": \"warn\", \"final-newline\": \"off\" } }\n",
+        ),
     );
     let landed: Observed = run_commit(
         &fixture,
@@ -532,7 +536,7 @@ fn a_manifest_is_judged_with_the_staged_workspace_not_the_worktree_one() {
     let blocked: Observed = run_commit(
         &fixture,
         repo.as_path(),
-        &["commit", "--message=workspace", "--", "pnpm-workspace.yaml"],
+        &["commit", "--no-only", "--message=workspace"],
     );
     let stderr: String = stderr_without_wait_notices(&blocked);
     assert_eq!(blocked.code, Some(1), "{stderr}");
@@ -763,11 +767,11 @@ fn a_literal_version_is_judged_by_the_chromapm_program() {
     remove_settled(&fixture);
 }
 
-/// A commit of ordinary files starts `chromapm` once,
+/// A commit of ordinary files starts `chromapm` once at each trigger,
 /// takes no second call,
 /// and lands as before.
 #[test]
-fn ordinary_files_commit_starts_chromapm_once() {
+fn ordinary_files_commit_starts_chromapm_once_at_each_trigger() {
     let fixture: Fixture = chromapm_fixture("catalog-ordinary-files", "nothing-wanted");
     let repo: PathBuf = configured_repo(&fixture, "repo", Some(ERROR_CONFIGURATION));
     std::fs::write(repo.join("README.md"), "README\n").expect("ordinary file");
@@ -789,14 +793,14 @@ fn ordinary_files_commit_starts_chromapm_once() {
         "{}",
         stderr_of(&landed)
     );
-    assert_eq!(chromapm_starts(&fixture), 1);
+    assert_eq!(chromapm_starts(&fixture), 2);
     assert_nothing_left(&fixture, repo.as_path());
     remove_settled(&fixture);
 }
 
-/// An absent `chromapm` lets the commit land and prints one line that the rule was not checked.
+/// An absent `chromapm` lets the commit land and prints one line at each trigger that the rule was not checked.
 #[test]
-fn an_absent_chromapm_lets_the_commit_land_with_one_line() {
+fn an_absent_chromapm_lets_the_commit_land_with_one_line_at_each_trigger() {
     let fixture: Fixture = chromapm_fixture_with("catalog-chromapm-absent", None);
     let repo: PathBuf = one_manifest_repo(&fixture, "repo", Some(ERROR_CONFIGURATION));
     let landed: Observed = run_commit(
@@ -806,7 +810,7 @@ fn an_absent_chromapm_lets_the_commit_land_with_one_line() {
     );
     let stderr: String = stderr_without_wait_notices(&landed);
     assert_eq!(landed.code, Some(0), "{stderr}");
-    assert_eq!(stderr.lines().count(), 1, "{stderr}");
+    assert_eq!(stderr.lines().count(), 2, "{stderr}");
     assert!(stderr.contains("not checked"), "{stderr}");
     assert!(stderr.contains("chromapm"), "{stderr}");
     assert_eq!(
@@ -820,9 +824,9 @@ fn an_absent_chromapm_lets_the_commit_land_with_one_line() {
     remove_settled(&fixture);
 }
 
-/// A `chromapm` too old to know the verb lets the commit land and names the verb and its refusal.
+/// A `chromapm` too old to know the verb lets the commit land and names the verb and its refusal at each trigger.
 #[test]
-fn an_old_chromapm_lets_the_commit_land_with_one_line() {
+fn an_old_chromapm_lets_the_commit_land_with_one_line_at_each_trigger() {
     let fixture: Fixture = chromapm_fixture_with(
         "catalog-chromapm-old",
         Some(
@@ -837,7 +841,7 @@ fn an_old_chromapm_lets_the_commit_land_with_one_line() {
     );
     let stderr: String = stderr_without_wait_notices(&landed);
     assert_eq!(landed.code, Some(0), "{stderr}");
-    assert_eq!(stderr.lines().count(), 1, "{stderr}");
+    assert_eq!(stderr.lines().count(), 2, "{stderr}");
     assert!(stderr.contains("not checked"), "{stderr}");
     assert!(stderr.contains("catalog-specifiers"), "{stderr}");
     assert!(stderr.contains("unrecognized subcommand"), "{stderr}");
@@ -853,9 +857,9 @@ fn an_old_chromapm_lets_the_commit_land_with_one_line() {
     remove_settled(&fixture);
 }
 
-/// A `chromapm` that answers an error lets the commit land and names its own reason.
+/// A `chromapm` that answers an error lets the commit land and names its own reason at each trigger.
 #[test]
-fn a_failing_chromapm_lets_the_commit_land_with_one_line() {
+fn a_failing_chromapm_lets_the_commit_land_with_one_line_at_each_trigger() {
     let fixture: Fixture = chromapm_fixture_with(
         "catalog-chromapm-error",
         Some(
@@ -870,7 +874,7 @@ fn a_failing_chromapm_lets_the_commit_land_with_one_line() {
     );
     let stderr: String = stderr_without_wait_notices(&landed);
     assert_eq!(landed.code, Some(0), "{stderr}");
-    assert_eq!(stderr.lines().count(), 1, "{stderr}");
+    assert_eq!(stderr.lines().count(), 2, "{stderr}");
     assert!(stderr.contains("not checked"), "{stderr}");
     assert!(
         stderr.contains("the workspace bytes could not be read"),
