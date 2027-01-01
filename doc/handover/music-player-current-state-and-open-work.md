@@ -1,6 +1,6 @@
 # Music player: current state and open work
 
-State of 2026-12-31T22:34:28-05:00.
+State of 2026-12-31T23:43:00-05:00.
 Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
@@ -30,54 +30,44 @@ What is still missing for it:
   `Aquaticat/slint`,
   branch `music-player`,
   and `Aquaticat/accesskit`),
-  the place on each desktop system that names a fold (D210;
-  all three answer that no fold is known),
+  the desktop player on Wayland alone ([no X11](../decision/no-x11.md)),
+  the place on each desktop system that names a fold (D210),
+  one saved session for both apps (D222),
+  both mends of Search,
   Android rows compiled at install,
-  Android letters without added spacing,
-  the Settings example from the two real songs,
-  the space below a long name,
-  and letters of the folder list that a screen reader can choose.
-  Its whole desktop suite was green at `86fb7b5e59d`,
-  its whole Android suite at `037ff79cb95`.
-  Windows,
+  and Android text that turns bold and back in the same width.
+  Its whole desktop suite was green at `c2eb06e2cff`;
+  its whole Android suite runs at `c5701f54d0b`.
+  One branch is still to come in:
+  a song change that does not measure the list again,
+  `perf/music-player-desktop-app-a-song-change-touches-two-rows-and-not-the-whole-list`.
+  Then Windows,
   the Mac and the push checks run once,
-  when what follows is in:
-    - the player on Wayland alone ([no X11](../decision/no-x11.md)),
-      `feat/music-player-desktop-app-wayland-only-on-the-reviewed-player`,
-      which shows "Copy file name" in a built Flatpak;
-    - "Search music" that goes away while Chinese is typed,
-      `fix/music-player-desktop-app-search-music-goes-away-as-soon-as-something-is-typed-with-an-input-method`;
-    - Search that keeps the keyboard when the layout changes,
-      `fix/music-player-desktop-app-search-keeps-the-keyboard-when-the-window-changes-its-layout`;
-    - a song change that does not measure the list again,
-      `perf/music-player-desktop-app-a-song-change-touches-two-rows-and-not-the-whole-list`;
-    - the Slint files name their language version,
-      `build/music-player-desktop-app-its-slint-files-name-the-language-they-are-written-in`;
-    - Android text that turns bold and back by its grade,
-      `fix/music-player-android-app-text-that-turns-bold-and-back-keeps-its-width`.
-- The shared session.
-  Both apps play from one queue since 2026-12-31T21:50 (D222).
-  What a restart remembers becomes one crate as well,
-  on `refactor/music-player-what-a-restart-remembers-is-one-crate`.
-- The pull request to Slint for `font-variations`:
-  the owner sees its text before anything is posted.
+  and it lands on `main`.
+- The offer of `font-variations` to Slint.
+  Our change draws text with Skia and Qt at other values than it measures with,
+  which is being mended on `font-variations` in `Aquaticat/slint`;
+  the player uses neither.
+  The text and the question wait for the owner
+  ([the draft](../planning/our-font-axis-property-offered-to-slint.md)).
 - A lying fold on the desktop moves rows in the song list only;
   on Android it does so on the other pages too.
 - Android's screens written from the desktop's `.slint` files
   ([plan](../planning/compose-screens-from-slint-files.md)).
   Everything of the generator gathers on `feat/compose-from-slint-the-generator-and-all-its-layouts-together`.
-  Counted at 2026-12-31T22:32,
-  214 places of the player's screens were still refused,
+  Counted at 2026-12-31T23:39,
+  111 places of the player's screens were still refused,
   of 695 in the afternoon;
-  9 of them on the permissions page,
+  6 of them on the permissions page,
   the first screen to move.
+  Text fields,
+  animations,
+  timers and every icon are in.
   On branches of their own,
   each with a run:
-  paths and shadows (`feat/compose-from-slint-every-path-of-the-player-looks-in-compose-as-in-slint`),
   touch and focus (`feat/compose-from-slint-cli-writes-touch-keys-and-keyboard-focus`),
-  popups and tooltips (`feat/compose-from-slint-cli-writes-popups-menus-and-tooltips`),
-  text fields (`feat/compose-from-slint-cli-writes-text-fields`),
-  animations and timers (`feat/compose-from-slint-animations-and-timers-with-every-test-green`),
+  popups and tooltips beside all of that
+  (`feat/compose-from-slint-cli-writes-popups-beside-text-fields-timers-and-contents`),
   text measured as it is drawn (`fix/compose-from-slint-a-layout-gives-a-text-the-room-it-is-drawn-in`),
   and the files read with our copy of Slint (`feat/compose-from-slint-cli-reads-the-players-files-with-our-copy-of-slint-and-writes-font-variations`),
   without which the files on the branch for the alpha are refused.
