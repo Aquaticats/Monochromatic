@@ -276,6 +276,14 @@ type StandInWorld = {
    */
   readonly templateListFails?: string;
   /**
+   Text `beam vm template rm` writes on standard error before exiting 1.
+   */
+  readonly templateRmFails?: string;
+  /**
+   Whether `beam vm template rm` answers success without removing the template.
+   */
+  readonly templateRmLeaves?: boolean;
+  /**
    Templates `beam vm new --template` refuses as not found.
    */
   readonly refuseTemplates?: readonly string[];
@@ -1215,6 +1223,16 @@ async function vmTemplate({
      Template name to remove.
      */
     const name = args[1] ?? '';
+    if (world.templateRmFails !== undefined) {
+      process.stderr
+        .write(`Error: ${world.templateRmFails}\n`,);
+      process.exitCode = 1;
+      return;
+    }
+    if (world.templateRmLeaves === true) {
+      answerJson({ value: { name, }, },);
+      return;
+    }
     await editWorld(function removeTemplate(current,) {
       /**
        Templates left after removal.
