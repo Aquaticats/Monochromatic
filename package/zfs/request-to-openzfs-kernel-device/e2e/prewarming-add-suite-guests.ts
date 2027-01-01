@@ -10,6 +10,9 @@
 import {
   join,
 } from 'node:path';
+import {
+  setTimeout as delay,
+} from 'node:timers/promises';
 
 import {
   endOfASuiteGuest,
@@ -214,7 +217,7 @@ function prewarmedGuestOptionsOf({
 
  @example
  ```ts
- const guest = await startPrewarmedGuest({ options, name: 'suite-part-1', machines });
+ const guest = startPrewarmedGuest({ options, name: 'suite-part-1', machines });
  ```
  */
 export function startPrewarmedGuest({
@@ -310,6 +313,107 @@ export async function startPrewarmedGuests({
       machines,
     },);
   },);
+}
+
+/**
+ Start the measured plan's guest creates when the archive machine stands and its build is still running.
+
+ @param options - the suite's run options
+
+ @param suiteOnly - the narrowing word, empty for the whole suite
+
+ @param machines - the suite's remembered machines
+
+ @param archivePromise - the archive build promise, which ends the grace at once when it settles
+
+ @param abortSignal - the suite's archive-failure signal
+
+ @returns the precreated guests, empty when the archive ended before their start or no guest is predicted
+
+ @example
+ ```ts
+ const precreated = await prewarmWhileArchiveBuilds({ options, suiteOnly, machines, archivePromise, abortSignal });
+ ```
+ */
+export async function prewarmWhileArchiveBuilds({
+  options,
+  suiteOnly,
+  machines,
+  archivePromise,
+  abortSignal,
+}: {
+  readonly options: Options;
+  readonly suiteOnly: string;
+  readonly machines: SuiteMachines;
+  readonly archivePromise: Promise<unknown>;
+  readonly abortSignal: AbortSignal;
+},): Promise<readonly PrecreatedGuest[]> {
+  /**
+   Whether the archive had already settled during the grace.
+   */
+  const marker = { ended: false, };
+  void archivePromise.then(function ended(): void {
+    marker.ended = true;
+  },);
+  await Promise.race([
+    delay(PREWARM_GRACE_MS,),
+    archivePromise,
+  ],);
+  if (marker.ended || abortSignal.aborted)
+    return [];
+  return await startPrewarmedGuests({
+    options,
+    suiteOnly,
+    machines,
+  },);
+}
+
+/**
+ Split the precreated guests between the real plan's share names and the guests to destroy.
+
+ @param precreated - the precreated guests
+
+ @param shareNames - every guest name the real plan uses
+
+ @param archiveOk - whether the archive succeeded
+
+ @returns the precreated guest by share name, and the guests to end
+
+ @example
+ ```ts
+ const { byName, unused } = matchPrewarmedGuests({ precreated, shareNames, archiveOk: true });
+ ```
+ */
+export function matchPrewarmedGuests({
+  precreated,
+  shareNames,
+  archiveOk,
+}: {
+  readonly precreated: readonly PrecreatedGuest[];
+  readonly shareNames: readonly string[];
+  readonly archiveOk: boolean;
+},): {
+  readonly byName: ReadonlyMap<string, PrecreatedGuest>;
+  readonly unused: readonly PrecreatedGuest[];
+} {
+  /**
+   The precreated guest for each plan share name.
+   */
+  const byName = new Map(precreated.map(function pairOf(guest: PrecreatedGuest,): readonly [string, PrecreatedGuest] {
+    return [
+      guest.name,
+      guest,
+    ];
+  },),);
+  /**
+   The guests this plan does not use, or every precreated guest when the archive failed.
+   */
+  const unused = archiveOk
+    ? precreated.filter(function notInPlan(guest: PrecreatedGuest,): boolean {
+      return !shareNames.includes(guest.name,);
+    },)
+    : precreated;
+  return { byName, unused, };
 }
 
 //endregion Precreating
