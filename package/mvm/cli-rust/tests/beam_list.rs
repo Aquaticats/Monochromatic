@@ -912,6 +912,7 @@ fn process_start_of(pid: u32) -> String {
     let fields: Vec<&str> = text[close + 2..].trim().split(' ').collect();
     return fields
         .get(PROCESS_START_FIELD_INDEX)
+        .copied()
         .expect("the stat line must hold its start field")
         .to_owned();
 }
