@@ -105,10 +105,7 @@ fn shown_rendered(
     playing: Option<usize>,
 ) -> Rendered {
     let rendered = Rendered::new(width, height);
-    apply_update(
-        &rendered.app,
-        &Update::Library(paths_of(names).into()),
-    );
+    apply_update(&rendered.app, &Update::Library(paths_of(names).into()));
     apply_update(&rendered.app, &Update::Queue(names.to_vec().into()));
     match playing {
         Some(index) => apply_update(
@@ -152,11 +149,12 @@ fn box_of(element: &ElementHandle) -> (f32, f32, f32, f32) {
 fn pane_box(app: &AppWindow) -> (f32, f32, f32, f32) {
     let logical_width: f32 = app.window().size().width as f32 / app.window().scale_factor();
     let unfolded: bool = logical_width >= 600.0;
-    let mut found: Vec<(f32, f32, f32, f32)> = ElementHandle::find_by_element_type_name(app, "TrackListPane")
-        .map(|pane| return box_of(&pane))
-        .filter(|(_x, _y, width, height)| return *width > 0.0 && *height > 0.0)
-        .filter(|(x, _y, _width, _height)| return if unfolded { *x > 1.0 } else { *x <= 1.0 })
-        .collect();
+    let mut found: Vec<(f32, f32, f32, f32)> =
+        ElementHandle::find_by_element_type_name(app, "TrackListPane")
+            .map(|pane| return box_of(&pane))
+            .filter(|(_x, _y, width, height)| return *width > 0.0 && *height > 0.0)
+            .filter(|(x, _y, _width, _height)| return if unfolded { *x > 1.0 } else { *x <= 1.0 })
+            .collect();
     assert_eq!(
         found.len(),
         1,
@@ -210,7 +208,9 @@ fn assert_rows_are_drawn(
     }
     let mut expected: Vec<usize> = Vec::new();
     let mut position: usize = first;
-    while position < rows.len() && tops.get(position).copied().unwrap_or(f32::INFINITY) < offset + height - 0.5 {
+    while position < rows.len()
+        && tops.get(position).copied().unwrap_or(f32::INFINITY) < offset + height - 0.5
+    {
         expected.push(position);
         position += 1;
     }
@@ -218,9 +218,9 @@ fn assert_rows_are_drawn(
         let row: &ListRow = &rows[index];
         let expected_top: f32 = top + tops[index] - offset;
         let expected_label: String = label_of(row);
-        let found = drawn
-            .iter()
-            .find(|(label, y, _height)| return label == &expected_label && (y - expected_top).abs() < 1.0);
+        let found = drawn.iter().find(|(label, y, _height)| {
+            return label == &expected_label && (y - expected_top).abs() < 1.0;
+        });
         assert!(
             found.is_some(),
             "{context}: row {index} {expected_label:?} belongs at y {expected_top:.1} \
@@ -314,7 +314,10 @@ fn no_first_frame_after_a_wheel_step_touch_drag_or_fling_shows_an_empty_or_wrong
         });
     let frame: Frame = rendered.frame_image_after(FRAME_MS);
     let after: f32 = rendered.app.global::<TrackLayout>().get_scroll_y();
-    assert!(after < before - 1.0, "the wheel moved the list from {before} to {after}");
+    assert!(
+        after < before - 1.0,
+        "the wheel moved the list from {before} to {after}"
+    );
     assert_rows_are_drawn(&rendered, &frame, "first frame of a wheel step");
 
     rendered.wait(400);
@@ -433,7 +436,11 @@ fn no_first_frame_after_reveal_or_a_search_result_shows_an_empty_or_wrong_row() 
         },
     );
     let frame: Frame = rendered.frame_image_after(FRAME_MS);
-    assert_rows_are_drawn(&rendered, &frame, "first frame after opening a Search result");
+    assert_rows_are_drawn(
+        &rendered,
+        &frame,
+        "first frame after opening a Search result",
+    );
     assert_eq!(
         rendered.app.global::<TrackLayout>().get_scroll_y(),
         before,
@@ -493,10 +500,7 @@ fn no_first_frame_after_a_shorter_list_or_taller_rows_shows_an_empty_or_wrong_ro
     assert_rows_are_drawn(&rendered, &frame, "first frame after the rows grew taller");
 
     let few: Vec<String> = one_folder(5);
-    apply_update(
-        &rendered.app,
-        &Update::Library(paths_of(&few).into()),
-    );
+    apply_update(&rendered.app, &Update::Library(paths_of(&few).into()));
     apply_update(&rendered.app, &Update::Queue(few.into()));
     project(&rendered.app);
     let frame: Frame = rendered.frame_image_after(FRAME_MS);
