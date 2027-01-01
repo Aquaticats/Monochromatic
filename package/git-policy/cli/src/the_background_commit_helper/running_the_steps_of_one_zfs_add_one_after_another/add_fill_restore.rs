@@ -127,11 +127,14 @@ fn restore_and_name_what_was_kept(
         stage_questions(input.context, target, input.clone_root),
     )?;
     if fresh_proof {
-        publish_clean_removes(
-            input.home,
-            input.slot,
-            input.nonce,
-            questions.untracked.as_slice(),
+        end_step_with(
+            begin_step("zfsFillRecords"),
+            publish_clean_removes(
+                input.home,
+                input.slot,
+                input.nonce,
+                questions.untracked.as_slice(),
+            ),
         )?;
     }
     let conversion: ConversionEnvironment = for_context(input.context);
@@ -209,13 +212,17 @@ pub(super) fn restore_the_clone(
     let (read, restored): (
         std::thread::Result<Result<Fence, String>>,
         Result<Option<TrashManifest>, String>,
-    ) = run_beside_caller(
-        ((input.source, input.context), read_the_fence),
-        (
-            (input, &target, fresh_proof, carried),
-            restore_and_name_what_was_kept,
-        ),
-    );
+    ) = {
+        let entered = begin_step("zfsRestoreBesideConversionFence");
+        let (read, restored) = run_beside_caller(
+            ((input.source, input.context), read_the_fence),
+            (
+                (input, &target, fresh_proof, carried),
+                restore_and_name_what_was_kept,
+            ),
+        );
+        end_step_with(entered, (read, restored))
+    };
     let with_kept: Option<TrashManifest> = restored?;
     let fence: Fence = match read {
         Ok(answer) => answer?,
@@ -236,13 +243,16 @@ pub(super) fn restore_the_clone(
         check_the_written_paths((input.admin_path, input.clone_root), input.hash_length),
     )?;
     if fresh_proof {
-        publish_restore_changes(
-            input.home,
-            input.slot,
-            input.nonce,
-            input.clone_root,
-            input.admin_path,
-            input.hash_length,
+        end_step_with(
+            begin_step("zfsFillRecords"),
+            publish_restore_changes(
+                input.home,
+                input.slot,
+                input.nonce,
+                input.clone_root,
+                input.admin_path,
+                input.hash_length,
+            ),
         )?;
     }
     debug(

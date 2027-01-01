@@ -14,6 +14,7 @@
  @module
  */
 
+import { spawn, } from 'node:child_process';
 import {
   access,
   appendFile,
@@ -368,6 +369,40 @@ type StandInWorld = {
    */
   readonly execRefusalStderr?: string;
   readonly execHeld?: boolean;
+  /**
+   Byte answer for streaming exec,
+   optionally holding after its first stdout or stderr line.
+   */
+  readonly execBytes?: {
+    readonly contains?: string;
+    readonly exit_code: number;
+    readonly holdAfterFirstStderrLine?: boolean;
+    readonly holdAfterFirstStdoutLine?: boolean;
+    readonly stderrBase64: string;
+    readonly stdoutBase64: string;
+  };
+  /**
+   Whether a streaming reply leaves a child holding both output pipes open.
+   */
+  readonly execLeavesChildHoldingPipes?: boolean;
+  /**
+   Streaming lines written until the hold releases,
+   for a case whose stdout reader goes away.
+   */
+  readonly execLineSpam?: {
+    readonly contains?: string;
+    readonly delayMs: number;
+    readonly line: string;
+  };
+  /**
+   Repeated output on both streams before a hold,
+   for a case checking that neither output is kept whole.
+   */
+  readonly execRepeatedOutput?: {
+    readonly chunk: string;
+    readonly contains?: string;
+    readonly repeats: number;
+  };
   /**
    How one guest phase command answers on its first and later sendings: never
    starts, starts late after a second sending, or starts silently until released.
@@ -2131,6 +2166,169 @@ async function vmExec({
     }
   }
   /**
+   Spam scenario the case wrote, when its command matched.
+   */
+  const { execLineSpam, } = world;
+  if ((!asJson)
+    && (execLineSpam !== undefined)
+    && ((execLineSpam.contains === undefined)
+      || commandText.includes(execLineSpam.contains,))) {
+    /**
+     Whether the case released this stand-in's hold.
+     */
+    let released = false;
+    while (!released) {
+      process.stdout
+        .write(execLineSpam.line,);
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- one look for the release between lines
+        await access(join(
+          stateDirectory,
+          'holds-released',
+        ),);
+        released = true;
+      }
+      catch (error: unknown) {
+        if (!(Error.isError(error,) && ('code' in error)
+          && (error.code === 'ENOENT')))
+          throw error;
+      }
+      if (!released) {
+        // oxlint-disable-next-line no-await-in-loop -- one pause between spam lines
+        await delay(execLineSpam.delayMs,);
+      }
+    }
+    process.stderr
+      .write(BEAM_STREAM_END_MARKER,);
+    return;
+  }
+  /**
+   Repeated output scenario the case wrote, when its command matched.
+   */
+  const { execRepeatedOutput, } = world;
+  if ((!asJson)
+    && (execRepeatedOutput !== undefined)
+    && ((execRepeatedOutput.contains === undefined)
+      || commandText.includes(execRepeatedOutput.contains,))) {
+    for (let index = 0; index < execRepeatedOutput.repeats; index += 1) {
+      process.stdout
+        .write(execRepeatedOutput.chunk,);
+      process.stderr
+        .write(execRepeatedOutput.chunk,);
+    }
+    await delay(500,);
+    await writeFile(
+      join(
+        stateDirectory,
+        'stream-written',
+      ),
+      '',
+    );
+    await heldUntilReleased(stateDirectory,);
+    process.stderr
+      .write(BEAM_STREAM_END_MARKER,);
+    return;
+  }
+  /**
+   Streaming byte scenario the case wrote, when it matched no earlier scenario.
+   */
+  const { execBytes, } = world;
+  if ((execBytes !== undefined)
+    && ((execBytes.contains === undefined)
+      || commandText.includes(execBytes.contains,))) {
+    /**
+     Bytes this scenario answers on both streams.
+     */
+    const out = Buffer.from(
+      execBytes.stdoutBase64,
+      'base64',
+    );
+    /**
+     Error bytes this scenario answers.
+     */
+    const errorOut = Buffer.from(
+      execBytes.stderrBase64,
+      'base64',
+    );
+    if (asJson) {
+      answerJson({
+        status: execBytes.exit_code,
+        value: {
+          exit_code: execBytes.exit_code,
+          stderr: errorOut.toString('utf8',),
+          stdout: out.toString('utf8',),
+        },
+      },);
+      return;
+    }
+    if (execBytes.holdAfterFirstStdoutLine === true) {
+      /**
+       End of the first line, newline included, or the whole output when there is none.
+       */
+      const newline = out.indexOf(10,);
+      /**
+       First line, sent before the hold.
+       */
+      const first = ((newline) === (-1))
+        ? out
+        : out.subarray(
+          0,
+          newline + 1,
+        );
+      process.stdout
+        .write(first,);
+      await heldUntilReleased(stateDirectory,);
+      /**
+       Output after the first line, sent after the hold releases.
+       */
+      const rest = ((newline) === (-1))
+        ? Buffer.alloc(0,)
+        : out.subarray(newline + 1,);
+      process.stdout
+        .write(rest,);
+      process.stderr
+        .write(errorOut,);
+    }
+    else if (execBytes.holdAfterFirstStderrLine === true) {
+      process.stdout
+        .write(out,);
+      /**
+       End of the first stderr line, newline included, or the whole error when there is none.
+       */
+      const newline = errorOut.indexOf(10,);
+      /**
+       First stderr line, sent before the hold.
+       */
+      const first = ((newline) === (-1))
+        ? errorOut
+        : errorOut.subarray(
+          0,
+          newline + 1,
+        );
+      process.stderr
+        .write(first,);
+      await heldUntilReleased(stateDirectory,);
+      /**
+       Error after the first line, sent after the hold releases.
+       */
+      const rest = ((newline) === (-1))
+        ? Buffer.alloc(0,)
+        : errorOut.subarray(newline + 1,);
+      process.stderr
+        .write(rest,);
+    }
+    else {
+      process.stdout
+        .write(out,);
+      process.stderr
+        .write(errorOut,);
+    }
+    process.stderr
+      .write(BEAM_STREAM_END_MARKER,);
+    process.exitCode = execBytes.exit_code;
+    return;
+  }
+  /**
    Whether a scenario scripted this setup phase's answer.
    */
   const setupReplyAlreadyScripted = setupReplyScripted({
@@ -2735,6 +2933,35 @@ async function vmExec({
       .write(reply.stdout,);
     process.stderr
       .write(`${reply.stderr}${BEAM_STREAM_END_MARKER}`,);
+    if (world.execLeavesChildHoldingPipes === true) {
+      /**
+       Script that holds the inherited pipes until the case writes its release file.
+       */
+      const holdingChildScript = "const fs=require('node:fs');const timer=setInterval(()=>{if(fs.existsSync(process.argv[1])){clearInterval(timer);fs.writeFileSync(process.argv[2],'');}},50);";
+      spawn(
+        process.execPath,
+        [
+          '-e',
+          holdingChildScript,
+          join(
+            stateDirectory,
+            'holds-released',
+          ),
+          join(
+            stateDirectory,
+            'holding-child-done',
+          ),
+        ],
+        {
+          stdio: [
+            'ignore',
+            'inherit',
+            'inherit',
+          ],
+        },
+      )
+        .unref();
+    }
     process.exitCode = reply.exit_code;
     return;
   }
