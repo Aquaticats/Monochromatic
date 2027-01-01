@@ -1613,7 +1613,8 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    `slint-project.json` names it,
    the Slint edition 1.20 and the bundled Roboto Flex file,
    which the program,
-   the preview windows (rendered with `slint-viewer --project-root .`)
+   the preview windows (rendered from this package's folder with the package's own `preview` example:
+   `cargo run --example preview -- --project-root . --component <name> <file>`)
    and the window tests' fixtures all take from that one file;
    a Slint warning fails the build (`.cargo/config.toml` sets `SLINT_COMPILER_DENY_WARNINGS`).
    The window markup is in `app_window.slint` (see the `ui/*.slint` files it imports).

@@ -3,7 +3,7 @@
 //! Why:
 //! a Slint struct left partly unset accepts the row silently,
 //! so a preview can draw the wrong glyph or lose shortcut hints and accessible labels (issue 5197),
-//! and `slint-viewer --check` accepts the shape either way.
+//! and Slint's compiler accepts the shape either way.
 
 /// What:
 /// `use std::path::PathBuf;` brings the owned path type used for the preview file list.
