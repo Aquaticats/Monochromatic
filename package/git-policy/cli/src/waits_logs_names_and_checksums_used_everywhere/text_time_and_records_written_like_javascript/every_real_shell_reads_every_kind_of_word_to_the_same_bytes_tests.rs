@@ -9,10 +9,11 @@
 //! section "Tests that name a higher crate").
 
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
-use monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::printed_word_is_for_pwsh;
-use monochromatic_cargo_build_folder_copy::copying_a_build_folder::what_pwsh_reads_differently_and_the_note_about_it::pwsh_note_for_line;
-use monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote;
-use monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::WORDS_CEILING;
+use monochromatic_quoting_a_word_for_every_shell::shell_quotes::printed_word_is_for_pwsh;
+use monochromatic_quoting_a_word_for_every_shell::what_pwsh_reads_differently_and_the_note_about_it::pwsh_note_for_line;
+use monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote;
+use monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote_on_one_line;
+use monochromatic_quoting_a_word_for_every_shell::shell_quotes::WORDS_CEILING;
 use std::process::Command;
 
 /// What:
@@ -499,6 +500,78 @@ fn every_shell_reads_every_kind_of_word_to_the_same_bytes() {
             }
         }
         println!("agreed {shell} {version}: {agreed} of {}", values.len());
+        // What: how many values the one-line spelling handed this shell as the value's own bytes.
+        // Why:  the same loop is run for the form whose caller needs a line with no control byte in it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let agreedOnOneLine = 0;
+        // ```
+        let mut agreed_on_one_line: usize = 0;
+        for (name, value) in &values {
+            // What: the one-line spelling of this value.
+            // Why:  fish reads no one-line spelling of a line break at the end of a word,
+            //       so the word has the form fish refuses, and the other shells read it whole.
+            if value.ends_with(b"\n") && shell == "fish" {
+                continue;
+            }
+            let printed_one_line: String = shell_quote_on_one_line(value.as_slice());
+            assert!(
+                printed_one_line
+                    .chars()
+                    .all(|character| return !character.is_control()),
+                "the one-line form {printed_one_line:?} of {name} holds no control character"
+            );
+            let for_pwsh_one_line: bool = printed_word_is_for_pwsh(value.as_slice())
+                && !value
+                    .iter()
+                    .any(|byte| return matches!(*byte, b'\n' | b'\t'));
+            if shell == "pwsh" && !for_pwsh_one_line {
+                let note: String = match pwsh_note_for_line(printed_one_line.as_str()) {
+                    Some(note) => note,
+                    None => panic!("no note names what to type in pwsh for {printed_one_line:?}"),
+                };
+                println!(
+                    "not for pwsh on one line [{name}] printed={printed_one_line:?} note={note:?}"
+                );
+                continue;
+            }
+            let mut meant_one_line: Vec<u8> = value.clone();
+            meant_one_line.push(0);
+            let answer_one_line = bytes_a_shell_hands_a_program(shell, printed_one_line.as_str());
+            let finding_one_line: Option<String> = match answer_one_line {
+                Ok(output) if output.status.success() && output.stdout == meant_one_line => {
+                    agreed_on_one_line += 1;
+                    None
+                }
+                Ok(output) => Some(format!(
+                    "disagreed on one line {shell} {version} [{name}] printed={printed_one_line:?} got={} meant={} status={} said={}",
+                    hexadecimal_of(output.stdout.as_slice()),
+                    hexadecimal_of(value.as_slice()),
+                    output.status,
+                    String::from_utf8_lossy(output.stderr.as_slice()).trim()
+                )),
+                Err(error) => Some(format!(
+                    "disagreed on one line {shell} {version} [{name}] printed={printed_one_line:?} could not run: {error}"
+                )),
+            };
+            match finding_one_line {
+                None => {}
+                Some(line) => {
+                    println!("{line}");
+                    if required {
+                        failures.push(line);
+                    }
+                }
+            }
+        }
+        println!(
+            "agreed on one line {shell} {version}: {agreed_on_one_line} of {}",
+            values
+                .iter()
+                .filter(|(_, value)| return shell != "fish" || !value.ends_with(b"\n"))
+                .count()
+        );
     }
     assert!(
         failures.is_empty(),

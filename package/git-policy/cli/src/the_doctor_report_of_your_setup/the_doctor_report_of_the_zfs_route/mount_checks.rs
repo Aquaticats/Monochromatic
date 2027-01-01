@@ -236,7 +236,7 @@ pub fn check_checkout_propagation(facts: &MountCheckFacts) -> CheckOutcome {
     }
     let path: String = row.mount_point.display().to_string();
     let operand: String =
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_under_a_dot_slash(
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_under_a_dot_slash(
             path.as_bytes(),
         );
     return finding(

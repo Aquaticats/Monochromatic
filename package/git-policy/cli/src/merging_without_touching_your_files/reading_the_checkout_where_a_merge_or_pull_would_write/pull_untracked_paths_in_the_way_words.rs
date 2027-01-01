@@ -23,7 +23,7 @@ use crate::merging_without_touching_your_files::reading_the_checkout_where_a_mer
     UntrackedInTheWay,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of;
-use monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote;
+use monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote;
 use std::path::Path;
 /// How many paths one sentence names before it says how many the folder holds besides.
 /// Five is the bound the wrapper's other messages use for a list of paths.
