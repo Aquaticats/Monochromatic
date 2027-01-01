@@ -296,7 +296,7 @@ class TemplateEditorFitWiringTest {
         /** Height of the field box in dp. */
         val boxHeight = box.bottom.value - box.top.value
         assertTrue(
-            "the three lines ($textDp dp) stay inside the field ($boxHeight dp)",
+            "the three lines ($textDp dp) stay inside the field (${field.bottom.value - field.top.value} dp)",
             textDp <= field.bottom.value - field.top.value + FIT_SLACK_DP,
         )
     }

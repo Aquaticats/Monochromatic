@@ -18,6 +18,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -228,8 +229,8 @@ class TemplateEditorAlignmentWiringTest {
         /** Bounds of the outline box of the template field. */
         val box = composeTestRule.onAllNodes(hasSetTextAction(), useUnmergedTree = true)[0]
             .getUnclippedBoundsInRoot()
-        /** Bounds of the floating label on the outline. */
-        val label = composeTestRule.onAllNodes(hasText("Template"), useUnmergedTree = true)[0]
+        /** Bounds of the floating label on the outline, found by its element tag because its role is none. */
+        val label = composeTestRule.onAllNodesWithTag("template-label", useUnmergedTree = true)[0]
             .getUnclippedBoundsInRoot()
         assertTrue(
             "the label ends at ${label.right.value} near the field's right edge ${box.right.value}",
