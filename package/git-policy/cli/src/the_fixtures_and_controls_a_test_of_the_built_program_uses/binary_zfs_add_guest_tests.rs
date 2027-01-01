@@ -9618,11 +9618,11 @@ fn the_fill_timing_record_names_its_parts_and_leaves_a_small_rest() {
     let timing_path: PathBuf = fixture.common().join(
         git_policy_cli::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE,
     );
-    let text: String = std::fs::read_to_string(timing_path.as_path()).expect("the timing log reads");
-    let row: serde_json::Value = serde_json::from_str(
-        text.lines().last().expect("one timing line"),
-    )
-    .expect("the timing line is JSON");
+    let text: String =
+        std::fs::read_to_string(timing_path.as_path()).expect("the timing log reads");
+    let row: serde_json::Value =
+        serde_json::from_str(text.lines().last().expect("one timing line"))
+            .expect("the timing line is JSON");
     let steps: &serde_json::Map<String, serde_json::Value> =
         row["steps"].as_object().expect("the record has steps");
     assert_eq!(steps["zfsFill"]["calls"], 1, "the fill ran once: {row}");

@@ -254,12 +254,10 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
     let original_git: Option<String> = if only_exchange || fresh_proof {
         None
     } else {
-        Some(
-            end_step_with(
-                begin_step("zfsFillTreeDigest"),
-                copied_git_before_fill(input.home, input.slot, input.nonce, input.clone_root),
-            )?,
-        )
+        Some(end_step_with(
+            begin_step("zfsFillTreeDigest"),
+            copied_git_before_fill(input.home, input.slot, input.nonce, input.clone_root),
+        )?)
     };
     let mut manifest: Option<TrashManifest> = if only_exchange {
         the_existing_trash(input.clone_root)?
