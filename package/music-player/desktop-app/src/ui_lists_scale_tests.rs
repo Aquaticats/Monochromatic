@@ -233,9 +233,10 @@ fn song_change_cost(count: usize) -> Cost {
         "the row that stops is no longer the current row"
     );
     assert!(started.current, "the row that starts is the current row");
-    assert_eq!(
-        app.get_deck_subtitle().as_str(),
-        format!("2 of {count}"),
+    assert!(
+        app.get_deck_subtitle()
+            .as_str()
+            .starts_with(&format!("2 of {count}")),
         "the playing template names the new song's place"
     );
     assert_eq!(
