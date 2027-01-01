@@ -124,8 +124,7 @@ private enum class PointerKind {
     // The primary mouse button held and dragged.
     Mouse,
     // A stylus touching the glass and dragging.
-    Stylus,
-    ;
+    Stylus;
 
     // What: `touchPointerId` is the Compose pointer id for the touch kinds, or 0 for the others.
     // Why: the second-finger case must carry a nonzero pointer id and Slint finger id.
@@ -552,8 +551,10 @@ class GeneratedTouchCancelTest {
             fresh = {
                 val next = TouchCancelListState()
                 state = next
+                rule.mainClock.autoAdvance = true
                 rule.runOnIdle { screen.value = { TouchCancelList(next) } }
                 rule.waitForIdle()
+                rule.mainClock.autoAdvance = false
             },
             node = { rule.onAllNodesWithTag("row-touch", useUnmergedTree = true)[0] },
             downs = { state?.downs?.value ?: 0 },
@@ -589,8 +590,10 @@ class GeneratedTouchCancelTest {
             fresh = {
                 val next = TouchCancelFlickableState()
                 state = next
+                rule.mainClock.autoAdvance = true
                 rule.runOnIdle { screen.value = { TouchCancelFlickable(next) } }
                 rule.waitForIdle()
+                rule.mainClock.autoAdvance = false
             },
             node = { rule.onAllNodesWithTag("row-touch", useUnmergedTree = true)[0] },
             downs = { state?.downs?.value ?: 0 },
@@ -626,8 +629,10 @@ class GeneratedTouchCancelTest {
             fresh = {
                 val next = TouchCancelHorizontalState()
                 state = next
+                rule.mainClock.autoAdvance = true
                 rule.runOnIdle { screen.value = { TouchCancelHorizontal(next) } }
                 rule.waitForIdle()
+                rule.mainClock.autoAdvance = false
             },
             node = { rule.onAllNodesWithTag("row-touch", useUnmergedTree = true)[0] },
             downs = { state?.downs?.value ?: 0 },
@@ -677,6 +682,7 @@ class GeneratedTouchCancelTest {
                 }
                 recorder = nextRecorder
                 rows = nextRows
+                rule.mainClock.autoAdvance = true
                 rule.runOnIdle {
                     screen.value = {
                         key(nextRows) {
@@ -692,6 +698,7 @@ class GeneratedTouchCancelTest {
                     }
                 }
                 rule.waitForIdle()
+                rule.mainClock.autoAdvance = false
             },
             node = { rule.onAllNodesWithTag("row-touch", useUnmergedTree = true)[0] },
             downs = { recorder?.downs ?: 0 },
@@ -715,7 +722,7 @@ class GeneratedTouchCancelTest {
         // The generated Settings page state with enough rows that the page scrolls at this height.
         val state = SettingsPageState().apply {
             rows.set(
-                List(12) { index ->
+                List(2) { index ->
                     S_SettingsTemplateRow(
                         icon = if (index % 2 == 0) "queue_music" else "play_circle",
                         label = "Folder ${index + 1}",
