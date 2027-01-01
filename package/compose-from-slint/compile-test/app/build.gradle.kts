@@ -1,11 +1,18 @@
 import javax.inject.Inject
 import org.gradle.api.DefaultTask
+import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.Directory
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.process.ExecOperations
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -42,6 +49,45 @@ val generatorBinary: Provider<String> = providers.gradleProperty("composeFromSli
 // const generatedKotlinDir = buildDir("generated/kotlin");
 // ```
 val generatedKotlinDir: Provider<Directory> = layout.buildDirectory.dir("generated/kotlin")
+
+// What:     `generatedPlayerKotlinDir` receives the twenty player screens generated from the player's files.
+// Why:      they compile in this module under their own package, apart from the examples' package.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const generatedPlayerKotlinDir = buildDir("generated/player");
+// ```
+val generatedPlayerKotlinDir: Provider<Directory> = layout.buildDirectory.dir("generated/player")
+
+// What:     `playerScreens` are the twenty components of the player window that the check generates and compiles.
+// Why:      a change to a `.slint` file that no longer compiles on Android turns the push run red.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const playerScreens = ['AppWindow', 'CoverTopRow', ...];
+// ```
+val playerScreens: List<String> = listOf(
+    "AppWindow",
+    "CoverTopRow",
+    "DeckAsAButton",
+    "FeedbackOverlay",
+    "FileDetailsDialog",
+    "FirstRunPane",
+    "FolderPickerPane",
+    "HeaderActions",
+    "LicensesPage",
+    "MemoryPage",
+    "PermissionsPage",
+    "SearchPage",
+    "SettingsPage",
+    "TemplateEditor",
+    "TextSizePage",
+    "TrackListPane",
+    "TrackMenu",
+    "TransportDeck",
+    "UnfoldedFoldersHeader",
+    "UnfoldedTrackHeader",
+)
 
 // What:     `repositoryRoot` is the checkout root above this Gradle module.
 // Why:      the max-lines test reads the shared Inter font and Slint's measured cut lines by checkout-relative path.
@@ -158,6 +204,71 @@ val generateKotlin: TaskProvider<GenerateKotlinTask> = tasks.register<GenerateKo
     outputs.upToDateWhen { false }
 }
 
+/** Runs compose-from-slint over the player's desktop window for every screen in `screens` in one run. */
+abstract class GeneratePlayerScreensTask @Inject constructor(
+    private val execOperations: ExecOperations,
+) : DefaultTask() {
+    /** Built compose-from-slint executable. */
+    @get:Input
+    abstract val generator: Property<String>
+
+    /** The player's desktop window `.slint` file. */
+    @get:InputFile
+    abstract val slintFile: RegularFileProperty
+
+    /** Every `.slint` file and picture the window can read. */
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sources: ConfigurableFileCollection
+
+    /** Component names the run writes into the package. */
+    @get:Input
+    abstract val screens: ListProperty<String>
+
+    /** Folder receiving generated screen files and support files. */
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    /** Clears the output and generates every player screen into one package. */
+    @TaskAction
+    fun generate() {
+        val output = outputDirectory.get().asFile
+        output.deleteRecursively()
+        output.mkdirs()
+        // What: `arguments` holds the one generator run over all twenty screens.
+        // Why: the screens share components and globals, and one run writes each reached file once.
+        val arguments = mutableListOf(
+            generator.get(),
+            "--slint-file",
+            slintFile.get().asFile.absolutePath,
+        )
+        for (screen in screens.get()) {
+            arguments.add("--component")
+            arguments.add(screen)
+        }
+        arguments.add("--kotlin-package")
+        arguments.add("dev.monochromatic.composeslints.player")
+        arguments.add("--output-folder")
+        arguments.add(output.absolutePath)
+        execOperations.exec {
+            commandLine(arguments)
+        }
+    }
+}
+
+val generatePlayerScreens: TaskProvider<GeneratePlayerScreensTask> = tasks.register<GeneratePlayerScreensTask>("generatePlayerScreens") {
+    generator.set(generatorBinary)
+    slintFile.set(repositoryRoot.resolve("package/music-player/desktop-app/ui/app_window.slint"))
+    sources.from(fileTree(repositoryRoot) {
+        include("package/music-player/desktop-app/ui/**/*.slint")
+        include("package/music-player/desktop-app/asset/icon.svg")
+    })
+    screens.set(playerScreens)
+    outputDirectory.set(generatedPlayerKotlinDir)
+    // The generator binary is named by path only, so a rebuilt binary must always rerun generation.
+    outputs.upToDateWhen { false }
+}
+
 android {
     namespace = "dev.monochromatic.composeslints"
     compileSdk = 37
@@ -172,6 +283,7 @@ android {
     }
     sourceSets {
         getByName("main").kotlin.srcDir("build/generated/kotlin")
+        getByName("main").kotlin.srcDir("build/generated/player")
     }
     testOptions {
         unitTests {
@@ -189,9 +301,10 @@ android {
     }
 }
 
-// Connect the generator's output to every Kotlin compile task that reads the generated sources.
+// Connect the generators' output to every Kotlin compile task that reads the generated sources.
 tasks.matching { it.name.startsWith("compile") && it.name.endsWith("Kotlin") }.configureEach {
     dependsOn(generateKotlin)
+    dependsOn(generatePlayerScreens)
 }
 
 // Robolectric resolves its Android runtime jar through Gradle so an offline run uses the warm cache.

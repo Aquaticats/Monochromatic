@@ -781,39 +781,42 @@ abstract class GenerateComposeFromSlintKotlinTask @Inject constructor(
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
 
-    /** Deletes the previous output and regenerates every selected component. */
+    /** Deletes the previous output and regenerates every selected component in one run. */
     @TaskAction
     fun generate() {
         val output = outputDir.get().asFile
         output.deleteRecursively()
         output.mkdirs()
+        val errors = ByteArrayOutputStream()
+        val outputText = ByteArrayOutputStream()
+        // What: `arguments` holds the one generator run over every listed screen.
+        // Why: screens share components and globals, and one run writes each reached component to one file once.
+        val arguments = mutableListOf(
+            generator.get().asFile.absolutePath,
+            "--slint-file",
+            slintFile.get().asFile.absolutePath,
+        )
         for (component in components.get()) {
-            val errors = ByteArrayOutputStream()
-            val outputText = ByteArrayOutputStream()
-            // What: `execOperations.exec` runs the generator and captures its streams so a refusal is the failure message itself.
-            // Why: the build prints the file, line and reason exactly as the generator gives them, with no Gradle process noise above them.
-            // In TS: `execFileSync(generator, ['--slint-file', slintFile, '--component', component, '--kotlin-package', pkg, '--output-folder', output], { stdio: 'pipe' })`.
-            val result = execOperations.exec {
-                commandLine(
-                    generator.get().asFile.absolutePath,
-                    "--slint-file",
-                    slintFile.get().asFile.absolutePath,
-                    "--component",
-                    component,
-                    "--kotlin-package",
-                    kotlinPackage.get(),
-                    "--output-folder",
-                    output.absolutePath,
-                )
-                standardOutput = outputText
-                errorOutput = errors
-                isIgnoreExitValue = true
-            }
-            if (result.exitValue != 0) {
-                val refusal = errors.toString().trim()
-                val message = refusal.ifEmpty { outputText.toString().trim() }
-                throw GradleException(message.ifEmpty { "compose-from-slint refused $component with status ${result.exitValue}" })
-            }
+            arguments.add("--component")
+            arguments.add(component)
+        }
+        arguments.add("--kotlin-package")
+        arguments.add(kotlinPackage.get())
+        arguments.add("--output-folder")
+        arguments.add(output.absolutePath)
+        // What: `execOperations.exec` runs the generator and captures its streams so a refusal is the failure message itself.
+        // Why: the build prints the file, line and reason exactly as the generator gives them, with no Gradle process noise above them.
+        // In TS: `execFileSync(generator, arguments, { stdio: 'pipe' })`.
+        val result = execOperations.exec {
+            commandLine(arguments)
+            standardOutput = outputText
+            errorOutput = errors
+            isIgnoreExitValue = true
+        }
+        if (result.exitValue != 0) {
+            val refusal = errors.toString().trim()
+            val message = refusal.ifEmpty { outputText.toString().trim() }
+            throw GradleException(message.ifEmpty { "compose-from-slint refused ${components.get()} with status ${result.exitValue}" })
         }
     }
 }

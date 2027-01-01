@@ -441,17 +441,25 @@ pub(super) fn cell_constraint_arguments(
     return arguments.join(", ");
 }
 
-// What: `pub fn write(components: &[Rc<Component>], options: &GeneratorOptions)` produces the window file
-// and support files, or the joined refusals.
-// Why: the crate's entry point saves these pairs into the output folder.
+// What: `pub fn write(components: &[Rc<Component>], options: &GeneratorOptions)` produces one Kotlin
+// file for each selected component, global, enum and struct, plus the support files, or the joined refusals.
+// Why: screens that share a component or global each reach the same written component, so each declaration
+// must live in one file of its own for the package to compile.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // export function write(components: Component[], options: GeneratorOptions): [string, string][] {
 //   const writer = new Writer(options);
-//   const source = writer.windowFile(components);
+//   const files = [];
+//   for (const component of components) {
+//     const body = writer.emitOne(component);
+//     files.push([`${component.id}.kt`, kotlinFile(options, body)]);
+//   }
+//   for (const [name, declaration] of [...writer.enums, ...writer.structs]) {
+//     files.push([`${name}.kt`, kotlinFile(options, declaration)]);
+//   }
 //   if (writer.refusals.length) throw new Error(writer.refusals.join('\n'));
-//   return [[`${name}.kt`, source], ...supportFiles(options.kotlinPackage)];
+//   return [...files, ...supportFiles(options.kotlinPackage)];
 // }
 // ```
 pub fn write(
@@ -489,19 +497,46 @@ pub fn write(
                 .insert(element_ptr(&component.root_element), object_name);
         }
     }
-    // Emit every component and global into one window file.
-    let mut body = String::new();
+    // Emit every component and global into its own Kotlin file, in selection order.
+    let mut files: Vec<(String, String)> = Vec::new();
     for component in components {
+        // One component's or global's declarations, written apart from every other component.
+        let mut body = String::new();
         if component.is_global() {
             writer.emit_global(component, &mut body);
         } else {
             writer.emit_component(component, &mut body);
         }
+        // Name the file after the written component or global.
+        let file_stem = names::type_name(&component.id);
+        files.push((format!("{file_stem}.kt"), kotlin_file(options, &body)));
     }
     // Any refusal means no file is produced.
     if !writer.refusals.is_empty() {
         return Err(writer.refusals.join("\n"));
     }
+    // Generated enums and data classes each get a file of their own, named by their Kotlin class.
+    for (name, declaration) in writer.enums.iter().chain(writer.structs.iter()) {
+        files.push((format!("{name}.kt"), kotlin_file(options, declaration)));
+    }
+    // The support files are the same in every output and follow the written files.
+    files.extend(crate::support_files::files(&options.kotlin_package));
+    return Ok(files);
+}
+
+// What: `kotlin_file(options, body)` wraps generated declarations in the licence, package line and imports.
+// Why: every generated file carries the licence notice and can name the support types it uses.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function kotlinFile(options: GeneratorOptions, body: string): string {
+//   return GENERATED_FILE_LICENSE_TEXT + `\npackage ${options.kotlinPackage}\n\n` + imports + body;
+// }
+// ```
+fn kotlin_file(
+    options: &GeneratorOptions,
+    body: &str,
+) -> String {
     // Assemble the licence, package line and imports before the generated declarations.
     let mut source = String::new();
     source.push_str(GENERATED_FILE_LICENSE_TEXT);
@@ -519,30 +554,8 @@ pub fn write(
          import androidx.compose.ui.text.AnnotatedString\n",
     );
     source.push_str(&format!("import {}.support.*\n\n", options.kotlin_package));
-    // Generated enums and data classes come before the components.
-    for declaration in writer.enums.values().chain(writer.structs.values()) {
-        source.push_str(declaration);
-        source.push('\n');
-    }
-    source.push('\n');
-    source.push_str(&body);
-    // Name the file after the selected window or the first exported component.
-    let file_stem = if options.component == "*" {
-        let first = components
-            .iter()
-            .find(|component| return !component.is_global())
-            .map_or_else(
-                || return options.component.clone(),
-                |component| return component.id.to_string(),
-            );
-        names::type_name(&first)
-    } else {
-        names::type_name(&options.component)
-    };
-    let mut files: Vec<(String, String)> = Vec::new();
-    files.push((format!("{file_stem}.kt"), source));
-    files.extend(crate::support_files::files(&options.kotlin_package));
-    return Ok(files);
+    source.push_str(body);
+    return source;
 }
 
 impl Writer {

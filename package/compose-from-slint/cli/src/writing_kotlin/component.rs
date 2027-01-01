@@ -194,15 +194,11 @@ impl Writer {
         };
         // The state init and composable both know where this definition's own slot sits.
         self.current_slot = own_slot.clone();
-        // Whether this selected screen contains a focus scope and needs one shared focus host.
-        let selected_root = self
-            .root_component
-            .is_some_and(|ptr| return ptr == Rc::as_ptr(component) as usize);
-        let needs_focus_host = selected_root
-            && component_reaches_focus_scope(
-                &component.root_element,
-                &mut std::collections::BTreeSet::new(),
-            );
+        // Whether this component contains a focus scope and needs one shared focus host when drawn alone.
+        let needs_focus_host = component_reaches_focus_scope(
+            &component.root_element,
+            &mut std::collections::BTreeSet::new(),
+        );
         // Open the state class, marked stable for Compose.
         writeln!(
             out,
@@ -256,9 +252,10 @@ impl Writer {
         // The component's declaration-order path, provided by its parent component call or empty at the screen root.
         writeln!(out, "    val focusOrder = LocalSlintFocusOrder.current")
             .expect("writing into a String cannot fail");
-        // A screen with focus scopes shares one host so sibling scopes and components walk Tab in one order.
+        // A screen with focus scopes shares one host so sibling scopes and components walk Tab in one order;
+        // a nested screen uses the host already above it.
         if needs_focus_host {
-            writeln!(out, "    SlintFocusHost {{").expect("writing into a String cannot fail");
+            writeln!(out, "    SlintFocusHostScope {{").expect("writing into a String cannot fail");
         }
         // Text states below this component get the composition's metrics, and nested scopes match their models.
         self.emit_scope_composable_metrics_and_sync(&ctx, 0, out, "    ");

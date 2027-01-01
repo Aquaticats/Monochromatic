@@ -50,7 +50,7 @@ use compose_from_slint::{
 // In TS you'd write (pseudocode):
 // ```ts
 // interface Cli {
-//   slintFile: string; component: string; kotlinPackage: string; outputFolder: string;
+//   slintFile: string; components: string[]; kotlinPackage: string; outputFolder: string;
 //   styleFolder?: string; appDrawnComponents: string[];
 // }
 // ```
@@ -76,15 +76,15 @@ struct Cli {
     // ```
     #[arg(long)]
     slint_file: std::path::PathBuf,
-    // What: `--component` names the window inside the file; `*` writes every exported component.
-    // Why: the plan's second input is the window to write.
+    // What: `--component` names one window inside the file; repeat it for more, and `*` adds every exported component.
+    // Why: several screens of one window share components and globals, so one run writes each of their files once.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // component: string; // --component
+    // components: string[]; // --component, repeated
     // ```
-    #[arg(long)]
-    component: String,
+    #[arg(long = "component", value_name = "COMPONENT")]
+    component: Vec<String>,
     // What: `--kotlin-package` is the Kotlin `package` of the generated window file.
     // Why: the plan's third input is the Kotlin package; the support files use it plus `.support`.
     //
@@ -164,7 +164,7 @@ fn main() {
     // ```
     let options = GeneratorOptions {
         slint_file: cli.slint_file.clone(),
-        component: cli.component.clone(),
+        components: cli.component.clone(),
         kotlin_package: cli.kotlin_package.clone(),
         output_folder: cli.output_folder.clone(),
         style_folder: cli.style_folder.clone(),
