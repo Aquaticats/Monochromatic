@@ -180,6 +180,12 @@ cd ../compile-test
 ../../music-player/android-app/gradlew --project-dir . :app:testDebugUnitTest --no-daemon --console=plain
 ```
 
+## Status
+
+Unapproved and non-final (rule `SGO`).
+Written by Pi on 2026-12-31;
+no reviewer from another vendor has read it.
+
 ## List views
 
 A `ListView` is written as one `SlintListViewElement` call with a keyed row for every item of its model.
@@ -199,14 +205,7 @@ and `vertical-scrollbar-policy` and `horizontal-scrollbar-policy` set the scroll
 `list.ensure-row-visible(row, behavior)` becomes `ensureRowVisible` with the row and behavior.
 
 `SlintListViewElement` and `ListViewElementState` live in `support/ListViewElement.kt`,
-copied with the other
-support files.
+copied with the other support files.
 The runtime list and its scroll bar come from `compose-support`.
 `compile-test` provides a small stand-in for them and draws `example/list_view.slint` and
 `example/million_rows.slint`.
-
-## Status
-
-Unapproved and non-final (rule `SGO`).
-Written by Pi on 2026-12-31;
-no reviewer from another vendor has read it.

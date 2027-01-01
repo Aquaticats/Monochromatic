@@ -19,7 +19,6 @@ import androidx.compose.foundation.background
 // import { Box, requiredSize } from '@compose/foundation/layout';
 // ```
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
 // What: `androidx.compose.material3.LocalTextStyle` and `MaterialTheme` give the fixture's Inter font and colors.
 // Why: Slint and Compose must measure the same font for row heights to agree.

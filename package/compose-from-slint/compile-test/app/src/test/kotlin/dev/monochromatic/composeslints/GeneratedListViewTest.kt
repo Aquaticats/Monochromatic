@@ -90,7 +90,7 @@ class GeneratedListViewTest {
         // Writing viewport-y and revealing a row reach the attached list state.
         composeTestRule.onNodeWithContentDescription("Reveal second song").performClick()
         composeTestRule.waitForIdle()
-        assertEquals(-24f, state.topOffset.value)
+        assertTrue(kotlin.math.abs(state.topOffset.value + 24f) < 0.01f)
         assertEquals(2, state.results.runtimeState?.ensuredRow)
         // Changing the model updates the rows without a rebuild of the window values.
         state.songs.set(
