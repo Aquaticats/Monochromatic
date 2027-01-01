@@ -199,7 +199,12 @@ fn the_template_editor_page_rings_follow_the_back_circle_and_the_reset_pill() {
     rendered.wait(50);
     run_case(
         &rendered,
-        &case("editor-back", "TemplateEditor::back-stop", (0.0, 0.0), 28.0),
+        &case(
+            "editor-back",
+            "SettingsPageHeader::back-stop",
+            (0.0, 0.0),
+            28.0,
+        ),
     );
     run_case(
         &rendered,

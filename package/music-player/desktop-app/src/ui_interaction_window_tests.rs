@@ -780,7 +780,7 @@ fn the_editor_page_header_has_the_geometry_of_the_settings_header() {
     app.invoke_settings_open_template(0);
     advance(200);
     assert_eq!(app.get_route(), Route::TemplateEditor.to_int());
-    let editor_back = box_of(&elements(&app, "TemplateEditor::back-touch")[0]);
+    let editor_back = box_of(&elements(&app, "SettingsPageHeader::back-touch")[0]);
     assert_eq!(
         editor_back, settings_back,
         "the Back target is in the same place on both pages"
