@@ -159,13 +159,13 @@ pub(crate) mod the_process_table_this_run_reads;
 /// The staging directory and completion marker of an archive install.
 pub mod archive_staging;
 
+/// The pnpm relink of a copied folder,
+/// which the background worker runs.
+mod background_package_relink;
 /// The background fetch record,
 /// its lock and error,
 /// and the worker process.
 mod fetch_record;
-/// The pnpm relink of a copied folder,
-/// which the background worker runs.
-mod background_package_relink;
 /// The record lock and the one place that starts a worker.
 mod fetch_scheduling;
 /// The worker process of a background fetch.

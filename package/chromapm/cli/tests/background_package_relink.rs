@@ -18,6 +18,12 @@
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
+/// Imports the signal call that kills a worker part way through.
+use rustix::process::{
+    Pid,
+    Signal,
+    kill_process,
+};
 /// Imports the file-system module that builds the fixture and reads its links.
 use std::fs;
 /// Imports the permission bits that make a stand-in program executable.
@@ -38,12 +44,6 @@ use std::process::{
 use std::time::{
     Duration,
     Instant,
-};
-/// Imports the signal call that kills a worker part way through.
-use rustix::process::{
-    Pid,
-    Signal,
-    kill_process,
 };
 
 /// Imports the plan and lock reader and writer,
@@ -258,7 +258,7 @@ impl Fixture {
             let value: serde_json::Value = text.parse().unwrap_or_default();
             if let Some(pid) = value
                 .get("worker_pid")
-                .and_then(|value| return value.as_u64())
+                .and_then(|candidate| return candidate.as_u64())
                 && pid != 0
             {
                 return Some(u32::try_from(pid).expect("pid fits"));
@@ -298,7 +298,10 @@ fn resolved_links_under(folder: &Path) -> Vec<PathBuf> {
     let mut links: Vec<PathBuf> = Vec::new();
     let mut pending: Vec<PathBuf> = vec![folder.to_path_buf()];
     while let Some(current) = pending.pop() {
-        for entry in fs::read_dir(&current).expect("read node_modules entry").flatten() {
+        for entry in fs::read_dir(&current)
+            .expect("read node_modules entry")
+            .flatten()
+        {
             let path: PathBuf = entry.path();
             let kind = entry.file_type().expect("read entry kind");
             if kind.is_symlink() {
@@ -363,8 +366,8 @@ fn a_background_install_relinks_the_pnpm_links_of_a_copied_folder() {
         );
     }
     let source: PathBuf = fs::canonicalize(fixture.source()).expect("resolve source");
-    let source_link: PathBuf = fs::canonicalize(fixture.source().join("node_modules/dep"))
-        .expect("resolve source link");
+    let source_link: PathBuf =
+        fs::canonicalize(fixture.source().join("node_modules/dep")).expect("resolve source link");
     assert!(
         source_link.starts_with(&source),
         "the source link stayed in the source"

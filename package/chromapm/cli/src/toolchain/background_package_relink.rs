@@ -270,7 +270,12 @@ pub(super) fn relink_the_copied_packages(
         return Ok(());
     };
     return match finding.outcome {
-        Outcome::Repaired { .. } | Outcome::Queued { .. } => Ok(()),
+        Outcome::Repaired {
+            ..
+        }
+        | Outcome::Queued {
+            ..
+        } => Ok(()),
         Outcome::Failed {
             reason,
             run_instead,

@@ -81,6 +81,8 @@ use super::what_every_verb_prints::{
     warn_older_locks,
 };
 
+/// Imports the copied folder relink question from `super::super::background_package_relink`.
+use super::super::background_package_relink::the_folder_needs_relinking;
 /// Imports the folder record writer.
 use super::super::installed_folders::record_this_scope;
 /// Imports the plan reader,
@@ -91,8 +93,6 @@ use super::super::plan::read_plan;
 use super::super::scope::ScopeKind;
 /// Imports the borrowed-allowance writer from `super::super::the_borrowed_allowance_of_a_folder`.
 use super::super::the_borrowed_allowance_of_a_folder::record_same_allowance_as;
-/// Imports the copied folder relink question from `super::super::background_package_relink`.
-use super::super::background_package_relink::the_folder_needs_relinking;
 /// Imports the folder list builder and writer from `super::super::the_folders_a_checkout_adds_to_path`.
 use super::super::the_folders_a_checkout_adds_to_path::{
     folders_for_plan,
@@ -327,7 +327,9 @@ pub(super) fn install_verb(
                     Ok((_plan, lock)) => super::super::lock::lock_digest(&lock),
                     Err(error) => return report(&error),
                 };
-                match super::super::fetch_scheduling::schedule_fetches(scope, &digest, &missing, relink) {
+                match super::super::fetch_scheduling::schedule_fetches(
+                    scope, &digest, &missing, relink,
+                ) {
                     Ok(()) => {
                         for (id, version) in &missing {
                             crate::notices::report_line(&format!(

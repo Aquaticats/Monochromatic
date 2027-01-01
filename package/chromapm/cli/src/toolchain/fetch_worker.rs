@@ -22,6 +22,8 @@ use std::fs::File;
 /// Imports `Path` from `std::path`.
 use std::path::Path;
 
+/// Imports the copied folder's pnpm relink.
+use super::background_package_relink::relink_the_copied_packages;
 /// Imports `Context` and `Host` from `super::context`.
 use super::context::{
     Context,
@@ -56,8 +58,6 @@ use super::scope::{
 };
 /// Imports the local sync entry point.
 use super::sync::run_sync_in_the_background;
-/// Imports the copied folder's pnpm relink.
-use super::background_package_relink::relink_the_copied_packages;
 
 /// Marks every unfinished tool failed with `cause`.
 fn fail_unfinished(
