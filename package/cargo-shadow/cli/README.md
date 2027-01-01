@@ -2954,13 +2954,25 @@ The mechanisms
   the toolchain is a leading `+name` argument or `RUSTUP_TOOLCHAIN`,
   and the key is SHA-256 of the canonical workspace root.
   It sets nothing when the user already set `CARGO_BUILD_BUILD_DIR`,
-  when no `build.build-dir` template ends in `{workspace-path-hash}`,
-  or when no toolchain is known.
-  In the last case it records whose the folder Cargo will name is
-  (see mechanism C).
-  A ledger file `.cargo-shadow-workspace` in the folder names the workspace.
+  or when no `build.build-dir` template ends in `{workspace-path-hash}`.
+  With no toolchain known it sets nothing too,
+  and it prepares the folder Cargo names from the template (`<base>/<xx>/<14 hex>`):
+  the same copy at a linked worktree's first build,
+  the same clean of the workspace's own crates at a reused path,
+  the same claim and failed-clean handling,
+  and no file inside that folder,
+  because the cleanup's age rule reads the folder's own time.
+  Its state record in `lean-cargo-folder-workspaces` names the workspace and is marked before Cargo runs,
+  so it is the folder's last-build mark;
+  mechanism C still reads the same record.
+  The computed name is held against the folder the real Cargo makes
+  (`tests/lean_folder_names.rs` and the ordinary-copy control).
+  If it matches no folder Cargo really uses,
+  nothing is filled,
+  cleaned or made there.
+  A ledger file `.cargo-shadow-workspace` in the folder names the workspace when a toolchain is known.
   Before Cargo's first build of a package in a linked worktree,
-  an empty keyed build folder is filled from the main checkout's folder of the same workspace
+  an empty build folder is filled from the main checkout's folder of the same workspace
   (`doc/decision/a-build-folder-is-copied-at-the-first-build-of-its-package.md`):
   the copy clones the main checkout's folder,
   leaves out its incremental state and its local package units,
@@ -2980,8 +2992,9 @@ The mechanisms
   A missing source folder,
   a failed copy or a full disk prints one plain line on standard error
   and Cargo runs as it would have.
-  A keyed folder that already stands at a path an earlier worktree used is cleaned of the workspace's own member
-  crates before Cargo runs when the worktree is newer than the folder's ledger:
+  A build folder that already stands at a path an earlier worktree used is cleaned of the workspace's own member
+  crates before Cargo runs when the worktree is newer than the folder's record
+  (the ledger in a keyed folder or the state record in a folder Cargo named):
   Cargo judges freshness by modification times,
   so a new worktree whose files are older than the build units would otherwise reuse the earlier worktree's own crates.
   The worktree's entry is the nearest `.git` entry,
@@ -2992,11 +3005,11 @@ The mechanisms
   where the file system tells no birth time,
   an ordinary repository is left as before and cleans nothing.
   A `.git` file in a linked worktree or a submodule is judged by its birth or change time.
-  The clean is the filling's own `cargo clean --offline --locked --package <member>` against the keyed folder,
+  The clean is the filling's own `cargo clean --offline --locked --package <member>` against the build folder,
   so registry and git dependency builds stay usable,
   and its lock is handled as the filling handles it.
   When the clean cannot finish,
-  the keyed folder is moved into `<base>/.cargo-shadow-trash` by the package's removal primitive,
+  the build folder is moved into `<base>/.cargo-shadow-trash` by the package's removal primitive,
   an atomic identity-checked rename beside its base,
   so Cargo sees no old units,
   the existing lean cleanup deletes the moved folder later,
@@ -3005,11 +3018,11 @@ The mechanisms
   cargo-shadow names the folder,
   prints the `rm -rf` command that removes it by hand,
   and stops before Cargo starts with exit status 1.
-  A missing ledger takes the same clean once
+  A missing record takes the same clean once
   ([the danger and the check's cost](doc/a-reused-worktree-path-recompiles-its-own-crates-2027-01-01.md)).
-  The ledger is marked before the claim is released,
+  The record is marked before the claim is released,
   so the next build skips the clean,
-  and a build killed during the clean leaves the old ledger for the next build to clean again.
+  and a build killed during the clean leaves the old record for the next build to clean again.
   A claim file beside the build folder holds an exclusive `flock` while one command copies or cleans it;
   a second command waits for it and says so in one line,
   the claim ends with its holder even when the holder is killed,
@@ -3019,11 +3032,20 @@ The mechanisms
   a shorter copy is silent.
   Files are cloned where the filesystem allows and read through the page cache otherwise,
   so a file written through a shared memory map arrives whole without a sync.
-  An ordinary cargo call with the folder already there adds one look at the folder and reads the worktree's entry and
-  the folder's ledger:
+  A toolchain-keyed cargo call with the folder already there adds one look at the folder and reads the worktree's
+  entry and the folder's ledger:
   measured with `strace -c -f`,
   that adds three `statx` calls at a repository root and six in a package three folders below the root;
   it starts no Cargo before the user's command.
+  A cargo call with no toolchain named against a Cargo-named folder whose record already stands adds
+  nine system calls at a repository root
+  (measured with `strace -c -f` and a stand-in `cargo`,
+  before 306 and after 315):
+  four `statx`,
+  four `readlink` and one `utimensat`,
+  with no extra `openat`,
+  `newfstatat` or `execve`;
+  it starts no Cargo before the user's command either.
   Runs that bypass the shadow (an IDE starting cargo itself) and container builds keep their own location
   and are reached by B to F.
   The IDE and nested-wayland container images set `CARGO_BUILD_BUILD_DIR=/cargo/build` into their Cargo volume,

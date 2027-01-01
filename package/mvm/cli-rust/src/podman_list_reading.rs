@@ -167,6 +167,7 @@ fn machine_of_row(row: &Value) -> Option<Machine> {
         terminates_at: None,
         vcpus: None,
         memory_gib: None,
+        reason: None,
     });
 }
 

@@ -135,6 +135,11 @@ pub(crate) struct Machine {
     /// Memory in gibibytes,
     /// or nothing when the backend states none.
     pub(crate) memory_gib: Option<f64>,
+    /// Why Beam says the machine is in its state,
+    /// read from `stop_reason`,
+    /// `crash_reason` or `error`,
+    /// or nothing when none is text.
+    pub(crate) reason: Option<String>,
 }
 
 /// Why one listing call did not produce a complete machine list.
@@ -251,6 +256,7 @@ fn machine_of_record(value: &Value) -> Machine {
                 terminates_at: None,
                 vcpus: None,
                 memory_gib: None,
+                reason: None,
             };
         }
     };
@@ -299,6 +305,17 @@ fn machine_of_record(value: &Value) -> Machine {
         Some(text) => text.to_lowercase(),
         None => String::new(),
     };
+    // What: the first non-empty reason text among the three fields today's reader checks.
+    // Why:  a gone machine's sentence quotes this text masked.
+    let mut reason: Option<String> = None;
+    for key in ["stop_reason", "crash_reason", "error"] {
+        if let Some(candidate) = object.get(key).and_then(Value::as_str)
+            && !trim_javascript(candidate).is_empty()
+        {
+            reason = Some(candidate.to_owned());
+            break;
+        }
+    }
     return Machine {
         full_name: name.to_owned(),
         status,
@@ -306,6 +323,7 @@ fn machine_of_record(value: &Value) -> Machine {
         terminates_at: None,
         vcpus,
         memory_gib,
+        reason,
     };
 }
 

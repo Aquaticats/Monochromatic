@@ -305,6 +305,7 @@ pub(crate) fn libvirt_list(answer: &ProgramAnswer) -> Vec<Machine> {
             terminates_at: None,
             vcpus,
             memory_gib,
+            reason: None,
         });
     }
     return machines;

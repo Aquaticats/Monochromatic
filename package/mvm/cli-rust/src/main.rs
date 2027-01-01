@@ -232,6 +232,51 @@ mod beam_destroy_text;
 /// ```
 #[cfg(unix)]
 mod beam_destroy_waiting;
+
+/// What:
+///     Forwards the streams of one streaming Beam exec,
+///     strips the guest script's end marker from standard error,
+///     and keeps the tails that recognise Beam's refusals.
+/// Why:
+///     `exec` forwards the guest command's bytes as they arrive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { forwardBeamStderr } from './backend/beam/beam-stream-stderr.ts';
+/// ```
+#[cfg(unix)]
+mod beam_streamed_stderr;
+
+/// What:
+///     Runs one streaming Beam exec command,
+///     forwards its output bytes as they arrive,
+///     and waits for it with a deadline.
+/// Why:
+///     `exec` streams the guest command's output without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnBeamSending } from './backend/beam/beam-command-sending.ts';
+/// ```
+#[cfg(unix)]
+mod beam_exec_streaming;
+
+/// What:
+///     Answers `mvm --backend beam exec <name> -- <command…>` itself,
+///     keeping today's quoting,
+///     statuses,
+///     gone-machine sentences and output-size refusal,
+///     and hands every other form over before Beam is asked.
+/// Why:
+///     The ordinary Beam exec runs without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamExec } from './backend/beam/exec.ts';
+/// ```
+#[cfg(unix)]
+mod beam_exec_answer;
+
 ///     Runs one Podman listing command with today's words,
 ///     environment and deadline.
 /// Why:
