@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -79,6 +80,7 @@ import dev.monochromatic.musicplayer.generated.S_SearchRow
 import dev.monochromatic.musicplayer.generated.S_SearchSegment
 import dev.monochromatic.musicplayer.generated.SearchPage
 import dev.monochromatic.musicplayer.generated.SearchPageState
+import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /** One wrapped line of a search result's title or parent folder. */
@@ -568,8 +570,11 @@ internal fun searchRoute(
                         .fillMaxWidth()
                         .padding(bottom = coverBottom),
                 ) {
-                    generatedScreenHost(fold = fold) {
-                        SearchPage(page, Modifier.fillMaxSize())
+                    // The cover fills the window; the inner page stands beside the hand-written left pane.
+                    CompositionLocalProvider(LocalSlintFocusWholeWindow provides isCover) {
+                        generatedScreenHost(fold = fold) {
+                            SearchPage(page, Modifier.fillMaxSize())
+                        }
                     }
                 }
             }
@@ -613,8 +618,11 @@ internal fun searchRoute(
                             .fillMaxWidth()
                             .padding(bottom = innerBottom),
                     ) {
-                        generatedScreenHost(fold = fold) {
-                            SearchPage(page, Modifier.fillMaxSize())
+                        // The inner page stands beside the hand-written folder browser and deck.
+                        CompositionLocalProvider(LocalSlintFocusWholeWindow provides isCover) {
+                            generatedScreenHost(fold = fold) {
+                                SearchPage(page, Modifier.fillMaxSize())
+                            }
                         }
                     }
                 }
