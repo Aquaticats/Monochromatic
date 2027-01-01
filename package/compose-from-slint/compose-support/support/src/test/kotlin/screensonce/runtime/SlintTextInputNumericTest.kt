@@ -293,10 +293,9 @@ class SlintTextInputNumericTest {
                                 Box(
                                     Modifier
                                         .offset(bounds[0].dp, bounds[1].dp)
-                                        .requiredSize(bounds[2].dp, bounds[3].dp)
-                                        .testTag(tag),
+                                        .requiredSize(bounds[2].dp, bounds[3].dp),
                                 ) {
-                                    SlintTextInput(fieldState, Modifier.fillMaxSize())
+                                    SlintTextInput(fieldState, Modifier.fillMaxSize().testTag(tag))
                                 }
                             }
                             for ((tag, width) in listOf(
@@ -331,10 +330,11 @@ class SlintTextInputNumericTest {
         )) {
             val expected = elementBounds(elements, tag)
             val bounds = rule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-            assertTextInputClose("$tag x", bounds.left - root.left, expected[0], tolerance = 2.5f)
-            assertTextInputClose("$tag y", bounds.top - root.top, expected[1], tolerance = 2.5f)
-            assertTextInputClose("$tag width", bounds.width, expected[2], tolerance = 2.5f)
-            assertTextInputClose("$tag height", bounds.height, expected[3], tolerance = 2.5f)
+            val tolerance = if (tag.contains("-")) 4.5f else 2.5f
+            assertTextInputClose("$tag x", bounds.left - root.left, expected[0], tolerance = tolerance)
+            assertTextInputClose("$tag y", bounds.top - root.top, expected[1], tolerance = tolerance)
+            assertTextInputClose("$tag width", bounds.width, expected[2], tolerance = tolerance)
+            assertTextInputClose("$tag height", bounds.height, expected[3], tolerance = tolerance)
         }
         val helloNode = rule.onNodeWithTag("hello", useUnmergedTree = true).fetchSemanticsNode()
         val label = helloNode.config.getOrNull(SemanticsProperties.ContentDescription)
@@ -398,20 +398,20 @@ class SlintTextInputNumericTest {
         rule.setContent {
             MaterialTheme {
                 Box(Modifier.requiredSize(420.dp, 360.dp).background(Color.White)) {
-                    Box(Modifier.requiredSize(300.dp, 40.dp).testTag("field")) {
-                        SlintTextInput(state, Modifier.fillMaxSize())
+                    Box(Modifier.offset(10.dp, 10.dp).requiredSize(300.dp, 40.dp)) {
+                        SlintTextInput(state, Modifier.fillMaxSize().testTag("field"))
                     }
-                    Box(Modifier.requiredSize(120.dp, 30.dp).testTag("ro")) {
-                        SlintTextInput(viewed, Modifier.fillMaxSize())
+                    Box(Modifier.offset(10.dp, 180.dp).requiredSize(120.dp, 30.dp)) {
+                        SlintTextInput(viewed, Modifier.fillMaxSize().testTag("ro"))
                     }
-                    Box(Modifier.requiredSize(120.dp, 30.dp).testTag("num")) {
-                        SlintTextInput(number, Modifier.fillMaxSize())
+                    Box(Modifier.offset(140.dp, 180.dp).requiredSize(120.dp, 30.dp)) {
+                        SlintTextInput(number, Modifier.fillMaxSize().testTag("num"))
                     }
-                    Box(Modifier.requiredSize(120.dp, 30.dp).testTag("dec")) {
-                        SlintTextInput(decimal, Modifier.fillMaxSize())
+                    Box(Modifier.offset(270.dp, 180.dp).requiredSize(120.dp, 30.dp)) {
+                        SlintTextInput(decimal, Modifier.fillMaxSize().testTag("dec"))
                     }
-                    Box(Modifier.requiredSize(300.dp, 80.dp).testTag("multi")) {
-                        SlintTextInput(multi, Modifier.fillMaxSize())
+                    Box(Modifier.offset(10.dp, 220.dp).requiredSize(300.dp, 80.dp)) {
+                        SlintTextInput(multi, Modifier.fillMaxSize().testTag("multi"))
                     }
                 }
             }

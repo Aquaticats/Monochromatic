@@ -155,8 +155,8 @@ class SlintTextInputTalkBackTest {
         }
         rule.setContent {
             MaterialTheme {
-                Box(Modifier.requiredSize(320.dp, 60.dp).testTag("field")) {
-                    SlintTextInput(state, Modifier.fillMaxSize())
+                Box(Modifier.requiredSize(320.dp, 60.dp)) {
+                    SlintTextInput(state, Modifier.fillMaxSize().testTag("field"))
                 }
             }
         }
@@ -201,8 +201,8 @@ class SlintTextInputTalkBackTest {
         }
         rule.setContent {
             MaterialTheme {
-                Box(Modifier.requiredSize(320.dp, 60.dp).testTag("field")) {
-                    SlintTextInput(state, Modifier.fillMaxSize())
+                Box(Modifier.requiredSize(320.dp, 60.dp)) {
+                    SlintTextInput(state, Modifier.fillMaxSize().testTag("field"))
                 }
             }
         }

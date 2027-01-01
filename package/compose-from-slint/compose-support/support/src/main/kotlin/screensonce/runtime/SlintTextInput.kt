@@ -1489,7 +1489,7 @@ fun SlintTextInput(
         ),
     ) {
         Box(
-            modifier = modifier,
+            modifier = modifier.semantics(mergeDescendants = true) { },
             contentAlignment = contentAlignment,
         ) {
             if (state.inputType == InputType.Password) {

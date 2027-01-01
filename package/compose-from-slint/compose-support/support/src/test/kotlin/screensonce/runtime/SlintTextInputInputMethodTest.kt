@@ -197,8 +197,8 @@ class SlintTextInputInputMethodTest {
                 val view = LocalView.current
                 session = remember(view) { FakeInputMethodSession(view) }
                 PlatformTextInputMethodTestOverride(session) {
-                    Box(Modifier.requiredSize(300.dp, 60.dp).testTag("field")) {
-                        SlintTextInput(state, Modifier.fillMaxSize())
+                    Box(Modifier.requiredSize(300.dp, 60.dp)) {
+                        SlintTextInput(state, Modifier.fillMaxSize().testTag("field"))
                     }
                 }
             }
@@ -245,8 +245,8 @@ class SlintTextInputInputMethodTest {
         }
         rule.setContent {
             MaterialTheme {
-                Box(Modifier.requiredSize(300.dp, 60.dp).testTag("field")) {
-                    SlintTextInput(state, Modifier.fillMaxSize())
+                Box(Modifier.requiredSize(300.dp, 60.dp)) {
+                    SlintTextInput(state, Modifier.fillMaxSize().testTag("field"))
                 }
             }
         }
@@ -302,8 +302,8 @@ class SlintTextInputInputMethodTest {
         rule.setContent {
             MaterialTheme {
                 clipboardManager = LocalClipboardManager.current
-                Box(Modifier.requiredSize(300.dp, 60.dp).testTag("field")) {
-                    SlintTextInput(state, Modifier.fillMaxSize())
+                Box(Modifier.requiredSize(300.dp, 60.dp)) {
+                    SlintTextInput(state, Modifier.fillMaxSize().testTag("field"))
                 }
             }
         }
@@ -354,8 +354,8 @@ class SlintTextInputInputMethodTest {
         state.edited = { edited += 1 }
         rule.setContent {
             MaterialTheme {
-                Box(Modifier.requiredSize(300.dp, 60.dp).testTag("field")) {
-                    SlintTextInput(state, Modifier.fillMaxSize())
+                Box(Modifier.requiredSize(300.dp, 60.dp)) {
+                    SlintTextInput(state, Modifier.fillMaxSize().testTag("field"))
                 }
             }
         }
