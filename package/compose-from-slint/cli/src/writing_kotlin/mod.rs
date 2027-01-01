@@ -309,10 +309,6 @@ pub fn write(
     components: &[Rc<Component>],
     options: &GeneratorOptions,
 ) -> Result<Vec<(String, String)>, String> {
-    // What: `PLANTED_SLOWDOWN` makes writing sleep for forty milliseconds once per run.
-    // Why: this commit is taken out again; the speed test must fail when writing grows clearly slower.
-    const PLANTED_SLOWDOWN: std::time::Duration = std::time::Duration::from_millis(40);
-    std::thread::sleep(PLANTED_SLOWDOWN);
     // What: `app_drawn_ids` holds every component name the app draws itself.
     // Why: the checker, selector and writer must agree on which bodies are left to the app.
     //
