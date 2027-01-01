@@ -2670,6 +2670,15 @@ D115):
 its rounded shape takes the `current-row` fill,
 clips a 4 px bar in the `primary` role to its left edge,
 and its title is bold.
+While Search stays open,
+that mark follows each song change,
+pause or resume,
+queue reconciliation and walk row change,
+updating only the row that stops and the row that starts or one row's playing flag;
+the query,
+scroll position,
+ring and keyboard stay untouched,
+and no row is marked while the current song is not among the results.
 Its rounded shape (radius 21.3 px) starts 8 px before the content and ends 8 px after the end inset,
 and bounds and clips the fill,
 the bar,
