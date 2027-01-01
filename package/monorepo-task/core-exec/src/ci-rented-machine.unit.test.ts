@@ -17,6 +17,7 @@ import {
   isSafeInACommandLine,
   LARGE_MACHINE,
   machineFor,
+  machinesOfTheSuite,
   PREPARATION_FAILED_STATUS,
   RENTED_CHECK_IDS,
   RENTED_CHECKS,
@@ -68,6 +69,29 @@ function decisionOf({
 await describe({
   name: '',
   children: [
+    describe({
+      name: machinesOfTheSuite.name,
+      children: [
+        it({
+          name: 'takes every machine whose name begins with the suite\'s, and none of another run or attempt',
+          fn: async () => {
+            const listing = [
+              'zfs-suite-5-1-part-1           running  (8 vCPUs, 32 GiB)  in us-west4',
+              'zfs-suite-5-1-account          stopping  (8 vCPUs, 32 GiB)  in us-west4',
+              'zfs-suite-5-10-part-1          running  (8 vCPUs, 32 GiB)  in us-west4',
+              'zfs-suite-55-1-part-1          running  (8 vCPUs, 32 GiB)  in us-west4',
+              'ci-rust-tests-5-1-e92dc480b    running  (32 vCPUs, 128 GiB)  in us-west4',
+              '4 machines of other rounds',
+            ].join('\n',);
+            expect(machinesOfTheSuite({ listing, name: 'zfs-suite-5-1', },),).toStrictEqual([
+              'zfs-suite-5-1-part-1',
+              'zfs-suite-5-1-account',
+            ],);
+            expect(machinesOfTheSuite({ listing: '', name: 'zfs-suite-5-1', },),).toStrictEqual([],);
+          },
+        },),
+      ],
+    },),
     describe({
       name: decisionsOnARentedMachine.name,
       children: [
