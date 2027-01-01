@@ -28,6 +28,10 @@ import {
 } from '../machine-kind.ts';
 import { localDateString, } from '../price-lists/price-list-types.ts';
 import type { ProviderName, } from '../provider-records.ts';
+import {
+  admitRunCommitWorkstation,
+  runCommitPortAbsenceReason,
+} from './run-commit-disk-providers.ts';
 import { keepingNoNewTemplate, } from '../run-commit/port-that-keeps-no-new-template.ts';
 import { runCommitWithPorts, } from '../run-commit/run-commit-core.ts';
 import { attemptsThatCanRunAsNormalUser, } from '../run-commit/normal-user.ts';
@@ -56,25 +60,6 @@ import { recordedRunCommitPort, } from './run-commit-record.ts';
 const l = tagged({ tag: 'mvm', },);
 
 //region Attempts
-
-/**
- Why one provider cannot carry a `run-commit` job, in words a person reads.
-
- @param provider - provider word a port was looked up for
-
- @returns the sentence naming what cannot work there and why
-
- @example
- ```ts
- runCommitPortAbsenceReason('gcloud-run');
- ```
- */
-function runCommitPortAbsenceReason(provider: ProviderName,): string {
-  if (provider === 'gcloud-run') {
-    return 'a Google Cloud Run job has no standing filesystem between executions and refuses file push and pull, so run-commit cannot prepare its checkout and run in it over several steps or bring a named result file back';
-  }
-  return 'this build has no run-commit port for it';
-}
 
 /**
  Builds this run's ordered provider attempts: this workstation when the kind's
@@ -207,11 +192,12 @@ async function buildRunCommitAttempts({
    Whether the local route of this kind can run, and whether it takes the job
    before every other place or only after them.
    */
-  const admission = await admitThisWorkstation({
+  const admission = await admitRunCommitWorkstation({
+    args,
     ctx,
     kind,
-    ...(args.memoryGiB === undefined ? {} : { memoryGiB: args.memoryGiB, }),
-    ...(args.vcpus === undefined ? {} : { vcpus: args.vcpus, }),
+    notePassover,
+    rl,
   },);
   if (admission.order === 'never') {
     rl.info(`not trying this workstation for a ${kind} run-commit: ${admission.reason}`,);
@@ -250,6 +236,7 @@ async function buildRunCommitAttempts({
       },),
       create: createArgsFromOffer({
         name: machineName,
+        ...(args.diskGiB === undefined ? {} : { diskGiB: args.diskGiB, }),
         ...(args.memoryGiB === undefined ? {} : { memoryGiB: args.memoryGiB, }),
         ...(args.vcpus === undefined ? {} : { vcpus: args.vcpus, }),
       },),
@@ -265,6 +252,7 @@ async function buildRunCommitAttempts({
   const offerArgs: VirtualCreateRequest = {
     name: machineName,
     needs,
+    ...(args.diskGiB === undefined ? {} : { diskGiB: args.diskGiB, }),
     ...(args.memoryGiB === undefined ? {} : { memoryGiB: args.memoryGiB, }),
     ...(args.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: args.quotaWaitSeconds, }),
     ...(args.rental === undefined ? {} : { rental: args.rental, }),

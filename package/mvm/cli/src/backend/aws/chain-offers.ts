@@ -70,6 +70,7 @@ export async function listAwsChainOffers({
     offers,
     reads,
   } = await readAwsCreateOffers({
+    ...((args.diskGiB === undefined) ? {} : { diskGiB: args.diskGiB, }),
     ...((args.image === undefined) ? {} : { image: args.image, }),
     ...((args.location === undefined) ? {} : { location: args.location, }),
     ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),

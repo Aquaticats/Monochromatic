@@ -70,6 +70,9 @@ export const createTool: ToolEntry = defineTool({
       memory: optionalPositiveInteger(
         'Least memory the machine may have, in gibibytes. libvirt gives exactly this much; Hetzner takes the smallest server type with at least this much; OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read. Omit both this and vcpus to be given the default floors of 4 vCPUs and 8 GiB, or 3 GiB for a libvirt reactos guest, whose network works only at 3 GiB or less; writing this alone leaves the vCPU floor unset',
       ),
+      disk_gib: optionalPositiveInteger(
+        'Least disk the machine may have, in gibibytes; machines on this computer, the Windows computer and the Mac, at Google Cloud and at Amazon get at least this much, and every other backend refuses it because it cannot choose a disk size',
+      ),
       network: optionalChoice({
         description: 'Network the guest gets: user (the default) is QEMU user-mode networking (SLIRP) for outbound internet access, and none leaves the network device out of the definition, so nothing inside the guest can reach a network while the exec channel, the serial console and the file share keep working; none is refused on hetzner, ovh and gcloud, whose machines are instances the provider starts with a network interface',
         words: NETWORK_MODES,
@@ -113,6 +116,10 @@ export const createTool: ToolEntry = defineTool({
        */
       const memoryGiB = ((typeof args.memory) === 'number') ? args.memory : undefined;
       /**
+       Optional floor on disk, in gibibytes.
+       */
+      const diskGiB = ((typeof args.disk_gib) === 'number') ? args.disk_gib : undefined;
+      /**
        The network mode this call names, as the one property the backend reads, or
        an empty record when it named none: absence travels as absence, so every
        backend gives the guest the device it gave one before this argument existed.
@@ -142,6 +149,9 @@ export const createTool: ToolEntry = defineTool({
       if (memoryGiB !== undefined) {
         asked.push(`at least ${String(memoryGiB,)} GiB of memory`,);
       }
+      if (diskGiB !== undefined) {
+        asked.push(`at least ${String(diskGiB,)} GiB of disk`,);
+      }
       // A clone boots its source's own size, so a floor cannot be honoured by one.
       // Dropping it would hand back a machine smaller than the caller asked for, which
       // is what `mvm create --from` refuses; this tool refuses it too, before any
@@ -151,7 +161,7 @@ export const createTool: ToolEntry = defineTool({
           tag: 'create_vm',
           text:
             `\`from\` clones the existing VM "${from}" and a clone keeps the source size, so `
-              + `\`vcpus\` and \`memory\` cannot be honoured with it: ${asked.join(' and ',)} was asked. `
+              + `\`vcpus\`, \`memory\` and \`disk_gib\` cannot be honoured with it: ${asked.join(' and ',)} was asked. `
               + 'Drop `from` to create a sized machine, or drop the floors and clone as the source is.',
         },);
       }
@@ -235,6 +245,7 @@ export const createTool: ToolEntry = defineTool({
             ...((needs.length === 0) ? {} : { needs, }),
             ...(vcpus !== undefined ? { vcpus, } : {}),
             ...(memoryGiB !== undefined ? { memoryGiB, } : {}),
+            ...(diskGiB !== undefined ? { diskGiB, } : {}),
             overrideFlag: '`server_type`',
           },)
           : { sizeLine: '', };

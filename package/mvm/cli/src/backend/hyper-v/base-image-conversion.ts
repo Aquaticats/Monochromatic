@@ -1,5 +1,5 @@
 /**
- Downloads the Ubuntu 24.04 amd64 cloud image, checks it against Canonical's
+ Downloads the Ubuntu 26.04 amd64 cloud image, checks it against Canonical's
  checksum, and converts it here to a dynamic VHDX.
 
  @module
@@ -24,14 +24,14 @@ import { HYPERV_BASE_IMAGE_URL_ENV, } from './base-image-facts.ts';
 //region Constants
 
 /**
- Cloud image file name of the Ubuntu 24.04 amd64 cloud image.
+ Cloud image file name of the Ubuntu 26.04 amd64 cloud image.
  */
-const UBUNTU_CLOUD_IMAGE_FILE_NAME = 'noble-server-cloudimg-amd64.img';
+const UBUNTU_CLOUD_IMAGE_FILE_NAME = 'resolute-server-cloudimg-amd64.img';
 
 /**
  Local file name of the converted dynamic VHDX kept in mvm's image cache.
  */
-const LOCAL_VHDX_FILE_NAME = 'hyper-v-ubuntu-24.04-amd64.vhdx';
+const LOCAL_VHDX_FILE_NAME = 'hyper-v-ubuntu-26.04-amd64.vhdx';
 
 /**
  Suffix of the file naming the cloud image digest a local VHDX was converted from.
@@ -82,14 +82,14 @@ const RAW_CONVERT_SPARSE_STEP = '4k';
 //region Conversion
 
 /**
- Address of the Ubuntu 24.04 amd64 cloud image, the environment's own when it
+ Address of the Ubuntu 26.04 amd64 cloud image, the environment's own when it
  names one.
 
  @returns image address
 
  @example
  ```ts
- const imageUrl = cloudImageUrl(); // Ubuntu 24.04 amd64 cloud image address
+ const imageUrl = cloudImageUrl(); // Ubuntu 26.04 amd64 cloud image address
  ```
  */
 export function cloudImageUrl(): string {
@@ -119,7 +119,7 @@ export function cloudImageUrl(): string {
  @example
  ```ts
  const { localPath, sha256 } = await convertedBaseHere({
-   cloudImage: 'https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img',
+   cloudImage: 'https://cloud-images.ubuntu.com/resolute/current/resolute-server-cloudimg-amd64.img',
  });
  ```
  */

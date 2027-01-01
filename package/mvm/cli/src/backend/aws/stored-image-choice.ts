@@ -1,6 +1,6 @@
 /**
  Choosing which image one AWS `run-commit` machine boots in its region: the
- newest stored dev-tools image under 24 hours old, or the plain Ubuntu 24.04
+ newest stored dev-tools image under 24 hours old, or the plain Ubuntu 26.04
  image with a line saying why and a bake started beside the run.
 
  A run never fails because of a stored image: an unreadable listing falls back
@@ -107,8 +107,8 @@ export async function awsBootImageForRegion({
       note: `${
         anyExpired
           ? 'every stored AWS dev-tools image is 24 hours old or older'
-          : 'no stored AWS dev-tools image is stored'
-      } in ${region}, so this run boots Ubuntu 24.04 and installs the dev tools; it starts an image bake beside itself`,
+          : 'no stored AWS dev-tools image for Ubuntu 26.04 is stored'
+      } in ${region}, so this run boots Ubuntu 26.04 and installs the dev tools; it starts an image bake beside itself`,
       startBake: true,
     };
   }
@@ -119,7 +119,7 @@ export async function awsBootImageForRegion({
     const reason = maskAwsText(caughtValueText(error,),);
     rl.debug(`the AWS stored dev-tools image listing in ${region} failed: ${reason}`,);
     return {
-      note: `the AWS stored dev-tools image listing in ${region} could not be read (${reason}), so this run boots Ubuntu 24.04 and starts an image bake beside itself`,
+      note: `the AWS stored dev-tools image listing in ${region} could not be read (${reason}), so this run boots Ubuntu 26.04 and starts an image bake beside itself`,
       startBake: true,
     };
   }

@@ -72,6 +72,7 @@ export {
   compiledProgramKey,
   compiledProgramRecipeEntriesOf,
   compiledSystemOfBase,
+  devToolsCompiledBaseOf,
   devToolsCompiledProgramInputsOf,
   ensureCompiledProgram,
   ensureDevToolsCompiledPrograms,
