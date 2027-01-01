@@ -1273,6 +1273,8 @@ export component AppWindow inherits Window {
         y: root.menu-card-y;
         // The popup takes the card's content width so no shortcut hint is cut.
         width: menu-card.card-width;
+        // The popup takes the card's height so the card fills it instead of centering in a zero-height popup.
+        height: menu-card.height;
         menu-card := TrackMenu {
             // The menu card fills the width its rows ask for.
             width: parent.width;
