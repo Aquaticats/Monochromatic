@@ -406,8 +406,8 @@ not times.
 ### 11. Clean list of untracked paths on the clone
 
 - Doing this:
-  `stage_questions` in `worktree_dirty_restore_stage_git_questions.rs:380`,
-  through `stage_questions_awaiting` at `worktree_dirty_restore_stage_git_questions.rs:409`,
+  `stage_questions` in `worktree_dirty_restore_stage_git_questions.rs:408`,
+  through `stage_questions_awaiting` at `worktree_dirty_restore_stage_git_questions.rs:439`,
   starting `git ls-files --others --exclude-standard --directory -z`
   from `UNTRACKED_WORDS` at `worktree_dirty_restore_stage_git_questions.rs:283` to line 289.
   It is the `zfsCleanList` step at `add_fill_restore.rs:125` to line 128,
@@ -453,11 +453,11 @@ not times.
 
 - Doing this:
   The second run of `stage_questions`
-  (`worktree_dirty_restore_stage_git_questions.rs:380`),
-  through `stage_questions_awaiting` at `worktree_dirty_restore_stage_git_questions.rs:409` and
+  (`worktree_dirty_restore_stage_git_questions.rs:408`),
+  through `stage_questions_awaiting` at `worktree_dirty_restore_stage_git_questions.rs:439` and
   `ask_awaiting` at line 449,
-  starting `git --no-optional-locks status --porcelain=v2 -z --no-renames --untracked-files=normal --ignored=matching --ignore-submodules=untracked`
-  from `STAGE_STATUS_WORDS` at `worktree_dirty_restore_stage_git_questions.rs:62` to line 71.
+  starting `git --no-optional-locks status --porcelain=v2 --branch -z --no-renames --untracked-files=normal --ignored=matching --ignore-submodules=untracked`
+  from `STAGE_STATUS_WORDS` at `worktree_dirty_restore_stage_git_questions.rs:62` to line 72.
   It runs beside row 11's listing at `worktree_dirty_restore_stage_git_questions.rs:448` and line 449.
 - Question:
   Which ignored paths does the clone hold under the source's ignore rules,
@@ -501,7 +501,7 @@ not times.
   leaving a writer's new file there for the clean to delete,
   where the file-only list makes `set_aside_who_wrote` move it to the trash
   (`add_fill_restore::tests::a_file_rule_ignored_folder_keeps_its_file_and_moves_a_new_file`).
-  `worktree_dirty_restore_stage_git_questions.rs:372` says the restore asks all three before the clean,
+  `worktree_dirty_restore_stage_git_questions.rs:400` says the restore asks all three before the clean,
   and line 401 says one status walk answers the ignored paths and the tracked-file question.
 
 ### 13. Writer set-aside walk on the clone
@@ -622,10 +622,10 @@ not times.
 - Doing this:
   No Git run of its own.
   The status run of row 12 answers both tracked questions,
-  and `status_questions_of` (`worktree_dirty_restore_stage_git_questions.rs:325`) reads its `1 `,
-  `2 ` and `u ` records;
-  `restore_dirty_carrying` reads `questions.tracked_agrees` at `worktree_dirty_restore.rs:303`
-  and decides the reset at `worktree_dirty_restore.rs:338`.
+  and `status_questions_of` (`worktree_dirty_restore_stage_git_questions.rs:326`) reads its `1 `,
+  `2 ` and `u ` records and checks `# branch.oid` against the requested commit;
+  `restore_dirty_carrying` reads `questions.tracked_agrees` at `worktree_dirty_restore.rs:309`
+  and decides the reset at `worktree_dirty_restore.rs:344`.
 - Question:
   Does Git say the index equals the commit's tree and no tracked file differs from the index?
 - Entries looked at:
@@ -655,7 +655,7 @@ not times.
   `worktree_dirty_restore_reset_questions.rs:6` says the restore may leave
   `git read-tree --reset -u` out only when the reset would write nothing
   and leave the same index.
-  `worktree_dirty_restore.rs:334` through line 343 say the status ran before the clean,
+  `worktree_dirty_restore.rs:340` through line 343 say the status ran before the clean,
   whose removal of untracked files and empty folders leaves tracked files and the index unchanged,
   so its tracked answer still holds at the reset decision at line 344.
 
