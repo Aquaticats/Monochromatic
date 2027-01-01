@@ -43,6 +43,9 @@ Open:
 - The first crates.io release.
   The owner chose "After some days of use" on 2026-12-17,
   so faults go into further alphas until the owner says that 0.1.0 may come.
+  Asked again on 2027-01-01,
+  after 0.1.0-alpha.17 had brought the check of commands that programs run,
+  the owner chose "Wait for more days of use".
   It needs the owner once
   (`doc/runbook/publish-crate-first-time.md`).
 Prior art and measurements:
