@@ -623,8 +623,19 @@ both `backup_rules.xml` and `data_extraction_rules.xml` include only the setting
 so the opened folder,
 the saved song and its place,
 caches and the ledger are not copied.
-The settings are also mirrored under their 0.2.1-alpha.6 names in the session preference file,
-so going back to that release still reads every setting.
+The settings are also mirrored under their 0.2.1-alpha.6 names in the session preference file.
+On the first read of a process the session file wins wherever the two files differ,
+a missing key included,
+but only once a marker in the session file says the mirror is complete;
+without that marker the mirror is written from `settings` and nothing is taken back,
+so a restored backup on a new phone and a build from `main` with the split and no mirror keep their settings.
+A setting write writes the session file first and `settings` second,
+`0.2.1-alpha.6` leaves keys it does not know alone,
+and the mirror is complete again after either path,
+so going back to that release reads every setting and a change made there returns at the next update.
+Unapproved and non-final:
+an agent round wrote this paragraph and its tests;
+the owner has not checked them on a device.
 
 ## The kept list of a folder of another provider
 

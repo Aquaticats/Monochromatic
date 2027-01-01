@@ -139,15 +139,55 @@ object SessionStore {
     /** Session preference key marking that the update moved the settings into their own file. */
     private const val KEY_SETTINGS_SPLIT_MIGRATED: String = "settings_split_migrated"
 
-    // What:     `private val settingsSplitLock: Any = Any()` guards the one-time settings move across threads.
-    // Why:      Warm-up and the first screen may read settings at the same time, and only one may move them.
+    // What:     `private const val KEY_SETTINGS_MIRROR_COMPLETE` marks that the session file carries a complete copy
+    //           of every setting key.
+    // Why:      Only with that marker may the session file win over the settings file at the first read of a process;
+    //           without it a restored backup or a main build without a mirror supplies the settings instead.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const settingsSplitLock = {};
+    // const KEY_SETTINGS_MIRROR_COMPLETE = "settings_mirror_complete";
     // ```
-    /** Monitor object guarding the one-time move of settings out of the session preference file. */
-    private val settingsSplitLock: Any = Any()
+    /** Session preference key marking that the session file mirrors the settings file. */
+    private const val KEY_SETTINGS_MIRROR_COMPLETE: String = "settings_mirror_complete"
+
+    // What:     `private val settingsFilesLock: Any = Any()` guards the one-time open and reconciliation of both files.
+    // Why:      Warm-up and the first screen may read settings at the same time, and only one may reconcile them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const settingsFilesLock = {};
+    // ```
+    /** Monitor object guarding the one-time open and reconciliation of both preference files. */
+    private val settingsFilesLock: Any = Any()
+
+    // What:     `private data class OpenedSettingsFiles` keeps both open preference files for one application process.
+    // Why:      Returning the cached handles keeps a start at one open of each file instead of reopening per setting.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // type OpenedSettingsFiles = { application: Context; session: SharedPreferences; settings: SharedPreferences };
+    // ```
+    /** The open session and settings preference files of one application context. */
+    private data class OpenedSettingsFiles(
+        /** Application context the handles belong to, compared by identity to notice a new process. */
+        val application: Context,
+        /** Session preference file, which also mirrors the settings for 0.2.1-alpha.6. */
+        val session: SharedPreferences,
+        /** Settings preference file, the one Android backup copies to a new phone. */
+        val settings: SharedPreferences,
+    )
+
+    // What:     `@Volatile private var openedSettingsFiles` holds the preference files opened for this process.
+    // Why:      Every read and write shares them after the first open, so the start does not reopen either file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let openedSettingsFiles: OpenedSettingsFiles | null = null;
+    // ```
+    /** Open preference files for the process, or null before the first read or write. */
+    @Volatile
+    private var openedSettingsFiles: OpenedSettingsFiles? = null
 
     /** Base64 AES-256-GCM sealed selected URI and display path. */
     private const val KEY_SELECTED_SEALED: String = "selected_sealed"
@@ -1086,8 +1126,8 @@ object SessionStore {
             session.selected == null &&
             session.selectedDisplay == null &&
             hasStoredSelection
-        /** Settings the released store reads from the session file. */
-        val releasedSettings: Map<String, *> = settingsPrefs(context).all
+        // The mirror keys stay untouched by this editor: settings writes keep them in both files and a session
+        // save must not copy an older settings value over a newer one.
         prefs(context).edit {
             if (sealedEncoded != null) {
                 putString(KEY_SELECTED_SEALED, sealedEncoded)
@@ -1114,15 +1154,6 @@ object SessionStore {
                 }
             }
             putString(KEY_PLAYBACK_MODE, playbackModeStoredName(session.playbackMode))
-            for ((key, value) in releasedSettings) {
-                when (value) {
-                    is Boolean -> putBoolean(key, value)
-                    is Int -> putInt(key, value)
-                    is Long -> putLong(key, value)
-                    is Float -> putFloat(key, value)
-                    is String -> putString(key, value)
-                }
-            }
         }
     }
 
@@ -1582,14 +1613,13 @@ object SessionStore {
     /** Returns the preference key that holds one template's text. */
     private fun templateKey(kind: TemplateKind): String = KEY_TEMPLATE_PREFIX + kind.name
 
-    /** Writes one setting into the settings file and its released session-file key, so 0.2.1-alpha.6 still reads it. */
+    /** Writes one setting into the session file first and the settings file second, so a crash keeps the new value. */
     private fun saveSetting(context: Context, write: SharedPreferences.Editor.() -> Unit) {
-        /** Application context resolving both preference files. */
-        val appContext: Context = context.applicationContext
-        // Migration reads the old file before the new values land, so the old value cannot overwrite them.
-        settingsPrefs(appContext)
-        settingsPrefs(appContext).edit { write() }
-        prefs(appContext).edit { write() }
+        // Reconciliation runs before the first write, so the old session key cannot overwrite the new setting.
+        /** Both preference files opened for this application process. */
+        val files: OpenedSettingsFiles = settingsFiles(context)
+        files.session.edit { write() }
+        files.settings.edit { write() }
     }
 
     /** Reads one stored boolean, falling back on a missing or wrong-typed value. */
@@ -1641,155 +1671,252 @@ object SessionStore {
     // ```ts
     // function prefs(context: Context): SharedPreferences { /* open private store */ }
     // ```
-    /** Opens the app-private session preference file. */
-    private fun prefs(context: Context): SharedPreferences =
-        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    // What:     `private fun prefs(context: Context): SharedPreferences` returns the session file opened for this
+    //           application process.
+    // Why:      Every session read and write shares the one handle opened by the first process read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function prefs(context: Context): SharedPreferences { /* open private store once */ }
+    // ```
+    /** Returns the app-private session preference file after the one-time settings reconciliation. */
+    private fun prefs(context: Context): SharedPreferences = settingsFiles(context).session
 
-    // What:     `private fun settingsPrefs(context: Context): SharedPreferences` opens the settings file and moves
-    //           today's settings keys out of the old session file once.
+    // What:     `private fun settingsPrefs(context: Context): SharedPreferences` returns the settings file opened for
+    //           this application process after reconciliation.
     // Why:      Every settings read and write goes through one place, so the update migration cannot be skipped.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // function settingsPrefs(context: Context): SharedPreferences {
-    //   const settings = openSettings(context);
-    //   migrateSettingsFromSession(context, settings);
-    //   return settings;
-    // }
+    // function settingsPrefs(context: Context): SharedPreferences { /* open settings file once */ }
     // ```
-    /** Opens the app-private settings preference file after the one-time move from the old session file. */
-    private fun settingsPrefs(context: Context): SharedPreferences {
-        /** Application context that resolves the preference files. */
-        val appContext: Context = context.applicationContext
-        /** Settings preference file the caller reads or writes. */
-        val settings: SharedPreferences = appContext.getSharedPreferences(SETTINGS_PREFS_NAME, Context.MODE_PRIVATE)
-        migrateSettingsFromSession(context = appContext, settings = settings)
-        return settings
-    }
+    /** Returns the app-private settings preference file after the one-time settings reconciliation. */
+    private fun settingsPrefs(context: Context): SharedPreferences = settingsFiles(context).settings
 
-    // What:     `private fun migrateSettingsFromSession(context, settings)` copies every setting out of today's
-    //           session preference file and removes those old keys once.
-    // Why:      An update must keep every stored setting, and a later reset must not read an old key back again.
+    // What:     `private fun settingsFiles(context)` opens both preference files once per application process and
+    //           reconciles them before returning.
+    // Why:      One start opens each file once, and the session mirror must be settled before the first value is read.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // function migrateSettingsFromSession(context, settings) {
-    //   const old = openSession(context);
-    //   if (old.getBoolean(KEY_SETTINGS_SPLIT_MIGRATED, false)) return;
-    //   const keys = [...old.keys()].filter(isSettingKey);
-    //   if (keys.length === 0) return;
-    //   synchronized(settingsSplitLock, () => {
-    //     if (old.getBoolean(KEY_SETTINGS_SPLIT_MIGRATED, false)) return;
-    //     copy(settings, old, keys);
-    //     old.remove(keys); old.putBoolean(KEY_SETTINGS_SPLIT_MIGRATED, true);
-    //   });
+    // function settingsFiles(context: Context): OpenedSettingsFiles {
+    //   if (opened?.application === context.applicationContext) return opened;
+    //   synchronized(lock, () => { /* open both files, reconcile, cache */ });
     // }
     // ```
-    /** Moves today's settings keys from the session preference file into [settings] once, keeping every value. */
-    private fun migrateSettingsFromSession(context: Context, settings: SharedPreferences) {
-        /** Session preference file that held the settings before the split. */
-        val oldPreferences: SharedPreferences = prefs(context)
-        if (oldPreferences.getBoolean(KEY_SETTINGS_SPLIT_MIGRATED, false)) {
-            return
+    /** Opens both preference files for [context]'s application process and reconciles them once. */
+    private fun settingsFiles(context: Context): OpenedSettingsFiles {
+        /** Application context whose identity names this process. */
+        val appContext: Context = context.applicationContext
+        /** Handles already opened for this application context, or null before the first read. */
+        val known: OpenedSettingsFiles? = openedSettingsFiles
+        if (known != null && known.application === appContext) {
+            return known
         }
-        // What:     `synchronized(settingsSplitLock) { ... }` runs the check and the move under one lock.
-        // Why:      Two first reads on different threads could otherwise copy and remove the same keys twice.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // synchronized(settingsSplitLock, () => { /* migrate once */ });
-        // ```
-        synchronized(settingsSplitLock) {
-            /** Session preference file read again under the lock. */
-            val lockedOld: SharedPreferences = prefs(context)
-            if (lockedOld.getBoolean(KEY_SETTINGS_SPLIT_MIGRATED, false)) {
-                syncSettingsFromSession(lockedOld, settings)
-                return
+        synchronized(settingsFilesLock) {
+            /** Handles opened by another thread while this one waited for the lock, or null. */
+            val lockedKnown: OpenedSettingsFiles? = openedSettingsFiles
+            if (lockedKnown != null && lockedKnown.application === appContext) {
+                return lockedKnown
             }
-            /** All values as the old session file holds them. */
-            val oldValues: Map<String, *> = lockedOld.all
-            /** Old keys that belong to the settings file. */
-            val settingKeys: List<String> = oldValues.keys.filter { key -> isSettingKey(key) }
-            if (settingKeys.isEmpty()) {
-                // A fresh install has nothing to move; mark the split done so mirrored keys written later stay.
-                lockedOld.edit().putBoolean(KEY_SETTINGS_SPLIT_MIGRATED, true).commit()
-                return
-            }
-            /** Editor that writes the missing settings into their own file. */
-            val settingsEditor: SharedPreferences.Editor = settings.edit()
-            for (key in settingKeys) {
-                if (settings.contains(key)) {
-                    continue
-                }
-                /** Old value copied under its own key. */
-                val value: Any? = oldValues[key]
-                when (value) {
-                    is Boolean -> settingsEditor.putBoolean(key, value)
-                    is Int -> settingsEditor.putInt(key, value)
-                    is Long -> settingsEditor.putLong(key, value)
-                    is Float -> settingsEditor.putFloat(key, value)
-                    is String -> settingsEditor.putString(key, value)
-                    else -> Log.w(LOG_TAG, "settings value of unknown type left out key=$key")
-                }
-            }
-            // What:     `if (!settingsEditor.commit()) { ... return }` writes the new file before the old keys go.
-            // Why:      A crash or failed write must leave the old values in place for the next launch to retry.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (!settingsEditor.commit()) return;
-            // ```
-            if (!settingsEditor.commit()) {
-                Log.w(LOG_TAG, "could not write the settings file after the split")
-                return
-            }
-            /** Editor that removes the moved keys from the session file and records the move. */
-            val oldEditor: SharedPreferences.Editor = lockedOld.edit()
-            for (key in settingKeys) {
-                oldEditor.remove(key)
-            }
-            oldEditor.putBoolean(KEY_SETTINGS_SPLIT_MIGRATED, true)
-            // What:     `if (!oldEditor.commit()) { ... }` removes the old keys and records the one-time move.
-            // Why:      Without the marker a later reset to Automatic could read an old key back from this file.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (!oldEditor.commit()) console.warn("could not finish the settings move");
-            // ```
-            if (!oldEditor.commit()) {
-                Log.w(LOG_TAG, "could not finish moving the settings out of the session file")
-            }
+            /** Session preference file opened for this process. */
+            val session: SharedPreferences =
+                appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            /** Settings preference file opened for this process. */
+            val settings: SharedPreferences =
+                appContext.getSharedPreferences(SETTINGS_PREFS_NAME, Context.MODE_PRIVATE)
+            reconcileSettingsFiles(session = session, settings = settings)
+            /** Both files and their application identity kept for later calls. */
+            val opened: OpenedSettingsFiles =
+                OpenedSettingsFiles(application = appContext, session = session, settings = settings)
+            openedSettingsFiles = opened
+            return opened
         }
     }
 
-    /** Copies any setting key still present in the session file into [settings].
-     * That lets a downgrade write and our mirror both count.
-     */
-    private fun syncSettingsFromSession(old: SharedPreferences, settings: SharedPreferences) {
-        /** Old session keys that belong to the settings file. */
-        val oldValues: Map<String, *> = old.all
-        /** Editor that updates only differing settings; created on first difference. */
-        var editor: SharedPreferences.Editor? = null
-        for (key in oldValues.keys.filter { key -> isSettingKey(key) }) {
-            /** Value the old session file holds under this key. */
-            val value: Any? = oldValues[key]
-            if (settings.all[key] == value) {
-                continue
-            }
-            if (editor == null) {
-                editor = settings.edit()
-            }
-            when (value) {
-                is Boolean -> editor.putBoolean(key, value)
-                is Int -> editor.putInt(key, value)
-                is Long -> editor.putLong(key, value)
-                is Float -> editor.putFloat(key, value)
-                is String -> editor.putString(key, value)
-                else -> Log.w(LOG_TAG, "settings value of unknown type left out key=$key")
+    // What:     `private fun reconcileSettingsFiles(session, settings)` settles both preference files once per
+    //           process.
+    // Why:      An update, a restored backup, a main build without a mirror, a return to 0.2.1-alpha.6 and a crash
+    //           between two writes all reach the same consistent state here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function reconcileSettingsFiles(session, settings) {
+    //   if (!splitMigrated) migrateSplitFromSession(session, settings);
+    //   if (!mirrorComplete) mirrorSettingsIntoSession(session, settings);
+    //   else syncSettingsFromSession(session, settings);
+    // }
+    // ```
+    /** Splits old settings if needed, then mirrors or syncs them once per process. */
+    private fun reconcileSettingsFiles(session: SharedPreferences, settings: SharedPreferences) {
+        if (!session.getBoolean(KEY_SETTINGS_SPLIT_MIGRATED, false)) {
+            if (!migrateSplitFromSession(session = session, settings = settings)) {
+                return
             }
         }
-        if (editor != null) {
-            editor.commit()
+        if (!session.getBoolean(KEY_SETTINGS_MIRROR_COMPLETE, false)) {
+            mirrorSettingsIntoSession(session = session, settings = settings)
+            return
+        }
+        syncSettingsFromSession(session = session, settings = settings)
+    }
+
+    // What:     `private fun migrateSplitFromSession(session, settings): Boolean` copies settings keys out of the
+    //           old session file and removes them once.
+    // Why:      An update keeps every stored setting, and the split marker stops an old key being moved twice.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function migrateSplitFromSession(session, settings): boolean {
+    //   const keys = [...session.keys()].filter(isSettingKey);
+    //   copyMissing(settings, session, keys); remove(keys); set(KEY_SETTINGS_SPLIT_MIGRATED, true);
+    //   return true;
+    // }
+    // ```
+    /** Moves old settings keys from [session] into [settings] once, returning whether the move may continue. */
+    private fun migrateSplitFromSession(session: SharedPreferences, settings: SharedPreferences): Boolean {
+        /** All values as the old session file holds them. */
+        val oldValues: Map<String, *> = session.all
+        /** Old keys that belong to the settings file. */
+        val settingKeys: List<String> = oldValues.keys.filter { key -> isSettingKey(key) }
+        if (settingKeys.isEmpty()) {
+            // A fresh install has nothing to move; mark the split done so mirrored keys written later stay.
+            if (!session.edit().putBoolean(KEY_SETTINGS_SPLIT_MIGRATED, true).commit()) {
+                Log.w(LOG_TAG, "could not record the settings split")
+                return false
+            }
+            return true
+        }
+        /** Editor that writes the missing settings into their own file. */
+        val settingsEditor: SharedPreferences.Editor = settings.edit()
+        for (key in settingKeys) {
+            if (settings.contains(key)) {
+                continue
+            }
+            /** Old value copied under its own key. */
+            val value: Any? = oldValues[key]
+            putSettingValue(editor = settingsEditor, key = key, value = value)
+        }
+        // What:     `if (!settingsEditor.commit()) { ... return }` writes the new file before the old keys go.
+        // Why:      A crash or failed write must leave the old values in place for the next launch to retry.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!settingsEditor.commit()) return;
+        // ```
+        if (!settingsEditor.commit()) {
+            Log.w(LOG_TAG, "could not write the settings file after the split")
+            return false
+        }
+        /** Editor that removes the moved keys from the session file and records the move. */
+        val oldEditor: SharedPreferences.Editor = session.edit()
+        for (key in settingKeys) {
+            oldEditor.remove(key)
+        }
+        oldEditor.putBoolean(KEY_SETTINGS_SPLIT_MIGRATED, true)
+        if (!oldEditor.commit()) {
+            Log.w(LOG_TAG, "could not finish moving the settings out of the session file")
+        }
+        return true
+    }
+
+    // What:     `private fun mirrorSettingsIntoSession(session, settings)` writes the settings file's exact setting
+    //           keys into the session file and marks the mirror complete.
+    // Why:      A restored backup or a main build with no mirror supplies settings and takes nothing back from
+    //           session, while 0.2.1-alpha.6 can still read them from the session file it uses.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function mirrorSettingsIntoSession(session, settings) {
+    //   copySettingKeys(session, settings); session.set(KEY_SETTINGS_MIRROR_COMPLETE, true);
+    // }
+    // ```
+    /** Copies the settings file's setting keys exactly into [session] and marks the mirror complete. */
+    private fun mirrorSettingsIntoSession(session: SharedPreferences, settings: SharedPreferences) {
+        /** All values as the session file holds them before mirroring. */
+        val sessionValues: Map<String, *> = session.all
+        /** All values as the settings file holds them. */
+        val settingsValues: Map<String, *> = settings.all
+        /** Editor updating the session file's setting keys to match settings. */
+        val editor: SharedPreferences.Editor = session.edit()
+        for (key in sessionValues.keys) {
+            if (isSettingKey(key) && !settingsValues.containsKey(key)) {
+                editor.remove(key)
+            }
+        }
+        for ((key, value) in settingsValues) {
+            if (!isSettingKey(key)) {
+                continue
+            }
+            if (sessionValues.containsKey(key) && sessionValues[key] == value) {
+                continue
+            }
+            putSettingValue(editor = editor, key = key, value = value)
+        }
+        editor.putBoolean(KEY_SETTINGS_MIRROR_COMPLETE, true)
+        if (!editor.commit()) {
+            Log.w(LOG_TAG, "could not write the settings mirror into the session file")
+        }
+    }
+
+    // What:     `private fun syncSettingsFromSession(session, settings)` makes the settings file match the session
+    //           file wherever the two differ, a missing key included.
+    // Why:      A setting changed in 0.2.1-alpha.6 wins once the mirror was complete, and a write that died after
+    //           the session file but before settings keeps the new choice at the next start.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function syncSettingsFromSession(session, settings) {
+    //   for each setting key: settings[key] = session[key]; // remove when session lacks it
+    // }
+    // ```
+    /** Copies every differing setting key of [session] into [settings], removing keys session lacks. */
+    private fun syncSettingsFromSession(session: SharedPreferences, settings: SharedPreferences) {
+        /** All values as the session file holds them. */
+        val sessionValues: Map<String, *> = session.all
+        /** All values as the settings file holds them. */
+        val settingsValues: Map<String, *> = settings.all
+        /** Editor that updates only differing settings. */
+        val editor: SharedPreferences.Editor = settings.edit()
+        /** Whether any setting key differed and needs committing. */
+        var changed: Boolean = false
+        for (key in settingsValues.keys) {
+            if (isSettingKey(key) && !sessionValues.containsKey(key)) {
+                editor.remove(key)
+                changed = true
+            }
+        }
+        for ((key, value) in sessionValues) {
+            if (!isSettingKey(key)) {
+                continue
+            }
+            if (settingsValues.containsKey(key) && settingsValues[key] == value) {
+                continue
+            }
+            putSettingValue(editor = editor, key = key, value = value)
+            changed = true
+        }
+        if (changed && !editor.commit()) {
+            Log.w(LOG_TAG, "could not sync the settings file from the session file")
+        }
+    }
+
+    // What:     `private fun putSettingValue(editor, key, value)` puts one stored scalar under [key].
+    // Why:      The move and mirror both copy stored values without changing their type.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function putSettingValue(editor, key, value) { /* type switch */ }
+    // ```
+    /** Copies one stored preference [value] under [key], logging an unsupported type and leaving it out. */
+    private fun putSettingValue(editor: SharedPreferences.Editor, key: String, value: Any?) {
+        when (value) {
+            is Boolean -> editor.putBoolean(key, value)
+            is Int -> editor.putInt(key, value)
+            is Long -> editor.putLong(key, value)
+            is Float -> editor.putFloat(key, value)
+            is String -> editor.putString(key, value)
+            else -> Log.w(LOG_TAG, "settings value of unknown type left out key=$key")
         }
     }
 
