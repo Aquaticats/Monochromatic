@@ -199,36 +199,37 @@ const MOST_CONTROL_SPREAD: f64 = 1.25;
 
 /// What:
 ///     Most times the control the first link may take:
-///     1.5 times 0.341,
-///     the ratio on GitHub's machine (run 51885606682),
-///     where the test runs.
-///     Five measurements of the same code on a rented Google Cloud n4-highcpu-4 (4 vCPUs,
-///     8 GiB) in asia-east2-a gave 0.317 to 0.325 on 2026-12-26.
+///     1.5 times 0.388,
+///     the highest of 11 GitHub x64 runs and 10 GitHub arm64 runs on 2027-01-01:
+///     x64 0.322 to 0.358,
+///     arm64 0.353 to 0.388;
+///     the control's two arms differed by at most 1.069.
 /// Why:
 ///     Half as much again as the highest measured ratio leaves room for a shared machine,
 ///     and a doubled cost still fails.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_TIMES_FIRST_LINK = 0.5115;
+/// const MOST_TIMES_FIRST_LINK = 0.582;
 /// ```
-const MOST_TIMES_FIRST_LINK: f64 = 0.5115;
+const MOST_TIMES_FIRST_LINK: f64 = 0.582;
 
 /// What:
 ///     Most times the control a link with a running server may take:
-///     1.5 times 0.076,
-///     the ratio on GitHub's machine (run 51885606682),
-///     where the test runs.
-///     Five measurements of the same code on the same Google Cloud n4-highcpu-4 gave 0.044 to 0.053 on 2026-12-26.
+///     1.5 times 0.062,
+///     the highest of 11 GitHub x64 runs and 10 GitHub arm64 runs on 2027-01-01:
+///     x64 0.054 to 0.061,
+///     arm64 0.053 to 0.062;
+///     the control's two arms differed by at most 1.069.
 /// Why:
 ///     Half as much again as the highest measured ratio leaves room for a shared machine,
 ///     and a doubled cost still fails.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_TIMES_WITH_SERVER = 0.114;
+/// const MOST_TIMES_WITH_SERVER = 0.093;
 /// ```
-const MOST_TIMES_WITH_SERVER: f64 = 0.114;
+const MOST_TIMES_WITH_SERVER: f64 = 0.093;
 
 /// What:
 ///     Which link a turn shows.

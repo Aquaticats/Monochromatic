@@ -607,13 +607,26 @@ whose client starts the server,
 and a link to a server already running.
 The control runs against itself and a spread over 1.25 says nothing.
 
-The bounds are 1.5 times the ratio on GitHub's machine,
-where the test runs (run 51885606682):
-0.5115 for the first link (0.341) and 0.114 for a link with a running server (0.076).
-Five measurements of the same code on a rented Google Cloud `n4-highcpu-4` (4 vCPUs,
-8 GiB) in `asia-east2-a` on 2026-12-26 were lower:
-0.317 to 0.325 and 0.044 to 0.053.
-The control's two arms stayed within 1.061 of each other over those ten runs.
+The bounds are 1.5 times the highest ratio measured on GitHub's runners,
+where the test runs,
+over 11 runs on x64 and 10 on arm64 on 2027-01-01:
+dry-run release workflows 53067670761,
+53067673729,
+53067676557,
+53067679528,
+53067682456,
+53067685055 and 53067688249,
+and earlier release runs 53026477675,
+53029665202,
+53039547919 and 53063375949;
+0.582 for the first link:
+x64 0.322 to 0.358,
+arm64 0.353 to 0.388;
+and 0.093 for a link with a running server:
+x64 0.054 to 0.061,
+arm64 0.053 to 0.062.
+The control's two arms differed by at most 1.069 over those runs.
+An earlier single measurement (run 51885606682) used the Fastest figure and is not in these bounds.
 The test needs `slint-viewer` and the libraries it links (`libgbm1`,
 `libinput10`);
 it also needs KWin 5 or later,
