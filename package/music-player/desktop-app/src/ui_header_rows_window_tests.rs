@@ -285,6 +285,16 @@ fn an_upright_fold_keeps_the_header_text_and_controls_clear_at_each_width_and_te
 /// and centre the actions in the row.
 #[test]
 fn the_header_rows_grow_with_their_text_and_centre_their_actions() {
+    for width in [850.0, 1100.0] {
+        let short = window_at(width, 1.0);
+        let short_height = box_of(&active_header(&short, width)).3;
+        let doubled = window_at(width, 2.0);
+        let doubled_height = box_of(&active_header(&doubled, width)).3;
+        assert!(
+            doubled_height > short_height + 0.5,
+            "at {width} px the header grows from {short_height} px to {doubled_height} px at 2 scale"
+        );
+    }
     for width in WIDTHS {
         let short = window_at(width, 1.0);
         let short_height = box_of(&active_header(&short, width)).3;
