@@ -300,7 +300,7 @@ fn a_landed_worktree_with_its_branch(name: &str) -> ALandedWorktree {
 }
 
 /// What:
-///  A Git context whose program deletes `refs/heads/feature` right before a named Git question runs the real Git,
+///  A Git context whose program deletes `branch` right before a named Git question runs the real Git,
 ///  and records every start.
 /// Why:
 ///  The moment a branch disappears between the proof's listing and its question is brought about
@@ -308,16 +308,17 @@ fn a_landed_worktree_with_its_branch(name: &str) -> ALandedWorktree {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const context = aGitDeletingTheBranchBefore(made, 'expire', log, standIn);
+/// const context = aGitDeletingTheBranchBefore(made, 'expire', branch, log, standIn);
 /// ```
 fn a_git_deleting_the_branch_before(
     made: &ALandedWorktree,
     question_word: &str,
+    branch: &str,
     log: &Path,
     program: &Path,
 ) -> GitContext {
     let script: String = format!(
-        "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nfor word in \"$@\"; do\n  if [ \"$word\" = \"{question_word}\" ]; then\n    '{REAL_GIT}' --git-dir '{}' update-ref -d refs/heads/feature\n  fi\ndone\nexec '{REAL_GIT}' \"$@\"\n",
+        "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nfor word in \"$@\"; do\n  if [ \"$word\" = \"{question_word}\" ]; then\n    '{REAL_GIT}' --git-dir '{}' update-ref -d '{branch}'\n  fi\ndone\nexec '{REAL_GIT}' \"$@\"\n",
         log.display(),
         made.common.display(),
     );
@@ -349,18 +350,30 @@ fn starts_naming(
 
 /// What:
 ///  A branch deleted before `git reflog expire --dry-run` is listed again and asked again,
-///  and the worktree whose branch landed may be removed.
+///  and the worktree holding a commit only the amended branch's record names may be removed.
 /// Why:
 ///  The reflog expiry question named a reference from the listing before it,
 ///  and Git refused the whole question once that reference was gone;
 ///  a second listing and question prove the worktree holds nothing unreachable.
+///  The commit an amend took off the branch is reached by no reference,
+///  so the second step asks the reflog expiry question.
 #[test]
 fn a_branch_deleted_before_the_reflog_expiry_question_is_listed_and_asked_again() {
     let made: ALandedWorktree = a_landed_worktree_with_its_branch("ref-gone-reflog-expiry");
+    an_amended_away_commit(made.worktree.as_path());
+    git(
+        made.worktree.as_path(),
+        &["update-ref", "refs/heads/gone", "HEAD"],
+    );
     let log: PathBuf = made.root.join("git-starts.log");
     let program: PathBuf = made.root.join("git-deleting-before-expiry");
-    let context: GitContext =
-        a_git_deleting_the_branch_before(&made, "expire", log.as_path(), program.as_path());
+    let context: GitContext = a_git_deleting_the_branch_before(
+        &made,
+        "expire",
+        "refs/heads/gone",
+        log.as_path(),
+        program.as_path(),
+    );
     let said: Option<String> = git_work_it_would_destroy(
         &context,
         made.common.as_path(),
@@ -770,8 +783,13 @@ fn a_branch_deleted_before_the_reachability_question_is_listed_and_asked_again()
     let made: ALandedWorktree = a_landed_worktree_with_its_branch("ref-gone-reachability");
     let log: PathBuf = made.root.join("git-starts.log");
     let program: PathBuf = made.root.join("git-deleting-before-rev-list");
-    let context: GitContext =
-        a_git_deleting_the_branch_before(&made, "rev-list", log.as_path(), program.as_path());
+    let context: GitContext = a_git_deleting_the_branch_before(
+        &made,
+        "rev-list",
+        "refs/heads/feature",
+        log.as_path(),
+        program.as_path(),
+    );
     let said: Option<String> = git_work_it_would_destroy(
         &context,
         made.common.as_path(),

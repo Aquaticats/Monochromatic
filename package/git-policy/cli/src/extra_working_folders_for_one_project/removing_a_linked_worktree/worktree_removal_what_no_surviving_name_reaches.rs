@@ -2,14 +2,16 @@
 //!  The candidates no name that survives the removal reaches:
 //!  what Git says each one is,
 //!  the context a question carrying its input in a file needs,
-//!  and the one walk that answers for all of them at once.
+//!  and the two walks that answer for all of them at once.
 //! Why:
 //!  A record can name an object a collection already took,
 //!  and asking a commit question about a missing object proves nothing;
 //!  a tree or a blob is no commit,
 //!  and reachability answers for a commit alone,
 //!  so the kind of each candidate decides which question is asked.
-//!  The walk then takes the dying names as its tips and the surviving names as its exclusions,
+//!  The first walk takes the dying names as its tips and the surviving references as its exclusions,
+//!  and only a commit or tag no reference reaches is asked about again.
+//!  That second walk takes those still-unreached names as its tips and the surviving log names as its exclusions,
 //!  which is the question a removal's guard asks:
 //!  an object any name that survives reaches is kept by Git's own collection,
 //!  and one only a dying name reaches goes at the first collection.
@@ -345,20 +347,33 @@ fn one_reference_list_round(
         return Ok(reached);
     }
     let log_names: Vec<String> = surviving_log_names(context, common_dir, references)?;
+    if log_names.is_empty() {
+        for one in candidates {
+            if one.kind == "commit" || one.kind == "tag" {
+                if after_references
+                    .iter()
+                    .any(|object| return the_same_object_name(object.as_str(), one.object.as_str()))
+                {
+                    reached.push(one.object.clone());
+                }
+            }
+        }
+        return Ok(reached);
+    }
+    let after_logs: Vec<String> = rev_list_unreached(
+        context,
+        common_dir,
+        stranded_tips.as_str(),
+        log_names.as_slice(),
+    )?;
     for one in candidates {
         if one.kind != "commit" && one.kind != "tag" {
             continue;
         }
-        if !after_references
+        if !after_logs
             .iter()
             .any(|object| return the_same_object_name(object.as_str(), one.object.as_str()))
         {
-            continue;
-        }
-        let saved: bool = log_names
-            .iter()
-            .any(|name| return the_same_object_name(name.as_str(), one.object.as_str()));
-        if saved {
             continue;
         }
         reached.push(one.object.clone());
