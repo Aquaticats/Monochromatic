@@ -455,10 +455,10 @@ not times.
   The second run of `stage_questions`
   (`worktree_dirty_restore_stage_git_questions.rs:380`),
   through `stage_questions_awaiting` at `worktree_dirty_restore_stage_git_questions.rs:409` and
-  `ask_awaiting` at line 419,
+  `ask_awaiting` at line 449,
   starting `git --no-optional-locks status --porcelain=v2 -z --no-renames --untracked-files=normal --ignored=matching --ignore-submodules=untracked`
   from `STAGE_STATUS_WORDS` at `worktree_dirty_restore_stage_git_questions.rs:62` to line 71.
-  It runs beside row 11's listing at `worktree_dirty_restore_stage_git_questions.rs:418` and line 419.
+  It runs beside row 11's listing at `worktree_dirty_restore_stage_git_questions.rs:448` and line 449.
 - Question:
   Which ignored paths does the clone hold under the source's ignore rules,
   to carry through clean and reset,
@@ -502,7 +502,7 @@ not times.
   where the file-only list makes `set_aside_who_wrote` move it to the trash
   (`add_fill_restore::tests::a_file_rule_ignored_folder_keeps_its_file_and_moves_a_new_file`).
   `worktree_dirty_restore_stage_git_questions.rs:372` says the restore asks all three before the clean,
-  and line 373 says one status walk answers the ignored paths and the tracked-file question.
+  and line 401 says one status walk answers the ignored paths and the tracked-file question.
 
 ### 13. Writer set-aside walk on the clone
 
@@ -655,9 +655,9 @@ not times.
   `worktree_dirty_restore_reset_questions.rs:6` says the restore may leave
   `git read-tree --reset -u` out only when the reset would write nothing
   and leave the same index.
-  `worktree_dirty_restore.rs:334` through line 337 say the status ran before the clean,
+  `worktree_dirty_restore.rs:334` through line 343 say the status ran before the clean,
   whose removal of untracked files and empty folders leaves tracked files and the index unchanged,
-  so its tracked answer still holds at the reset decision at line 338.
+  so its tracked answer still holds at the reset decision at line 344.
 
 ### 17. Reset of the clone
 
@@ -969,6 +969,11 @@ totalled 76,591 `newfstatat`,
 and 1,297 `readlink` calls.
 The restore asks two Git programs instead of four,
 and one status walk answers the ignored and tracked questions.
+The file questions hardly fall:
+76,767 `newfstatat` before and 76,591 after.
+The gain is not a quicker add:
+it is that a folder that held only ignored files is named by its file alone,
+so a new file a writer puts in that folder is moved to the trash instead of being deleted (row 12).
 
 ## Walks that must stay
 

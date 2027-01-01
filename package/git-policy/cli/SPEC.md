@@ -1870,6 +1870,10 @@ go;
 ignored files stay),
 and `git read-tree --reset -u <new commit>` (the index and the tracked files become the new commit's tree,
 rewriting exactly the paths whose files or entries differ).
+This does not promise a quicker add:
+over one worktree the file questions fell from 76,767 to 76,591 `newfstatat`;
+its gain is that a folder holding only ignored files is named by its file alone,
+so a new file written in that folder is moved to the trash instead of being deleted.
 The reset rewrites a path whose file Git's own stat check can see changed,
 and an edit of the same length,
 made in the same second as the entry that recorded the file,

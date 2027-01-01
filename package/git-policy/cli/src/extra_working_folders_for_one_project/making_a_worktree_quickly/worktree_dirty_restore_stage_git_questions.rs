@@ -57,12 +57,13 @@ const TAG: &str = "stageListings";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const STAGE_STATUS_WORDS = ['--no-optional-locks', 'status', '--porcelain=v2', '-z', '--no-renames', '--untracked-files=normal', '--ignored=matching', '--ignore-submodules=untracked'];
+/// const STAGE_STATUS_WORDS = ['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '-z', '--no-renames', '--untracked-files=normal', '--ignored=matching', '--ignore-submodules=untracked'];
 /// ```
 const STAGE_STATUS_WORDS: &[&str] = &[
     "--no-optional-locks",
     "status",
     "--porcelain=v2",
+    "--branch",
     "-z",
     "--no-renames",
     "--untracked-files=normal",
@@ -323,12 +324,13 @@ fn untracked_paths_of(
 /// const [ignored, trackedAgrees] = statusQuestionsOf(answer);
 /// ```
 fn status_questions_of(
-    answer: Result<(Option<i32>, Vec<u8>), String>
+    answer: Result<(Option<i32>, Vec<u8>), String>,
+    target_commit: &str,
 ) -> Result<(Vec<Vec<u8>>, bool), String> {
     let (listed, status) = answer?;
     if listed != Some(0) {
         return Err(String::from(
-            "Git could not read the status of the snapshot",
+            "Git could not read the status of the snapshot's ignored files",
         ));
     }
     // What: the accumulated answer starts with no ignored paths and the tracked checks agreeing.
@@ -340,7 +342,12 @@ fn status_questions_of(
     // ```
     let mut ignored: Vec<Vec<u8>> = Vec::new();
     let mut tracked_agrees: bool = true;
+    let mut head_matches_target: bool = false;
     for record in status.split(is_nul_byte).filter(is_nonempty_name) {
+        if let Some(oid) = record.strip_prefix(b"# branch.oid ") {
+            head_matches_target = oid == target_commit.as_bytes();
+            continue;
+        }
         if let Some(path) = record.strip_prefix(b"! ") {
             ignored.push(path.to_vec());
             continue;
@@ -362,7 +369,28 @@ fn status_questions_of(
             tracked_agrees = false;
         }
     }
-    return Ok((ignored, tracked_agrees));
+    return Ok((ignored, tracked_agrees && head_matches_target));
+}
+
+/// What:
+///  The stage's ignored paths and tracked-file answer from one status run.
+/// Why:
+///  The restore of a snapshot asks only these two questions,
+///  and its answer that the index equals the target commit needs the status's HEAD report.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [ignored, trackedAgrees] = stageStatusQuestions({ context, target, stage });
+/// ```
+pub(crate) fn stage_status_questions(
+    context: &GitContext,
+    target: &Target,
+    stage: &Path,
+) -> Result<(Vec<Vec<u8>>, bool), String> {
+    return status_questions_of(
+        ask(context, target, stage, STAGE_STATUS_WORDS),
+        target.commit.as_str(),
+    );
 }
 
 /// What:
@@ -382,19 +410,21 @@ pub(crate) fn stage_questions(
     target: &Target,
     stage: &Path,
 ) -> Result<StageQuestions, String> {
-    let (untracked, status) = match run_on_runtime(stage_questions_awaiting(context, target, stage))
-    {
-        Ok(answers) => answers,
-        Err(refusal) => {
-            debug(
-                TAG,
-                format!("the two stage runs go one after the other, because {refusal}").as_str(),
-            );
-            return stage_questions_in_turn(context, target, stage);
-        }
-    };
-    let untracked: Vec<Vec<u8>> = untracked_paths_of(untracked)?;
-    let (ignored, tracked_agrees): (Vec<Vec<u8>>, bool) = status_questions_of(status)?;
+    let (untracked_answer, status) =
+        match run_on_runtime(stage_questions_awaiting(context, target, stage)) {
+            Ok(answers) => answers,
+            Err(refusal) => {
+                debug(
+                    TAG,
+                    format!("the two stage runs go one after the other, because {refusal}")
+                        .as_str(),
+                );
+                return stage_questions_in_turn(context, target, stage);
+            }
+        };
+    let untracked: Vec<Vec<u8>> = untracked_paths_of(untracked_answer)?;
+    let (ignored, tracked_agrees): (Vec<Vec<u8>>, bool) =
+        status_questions_of(status, target.commit.as_str())?;
     return Ok(StageQuestions {
         untracked,
         ignored,
@@ -430,8 +460,10 @@ fn stage_questions_in_turn(
     stage: &Path,
 ) -> Result<StageQuestions, String> {
     let untracked: Vec<Vec<u8>> = untracked_paths_of(ask(context, target, stage, UNTRACKED_WORDS))?;
-    let (ignored, tracked_agrees): (Vec<Vec<u8>>, bool) =
-        status_questions_of(ask(context, target, stage, STAGE_STATUS_WORDS))?;
+    let (ignored, tracked_agrees): (Vec<Vec<u8>>, bool) = status_questions_of(
+        ask(context, target, stage, STAGE_STATUS_WORDS),
+        target.commit.as_str(),
+    )?;
     return Ok(StageQuestions {
         untracked,
         ignored,
