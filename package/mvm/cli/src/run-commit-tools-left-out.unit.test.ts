@@ -5,6 +5,9 @@
  @module
  */
 
+import {
+  resolve,
+} from 'node:path';
 import { fileURLToPath, } from 'node:url';
 
 import {
@@ -28,7 +31,7 @@ const INSIDE_THE_REPOSITORY = fileURLToPath(new URL('.', import.meta.url,),);
 /**
  This repository's root, holding the toolchain lock.
  */
-const REPOSITORY_ROOT = fileURLToPath(new URL('../../../../', import.meta.url,),);
+const REPOSITORY_ROOT = resolve(INSIDE_THE_REPOSITORY, '../../../..',);
 
 /**
  Command that hides its programs in an encoded script.
@@ -60,7 +63,7 @@ await describe({
         expect(lines,).toHaveLength(1,);
         expect(lines[0],).toContain('Rust and a C compiler',);
         expect(lines[0],).toContain('cargo',);
-        expect(lines[0],).toContain('the workspace\'s npm packages',);
+        expect(lines[0],).toContain('the repository\'s npm packages',);
         expect(lines[0],).toContain('node',);
         expect(lines[0],).toContain('--needs',);
       },
@@ -99,7 +102,7 @@ await describe({
          */
         const lines = linesOfMachineCarries(needs,);
         expect(lines,).toHaveLength(1,);
-        expect(lines[0],).toContain('nothing in the command was recognized',);
+        expect(lines[0],).toContain('no tool name in the command was recognized',);
         expect(lines[0],).toContain('--needs',);
         expect(lines[0],).toContain('rust',);
         expect(lines[0],).toContain('npm',);

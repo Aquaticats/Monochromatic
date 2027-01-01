@@ -22,7 +22,7 @@ const CARRIED_NEEDS = [
   ],
   [
     'npm',
-    'the workspace\'s npm packages',
+    'the repository\'s npm packages',
   ],
   [
     'android',
@@ -30,14 +30,14 @@ const CARRIED_NEEDS = [
   ],
   [
     'pinnedTools',
-    'the repository\'s pinned tools',
+    'the repository\'s pinned build tools',
   ],
 ] as const;
 
 /**
  How the sentence says to add a need.
  */
-const ADD_NEED_HINT = 'Add a need with --needs and rust, npm, android, pinned-tools or a package folder such as package/music-player/android-app';
+const ADD_NEED_HINT = 'Add missing needs with --needs rust, npm, android, pinned-tools or a package folder';
 
 /**
  Lines that say what the machine will carry for the command and why.
@@ -65,11 +65,11 @@ export function linesOfMachineCarries(needs: RunCommitNeeds,): readonly string[]
      */
     const reasons = needs.reasons[key];
     if (reasons.length > 0)
-      carried.push(`${label} (asked for by ${reasons.join(', ',)})`,);
+      carried.push(`${label} (asked by ${reasons.join(', ',)})`,);
   }
   if (carried.length === 0) {
     return [
-      `nothing in the command was recognized, so this machine will carry none of the repository's pinned tools beyond what its image brings; a command hidden in an encoded script is not seen. ${ADD_NEED_HINT}`,
+      `no tool name in the command was recognized, so this machine will carry only what its image has (a script hidden in base64 is not read). ${ADD_NEED_HINT}`,
     ];
   }
   return [`this machine will carry ${carried.join('; ',)}. ${ADD_NEED_HINT}`,];

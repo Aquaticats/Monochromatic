@@ -1776,7 +1776,7 @@ await describe({
             expect(result.stdout,).toBe('ok',);
             expect(result.stderr,).toContain('the Android SDK and Java',);
             expect(result.stderr,).toContain('--needs android',);
-            expect(result.stderr,).not.toContain('nothing in the command was recognized',);
+            expect(result.stderr,).not.toContain('no tool name in the command was recognized',);
           },
         },),
         it({
