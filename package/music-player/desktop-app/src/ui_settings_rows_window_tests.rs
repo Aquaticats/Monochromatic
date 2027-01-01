@@ -423,7 +423,7 @@ fn every_button_of_the_rows_is_at_least_48_by_48() {
 /// An upright fold leaves every row box and every row text before the fold clearance at both text sizes.
 #[test]
 fn an_upright_fold_keeps_every_row_clear_of_its_band() {
-    const HEIGHT: f32 = 1500.0;
+    const HEIGHT: f32 = 2000.0;
     for width in [850.0_f32, 1100.0_f32] {
         let centre = width * 0.43;
         let fold = upright_fold(centre, 100.0, HEIGHT);
