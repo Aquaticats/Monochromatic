@@ -1845,8 +1845,7 @@ fn a_failing_chromapm_never_fails_the_add() {
 fn a_missing_chromapm_never_fails_the_add() {
     let fixture: Fixture = fixture("repair-chromapm-missing");
     let repo: PathBuf = repository_with_node_modules(&fixture);
-    let _removed: std::io::Result<()> =
-        std::fs::remove_file(repo.join(".cache/chromapm-launchers/own.launch"));
+    let _removed: std::io::Result<()> = std::fs::remove_file(bin(&fixture).join("chromapm"));
     link_real_git(&fixture);
     let path: String = format!(
         "{}:{}",
