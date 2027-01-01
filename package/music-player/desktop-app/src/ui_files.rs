@@ -152,14 +152,65 @@ impl std::error::Error for FileActionError {}
 /// async function copyText(text: string): Promise<void> { await navigator.clipboard.writeText(text); }
 /// ```
 pub fn copy_text(text: &str) -> Result<(), FileActionError> {
-    let mut clipboard = match arboard::Clipboard::new() {
-        Ok(clipboard) => clipboard,
-        Err(error) => return Err(FileActionError::Clipboard(error.to_string())),
-    };
-    return match clipboard.set_text(text) {
-        Ok(()) => Ok(()),
-        Err(error) => Err(FileActionError::Clipboard(error.to_string())),
-    };
+    #[cfg(target_os = "linux")]
+    {
+        // What:     `with_existing_context` lends the running Slint context without creating a platform, and
+        //           `platform().set_clipboard_text` writes through the winit backend's own clipboard.
+        // Why:      On Wayland the window's event loop already owns the `wl_data_device` clipboard, which works inside
+        //           a sandbox too, unlike a separate clipboard-manager connection (doc/decision/no-x11.md).
+        // Gotcha:   `set_clipboard_text` answers nothing; the backend drops a write error itself.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // withExistingContext((context) => {
+        //   context.platform.setClipboardText(text, Clipboard.DefaultClipboard);
+        // });
+        // ```
+        // What:     `context` is a clone of the running Slint context, or the error saying no platform exists.
+        // Why:      cloning it here lets the clipboard write happen outside the callback, with `text` in hand.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const context = withExistingContext((context) => context.clone());
+        // ```
+        let context = match i_slint_core::context::with_existing_context(
+            i_slint_core::context::SlintContext::clone,
+        ) {
+            Ok(context) => context,
+            // `Err` means no Slint platform was installed, so there was no window clipboard to write to.
+            Err(error) => return Err(FileActionError::Clipboard(error.to_string())),
+        };
+        // What:     `Clipboard::DefaultClipboard` names the ordinary clipboard that Ctrl+C and Ctrl+V use.
+        // Why:      Copy filename copies plain text there, not to a selection clipboard.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // context.platform.setClipboardText(text, Clipboard.DefaultClipboard);
+        // ```
+        context
+            .platform()
+            .set_clipboard_text(text, i_slint_core::platform::Clipboard::DefaultClipboard);
+        // What:     `Ok(())` reports that the write request was handed over;
+        //           the backend drops a write error itself.
+        // Why:      Copy filename still shows its confirmation on this path.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return;
+        // ```
+        return Ok(());
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let mut clipboard = match arboard::Clipboard::new() {
+            Ok(clipboard) => clipboard,
+            Err(error) => return Err(FileActionError::Clipboard(error.to_string())),
+        };
+        return match clipboard.set_text(text) {
+            Ok(()) => Ok(()),
+            Err(error) => Err(FileActionError::Clipboard(error.to_string())),
+        };
+    }
 }
 
 /// What:

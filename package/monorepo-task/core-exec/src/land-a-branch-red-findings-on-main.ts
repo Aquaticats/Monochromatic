@@ -40,6 +40,10 @@ export type QuickChecksRunner = (request: {
   readonly base?: string;
   readonly onlyChecks?: readonly string[];
   readonly scriptWorktree?: string;
+  /**
+   Called with one red check's report while the quick-checks program still runs; true asks it to stop.
+   */
+  readonly onRed?: (redOutput: string) => Promise<boolean>;
 }) => Promise<QuickChecksOutcome>;
 
 /**
@@ -67,6 +71,8 @@ export type MainComparison = {
 
  @param output - what the branch's quick-checks run printed
 
+ @param onlyChecks - the only red check names to compare, when the caller names them
+
  @returns whether every branch output line stands on `origin/main`, with those lines, or why it cannot tell
 
  @example
@@ -79,18 +85,24 @@ export async function acceptRedFindingsOnMain({
   quickChecks,
   environment,
   output,
+  onlyChecks,
 }: {
   readonly worktree: string;
   readonly quickChecks: QuickChecksRunner;
   readonly environment: NodeJS.ProcessEnv;
   readonly output: string;
+  readonly onlyChecks?: readonly string[];
 },): Promise<MainComparison> {
+  /**
+   The names to compare, when the caller named them.
+   */
+  const wanted = onlyChecks === undefined ? undefined : new Set(onlyChecks,);
   /**
    The checks the branch's run failed.
    */
   const redChecks = checkBlocksOf(output,)
     .filter(function isRed(block: CheckBlock,): boolean {
-      return block.red;
+      return block.red && ((wanted === undefined) || wanted.has(block.name,));
     },);
   if (redChecks.length === 0) return { accepted: false, };
   /**

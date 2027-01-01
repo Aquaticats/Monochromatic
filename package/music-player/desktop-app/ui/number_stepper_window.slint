@@ -5,6 +5,8 @@
 import { NumberStepper } from "number_stepper.slint";
 
 export component NumberStepperWindow inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     // Name of the setting the number belongs to, such as Track titles.
     in property <string> label: "";
     // Unit shown beside the number, such as px.

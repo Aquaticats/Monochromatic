@@ -26,12 +26,12 @@ use i_slint_backend_winit::winit::raw_window_handle::{
     RawDisplayHandle,
     RawWindowHandle,
 };
-/// Import winit's window type.
+/// Import winit's window trait.
 /// What:
-///     `Window` is winit's handle of one window on the window system.
+///     `Window` is the trait every winit window implements on the window system.
 ///     The sibling `AppWindow` is Slint's window that wraps it.
 /// Why:
-///     The function is handed winit's window to read its display and surface handles.
+///     The functions are handed winit's window as `&dyn Window` to read its display and surface handles.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -258,7 +258,7 @@ impl Dispatch<XdgActivationTokenV1, ()> for QueueState {
 /// function activateStandingWindow(window: Window, token: string): void
 /// ```
 pub(crate) fn activate_standing_window(
-    window: &Window,
+    window: &dyn Window,
     token: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
     // What:     `let (RawDisplayHandle::Wayland(display), RawWindowHandle::Wayland(handle)) = ...`
@@ -290,7 +290,7 @@ pub(crate) fn activate_standing_window(
         window.window_handle()?.as_raw(),
     ) else {
         // What:     `return Err("window is not on Wayland".into());` leaves with an error made of that text.
-        // Why:      X11 and macOS windows have other raw handles and another raise path.
+        // Why:      macOS and other non-Wayland windows have other raw handles and another raise path.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -393,7 +393,7 @@ pub(crate) fn activate_standing_window(
 /// Why:
 ///     passing the token on to the file manager lets its window come to the front on Wayland.
 ///     A compositor without `xdg_activation_v1` or a window not on Wayland answers `None`.
-pub(crate) fn activation_token(window: &Window) -> Option<String> {
+pub(crate) fn activation_token(window: &dyn Window) -> Option<String> {
     let (RawDisplayHandle::Wayland(display), RawWindowHandle::Wayland(handle)) = (
         window.display_handle().ok()?.as_raw(),
         window.window_handle().ok()?.as_raw(),

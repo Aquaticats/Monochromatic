@@ -2481,7 +2481,7 @@ fn a_refused_landed_sweep_names_a_command_that_finishes_the_removal() {
     let notice: String =
         crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_notice::landed_sweep_lines(&sweep).join("\n");
     println!("{notice}");
-    let quoted: String = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(
+    let quoted: String = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(
         landed.worktree.as_os_str().as_encoded_bytes(),
     );
     let finishes: String = format!("git worktree remove {quoted}");

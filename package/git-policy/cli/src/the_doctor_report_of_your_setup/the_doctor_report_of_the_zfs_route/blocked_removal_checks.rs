@@ -81,7 +81,7 @@ pub struct BlockedRemovalFacts {
 /// and a name beginning with a dash still needs to be read as the slot.
 fn the_cancel_way_back(slot: &str) -> String {
     let operand_slot: String =
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(slot.as_bytes());
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(slot.as_bytes());
     return format!(
         "To inspect your files, wait for the removal and its child processes to exit. In the original checkout run `git monochromatic-git-policy-cli cancel-worktree-removal {operand_slot}`. It checks the records before requesting a mount and refuses if it cannot verify the clone or account for a deletion. It ends no holder. It reports destroyed snapshots and restores none of them. Cleanup can fail with exit 1 even after the mount returns."
     );

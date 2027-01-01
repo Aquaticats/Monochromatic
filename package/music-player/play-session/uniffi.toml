@@ -1,0 +1,6 @@
+# package/music-player/play-session/uniffi.toml
+[bindings.kotlin]
+package_name = "dev.monochromatic.musicplayer.session"
+android = true
+java_8_compatible = true
+loader_function = "dev.monochromatic.musicplayer.loadPlayerLibrary"

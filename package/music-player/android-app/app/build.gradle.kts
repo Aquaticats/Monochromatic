@@ -233,6 +233,45 @@ tasks.withType<Test>().configureEach {
     )
 }
 
+// What:     `verifyReleaseBaselineProfile` checks that the baseline profile R8 rewrote for the release APK names a
+//           method of the rows each list draws.
+// Why:      A profile that lost the row code compiles only the cold start, and the rows run interpreted again; the check
+//           reads the built profile and the R8 mapping, so a renamed method still passes through its source file.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const verifyReleaseBaselineProfile = tasks.register('verifyReleaseBaselineProfile', () => {
+//   exec('node bin/verify-built-baseline-profile.ts', [builtProfile, mapping]);
+// });
+// ```
+val verifyReleaseBaselineProfile: TaskProvider<Task> = tasks.register("verifyReleaseBaselineProfile") {
+    description = "Fails when the release baseline profile names no row code of the song list, folder list or Search."
+    dependsOn("minifyReleaseWithR8", "mergeReleaseComposeMapping")
+    /** Profile text after R8 renamed the rules to the methods of the shipped dex. */
+    val builtProfile = layout.buildDirectory.file("intermediates/r8_art_profile/release/minifyReleaseWithR8/baseline-prof.txt")
+    /** R8's name map, from the original classes and methods to the shipped names. */
+    val mappingFile = layout.buildDirectory.file("outputs/mapping/release/mapping.txt")
+    inputs.file(builtProfile)
+    inputs.file(mappingFile)
+    doLast {
+        val output = providers.exec {
+            commandLine(
+                "node",
+                rootProject.file("bin/verify-built-baseline-profile.ts").absolutePath,
+                builtProfile.get().asFile.absolutePath,
+                mappingFile.get().asFile.absolutePath,
+            )
+        }
+        val result = output.result.get()
+        val text = output.standardOutput.asText.get().trim()
+        if (text.isNotEmpty()) logger.lifecycle(text)
+        result.assertNormalExitValue()
+    }
+}
+tasks.matching { it.name == "compileReleaseArtProfile" }.configureEach {
+    dependsOn(verifyReleaseBaselineProfile)
+}
+
 val robolectricRuntime: Configuration = configurations.create("robolectricRuntime") {
     isCanBeConsumed = false
     isCanBeResolved = true

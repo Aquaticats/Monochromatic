@@ -1,5 +1,11 @@
 # Slint 1.19.1 skips missing glyphs in a software render of the player heading
 
+Note added 2027-01-01:
+Slint master now passes glyph zero to the software renderer as FemtoVG does,
+so both renderers draw the missing-glyph box.
+The numbered sample in `package/music-player/desktop-app/src/ui_deck_heading_render_tests.rs`
+was therefore changed back to the unnumbered Japanese names.
+
 ## Symptom (2026-12-18T17:43:36-05:00)
 
 At `a9d573cdf3f` the test `deck_names_wrap_before_a_cut_and_leave_equal_ink_gaps` passed

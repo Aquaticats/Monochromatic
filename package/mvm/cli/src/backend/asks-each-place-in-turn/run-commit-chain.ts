@@ -33,6 +33,7 @@ import {
   runCommitPortAbsenceReason,
 } from './run-commit-disk-providers.ts';
 import { keepingNoNewTemplate, } from '../run-commit/port-that-keeps-no-new-template.ts';
+import { keepingNoNewDisk, } from '../run-commit/port-that-keeps-no-disk.ts';
 import { runCommitWithPorts, } from '../run-commit/run-commit-core.ts';
 import { attemptsThatCanRunAsNormalUser, } from '../run-commit/normal-user.ts';
 import type { RunCommitOutcome, } from '../run-commit/run-commit-outcome.ts';
@@ -164,6 +165,14 @@ async function buildRunCommitAttempts({
         limits: nameLimitsOfProvider(provider,),
         name: explicitTemplateName,
       },);
+    /**
+     Port with the provider record, and no disk kept when the run asked for none.
+     */
+    const recordedPort = recordedRunCommitPort({
+      ctx,
+      port,
+      provider,
+    },);
     attempts.push({
       ...(answerLine === undefined ? {} : { answerLine, }),
       create,
@@ -171,11 +180,7 @@ async function buildRunCommitAttempts({
         limits: nameLimitsOfProvider(provider,),
         words,
       },),
-      port: recordedRunCommitPort({
-        ctx,
-        port,
-        provider,
-      },),
+      port: (args.keepNoDisk === true) ? keepingNoNewDisk(recordedPort,) : recordedPort,
       provider,
       templateName,
       ...((explicitTemplateName !== undefined) && (templateName !== explicitTemplateName)

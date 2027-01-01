@@ -1,0 +1,33 @@
+// A row of a page that keeps clear of a lying fold's hinge band (E3), as Android's tabletop row hop does: when the band
+// would touch the row's text, the row moves down whole until its text rests on the band's bottom edge, and the strip
+// above it in the layout moves every row after it by the same distance. A row is given the text's place and size as the
+// layout put them before any strip, so its own answer never feeds back into the rule.
+export component RowClearOfLyingFold inherits VerticalLayout {
+    // Top edge of the widened hinge band in window pixels; zero when no lying separating fold crosses the window.
+    in property <length> band-top: 0px;
+    // Bottom edge of the widened hinge band in window pixels; zero when no lying separating fold crosses the window.
+    in property <length> band-bottom: 0px;
+    // Top edge of this row's text block in window pixels as the layout placed it before any fold strip.
+    in property <length> text-top: 0px;
+    // Height of this row's text block, so the whole block is kept off the band.
+    in property <length> text-height: 0px;
+    // True when an earlier row already opened the strip; this row then follows it in the layout instead of opening another.
+    in property <bool> strip-taken: false;
+    // True when this row or an earlier one took the strip, for the next row's `strip-taken`.
+    out property <bool> strip-taken-after: root.strip-taken || root.opens;
+    // Distance this row moves down to rest its text below the band, zero when its text misses the band.
+    out property <length> shift: root.opens ? max(0px, root.band-bottom - root.text-top) : 0px;
+
+    // Whether this row has text at all; an empty text block holds no glyph and never touches the band.
+    property <bool> has-text: root.text-height > 0px;
+    // Whether the band would cut any glyph of this row's text.
+    property <bool> touches: root.has-text
+        && root.text-top < root.band-bottom
+        && root.text-top + root.text-height > root.band-top;
+    // Whether this row is the first whose text touches the band.
+    property <bool> opens: root.touches && !root.strip-taken;
+
+    // The strip goes above the row's content, so the row's box, fill, ring and target move with its text.
+    padding-top: root.shift;
+    @children
+}

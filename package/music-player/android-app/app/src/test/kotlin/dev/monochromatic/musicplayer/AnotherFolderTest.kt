@@ -1,6 +1,7 @@
 // Whatever sounds keeps its name and its controls across a change of list: another folder stops it, and the same
 // folder read again, or a list that lacks it for now, leaves it playing and named.
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 import dev.monochromatic.musicplayer.core.Session
 import dev.monochromatic.musicplayer.core.buildLibrary
@@ -69,7 +70,7 @@ class AnotherFolderTest {
         val saved: Track = Track(uri = "$OLD_FOLDER/document/s", displayPath = "Alpha/Saved.mp3")
         controller.openFolder(OLD_FOLDER)
         controller.openBuilt(buildLibrary(listOf(old, saved)), feedSearch = false)
-        assertFalse(controller.restoreSavedSelectionAfterUnlock(Session(selected = saved.uri)))
+        assertFalse(controller.restoreSavedSelectionAfterUnlock(playSession(selected = saved.uri)))
         assertEquals(old.uri, engine.loadedUri)
         assertTrue(engine.playing)
     }

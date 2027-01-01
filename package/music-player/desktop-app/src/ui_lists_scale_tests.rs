@@ -13,7 +13,10 @@ use std::sync::Arc;
 
 use music_player::command::Update;
 use music_player::track_measure::TrackMeasure;
-use slint::ComponentHandle;
+use slint::{
+    ComponentHandle,
+    Model,
+};
 
 use super::ui_window_thread_cost_tests::{
     Cost,
@@ -104,6 +107,47 @@ fn resize_step_cost(count: usize) -> Cost {
     return cost;
 }
 
+/// What one upright fold move of the window asks of the allocator.
+fn fold_move_step_cost(count: usize) -> Cost {
+    let (app, _names) = shown_window(count);
+    let generation_before: i32 = app.global::<crate::TrackLayout>().get_generation();
+    let fold = music_player::fold::FoldAnswer::Fold(music_player::fold::Fold {
+        bounds: music_player::fold::FoldBounds {
+            left: 350.0,
+            top: 0.0,
+            right: 450.0,
+            bottom: 800.0,
+        },
+        orientation: music_player::fold::FoldOrientation::Upright,
+        separating: true,
+        occlusion: music_player::fold::FoldOcclusion::Hides,
+    });
+    let cost: Cost = cost_of(|| {
+        crate::ui_fold::apply_answer(&app, &fold);
+        settle();
+        advance(16);
+    });
+    let generation_after: i32 = app.global::<crate::TrackLayout>().get_generation();
+    assert!(
+        generation_after > generation_before,
+        "the fold move reached the track layout"
+    );
+    return cost;
+}
+
+#[test]
+fn one_fold_move_costs_the_same_at_a_thousand_and_a_hundred_thousand_songs() {
+    let few: Cost = fold_move_step_cost(1_000);
+    let many: Cost = fold_move_step_cost(100_000);
+    println!("fold move: {few:?} at 1,000 songs, {many:?} at 100,000");
+    assert!(
+        many.allocations < few.allocations * 2 + 64,
+        "one fold move: {} allocations at 1,000 songs, {} at 100,000",
+        few.allocations,
+        many.allocations
+    );
+}
+
 #[test]
 fn one_resize_step_costs_the_same_at_a_thousand_and_a_hundred_thousand_songs() {
     let few: Cost = resize_step_cost(1_000);
@@ -147,5 +191,71 @@ fn an_unchanged_screen_update_does_not_pay_the_two_line_cost_on_every_song() {
         cost.allocations < bar,
         "an unchanged update asked {} allocations at 100,000 songs, over the bar of {bar}",
         cost.allocations
+    );
+}
+
+/// What one song change in a shown folder asks of the allocator.
+///
+/// The list shows the first track playing,
+/// then the second starts:
+/// the first row stops being current,
+/// the second becomes current,
+/// and the deck names its place by the playing template.
+fn song_change_cost(count: usize) -> Cost {
+    let (app, names) = shown_window(count);
+    apply_update(
+        &app,
+        &Update::NowPlaying {
+            index: Some(0),
+            name: names[0].clone(),
+            duration: 200.0,
+        },
+    );
+    settle();
+    advance(16);
+    let cost: Cost = cost_of(|| {
+        apply_update(
+            &app,
+            &Update::NowPlaying {
+                index: Some(1),
+                name: names[1].clone(),
+                duration: 200.0,
+            },
+        );
+        settle();
+        advance(16);
+    });
+    let rows = app.get_track_rows();
+    let stopped = rows.row_data(0).expect("the first row is drawn");
+    let started = rows.row_data(1).expect("the second row is drawn");
+    assert!(
+        !stopped.current,
+        "the row that stops is no longer the current row"
+    );
+    assert!(started.current, "the row that starts is the current row");
+    assert!(
+        app.get_deck_subtitle()
+            .as_str()
+            .starts_with(&format!("2 of {count}")),
+        "the playing template names the new song's place"
+    );
+    assert_eq!(
+        app.get_deck_title().as_str(),
+        started.title.as_str(),
+        "the deck names the new song"
+    );
+    return cost;
+}
+
+#[test]
+fn a_song_change_costs_the_same_in_a_list_ten_times_as_long() {
+    let few: Cost = song_change_cost(10_000);
+    let many: Cost = song_change_cost(100_000);
+    println!("song change: {few:?} at 10,000 songs, {many:?} at 100,000");
+    assert!(
+        many.allocations < few.allocations * 2 + 64,
+        "one song change: {} allocations at 10,000 songs, {} at 100,000",
+        few.allocations,
+        many.allocations
     );
 }

@@ -1,5 +1,15 @@
 # Slint/parley debug builds spam "ICU4X data error: No segmentation model for language: ja" on CJK filenames
 
+Note added 2027-01-01:
+Slint 1.19.1 already enables parley's `complex-scripts` feature,
+and the player's move to Slint's master (parley 0.14,
+still with `complex-scripts`)
+showed no ICU warning when a folder of Japanese names was laid out.
+The player therefore removed the `icu_provider` feature-unification shim and the
+`icu_provider=off,icu_segmenter=off` filter default;
+the historical workaround below
+describes the parley 0.9 build this page was written for.
+
 A Slint app whose femtovg renderer lays out text with parley 0.9 floods stderr
 with `ICU4X data error: No segmentation model for language: ja` (one line per
 text-layout pass) when it displays Japanese,

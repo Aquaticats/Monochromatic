@@ -160,7 +160,7 @@ pub(crate) fn a_merge_that_could_not_be_kept(
         where = bytes.where_your_bytes_are(),
         waits_for = when_the_bytes_come_back(held),
         ending = how_a_person_ends_it(held),
-        operand_reference = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(reference.as_bytes())
+        operand_reference = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(reference.as_bytes())
     );
 }
 
@@ -196,6 +196,6 @@ pub(crate) fn a_merge_whose_save_could_not_be_recorded(
         where = bytes.where_your_bytes_are(),
         waits_for = when_the_bytes_come_back(held),
         ending = how_a_person_ends_it(held),
-        operand_side_ref = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(side_ref.as_bytes())
+        operand_side_ref = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(side_ref.as_bytes())
     );
 }

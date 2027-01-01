@@ -1,6 +1,9 @@
 // Preview windows for the Settings page, drawn from the Android Settings captures. Each window fixes the scheme
 // through Theme.scheme-override so that light and dark render separately. The status bar is not part of the app,
 // so the windows are the page height only.
+// Render each window from this package's folder with `cargo run --example preview -- --project-root . --component <name>`;
+// `slint-project.json` names the edition
+// and the bundled font.
 import { Theme } from "../theme.slint";
 import { SettingsPage } from "../settings.slint";
 
@@ -16,6 +19,8 @@ component TemplatesSettings inherits SettingsPage {
 
 // Cover width Settings in light, 443 px wide.
 export component SettingsCoverLight inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 443px;
     height: 932px;
     init => { Theme.scheme-override = 1; }
@@ -28,6 +33,8 @@ export component SettingsCoverLight inherits Window {
 
 // Cover width Settings in dark.
 export component SettingsCoverDark inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 443px;
     height: 932px;
     init => { Theme.scheme-override = 2; }
@@ -40,6 +47,8 @@ export component SettingsCoverDark inherits Window {
 
 // Inner Settings in dark, 850 px wide as the inner capture is.
 export component SettingsInnerDark inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 850px;
     height: 826px;
     init => { Theme.scheme-override = 2; }
@@ -56,6 +65,8 @@ component SettingsWithKeystoreNotice inherits TemplatesSettings {
 }
 
 export component SettingsKeystoreNoticeLight inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 443px;
     height: 400px;
     init => { Theme.scheme-override = 1; }
@@ -67,6 +78,8 @@ export component SettingsKeystoreNoticeLight inherits Window {
 }
 
 export component SettingsKeystoreNoticeDark inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 443px;
     height: 400px;
     init => { Theme.scheme-override = 2; }
