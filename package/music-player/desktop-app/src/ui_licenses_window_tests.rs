@@ -424,7 +424,7 @@ fn the_page_announces_its_text_and_its_back_button() {
     let text = only(&app, "LicensesPage::text-focus");
     assert_eq!(text.accessible_label().as_deref(), Some("License notices"));
     assert_eq!(text.accessible_role(), Some(AccessibleRole::Groupbox));
-    let back = only(&app, "LicensesPage::back-stop");
+    let back = only(&app, "SettingsPageHeader::back-stop");
     assert_eq!(back.accessible_role(), Some(AccessibleRole::Button));
     assert_eq!(back.accessible_label().as_deref(), Some("Back"));
 }
@@ -507,7 +507,7 @@ fn escape_leaves_the_detail_on_narrow_windows_and_closes_wide_settings() {
 fn the_back_arrow_returns_to_settings_and_the_keyboard_is_on_the_licenses_row() {
     let app = open_settings_at(443.0);
     open_licenses_by_keyboard(&app);
-    only(&app, "LicensesPage::back-stop").invoke_accessible_default_action();
+    only(&app, "SettingsPageHeader::back-stop").invoke_accessible_default_action();
     settle();
     assert_eq!(app.get_route(), Route::Settings.to_int());
     // Enter acts on the focused row: it is the Licenses row again, so the page opens a second time.
@@ -531,7 +531,7 @@ fn wide_settings_keeps_the_list_and_can_reselect_the_same_template_after_license
     let (left, _, width, _) = box_of(&row);
     let list = only(&app, "LicensesPage::notice-list");
     assert!(box_of(&list).0 >= left + width);
-    assert!(elements(&app, "LicensesPage::back-touch").is_empty());
+    assert!(elements(&app, "SettingsPageHeader::back-touch").is_empty());
     let templates = elements(&app, "SettingsPage::row-touch");
     assert!(
         templates
@@ -905,7 +905,7 @@ fn the_about_rows_rings_follow_their_group_corners_and_the_page_back_ring_is_a_c
     assert_eq!(rendered.app.get_route(), Route::Licenses.to_int());
     run_case(
         &rendered,
-        &case("licenses-back", "LicensesPage::back-stop", (0.0, 0.0), 28.0),
+        &case("licenses-back", "SettingsPageHeader::back-stop", (0.0, 0.0), 28.0),
     );
 }
 
@@ -918,12 +918,16 @@ fn the_about_rows_rings_follow_their_group_corners_and_the_page_back_ring_is_a_c
 /// an ordinary unfolded window,
 /// and a wide unfolded one.
 const PAGE_WIDTHS: [f32; 3] = [443.0, 850.0, 1100.0];
+/// A tall window that shows the whole Settings list and a long notice list.
+const TALL_PAGE_HEIGHT: f32 = 1800.0;
 /// A window tall enough for the page and its fold checks.
 const PAGE_HEIGHT: f32 = 1200.0;
 /// The system text scales the page is checked at.
 const PAGE_SCALES: [f32; 2] = [1.0, 2.0];
 /// Height of the made-up lying fold's widened band.
 const LYING_FOLD_HEIGHT: f32 = 40.0;
+/// The smallest side a hit area may have.
+const TARGET_SIZE: f32 = 48.0;
 
 /// Opens the Licenses page at `width` and `height` with the system text scale at `scale`.
 fn licenses_page_at(
@@ -1061,6 +1065,270 @@ fn a_lying_fold_moves_the_licenses_page_off_its_band_at_every_width_and_text_siz
                         "at {width} px and {scale} scale a text box at x {x}, y {top}..{bottom} (width {text_width}) sits on the lying fold band {band:?}"
                     );
                 }
+            }
+        }
+    }
+}
+
+/// A made-up upright fold of `width` logical pixels centred at `centre_x`,
+/// running the whole window height.
+fn upright_fold(
+    centre_x: f32,
+    width: f32,
+    height: f32,
+) -> music_player::fold::FoldAnswer {
+    return music_player::fold::FoldAnswer::Fold(music_player::fold::Fold {
+        bounds: music_player::fold::FoldBounds {
+            left: centre_x - width / 2.0,
+            top: 0.0,
+            right: centre_x + width / 2.0,
+            bottom: height,
+        },
+        orientation: music_player::fold::FoldOrientation::Upright,
+        separating: true,
+        occlusion: music_player::fold::FoldOcclusion::Hides,
+    });
+}
+
+/// The header title,
+/// the heading and a notice line grow with the system text size at every width.
+#[test]
+fn the_header_the_heading_and_a_notice_line_grow_with_the_system_text_size() {
+    for width in PAGE_WIDTHS {
+        let small = licenses_page_at(width, TALL_PAGE_HEIGHT, 1.0);
+        let large = licenses_page_at(width, TALL_PAGE_HEIGHT, 2.0);
+        for label in ["Licenses", "Notices"] {
+            let small_height = box_of(&page_text_labelled(&small, label)).3;
+            let large_height = box_of(&page_text_labelled(&large, label)).3;
+            assert!(
+                large_height > small_height + 1.0,
+                "at {width} px {label:?} is {small_height} px tall at 100 percent and {large_height} px at 200 percent"
+            );
+        }
+        let small_line = box_of(&first_notice_line(&small)).3;
+        let large_line = box_of(&first_notice_line(&large)).3;
+        assert!(
+            large_line > small_line + 1.0,
+            "at {width} px a notice line is {small_line} px tall at 100 percent and {large_line} px at 200 percent"
+        );
+    }
+}
+
+/// Gives the first visible line of the notice list.
+fn first_notice_line(app: &AppWindow) -> ElementHandle {
+    let mut lines: Vec<(f32, ElementHandle)> = elements(app, "LicensesPage::notice-line")
+        .into_iter()
+        .filter_map(|element| {
+            let (_x, y, width, height) = box_of(&element);
+            if width <= 0.0
+                || height <= 0.0
+                || element.computed_opacity() <= 0.05
+                || element
+                    .accessible_label()
+                    .is_none_or(|label| return label.trim().is_empty())
+            {
+                return None;
+            }
+            return Some((y, element));
+        })
+        .collect();
+    lines.sort_by(|left, right| return left.0.total_cmp(&right.0));
+    return lines.remove(0).1;
+}
+
+/// Every button of the page is at least 48 by 48 px at both text sizes and every width.
+#[test]
+fn every_button_of_the_licenses_page_is_at_least_48_by_48() {
+    for width in PAGE_WIDTHS {
+        for scale in PAGE_SCALES {
+            let app = licenses_page_at(width, TALL_PAGE_HEIGHT, scale);
+            let mut buttons: Vec<(String, ElementHandle)> = Vec::new();
+            if width < 600.0 {
+                for id in [
+                    "SettingsPageHeader::back-touch",
+                    "SettingsPageHeader::back-stop",
+                ] {
+                    let found: Vec<ElementHandle> =
+                        ElementHandle::find_by_element_id(&app, id).collect();
+                    assert_eq!(found.len(), 1, "exactly one {id} at {width} px");
+                    for element in found {
+                        buttons.push((id.to_owned(), element));
+                    }
+                }
+            }
+            let page = only_page(&app);
+            for stop in page
+                .query_descendants()
+                .match_inherits("FocusStop")
+                .find_all()
+            {
+                if stop.accessible_role() == Some(AccessibleRole::Button) {
+                    buttons.push(("FocusStop button".to_owned(), stop));
+                }
+            }
+            if width < 600.0 {
+                assert!(!buttons.is_empty(), "the narrow page has its Back button");
+            }
+            for (name, element) in buttons {
+                let size = element.size();
+                assert!(
+                    size.width >= TARGET_SIZE && size.height >= TARGET_SIZE,
+                    "at {width} px and {scale} scale {name} is {} by {} px",
+                    size.width,
+                    size.height
+                );
+            }
+        }
+    }
+}
+
+/// The keyboard reaches each control of the page in the same order at every width and text size:
+/// the notices take the keyboard when the page opens,
+/// and in a narrow window Tab reaches Back and Shift+Tab returns to the notices.
+#[test]
+fn the_keyboard_reaches_each_control_in_the_same_order() {
+    for width in PAGE_WIDTHS {
+        for scale in PAGE_SCALES {
+            let app = licenses_page_at(width, TALL_PAGE_HEIGHT, scale);
+            assert_eq!(
+                focus_label(&app),
+                "licenses-text",
+                "at {width} px and {scale} scale the notices take the keyboard"
+            );
+            if width < 600.0 {
+                tap(&app, "Tab");
+                assert_eq!(
+                    focus_label(&app),
+                    "licenses-back",
+                    "at {width} px and {scale} scale Tab reaches Back"
+                );
+                chord(&app, &["Shift"], "Tab");
+                settle();
+                advance(160);
+                assert_eq!(
+                    focus_label(&app),
+                    "licenses-text",
+                    "at {width} px and {scale} scale Shift+Tab returns to the notices"
+                );
+            } else {
+                assert!(
+                    ElementHandle::find_by_element_id(&app, "SettingsPageHeader::back-stop")
+                        .next()
+                        .is_none(),
+                    "at {width} px the wide page has no Back control"
+                );
+            }
+        }
+    }
+}
+
+/// A screen reader hears the same page at every width and text size:
+/// the title,
+/// the Notices heading,
+/// the notices group and Back where there is one,
+/// the Slint attribution and readable notice lines.
+#[test]
+fn a_screen_reader_hears_the_same_at_every_width_and_text_size() {
+    for width in PAGE_WIDTHS {
+        for scale in PAGE_SCALES {
+            let app = licenses_page_at(width, TALL_PAGE_HEIGHT, scale);
+            let page = only_page(&app);
+            let stops: Vec<String> = page
+                .query_descendants()
+                .match_inherits("FocusStop")
+                .find_all()
+                .into_iter()
+                .filter_map(|element| return element.accessible_label())
+                .map(|label| return label.to_string())
+                .collect();
+            let mut expected_stops: Vec<&str> = vec!["License notices"];
+            if width < 600.0 {
+                expected_stops.push("Back");
+            }
+            let mut sorted_stops = stops.clone();
+            sorted_stops.sort();
+            expected_stops.sort();
+            assert_eq!(
+                sorted_stops, expected_stops,
+                "focus stops at {width} px and {scale} scale"
+            );
+            for label in ["Licenses", "Notices"] {
+                let found: Vec<ElementHandle> = page
+                    .query_descendants()
+                    .match_inherits("Text")
+                    .find_all()
+                    .into_iter()
+                    .filter(|element| {
+                        return element.accessible_label().as_deref() == Some(label);
+                    })
+                    .collect();
+                assert_eq!(
+                    found.len(),
+                    1,
+                    "one {label:?} text at {width} px and {scale} scale"
+                );
+            }
+            let images: Vec<String> = page
+                .query_descendants()
+                .match_inherits("Image")
+                .find_all()
+                .into_iter()
+                .filter_map(|element| return element.accessible_label())
+                .map(|label| return label.to_string())
+                .collect();
+            assert!(
+                images.iter().any(|label| return label == "#MadeWithSlint"),
+                "the Slint attribution is announced at {width} px and {scale} scale: {images:?}"
+            );
+            let lines = elements(&app, "LicensesPage::notice-line");
+            assert!(
+                lines.iter().any(|line| {
+                    return line
+                        .accessible_label()
+                        .is_some_and(|label| return !label.trim().is_empty());
+                }),
+                "notice lines are readable at {width} px and {scale} scale"
+            );
+        }
+    }
+}
+
+/// A made-up upright fold beside the wide page moves the split and keeps the page text clear of its band at both text
+/// sizes.
+#[test]
+fn an_upright_fold_keeps_the_wide_licenses_page_clear_of_its_band() {
+    const WINDOW_HEIGHT: f32 = 1000.0;
+    for width in [850.0, 1100.0] {
+        let centre = width * 0.43;
+        let fold = upright_fold(centre, 100.0, WINDOW_HEIGHT);
+        let split_x = centre.round();
+        let clearance = 50.0;
+        for scale in PAGE_SCALES {
+            let (app, _host) = fresh_window_at(width, WINDOW_HEIGHT);
+            crate::ui_test_support::load_library(&app);
+            crate::ui_fold::apply_answer(&app, &fold);
+            settle();
+            open_settings(&app);
+            settle();
+            app.invoke_settings_open_licenses();
+            settle();
+            advance(160);
+            let page = only_page(&app);
+            assert_eq!(
+                page.absolute_position().x,
+                split_x,
+                "at {width} px and {scale} scale the page starts at the fold"
+            );
+            crate::ui_text_scale::set_text_scale(&app, scale);
+            settle();
+            advance(200);
+            for (x, y, text_width, text_height) in page_text_boxes(&app) {
+                assert!(
+                    x >= split_x + clearance - 0.5,
+                    "at {width} px and {scale} scale a text box at x {x}, y {y}..{} (width {text_width}, height {text_height}) starts left of the fold clearance {}",
+                    y + text_height,
+                    split_x + clearance
+                );
             }
         }
     }
