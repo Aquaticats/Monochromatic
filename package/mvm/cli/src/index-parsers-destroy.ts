@@ -2,8 +2,9 @@
  Subcommand parsers for `destroy`, and for its hidden `rm` alias: one word that
  names the machines to end, `--by` to say how that word is read, or `--all`.
 
- `--by` takes exactly one of `id` and `name`, at most once, so the grammar itself
- refuses a second reading and a reading that is neither. Which readings a backend
+ `--by` takes exactly one of `id`, `name` and `run-name`, at most once, so the
+ grammar itself refuses a second reading and a reading that is neither. Which
+ readings a backend
  honours is the backend's to decide; the parser only spells the two words.
 
  @module
@@ -66,12 +67,13 @@ const byOption = optional(
       [
         'id',
         'name',
+        'run-name',
       ],
       { metavar: 'READING', },
     ),
     {
       description:
-        message`Which reading the one word of a destroy takes: id, the machine's provider identifier, which only the OVHcloud backend reads; or name, every machine the project's listing holds under that name on OVHcloud and the one machine of that name on every other backend. With no --by, a word that fits one reading is read that way, and a word that is both a machine's name and another machine's identifier is refused with the two commands that settle it`,
+        message`Which reading the one word of a destroy takes: id, the machine's provider identifier, which only the OVHcloud backend reads; name, every machine the project's listing holds under that name on OVHcloud and the one machine of that name on every other backend; or run-name, every Google Cloud machine a run-commit of that name made, which only the Google Cloud backend reads. With no --by, a word that fits one reading is read that way, and a word that is both a machine's name and another machine's identifier is refused with the two commands that settle it`,
     },
   ),
 );
@@ -130,7 +132,7 @@ export const destroyCmd: SubcommandParser = command(
     destroyAllParser,
     destroyNameParser,
   ),
-  { brief: message`Stop and delete the machines one word names: on OVHcloud --by name ends every machine the listing holds under the name and --by id ends the one machine with that identifier; --all ends every managed VM`, },
+  { brief: message`Stop and delete the machines one word names: on OVHcloud --by name ends every machine the listing holds under the name and --by id ends the one machine with that identifier; on Google Cloud --by run-name ends every machine a run-commit of that name made; --all ends every managed VM`, },
 );
 
 /**

@@ -56,7 +56,7 @@ export async function runDestroy({
     return;
   }
   if (args.name === undefined) {
-    throw new Error('usage: mvm destroy [--by id|name] <word> | --all',);
+    throw new Error('usage: mvm destroy [--by id|name|run-name] <word> | --all',);
   }
   await backend.destroy({
     word: args.name,
