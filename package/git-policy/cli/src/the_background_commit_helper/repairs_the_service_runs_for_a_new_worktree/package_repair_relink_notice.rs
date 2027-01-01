@@ -38,6 +38,8 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
     NOTICE_DIRECTORY,
     words_for,
 };
+/// Import the wrapper's own command for chromapm.
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::the_commands_a_repair_prints::MANUAL_COMMAND;
 use std::path::{
     Path,
     PathBuf,
@@ -263,6 +265,23 @@ pub fn take_notices(git_dir: &Path) -> Vec<String> {
 }
 
 /// What:
+///  The one line a person reads when chromapm could not make a new worktree's packages right.
+/// Why:
+///  It names the reason and the wrapper's own chromapm command,
+///  so the line is shown once in that worktree.
+///
+pub(crate) fn the_unrepaired_package_state_line(
+    root: &Path,
+    reason: &str,
+) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: {reason}; the package state of {} was not repaired. Run `{MANUAL_COMMAND}` (or `chromapm install --frozen-lockfile --folder {}`) to make it right.",
+        root.display(),
+        root.display()
+    );
+}
+
+/// What:
 ///  The notice a record of this kind leaves when it is given up on,
 ///  or nothing when the record is of another kind or its payload cannot be read.
 /// Why:
@@ -291,6 +310,14 @@ pub fn notice_for_given_up(
         item.git_dir.as_path(),
         item.id().as_str(),
     );
+    if entry.same_allowance_as.is_some() {
+        return Some(the_unrepaired_package_state_line(
+            item.repository.as_path(),
+            last_failure
+                .as_deref()
+                .unwrap_or("the commit service gave up before the install answered"),
+        ));
+    }
     return Some(words_for(
         item.repository.as_path(),
         entry.tools.as_slice(),
