@@ -144,12 +144,6 @@ on the shared branch or on branches based on it:
   letters that keep their width after a change of the text size,
   a restored song that shows its length at once,
   and Settings pages that start at the edge of their heading.
-- zbus 5.19.3 in `package/music-player/desktop-app/Cargo.lock`,
-  from 2027-01-01T18:03 on
-  (the rule about the age of a release).
-  The connection to the screen reader has the deadlock RUSTSEC-2026-0752 until then.
-  Everything else the player does on the desktop bus has 6.12.0 on `main`,
-  and the owner's computer gets it with the next player that is installed.
 - The folder links `uses/` that the generator's crate needs are missing;
   they wait until the open branches of that crate are merged,
   because they move code between folders.
