@@ -67,7 +67,9 @@ a single watched Source Root and broad codec coverage.
    A screen reader hears the seek bar as `Track position` with the time,
    such as `0:03 of 3:20`.
    While a song plays it does not speak every second;
-   Left and Right move five seconds and Home and End jump to the ends,
+   Left and Right move five seconds,
+   Page Up and Page Down a tenth of the song,
+   and Home and End jump to the ends,
    and each speaks the new time once.
    in one row the Shuffle segment takes the width the other three leave,
    and in the 2×2 block and the one-per-row arrangement the folder name may use the cell's whole label width (D135).
@@ -1631,9 +1633,22 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    each its own scroll container;
    narrow windows show one pane at a time.
    The switch is an explicit width breakpoint.
+   The wide form is one flexbox that fills the left pane from top to bottom and then the right one,
+   split at an upright fold or at half the window (D210).
+   Its parts stand in the file in the order Tab follows,
+   and `layout-order` puts the player panel at the foot of the left pane.
+   Going from one form to the other keeps the keyboard in the song list and on its row.
    Texts,
    icons and buttons are placed by flexboxes and layouts (D214),
    so a larger text makes its row taller by itself.
+   The player panel ([`ui/deck.slint`](ui/deck.slint)) is a stack of parts with a file each:
+   the [heading](ui/deck_heading.slint) with the [line of what is wrong](ui/state_line.slint),
+   the [seek row](ui/seek_row.slint),
+   the [play buttons](ui/transport_button.slint) and the [mode buttons](ui/mode_segment.slint),
+   which move to a line of their own when the panel is too narrow for both.
+   A [song row](ui/song_row.slint) and a [heading row](ui/heading_row.slint) of the song list
+   get everything they show from outside and know nothing of the list,
+   so another list can draw them too.
    Each scroll region except the folder picker is driven by a prominent custom scrollbar in a right-hand gutter,
    since the default std-widgets scrollbar is a near-invisible hairline.
    The folder picker has no scrollbar on either input (D125):
@@ -1876,7 +1891,7 @@ Window tests press,
 and expect to read,
 the chords of `src/keymap_bindings_table.rs` for the map in use
 (`press`,
-`shown` and `modifier_keys` in `src/ui_test_support.rs`).
+`shown` and `modifier_keys` in `src/ui_test_shortcuts.rs`).
 The key window tests run once for each map through `on_each_keyboard`,
 so Linux presses the Mac's keys and a Mac presses the others.
 The notices script test needs `node` on `PATH`.
@@ -2212,6 +2227,14 @@ the hover and pressed layers,
 the 40 px icon circle and the selected row's pill.
 The circle and symbol use fixed colors by category,
 shared with Android.
+Every kind of row is a part with a file of its own,
+placed by layouts (D214):
+[one that opens a page](ui/settings_list_row.slint),
+[one with a switch](ui/settings_switch_row.slint)
+and [the volume](ui/settings_volume_row.slint) with [its slider](ui/settings_volume_slider.slint).
+With a lying fold every row,
+heading and notice whose words would lie on the hinge moves below it by itself (E3).
+In the wide form the list and the open page stand side by side in one layout.
 `src/settings_layout.rs` holds the 100 percent layout numbers as pure functions,
 and the window tests compare the real layout with them.
 Rows,
@@ -2318,7 +2341,7 @@ with the focus ring of the group corners.
 Under 300 px of row width,
 which is the list pane of a window between 600 and about 910 px,
 the switch sits under the supporting line and the text wraps;
-`AutoPlaySwitch` in `ui/settings.slint` draws the switch for both places.
+one flexbox in `ui/settings_switch_row.slint` holds the text and the switch for both places.
 
 The Volume row has the same 40 px playback icon circle with a speaker,
 the title `Volume`,
@@ -2342,6 +2365,7 @@ The slider is 48 px high.
 A screen reader hears a slider named `Volume` with its percentage.
 With the row's ring,
 Left and Right move by 5,
+Page Up and Page Down by 10,
 Home is 0 and End is 100,
 while Up and Down continue through the rows as before.
 The mouse wheel over the slider scrolls the page and changes nothing.
@@ -2621,7 +2645,13 @@ filling the window with Back in a narrow one.
 On Linux the page holds its title alone.
 On macOS and Windows it holds one row,
 **Notifications**,
-saying what notifications are for,
+whose bell and library group colours and centred icon match Android's page.
+The shared page also holds Android's music row,
+**Music on this device**,
+which no desktop system asks for and which no desktop shows.
+A row that is not shown takes no room,
+so a single row stands where the first of two would and is round at all its corners.
+The notification row says what notifications are for,
 what goes without them and whether they are allowed now,
 **Allowed** or **Not allowed**,
 or **Not known yet** on Windows before a first toast.
@@ -2653,7 +2683,8 @@ the memory page and Licenses are built from the same three,
 and Search takes the last one,
 because its header holds the query field.
 `src/ui_permissions.rs` opens and closes it,
-and `ui_permissions_window_tests` covers the row,
+and `ui_permissions_window_tests` covers both rows,
+alone and together,
 both ways of opening,
 the ways back,
 the empty body,
@@ -3404,6 +3435,14 @@ Roboto Flex has no CJK glyphs,
 so Japanese and other scripts still fall back to a system font;
 that fallback has no grade axis and keeps its plain weight,
 as Android's fallback does.
+After the first picture the player writes down which installed fonts draw the visible names in other scripts
+(`font-families-that-draw-names.txt` in its cache folder),
+and the next start asks those first
+(`src/fallback_families_for_missing_characters.rs`).
+Without that,
+every start opens some three hundred font files to find them.
+From the first picture on the system's own order applies again,
+so a name looks the same whenever it comes into view.
 On Windows,
 the player adds the installed Chinese families Microsoft YaHei UI,
 Microsoft YaHei,
@@ -3584,7 +3623,7 @@ Selecting a name still reveals its folder or track in the library.
 
 The [paired text library](../paired-text/README.md) supplies the breaks and positions.
 [`src/ui_deck_heading.rs`](src/ui_deck_heading.rs) measures the visible strokes with Slint's font context.
-[`ui/deck.slint`](ui/deck.slint) keeps each full name on its own action,
+[`ui/deck_heading.slint`](ui/deck_heading.slint) keeps each full name on its own action,
 independent of the visible lines.
 
 ## Library states and messages
@@ -4125,7 +4164,8 @@ on the thread and server line of [the desktop notification crate](../../desktop-
 ### File details
 
 Choose **File details** in a track menu to inspect that file while playback continues.
-The [dialog](ui/file_details.slint) is at most 840 px wide with 16 px margins,
+The [dialog](ui/file_details.slint) is one card for windows with and without a fold,
+at most 840 px wide with 16 px margins,
 keeps its filename and full folder path,
 then one scrolling list of group headings and fact cells (D188).
 Each cell shows its label and its value right below it,
@@ -4220,6 +4260,8 @@ At a larger system text size the message's least height is two and a half lines 
 so the card and the Undo button grow with it instead of cutting a line.
 The text,
 the warning glyph and the controls stand at the middle of the card's height.
+Controls that do not fit beside the text go below it together,
+at the end of their line.
 In a short window the round button stands for the deck and a message stands above it.
 A message too high for that room stops 8 px under the window's top edge.
 A file name of more than 48 clusters and a line of more than 60 that another program or the system wrote

@@ -224,7 +224,7 @@ fn track_row(
     app: &AppWindow,
     current: bool,
 ) -> ElementHandle {
-    return elements(app, "TrackListPane::row-touch")
+    return elements(app, "SongRow::row-touch")
         .into_iter()
         .filter(|row| return box_of(row).0 >= 600.0)
         .find(|row| return row.accessible_item_selected() == Some(current))
@@ -581,7 +581,7 @@ fn the_new_value_governs_the_next_row_click_after_leaving_settings() {
     close_settings(&app);
     settle();
     assert_eq!(read_state(|state| return state.route), Route::Player);
-    let target = elements(&app, "TrackListPane::row-touch")
+    let target = elements(&app, "SongRow::row-touch")
         .into_iter()
         .find(|row| return row.accessible_item_selected() == Some(false))
         .expect("an unselected track row");

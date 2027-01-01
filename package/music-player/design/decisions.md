@@ -7739,6 +7739,18 @@ as the reading of it:
 - Where the two apps differ without such a reason,
   that is a question of its own for each case,
   and neither app's way wins by default.
+- What stands on a screen because of what an app is made of is asked for in the same way.
+  The mark "Made with Slint" on the page Licenses is the case at hand:
+  Slint's royalty-free license asks for it where Slint is distributed in an application,
+  which the desktop app does and the Android app does not.
+  So the page gets a property for it,
+  the desktop says yes and Android no,
+  and Android's page goes on without the mark as it does today.
+- One part that cannot be written for an app keeps only itself from being written.
+  The generator names the component it concerns,
+  and `--app-drawn` leaves that one to the app while everything around it is written.
+  The owner's question whether it makes sense that a logo on one page holds up the whole window
+  (2027-01-01T06:59) showed that it did not work that way yet.
 
 #### What is shared, and what a shared crate looks like (2026-12-31T16:31:00-05:00)
 
@@ -7858,6 +7870,49 @@ comes from the desktop's file,
 and `LazyColumn` holds it.
 The generator writes the window around it and leaves this place to the app.
 
+How the app fills that place,
+since 2027-01-01T06:57:58-05:00 (`24daedceeb3`):
+the generator is told the component's name with `--app-drawn`
+and writes everything about it that the rest of the window needs,
+its properties,
+its callbacks,
+its size and whether it is shown,
+but not what stands in it.
+For that it writes an interface,
+`TrackListPaneApp` for the song list,
+and every generated screen that holds the component asks for it when it is made.
+An app that forgot to draw its part therefore does not compile;
+the other ways,
+a drawing function that may be left out or a table of them,
+would leave an empty place on the screen that nobody is told about.
+
+#### The Permissions page is one page for both apps (2027-01-01T06:55:53-05:00)
+
+**Written by Claude**.
+The owner has not seen this yet.
+
+`ui/permissions_page.slint` holds both rows,
+**Music on this device** and **Notifications**,
+and each app says which it has:
+Android both,
+Windows and macOS the second,
+Linux none.
+A row that is not shown takes no room.
+
+Where the two hand-written pages differed,
+the shared one looks like Android's:
+the library group's blue circle with the outlined bell,
+the circle at the middle of the row,
+and the status in regular weight.
+The words stand 12 px beside the circle and their lines on each other,
+as in every row of Settings in both apps;
+the desktop's page alone had 16 and 4.
+So on Windows and macOS that row changes a little.
+Android changes in two places nobody is likely to notice:
+the title stands 2 dp further right,
+and at 200 percent text one explanation takes a line less,
+because the optical size of the letters now follows the size that is really drawn.
+
 ### D215. Both apps have the page Text size, and its sizes are in sp (2026-12-31T13:58:20-05:00)
 
 Asked whether Android should get the page where the desktop sets the sizes of four kinds of text,
@@ -7960,6 +8015,11 @@ The owner's words in this order:
   but start from Slint main."
 - On offering it to Slint as a pull request after it runs here:
   yes.
+  With the text in front of them on 2027-01-01T05:53:38-05:00:
+  "Open a gh issue in our repo instead,
+  reminding us to do it later.
+  And delay filing upstream until at least after the next alpha."
+  ([issue 7390](https://github.com/Aquaticats/Monochromatic/issues/7390))
 
 Measured on 2026-12-31 with the font files we ship:
 no setting of Inter 4.001 gives bold the width of regular (at optical size 24 a title still comes out between 1.2% narrower and 2.2% wider).
@@ -8177,6 +8237,18 @@ With heights of their own it adds them up from the first row,
 so a small scroll at the end of a million rows took 6.4 ms against 0.07 ms with one height for all.
 A title in Roboto Flex's grade 150 broke at the same words as the regular one.
 
+The trial is over.
+Asked on 2027-01-01T05:53:38-05:00 whether the window stays with Slint,
+with what was measured,
+the owner chose "Stay,
+delete the trial".
+Its branches are deleted,
+the records stay:
+[typing Chinese](../../../doc/audit/music-player-typing-chinese-with-fcitx-in-the-freya-window-2026-12-31.md),
+[screen reader and names](../../../doc/audit/music-player-freya-window-beside-slint-window-screen-reader-and-names-2026-12-31.md),
+[start, memory and scrolling](../../../doc/audit/music-player-freya-beside-slint-start-memory-scrolling-2026-12-31.md),
+[Windows and the Mac](../../../doc/audit/the-freya-window-beside-the-slint-window-on-windows-and-the-mac.md).
+
 ### D221. One alpha release comes when everything of this stretch is finished, the generated screens too (2026-12-31T19:03:18-05:00)
 
 The owner at 18:59:
@@ -8297,3 +8369,35 @@ and the step named here before it.
   both stay as they were:
   a chosen memory limit above what the device has becomes Automatic on the desktop
   and the device's most on Android.
+
+### D223. When a gain in speed is worth its code (2027-01-01T07:31:28-05:00)
+
+Asked whether a start that is 20 to 57 ms faster is worth about 220 lines,
+the owner took it,
+against Claude's advice,
+and then gave the rule:
+
+"Still take small perf wins when the extra code needed would make sense
+and not fight against other stuff
+and not greatly bloat the app
+(+1k effective code not counting test/comment/blank LoC).
+Take big perf wins always."
+
+An hour before,
+about a scroll step that had become a little slower,
+the owner had said:
+"still investigate,
+but because the difference is little,
+do not greatly bloat the code just to fix it."
+The rule says how much "greatly" is.
+
+What came in with it:
+the desktop writes down which installed fonts draw the visible names in other scripts
+and asks those first at the next start
+(`src/fallback_families_for_missing_characters.rs`).
+From the first picture on the system's own order applies again
+(**written by Claude**),
+because a remembered font may also hold a sign,
+such as a star,
+that another font draws today,
+and a name must not look different from one start to the next.

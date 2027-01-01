@@ -14,6 +14,21 @@ callback and element names,
 component boundaries and resolved expressions;
 the generator reads structure and expressions from it and does not use the compiler's lowered last form.
 
+## License
+
+The generator is GPL-3.0-or-later
+([`LICENSES/GPL-3.0-or-later.txt`](LICENSES/GPL-3.0-or-later.txt))
+with this exception for what it writes,
+which every written file carries too
+(D213 in [the player's decisions](../../music-player/design/decisions.md)):
+
+> As an additional permission under section 7 of the GNU General Public License version 3,
+> you may convey a work that contains output of compose-from-slint,
+> including the support files it copies into that output,
+> changed or unchanged,
+> under terms of your choice,
+> so long as that work is not itself a program that generates screens from those support files.
+
 ## What it writes
 
 One Kotlin file for each reached `.slint` component,
@@ -114,6 +129,7 @@ The supported subset of this piece:
   wrap,
   overflow and `max-lines`,
   letter spacing,
+  `line-height-factor` on `Text`,
   picture source and fit,
   touch `enabled`,
   `pressed`,
@@ -297,8 +313,15 @@ compose-from-slint \
   `*` adds every exported component of the root file.
 - `--style-folder` supplies Material 3 `.slint` parts;
   without it Slint's `fluent` style is read.
-- `--app-drawn Name` names a component the app draws itself (recorded;
-  not yet generated).
+- `--app-drawn Name` names a component the app draws itself and may be repeated:
+  its body is neither checked nor written,
+  and the generator writes its state class with the public properties,
+  callbacks and functions,
+  an `<Name>App` interface the app implements,
+  and a composable that wraps the app's part in the root's layout,
+  visibility and focus scope;
+  every screen reaching it takes that interface in its state constructor,
+  so a missing implementation is a Kotlin compile error.
 - `--list-what-is-missing` writes nothing and prints every refusal with its file,
   line and kind,
   once for each place,
@@ -321,6 +344,14 @@ an `if` child and a `for` row.
 `example/two_way.slint` shows links between a page and its panel,
 across a component instance to the window,
 and with a global.
+`example/app_drawn.slint` shows a component the app draws itself,
+used in a layout,
+under `if` and `visible`,
+linked two-way,
+with its callback and public function,
+and placed a second time as the wide form;
+its unsupported `GridLayout` body is ignored,
+so the example is generated only with `--app-drawn DrawnPane`.
 `tests/writing_a_window.rs` checks the generated names and bindings and every refusal.
 `tests/writing_functions_and_handlers.rs` checks the body examples and the element reference listing.
 `tests/writing_children_and_two_way_bindings.rs` checks the slot and two-way output and refusals.
@@ -333,10 +364,10 @@ Keep the support shapes every branch shares:
 and `Cell` in the copied `SlintBoxLayout.kt` as the one layout cell.
 A new element kind adds its state class under `support/`,
 its view in `support/Drawing.kt` (and its state wrappers in `support/LayoutStates.kt` when it is a layout),
-its name to `ALLOWED_ELEMENTS` and property table in `src/checking_what_can_be_written.rs`,
-its `item_state_class` mapping in `src/writing_kotlin/element.rs`,
-and its call in `render_view_call` in `src/writing_kotlin/tree.rs`.
-A new layout also adds its layout cell list in `src/writing_kotlin/component.rs`
+its name to `ALLOWED_ELEMENTS` and property table in `src/checking_what_can_be_written/property_tables.rs`,
+its `item_state_class` mapping in `src/writing_kotlin/element/kinds.rs`,
+and its call in `render_view_call` in `src/writing_kotlin/tree/views.rs`.
+A new layout also adds its layout cell list in `src/writing_kotlin/component/fields_and_bindings.rs`
 and copies its support sources through `src/support_files.rs` from `package/compose-from-slint/compose-support`.
 Add one Rust test for the written text and one drawn check in `compile-test`.
 
@@ -613,6 +644,11 @@ through a binding,
 or inherited from a component's root.
 Each becomes a `Prop` on the element state and reaches both the `Cell` or `SlintBoxCell`
 that its parent layout reads and the element's own `infoH` and `infoV`.
+A read of `preferred-width` or `preferred-height` without its own written binding
+uses `intrinsicInfoH` or `intrinsicInfoV` instead,
+which leaves out the element's own written width or height as Slint's preferred size does.
+So a row whose height follows its content's preferred height while its content fills that height
+draws without a binding loop.
 A `width` or `height` written as a percentage,
 including `100%`,
 becomes `widthPercent` or `heightPercent` on the cell,
@@ -628,10 +664,13 @@ the generator refuses it by property name and line because the layout support ha
 a binding that depends on the window,
 a 100 percent width,
 a parent-sized child and centre and end self-alignment.
+`example/preferred_height_row.slint` shows a row whose height follows its content's preferred height
+while that content fills the row's height without a binding loop.
 `writing_layout_constraints.rs` checks the written bindings and cells and the percentage refusal.
 `GeneratedLayoutConstraintsTest` draws the example under Robolectric and compares its bounds
 with the numbers `slint-viewer` 1.19.1 drew in the repository's nested session,
 then checks double text and right-to-left placement and the screen-reader names.
+`GeneratedPreferredHeightTest` draws the preferred-height row.
 
 ## Text input
 
@@ -1095,13 +1134,13 @@ Every state passes the composition's text metrics into its children and row stat
 so wrapped text at 200 percent text measures before its row composes.
 A layout's `min-width`,
 `max-width`,
-`preferred-width`,
 `min-height`,
 `max-height`,
-`preferred-height`,
 `horizontal-stretch` and `vertical-stretch` reads without its own written binding
 use the layout info function,
-as Slint's lowered references do.
+as Slint's lowered references do;
+a `preferred-width` or `preferred-height` read uses the intrinsic layout info,
+which leaves out the element's own written width or height.
 A written zero width or height now draws at zero,
 while an unset or percent axis still fills its parent.
 

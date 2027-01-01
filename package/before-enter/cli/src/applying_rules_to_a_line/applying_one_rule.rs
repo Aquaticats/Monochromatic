@@ -154,6 +154,18 @@ use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::LineToChe
 use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Outcome;
 
 /// What:
+/// A rule that changed a line,
+/// with what the person may have to be told about it.
+/// Why:
+/// A rule that changes text signs its change with one of these.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RuleBehindAChange } from './what_a_rule_looks_at_and_changes.ts';
+/// ```
+use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::RuleBehindAChange;
+
+/// What:
 /// What one rule did,
 /// for `explain`.
 /// Why:
@@ -303,7 +315,7 @@ pub(crate) fn evaluate_rule(
             .push(build_report(rule, acted, &outcome.line));
     }
     if !outcome.edits.is_empty() {
-        outcome.changed_names.push(rule.name.clone());
+        outcome.changed_by.push(signature_of(rule));
     }
     if acted {
         outcome.hold = rule.hold;
@@ -472,6 +484,33 @@ fn in_the_new_part(
 }
 
 /// What:
+/// What a rule signs its change with.
+/// Why:
+/// Whoever shows the changed line knows the rule only by this.
+fn signature_of(rule: &CompiledRule) -> RuleBehindAChange {
+    return RuleBehindAChange {
+        name: rule.name.clone(),
+        has_warning: rule.warn.is_some(),
+        // `map` words the text when there is one and leaves `None` alone.
+        afterwards: rule
+            .afterwards
+            .as_ref()
+            .map(|text| return said_by(&rule.name, text)),
+    };
+}
+
+/// What:
+/// A text from a rule file with the name of its rule in front.
+/// Why:
+/// The person has to find the rule that speaks.
+fn said_by(
+    name: &str,
+    text: &str,
+) -> String {
+    return format!("before-enter: rule \"{name}\": {text}");
+}
+
+/// What:
 /// Words what a rule tells the person when it acts,
 /// or gives `None` when it stays silent.
 /// Why:
@@ -490,7 +529,7 @@ fn warning_of(rule: &CompiledRule) -> Option<Warning> {
     // const text = rule.warn !== undefined ? `...` : rule.hold ? `...` : undefined;
     // ```
     let text: Option<String> = match (&rule.warn, rule.hold) {
-        (Some(warn), _) => Some(format!("before-enter: rule \"{name}\": {warn}")),
+        (Some(warn), _) => Some(said_by(name, warn)),
         (None, true) => Some(format!("before-enter: rule \"{name}\" held the line")),
         (None, false) => None,
     };
@@ -545,6 +584,9 @@ fn build_report(
     }
     if rule.hold {
         actions.push(String::from("hold"));
+    }
+    if let Some(afterwards) = &rule.afterwards {
+        actions.push(format!("afterwards: {afterwards}"));
     }
     if rule.notify {
         actions.push(String::from("notify"));

@@ -14,35 +14,98 @@
 //! ```
 
 /// What:
-/// `use super::{Writer, element_ptr, names};` imports the writer state,
-/// address helper and naming helpers.
+/// `use super::element::ComponentCtx;` imports the component scope table.
 /// Why:
-/// resolving a reference compares element addresses and spells Kotlin field names.
+/// property references resolve element fields and outer scopes through their component context.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Writer, elementPtr, names } from './mod';
+/// import type { ComponentCtx } from './element';
 /// ```
-use super::{
-    Writer,
-    element::ComponentCtx,
-    element::is_popup_window,
+use super::element::ComponentCtx;
+
+/// What:
+/// `use super::element::is_popup_window;` recognizes Slint's PopupWindow element.
+/// Why:
+/// a popup's `is-open` output reads its open state directly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isPopupWindow } from './element';
+/// ```
+use super::element::is_popup_window;
+
+/// What:
+/// `use super::element_sizes_and_addresses::{element_ptr, source_binding_is_length};` imports address and binding helpers.
+/// Why:
+/// references compare element addresses and layout sizes read written length bindings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { elementPtr, sourceBindingIsLength } from './element_sizes_and_addresses';
+/// ```
+use super::element_sizes_and_addresses::{
     element_ptr,
-    names,
     source_binding_is_length,
 };
+
 /// What:
-/// `use std::rc::Rc;` imports the shared pointer compiler components live in.
+/// `use super::names;` imports Kotlin name helpers.
 /// Why:
-/// a repeated or conditional root is told from the component root by pointer equality.
+/// property and field names are spelled as Kotlin identifiers from written names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as names from './names';
+/// ```
+use super::names;
+
+/// What:
+/// `use super::writer_state::Writer;` imports the generation run's state record.
+/// Why:
+/// property reference resolution is a method on the shared writer state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Writer } from './writer_state';
+/// ```
+use super::writer_state::Writer;
+
+/// What:
+/// `use i_slint_compiler::expression_tree::Expression;` imports Slint's expression record.
+/// Why:
+/// a layout size read without its own binding inspects the element's written width expression.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Expression } from 'i-slint-compiler/expression_tree';
+/// ```
+use i_slint_compiler::expression_tree::Expression;
+
+/// What:
+/// `use std::rc::Rc;` imports the reference-counted pointer compiler elements live in.
+/// Why:
+/// a stored element record is shared by every reference that points at it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Objects are garbage collected; no reference-count type is needed.
 /// ```
-use i_slint_compiler::expression_tree::Expression;
 use std::rc::Rc;
 
+/// What:
+/// `impl Writer` here holds property reference resolution:
+/// `property_value`,
+/// `property_path`,
+/// `element_prefix`,
+/// `element_state_path` and `resolved_element_prefix`.
+/// Why:
+/// every expression and assignment asks these methods how one Slint reference becomes a Kotlin path or read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // methods on Writer resolving property references
+/// ```
 impl Writer {
     /// What:
     /// `property_value(reference, ctx)` reads a property's `Prop` value,
@@ -55,7 +118,7 @@ impl Writer {
     /// ```ts
     /// propertyValue(reference: NamedReference, ctx: ComponentCtx): string
     /// ```
-    pub(super) fn property_value(
+    pub(crate) fn property_value(
         &mut self,
         reference: &i_slint_compiler::namedreference::NamedReference,
         ctx: &ComponentCtx,
@@ -93,7 +156,9 @@ impl Writer {
             return format!("{prefix}isOpen");
         }
         // A reserved layout size or stretch read without its own written constraint reads the element's
-        // computed layout info, as Slint's lowered references do.
+        // computed layout info, as Slint's lowered references do. A preferred size leaves out the element's own
+        // written width or height, because Slint's preferred size reads the content's size and not its fixed size;
+        // reading the fixed size would make a parent's height follow its child while the child fills that height.
         let layout_info_field = match name.as_str() {
             "min-width" | "min-height" => Some((true, "min")),
             "max-width" | "max-height" => Some((true, "max")),
@@ -119,6 +184,10 @@ impl Writer {
                     name.as_str(),
                     "min-width" | "max-width" | "preferred-width" | "horizontal-stretch"
                 ) {
+                    // Slint's preferred width is the content's preferred width, not a written fixed width.
+                    if name == "preferred-width" {
+                        return format!("{prefix}intrinsicInfoH().{field}");
+                    }
                     return format!("{prefix}infoH().{field}");
                 }
                 // Height-for-width: ask for vertical info at the element's width binding, or zero.
@@ -145,6 +214,10 @@ impl Writer {
                     Some(expression) => self.ex(&expression, ctx),
                     None => "0f".to_string(),
                 };
+                // Slint's preferred height is the content's preferred height, not a written fixed height.
+                if name == "preferred-height" {
+                    return format!("{prefix}intrinsicInfoV({width_text}).{field}");
+                }
                 return format!("{prefix}infoV({width_text}).{field}");
             }
         }
@@ -205,7 +278,7 @@ impl Writer {
     /// ```ts
     /// scopeValuePath(outerChain: string[], field: string): string
     /// ```
-    pub(super) fn scope_value_path(
+    pub(crate) fn scope_value_path(
         &self,
         outer_chain: &[String],
         field: &str,
@@ -236,7 +309,7 @@ impl Writer {
     /// ```ts
     /// propertyPath(reference: NamedReference, ctx: ComponentCtx): string
     /// ```
-    pub(super) fn property_path(
+    pub(crate) fn property_path(
         &mut self,
         reference: &i_slint_compiler::namedreference::NamedReference,
         ctx: &ComponentCtx,
@@ -269,7 +342,7 @@ impl Writer {
     /// ```ts
     /// elementPrefix(element: ElementRc, ctx: ComponentCtx): string | undefined
     /// ```
-    pub(super) fn element_prefix(
+    pub(crate) fn element_prefix(
         &self,
         element: &i_slint_compiler::object_tree::ElementRc,
         ctx: &ComponentCtx,
@@ -292,7 +365,7 @@ impl Writer {
     /// ```ts
     /// globalObjectFor(element: ElementRc): string | undefined
     /// ```
-    pub(super) fn global_object_for(
+    pub(crate) fn global_object_for(
         &self,
         element: &i_slint_compiler::object_tree::ElementRc,
     ) -> Option<String> {
@@ -321,7 +394,7 @@ impl Writer {
     ///   const p = resolvedElementPrefix(element, ctx); return p.isRoot ? (inComposable ? 'state' : 'this') : p.prefix.replace(/\.$/, '');
     /// }
     /// ```
-    pub(super) fn element_state_path(
+    pub(crate) fn element_state_path(
         &self,
         element: &i_slint_compiler::object_tree::ElementRc,
         ctx: &ComponentCtx,
@@ -355,7 +428,7 @@ impl Writer {
     /// ```ts
     /// resolvedElementPrefix(element: ElementRc, ctx: ComponentCtx): [string, boolean] | undefined
     /// ```
-    pub(super) fn resolved_element_prefix(
+    pub(crate) fn resolved_element_prefix(
         &self,
         element: &i_slint_compiler::object_tree::ElementRc,
         ctx: &ComponentCtx,

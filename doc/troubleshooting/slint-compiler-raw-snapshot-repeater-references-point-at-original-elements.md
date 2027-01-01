@@ -121,7 +121,7 @@ Evidence logs from the rented run are in the run's `keep/` folder:
 `package/compose-from-slint/cli/src/reading_a_slint_file.rs` keeps the middle loader alive beside the raw loader
 in `ReadSlint.keep_alive`.
 Because the snapshot element and the original element are different allocations,
-`package/compose-from-slint/cli/src/writing_kotlin/element.rs` finds the owning scope first by element address and then by the element's written source location.
+`package/compose-from-slint/cli/src/writing_kotlin/element/mod.rs` finds the owning scope first by element address and then by the element's written source location.
 
 Tradeoffs:
 

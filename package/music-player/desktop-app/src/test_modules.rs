@@ -118,6 +118,17 @@ mod ui_licenses_window_tests;
 #[path = "ui_permissions_window_tests.rs"]
 mod ui_permissions_window_tests;
 
+/// Window tests of the main window layout:
+/// headers,
+/// panes,
+/// deck,
+/// fold split,
+/// targets,
+/// order and speech.
+#[cfg(test)]
+#[path = "ui_app_window_layout_tests.rs"]
+mod ui_app_window_layout_tests;
+
 /// Window tests of the Settings list rows:
 /// growth with the text,
 /// 48 by 48 targets,
@@ -167,6 +178,11 @@ mod ui_control_names_window_tests;
 #[cfg(test)]
 #[path = "ui_seek_bar_speech_window_tests.rs"]
 mod ui_seek_bar_speech_window_tests;
+
+/// Window tests of the seek row placed by layouts (D214).
+#[cfg(test)]
+#[path = "ui_seek_row_window_tests.rs"]
+mod ui_seek_row_window_tests;
 
 /// Window tests of the row the keyboard ring is on being the element a screen reader hears (D197).
 #[cfg(test)]
@@ -372,6 +388,17 @@ mod ui_overlay_colours_tests;
 #[path = "ui_deck_mode_and_state_line_window_tests.rs"]
 mod ui_deck_mode_and_state_line_window_tests;
 
+/// Window tests of the deck's play buttons and the controls row they share with the mode buttons (D214):
+/// their growth with the text,
+/// the 48 by 48 targets,
+/// no overlap,
+/// the fold clearances,
+/// a real click,
+/// the keyboard order and what a screen reader hears.
+#[cfg(test)]
+#[path = "ui_deck_play_buttons_window_tests.rs"]
+mod ui_deck_play_buttons_window_tests;
+
 /// Rendered tests of the colours of every tip and of selected text in Search and the template editor.
 #[cfg(test)]
 #[path = "ui_tip_and_selection_colours_tests.rs"]
@@ -385,6 +412,17 @@ mod ui_tip_and_selection_colours_tests;
 #[cfg(test)]
 #[path = "ui_deck_mode_tests.rs"]
 mod ui_deck_mode_tests;
+
+/// Window tests of the transport deck's heading (D150,
+/// D207,
+/// D214):
+/// its growth with text,
+/// its 48 by 48 press areas,
+/// its fold clearance,
+/// its keyboard order and the words a screen reader hears.
+#[cfg(test)]
+#[path = "ui_deck_heading_window_tests.rs"]
+mod ui_deck_heading_window_tests;
 
 /// Tests of the deck as a round button and its motion (D162):
 /// geometry,
@@ -569,3 +607,8 @@ pub(crate) mod ui_text_fit;
 #[cfg(test)]
 #[path = "ui_text_fit_settings_window_tests.rs"]
 mod ui_text_fit_settings_window_tests;
+
+/// Window tests of the fallback font families the player remembers between starts.
+#[cfg(test)]
+#[path = "ui_remembered_fallback_families_window_tests.rs"]
+mod ui_remembered_fallback_families_window_tests;

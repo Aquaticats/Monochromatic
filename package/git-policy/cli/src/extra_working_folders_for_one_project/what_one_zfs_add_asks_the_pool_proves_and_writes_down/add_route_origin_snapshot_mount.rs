@@ -134,12 +134,18 @@ fn ask_for_the_mount(
     let previous: Option<String> = standing_receipt_text(clone_guid);
     if let Err(error) = steps
         .device
-        .request_the_origin_snapshot_mount(record.clone_dataset.as_str(), request)
+        .set_clone_slot_and_request_the_origin_snapshot_mount(
+            record.clone_dataset.as_str(),
+            steps.route.slot.as_str(),
+            request,
+        )
     {
         return Ok(MountAskEnd::Today {
-            reason: String::from("the origin snapshot mount request could not be written"),
+            reason: String::from(
+                "the slot property and origin snapshot mount request could not be written",
+            ),
             detail: format!(
-                "the origin snapshot mount request on {} could not be written ({error}), so this add goes on in today's order: the capture is taken before the snapshot",
+                "the slot property and origin snapshot mount request on {} could not be written ({error}), so this add goes on in today's order: the capture is taken before the snapshot",
                 record.clone_dataset
             ),
         });

@@ -2,51 +2,15 @@
 // mode control. Ports the Android TransportDeck. The deck takes its content height, so the parent
 // lays it out at the bottom of a pane and never clips it.
 import { Theme } from "theme.slint";
-import { DeckLabels, HeadingColumn, HeadingPlan, ShuffleSplit } from "deck_labels.slint";
+import { DeckLabels, ShuffleSplit } from "deck_labels.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, PlayerStop, FocusRing, KeyBadge, Keys } from "focus.slint";
 import { Tip } from "tip.slint";
+import { DeckHeading } from "deck_heading.slint";
+import { SeekRow } from "seek_row.slint";
 import { ModeSegment } from "mode_segment.slint";
-import { StateLine } from "state_line.slint";
-
-// Position the glyph origin separately from the ink rectangle. The two lines
-// have a common visible start even when their first letters have different bearings.
-component HeadingName inherits Rectangle {
-    in property <HeadingColumn> column;
-    in property <length> size;
-    in property <length> line-height;
-    in property <int> weight;
-    in property <color> ink;
-    first := Text {
-        font-variations: Theme.variations(self.font-size, 0);
-        x: root.column.first.origin - root.column.edge;
-        y: root.column.last.text == "" ? (root.height - root.line-height) / 2 : 0px;
-        width: self.preferred-width;
-        height: root.line-height;
-        text: root.column.first.text;
-        font-size: root.size;
-        font-weight: root.weight;
-        letter-spacing: root.column.first.spacing;
-        color: root.ink;
-        accessible-role: none;
-        wrap: no-wrap;
-    }
-    second-line := Text {
-        font-variations: Theme.variations(self.font-size, 0);
-        visible: root.column.last.text != "";
-        x: root.column.last.origin - root.column.edge;
-        y: root.line-height;
-        width: self.preferred-width;
-        height: root.line-height;
-        text: root.column.last.text;
-        font-size: root.size;
-        font-weight: root.weight;
-        letter-spacing: root.column.last.spacing;
-        color: root.ink;
-        accessible-role: none;
-        wrap: no-wrap;
-    }
-}
+import { TransportButton } from "transport_button.slint";
+import { RowClearOfLyingFold } from "row_clear_of_lying_fold.slint";
 
 // Whether the deck is switched off. The Rust side sets it while the library has no track to play (reading, empty or
 // without audio): the deck then looks dimmed, takes no pointer input and no keyboard focus, so it never looks live
@@ -80,7 +44,7 @@ export component TransportDeck inherits Rectangle {
     in property <bool> keeps-tab: false;
     in property <int> focus-tick: 0;
     changed focus-tick => {
-        play-stop.focus();
+        play-button.take-focus();
     }
     out property <length> mode-control-height: root.mode-h;
 
@@ -108,8 +72,11 @@ export component TransportDeck inherits Rectangle {
     // fold crosses here (E2).
     in property <length> start-clearance: 0px;
     in property <length> end-clearance: 0px;
-    // Which of the two the line says; without any sound output nothing is heard, so that comes first.
-    property <bool> state-shown: root.output-missing || root.folder-missing;
+    // Top and bottom of a lying fold's hinge band in window pixels; zero when none crosses the window (E3).
+    in property <length> band-top: 0px;
+    in property <length> band-bottom: 0px;
+    // Window top edge of the deck before any fold strip, so the controls row learns its window place (E3).
+    in property <length> window-top: 0px;
     // What the transport buttons say about the output to assistive technology.
     property <string> output-description: root.output-missing ? "No sound output" : "";
 
@@ -140,32 +107,9 @@ export component TransportDeck inherits Rectangle {
     property <length> control-gap: 8px;
     // Diameter of the drawn transport circles inside their 48px touch targets.
     property <length> circle: 40px;
-    // Height of the slider track bar.
-    property <length> track-h: 16px;
-    // Width of the slider thumb.
-    property <length> thumb-w: 4px;
-    // Height of the slider thumb.
-    property <length> thumb-h: 43px;
 
-    // Font sizes: Theme tokens that already follow the system text scale through Sp.
-    property <length> font-title: Theme.title-medium;
-    // Subtitle font size.
-    property <length> font-sub: Theme.body-small;
-    // Clock font size for the elapsed and total labels, the 12sp label role of the capture.
-    property <length> font-time: Theme.body-small;
     // Mode segment label font size.
     property <length> font-label: Theme.label-large;
-
-    // Playhead as a fraction of the track, clamped to zero to one.
-    property <float> fraction: DeckLabels.progress-fraction(root.position-seconds, root.duration-seconds);
-
-    // Converts a pointer x position over the track into a fraction clamped to zero to one.
-    function fraction-at(x: length) -> float {
-        if !(root.slider-w > 0px) {
-            return 0;
-        }
-        return max(0, min(1, x / root.slider-w));
-    }
 
     // Rounds a length up to a whole pixel, so a label width or segment width never ends between pixels.
     function round-up-px(value: length) -> length {
@@ -176,87 +120,6 @@ export component TransportDeck inherits Rectangle {
     function round-px(value: length) -> length {
         return round(value / 1px) * 1px;
     }
-
-    // Moves the seek bar to `seconds` and gives the screen reader that new time once.
-    function seek-to(seconds: float) {
-        root.spoken-position = seconds;
-        root.time-withheld = true;
-        withheld-time.restart();
-        root.seek(seconds);
-    }
-    // True for a moment after the time on the bar jumped while the keyboard is on it. Orca keeps silent about a
-    // description that is nearly the same as the one before, as "0:05 of 0:40" after "0:00 of 0:40" is, and it says a
-    // description that follows an empty one. So the description is empty first and the new time comes after it.
-    property <bool> time-withheld: false;
-    // 150 ms is longer than the pause between two repeats of a held key, so a held key gives one time at its end, and
-    // short enough that the time seems to answer the key.
-    withheld-time := Timer {
-        interval: 150ms;
-        running: root.time-withheld;
-        triggered => {
-            root.time-withheld = false;
-        }
-    }
-
-    // The confirmed desktop study leaves six logical pixels between the visible
-    // slash and either name. The callback measures in the display's pixel grid.
-    property <length> separator-padding: 6px;
-    property <HeadingPlan> plan: DeckLabels.heading(
-        root.folder, root.title, root.avail, root.font-title, root.separator-padding,
-        { paper: Theme.deck, primary: Theme.on-surface, secondary: Theme.on-surface-variant });
-    property <length> line-height: root.font-title * 1.5;
-    property <bool> two-lines: root.plan.folder.last.text != "" || root.plan.title.last.text != "";
-    property <length> title-line-x: root.pad-start + root.plan.folder.edge;
-    property <length> folder-w: root.plan.folder.ink-width;
-    property <length> title-x: root.pad-start + root.plan.title.edge;
-    property <length> title-w: root.plan.title.ink-width;
-    property <length> title-line-h: max(root.target, root.pad-y + title-text.height);
-    // ---- Seek row: elapsed time, slider, total time. ----
-    // A duration fixes the number of minute places for this track. Roboto Flex draws all its digits at one width.
-    property <string> elapsed-label: DeckLabels.clock(root.position-seconds);
-    property <string> total-label: DeckLabels.clock(root.duration-seconds);
-    // Position the screen reader's seek time shows. It follows the song while the keyboard is off the bar, so landing on
-    // the bar gives the current time, and it stays still while the keyboard rests on the bar so a playing song does not
-    // make the screen reader speak every second. A seek key moves it once. So does a jump that came from elsewhere, such
-    // as another song, a click on the bar or a media key: otherwise an old time would stand beside the new song's length.
-    property <float> spoken-position: 0;
-    // Position before the last change, which tells a jump from a song that plays on.
-    property <float> earlier-position: 0;
-    // Least number of seconds between two positions that is a jump. A playing song moves on by a tenth of a second from one
-    // report of the engine to the next (`POSITION_EMIT_INTERVAL_SECS` in sound-engine/core-rust/src/playback_clock.rs),
-    // and the seek keys move by five.
-    property <float> jump-seconds: 2;
-    changed position-seconds => {
-        if (!seek-stop.has-focus
-            || (abs(root.position-seconds - root.earlier-position) >= root.jump-seconds
-                && abs(root.position-seconds - root.spoken-position) >= root.jump-seconds)) {
-            root.spoken-position = root.position-seconds;
-            if (seek-stop.has-focus) {
-                root.time-withheld = true;
-                withheld-time.restart();
-            }
-        }
-        root.earlier-position = root.position-seconds;
-    }
-    // What the seek bar tells a screen reader: its name comes from the stop, and this is the time in the song.
-    property <string> spoken-time: DeckLabels.clock(root.spoken-position) + " of " + root.total-label;
-    // Fixed width of each time label, rounded up to whole pixels, so the clock text never moves the slider.
-    property <length> time-w: root.round-up-px(m-time.preferred-width);
-    // Left edge of the slider track, after the fixed-width elapsed label.
-    property <length> slider-x: root.pad-start + root.time-w + root.control-gap;
-    // Slider track width between the two fixed-width labels; it follows only the label widths and the inset.
-    property <length> slider-w: max(0px, root.avail - 2 * root.time-w - 2 * root.control-gap);
-    // Thumb center on the track. It moves between half a thumb width inside each end, so at position 0 the thumb's left edge
-    // sits exactly on the track start and at the end its right edge sits on the track end. Centering it on the end points
-    // pushed it 2 px outside the track at 0 and hid the first 8 px of the track behind its gap, which read as two bars.
-    // Rounded to a whole pixel so the thumb never straddles pixels.
-    property <length> thumb-x: root.round-px(root.slider-x + root.thumb-w / 2 + (root.slider-w - root.thumb-w) * root.fraction);
-    // Width of the filled part: the thumb's left edge less the 6px gap.
-    property <length> filled-w: max(0px, root.thumb-x - root.thumb-w / 2 - 6px - root.slider-x);
-    // Left edge of the unfilled part: the thumb's right edge plus the 6px gap.
-    property <length> unfilled-x: root.thumb-x + root.thumb-w / 2 + 6px;
-    // Width of the unfilled part, never negative.
-    property <length> unfilled-w: max(0px, root.slider-x + root.slider-w - root.unfilled-x);
 
     // Fixed prefix of the Shuffle segment; D1 keeps it complete and middle-ellipsizes only the folder name.
     property <string> shuffle-prefix: "Shuffle ";
@@ -350,42 +213,15 @@ export component TransportDeck inherits Rectangle {
     property <length> outer-max: 20px;
     // Outside corner radius: a full pill for one row, capped at outer-max when stacked.
     property <length> outer-r: root.rows == 1 ? root.seg-h / 2 : min(root.outer-max, root.seg-h / 2);
-    // Height of the seek row: the 48 px target or a taller clock line.
-    property <length> seek-row-height: max(root.target, m-time.preferred-height);
-    // Height of the shared line when the controls fit on one line: the mode control or a 48px target, whichever is taller.
-    property <length> line-h: max(root.target, root.mode-h);
-    // Height of the transport and mode controls: one shared line, or the transport row above the mode row.
-    property <length> controls-height: root.one-line ? root.line-h : root.target + root.group-gap + root.mode-h;
+    // Window top edge of the controls row before any fold strip: the deck's window top plus its padding and the rows
+    // above it, so the controls row keeps clear of a lying fold's band (E3).
+    property <length> controls-row-top: root.window-top + deck-heading.preferred-height - deck-heading.fold-shift
+        + root.group-gap + seek-row.preferred-height + root.group-gap;
 
 
     // Mode control height for the keyboard scroll of the card (D162).
     out property <length> keyboard-mode-bottom: !mode-control.has-focus ? 0px : root.mode-top + root.seg-h
         + (root.mode == 0 ? seg-0.y : root.mode == 1 ? seg-1.y : root.mode == 2 ? seg-2.y : seg-3.y);
-    // The focus and click areas follow the columns and include both lines.
-    StateLayer {
-        x: root.title-line-x;
-        y: 0px;
-        width: root.folder-w;
-        height: root.title-line-h;
-        radius: 8px;
-        hovered: folder-touch.has-hover;
-        pressed: folder-touch.pressed;
-        disabled: !root.reveal-enabled;
-        tint: Theme.on-surface-variant;
-    }
-    // Hover and pressed layer behind the title part, drawn under its text.
-    StateLayer {
-        x: root.title-x;
-        y: 0px;
-        width: root.title-w;
-        height: root.title-line-h;
-        radius: 8px;
-        hovered: title-touch.has-hover;
-        pressed: title-touch.pressed;
-        disabled: !root.reveal-enabled;
-        tint: Theme.on-surface;
-    }
-
     // The deck's content is one vertical stack, from the heading to the controls, so a taller line
     // moves the rows below it without a measured y.
     deck-layout := VerticalLayout {
@@ -394,563 +230,148 @@ export component TransportDeck inherits Rectangle {
         width: root.width;
         padding-left: root.pad-start;
         padding-right: root.pad-end;
-        padding-top: root.pad-y;
+        // The heading carries the deck's top padding itself, so its press targets start at the deck's top edge.
         padding-bottom: root.pad-y;
         spacing: root.group-gap;
 
-        // Heading: the measured title columns, then the line under them.
-        heading-layout := VerticalLayout {
-            spacing: 0px;
-            heading-title-row := Rectangle {
-                height: title-text.height;
-                    folder-text := HeadingName {
-                        x: root.plan.folder.edge;
-                        y: 0px;
-                        width: root.folder-w;
-                        height: title-text.height;
-                        column: root.plan.folder;
-                        size: root.font-title;
-                        line-height: root.line-height;
-                        weight: 500;
-                        ink: Theme.on-surface-variant;
-                    }
-                    sep-text := Text {
-                        font-variations: Theme.variations(self.font-size, 0);
-                        x: root.plan.separator.origin;
-                        y: (title-text.height - root.line-height) / 2;
-                        width: self.preferred-width;
-                        height: root.line-height;
-                        text: root.plan.separator.text;
-                        font-size: root.font-title;
-                        font-weight: 400;
-                        color: Theme.on-surface-variant;
-                        accessible-role: none;
-                        wrap: no-wrap;
-                    }
-                    title-text := HeadingName {
-                        x: root.plan.title.edge;
-                        y: 0px;
-                        width: root.title-w;
-                        height: root.two-lines ? 2 * root.line-height : root.line-height;
-                        column: root.plan.title;
-                        size: root.font-title;
-                        line-height: root.line-height;
-                        weight: 700;
-                        ink: Theme.on-surface;
-                    }
-                    // A standalone Slint preview has no Rust context for font measurements.
-                    if !root.plan.ready: Text {
-                        font-variations: Theme.variations(self.font-size, 0);
-                        x: 0px;
-                        y: 0px;
-                        width: parent.width;
-                        height: root.line-height;
-                        text: root.folder == "" ? root.title : root.folder + " / " + root.title;
-                        font-size: root.font-title;
-                        color: Theme.on-surface;
-                        horizontal-alignment: center;
-                        overflow: elide;
-                    }
-
+        // Heading: the folder and title, the line under them and any state line, as a component of its own.
+        deck-heading := DeckHeading {
+            horizontal-stretch: 1;
+            folder: root.folder;
+            title: root.title;
+            subtitle: root.subtitle;
+            reveal-enabled: root.reveal-enabled;
+            output-missing: root.output-missing;
+            folder-missing: root.folder-missing;
+            top-padding: root.pad-y;
+            leading-room: root.pad-start;
+            trailing-room: root.pad-end;
+            band-top: root.band-top;
+            band-bottom: root.band-bottom;
+            row-top: root.window-top;
+            reveal-folder => {
+                root.reveal-folder();
             }
-            // The line under the title: the state line while a state is shown, otherwise the song's place.
-            if root.state-shown : StateLine {
-                horizontal-stretch: 1;
-                words: root.output-missing ? "No sound output" : "Folder not there";
-                glyph: root.output-missing
-                    ? "M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"
-                    // Material "folder off".
-                    : "M2.81 2.81 1.39 4.22l.9.9C2.11 5.42 2 5.7 2 6v12c0 1.1.9 2 2 2h13.17l2.61 2.61 1.41-1.41L2.81 2.81zM4 18V8h1.17l10 10H4zm18-10v10c0 .34-.09.66-.23.94L20 17.17V8h-8.83L8.02 4.85 8.17 4H10l2 2h8c1.1 0 2 .9 2 2z";
-                place: root.subtitle;
-                size: root.font-sub;
-            }
-            // The button around the title says the title alone, so this line keeps its own words: the song's place and loudness.
-            if !root.state-shown : subtitle-text := Text {
-                font-variations: Theme.variations(self.font-size, 0);
-                horizontal-stretch: 1;
-                min-height: root.font-sub * 1.33;
-                text: root.subtitle;
-                accessible-role: text;
-                font-size: root.font-sub;
-                color: Theme.on-surface-variant;
-                horizontal-alignment: center;
-                wrap: no-wrap;
-                overflow: elide;
+            reveal-playing => {
+                root.reveal-playing();
             }
         }
 
-        // The seek row: the two fixed-width clocks and the measured slider between them, in one row so a
-        // larger clock line grows the row around the 48 px target.
-        seek-row := HorizontalLayout {
-            height: root.seek-row-height;
-            spacing: root.control-gap;
-            // Keep the first visible digit at the deck inset even before a minute boundary.
-            // The seek bar already speaks the elapsed time, so the drawn clock adds no accessible text.
-            // The fixed cell with an explicitly placed Text keeps the seek row's layout info off the changing clock text,
-            // so a hidden deck does not lay itself out when the playing time changes.
-            Rectangle {
-                width: root.time-w;
-                height: root.seek-row-height;
-                elapsed-text := Text {
-                    font-variations: Theme.variations(self.font-size, 0);
-                    x: 0px;
-                    y: 0px;
-                    width: parent.width;
-                    height: parent.height;
-                    accessible-role: none;
-                    text: root.elapsed-label;
-                    font-size: root.font-time;
-                    color: Theme.on-surface-variant;
-                    vertical-alignment: center;
-                    horizontal-alignment: left;
-                    wrap: no-wrap;
-                }
-            }
-            // The slider takes the room between the two fixed-width clocks; the clocks never move it.
-            slider-box := Rectangle {
-                width: root.slider-w;
-                height: root.seek-row-height;
-
-                // Filled part of the track: round at the start and a small corner next to the handle, as Material's slider.
-                seek-filled := Rectangle {
-                    x: 0px;
-                    y: (parent.height - root.track-h) / 2;
-                    width: root.filled-w;
-                    height: root.track-h;
-                    border-top-left-radius: root.track-h / 2;
-                    border-bottom-left-radius: root.track-h / 2;
-                    border-top-right-radius: 2px;
-                    border-bottom-right-radius: 2px;
-                    background: Theme.primary;
-                }
-                // Unfilled part of the track, with a small corner next to the handle and a round end at the track end.
-                // Material's slider draws it only while it is wider than half the track height, so it takes no square rest at the end.
-                seek-unfilled := Rectangle {
-                    x: root.unfilled-x - root.slider-x;
-                    y: (parent.height - root.track-h) / 2;
-                    width: root.unfilled-w > root.track-h / 2 ? root.unfilled-w : 0px;
-                    height: root.track-h;
-                    border-top-left-radius: 2px;
-                    border-bottom-left-radius: 2px;
-                    border-top-right-radius: root.track-h / 2;
-                    border-bottom-right-radius: root.track-h / 2;
-                    background: Theme.secondary-container;
-                }
-                // Dot at the track end that marks the remaining length, drawn in the primary role as in the capture.
-                // It goes with the unfilled part: Material's slider hides both once the part is no wider than half the track height.
-                Rectangle {
-                    visible: root.unfilled-w > root.track-h / 2;
-                    x: root.slider-w - 10px;
-                    y: (parent.height - root.track-h) / 2 + 6px;
-                    width: 4px;
-                    height: 4px;
-                    border-radius: 2px;
-                    background: Theme.primary;
-                }
-                // Thumb drawn as a thin vertical bar at the playhead; it widens slightly while the pointer is over the track.
-                seek-thumb := Rectangle {
-                    // Centered on the playhead, but never past either end of the track, so the hover growth cannot push the thumb out.
-                    x: max(0px, min(root.slider-w - self.width, root.thumb-x - root.slider-x - self.width / 2));
-                    y: (parent.height - root.thumb-h) / 2;
-                    width: root.thumb-w + (seek-touch.has-hover ? 2px : 0px);
-                    height: root.thumb-h;
-                    border-radius: self.width / 2;
-                    background: Theme.primary;
-                    animate width { duration: 100ms; }
-                }
-                // Pointer area over the track; a press or a drag reports the absolute seek position.
-                seek-touch := TouchArea {
-                    x: 0px;
-                    y: 0px;
-                    width: root.slider-w;
-                    height: parent.height;
-                    mouse-cursor: pointer;
-                    pointer-event(event) => {
-                        if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
-                            root.seek(root.fraction-at(self.mouse-x) * root.duration-seconds);
-                        }
-                    }
-                    moved => {
-                        if self.pressed {
-                            root.seek(root.fraction-at(self.mouse-x) * root.duration-seconds);
-                        }
-                    }
-                    Tooltip {
-                        Tip {
-                            text: "Track position (\{Keys.texts.seek-back} back, \{Keys.texts.seek-forward} forward)";
-                        }
-                    }
-                }
-                // Keyboard seek bar: a focus stop over the track. Left and Right move 5 seconds, Home and End jump to the ends. The
-                // ring around the 48 px tall pill shows the focus; the bar itself does not change.
-                seek-stop := PlayerStop {
-                    enabled: Focus.player-active && !DeckState.disabled;
-                    label: "seek";
-                    spoken-name: "Track position";
-                    accessible-role: slider;
-                    accessible-value: root.spoken-time;
-                    // On Linux the value of a slider reaches a screen reader only as a number, so the time goes into the description
-                    // there. Windows and macOS hand the value on as it is, and a second time would only repeat it.
-                    accessible-description: Platform.os == OperatingSystemType.linux && !root.time-withheld ? root.spoken-time : "";
-                    accessible-value-minimum: 0;
-                    accessible-value-maximum: root.duration-seconds;
-                    zone: 3;
-                    activates: false;
-                    x: 0px;
-                    y: 0px;
-                    width: root.slider-w;
-                    height: parent.height;
-                    lost => {
-                        root.spoken-position = root.position-seconds;
-                    }
-                    extra-key(event) => {
-                        if (root.keeps-tab && event.text == Key.Backtab) {
-                            mode-control.focus();
-                            return true;
-                        }
-                        if (event.text == Key.LeftArrow) {
-                            root.seek-to(max(0, root.position-seconds - 5));
-                            return true;
-                        }
-                        if (event.text == Key.RightArrow) {
-                            root.seek-to(min(root.duration-seconds, root.position-seconds + 5));
-                            return true;
-                        }
-                        if (event.text == Key.Home) {
-                            root.seek-to(0);
-                            return true;
-                        }
-                        if (event.text == Key.End) {
-                            root.seek-to(root.duration-seconds);
-                            return true;
-                        }
-                        return false;
-                    }
-                }
-                FocusRing {
-                    x: 0px;
-                    y: 0px;
-                    width: root.slider-w;
-                    height: parent.height;
-                    round: true;
-                    active: seek-stop.ring;
-                }
-                KeyBadge {
-                    x: 0px;
-                    y: 0px;
-                    text: Keys.badges.seek-back;
-                }
-                KeyBadge {
-                    x: root.slider-w - self.width;
-                    y: 0px;
-                    text: Keys.badges.seek-forward;
-                }
-            }
-            // Anchor the duration to the same outside edge even if the slider has no space.
-            // The seek bar already speaks the total time, so the drawn clock adds no accessible text.
-            // A fixed cell keeps the layout info off the duration text for the same reason as the elapsed clock.
-            Rectangle {
-                width: root.time-w;
-                height: root.seek-row-height;
-                total-text := Text {
-                    font-variations: Theme.variations(self.font-size, 0);
-                    x: 0px;
-                    y: 0px;
-                    width: parent.width;
-                    height: parent.height;
-                    accessible-role: none;
-                    text: root.total-label;
-                    font-size: root.font-time;
-                    color: Theme.on-surface-variant;
-                    vertical-alignment: center;
-                    horizontal-alignment: right;
-                    wrap: no-wrap;
-                }
-            }
+        // The seek row: its own component, placed by this stack so a taller clock line grows the row and the
+        // two fixed-width clocks keep the bar still (D214).
+        seek-row := SeekRow {
+            position-seconds: root.position-seconds;
+            duration-seconds: root.duration-seconds;
+            enabled: Focus.player-active && !DeckState.disabled;
+            keeps-tab: root.keeps-tab;
+            control-gap: root.control-gap;
+            seek(seconds) => { root.seek(seconds); }
+            backtab => { mode-control.focus(); }
         }
 
 
 
-        // Transport buttons and the mode control: one shared line when they fit, otherwise two rows.
-        controls := FlexboxLayout {
-            height: root.controls-height;
-            flex-direction: root.one-line ? row : column;
-            flex-wrap: no-wrap;
-            alignment: root.one-line ? center : start;
-            spacing: root.one-line ? root.one-gap : root.group-gap;
-            cross-axis-alignment: root.one-line ? center : stretch;
-            transport-row := Rectangle {
-                width: root.one-line ? root.transport-w : root.avail;
-                height: root.target;
-                cross-axis-self-alignment: center;
-                HorizontalLayout {
-                    width: parent.width;
-                    height: parent.height;
+        // Transport buttons and the mode control: a wrapping flexbox places them on one shared line when they fit and
+        // wraps the mode control onto its own row when they do not, so the row grows with its own content (D214).
+        fold-controls := RowClearOfLyingFold {
+            band-top: root.band-top;
+            band-bottom: root.band-bottom;
+            row-top: root.controls-row-top;
+            row-height: controls.preferred-height;
+            // The heading above may have opened the strip already; the controls then follow it instead of opening another.
+            strip-taken: deck-heading.fold-shift > 0px;
+            // The whole controls group is kept off the band, as Android moves the deck's controls group whole (E3).
+            text-inset: 0px;
+            text-height: controls.preferred-height;
+            controls := FlexboxLayout {
+                flex-direction: row;
+                flex-wrap: wrap;
+                alignment: center;
+                spacing-horizontal: root.one-gap;
+                spacing-vertical: root.group-gap;
+                cross-axis-alignment: center;
+                // The transport group keeps its buttons in one row: its natural width on the shared line and the whole
+                // span on its own row, where its centered row keeps the buttons on the same whole pixel columns as
+                // before the wrapping flexbox (D214).
+                transport-group := HorizontalLayout {
+                    // The group keeps its natural width beside the mode control and the row's whole width when wrapped.
+                    width: root.one-line ? root.transport-w : root.avail;
                     spacing: root.control-gap;
                     alignment: center;
-                // Previous button: outlined circle in a 48px target.
-                Rectangle {
-                    width: root.target;
-                    height: root.target;
-                    prev-touch := TouchArea {
-                        x: 0px;
-                        y: 0px;
-                        width: root.target;
-                        height: root.target;
-                        mouse-cursor: pointer;
-                        clicked => {
-                            Focus.ring-visible = false;
-                            root.previous();
-                        }
-                        Tooltip {
-                            Tip {
-                                text: "Previous track (\{Keys.texts.previous})";
-                            }
-                        }
-                    }
-                    Rectangle {
-                        x: (root.target - root.circle) / 2;
-                        y: (root.target - root.circle) / 2;
-                        width: root.circle;
-                        height: root.circle;
-                        border-radius: root.circle / 2;
-                        border-width: 1px;
-                        border-color: Theme.on-surface;
-                    }
-                    // Hover and pressed layer over the previous circle.
-                    StateLayer {
-                        x: (root.target - root.circle) / 2;
-                        y: (root.target - root.circle) / 2;
-                        width: root.circle;
-                        height: root.circle;
-                        radius: root.circle / 2;
-                        hovered: prev-touch.has-hover;
-                        pressed: prev-touch.pressed;
-                        tint: Theme.on-surface;
-                    }
-                    Path {
-                        x: (root.target - root.icon-size) / 2;
-                        y: (root.target - root.icon-size) / 2;
-                        width: root.icon-size;
-                        height: root.icon-size;
-                        viewbox-width: 24;
-                        viewbox-height: 24;
-                        commands: "M6 6h2v12H6zM9.5 12l8.5 6V6z";
-                        fill: Theme.on-surface;
-                    }
-                    prev-stop := PlayerStop {
-                        enabled: Focus.player-active && !DeckState.disabled;
-                        label: "previous";
+                    cross-axis-alignment: center;
+                    // Previous button: outlined circle in a 48px target.
+                    prev-button := TransportButton {
+                        glyph: "M6 6h2v12H6zM9.5 12l8.5 6V6z";
+                        tip: "Previous track (\{Keys.texts.previous})";
                         spoken-name: "Previous track";
-                        accessible-description: root.output-description;
-                        zone: 5;
-                        x: 0px;
-                        y: 0px;
-                        width: root.target;
-                        height: root.target;
+                        description: root.output-description;
+                        stop-name: "previous";
+                        badge: Keys.badges.previous;
+                        enabled: Focus.player-active && !DeckState.disabled;
+                        target: root.target;
+                        circle: root.circle;
+                        icon-size: root.icon-size;
                         activated => {
                             root.previous();
                         }
                     }
-                    FocusRing {
-                        x: (root.target - root.circle) / 2;
-                        y: (root.target - root.circle) / 2;
-                        width: root.circle;
-                        height: root.circle;
-                        round: true;
-                        active: prev-stop.ring;
-                    }
-                    KeyBadge {
-                        x: root.target - self.width;
-                        y: 0px;
-                        text: Keys.badges.previous;
-                    }
-                }
-
-                // Play or pause button: filled primary circle in a 48px target.
-                Rectangle {
-                    width: root.target;
-                    height: root.target;
-                    play-touch := TouchArea {
-                        x: 0px;
-                        y: 0px;
-                        width: root.target;
-                        height: root.target;
-                        mouse-cursor: pointer;
-                        clicked => {
-                            Focus.ring-visible = false;
-                            root.toggle-play();
-                        }
-                        Tooltip {
-                            Tip {
-                                text: "\{root.playing ? "Pause" : "Play"} (\{Keys.texts.play})";
-                            }
-                        }
-                    }
-                    Rectangle {
-                        x: (root.target - root.circle) / 2;
-                        y: (root.target - root.circle) / 2;
-                        width: root.circle;
-                        height: root.circle;
-                        border-radius: root.circle / 2;
-                        background: Theme.primary;
-                    }
-                    // Hover and pressed layer over the play or pause circle, tinted with its own content color.
-                    StateLayer {
-                        x: (root.target - root.circle) / 2;
-                        y: (root.target - root.circle) / 2;
-                        width: root.circle;
-                        height: root.circle;
-                        radius: root.circle / 2;
-                        hovered: play-touch.has-hover;
-                        pressed: play-touch.pressed;
-                        tint: Theme.on-primary;
-                    }
-                    Path {
-                        visible: !root.playing;
-                        x: (root.target - root.icon-size) / 2;
-                        y: (root.target - root.icon-size) / 2;
-                        width: root.icon-size;
-                        height: root.icon-size;
-                        viewbox-width: 24;
-                        viewbox-height: 24;
-                        commands: "M8 5v14l11-7z";
-                        fill: Theme.on-primary;
-                    }
-                    Path {
-                        visible: root.playing;
-                        x: (root.target - root.icon-size) / 2;
-                        y: (root.target - root.icon-size) / 2;
-                        width: root.icon-size;
-                        height: root.icon-size;
-                        viewbox-width: 24;
-                        viewbox-height: 24;
-                        commands: "M6 19h4V5H6v14zm8-14v14h4V5h-4z";
-                        fill: Theme.on-primary;
-                    }
-                    play-stop := PlayerStop {
-                        enabled: Focus.player-active && !DeckState.disabled;
-                        label: "play";
+                    // Play or pause button: filled primary circle in a 48px target.
+                    play-button := TransportButton {
+                        filled: true;
+                        glyph: "M8 5v14l11-7z";
+                        alternate-glyph: "M6 19h4V5H6v14zm8-14v14h4V5h-4z";
+                        alternate: root.playing;
+                        tip: "\{root.playing ? "Pause" : "Play"} (\{Keys.texts.play})";
                         spoken-name: root.playing ? "Pause" : "Play";
-                        accessible-description: root.output-description;
-                        zone: 5;
-                        x: 0px;
-                        y: 0px;
-                        width: root.target;
-                        height: root.target;
+                        description: root.output-description;
+                        stop-name: "play";
+                        enabled: Focus.player-active && !DeckState.disabled;
+                        target: root.target;
+                        circle: root.circle;
+                        icon-size: root.icon-size;
                         activated => {
                             root.toggle-play();
                         }
                     }
-                    // The ring hugs the filled circle, flush outside it. The circle is filled with the same primary role as the near ring, so
-                    // the 1 px on-primary ring around it is what shows the ring against the deck.
-                    FocusRing {
-                        x: (root.target - root.circle) / 2;
-                        y: (root.target - root.circle) / 2;
-                        width: root.circle;
-                        height: root.circle;
-                        round: true;
-                        active: play-stop.ring;
-                    }
-                }
-
-                // Next button: outlined circle in a 48px target.
-                Rectangle {
-                    width: root.target;
-                    height: root.target;
-                    next-touch := TouchArea {
-                        x: 0px;
-                        y: 0px;
-                        width: root.target;
-                        height: root.target;
-                        mouse-cursor: pointer;
-                        clicked => {
-                            Focus.ring-visible = false;
-                            root.next();
-                        }
-                        Tooltip {
-                            Tip {
-                                text: "Next track (\{Keys.texts.next})";
-                            }
-                        }
-                    }
-                    Rectangle {
-                        x: (root.target - root.circle) / 2;
-                        y: (root.target - root.circle) / 2;
-                        width: root.circle;
-                        height: root.circle;
-                        border-radius: root.circle / 2;
-                        border-width: 1px;
-                        border-color: Theme.on-surface;
-                    }
-                    // Hover and pressed layer over the next circle.
-                    StateLayer {
-                        x: (root.target - root.circle) / 2;
-                        y: (root.target - root.circle) / 2;
-                        width: root.circle;
-                        height: root.circle;
-                        radius: root.circle / 2;
-                        hovered: next-touch.has-hover;
-                        pressed: next-touch.pressed;
-                        tint: Theme.on-surface;
-                    }
-                    Path {
-                        x: (root.target - root.icon-size) / 2;
-                        y: (root.target - root.icon-size) / 2;
-                        width: root.icon-size;
-                        height: root.icon-size;
-                        viewbox-width: 24;
-                        viewbox-height: 24;
-                        commands: "M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z";
-                        fill: Theme.on-surface;
-                    }
-                    next-stop := PlayerStop {
-                        enabled: Focus.player-active && !DeckState.disabled;
-                        label: "next";
+                    // Next button: outlined circle in a 48px target.
+                    next-button := TransportButton {
+                        glyph: "M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z";
+                        tip: "Next track (\{Keys.texts.next})";
                         spoken-name: "Next track";
-                        accessible-description: root.output-description;
-                        zone: 5;
-                        x: 0px;
-                        y: 0px;
-                        width: root.target;
-                        height: root.target;
+                        description: root.output-description;
+                        stop-name: "next";
+                        badge: Keys.badges.next;
+                        enabled: Focus.player-active && !DeckState.disabled;
+                        target: root.target;
+                        circle: root.circle;
+                        icon-size: root.icon-size;
                         activated => {
                             root.next();
                         }
                     }
-                    FocusRing {
-                        x: (root.target - root.circle) / 2;
-                        y: (root.target - root.circle) / 2;
-                        width: root.circle;
-                        height: root.circle;
-                        round: true;
-                        active: next-stop.ring;
-                    }
-                    KeyBadge {
-                        x: root.target - self.width;
-                        y: 0px;
-                        text: Keys.badges.next;
-                    }
                 }
-            }
-            }
-
-
-            // Mode control container: the seek row's span below the transport row, or right of the transport group on the shared
-            // line. In every own-row arrangement its outer edges line up with the time labels' outer edges (D136).
-            mode-row := Rectangle {
-                width: root.one-line ? root.one-sum : root.avail;
-                height: root.mode-h;
+                // Mode control container: the seek row's span below the transport row, or right of the transport group on the shared
+                // line. In every own-row arrangement its outer edges line up with the time labels' outer edges (D136).
+                mode-row := Rectangle {
+                    // The mode row takes its natural width on the shared line and the full span on its own row (D136).
+                    width: root.one-line ? root.one-sum : root.avail;
+                    // The height the mode button plan gives the rows of segments (D136).
+                    height: root.mode-h;
                 // The inner layout fills the mode row and carries the subpixel snap, so the group lands on a whole pixel.
                 VerticalLayout {
+                    // The inner layout starts at the mode row's start edge.
                     x: 0px;
+                    // The inner layout starts at the mode row's top edge.
                     y: 0px;
+                    // The inner layout spans the mode row's width.
                     width: parent.width;
+                    // The inner layout spans the mode row's height.
                     height: parent.height;
                     padding-top: root.mode-snap;
                     mode-control := PlayerStop {
                         // The focus group fills the mode row the flexbox gave it, so its box holds the four segments.
                         width: parent.width;
+                        // The focus group fills the mode row's height, so its ring hugs the same segment boxes.
                         height: parent.height;
                 enabled: Focus.player-active && !DeckState.disabled;
                 label: "mode-group";
@@ -964,7 +385,7 @@ export component TransportDeck inherits Rectangle {
                 activates: false;
                 extra-key(event) => {
                     if (root.keeps-tab && event.text == Key.Tab) {
-                        seek-stop.focus();
+                        seek-row.focus-seek();
                         return true;
                     }
                     if (event.text == Key.LeftArrow || event.text == Key.UpArrow) {
@@ -1137,75 +558,9 @@ export component TransportDeck inherits Rectangle {
             }
                 }
             }
-
-
-        }
-    }
-    // Click target over the folder part of the title line, from the deck's top edge so it is at least 48 px high.
-    folder-touch := TouchArea {
-        x: root.title-line-x;
-        y: 0px;
-        width: root.folder-w;
-        height: root.title-line-h;
-        visible: root.folder != "";
-        enabled: root.reveal-enabled;
-        mouse-cursor: root.reveal-enabled ? pointer : default;
-        accessible-role: button;
-        accessible-label: "Show folder of playing track";
-        accessible-description: root.folder;
-        clicked => {
-            Focus.ring-visible = false;
-            root.reveal-folder();
-        }
-        Tooltip {
-            Tip {
-                text: "Show the folder of the playing track (\{Keys.texts.deck-folder})";
             }
         }
     }
-    KeyBadge {
-        x: root.title-line-x + root.folder-w - self.width;
-        y: 0px;
-        text: root.folder == "" ? "" : Keys.badges.deck-folder;
-    }
-    // Click target over the title part of the title line, the same height as the folder target: jumps to the playing track.
-    title-touch := TouchArea {
-        x: root.title-x;
-        y: 0px;
-        width: root.title-w;
-        height: root.title-line-h;
-        visible: root.title != "";
-        enabled: root.reveal-enabled;
-        mouse-cursor: root.reveal-enabled ? pointer : default;
-        accessible-role: button;
-        accessible-label: "Show playing track";
-        accessible-description: root.title;
-        clicked => {
-            Focus.ring-visible = false;
-            root.reveal-playing();
-        }
-        Tooltip {
-            Tip {
-                text: "Show the playing track (\{Keys.texts.deck-title})";
-            }
-        }
-    }
-    KeyBadge {
-        x: root.title-x + root.title-w - self.width;
-        y: 0px;
-        text: root.title == "" ? "" : Keys.badges.deck-title;
-    }
-
-    // Hidden texts report the widths the labels need.
-    m-time := Text {
-        font-variations: Theme.variations(self.font-size, 0);
-        opacity: 0;
-        accessible-role: none;
-        text: root.total-label;
-        font-size: root.font-time;
-        wrap: no-wrap;
-    }
-
     // ---- Mode control measuring. Hidden texts report the widths the labels need. ----
     // Repeat label width probe.
     m-repeat := Text {
@@ -1286,7 +641,7 @@ export component TransportDeck inherits Rectangle {
 
     // The mode control's top from the layout, snapped to a whole pixel so its outline lands as it did before the stack
     // was laid out. Its row is placed by the layout; only the subpixel remainder is removed.
-    property <length> mode-row-y: controls.y + mode-row.y;
+    property <length> mode-row-y: fold-controls.y + controls.y + mode-row.y;
     property <length> mode-snap: root.round-px(root.mode-row-y) - root.mode-row-y;
     property <length> mode-top: root.mode-row-y + root.mode-snap;
 

@@ -423,14 +423,16 @@ fn the_text_size_row_opens_the_page_beside_the_list_in_a_wide_window() {
         "the wide list stays mounted"
     );
     assert!(has_type(&app, "TextSizePage"), "the page is mounted");
-    assert_eq!(
-        ElementHandle::find_by_element_id(&app, "SettingsPageHeader::back-touch").count(),
-        0,
-        "the wide form has no Back control"
-    );
     let page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
         .next()
         .expect("the Text size page is mounted");
+    assert!(
+        page.query_descendants()
+            .match_id("SettingsPageHeader::back-touch")
+            .find_all()
+            .is_empty(),
+        "the wide form has no Back control"
+    );
     assert!(
         page.absolute_position().x > 0.0,
         "the page sits in the right pane, got x {}",
@@ -542,9 +544,14 @@ fn the_page_follows_a_width_change_between_its_two_forms() {
     settle();
     assert_eq!(app.get_route(), Route::TextSize.to_int());
     assert!(has_type(&app, "SettingsPage"));
-    assert_eq!(
-        ElementHandle::find_by_element_id(&app, "SettingsPageHeader::back-touch").count(),
-        0,
+    let page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
+        .next()
+        .expect("the page stays mounted");
+    assert!(
+        page.query_descendants()
+            .match_id("SettingsPageHeader::back-touch")
+            .find_all()
+            .is_empty(),
         "the wide form removes the Back control"
     );
     assert!(
@@ -553,9 +560,6 @@ fn the_page_follows_a_width_change_between_its_two_forms() {
             .unwrap_or_default()
             .starts_with("Current page")
     );
-    let page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
-        .next()
-        .expect("the page stays mounted");
     assert!(page.absolute_position().x > 0.0);
 
     app.window().set_size(slint::PhysicalSize::new(
@@ -1644,7 +1648,13 @@ fn every_button_of_the_text_size_page_is_at_least_48_by_48() {
                         size.height
                     );
                 } else {
-                    assert_eq!(found.len(), 0, "the wide page has no {id} at {width} px");
+                    let page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
+                        .next()
+                        .expect("the Text size page is mounted");
+                    assert!(
+                        page.query_descendants().match_id(id).find_all().is_empty(),
+                        "the wide page has no {id} at {width} px"
+                    );
                 }
             }
         }
@@ -1814,8 +1824,8 @@ fn a_track_title_never_meets_its_caption_in_a_row_that_holds_its_lines() {
         for px in [MIN_TEXT_SIZE_PX, MAX_TEXT_SIZE_PX] {
             let app = two_line_window_at(width);
             show_sizes(&app, TextSizes::default().with(TextElement::TrackTitle, px));
-            let titles = visible(&app, "TrackListPane::title-text");
-            let captions = visible(&app, "TrackListPane::supporting-text");
+            let titles = visible(&app, "SongRow::title-text");
+            let captions = visible(&app, "SongRow::supporting-text");
             assert!(
                 titles.len() >= 3,
                 "the rows are built at width {width}: {}",
@@ -1861,7 +1871,7 @@ fn a_single_line_track_title_keeps_twelve_px_above_and_below_its_text() {
     for px in [MIN_TEXT_SIZE_PX, MAX_TEXT_SIZE_PX] {
         let app = window_at(1200.0);
         show_sizes(&app, TextSizes::default().with(TextElement::TrackTitle, px));
-        let mut titles = visible(&app, "TrackListPane::title-text");
+        let mut titles = visible(&app, "SongRow::title-text");
         let mut rows = visible(&app, "TrackListPane::item");
         assert!(titles.len() >= 3);
         titles.sort_by(|left, right| return box_of(left).1.total_cmp(&box_of(right).1));
@@ -1931,7 +1941,7 @@ fn a_long_title_at_32_px_ends_in_an_ellipsis_inside_the_pane() {
         &app,
         TextSizes::default().with(TextElement::TrackTitle, MAX_TEXT_SIZE_PX),
     );
-    let titles = visible(&app, "TrackListPane::title-text");
+    let titles = visible(&app, "SongRow::title-text");
     assert_eq!(titles.len(), 2);
     let line_height = f32::from(MAX_TEXT_SIZE_PX) * 1.3;
     for title in &titles {
@@ -2084,8 +2094,12 @@ fn the_five_text_sites_read_the_global_and_hold_no_literal_size() {
         "the visible name and its invisible copy, which tells a cut name from a whole one for the tooltip; the Rust side measures the name at the same size (ui_picker/widths.rs)"
     );
     assert_eq!(
-        count(&tracks, "font-size: Sp.of(TextSize.track-title / 1px);"),
-        1
+        count(
+            &tracks,
+            "property <length> title-font: Sp.of(TextSize.track-title / 1px);"
+        ),
+        1,
+        "the track row's title size, which the song row component reads as a property"
     );
     for (file, text) in [
         ("bars.slint", &bars),

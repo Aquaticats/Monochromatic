@@ -536,6 +536,7 @@ fun textInputInfoH(
             overflow = androidx.compose.ui.text.style.TextOverflow.Clip,
             softWrap = false,
             maxLines = 1,
+            density = metrics.density,
         )
         val width = measured.size.width.toFloat() / metrics.density.density
         if (width > widest) widest = width
@@ -585,6 +586,7 @@ fun textInputInfoV(
         softWrap = softWrap,
         maxLines = if (singleLine) 1 else Int.MAX_VALUE,
         constraints = constraints,
+        density = metrics.density,
     )
     val height = ceil(measured.size.height.toFloat() / metrics.density.density)
     return LayoutInfo(

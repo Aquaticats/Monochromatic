@@ -207,14 +207,14 @@ open class StyledTextState : ItemState() {
     // Vertical alignment inside the text's box.
     val verticalAlignment = Prop(VerticalAlignment.Top)
 
-    // What: `override fun infoH(ownHeight)` measures the styled text's horizontal width with Compose's measurer.
+    // What: `override fun baseInfoH(ownHeight)` measures the styled text's horizontal width with Compose's measurer.
     // Why: a parent layout solves the label's width without asking Compose to measure the Text.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // infoH(ownHeight = NaN): LayoutInfo { return textInfoH(metrics, text.value.text, defaultFontSize.value, wrap = true); }
+    // baseInfoH(ownHeight = NaN): LayoutInfo { return textInfoH(metrics, text.value.text, defaultFontSize.value, wrap = true); }
     // ```
-    override fun infoH(ownHeight: Float): LayoutInfo {
+    override fun baseInfoH(ownHeight: Float): LayoutInfo {
         // Fall back to one rough advance per plain character when no composable has installed metrics yet.
         val installed = metrics ?: return LayoutInfo(
             min = text.value.text.length * defaultFontSize.value * 0.6f,
@@ -230,14 +230,14 @@ open class StyledTextState : ItemState() {
         )
     }
 
-    // What: `override fun infoV(assignedWidth)` measures the styled text's height at the width it assigned.
+    // What: `override fun baseInfoV(assignedWidth)` measures the styled text's height at the width it assigned.
     // Why: a parent layout asks before measuring the label once.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // infoV(assignedWidth: number): LayoutInfo { return textInfoV(metrics, text.value.text, defaultFontSize.value, assignedWidth, wrap = true); }
+    // baseInfoV(assignedWidth: number): LayoutInfo { return textInfoV(metrics, text.value.text, defaultFontSize.value, assignedWidth, wrap = true); }
     // ```
-    override fun infoV(assignedWidth: Float): LayoutInfo {
+    override fun baseInfoV(assignedWidth: Float): LayoutInfo {
         // Fall back to one line when no composable has installed metrics yet.
         val line = defaultFontSize.value
         val installed = metrics ?: return LayoutInfo(min = line, preferred = line)

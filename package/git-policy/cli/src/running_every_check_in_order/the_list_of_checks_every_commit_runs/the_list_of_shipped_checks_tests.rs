@@ -40,8 +40,8 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 };
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_worktree_the_marks_the_index_hides::marks_the_form_writes_over;
 use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::{
+    AllowedWorktreeDirs,
     ToolCacheDirectory,
-    default_allowed_worktree_dirs,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
 use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::LifecycleContent;
@@ -87,7 +87,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
-use std::ffi::OsString;
 use std::path::{
     Path,
     PathBuf,
@@ -372,10 +371,10 @@ fn linked_worktree_exempts_an_allowed_tool_cache() {
         common_directory_outside_a_worktree: None,
     });
     let mut exempt: ShippedChecks<ScriptedFacts> = checks(&["reset", "--hard"], facts.clone());
-    exempt.allowed_worktree_dirs = vec![ToolCacheDirectory {
+    exempt.allowed_worktree_dirs = AllowedWorktreeDirs::known(vec![ToolCacheDirectory {
         path: cache,
-        named_by: "UV_CACHE_DIR",
-    }];
+        named_by: String::from("fixture cache"),
+    }]);
     assert_eq!(
         exempt.check(PolicyId::LinkedWorktreeOnly, Trigger::PreForward),
         clean()
@@ -393,25 +392,23 @@ fn linked_worktree_exempts_an_allowed_tool_cache() {
 }
 
 /// linked-worktree-only:
-///  a checkout in a clone a build script made in its own output directory runs,
+///  a checkout in a clone under a folder chromapm names as build-script output runs,
 /// and the same clone anywhere else keeps its guard.
 /// Why:
-///  Cargo sets `OUT_DIR` for every build script and passes it to what it starts,
-/// and a crate that vendors another project clones it there,
+///  A crate that vendors another project clones it into its own output directory,
 ///  so the clone is the build step's work and the exemption names that one directory.
 #[test]
-fn linked_worktree_exempts_a_cargo_build_script_output_directory() {
-    let root: PathBuf = fixture("checks-cargo-out-dir");
-    let out_dir: PathBuf =
-        root.join("cargo-build/aa/0123456789abcd/debug/build/libghostty-vt-sys-1/out");
-    let clone: PathBuf = out_dir.join("ghostty-src");
+fn linked_worktree_exempts_a_build_script_output_directory() {
+    let root: PathBuf = fixture("checks-build-script-out-dir");
+    let out_dir: PathBuf = root.join("build/aa/0123456789abcd/debug/build/vendor/out");
+    let clone: PathBuf = out_dir.join("vendored-src");
     std::fs::create_dir_all(clone.join(".git")).expect("vendored clone");
     let worktree: &str = clone.to_str().expect("fixture paths are UTF-8");
     let facts: ScriptedFacts = dirty_in(main_worktree(worktree, ""), true);
-    let allowed: Vec<ToolCacheDirectory> = default_allowed_worktree_dirs(
-        &[(OsString::from("OUT_DIR"), out_dir.as_os_str().to_owned())],
-        None,
-    );
+    let allowed: Vec<ToolCacheDirectory> = vec![ToolCacheDirectory {
+        path: out_dir.clone(),
+        named_by: String::from("fixture build-script-output"),
+    }];
     let mut exempt: ShippedChecks<ScriptedFacts> = shipped_checks(
         facts.clone(),
         os_arguments(&["checkout", "bebca846"]),
@@ -428,7 +425,7 @@ fn linked_worktree_exempts_a_cargo_build_script_output_directory() {
         location_only(),
         "an exempt repository needs no status"
     );
-    // A form that also writes files reaches the exemption's own branch, which names the variable that chose it.
+    // A form that also writes files reaches the exemption's own branch, which names the chromapm folder that chose it.
     let mut writing: ShippedChecks<ScriptedFacts> = shipped_checks(
         facts.clone(),
         os_arguments(&["reset", "--hard"]),
@@ -442,7 +439,10 @@ fn linked_worktree_exempts_a_cargo_build_script_output_directory() {
     );
     assert_eq!(
         writing.notices,
-        vec![exemption_notice("OUT_DIR", out_dir.as_path())]
+        vec![exemption_notice(
+            "fixture build-script-output",
+            out_dir.as_path()
+        )]
     );
     // The same clone outside the build script's directory is still refused while it holds changes.
     let mut guarded: ShippedChecks<ScriptedFacts> = checks(&["checkout", "bebca846"], facts);
@@ -457,32 +457,29 @@ fn linked_worktree_exempts_a_cargo_build_script_output_directory() {
 }
 
 /// linked-worktree-only:
-///  a repository under the invocation's Cargo build directory is exempt,
-/// and the same repository keeps its guard when the variable is unset or names a directory beside it.
+///  a repository under a folder chromapm names as a build directory is exempt,
+/// and the same repository keeps its guard with an empty answer or a directory beside it.
 /// Why:
-///  The owner's answer of 2026-11-11 exempts the Cargo build directory,
+///  The owner's answer of 2026-11-11 exempts the build directory,
 ///  where a crate that vendors another project keeps that clone (`#3024`),
 ///  so the exemption covers the build step's tree and nothing a person works in.
 #[test]
-fn linked_worktree_exempts_a_cargo_build_directory() {
-    let root: PathBuf = fixture("checks-cargo-build-dir");
-    let build_dir: PathBuf = root.join("cargo-build/aa/0123456789abcd");
-    let clone: PathBuf = build_dir.join("debug/build/libghostty-vt-sys-1/out/ghostty-src");
+fn linked_worktree_exempts_a_build_directory() {
+    let root: PathBuf = fixture("checks-build-dir");
+    let build_dir: PathBuf = root.join("build/aa/0123456789abcd");
+    let clone: PathBuf = build_dir.join("debug/build/vendor/out/vendored-src");
     std::fs::create_dir_all(clone.join(".git")).expect("vendored clone");
     let worktree: &str = clone.to_str().expect("fixture paths are UTF-8");
     let facts: ScriptedFacts = dirty_in(main_worktree(worktree, ""), true);
-    // The variable names the build directory: the discard runs, and the notice names the variable that chose it.
+    // The answer names the build directory: the discard runs, and the notice names the folder that chose it.
     let mut exempt: ShippedChecks<ScriptedFacts> = shipped_checks(
         facts.clone(),
         os_arguments(&["reset", "--hard"]),
         LifecycleContent::None,
-        default_allowed_worktree_dirs(
-            &[(
-                OsString::from("CARGO_TARGET_DIR"),
-                build_dir.as_os_str().to_owned(),
-            )],
-            None,
-        ),
+        vec![ToolCacheDirectory {
+            path: build_dir.clone(),
+            named_by: String::from("fixture build"),
+        }],
         &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     assert_eq!(
@@ -491,14 +488,14 @@ fn linked_worktree_exempts_a_cargo_build_directory() {
     );
     assert_eq!(
         exempt.notices,
-        vec![exemption_notice("CARGO_TARGET_DIR", build_dir.as_path())]
+        vec![exemption_notice("fixture build", build_dir.as_path())]
     );
-    // An unset variable exempts nothing: the same clone is refused while it holds changes.
+    // An empty answer exempts nothing: the same clone is refused while it holds changes.
     let mut unset: ShippedChecks<ScriptedFacts> = shipped_checks(
         facts.clone(),
         os_arguments(&["checkout", "bebca846"]),
         LifecycleContent::None,
-        default_allowed_worktree_dirs(&[], None),
+        Vec::<ToolCacheDirectory>::new(),
         &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     assert_eq!(
@@ -513,13 +510,10 @@ fn linked_worktree_exempts_a_cargo_build_directory() {
         facts.clone(),
         os_arguments(&["checkout", "bebca846"]),
         LifecycleContent::None,
-        default_allowed_worktree_dirs(
-            &[(
-                OsString::from("CARGO_TARGET_DIR"),
-                root.join("another-build").into_os_string(),
-            )],
-            None,
-        ),
+        vec![ToolCacheDirectory {
+            path: root.join("another-build"),
+            named_by: String::from("fixture build"),
+        }],
         &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     assert_eq!(

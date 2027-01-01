@@ -28,18 +28,26 @@ use super::element::{
 };
 
 /// What:
-/// `use super::{Writer, names};` imports the writer state and naming helpers.
+/// `use super::names;` imports Kotlin name helpers.
 /// Why:
-/// links are written into the current state class init under written property names.
+/// links are written under written property names as Kotlin fields.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Writer, names } from './mod';
+/// import * as names from './names';
 /// ```
-use super::{
-    Writer,
-    names,
-};
+use super::names;
+
+/// What:
+/// `use super::writer_state::Writer;` imports the generation run's state record.
+/// Why:
+/// two-way link emission is a method on the shared writer state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Writer } from './writer_state';
+/// ```
+use super::writer_state::Writer;
 
 /// What:
 /// `use crate::checking_what_can_be_written::location_of_binding;` formats a binding's source line.
@@ -67,6 +75,18 @@ use i_slint_compiler::expression_tree::{
 };
 
 /// What:
+/// `use i_slint_compiler::native_class::PropertyVisibility;` imports which declarations are private.
+/// Why:
+/// an app-drawn state links only its public properties,
+/// whose fields exist in its generated state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PropertyVisibility } from 'i-slint-compiler/native_class';
+/// ```
+use i_slint_compiler::native_class::PropertyVisibility;
+
+/// What:
 /// `use std::fmt::Write;` brings `writeln!` for building generated lines in a String.
 /// Why:
 /// each link is appended to the state class init text.
@@ -77,6 +97,16 @@ use i_slint_compiler::expression_tree::{
 /// ```
 use std::fmt::Write;
 
+/// What:
+/// `impl Writer` here holds `emit_two_way_links_for_scope`,
+/// which writes `<=>` links into a state init.
+/// Why:
+/// linking two properties is kept apart from ordinary bindings so the right-hand side wins first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // method on Writer emitting two-way links
+/// ```
 impl Writer {
     /// What:
     /// `emit_two_way_links_for_scope(ctx, scope_index, out, indent)` emits every `<=>` link of one scope.
@@ -88,12 +118,13 @@ impl Writer {
     /// ```ts
     /// emitTwoWayLinksForScope(ctx: ComponentCtx, scopeIndex: number, out: string, indent: string): void
     /// ```
-    pub(super) fn emit_two_way_links_for_scope(
+    pub(crate) fn emit_two_way_links_for_scope(
         &mut self,
         ctx: &ComponentCtx,
         scope_index: usize,
         out: &mut String,
         indent: &str,
+        visible_only: bool,
     ) {
         // Walk each element field of this scope in declaration order.
         let fields = ctx.scopes[scope_index].fields.clone();
@@ -111,6 +142,18 @@ impl Writer {
                 collected
             };
             for (name, binding) in links {
+                // An app-drawn state has no private fields for a private link to name.
+                if visible_only {
+                    let declaration = field
+                        .element
+                        .borrow()
+                        .property_declarations
+                        .get(name.as_str())
+                        .map(|declaration| return declaration.visibility);
+                    if declaration == Some(PropertyVisibility::Private) {
+                        continue;
+                    }
+                }
                 // The refusal location is the binding's written line.
                 self.current_location = location_of_binding(&binding, &field.element.borrow());
                 // A callback alias has no property link this piece can write.
@@ -174,7 +217,7 @@ impl Writer {
 ///   return binding.twoWayBindings.length === 0 || binding.valueExpression.kind !== 'Invalid';
 /// }
 /// ```
-pub(super) fn has_ordinary_expression(
+pub(crate) fn has_ordinary_expression(
     binding: &i_slint_compiler::expression_tree::BindingExpression
 ) -> bool {
     // A binding with no two-way links always writes its expression.
