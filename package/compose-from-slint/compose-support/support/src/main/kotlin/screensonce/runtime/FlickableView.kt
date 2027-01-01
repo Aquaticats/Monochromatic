@@ -157,10 +157,9 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { ScrollAxisRange, clearAndSetSemantics, horizontalScrollAxisRange, scrollBy, semantics, verticalScrollAxisRange } from '@compose/ui/semantics';
+// import { ScrollAxisRange, horizontalScrollAxisRange, scrollBy, semantics, verticalScrollAxisRange } from '@compose/ui/semantics';
 // ```
 import androidx.compose.ui.semantics.ScrollAxisRange
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.horizontalScrollAxisRange
 import androidx.compose.ui.semantics.scrollBy
 import androidx.compose.ui.semantics.semantics
@@ -307,12 +306,8 @@ private fun SlintFlickableSurface(
             }
         }
     }
-    // Authored semantics plus a TalkBack scroll action and scroll ranges.
-    val baseSemantics = if (element.accessibleRole.value == AccessibleRole.None) {
-        Modifier.clearAndSetSemantics { }
-    } else {
-        Modifier.slintSemantics(element)
-    }
+    // Authored semantics, an explicit none and the written test tag plus TalkBack scroll actions and scroll ranges.
+    val baseSemantics = Modifier.slintSemantics(element).slintTestTag(element)
     // A focusable child calls bringIntoViewRequester; this responder turns that into a scroll.
     val responder = remember(runtime) {
         object : BringIntoViewResponder {

@@ -41,12 +41,12 @@ import androidx.compose.runtime.mutableStateOf
 // // Kotlin property delegation
 // ```
 import androidx.compose.runtime.setValue
-// What: `Modifier`, `semantics`, `contentDescription` and `role` attach screen-reader data.
-// Why: the Flickable view applies authored semantics.
+// What: `Modifier`, `semantics`, `contentDescription`, `role`, `clearAndSetSemantics`, `testTag` and `SemanticsProperties` attach screen-reader data and test tags.
+// Why: the Flickable view applies authored semantics, an explicit none and the written test tag.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Modifier, contentDescription, role, semantics } from '@compose/ui';
+// import { Modifier, contentDescription, role, semantics, testTag } from '@compose/ui';
 // ```
 import androidx.compose.ui.Modifier
 // What: `androidx.compose.ui.layout.onSizeChanged` reports the pixel size Compose assigned to a node.
@@ -65,7 +65,10 @@ import androidx.compose.ui.layout.onSizeChanged
 // import { LocalDensity } from '@compose/ui';
 // ```
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -154,6 +157,8 @@ open class ItemState {
     var assignedWidth: Float by mutableStateOf(0f)
     // Height Compose assigned in logical pixels.
     var assignedHeight: Float by mutableStateOf(0f)
+    // The written element id used as a test tag.
+    val slintTestId = Prop("")
 }
 
 // What: `fun Modifier.slintAssignedSize(state)` records the width and height Compose assigned to an element.
@@ -176,6 +181,22 @@ fun Modifier.slintAssignedSize(state: ItemState): Modifier {
     }
 }
 
+// What: `fun Modifier.slintTestTag(state)` attaches the element's written id as a test tag when one is present.
+// Why: the Flickable and ScrollView views find each drawn element by the id written in the `.slint` file.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function slintTestTag(state: ItemState): Modifier { const id = state.slintTestId.value; return id === '' ? this : this.testTag(id); }
+// ```
+fun Modifier.slintTestTag(state: ItemState): Modifier {
+    // The written element id, or empty when the element has none.
+    val id = state.slintTestId.value
+    // Elements without a written id add no test tag.
+    if (id.isEmpty()) return this
+    // Attach the id as Compose's test tag.
+    return this.testTag(id)
+}
+
 // What: `fun Modifier.slintSemantics(state)` attaches authored role and label semantics.
 // Why: the Flickable view applies the same screen-reader fields generated screens set.
 //
@@ -184,7 +205,16 @@ fun Modifier.slintAssignedSize(state: ItemState): Modifier {
 // function slintSemantics(state: ItemState): Modifier { return this.semantics { role = ...; contentDescription = ...; } }
 // ```
 fun Modifier.slintSemantics(state: ItemState): Modifier {
-    if (state.accessibleRole.value == AccessibleRole.None) return this
+    // An explicit none removes the element and its children from the accessibility tree.
+    if (state.accessibleRole.value == AccessibleRole.None) {
+        // The written element id stays a test tag even when the element clears its semantics.
+        val testId = state.slintTestId.value
+        // Keep the tag inside the clear block because a cleared node loses a tag applied after it.
+        return this.clearAndSetSemantics {
+            // Attach the id only when the source wrote one.
+            if (testId.isNotEmpty()) this[SemanticsProperties.TestTag] = testId
+        }
+    }
     return this.semantics {
         if (state.accessibleRole.value == AccessibleRole.List) role = Role.Button
         state.accessibleLabel.value?.let { contentDescription = it }

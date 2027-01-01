@@ -630,8 +630,11 @@ or before `init`.
   mended by `781a3e70d09`;
   it drew in Compose in 138 ms in portion A and in `AppWindow`.
 - "Drawn Path elements lose their written ids":
-  still true at
-  `package/compose-from-slint/cli/support/Paths.kt:160-162`.
+  mended in this branch:
+  `Path` now applies `slintTestTag`,
+  and `ListView`,
+  `Flickable`,
+  `ScrollView` and the root of an `if` or `for` element carry their written id too.
 - "`accessible-expanded` adds a value difference":
   still true at
   `package/compose-from-slint/cli/support/Accessibility.kt:221-226`.
@@ -860,22 +863,18 @@ or before `init`.
    `AccessibilitySemanticsTest` in `compile-test` checks all of it at 200 percent text and right to left;
    `example/accessibility.slint` carries the roles and actions the player uses.
 9. **Tag drawn `Path`,
-   `Flickable` and `ListView` elements with their written ids**.
-   Names such as `open-glyph`,
-   `short-body`,
-   `body-flick`,
-   `results` and `glyph`
-   are missing from Compose's tree;
-   place `support/Accessibility.kt` `slintSemantics`,
+   `Flickable` and `ListView` elements with their written ids** (mended).
    `support/Paths.kt`,
-   `support/ListViewElement.kt` and `compose-support/.../FlickableView.kt`.
-10. **Use the written id for repeated and conditional element roots**.
-    `rail-row`,
-    `name-row`,
-    `selection-bar`,
-    `fold-line` and `value-text`
-    become test id `root`;
-    place `writing_kotlin/component/fields_and_bindings.rs:396-415`.
+   `support/ListViewElement.kt` and
+   `compose-support/.../FlickableView.kt` now apply `slintTestTag`,
+   and `GeneratedWrittenIdsTest` finds `mark`,
+   `outline`,
+   `flick`,
+   `view` and `results` in the drawn tree.
+10. **Use the written id for repeated and conditional element roots** (mended).
+    `writing_kotlin/component/fields_and_bindings.rs` now writes the written id on a nested scope root
+    and keeps `root` for the selected window root only;
+    `GeneratedWrittenIdsTest` finds `shown` and both `row` roots under their ids and no `root` tag.
 11. **Give an empty `Text` its line height**.
     `LicensesPage` loses its blank notice line and shifts the next line 17 dp;
     place `support/SlintTextInfo.kt` `textInfoV` and

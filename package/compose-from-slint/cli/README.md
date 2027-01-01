@@ -42,6 +42,12 @@ A component shared by screens is therefore written once,
 and a global keeps one Kotlin object for the whole window.
 Each selected component becomes one state class and one composable under its written name in its own file,
 and each written element becomes one state field under its written id or a name from its type.
+A drawn element with a written id carries that id as its Compose test tag,
+including `Path`,
+`Flickable`,
+`ListView`,
+`ScrollView` and the root of an `if` or `for` element,
+while only the selected window's own root is named `root`.
 Every written property is one `Prop`
 (`support/Props.kt`) that holds a value or a binding:
 an expression reads it as `.value`,
