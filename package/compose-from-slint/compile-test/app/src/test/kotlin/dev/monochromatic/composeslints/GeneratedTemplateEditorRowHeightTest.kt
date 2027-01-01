@@ -148,7 +148,7 @@ class GeneratedTemplateEditorRowHeightTest {
             MaterialTheme {
                 CompositionLocalProvider(
                     LocalTextStyle provides TextStyle(
-                        fontFamily = benchRobotoFlex(listOf("opsz" to 14f, "GRAD" to 0f)),
+                        fontFamily = benchRobotoFlex(emptyList()),
                         letterSpacing = 0.sp,
                         lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified,
                         textMotion = TextMotion.Animated,
@@ -249,7 +249,7 @@ class GeneratedTemplateEditorRowHeightTest {
             MaterialTheme {
                 CompositionLocalProvider(
                     LocalTextStyle provides TextStyle(
-                        fontFamily = benchRobotoFlex(listOf("opsz" to 14f, "GRAD" to 0f)),
+                        fontFamily = benchRobotoFlex(emptyList()),
                         letterSpacing = 0.sp,
                         lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified,
                         textMotion = TextMotion.Animated,
