@@ -190,50 +190,6 @@
         {
           "kind": "dir",
           "mode": "755",
-          "path": "package/catalog-specifier"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/catalog-specifier/core-rust"
-        },
-        {
-          "kind": "file",
-          "mode": "600",
-          "path": "package/catalog-specifier/core-rust/Cargo.lock",
-          "text": "# lock catalog-specifier/core-rust\n"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/catalog-specifier/core-rust/Cargo.toml",
-          "text": "[package]\nname = \"fixture-catalog-specifier-core-rust\"\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/catalog-specifier/core-rust/fixtures"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/catalog-specifier/core-rust/fixtures/inside.txt",
-          "text": "inside catalog-specifier/core-rust/fixtures\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/catalog-specifier/core-rust/src"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/catalog-specifier/core-rust/src/inside.txt",
-          "text": "inside catalog-specifier/core-rust/src\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
           "path": "package/dependent-version-bump-check"
         },
         {
@@ -734,14 +690,6 @@
         "package/cargo-build-folder-copy/core-rust/Cargo.toml",
         "package/cargo-build-folder-copy/core-rust/src",
         "package/cargo-build-folder-copy/core-rust/src/inside.txt",
-        "package/catalog-specifier",
-        "package/catalog-specifier/core-rust",
-        "package/catalog-specifier/core-rust/Cargo.lock",
-        "package/catalog-specifier/core-rust/Cargo.toml",
-        "package/catalog-specifier/core-rust/fixtures",
-        "package/catalog-specifier/core-rust/fixtures/inside.txt",
-        "package/catalog-specifier/core-rust/src",
-        "package/catalog-specifier/core-rust/src/inside.txt",
         "package/dependent-version-bump-check",
         "package/dependent-version-bump-check/core-rust",
         "package/dependent-version-bump-check/core-rust/Cargo.lock",
@@ -850,14 +798,6 @@
         "package/cargo-build-folder-copy/core-rust/Cargo.toml",
         "package/cargo-build-folder-copy/core-rust/src",
         "package/cargo-build-folder-copy/core-rust/src/inside.txt",
-        "package/catalog-specifier",
-        "package/catalog-specifier/core-rust",
-        "package/catalog-specifier/core-rust/Cargo.lock",
-        "package/catalog-specifier/core-rust/Cargo.toml",
-        "package/catalog-specifier/core-rust/fixtures",
-        "package/catalog-specifier/core-rust/fixtures/inside.txt",
-        "package/catalog-specifier/core-rust/src",
-        "package/catalog-specifier/core-rust/src/inside.txt",
         "package/dependent-version-bump-check",
         "package/dependent-version-bump-check/core-rust",
         "package/dependent-version-bump-check/core-rust/Cargo.lock",
@@ -995,50 +935,6 @@
           "mode": "644",
           "path": "package/cargo-build-folder-copy/core-rust/src/inside.txt",
           "text": "inside cargo-build-folder-copy/core-rust/src\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/catalog-specifier"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/catalog-specifier/core-rust"
-        },
-        {
-          "kind": "file",
-          "mode": "600",
-          "path": "package/catalog-specifier/core-rust/Cargo.lock",
-          "text": "# lock catalog-specifier/core-rust\n"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/catalog-specifier/core-rust/Cargo.toml",
-          "text": "[package]\nname = \"fixture-catalog-specifier-core-rust\"\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/catalog-specifier/core-rust/fixtures"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/catalog-specifier/core-rust/fixtures/inside.txt",
-          "text": "inside catalog-specifier/core-rust/fixtures\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/catalog-specifier/core-rust/src"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/catalog-specifier/core-rust/src/inside.txt",
-          "text": "inside catalog-specifier/core-rust/src\n"
         },
         {
           "kind": "dir",
@@ -1641,50 +1537,6 @@
         {
           "kind": "dir",
           "mode": "755",
-          "path": "package/catalog-specifier"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/catalog-specifier/core-rust"
-        },
-        {
-          "kind": "file",
-          "mode": "600",
-          "path": "package/catalog-specifier/core-rust/Cargo.lock",
-          "text": "# lock catalog-specifier/core-rust\n"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/catalog-specifier/core-rust/Cargo.toml",
-          "text": "[package]\nname = \"fixture-catalog-specifier-core-rust\"\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/catalog-specifier/core-rust/fixtures"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/catalog-specifier/core-rust/fixtures/inside.txt",
-          "text": "inside catalog-specifier/core-rust/fixtures\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/catalog-specifier/core-rust/src"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/catalog-specifier/core-rust/src/inside.txt",
-          "text": "inside catalog-specifier/core-rust/src\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
           "path": "package/dependent-version-bump-check"
         },
         {
@@ -2283,50 +2135,6 @@
         {
           "kind": "dir",
           "mode": "755",
-          "path": "package/catalog-specifier"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/catalog-specifier/core-rust"
-        },
-        {
-          "kind": "file",
-          "mode": "600",
-          "path": "package/catalog-specifier/core-rust/Cargo.lock",
-          "text": "# lock catalog-specifier/core-rust\n"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/catalog-specifier/core-rust/Cargo.toml",
-          "text": "[package]\nname = \"fixture-catalog-specifier-core-rust\"\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/catalog-specifier/core-rust/fixtures"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/catalog-specifier/core-rust/fixtures/inside.txt",
-          "text": "inside catalog-specifier/core-rust/fixtures\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/catalog-specifier/core-rust/src"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/catalog-specifier/core-rust/src/inside.txt",
-          "text": "inside catalog-specifier/core-rust/src\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
           "path": "package/dependent-version-bump-check"
         },
         {
@@ -2838,14 +2646,6 @@
         "package/cargo-build-folder-copy/core-rust/Cargo.toml",
         "package/cargo-build-folder-copy/core-rust/src",
         "package/cargo-build-folder-copy/core-rust/src/inside.txt",
-        "package/catalog-specifier",
-        "package/catalog-specifier/core-rust",
-        "package/catalog-specifier/core-rust/Cargo.lock",
-        "package/catalog-specifier/core-rust/Cargo.toml",
-        "package/catalog-specifier/core-rust/fixtures",
-        "package/catalog-specifier/core-rust/fixtures/inside.txt",
-        "package/catalog-specifier/core-rust/src",
-        "package/catalog-specifier/core-rust/src/inside.txt",
         "package/dependent-version-bump-check",
         "package/dependent-version-bump-check/core-rust",
         "package/dependent-version-bump-check/core-rust/Cargo.lock",
