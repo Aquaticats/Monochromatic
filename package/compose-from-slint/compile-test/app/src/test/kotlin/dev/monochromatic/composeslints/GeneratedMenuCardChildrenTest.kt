@@ -301,7 +301,8 @@ class GeneratedMenuCardChildrenTest {
     // and stands at the row's middle, or in the middle of the wrapped text group when a shortcut is under its label.
     // Why: a listener reads every word inside its own entry, and an upper or lower cell box of the wrong height
     // pushes the word off the row middle or out of the row altogether.
-    private fun assertWordsStandInTheirRows(scaleLabel: String) {
+    private fun assertWordsStandInTheirRows(scaleLabel: String, screenState: MenuCardChildrenState) {
+        val rowStates = screenState.scope_MenuCardChildren_verticalLayoutRows.instances()
         for (rowIndex in 0 until 3) {
             // The drawn row whose middle and edges all its words must respect.
             val row = tagBounds("row-card", rowIndex)
@@ -314,10 +315,14 @@ class GeneratedMenuCardChildrenTest {
             if (rowIndex < 2) {
                 words.add("shortcut" to tagBounds("row-shortcut", rowIndex))
             }
+            val rowState = rowStates[rowIndex]
+            val rowReport = "rowCardHeight=${rowState.rowCard.height.value} rowPref=${rowState.row.intrinsicInfoV(Float.NaN).preferred} " +
+                "textColumnPref=${rowState.textColumn.intrinsicInfoV(360f).preferred} labelHeight=${rowState.rowLabel.intrinsicInfoV(Float.NaN).preferred} " +
+                "labelWidth=${rowState.rowLabel.intrinsicInfoH().preferred}"
             for ((name, word) in words) {
                 assertTrue(
                     "$scaleLabel row $rowIndex $name top ${word.top} or bottom ${word.bottom} left row " +
-                        "[${row.top}, ${row.bottom}]",
+                        "[${row.top}, ${row.bottom}] $rowReport",
                     word.top >= row.top - WORD_INSIDE_TOLERANCE_DP && word.bottom <= row.bottom + WORD_INSIDE_TOLERANCE_DP,
                 )
                 assertTrue(
@@ -379,7 +384,7 @@ class GeneratedMenuCardChildrenTest {
         for (scale in TEXT_SCALES) {
             composeTestRule.runOnIdle { fontScale.value = scale }
             composeTestRule.waitForIdle()
-            assertWordsStandInTheirRows("${scale}x")
+            assertWordsStandInTheirRows("${scale}x", screenState)
         }
     }
 
