@@ -424,7 +424,7 @@ fn the_text_size_row_opens_the_page_beside_the_list_in_a_wide_window() {
     );
     assert!(has_type(&app, "TextSizePage"), "the page is mounted");
     assert_eq!(
-        ElementHandle::find_by_element_id(&app, "TextSizePage::back-touch").count(),
+        ElementHandle::find_by_element_id(&app, "SettingsPageHeader::back-touch").count(),
         0,
         "the wide form has no Back control"
     );
@@ -543,7 +543,7 @@ fn the_page_follows_a_width_change_between_its_two_forms() {
     assert_eq!(app.get_route(), Route::TextSize.to_int());
     assert!(has_type(&app, "SettingsPage"));
     assert_eq!(
-        ElementHandle::find_by_element_id(&app, "TextSizePage::back-touch").count(),
+        ElementHandle::find_by_element_id(&app, "SettingsPageHeader::back-touch").count(),
         0,
         "the wide form removes the Back control"
     );
@@ -1628,26 +1628,24 @@ fn every_button_of_the_text_size_page_is_at_least_48_by_48() {
                     size.height
                 );
             }
-            let back: Vec<ElementHandle> = ElementHandle::find_by_accessible_label(&app, "Back")
-                .filter(|element| {
-                    return element.accessible_role() != Some(AccessibleRole::Text);
-                })
-                .collect();
-            if width < 600.0 {
-                assert_eq!(back.len(), 1, "the narrow page has Back at {width} px");
-                let size = back[0].size();
-                assert!(
-                    size.width >= TARGET_SIZE && size.height >= TARGET_SIZE,
-                    "at {width} px and {scale} scale Back is {} by {} px",
-                    size.width,
-                    size.height
-                );
-            } else {
-                assert_eq!(
-                    back.len(),
-                    0,
-                    "the wide page has no Back control at {width} px"
-                );
+            for id in [
+                "SettingsPageHeader::back-touch",
+                "SettingsPageHeader::back-stop",
+            ] {
+                let found: Vec<ElementHandle> =
+                    ElementHandle::find_by_element_id(&app, id).collect();
+                if width < 600.0 {
+                    assert_eq!(found.len(), 1, "the narrow page has {id} at {width} px");
+                    let size = found[0].size();
+                    assert!(
+                        size.width >= TARGET_SIZE && size.height >= TARGET_SIZE,
+                        "at {width} px and {scale} scale {id} is {} by {} px",
+                        size.width,
+                        size.height
+                    );
+                } else {
+                    assert_eq!(found.len(), 0, "the wide page has no {id} at {width} px");
+                }
             }
         }
     }
