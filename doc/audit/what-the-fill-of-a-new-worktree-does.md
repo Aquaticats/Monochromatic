@@ -77,9 +77,17 @@ and the recorder takes every contained step out of the outer step's own time
 (`package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/recording_where_worktree_add_spent_its_time/add_timing_record.rs:131` to `:144`,
 `:354` to `:372`).
 No part is counted twice against `zfsFill`.
-Wrapper source names without a folder stand under `package/git-policy/cli/src/`,
-and the fill files stand under
-`package/git-policy/cli/src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/`.
+Wrapper source names without a folder stand under `package/git-policy/cli/src/`.
+The fill files stand under
+`package/git-policy/cli/src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/`,
+the leave-out and restore files under
+`package/git-policy/cli/src/extra_working_folders_for_one_project/making_a_worktree_quickly/`,
+`worktree_copy_chromapm_question.rs` under
+`package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/`,
+the clone administration files under
+`package/git-policy/cli/src/making_and_mounting_a_worktree_clone/making_a_clone_of_a_worktree_with_zfs/`,
+and `add_fill_check.rs` under
+`package/git-policy/cli/src/extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/`.
 
 - `zfsReadCapture` lies inside `zfsFill` and reads the capture record
   (`add_route_steps.rs:157`).
@@ -464,7 +472,7 @@ No suggestion here was done in this task.
   `add_exchange_preparation.rs:97`,
   `add_index.rs:155` to `:183`,
   `add_exchange.rs:93` to `:216`,
-  `add_fill_check.rs:36`.
+  `package/git-policy/cli/src/extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/add_fill_check.rs:36`.
 - Disk:
   writes and flushes the pointer entry and trash manifest,
   publishes the index with one rename and flushes the administration folder,
