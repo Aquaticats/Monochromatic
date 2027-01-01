@@ -31,8 +31,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
-import androidx.compose.ui.text.rememberTextMeasurer
-import dev.monochromatic.musicplayer.generated.DeckLabels
 import dev.monochromatic.musicplayer.generated.DeckState
 import dev.monochromatic.musicplayer.generated.TransportDeck
 import dev.monochromatic.musicplayer.generated.TransportDeckState
@@ -229,16 +227,7 @@ fun transportDeck(
         }
         CompositionLocalProvider(LocalSlintFocusWholeWindow provides false) {
             generatedScreenHost(fold = rememberCrease()) {
-                /** Inner density of the generated screen, whose font scale is one. */
-                val innerDensity = LocalDensity.current
-                /** Text measurer the generated deck's pure callbacks use at the drawn text size. */
-                val measurer = rememberTextMeasurer()
-                /** Android answers to the shared deck's heading and Shuffle-cut callbacks. */
-                val labels = remember(measurer, innerDensity) { DeckLabelsHost(measurer, innerDensity) }
-                // The generated binding reads the callbacks during composition, so they stand before the state is
-                // drawn.
-                DeckLabels.heading.f = labels::heading
-                DeckLabels.splitShuffleLabel.f = labels::splitShuffleLabel
+                deckLabelAnswers(widthBeforeLayout = maxWidth.value)
                 TransportDeck(state = state, modifier = Modifier.fillMaxWidth())
             }
         }
