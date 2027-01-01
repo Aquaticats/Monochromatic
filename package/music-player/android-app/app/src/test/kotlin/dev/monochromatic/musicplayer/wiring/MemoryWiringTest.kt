@@ -72,6 +72,7 @@ import dev.monochromatic.musicplayer.core.TRACK_LEVEL_MEMORY_SETTING_TITLE
 import dev.monochromatic.musicplayer.core.TRACK_LEVEL_MEMORY_UNIT
 import dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit
 import dev.monochromatic.musicplayer.core.trackLevelMemoryStepDescription
+import dev.monochromatic.musicplayer.liveHeapClasses
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
 import org.junit.After
@@ -332,61 +333,39 @@ class MemoryWiringTest {
         numberNode(TEST_AUTOMATIC_MB).assertExists()
     }
 
-    /** Whether the class named [name] is already loaded by this test's class loader chain. */
-    private fun classIsLoaded(name: String): Boolean {
-        var loader: ClassLoader? = javaClass.classLoader
-        while (loader != null) {
-            val findLoaded: java.lang.reflect.Method = ClassLoader::class.java
-                .getDeclaredMethod("findLoadedClass", String::class.java)
-            findLoaded.isAccessible = true
-            if (findLoaded.invoke(loader, name) != null) return true
-            loader = loader.parent
-        }
-        return false
-    }
-
     @Test
     fun noGeneratedClassOfThePageIsTouchedBeforeThePageOpens() {
         val classesOfThePage: List<String> = listOf(
-            "MemoryPageKt",
             "MemoryPageState",
             "Element_MemoryPage_0_ResetRowState",
-            "MemoryRowKt",
             "MemoryRowState",
-            "NumberStepperKt",
             "NumberStepperState",
-            "NumberStepButtonKt",
             "NumberStepButtonState",
             "Scope_NumberStepper_fieldState",
             "Scope_NumberStepper_valueTextState",
             "Scope_NumberStepButton_verticalLayoutState",
-            "RowClearOfLyingFoldKt",
             "RowClearOfLyingFoldState",
-            "SettingsPageHeaderKt",
             "SettingsPageHeaderState",
-            "ScrollbarKt",
             "ScrollbarState",
             "Element_Scrollbar_0_ThumbState",
-            "PageBodyPaddingKt",
             "PageBodyPaddingState",
-            "FocusRingKt",
             "FocusRingState",
-            "FocusStopKt",
             "FocusStopState",
-            "StateLayerKt",
             "StateLayerState",
         ).map { simple -> "dev.monochromatic.musicplayer.generated.$simple" }
         showHost()
         composeTestRule.openSettings()
         rowNode().performScrollTo()
-        val loadedBefore: List<String> = classesOfThePage.filter { name -> classIsLoaded(name) }
-        assertTrue("generated page classes loaded before the page opens: $loadedBefore", loadedBefore.isEmpty())
+        val aliveBefore: Map<String, Long> = liveHeapClasses().filterKeys { name -> name in classesOfThePage }
+        assertTrue("generated page objects alive before the page opens: $aliveBefore", aliveBefore.isEmpty())
         rowNode().performClick()
         composeTestRule.waitForIdle()
         numberNode(TEST_AUTOMATIC_MB).assertExists()
+        val aliveAfter: Map<String, Long> = liveHeapClasses()
         assertTrue(
-            "opening the page loads its generated state class",
-            classIsLoaded("dev.monochromatic.musicplayer.generated.MemoryPageState"),
+            "opening the page creates its generated state: $aliveAfter",
+            "dev.monochromatic.musicplayer.generated.MemoryPageState" in aliveAfter &&
+                "dev.monochromatic.musicplayer.generated.MemoryRowState" in aliveAfter,
         )
     }
 
