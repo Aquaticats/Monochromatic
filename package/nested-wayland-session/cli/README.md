@@ -1709,8 +1709,11 @@ startup fails before any backend with one sentence naming what is missing.
 The desktop entry's `org_kde_plasma_window_management` interface is not advertised:
 one fullscreen program has no window list to manage.
 
-Keys from `key` and `type` reach fcitx's keyboard grab first,
-as in a real session.
+Keys from `key` and `type` reach fcitx's keyboard grab first
+while a text field is enabled,
+as in a real session;
+before any text field is enabled they reach the focused window,
+so shortcuts work before a field takes the keyboard.
 Fcitx commits text through `input-method-v2` to the client's `text-input-v3`
 and forwards unconsumed keys through the virtual keyboard.
 The `ime` control command reports what the compositor observed:
