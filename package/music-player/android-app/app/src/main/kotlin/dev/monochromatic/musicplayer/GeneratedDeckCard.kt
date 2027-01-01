@@ -195,6 +195,7 @@ private fun slintModeOf(mode: PlaybackMode): Int = when (mode) {
  * @param face what the button's quarters show and what a screen reader hears.
  * @param fold the fold report the generated screen reads for clearance and lying-fold lift.
  * @param deckWidthDp width of the deck's place in logical pixels.
+ * @param heightDp height of the stage in logical pixels.
  * @param keptAboveDp height kept uncovered at the window's top in logical pixels.
  * @param bottomInsetDp system-bar or keyboard inset at the window's foot in logical pixels.
  * @param endInsetDp system-bar or cutout inset at the deck place's end in logical pixels.
@@ -212,6 +213,7 @@ internal fun generatedDeckCard(
     face: DeckFace,
     fold: CreaseState,
     deckWidthDp: Float,
+    heightDp: Float,
     keptAboveDp: Float,
     bottomInsetDp: Float,
     endInsetDp: Float,
@@ -231,8 +233,11 @@ internal fun generatedDeckCard(
     val closesFromDeck: Boolean = remember { state.settled && !desiredOpen }
     /** True after the first frame has shown the card at its initial place. */
     var firstFramePassed: Boolean by remember { mutableStateOf(!closesFromDeck) }
-    /** Height of the measured deck in logical pixels, as the generated layout's one cell asks for. */
-    val deckHeightDp: Float = with(density) { state.dockedPx.toDp().value }
+    /** Height of the measured deck in logical pixels, capped by the room below the kept-above area. */
+    val deckHeightDp: Float = minOf(
+        with(density) { state.dockedPx.toDp().value },
+        (heightDp - keptAboveDp).coerceAtLeast(0f),
+    )
     /** Mutable copy of the deck height so one remembered cell follows a turn, fold or text-size change. */
     val deckHeightState = remember { mutableFloatStateOf(deckHeightDp) }
     /** The one layout cell describing the hand-written deck in the generated vertical holder. */

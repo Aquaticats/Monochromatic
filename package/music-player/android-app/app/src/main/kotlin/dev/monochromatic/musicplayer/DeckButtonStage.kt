@@ -535,6 +535,7 @@ internal fun deckStage(
                     face = face,
                     fold = fold,
                     deckWidthDp = deckWidth / density.density,
+                    heightDp = height / density.density,
                     keptAboveDp = covered / density.density,
                     bottomInsetDp = bottomBar / density.density,
                     endInsetDp = endInsetPx / density.density,
