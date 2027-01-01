@@ -30,6 +30,30 @@ import androidx.compose.runtime.Composable
 // import { SideEffect } from '@compose/runtime';
 // ```
 import androidx.compose.runtime.SideEffect
+// What: `import androidx.compose.runtime.getValue` lets `by` read the value behind a property.
+// Why: the measurer is kept in an observed state and read like a plain property.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Built in: a getter reads the value, so there is nothing to import.
+// ```
+import androidx.compose.runtime.getValue
+// What: `import androidx.compose.runtime.mutableStateOf` makes a value whose readers Compose observes.
+// Why: sizes that were worked out without the measurer are worked out again when it arrives.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { signal } from '@preact/signals-core';
+// ```
+import androidx.compose.runtime.mutableStateOf
+// What: `import androidx.compose.runtime.setValue` lets `by` write the value behind a property.
+// Why: the composable installs the measurer by plain assignment.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Built in: a setter writes the value, so there is nothing to import.
+// ```
+import androidx.compose.runtime.setValue
 
 // What: `import androidx.compose.ui.Modifier` carries the field's test tag and opacity.
 // Why: generated tests find the drawn field by the written element id.
@@ -173,7 +197,9 @@ class TextInputTextProp(
 open class TextInputState : ItemState() {
     // What: `var metrics: SlintTextMetrics?` is the measurer the field's pure layout info uses.
     // Why: preferred-width and preferred-height must measure the same font and density Compose draws with.
-    var metrics: SlintTextMetrics? = null
+    // It is observed: a layout keeps the sizes it worked out until something they read changes,
+    // and a measurer that arrives late, or a new one after the text size changed, must make them be worked out again.
+    var metrics: SlintTextMetrics? by mutableStateOf(null)
 
     // What: `override fun applyTextMetrics` installs the measurer on this text field state.
     // Why: a field inside a conditional or repeated row measured before its composable still measures with real metrics.
