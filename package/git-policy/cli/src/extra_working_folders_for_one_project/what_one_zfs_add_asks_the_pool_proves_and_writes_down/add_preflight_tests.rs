@@ -615,6 +615,7 @@ fn every_source_shape_is_asked_with_one_status_and_answers_the_same() {
                     repo.as_path(),
                     &["update-index", "--add", "--cacheinfo", gitlink.as_str()],
                 );
+                std::fs::create_dir(repo.join("sub")).expect("the submodule folder");
                 git(
                     repo.as_path(),
                     &["commit", "--quiet", "--message=sub", "--", "sub"],
@@ -1795,20 +1796,19 @@ fn an_untracked_only_source_reuses_its_tracked_proof() {
 }
 
 /// What:
-///  A tracked change still reads the state and asks whether a tracked path holds a directory.
+///  A tracked change reads the state once through the status check and asks whether a tracked path holds a directory.
 /// Why:
-///  When the tracked proof refused,
-///  its answer says nothing about the other entries,
-///  so the restore still needs a fresh state and the directory question.
-///  A control that turned the reuse into a skip for every dirty source is red here.
+///  The status check reads the index once and does not call `dirty_source` again,
+///  and the directory question runs on the tracked paths that status named.
+///  A control that skipped the directory question for every changed source is red here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// writeFile('tracked.txt', 'changed'); expect(preflight().message).toBe(NO_DEVICE);
-/// expect(dirtySourceCalls()).toBe(1); expect(directoryQuestionCalls()).toBe(1);
+/// expect(dirtySourceCalls()).toBe(0); expect(directoryQuestionCalls()).toBe(1);
 /// ```
 #[test]
-fn a_tracked_change_still_reads_the_state_and_asks_for_a_directory() {
+fn a_tracked_change_asks_for_a_directory_after_one_state_read() {
     let (root, route, plan): (PathBuf, RouteFacts, AddPlan) =
         a_checkout_with_an_aged_tracked_file("preflight-tracked-change-keeps-questions");
     std::fs::write(route.source_root.join("tracked.txt"), b"changed\n").expect("the tracked edit");
@@ -1824,13 +1824,13 @@ fn a_tracked_change_still_reads_the_state_and_asks_for_a_directory() {
     );
     assert_eq!(
         dirty_source_calls(),
-        1,
-        "a tracked refusal still reads the state afresh for the restore"
+        0,
+        "the status check reads the state once and never calls dirty_source"
     );
     assert_eq!(
         directory_question_calls(),
         1,
-        "a tracked refusal still asks whether a tracked path holds a directory"
+        "a tracked change still asks whether a tracked path holds a directory"
     );
     remove(root.as_path());
 }
