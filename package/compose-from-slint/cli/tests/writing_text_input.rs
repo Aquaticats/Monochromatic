@@ -121,57 +121,57 @@ fn text_input_writes_the_state_properties_callbacks_and_functions() {
         "text: {text}"
     );
     assert!(
-        text.contains("numberField.fontSize.bind { 16f }"),
+        text.contains("numberField.fontSize.init(16f)"),
         "text: {text}"
     );
     assert!(
-        text.contains("numberField.color.bind { SolidColor(Color(0xFF202020)) }"),
+        text.contains("numberField.color.init(SolidColor(Color(0xFF202020)))"),
         "text: {text}"
     );
     assert!(
-        text.contains("numberField.singleLine.bind { true }"),
+        text.contains("numberField.singleLine.init(true)"),
         "text: {text}"
     );
     assert!(
-        text.contains("numberField.horizontalAlignment.bind { HorizontalAlignment.Center }"),
+        text.contains("numberField.horizontalAlignment.init(HorizontalAlignment.Center)"),
         "text: {text}"
     );
     assert!(
-        text.contains("numberField.verticalAlignment.bind { VerticalAlignment.Center }"),
+        text.contains("numberField.verticalAlignment.init(VerticalAlignment.Center)"),
         "text: {text}"
     );
     assert!(
-        text.contains("numberField.selectionBackgroundColor.bind { Color(0xFF336699) }"),
+        text.contains("numberField.selectionBackgroundColor.init(Color(0xFF336699))"),
         "text: {text}"
     );
     assert!(
-        text.contains("numberField.selectionForegroundColor.bind { Color(0xFFFFFFFF) }"),
+        text.contains("numberField.selectionForegroundColor.init(Color(0xFFFFFFFF))"),
         "text: {text}"
     );
     assert!(
-        text.contains("bodyField.wrap.bind { TextWrap.WordWrap }"),
+        text.contains("bodyField.wrap.init(TextWrap.WordWrap)"),
         "text: {text}"
     );
     assert!(
-        text.contains("bodyField.singleLine.bind { false }"),
+        text.contains("bodyField.singleLine.init(false)"),
         "text: {text}"
     );
     // Read-only and input-type reach their Slint-facing names.
     assert!(
-        text.contains("readField.readOnly.bind { true }"),
+        text.contains("readField.readOnly.init(true)"),
         "text: {text}"
     );
     assert!(
-        text.contains("digitsField.inputType.bind { InputType.Number }"),
+        text.contains("digitsField.inputType.init(InputType.Number)"),
         "text: {text}"
     );
     // Accessibility role and label travel on the field state.
     assert!(
-        text.contains("numberField.accessibleRole.bind { AccessibleRole.TextInput }"),
+        text.contains("numberField.accessibleRole.init(AccessibleRole.TextInput)"),
         "text: {text}"
     );
     assert!(
-        text.contains("numberField.accessibleLabel.bind { \"Number field\" }"),
+        text.contains("numberField.accessibleLabel.init(\"Number field\")"),
         "text: {text}"
     );
     // Callbacks become handlers on the wrapper, and the key handler reads the key event and answers accept or reject.

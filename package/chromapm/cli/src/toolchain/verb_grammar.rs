@@ -11,6 +11,7 @@ use super::verb_grammar_of_questions_other_programs_ask::{
     fetch_command,
     forget_command,
     leaves_out_command,
+    package_links_command,
 };
 /// The parser,
 /// its arguments and the actions for switches and repeated values.
@@ -81,6 +82,7 @@ pub fn build_command() -> Command {
         .subcommand(list_command())
         .subcommand(use_command())
         .subcommand(leaves_out_command())
+        .subcommand(package_links_command())
         .subcommand(cache_folders_command())
         .subcommand(bin_command())
         .subcommand(init_command())

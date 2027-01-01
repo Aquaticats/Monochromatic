@@ -450,6 +450,15 @@ impl Output {
         }
     }
 
+    /// Lets a paused output rest;
+    /// asked at every engine look.
+    pub fn rest_when_quiet(&self) {
+        match self {
+            Output::PipeWire(output) => output.rest_when_quiet(),
+            Output::Alsa(output) => output.rest_when_quiet(),
+        }
+    }
+
     /// What:
     ///      `pub fn set_draining(&self, on: bool)` forwards the "play out what is buffered" flag.
     /// Why:

@@ -19,14 +19,27 @@ import {
 } from './ci-push-checks-package-tests-import-paths-in-source.ts';
 import type { ManifestFile, } from './ci-push-checks-manifests.ts';
 import {
-  builtSourceOf,
   isCodeFilePath,
   isParsedTypeScriptPath,
   workspaceFolderOf,
   workspacePackagesOf,
   type WorkspacePackageIndex,
 } from './ci-push-checks-package-tests-import-paths.ts';
+import {
+  documentationPageReadingOf,
+  isDocumentationPagePath,
+} from './ci-push-checks-package-tests-documentation-page-readers.ts';
 import { importResolutionOf, } from './ci-push-checks-package-tests-import-resolution.ts';
+import {
+  NOTHING_FOUND,
+  present,
+} from './ci-push-checks-types.ts';
+import {
+  basenameIndexOf,
+  builtEntriesByFolderOf,
+  documentationBasenameIndexOf,
+  mentionedFilesOf,
+} from './ci-push-checks-package-tests-mentioned-files.ts';
 
 //region Constants
 
@@ -77,6 +90,18 @@ export type ImportGraph = {
    The package folders whose manifest could not be read as a package.
    */
   readonly unreadableManifestFolders: ReadonlySet<string>;
+  /**
+   Each file's repository paths mentioned in its strings and templates.
+   */
+  readonly mentionsOf: ReadonlyMap<string, readonly string[]>;
+  /**
+   The files whose import of a built file could not be mapped to a source entry by the package's configuration.
+   */
+  readonly unmappedBuildFiles: ReadonlySet<string>;
+  /**
+   The package folders holding a file that reads pages in a form the scan cannot place, with one such file each.
+   */
+  readonly documentationPageReaderFallbackFolders: ReadonlyMap<string, string>;
 };
 
 /**
@@ -149,6 +174,49 @@ export function importGraphOf({
    */
   const packages = workspacePackagesOf(manifests,);
   /**
+   Each package's built file sources, read from its rolldown configuration.
+   */
+  const builtEntriesByFolder = builtEntriesByFolderOf({
+    folders: packages.byFolder
+      .keys(),
+    texts,
+    workspacePackageOf: function workspacePackageOf(folder: string,) {
+      /**
+       The package's manifest entry, when the commit declares one.
+       */
+      const workspacePackage = packages.byFolder
+        .get(folder,);
+      return workspacePackage === undefined ? NOTHING_FOUND : present(workspacePackage,);
+    },
+  },);
+  /**
+   Every package file by its base name, for mentions that name a file without a folder.
+   */
+  const basenameIndex = basenameIndexOf(pathSet,);
+  /**
+   Every documentation page in the commit, in path order.
+   */
+  const documentationPages = [...pathSet,].filter(function isPage(path: string,): boolean {
+    return isDocumentationPagePath(path,);
+  },)
+    .toSorted();
+  /**
+   Every documentation page by its base name, for bare page names.
+   */
+  const documentationBasenameIndex = documentationBasenameIndexOf(pathSet,);
+  /**
+   The package folders holding a page reader the scan cannot place.
+   */
+  const documentationPageReaderFallbackFolders = new Map<string, string>();
+  /**
+   The mentions of each file.
+   */
+  const mentions = new Map<string, string[]>();
+  /**
+   The files whose built import could not be mapped to a source entry.
+   */
+  const unmappedBuildFiles = new Set<string>();
+  /**
    The importers of each file.
    */
   const importers = new Map<string, Set<string>>();
@@ -205,8 +273,10 @@ export function importGraphOf({
         specifier,
         paths: pathSet,
         packages,
+        builtEntriesByFolder,
       },);
       if (resolution.kind === 'file') {
+        if (resolution.unconfirmedBuilt === true) unmappedBuildFiles.add(path,);
         targets.push(resolution.file,);
         addImporter({
           importers,
@@ -215,6 +285,7 @@ export function importGraphOf({
         },);
       }
       else if (resolution.kind === 'own-built') {
+        if ((resolution.file === undefined) || (resolution.unconfirmedBuilt === true)) unmappedBuildFiles.add(path,);
         if (resolution.file !== undefined) {
           targets.push(resolution.file,);
           addImporter({
@@ -225,6 +296,7 @@ export function importGraphOf({
         }
       }
       else if (resolution.kind === 'unmapped-built') {
+        unmappedBuildFiles.add(path,);
         if (packages.byFolder
           .has(resolution.folder,)) addReader({
             readers,
@@ -238,6 +310,64 @@ export function importGraphOf({
       path,
       targets,
     );
+    /**
+     The repository files this file mentions in its strings and templates.
+     */
+    const mentioned = new Set(mentionedFilesOf({
+      path,
+      text,
+      paths: pathSet,
+      basenameIndex,
+      documentationBasenameIndex,
+      builtEntriesByFolder,
+    },),);
+    /**
+     How this file reads pages without naming one, when it does.
+     */
+    const pageReading = documentationPageReadingOf({
+      path,
+      text,
+    },);
+    if (pageReading.scope === 'unrecognized') {
+      if (!documentationPageReaderFallbackFolders.has(folder.value,)) {
+        documentationPageReaderFallbackFolders.set(
+          folder.value,
+          path,
+        );
+      }
+    }
+    else if (pageReading.scope !== 'none') {
+      /**
+       The package folder prefix when the reader is limited to its own package.
+       */
+      const ownPrefix = `${folder.value}/`;
+      for (const page of documentationPages) {
+        if ((pageReading.scope === 'package') && (!page.startsWith(ownPrefix,))) continue;
+        mentioned.add(page,);
+      }
+    }
+    if (mentioned.size > 0) mentions.set(
+      path,
+      [...mentioned,],
+    );
+    // A page named or read in another package selects the naming package alone.
+    for (const target of mentioned) {
+      if (!isDocumentationPagePath(target,)) continue;
+      /**
+       The package folder the named page sits in.
+       */
+      const targetFolder = workspaceFolderOf(target,);
+      if ((!targetFolder.present) || (targetFolder.value === folder.value)) continue;
+      /**
+       The naming packages already recorded for the page.
+       */
+      const naming = literalNamed.get(target,);
+      if (naming === undefined) literalNamed.set(
+        target,
+        new Set([folder.value,],),
+      );
+      else naming.add(folder.value,);
+    }
     noteLiteralPathEdges({
       path,
       text,
@@ -283,6 +413,9 @@ export function importGraphOf({
     unparseablePackages,
     unresolvedPackages,
     unreadableManifestFolders: packages.unreadableFolders,
+    mentionsOf: mentions,
+    unmappedBuildFiles,
+    documentationPageReaderFallbackFolders,
   };
 }
 

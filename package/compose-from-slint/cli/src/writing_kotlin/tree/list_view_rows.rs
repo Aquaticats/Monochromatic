@@ -159,7 +159,7 @@ impl Writer {
                 let count_int = self.count_rows_expression(count_expression, ctx);
                 let body = row_body(&row_index);
                 return format!(
-                    "SlintListViewElement(\n    element = {receiver},\n    count = {count_int},\n    modifier = Modifier,\n    verticalScrollbarPolicy = {receiver}.verticalScrollbarPolicy.value,\n    horizontalScrollbarPolicy = {receiver}.horizontalScrollbarPolicy.value,\n) {{ {row_index} ->\n{body}\n}}"
+                    "SlintListViewElement(\n    element = {receiver},\n    count = {count_int},\n    modifier = Modifier.slintOpacity({receiver}),\n    verticalScrollbarPolicy = {receiver}.verticalScrollbarPolicy.value,\n    horizontalScrollbarPolicy = {receiver}.horizontalScrollbarPolicy.value,\n) {{ {row_index} ->\n{body}\n}}"
                 );
             }
             Some(ModelLoop::List(list_expression)) => {
@@ -169,7 +169,7 @@ impl Writer {
                 let item_expr = format!("{items_var}[{row_index}]");
                 let body = row_body(&item_expr);
                 return format!(
-                    "val {items_var} = {list_value}\nSlintListViewElement(\n    element = {receiver},\n    count = {items_var}.size,\n    modifier = Modifier,\n    verticalScrollbarPolicy = {receiver}.verticalScrollbarPolicy.value,\n    horizontalScrollbarPolicy = {receiver}.horizontalScrollbarPolicy.value,\n) {{ {row_index} ->\n{body}\n}}"
+                    "val {items_var} = {list_value}\nSlintListViewElement(\n    element = {receiver},\n    count = {items_var}.size,\n    modifier = Modifier.slintOpacity({receiver}),\n    verticalScrollbarPolicy = {receiver}.verticalScrollbarPolicy.value,\n    horizontalScrollbarPolicy = {receiver}.horizontalScrollbarPolicy.value,\n) {{ {row_index} ->\n{body}\n}}"
                 );
             }
             None => {

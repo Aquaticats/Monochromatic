@@ -20,16 +20,16 @@
 
 /// The hidden KWin session helper.
 use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::kwin_for_a_test::{
-    ended_in_time,
-    require_programs,
     HiddenKwin,
     PointerButton,
     STEP_LIMIT,
+    ended_in_time,
+    require_programs,
 };
 /// A line of the player's `WAYLAND_DEBUG` log as a record.
 use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::messages_of_wayland_debug::{
-    message_of,
     Message,
+    message_of,
 };
 /// The first window the player's Wayland messages create.
 use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::window_seen_in_messages::new_window_in;

@@ -16,12 +16,18 @@ with exit status 1 and nothing on standard output,
 without starting Node.
 A missing,
 retired or unknown backend word keeps today's sentence.
+
+### `scan-a-branch`
+
 `scan-a-branch` is answered here when a listing file is handed with `--live-listing`:
 its own strict parser,
 its Git reads and its findings and counts print today's words and exit with today's statuses,
 without starting Node.
 Without a listing file the command still hands the call over,
 because only today's TypeScript asks the providers which machines exist now.
+
+### `spot-providers`
+
 `spot-providers` is answered here from the spot-machine log:
 its folder and `MVM_SPOT_MACHINE_LOG_DIR` override,
 its JSON line shape,
@@ -31,6 +37,9 @@ and today's verdict,
 counts and naughty window printed.
 `MVM_TEST_CLOCK_MS` fixes the moment a test judges the log at.
 TypeScript stays the log's only writer.
+
+### `gcloud sizes`
+
 `--backend gcloud sizes` is answered here from the kept zone list,
 machine types and dated price list:
 the same files today's program reads,
@@ -41,6 +50,9 @@ unreadable,
 of another shape,
 from the future or older than today's program accepts.
 No request to Google is written here.
+
+### `beam sizes`
+
 `--backend beam sizes` is answered here from the kept Beam dated price list in the same folder,
 with today's lines and status,
 and the whole call is handed over when that file is missing,
@@ -48,6 +60,9 @@ unreadable or older than a day;
 a disk size,
 named server type or location is refused in today's words without Node.
 No request to Beam is written here.
+
+### `beam list`
+
 `--backend beam list` and its `ls` alias are answered here from one `beam vm list` call with the same words,
 environment and sixty-second deadline today's program uses:
 the same rows,
@@ -62,6 +77,9 @@ when the provider-record folder or one record is not the plain case,
 when the call is verbose,
 when the call named a host alias,
 or when the configured Beam command variable is malformed.
+
+### `beam destroy`
+
 `--backend beam destroy <name>` and its hidden `rm` alias are answered here for the plain case:
 a valid name with no host folder under the vms directory,
 whose listing answer is complete and whose delete answers within today's two-minute deadline.
@@ -84,6 +102,9 @@ an existing host folder,
 `--host`,
 another logger level or destination,
 or a malformed Beam command variable.
+
+### `beam exec`
+
 `--backend beam exec <name> -- <command…>` is answered here for a command without `--stdin` in a valid Beam machine,
 whose name fits today's rule:
 Beam's streaming `vm exec` runs the command inside the guest through its shell,
@@ -112,6 +133,9 @@ an empty command,
 `--host`,
 another logger level or destination,
 or a malformed Beam command variable.
+
+### `podman list`
+
 `--backend podman list` and its `ls` alias are answered here from one `podman ps` call with the same words,
 environment and sixty-second deadline today's program uses:
 the same rows,
@@ -124,6 +148,13 @@ when the provider-record folder or one record is not the plain case,
 when the call is verbose,
 when the call named a host alias,
 or when the configured Podman command variable is malformed.
+One sentence differs from the TypeScript program:
+a Podman listing answer that is not JSON,
+on `list` or during a destroy's gone confirmation,
+prints `mvm: podman ps printed no JSON: <excerpt>` instead of Node's `JSON.parse` message.
+
+### `podman destroy`
+
 `--backend podman destroy <name>` and its hidden `rm` alias are answered here for the plain case:
 a valid name whose record folder is known and whose command variable parses.
 The program refuses an identifier reading and an invalid name in today's words before Podman runs,
@@ -146,6 +177,9 @@ an unknown record folder,
 `--host`,
 another logger level or destination,
 or a malformed Podman command variable.
+
+### `podman exec`
+
 `--backend podman exec <name> -- <command…>` is answered here for a command without `--stdin` in a valid machine name:
 today's program captures the command's streams and prints them only once it ends,
 while this program passes its bytes through to standard output and standard error as they arrive,
@@ -166,6 +200,56 @@ an empty command,
 `--host`,
 another logger level or destination,
 or a malformed Podman command variable.
+
+### `libvirt exec`
+
+`--backend libvirt exec <name> -- <command…>` is answered here for a Linux machine with a usable `meta.json` record:
+the command runs through the QEMU guest agent as today's marked shell command,
+the guest's captured standard output and standard error come back apart and its exit status becomes this program's status,
+with today's quit sentences for a refused or unconfirmed launch,
+a result carrying no marker,
+a result too large for libvirt to hand over,
+a domain that is gone or has not answered for five minutes,
+a missing session daemon and a virsh call stopped at the deadline of its request plus thirty seconds.
+The words after `--` reach the guest's shell the way every backend quotes them,
+and the call is handed over before libvirt is asked for `--stdin`,
+an invalid machine name,
+an empty command,
+`--verbose`,
+`--host`,
+another logger level or destination,
+a malformed virsh or qemu-img command variable,
+a `meta.json` record that cannot be read or does not pass today's checks,
+a Windows or ReactOS machine,
+or a call when no session daemon answers the daemon question.
+Today's logger warning line for a discarded result is not printed;
+the failure sentence under it is today's.
+A session daemon that leaves between the launch and a status request prints today's session-unavailable sentence here,
+where today's program restarts the daemon and repeats the request once.
+
+### `libvirt destroy`
+
+`--backend libvirt destroy <name>` and its hidden `rm` alias are answered here for one named machine:
+the same name check,
+template refusal,
+daemon question,
+`virsh destroy`,
+`domstate` only after a failed stop,
+`undefine --remove-all-storage`,
+`list --all --name` only after a failed undefine,
+folder and shared-file removal,
+backing-link removal,
+storage-left refusal and provider-record removal as today's program,
+with today's info lines and failure sentences without starting Node.
+A stopped destroy can be typed again and finishes the remaining steps.
+`--all`,
+`--prefix`,
+a host alias,
+`--verbose`,
+another logger destination and a malformed virsh command variable are handed over before libvirt changes anything.
+
+### `libvirt list`
+
 `--backend libvirt list` and its `ls` alias are answered here from one `virsh list --all` call after the daemon question,
 with the same words,
 environment,
@@ -186,10 +270,45 @@ when the call named a host alias,
 when no session daemon answers the daemon question,
 or when the daemon leaves between that question and the listing;
 today's program starts the daemon in its own user unit in those last two cases.
-One sentence differs from the TypeScript program:
-a Podman listing answer that is not JSON,
-on `list` or during a destroy's gone confirmation,
-prints `mvm: podman ps printed no JSON: <excerpt>` instead of Node's `JSON.parse` message.
+
+### `hyper-v list`
+
+`--backend hyper-v list` and its `ls` alias are answered here from the hosts file's entries,
+each host's notes and one PowerShell state question over the kept SSH connection,
+with the same socket name and `ssh` words today's program uses:
+the same rows,
+owner,
+provider and region,
+prefix filter and count,
+note migration and ended-machine clean-up,
+failure words and exit status are printed without Node,
+and the call is handed over before any host is asked when the call is verbose,
+the provider records need today's program,
+the hosts file is damaged in a way this reader does not word,
+several hosts offer the backend,
+an SSH setting is malformed,
+or the socket folder is unusable.
+
+### `windows-sandbox list`
+
+`--backend windows-sandbox list` and its `ls` alias are answered here from the hosts file's entries,
+the host's notes and one PowerShell question for the open sandboxes over the kept SSH connection,
+with the same socket name and `ssh` words today's program uses:
+the same rows,
+owner,
+provider and region,
+prefix filter and count,
+note migration,
+failure words and exit status are printed without Node,
+and the call is handed over before any host is asked when the call is verbose,
+the provider records need today's program,
+the hosts file is damaged in a way this reader does not word,
+several hosts offer the backend,
+an SSH setting is malformed,
+or the socket folder is unusable.
+
+### `gcloud list`
+
 `--backend gcloud list` and its `ls` alias are answered here from Compute Engine's HTTPS API,
 with the sign-in read from gcloud's configuration files and token command,
 the ordered zones,
@@ -210,11 +329,46 @@ when the call named a host alias,
 when `MVM_GCLOUD_COMMAND` names a stand-in command,
 when gcloud's configuration carries an auth setting or cannot be read,
 or when the configured project or sign-in cannot be read.
+
+### `aws list`
+
+`--backend aws list` and its `ls` alias are answered here from Amazon EC2's signed HTTPS reads,
+with the role credentials read from the AWS CLI's cached Identity Center role-credentials file and kept in memory for one listing,
+the enabled regions,
+the standing machines asked side by side up to today's line of twenty-four requests,
+every page followed and the local records read for memory and worktrees:
+the same rows,
+states,
+sizes,
+zone names,
+gone times,
+duplicate-name identifiers,
+prefix filter and count,
+record and request failure words,
+masking of account numbers,
+ARNs,
+access key ids and tokens,
+and exit status are printed without Node,
+signed with HMAC-SHA256 and SHA-256 through the TLS client of rustls.
+The call is handed over before any request when a sweep line waits,
+when a run-owned record of this computer names an owner that ended,
+when the call is verbose,
+when the call named a host alias,
+when `MVM_AWS_COMMAND` names a stand-in command,
+when the local API address is not today's loopback root,
+when the profile is not a plain Identity Center profile,
+when the cached role credentials are missing or within botocore's fifteen-minute renewal window,
+when a local machine record cannot be read plainly,
+or when the sign-in would need a token,
+a browser or a store write.
+
+### Every other call
+
+Every other call is handed over to today's TypeScript program unchanged.
 The reading of the provider records stands in its own module for other commands to use,
 and the listing's record checks stand in one module both listings call.
 The reading of a kept zone list,
 a kept machine-types list and a dated price list stand in their own modules for other backends to use.
-Every other call is handed over to today's TypeScript program unchanged.
 
 Checked by its own Rust tests in `package/mvm/cli-rust` on a rented machine,
 including a test that compares every command name,
@@ -239,35 +393,8 @@ except a missing,
 retired or unknown backend word,
 which keeps today's sentence.
 The hidden worker words and a `scan-a-branch` call with no `--live-listing` file are handed over.
-`spot-providers` reads the log without a backend and without Node.
-`--backend gcloud sizes` reads the kept zone list,
-machine types and dated price list without Node when all three are young.
-`--backend beam sizes` reads the kept Beam dated price list without Node when it is young.
-`--backend beam list` runs one `beam vm list` call with today's words and deadline without Node,
-prints the worktree each record names and hands over when a sweep line waits or a run-owned owner ended.
-`--backend beam destroy <name>` runs the machine listing,
-template listing,
-delete and gone reads without Node for the plain case,
-and hands over every other form before starting Beam.
-`--backend beam exec <name> -- <command…>` streams the guest command's output and exit status without Node,
-and hands over every other form before starting Beam.
-`--backend podman list` runs one `podman ps` call with today's words and deadline without Node,
-prints the worktree each record names and hands over when a sweep line waits or a run-owned owner ended.
-`--backend podman destroy <name>` removes the named container and its Podman provider record without Node,
-and hands over every other form before Podman removes anything.
-`--backend podman exec <name> -- <command…>` streams the container command's output and exit status without Node,
-and hands over every other form before starting Podman.
-`--backend gcloud list` reads the zones side by side,
-instances and machine types from Compute Engine's HTTPS API through one ureq agent without Node,
-reads gcloud's cached access token from its read-only SQLite database before starting gcloud,
-prints the rows with their sizes,
-regions and gone times,
-and hands over when a cleanup would start or the sign-in or records are not plain.
-`--backend libvirt list` asks whether libvirt's session daemon answers and runs `virsh list --all`,
-prints each machine's recorded sizes and the worktree each record names,
-and hands over when no daemon answers,
-when a sweep line waits,
-or when a run-owned owner ended.
+The commands this program answers itself stand under "Status",
+each under its own heading.
 Every other call replaces itself with Node running `package/mvm/cli/src/cli.ts` in the checkout that holds it,
 including a call whose words after `--` belong to the machine's command.
 
@@ -341,7 +468,11 @@ which the branch scan's own parser refuses),
 `mvm --backend beam list`,
 `mvm --backend beam destroy` over the Beam stand-in,
 `mvm --backend beam exec` over the Beam stand-in,
-and `mvm --backend podman list`
-and `mvm --backend libvirt list` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
+and `mvm --backend podman list`,
+`mvm --backend libvirt list`,
+`mvm --backend libvirt destroy`,
+`mvm --backend libvirt exec`,
+`mvm --backend hyper-v list`
+and `mvm --backend aws list` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
 and hold the program to at most `1.25` times the direct program's time.

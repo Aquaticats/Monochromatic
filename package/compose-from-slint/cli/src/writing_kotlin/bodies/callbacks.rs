@@ -268,6 +268,11 @@ impl Writer {
                 .map(|name| return name.to_string())
                 .collect();
             for property_name in property_names {
+                // A changed `absolute-position` handler is queued by the layout's own `absolutePosition.set`;
+                // observing it in composition would recompose the element whenever it merely scrolls.
+                if property_name == "absolute-position" {
+                    continue;
+                }
                 let prefix = if field.is_root {
                     String::new()
                 } else {

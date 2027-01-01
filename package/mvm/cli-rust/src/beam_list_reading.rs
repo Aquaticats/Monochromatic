@@ -140,6 +140,14 @@ pub(crate) struct Machine {
     /// `crash_reason` or `error`,
     /// or nothing when none is text.
     pub(crate) reason: Option<String>,
+    /// Provider holding the machine,
+    /// printed after the state when known.
+    pub(crate) provider: Option<String>,
+    /// Who made the machine,
+    /// printed when the backend records it.
+    pub(crate) owner: Option<String>,
+    /// Provider identifier printed only when another row shares the name.
+    pub(crate) identifier: Option<String>,
 }
 
 /// Why one listing call did not produce a complete machine list.
@@ -257,6 +265,9 @@ fn machine_of_record(value: &Value) -> Machine {
                 vcpus: None,
                 memory_gib: None,
                 reason: None,
+                provider: None,
+                owner: None,
+                identifier: None,
             };
         }
     };
@@ -324,6 +335,9 @@ fn machine_of_record(value: &Value) -> Machine {
         vcpus,
         memory_gib,
         reason,
+        provider: None,
+        owner: None,
+        identifier: None,
     };
 }
 

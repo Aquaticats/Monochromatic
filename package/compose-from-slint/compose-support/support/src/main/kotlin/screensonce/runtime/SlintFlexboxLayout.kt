@@ -175,6 +175,8 @@ fun SlintFlexboxLayout(
             scope.content()
         },
     ) { measurables, constraints ->
+        // Share one layout-info pass across this flexbox and every nested layout it measures.
+        SlintLayoutPass.run {
         // Collect each child's SlintBoxCell parent data before any child is measured.
         val cells = ArrayList<SlintBoxCell>(measurables.size)
         for (measurable in measurables) {
@@ -276,6 +278,7 @@ fun SlintFlexboxLayout(
                     placement.y.dp.roundToPx(),
                 )
             }
+        }
         }
     }
 }

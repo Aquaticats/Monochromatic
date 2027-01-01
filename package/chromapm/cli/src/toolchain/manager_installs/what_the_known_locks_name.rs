@@ -299,7 +299,11 @@ pub fn named_installs(
     to_read.extend(locks.explicit.iter().map(|file| return (file, true)));
     for (file, named_by_the_caller) in to_read {
         let text: String = match fs::read_to_string(file) {
-            Ok(text) => text,
+            Ok(text) => {
+                #[cfg(test)]
+                super::super::the_calls_a_run_makes::one_lock_read();
+                text
+            }
             Err(error) if error.kind() == ErrorKind::NotFound && !named_by_the_caller => {
                 // What: the same answer for a path that is not there and for a path that is there and cannot be read
                 //  through, which is a lock behind a symbolic link whose target is missing.

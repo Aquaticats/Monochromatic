@@ -96,6 +96,12 @@ pub trait SoundOutput: Send {
         on: bool,
     );
 
+    /// Lets a paused output stop being called once its last sound has left it;
+    /// asked at every look.
+    /// An output without such a rest does nothing.
+    fn rest_when_quiet(&self) {
+    }
+
     /// Whether the track's last frame was pushed.
     fn set_draining(
         &self,

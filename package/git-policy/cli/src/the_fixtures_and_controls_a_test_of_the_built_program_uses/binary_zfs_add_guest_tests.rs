@@ -2744,8 +2744,19 @@ impl Fixture {
         step: &str,
         release: &Path,
     ) -> Command {
+        return self.the_waking_command_with(NEXT_COMMAND, step, release);
+    }
+
+    /// A command with `arguments` that reaches a commit service of its own,
+    /// with the step that service holds at.
+    fn the_waking_command_with(
+        &self,
+        arguments: &[&str],
+        step: &str,
+        release: &Path,
+    ) -> Command {
         self.retire_the_services_of_this_guest();
-        let mut command: Command = self.wrapper_command_at(self.root.as_path(), NEXT_COMMAND);
+        let mut command: Command = self.wrapper_command_at(self.root.as_path(), arguments);
         // A service keeps the environment it started with, so an arm that holds a step starts one of its own.
         let runtime: PathBuf = PathBuf::from("/run/cli-git-arm")
             .join(release.file_name().expect("a release file has a name"));
