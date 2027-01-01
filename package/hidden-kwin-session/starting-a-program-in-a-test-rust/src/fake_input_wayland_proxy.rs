@@ -509,6 +509,32 @@ impl Proxy for FakeInput {
                 vec.push(Argument::Uint(state));
                 (12u16, vec)
             }
+            Request::PointerMotionAbsolute {
+                x,
+                y,
+            } => {
+                let mut vec = smallvec::SmallVec::new();
+                // What:     `Argument::Fixed` is the Wayland signed 24.8 fixed-point number, 256 units per logical
+                //           pixel; `as i32` narrows the rounded value to the protocol's 32 bit integer.
+                // Why:      `pointer_motion_absolute` takes its two coordinates as fixed-point numbers.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // vec.push({ kind: 'fixed', value: Math.round(x * 256) });
+                // ```
+                vec.push(Argument::Fixed((x * 256.0).round() as i32));
+                vec.push(Argument::Fixed((y * 256.0).round() as i32));
+                (9u16, vec)
+            }
+            Request::Button {
+                button,
+                state,
+            } => {
+                let mut vec = smallvec::SmallVec::new();
+                vec.push(Argument::Uint(button));
+                vec.push(Argument::Uint(state));
+                (2u16, vec)
+            }
             Request::__Phantom {
                 never,
                 ..

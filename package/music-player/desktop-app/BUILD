@@ -2007,6 +2007,8 @@ adhoc_tool(
         "run",
         "--test",
         "a_new_window_fits_the_screen",
+        "--test",
+        "a_song_menu_takes_the_keyboard_in_a_hidden_kwin",
         "--run-ignored",
         "ignored-only",
     ],
