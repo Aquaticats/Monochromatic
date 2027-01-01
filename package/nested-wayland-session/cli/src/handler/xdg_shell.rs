@@ -7,7 +7,8 @@
 //!  This fixture hosts exactly one app and keeps it filling the whole nested screen,
 //!  so `new_toplevel` configures the window fullscreen and gives it keyboard focus
 //!  once its initial configure has been sent,
-//!  and the move/resize/grab requests are deliberately ignored.
+//!  move/resize requests are deliberately ignored,
+//!  and a popup's `grab` request installs Smithay's keyboard and pointer popup grabs.
 
 /// What:
 ///      Grouped `use` of the xdg-shell types,
