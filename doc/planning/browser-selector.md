@@ -464,8 +464,7 @@ from the owner's requirement that the Browser Selector release measures how fast
   53067676557,
   53067679528,
   53067682456,
-  53067685055 and 53067688249)
-  and earlier release runs 53026477675,
+  53067685055 and 53067688249) and earlier release runs 53026477675,
   53029665202,
   53039547919 and 53063375949.
 - First link ratios:
