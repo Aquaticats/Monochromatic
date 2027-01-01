@@ -393,7 +393,9 @@ const ZONE_SCENARIOS: [ZoneScenario; 12] = [
         name: "kept zone list from the future",
         args: &[],
         zones_env: None,
-        kept_zones: KeptZonesState::Aged(-ONE_SECOND_MS),
+        // An hour ahead,
+        // so the list is still from the future after both programs ran on a slow machine.
+        kept_zones: KeptZonesState::Aged(-FRESH_AGE_MS),
         expect_handover: true,
     },
     ZoneScenario {
