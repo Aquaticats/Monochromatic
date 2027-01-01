@@ -23,6 +23,13 @@ use crate::event::{
 };
 /// Imports `read_real` from `crate::real_fs`.
 use crate::real_fs::read_real;
+/// Imports `Stamp`,
+/// `changed_since_baseline` from `crate::real_fs_stamp`,
+/// the metadata identity a watch compares around its read and the sources that moved.
+use crate::real_fs_stamp::{
+    Stamp,
+    changed_since_baseline,
+};
 /// Imports `EXIT_CLEAN`,
 /// `RunMode`,
 /// `RunRequest`,
@@ -349,7 +356,7 @@ fn still_holds_watch_write(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function cycle(shared: Shared, sink: RpcSink, request: RunRequest, changed: Set<string>, paths: WatchPaths, notifier: WatchNotifier, lastWritten: Map<string, Observed>): void
+/// function cycle(shared: Shared, sink: RpcSink, request: RunRequest, changed: Set<string>, paths: WatchPaths, notifier: WatchNotifier, lastWritten: Map<string, Observed>, baselines: Map<string, Stamp | undefined>): Set<string>
 /// ```
 pub(crate) fn cycle(
     shared: &Shared,
@@ -360,7 +367,10 @@ pub(crate) fn cycle(
     notifier: &mut WatchNotifier,
     last_written: &mut BTreeMap<String, Observed>,
     cache: &Mutex<WatchCache>,
-) {
+    baselines: &BTreeMap<String, Option<Stamp>>,
+) -> BTreeSet<String> {
+    #[cfg(test)]
+    crate::test_support::reach_watch_gap(&base.root, "before-cycle-read");
     #[cfg(test)]
     crate::test_support::delay_watch_step("cycle-start");
     notifier.finish(sink);
@@ -385,8 +395,14 @@ pub(crate) fn cycle(
     crate::test_support::delay_watch_step("cycle-check");
     let code = run_locked(shared, &check, &mut collected, &mut seen, cache);
     let unsettled = seen.unsettled_sources.clone();
+    // What: The sources whose stamp moved between the look and the read.
+    // Why: Their event may still be queued, so writing their empty bytes would break the whole-copy guarantee.
+    let raced = changed_since_baseline(&base.root, baselines, &seen.files);
     if !seen.files.is_empty() || !seen.directories.is_empty() {
         *paths = seen;
+    }
+    if !raced.is_empty() {
+        return raced;
     }
     // A source with unresolved conflict markers is a whole file on disk but not a settled one;
     // leave its generated copy as it was and name it until the conflict is resolved.
@@ -394,7 +410,7 @@ pub(crate) fn cycle(
         for path in &unsettled {
             emit_waiting(sink, path, "it holds unresolved merge conflict markers");
         }
-        return;
+        return BTreeSet::new();
     }
     let mut drifts: Vec<&Event> = Vec::new();
     for event in &collected.events {
@@ -403,13 +419,13 @@ pub(crate) fn cycle(
         }
     }
     if code == EXIT_CLEAN && drifts.is_empty() {
-        return;
+        return BTreeSet::new();
     }
     if code != EXIT_CLEAN && drifts.is_empty() {
         for event in &collected.events {
             sink.emit(event.clone());
         }
-        return;
+        return BTreeSet::new();
     }
     let mut edited: Vec<String> = Vec::new();
     for drift in drifts {
@@ -448,4 +464,5 @@ pub(crate) fn cycle(
             notifier.notify_edited(&path);
         }
     }
+    return BTreeSet::new();
 }
