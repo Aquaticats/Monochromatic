@@ -324,7 +324,6 @@ private fun SlintFlickableSurface(
             runtime.recordViewport(size.width / density.density, size.height / density.density)
         }
         .bringIntoViewResponder(responder)
-        .onKeyEvent { event -> runtime.handleKey(event) }
         .then(baseSemantics)
         .semantics {
             verticalScrollAxisRange = ScrollAxisRange(
@@ -369,7 +368,8 @@ private fun SlintFlickableSurface(
                                 }
                             }
                         }
-                    },
+                    }
+                    .onKeyEvent { event -> runtime.handleKey(event) },
             ) {
                 // The content box takes the written or measured content size so the scroll range matches Slint.
                 var contentModifier: Modifier = Modifier
