@@ -13,7 +13,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const steps = new StepTimesMeasured(); // one per repair, shared by every lane
-//! steps.note('repairCargo', spent); // one step ended
+//! steps.note('relink', spent); // one step ended
 //! const taken = steps.taken(); // [name, spent][]
 //! ```
 

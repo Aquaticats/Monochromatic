@@ -3,6 +3,8 @@
 import "../../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
 import { Theme } from "../../../../music-player/desktop-app/ui/theme.slint";
 import { PermissionsPage } from "../../../../music-player/desktop-app/ui/permissions_page.slint";
+import { Sp } from "../../../../music-player/desktop-app/ui/sp.slint";
+import { BenchText } from "../../shared/bench_text_scale.slint";
 
 export component PermissionsPageBench inherits Window {
     in property <bool> bench-dark: false;
@@ -14,6 +16,8 @@ export component PermissionsPageBench inherits Window {
     background: Theme.canvas;
     init => {
         Theme.scheme-override = root.bench-dark ? 2 : 1;
+        Sp.to = root.bench-text-scale > 1.5 ? BenchText.at200
+            : root.bench-text-scale > 1.0 ? BenchText.at130 : BenchText.from;
     }
     PermissionsPage {
         x: 0px;
@@ -23,4 +27,13 @@ export component PermissionsPageBench inherits Window {
         notifications-row: true;
         notifications-status: "Allowed";
     }
+    // The viewer loads the bench properties after init, so the handlers apply them too.
+    changed bench-dark => {
+        Theme.scheme-override = root.bench-dark ? 2 : 1;
+    }
+    changed bench-text-scale => {
+        Sp.to = root.bench-text-scale > 1.5 ? BenchText.at200
+            : root.bench-text-scale > 1.0 ? BenchText.at130 : BenchText.from;
+    }
+
 }

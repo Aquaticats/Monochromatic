@@ -193,6 +193,31 @@ mod animation;
 mod element_sizes_and_addresses;
 
 /// What:
+/// `mod element_layout_info_contribution;` declares the sibling file that decides which
+/// children count toward an element's layout info.
+/// Why:
+/// scope metrics and binding callbacks ask one place whether an unplaced child contributes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import './element_layout_info_contribution';
+/// ```
+mod element_layout_info_contribution;
+
+/// What:
+/// `mod element_layout_place_reads;` declares the sibling file that finds the elements whose layout place a binding reads.
+/// Why:
+/// only those elements record their place,
+/// and the writers of fields,
+/// scopes and values ask one list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import './element_layout_place_reads';
+/// ```
+mod element_layout_place_reads;
+
+/// What:
 /// `use self::writer_state::Writer;` imports the generation run's state record.
 /// Why:
 /// `write` constructs one writer and asks it to emit every selected component.
@@ -363,6 +388,7 @@ pub fn write(
         current_scope: 0,
         in_composable: false,
         deferred_places: false,
+        layout_place_readers: std::collections::BTreeSet::new(),
         root_component: components.first().map(|component| {
             return Rc::as_ptr(component) as usize;
         }),

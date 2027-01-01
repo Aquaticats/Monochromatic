@@ -182,23 +182,22 @@ mod beam_list_answer;
 mod beam_destroy_answer;
 
 /// What:
-///     Decides whether a Beam destroy call is the plain case this program answers.
+///     Decides whether a destroy call is the plain case this program answers,
+///     and words today's refusal of an invalid Google Cloud machine name.
 /// Why:
-///     Name rules,
-///     logger settings,
-///     HOME and a standing host folder all hand the call over before Beam.
+///     Beam's and Podman's destroy calls share these name and logger checks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { validateBeamName } from './backend/beam/config.ts';
 /// ```
 #[cfg(unix)]
-mod beam_destroy_checks;
+mod destroy_checks;
 
 /// What:
-///     Removes the provider record today's wrapper removes after a confirmed Beam destroy.
+///     Removes the provider record today's wrapper removes after a confirmed destroy.
 /// Why:
-///     A valid record of the Beam provider goes with its temporary files,
+///     A valid record of the destroyed backend goes with its temporary files,
 ///     and every other file stays.
 ///
 /// In TS you'd write (pseudocode):
@@ -206,11 +205,11 @@ mod beam_destroy_checks;
 /// import { createProviderRecordStore } from './backend/provider-records.ts';
 /// ```
 #[cfg(unix)]
-mod beam_destroy_records;
+mod provider_record_removal;
 
 /// What:
 ///     Builds the lines,
-///     refusals and failure sentences today's Beam destroy prints.
+///     refusals and failure sentences today's destroy commands print.
 /// Why:
 ///     Every printed byte outside the clock reading matches today's logger and failure report.
 ///
@@ -219,7 +218,7 @@ mod beam_destroy_records;
 /// import { destroyNotConfirmedMessage } from './backend/beam/machine-presence.ts';
 /// ```
 #[cfg(unix)]
-mod beam_destroy_text;
+mod destroy_text;
 
 /// What:
 ///     Waits until two listing reads in a row find the Beam machine gone.
@@ -234,8 +233,8 @@ mod beam_destroy_text;
 mod beam_destroy_waiting;
 
 /// What:
-///     Forwards the streams of one streaming Beam exec,
-///     strips the guest script's end marker from standard error,
+///     Strips the guest script's end marker from one streaming Beam exec's standard error,
+///     forwards the rest of its bytes to the caller,
 ///     and keeps the tails that recognise Beam's refusals.
 /// Why:
 ///     `exec` forwards the guest command's bytes as they arrive.
@@ -248,18 +247,42 @@ mod beam_destroy_waiting;
 mod beam_streamed_stderr;
 
 /// What:
-///     Runs one streaming Beam exec command,
-///     forwards its output bytes as they arrive,
-///     and waits for it with a deadline.
+///     Forwards a program's output streams as bytes arrive and holds the shared streaming answer types.
 /// Why:
-///     `exec` streams the guest command's output without starting Node.
+///     Beam's and Podman's `exec` read their pipes and word their messages from these types.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { forwardBeamStderr } from './backend/beam/beam-stream-stderr.ts';
+/// ```
+#[cfg(unix)]
+mod streaming_a_programs_output;
+
+/// What:
+///     Starts one program with streamed output and a deadline,
+///     forwards both streams while it runs,
+///     and answers its bounded tails and status.
+/// Why:
+///     Beam's and Podman's `exec` show a command's output while it runs without starting Node.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { spawnBeamSending } from './backend/beam/beam-command-sending.ts';
 /// ```
 #[cfg(unix)]
-mod beam_exec_streaming;
+mod running_a_program_with_streamed_output;
+
+/// What:
+///     Builds the one shell line a Linux guest's shell reads from a caller's words.
+/// Why:
+///     Beam's and Podman's `exec` quote their command words the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { shellLineFromWords } from './exec-shell.ts';
+/// ```
+#[cfg(unix)]
+mod shell_line_from_exec_words;
 
 /// What:
 ///     Answers `mvm --backend beam exec <name> -- <command…>` itself,
@@ -277,17 +300,47 @@ mod beam_exec_streaming;
 #[cfg(unix)]
 mod beam_exec_answer;
 
-///     Runs one Podman listing command with today's words,
-///     environment and deadline.
+/// What:
+///     Runs Podman commands with today's words,
+///     environment and deadlines.
 /// Why:
-///     One listing is one `podman ps` call with today's limit and command variable.
+///     Podman's listing and destroy share one configured command and today's limits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { podmanList } from './backend/podman/lifecycle.ts';
 /// ```
 #[cfg(unix)]
-mod podman_list_command;
+mod podman_command;
+
+/// What:
+///     Answers `mvm --backend podman destroy <name>` from Podman's delete,
+///     confirmation reads and provider-record removal.
+/// Why:
+///     The plain destroy prints today's words and exits with today's status without starting Node,
+///     and every other form is handed over before Podman removes anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { podmanDestroy } from './backend/podman/lifecycle.ts';
+/// ```
+#[cfg(unix)]
+mod podman_destroy_answer;
+
+/// What:
+///     Answers `mvm --backend podman exec <name> -- <command…>` from one streaming `podman exec` call,
+///     keeping today's quoting,
+///     deadline sentence and exit status without starting Node.
+/// Why:
+///     The ordinary exec passes the command's bytes through while it runs,
+///     and every other form is handed over before Podman is asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { podmanExec } from './backend/podman/exec.ts';
+/// ```
+#[cfg(unix)]
+mod podman_exec_answer;
 
 /// What:
 ///     Reads Podman's listing answer into displayed machines and failure sentences.
@@ -431,6 +484,167 @@ mod reading_provider_records_for_a_listing;
 /// ```
 #[cfg(unix)]
 mod gcloud_sizes_answer;
+
+/// What:
+///     Reads the project,
+///     account and auth setting from gcloud's configuration files and environment.
+/// Why:
+///     The Google Cloud listings name their project and detect an auth setting before any request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readGcloudCoreConfiguration } from './backend/gcloud/gcloud-configuration.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_configuration;
+
+/// What:
+///     Masks Google Cloud provider output and rewrites the project id.
+/// Why:
+///     No identifier,
+///     address or whole project id may reach a listing line or error sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { maskGcloudText } from './backend/gcloud-command-masking.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_text_masking;
+
+/// What:
+///     Sends authenticated Compute Engine HTTPS requests with today's refusals and token renewal.
+/// Why:
+///     The Google Cloud listing asks Google directly without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readGcloudOverHttps } from './backend/gcloud/gcloud-https-reads.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_https_client;
+
+/// What:
+///     Holds one HTTPS read context and obtains its bearer token.
+/// Why:
+///     The Google Cloud listing finds the sign-in and keeps every token out of messages.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { createGcloudAccessTokenProvider } from './backend/gcloud/gcloud-access-token.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_https_token;
+
+/// What:
+///     Turns a Compute Engine refusal into the answer gcloud would have given.
+/// Why:
+///     A refused request keeps today's words and masks the project and every token.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { refusalAnswer } from './backend/gcloud/gcloud-https-refusal.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_https_refusal;
+
+/// What:
+///     Reads every page of a Compute Engine list and repeats an unanswered read.
+/// Why:
+///     A listing spans pages and a cut-off answer keeps today's retry and failure words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readAllPages } from './backend/gcloud/gcloud-https-listings.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_https_pages;
+
+/// What:
+///     Reads Google Cloud instance,
+///     machine-type and zone records and selects zones.
+/// Why:
+///     The listing prints these rows and keeps today's record failure sentences.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { machineOfRecord } from './backend/gcloud/records.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_list_reading;
+
+/// What:
+///     Reads Google Cloud zone records and selects the ordered zones from entries.
+/// Why:
+///     A region entry or the default zone set expands through these records in the provider's order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { selectedZones } from './backend/gcloud/zones.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_zone_selection;
+
+/// What:
+///     Chooses the machine types a listing prints from the kept file when it covers every wanted type.
+/// Why:
+///     The size columns come from the young kept file without asking Google Cloud when it answers every pair.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gcloudMachineTypes } from './backend/gcloud/kept-machine-types.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_kept_types_choice;
+
+/// What:
+///     Reads the zones,
+///     instances and machine types of a Google Cloud listing over HTTPS.
+/// Why:
+///     The listing asks the same paths,
+///     pages and filters as today's program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readGcloudMachines } from './backend/gcloud/machine-presence.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_list_requests;
+
+/// What:
+///     Reads one selected zone's pages and asks the zones side by side.
+/// Why:
+///     The listing overlaps every zone's slow answer while each zone is requested once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readZonedList } from './backend/gcloud/gcloud-https-resources.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_zone_requests;
+
+/// What:
+///     Formats one warning line the way today's logger prints it on standard error.
+/// Why:
+///     A zone failure or unreadable sizes warning keeps today's words and stream.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { formatRecord } from '#logger/console';
+/// ```
+#[cfg(unix)]
+mod gcloud_logger_warning;
+
+/// What:
+///     Answers `mvm --backend gcloud list` from Compute Engine's HTTPS reads.
+/// Why:
+///     The listing prints today's rows and failures without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printListing } from './list-command.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_list_answer;
 
 /// What:
 ///     Builds and orders the candidate machine types a Google Cloud sizes listing chooses from.

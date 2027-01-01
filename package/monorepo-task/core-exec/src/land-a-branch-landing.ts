@@ -128,9 +128,12 @@ export async function landBranch({
    */
   const fetched = await run({
     program: 'git',
+    // `main` alone: with 657 branches at the origin, fetching them all took 17 and 26 seconds longer in two rounds on
+    // 2027-01-01, and the second fetch does it while the next landing waits for the lock.
     args: [
       'fetch',
       'origin',
+      'main',
     ],
     cwd: worktree,
     environment,
@@ -222,9 +225,12 @@ export async function landBranch({
    */
   const fetchedAgain = await run({
     program: 'git',
+    // `main` alone: with 657 branches at the origin, fetching them all took 17 and 26 seconds longer in two rounds on
+    // 2027-01-01, and the second fetch does it while the next landing waits for the lock.
     args: [
       'fetch',
       'origin',
+      'main',
     ],
     cwd: worktree,
     environment,

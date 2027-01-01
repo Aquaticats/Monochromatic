@@ -1,0 +1,33 @@
+{
+  "layout_place_reads.slint": {
+    "component": "LayoutPlaceReads",
+    "width": 300,
+    "height": 240,
+    "reads": {
+      "col-first-x": 10,
+      "col-first-y": 12,
+      "col-nested-x": 10,
+      "col-nested-y": 38,
+      "col-nested-first-x": 4,
+      "col-nested-first-y": 12.5,
+      "col-nested-tall-x": 27,
+      "col-nested-tall-y": 5.5,
+      "col-hidden-x": 10,
+      "col-hidden-y": 74,
+      "col-second-x": 10,
+      "col-second-y": 100,
+      "row-first-x": 10,
+      "row-first-y": 12,
+      "row-second-x": 56,
+      "row-second-y": 12,
+      "flex-first-x": 7,
+      "flex-first-y": 9,
+      "flex-second-x": 42,
+      "flex-second-y": 9,
+      "hidden-layout-child-x": 0,
+      "hidden-layout-child-y": 0,
+      "marker-x": 56,
+      "marker-y": 100
+    }
+  }
+}

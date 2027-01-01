@@ -1262,6 +1262,7 @@ await describe({
           'ec2 create-security-group',
           'ec2 delete-launch-template',
           'ec2 describe-images',
+          'ec2 describe-images',
           'ec2 describe-instance-types',
           'ec2 describe-instances',
           'ec2 describe-regions',

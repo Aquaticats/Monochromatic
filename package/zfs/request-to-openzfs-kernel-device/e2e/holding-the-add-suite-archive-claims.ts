@@ -94,8 +94,6 @@ export async function holdTheAddSuiteArchiveClaims({
       'archive-failed',
       '--log-dir',
       archiveFailureLogs,
-      '--suite-guests',
-      '1',
     ],
   },);
   /**
@@ -224,8 +222,6 @@ export async function holdTheAddSuiteArchiveClaims({
       'status-three',
       '--log-dir',
       statusThreeLogs,
-      '--suite-guests',
-      '1',
     ],
   },);
   /**

@@ -1,0 +1,35 @@
+// Draws the generated VariantsPane in a window whose theme and text-size table follow the bench properties,
+// the way the player's example wrappers do, so the bench can check that the dark and 200 percent variants
+// change the drawing on both sides.
+import "../../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
+import { Theme, Sp, VariantsPane } from "variants_component.slint";
+import { BenchText } from "../../shared/bench_text_scale.slint";
+
+export component VariantsBench inherits Window {
+    in property <bool> bench-dark: false;
+    in property <float> bench-text-scale: 1.0;
+    in property <bool> bench-rtl: false;
+    default-font-family: "Roboto Flex";
+    width: 240px;
+    height: 120px;
+    background: Theme.canvas;
+    init => {
+        Theme.scheme-override = root.bench-dark ? 2 : 1;
+        Sp.to = root.bench-text-scale > 1.5 ? BenchText.at200
+            : root.bench-text-scale > 1.0 ? BenchText.at130 : BenchText.from;
+    }
+    // The viewer's --load-data sets the bench properties after init, so the handlers apply them too.
+    changed bench-dark => {
+        Theme.scheme-override = root.bench-dark ? 2 : 1;
+    }
+    changed bench-text-scale => {
+        Sp.to = root.bench-text-scale > 1.5 ? BenchText.at200
+            : root.bench-text-scale > 1.0 ? BenchText.at130 : BenchText.from;
+    }
+    VariantsPane {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+    }
+}

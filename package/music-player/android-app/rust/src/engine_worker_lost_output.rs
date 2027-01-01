@@ -72,6 +72,7 @@ use super::{
     AudioOutput,
     WorkerState,
     open_output,
+    sync_stream_running,
 };
 
 /// What:
@@ -159,6 +160,7 @@ pub(super) fn note_lost<O: AudioOutput>(
     // ```
     state.stream = None;
     state.lost = None;
+    state.stream_started = false;
     tracing::warn!("the output was disconnected");
     state.recovery = Some(Recovery::starting_at(now, SETTLE_AFTER_LOSS));
 }
@@ -178,6 +180,7 @@ pub(super) fn tend_output<O: AudioOutput>(
 ) {
     note_output_stopped_asking(state, control, now);
     note_lost(state, now);
+    sync_stream_running(state, control);
     // What:     `let Some(recovery) = ... else { return; };` takes the value out of the optional,
     //           or leaves the function when there is none.
     // Why:      With an output open there is nothing to do.
@@ -219,7 +222,7 @@ fn note_output_stopped_asking<O: AudioOutput>(
     let playing = control.playing.load(Ordering::Acquire);
     let draining =
         control.decode_done.load(Ordering::Acquire) || control.ended.load(Ordering::Acquire);
-    if !playing || draining || state.recovery.is_some() {
+    if !state.stream_started || !playing || draining || state.recovery.is_some() {
         state.asks_seen = asks;
         state.asks_unchanged_since = None;
         return;
@@ -250,6 +253,7 @@ pub(super) fn ask_for_output<O: AudioOutput>(
     // A press, a seek or a load starts a fresh second on the open stream.
     state.asks_seen = control.callback_asks.load(Ordering::Relaxed);
     state.asks_unchanged_since = None;
+    sync_stream_running(state, control);
     // What:     `.as_mut()` borrows the value inside the optional to change it.
     // Why:      With no stretch running there is nothing to ask for.
     //

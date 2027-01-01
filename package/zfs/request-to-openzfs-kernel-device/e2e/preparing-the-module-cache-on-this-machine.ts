@@ -3,12 +3,14 @@
 import {
   access,
   readdir,
+  readFile,
 } from 'node:fs/promises';
 import {
   join,
 } from 'node:path';
 
 import {
+  OPENZFS_MODULE_RELEASE_MARKER,
   OPENZFS_RELEASE,
 } from './the-guest-and-openzfs-paths.ts';
 
@@ -141,7 +143,9 @@ export async function cachedKernelReleases(cacheDirectory: string,): Promise<rea
  
  @param release - the running kernel's release
 
- @returns whether the built userspace and both module files are there
+ @param openZfsRelease - the OpenZFS release the cache must say it was built for
+
+ @returns whether the built userspace, both module files and the matching OpenZFS release marker are there
 
  @example
  ```ts
@@ -151,11 +155,16 @@ export async function cachedKernelReleases(cacheDirectory: string,): Promise<rea
 export async function moduleCacheHolds({
   cacheDirectory,
   release,
+  openZfsRelease = OPENZFS_RELEASE,
 }: {
   readonly cacheDirectory: string;
   readonly release: string;
+  readonly openZfsRelease?: string;
 },): Promise<boolean> {
-  return await canReadCachedPath(join(
+  /**
+   Whether every built userspace and module file can be read from the cache folder.
+   */
+  const filesHold = await canReadCachedPath(join(
     cacheDirectory,
     'opt',
     'openzfs-2.4.4',
@@ -176,4 +185,26 @@ export async function moduleCacheHolds({
       'extra',
       'spl.ko',
     ),);
+  if (!filesHold)
+    return false;
+  try {
+    /**
+     The OpenZFS release the cache folder's marker names.
+     */
+    const marker = (await readFile(
+      join(
+        cacheDirectory,
+        OPENZFS_MODULE_RELEASE_MARKER,
+      ),
+      'utf8',
+    )).trim();
+    return marker === openZfsRelease;
+  }
+  catch (error: unknown) {
+    if (Error.isError(error,)
+      && ('code' in error)
+      && (error.code === 'ENOENT'))
+      return false;
+    throw error;
+  }
 }
