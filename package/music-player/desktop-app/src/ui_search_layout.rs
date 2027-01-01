@@ -34,7 +34,7 @@ pub(crate) use self::split_result_pieces::WrappedName;
 /// Forgets every measured name;
 /// called when Search opens or closes.
 pub(crate) fn clear_cache() {
-    *measured_name_clusters::cache_cell().borrow_mut() = None;
+    measured_name_clusters::forget_cache();
 }
 
 /// What:
@@ -48,10 +48,9 @@ pub(crate) fn wrap_name(
     size_px: f32,
     available_width: f32,
 ) -> WrappedName {
-    let slot: &std::cell::RefCell<Option<measured_name_clusters::SearchWrapCache>> =
-        measured_name_clusters::cache_cell();
-    let mut borrow = slot.borrow_mut();
-    let held: &mut measured_name_clusters::SearchWrapCache =
-        borrow.get_or_insert_with(measured_name_clusters::new_cache);
-    return break_into_two_lines::wrap_in_cache(held, name, pieces, size_px, available_width);
+    let mut cache: measured_name_clusters::SearchWrapCache = measured_name_clusters::take_cache();
+    let wrapped: WrappedName =
+        break_into_two_lines::wrap_in_cache(&mut cache, name, pieces, size_px, available_width);
+    measured_name_clusters::keep_cache(cache);
+    return wrapped;
 }

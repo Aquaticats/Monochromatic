@@ -71,14 +71,25 @@ pub(super) struct SearchWrapCache {
 
 thread_local! {
     /// The window thread's cache while Search is open.
-    /// The box is leaked so a borrow can outlive `with` and the caller needs no closure of its own.
-    static CACHE: &'static std::cell::RefCell<Option<SearchWrapCache>> =
-        Box::leak(Box::new(std::cell::RefCell::new(None)));
+    static CACHE: std::cell::RefCell<Option<SearchWrapCache>> = const { std::cell::RefCell::new(None) };
 }
 
-/// This thread's cache slot.
-pub(super) fn cache_cell() -> &'static std::cell::RefCell<Option<SearchWrapCache>> {
-    return CACHE.with(Clone::clone);
+/// Takes the cache out of its place,
+/// or makes an empty one when Search has measured nothing yet.
+/// Whoever takes it gives it back with `keep_cache`,
+/// so the next name finds the widths.
+pub(super) fn take_cache() -> SearchWrapCache {
+    return CACHE.take().unwrap_or_else(new_cache);
+}
+
+/// Puts the cache back for the next name.
+pub(super) fn keep_cache(cache: SearchWrapCache) {
+    CACHE.set(Some(cache));
+}
+
+/// Drops the cache with every width in it.
+pub(super) fn forget_cache() {
+    CACHE.set(None);
 }
 
 /// The context handle,
@@ -100,7 +111,7 @@ fn fonts_of_window() -> Option<parley::FontContext> {
 }
 
 /// An empty cache with the window's fonts when there is a platform.
-pub(super) fn new_cache() -> SearchWrapCache {
+fn new_cache() -> SearchWrapCache {
     return SearchWrapCache {
         fonts: fonts_of_window(),
         layouts: parley::LayoutContext::new(),
