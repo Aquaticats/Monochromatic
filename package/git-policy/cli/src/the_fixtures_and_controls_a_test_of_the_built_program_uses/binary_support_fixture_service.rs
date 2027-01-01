@@ -115,7 +115,7 @@ pub struct FixtureService {
     /// The runtime directory the wrapper finds the services' sockets in.
     pub runtime: PathBuf,
     /// The last handle to the service ends its children and removes its runtime directory.
-    lifetime: std::sync::Arc<FixtureServicesLifetime>,
+    _lifetime: std::sync::Arc<FixtureServicesLifetime>,
 }
 
 /// What holds a fixture's services until the last handle to them goes.
@@ -215,7 +215,7 @@ impl FixtureService {
             started_by_the_command: std::sync::Arc::new(std::sync::Mutex::new(Vec::new())),
             patience_for_silence,
             runtime,
-            lifetime,
+            _lifetime: lifetime,
         };
     }
 
