@@ -160,8 +160,20 @@ fn start(
     method: Option<&str>,
     scale: &str,
 ) -> Result<Session> {
+    return start_with_client_arguments(method, scale, &[]);
+}
+
+/// Start a headless session with the small client and extra arguments for its caret.
+fn start_with_client_arguments(
+    method: Option<&str>,
+    scale: &str,
+    arguments: &[&str],
+) -> Result<Session> {
     let client = client_binary()?;
-    let program = vec![client.display().to_string()];
+    let mut program = vec![client.display().to_string()];
+    for argument in arguments {
+        program.push((*argument).to_string());
+    }
     return start_program(method, scale, &program);
 }
 
@@ -347,6 +359,178 @@ fn parse_rectangle(text: &str) -> Result<(i32, i32, i32, i32)> {
     return Ok((parts[0], parts[1], parts[2], parts[3]));
 }
 
+/// The field colour the small client paints behind typed text.
+const FIELD_COLOUR: [u8; 3] = [0x30, 0x50, 0x70];
+
+/// The small client's default caret rectangle.
+const DEFAULT_CARET: (i32, i32, i32, i32) = (100, 104, 2, 24);
+
+/// The logical rectangle around the start of the small client's typed text.
+fn typed_text_rect(
+    caret: (i32, i32, i32, i32),
+    screen_width: i32,
+) -> (i32, i32, i32, i32) {
+    let field_right = screen_width - 20;
+    let width = (field_right - caret.0).clamp(1, 40);
+    return (caret.0, caret.1, width, 18);
+}
+
+/// Count pixels in a logical rectangle that match a colour,
+/// and the rectangle's pixel total.
+fn background_pixels(
+    image: &image::DynamicImage,
+    rect: (i32, i32, i32, i32),
+    scale: f64,
+    background: [u8; 3],
+) -> (usize, usize) {
+    let rgba = image.to_rgba8();
+    let left = ((rect.0 as f64) * scale).floor() as u32;
+    let top = ((rect.1 as f64) * scale).floor() as u32;
+    let right = (((rect.0 + rect.2) as f64) * scale).ceil() as u32;
+    let bottom = (((rect.1 + rect.3) as f64) * scale).ceil() as u32;
+    let mut matching = 0;
+    let mut total = 0;
+    for y in top..bottom.min(rgba.height()) {
+        for x in left..right.min(rgba.width()) {
+            total += 1;
+            let pixel = rgba.get_pixel(x, y);
+            let same = pixel[0].abs_diff(background[0]) <= 8
+                && pixel[1].abs_diff(background[1]) <= 8
+                && pixel[2].abs_diff(background[2]) <= 8;
+            if same {
+                matching += 1;
+            }
+        }
+    }
+    return (matching, total);
+}
+
+/// Check that the typed text is drawn on the field and no candidate list covers it.
+fn assert_typed_text_visible(
+    image: &image::DynamicImage,
+    caret: (i32, i32, i32, i32),
+    screen_width: i32,
+    scale: f64,
+    label: &str,
+) -> Result<()> {
+    let rect = typed_text_rect(caret, screen_width);
+    let (background, total) = background_pixels(image, rect, scale, FIELD_COLOUR);
+    if total == 0 {
+        bail!("{label}: the typed text rectangle {rect:?} is outside the screenshot");
+    }
+    if total - background == 0 {
+        bail!("{label}: no typed text pixels were drawn in {rect:?}");
+    }
+    if background * 2 <= total {
+        bail!(
+            "{label}: the candidate list covers the typed text in {rect:?} ({background} of {total} field pixels remain)"
+        );
+    }
+    return Ok(());
+}
+
+/// Wait for the `ime` answer's caret rectangle.
+fn wait_caret(
+    session: &Session,
+    label: &str,
+) -> Result<(i32, i32, i32, i32)> {
+    let caret = wait_for(session, label, || match ime_field(session, "caret")? {
+        Some(value) if value != "none" => return Ok(Some(value)),
+        _ => return Ok(None),
+    })?;
+    return parse_rectangle(&caret);
+}
+
+/// Wait for a caret rectangle that satisfies a condition.
+fn wait_caret_where(
+    session: &Session,
+    label: &str,
+    condition: impl Fn((i32, i32, i32, i32)) -> bool,
+) -> Result<(i32, i32, i32, i32)> {
+    let caret = wait_for(session, label, || {
+        let Some(value) = ime_field(session, "caret")? else {
+            return Ok(None);
+        };
+        if value == "none" {
+            return Ok(None);
+        }
+        let rect = parse_rectangle(&value)?;
+        if condition(rect) {
+            return Ok(Some(rect));
+        }
+        return Ok(None);
+    })?;
+    return Ok(caret);
+}
+
+/// Wait for the `ime` answer's candidate rectangle.
+fn wait_candidate(
+    session: &Session,
+    label: &str,
+) -> Result<(i32, i32, i32, i32)> {
+    let candidate = wait_for(session, label, || match ime_field(session, "candidate")? {
+        Some(value) if value != "none" => return Ok(Some(value)),
+        _ => return Ok(None),
+    })?;
+    return parse_rectangle(&candidate);
+}
+
+/// Wait for a candidate rectangle that satisfies a condition.
+fn wait_candidate_where(
+    session: &Session,
+    label: &str,
+    condition: impl Fn((i32, i32, i32, i32)) -> bool,
+) -> Result<(i32, i32, i32, i32)> {
+    let candidate = wait_for(session, label, || {
+        let Some(value) = ime_field(session, "candidate")? else {
+            return Ok(None);
+        };
+        if value == "none" {
+            return Ok(None);
+        }
+        let rect = parse_rectangle(&value)?;
+        if condition(rect) {
+            return Ok(Some(rect));
+        }
+        return Ok(None);
+    })?;
+    return Ok(candidate);
+}
+
+/// Wait for the client to enable text input and the input method to grab the keyboard.
+fn wait_for_input_method(session: &Session) -> Result<()> {
+    wait_ready(session)?;
+    wait_for(session, "the client to enable text input", || {
+        if session_log(session).contains("ENTER") {
+            return Ok(Some(()));
+        } else {
+            return Ok(None);
+        }
+    })?;
+    wait_for(
+        session,
+        "the input method to grab the keyboard",
+        || match ime_field(session, "enabled")? {
+            Some(value) if value == "yes" => return Ok(Some(())),
+            _ => return Ok(None),
+        },
+    )?;
+    return Ok(());
+}
+
+/// Take one screenshot and fail when the control command refuses it.
+fn take_screenshot(
+    session: &Session,
+    name: &str,
+) -> Result<image::DynamicImage> {
+    let path = session.runtime.join(name);
+    let reply = ask(session, &format!("screenshot {}", path.display()))?;
+    if reply != "ok" {
+        bail!("screenshot {name} answered {reply}");
+    }
+    return image::open(&path).with_context(|| format!("opening screenshot {name}"));
+}
+
 /// Count pixels in the logical rectangle that changed between two screenshots.
 fn changed_pixels(
     before: &image::DynamicImage,
@@ -413,32 +597,16 @@ fn exercise_composition(
 ) -> Result<()> {
     let scale = scale_text.parse::<f64>().context("parsing the scale")?;
     let session = start(Some(method), scale_text)?;
-    wait_ready(&session)?;
-    wait_for(&session, "the client to enable text input", || {
-        if session_log(&session).contains("ENTER") {
-            return Ok(Some(()));
-        } else {
-            return Ok(None);
-        }
-    })?;
-    wait_for(
-        &session,
-        "the input method to grab the keyboard",
-        || match ime_field(&session, "enabled")? {
-            Some(value) if value == "yes" => return Ok(Some(())),
-            _ => return Ok(None),
-        },
-    )?;
-    let before_path = session.runtime.join("b.png");
-    let before_reply = ask(&session, &format!("screenshot {}", before_path.display()))?;
-    if before_reply != "ok" {
-        bail!("screenshot before typing answered {before_reply}");
-    }
-    let before = image::open(&before_path).context("opening the before screenshot")?;
+    wait_for_input_method(&session)?;
+    let before = take_screenshot(&session, "b.png")?;
+    let text_rect = typed_text_rect(DEFAULT_CARET, 640);
     if scale == 1.0 {
-        let field_before = differing_pixels(&before, (90, 70, 340, 30), scale, [0x30, 0x50, 0x70]);
-        if field_before != 0 {
-            bail!("the field already had drawn text before typing: {field_before} pixels");
+        let (background, total) = background_pixels(&before, text_rect, scale, FIELD_COLOUR);
+        if background != total {
+            bail!(
+                "the field already had drawn text before typing: {} pixels",
+                total - background
+            );
         }
     }
 
@@ -460,31 +628,22 @@ fn exercise_composition(
     if !stripped.contains("nihao") {
         bail!("preedit {preedit:?} does not hold the typed letters nihao");
     }
-    let caret = wait_for(&session, "the caret rectangle", || {
-        match ime_field(&session, "caret")? {
-            Some(value) if value != "none" => return Ok(Some(value)),
-            _ => return Ok(None),
-        }
-    })?;
-    if caret != "100,104,2,24" {
-        bail!("caret is {caret}, expected 100,104,2,24");
+    let caret = wait_caret(&session, "the caret rectangle")?;
+    if caret != DEFAULT_CARET {
+        bail!("caret is {caret:?}, expected {DEFAULT_CARET:?}");
     }
-    let candidate = wait_for(&session, "the candidate window", || {
-        match ime_field(&session, "candidate")? {
-            Some(value) if value != "none" => return Ok(Some(value)),
-            _ => return Ok(None),
-        }
-    })?;
-    let candidate_rect = parse_rectangle(&candidate)?;
-    let caret_rect = parse_rectangle(&caret)?;
-    if candidate_rect.0 != caret_rect.0 || candidate_rect.2 <= 0 || candidate_rect.3 <= 0 {
-        bail!("candidate {candidate} is not at caret {caret} or has no size");
+    let candidate_rect = wait_candidate(&session, "the candidate window")?;
+    if candidate_rect.0 != caret.0 || candidate_rect.2 <= 0 || candidate_rect.3 <= 0 {
+        bail!("candidate {candidate_rect:?} is not at caret {caret:?} or has no size");
     }
-    if candidate_rect.1 < caret_rect.1 || candidate_rect.1 > caret_rect.1 + 64 {
-        bail!("candidate {candidate} is not placed at caret {caret}");
+    if candidate_rect.1 != caret.1 + caret.3 {
+        bail!(
+            "candidate {candidate_rect:?} is not below caret {caret:?}: expected y={}",
+            caret.1 + caret.3
+        );
     }
     let during_path = session.runtime.join("d.png");
-    wait_for(&session, "the candidate and preedit to draw", || {
+    let during = wait_for(&session, "the candidate and preedit to draw", || {
         let during_reply = ask(&session, &format!("screenshot {}", during_path.display()))?;
         if during_reply != "ok" {
             return Ok(None);
@@ -494,13 +653,13 @@ fn exercise_composition(
             Err(_) => return Ok(None),
         };
         let candidate_pixels = changed_pixels(&before, &during, candidate_rect, scale);
-        let preedit_pixels =
-            differing_pixels(&during, (90, 70, 340, 30), scale, [0x30, 0x50, 0x70]);
-        if candidate_pixels > 0 && preedit_pixels > 0 {
-            return Ok(Some((candidate_pixels, preedit_pixels)));
+        let (background, total) = background_pixels(&during, text_rect, scale, FIELD_COLOUR);
+        if candidate_pixels > 0 && background < total {
+            return Ok(Some(during));
         }
         return Ok(None);
     })?;
+    assert_typed_text_visible(&during, DEFAULT_CARET, 640, scale, "before commit")?;
     let key_reply = ask(&session, "key space")?;
     if key_reply != "ok" {
         bail!("key space answered {key_reply}");
@@ -543,7 +702,7 @@ fn exercise_composition(
         bail!("preedit after commit is {preedit_after:?}");
     }
     let after_path = session.runtime.join("a.png");
-    wait_for(&session, "the committed text to draw", || {
+    let after = wait_for(&session, "the committed text to draw", || {
         let after_reply = ask(&session, &format!("screenshot {}", after_path.display()))?;
         if after_reply != "ok" {
             return Ok(None);
@@ -552,13 +711,13 @@ fn exercise_composition(
             Ok(image) => image,
             Err(_) => return Ok(None),
         };
-        let committed_pixels =
-            differing_pixels(&after, (90, 70, 340, 30), scale, [0x30, 0x50, 0x70]);
+        let committed_pixels = differing_pixels(&after, text_rect, scale, FIELD_COLOUR);
         if committed_pixels > 0 {
-            return Ok(Some(()));
+            return Ok(Some(after));
         }
         return Ok(None);
     })?;
+    assert_typed_text_visible(&after, DEFAULT_CARET, 640, scale, "after commit")?;
     return Ok(());
 }
 
@@ -577,6 +736,234 @@ fn pinyin_composes_through_both_launch_methods_and_scales() -> Result<()> {
 #[test]
 fn shuangpin_composes_and_commits() -> Result<()> {
     exercise_composition("fcitx-shuangpin", "1", None)?;
+    return Ok(());
+}
+
+/// With no room below the caret,
+/// the candidate list stands above it and leaves the typed text visible.
+#[test]
+fn candidate_goes_above_when_below_has_no_room() -> Result<()> {
+    let session = start_with_client_arguments(
+        Some("fcitx-pinyin"),
+        "1",
+        &["--caret", "100", "330", "2", "24"],
+    )?;
+    wait_for_input_method(&session)?;
+    let type_reply = ask(&session, "type nihao")?;
+    if type_reply != "ok" {
+        bail!("type nihao answered {type_reply}");
+    }
+    let caret = wait_caret_where(&session, "the low caret rectangle", |rect| {
+        return rect == (100, 330, 2, 24);
+    })?;
+    let candidate = wait_candidate(&session, "the candidate above the caret")?;
+    if candidate.0 != caret.0 {
+        bail!("candidate {candidate:?} does not share the caret's x in {caret:?}");
+    }
+    if candidate.1 + candidate.3 != caret.1 {
+        bail!("candidate {candidate:?} is not above caret {caret:?}");
+    }
+    if candidate.1 < 0 {
+        bail!("candidate {candidate:?} starts above the screen");
+    }
+    let picture = take_screenshot(&session, "above.png")?;
+    assert_typed_text_visible(&picture, caret, 640, 1.0, "above the caret")?;
+    return Ok(());
+}
+
+/// A candidate list near the right edge moves left so it stays on screen.
+#[test]
+fn candidate_moves_left_when_it_would_leave_the_screen() -> Result<()> {
+    let session = start_with_client_arguments(
+        Some("fcitx-pinyin"),
+        "1",
+        &["--caret", "600", "104", "2", "24"],
+    )?;
+    wait_for_input_method(&session)?;
+    let type_reply = ask(&session, "type nihao")?;
+    if type_reply != "ok" {
+        bail!("type nihao answered {type_reply}");
+    }
+    let caret = wait_caret_where(&session, "the right-edge caret rectangle", |rect| {
+        return rect == (600, 104, 2, 24);
+    })?;
+    let candidate = wait_candidate(&session, "the shifted candidate")?;
+    if candidate.0 + candidate.2 != 640 {
+        bail!("candidate {candidate:?} leaves the screen on the right (width 640)");
+    }
+    if candidate.0 < 0 {
+        bail!("candidate {candidate:?} moved off the left edge");
+    }
+    if candidate.1 != caret.1 + caret.3 {
+        bail!("candidate {candidate:?} is not below caret {caret:?}");
+    }
+    let picture = take_screenshot(&session, "shifted.png")?;
+    assert_typed_text_visible(&picture, caret, 640, 1.0, "shifted left")?;
+    return Ok(());
+}
+
+/// The candidate list follows a caret that moves along a line.
+#[test]
+fn candidate_follows_the_caret_when_it_moves() -> Result<()> {
+    let session =
+        start_with_client_arguments(Some("fcitx-pinyin"), "1", &["--preedit-moves-caret"])?;
+    wait_for_input_method(&session)?;
+    let first_type = ask(&session, "type ni")?;
+    if first_type != "ok" {
+        bail!("type ni answered {first_type}");
+    }
+    let first_caret = wait_caret_where(&session, "the first moved caret", |rect| {
+        return rect == (120, 104, 2, 24);
+    })?;
+    let first_candidate = wait_candidate(&session, "the first placed candidate")?;
+    if first_candidate.0 != first_caret.0 || first_candidate.1 != first_caret.1 + first_caret.3 {
+        bail!("candidate {first_candidate:?} did not follow the moved caret {first_caret:?}");
+    }
+    let second_type = ask(&session, "type hao")?;
+    if second_type != "ok" {
+        bail!("type hao answered {second_type}");
+    }
+    let second_caret = wait_caret_where(&session, "the second moved caret", |rect| {
+        return rect == (160, 104, 2, 24);
+    })?;
+    let second_candidate = wait_candidate(&session, "the second placed candidate")?;
+    if second_candidate.0 != second_caret.0 || second_candidate.1 != second_caret.1 + second_caret.3
+    {
+        bail!("candidate {second_candidate:?} did not follow the moved caret {second_caret:?}");
+    }
+    let picture = take_screenshot(&session, "moved.png")?;
+    assert_typed_text_visible(&picture, DEFAULT_CARET, 640, 1.0, "after the caret moved")?;
+    return Ok(());
+}
+
+/// The candidate list follows a caret that wraps onto a new line.
+#[test]
+fn candidate_follows_a_wrapped_line() -> Result<()> {
+    let session =
+        start_with_client_arguments(Some("fcitx-pinyin"), "1", &["--preedit-wraps-caret"])?;
+    wait_for_input_method(&session)?;
+    let first_type = ask(&session, "type ni")?;
+    if first_type != "ok" {
+        bail!("type ni answered {first_type}");
+    }
+    let line_caret = wait_caret_where(&session, "the first-line caret", |rect| {
+        return rect == (120, 104, 2, 24);
+    })?;
+    let line_candidate = wait_candidate(&session, "the first-line candidate")?;
+    if line_candidate.0 != line_caret.0 || line_candidate.1 != line_caret.1 + line_caret.3 {
+        bail!("candidate {line_candidate:?} did not sit below caret {line_caret:?}");
+    }
+    let wrapped_type = ask(&session, "type h")?;
+    if wrapped_type != "ok" {
+        bail!("type h answered {wrapped_type}");
+    }
+    let wrapped_caret = wait_caret_where(&session, "the wrapped caret", |rect| {
+        return rect == (100, 128, 2, 24);
+    })?;
+    let wrapped_candidate = wait_candidate(&session, "the wrapped-line candidate")?;
+    if wrapped_candidate.0 != wrapped_caret.0
+        || wrapped_candidate.1 != wrapped_caret.1 + wrapped_caret.3
+    {
+        bail!("candidate {wrapped_candidate:?} did not follow the wrapped caret {wrapped_caret:?}");
+    }
+    let picture = take_screenshot(&session, "wrapped.png")?;
+    assert_typed_text_visible(&picture, DEFAULT_CARET, 640, 1.0, "after the line wrapped")?;
+    return Ok(());
+}
+
+/// Resizing the nested screen re-places the candidate list inside the new screen.
+#[test]
+fn candidate_follows_the_window_when_it_is_resized() -> Result<()> {
+    let session = start(Some("fcitx-pinyin"), "1")?;
+    wait_for_input_method(&session)?;
+    let type_reply = ask(&session, "type nihao")?;
+    if type_reply != "ok" {
+        bail!("type nihao answered {type_reply}");
+    }
+    let caret = wait_caret_where(&session, "the default caret", |rect| {
+        return rect == DEFAULT_CARET;
+    })?;
+    let before_resize = wait_candidate(&session, "the candidate before resizing")?;
+    if before_resize.0 != caret.0 || before_resize.1 != caret.1 + caret.3 {
+        bail!("candidate {before_resize:?} was not below caret {caret:?} before resizing");
+    }
+    let resize_reply = ask(&session, "resize 400 150")?;
+    if resize_reply != "ok" {
+        bail!("resize 400 150 answered {resize_reply}");
+    }
+    let resized_path = session.runtime.join("resized.png");
+    wait_for(&session, "the 400x150 screenshot", || {
+        let reply = ask(&session, &format!("screenshot {}", resized_path.display()))?;
+        if reply != "ok" {
+            return Ok(None);
+        }
+        let Ok(image) = image::open(&resized_path) else {
+            return Ok(None);
+        };
+        if image.width() == 400 && image.height() == 150 {
+            return Ok(Some(image));
+        }
+        return Ok(None);
+    })?;
+    let candidate = wait_candidate(&session, "the candidate after resizing")?;
+    if candidate.0 + candidate.2 != 400 {
+        bail!("candidate {candidate:?} is not inside the 400-pixel-wide screen");
+    }
+    if candidate.1 + candidate.3 != caret.1 {
+        bail!(
+            "candidate {candidate:?} did not flip above caret {caret:?} after the screen became 150 tall"
+        );
+    }
+    if candidate.1 < 0 {
+        bail!("candidate {candidate:?} starts above the resized screen");
+    }
+    let picture = take_screenshot(&session, "resized-after.png")?;
+    assert_typed_text_visible(&picture, caret, 400, 1.0, "after resizing")?;
+    return Ok(());
+}
+
+/// A candidate list that grows wider is moved so it still ends on screen.
+#[test]
+fn candidate_follows_the_list_when_it_changes_size() -> Result<()> {
+    let session = start_with_client_arguments(
+        Some("fcitx-pinyin"),
+        "1",
+        &["--caret", "280", "104", "2", "24"],
+    )?;
+    wait_for_input_method(&session)?;
+    let first_type = ask(&session, "type ni")?;
+    if first_type != "ok" {
+        bail!("type ni answered {first_type}");
+    }
+    let caret = wait_caret_where(&session, "the list-size caret", |rect| {
+        return rect == (280, 104, 2, 24);
+    })?;
+    let narrow = wait_candidate(&session, "the narrow candidate list")?;
+    if narrow.0 != caret.0 || narrow.1 != caret.1 + caret.3 {
+        bail!("narrow candidate {narrow:?} was not below caret {caret:?}");
+    }
+    let narrow_width = narrow.2;
+    let wider_type = ask(&session, "type h")?;
+    if wider_type != "ok" {
+        bail!("type h answered {wider_type}");
+    }
+    let wider = wait_candidate_where(&session, "the wider candidate list", |rect| {
+        return rect.2 != narrow_width;
+    })?;
+    if wider.0 + wider.2 != 640 {
+        bail!("wider candidate {wider:?} leaves the screen on the right (width 640)");
+    }
+    if wider.0 >= caret.0 {
+        bail!(
+            "wider candidate {wider:?} did not move left from x={}",
+            caret.0
+        );
+    }
+    if wider.1 != caret.1 + caret.3 {
+        bail!("wider candidate {wider:?} is not below caret {caret:?}");
+    }
+    let picture = take_screenshot(&session, "wider-list.png")?;
+    assert_typed_text_visible(&picture, caret, 640, 1.0, "after the list grew")?;
     return Ok(());
 }
 
@@ -606,6 +993,26 @@ fn gtk4_entry_receives_the_committed_text() -> Result<()> {
             _ => return Ok(None),
         },
     )?;
+    let caret = wait_caret_where(&session, "the tall GTK caret rectangle", |rect| {
+        return rect.2 == 0 && rect.3 > 100;
+    })?;
+    let candidate = wait_candidate(&session, "the candidate beside the tall GTK field")?;
+    if caret.1 + caret.3 + candidate.3 <= 360 && caret.1 >= candidate.3 {
+        bail!(
+            "caret {caret:?} leaves room for candidate {candidate:?}; the tall-field fallback was not exercised"
+        );
+    }
+    if candidate.0 != caret.0 {
+        bail!("candidate {candidate:?} does not share the caret's x in {caret:?}");
+    }
+    if candidate.1 + candidate.3 != 360 {
+        bail!(
+            "candidate {candidate:?} was not clamped to the screen bottom when caret {caret:?} leaves no room below or above"
+        );
+    }
+    if candidate.1 < 0 {
+        bail!("candidate {candidate:?} starts above the screen");
+    }
     let gtk_space_reply = ask(&session, "key space")?;
     if gtk_space_reply != "ok" {
         bail!("key space answered {gtk_space_reply}");
