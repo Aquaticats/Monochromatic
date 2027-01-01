@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 // ```ts
 // import { mutableStateOf } from '@compose/runtime';
 // ```
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 // What: `androidx.compose.ui` supplies the modifier, test tag and layout counter seam.
 // Why: the row composition and measure counts are attached to drawn nodes.
@@ -92,6 +93,34 @@ private fun Modifier.countPopupMeasures(
         layout(placeable.width, placeable.height) { placeable.place(0, 0) }
     },
 )
+
+
+// What: `PerfPopupRow` is one menu row's own composable, so only a changed row's state invalidates that row.
+// Why: a state read in the loop scope would recompose every row; the popup support must be shown not to.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// @Composable function PerfPopupRow(index, text, compositions, measures) { compositions[index] += 1; Box { Text(text()); } }
+// ```
+@Composable
+private fun PerfPopupRow(
+    index: Int,
+    text: () -> String,
+    compositions: IntArray,
+    measures: IntArray,
+) {
+    // Count this row's composition in its own scope.
+    compositions[index] += 1
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(32.dp)
+            .testTag("row$index")
+            .countPopupMeasures(measures, index),
+    ) {
+        Text(text = text())
+    }
+}
 
 // What: `SlintPopupPerformanceTest` changes one row inside an open popup and counts composition and measures.
 // Why: a changed menu row must not rebuild or remeasure the other rows.
@@ -154,16 +183,12 @@ class SlintPopupPerformanceTest {
                         ) {
                             androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
                                 for (index in 0 until 6) {
-                                    compositions[index] += 1
-                                    Box(
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .height(32.dp)
-                                            .testTag("row$index")
-                                            .countPopupMeasures(measures, index),
-                                    ) {
-                                        Text(text = texts[index].value)
-                                    }
+                                    PerfPopupRow(
+                                        index = index,
+                                        text = { texts[index].value },
+                                        compositions = compositions,
+                                        measures = measures,
+                                    )
                                 }
                             }
                         }

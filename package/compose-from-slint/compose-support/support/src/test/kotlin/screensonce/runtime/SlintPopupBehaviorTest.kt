@@ -21,6 +21,11 @@ import androidx.activity.ComponentActivity
 // ```
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import android.view.MotionEvent
+import androidx.compose.ui.window.PopupLayout
+import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.ShadowWindowManagerImpl
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
@@ -113,10 +118,30 @@ import org.robolectric.annotation.GraphicsMode
 private class PopupBehaviorState {
     // The popup state the screen shows.
     lateinit var popup: SlintPopupWindowState
+    // The trigger's focus requester.
+    lateinit var triggerFocus: FocusRequester
     // Whether the popup's row was clicked.
     var rowClicked: Boolean = false
     // Whether the background area outside the popup was clicked.
     var backgroundClicked: Boolean = false
+}
+
+// What: `tapOutsidePopup` sends the outside touch Android delivers to the popup window's own view.
+// Why: Robolectric's touch injection reaches the activity window and does not route the popup's outside touch.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function tapOutsidePopup(rule) { const views = Shadow.extract(rule.activity.windowManager).getViews(); const popup = views.find(v => v instanceof PopupLayout); popup.dispatchTouchEvent(outsideDown); }
+// ```
+private fun tapOutsidePopup(rule: androidx.compose.ui.test.junit4.AndroidComposeTestRule<*, ComponentActivity>) {
+    val shadow = Shadow.extract<ShadowWindowManagerImpl>(rule.activity.windowManager)
+    val popup = shadow.views.firstOrNull { view -> view is PopupLayout }
+        ?: error("no open popup window")
+    val x = popup.width + 20f
+    val y = popup.height + 20f
+    val event = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_DOWN, x, y, 0)
+    popup.dispatchTouchEvent(event)
+    event.recycle()
 }
 
 // What: `SlintPopupBehaviorTest` exercises the popup close policies, focus and back gesture.
@@ -155,6 +180,7 @@ class SlintPopupBehaviorTest {
         val behavior = PopupBehaviorState()
         // The trigger's focus requester, shared with the popup's focus return.
         val triggerFocus = FocusRequester()
+        behavior.triggerFocus = triggerFocus
         rule.setContent {
             MaterialTheme {
                 val popup = remember {
@@ -232,7 +258,7 @@ class SlintPopupBehaviorTest {
         // A click outside closes the popup.
         rule.onNodeWithTag("trigger").performClick()
         rule.waitForIdle()
-        rule.onNodeWithTag("background").performTouchInput { click(Offset(10f, 250f)) }
+        tapOutsidePopup(rule)
         rule.waitForIdle()
         rule.onNodeWithTag("status").assertTextEquals("CLOSED")
         // Escape closes the popup.
@@ -260,7 +286,7 @@ class SlintPopupBehaviorTest {
         rule.waitForIdle()
         if (!behavior.rowClicked) throw AssertionError("the row click did not run")
         rule.onNodeWithTag("status").assertTextEquals("OPEN")
-        rule.onNodeWithTag("background").performTouchInput { click(Offset(10f, 250f)) }
+        tapOutsidePopup(rule)
         rule.waitForIdle()
         rule.onNodeWithTag("status").assertTextEquals("CLOSED")
         rule.onNodeWithTag("trigger").performClick()
@@ -287,7 +313,7 @@ class SlintPopupBehaviorTest {
         rule.waitForIdle()
         if (!behavior.rowClicked) throw AssertionError("the row click did not run")
         rule.onNodeWithTag("status").assertTextEquals("OPEN")
-        rule.onNodeWithTag("background").performTouchInput { click(Offset(10f, 250f)) }
+        tapOutsidePopup(rule)
         rule.waitForIdle()
         rule.onNodeWithTag("status").assertTextEquals("OPEN")
         rule.onNodeWithTag("popup").performKeyInput { pressKey(Key.Escape) }
@@ -309,9 +335,9 @@ class SlintPopupBehaviorTest {
     @Test
     fun focusGoesIntoThePopupAndComesBackToTheTrigger() {
         // The behavior screen with the default close policy.
-        setBehaviorScreen(SlintPopupClosePolicy.CloseOnClick)
+        val behavior = setBehaviorScreen(SlintPopupClosePolicy.CloseOnClick)
         // Put keyboard focus on the trigger first.
-        rule.onNodeWithTag("trigger").requestFocus()
+        rule.runOnIdle { behavior.triggerFocus.requestFocus() }
         rule.waitForIdle()
         rule.onNodeWithTag("trigger").assertIsFocused()
         // Opening moves focus into the popup.
@@ -336,8 +362,8 @@ class SlintPopupBehaviorTest {
     @Test
     fun androidBackGestureClosesThePopupAndReturnsFocus() {
         // The behavior screen with the default close policy.
-        setBehaviorScreen(SlintPopupClosePolicy.CloseOnClick)
-        rule.onNodeWithTag("trigger").requestFocus()
+        val behavior = setBehaviorScreen(SlintPopupClosePolicy.CloseOnClick)
+        rule.runOnIdle { behavior.triggerFocus.requestFocus() }
         rule.waitForIdle()
         rule.onNodeWithTag("trigger").performClick()
         rule.waitForIdle()

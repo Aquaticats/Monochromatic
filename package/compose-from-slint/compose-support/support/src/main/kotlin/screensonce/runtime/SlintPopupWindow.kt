@@ -355,11 +355,10 @@ fun SlintPopupWindow(
     val popupFocus = remember { FocusRequester() }
     // Whether the popup has been open, so focus returns once when it closes.
     var wasOpen by remember { mutableStateOf(false) }
-    // Move focus into the popup on open and back to the previous element on close.
+    // Remember an open and return focus to the previous element after the popup closes.
     LaunchedEffect(state.isOpen) {
         if (state.isOpen) {
             wasOpen = true
-            popupFocus.requestFocus()
         } else if (wasOpen) {
             wasOpen = false
             returnFocus?.requestFocus()
@@ -464,6 +463,9 @@ fun SlintPopupWindow(
             dismissOnClickOutside = closePolicy != SlintPopupClosePolicy.NoAutoClose,
         ),
     ) {
+        LaunchedEffect(Unit) {
+            popupFocus.requestFocus()
+        }
         Box(
             modifier = modifier
                 .clipToBounds()

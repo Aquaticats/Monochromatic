@@ -12,6 +12,7 @@ package screensonce.runtime
 // ```
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -49,6 +50,7 @@ import androidx.compose.runtime.setValue
 // ```
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
@@ -75,7 +77,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
-import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.performScrollTo
 // What: `androidx.compose.ui.text` sets the row text style in sp.
 // Why: the 200 percent case scales sp through the device density just as Android does.
 //
@@ -151,6 +153,7 @@ private fun DrawPlayerPopupMenu(
     foldTop: Float = Float.NaN,
     foldBottom: Float = Float.NaN,
     returnFocus: FocusRequester? = null,
+    rowFocusRequesters: List<FocusRequester> = emptyList(),
 ) {
     // The text measurer of the current density and text scale.
     val metrics = rememberSlintTextMetrics()
@@ -202,15 +205,16 @@ private fun DrawPlayerPopupMenu(
                         source = SlintText(metrics, label, 16f, wrap = true),
                         minHeight = 48f,
                     ) {
-                        Box(
-                            Modifier
-                                .fillMaxSize()
-                                .padding(vertical = 8.dp)
-                                .background(Color(0xFFF0F0F0))
-                                .testTag("row$index")
-                                .semantics { contentDescription = label }
-                                .clickable { },
-                        ) {
+                        val requester = rowFocusRequesters.getOrNull(index)
+                        val rowModifier = Modifier
+                            .fillMaxSize()
+                            .padding(vertical = 8.dp)
+                            .background(Color(0xFFF0F0F0))
+                            .testTag("row$index")
+                            .semantics { contentDescription = label }
+                            .then(if (requester == null) Modifier else Modifier.focusRequester(requester))
+                            .clickable { }
+                        Box(rowModifier) {
                             Text(label, fontSize = 16.sp, textAlign = TextAlign.Left)
                         }
                     }
@@ -396,7 +400,7 @@ class SlintPopupPlayerMenuTest {
             throw AssertionError("folded menu height $height crossed its side or the inset")
         }
         // Scrolling inside the popup reveals the last row inside the visible side.
-        rule.onNodeWithTag("popup").performTouchInput { swipeUp() }
+        rule.onNodeWithTag("row5", useUnmergedTree = true).performScrollTo()
         rule.waitForIdle()
         rule.onNodeWithTag("row5", useUnmergedTree = true).assertIsDisplayed()
     }
@@ -412,6 +416,8 @@ class SlintPopupPlayerMenuTest {
     fun aMenuTallerThanTheScreenAt200PercentScrolls() {
         // The popup state used by the 200 percent menu.
         val state = SlintPopupWindowState(initialOpen = true)
+        // One focus requester for each menu row.
+        val rowFocus = List(playerPopupRows.size) { FocusRequester() }
         rule.setContent {
             MaterialTheme {
                 val inherited = LocalDensity.current
@@ -435,6 +441,7 @@ class SlintPopupPlayerMenuTest {
                             height = Float.NaN,
                             windowWidth = 360f,
                             windowHeight = 260f,
+                            rowFocusRequesters = rowFocus,
                         )
                     }
                 }
@@ -452,14 +459,14 @@ class SlintPopupPlayerMenuTest {
             throw AssertionError("TalkBack group name was $description")
         }
         // Tab stays inside the open menu.
-        rule.onNodeWithTag("row0", useUnmergedTree = true).requestFocus()
+        rule.runOnIdle { rowFocus[0].requestFocus() }
         rule.waitForIdle()
         rule.onNodeWithTag("row0", useUnmergedTree = true).assertIsFocused()
         rule.onNodeWithTag("row0", useUnmergedTree = true).performKeyInput { pressKey(Key.Tab) }
         rule.waitForIdle()
         rule.onNodeWithTag("row1", useUnmergedTree = true).assertIsFocused()
         // The last row is reachable by scrolling the menu itself.
-        rule.onNodeWithTag("popup").performTouchInput { swipeUp() }
+        rule.onNodeWithTag("row5", useUnmergedTree = true).performScrollTo()
         rule.waitForIdle()
         rule.onNodeWithTag("row5", useUnmergedTree = true).assertIsDisplayed()
     }
