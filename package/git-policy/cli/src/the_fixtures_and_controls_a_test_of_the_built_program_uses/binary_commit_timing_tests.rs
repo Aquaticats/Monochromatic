@@ -3451,8 +3451,9 @@ fn a_landing_whose_slow_git_step_announces_its_wait_does_not_wait_for_its_log_re
         repo.as_path(),
         runtime_for(name.as_str()).as_path(),
     );
-    let output = output_of_within_bound(&mut command, FULL_PIPE_LANDING_BOUND)
-        .expect("the wait notice goes off the landing's thread: the commit ends within the landing bound");
+    let output = output_of_within_bound(&mut command, FULL_PIPE_LANDING_BOUND).expect(
+        "the wait notice goes off the landing's thread: the commit ends within the landing bound",
+    );
     assert_eq!(
         output.status.code(),
         Some(0),
