@@ -155,6 +155,10 @@ import androidx.compose.ui.semantics.traversalIndex
 // Why:      the left pane takes the split width and the right pane the rest.
 import androidx.compose.ui.unit.Constraints
 
+// What:     `import androidx.compose.ui.unit.LayoutDirection` names left-to-right and right-to-left.
+// Why:      the Volume arrow keys follow the mirrored bar from right to left.
+import androidx.compose.ui.unit.LayoutDirection
+
 // What:     `import androidx.compose.ui.unit.Dp` types the editor pane's start inset.
 // Why:      the editor callback takes its inset in dp.
 import androidx.compose.ui.unit.Dp
