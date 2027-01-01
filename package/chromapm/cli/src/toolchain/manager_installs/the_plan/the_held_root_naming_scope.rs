@@ -18,6 +18,8 @@ use std::path::PathBuf;
 use super::super::the_record::HeldRecord;
 /// Imports the physical path helper of the record module.
 use super::super::the_record::physical_path;
+/// Imports the rule a path inside a printed sentence obeys.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
 /// What:
 /// The physical root and its text for every held record,
@@ -36,7 +38,7 @@ pub(super) fn the_held_roots(held: &[HeldRecord]) -> (Vec<PathBuf>, Vec<String>)
         .collect();
     let texts: Vec<String> = held
         .iter()
-        .map(|one| return one.root.to_string_lossy().to_string())
+        .map(|one| return shown_in_a_sentence(&one.root))
         .collect();
     return (roots, texts);
 }
