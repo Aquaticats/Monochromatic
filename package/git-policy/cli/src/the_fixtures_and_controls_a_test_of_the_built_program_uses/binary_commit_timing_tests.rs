@@ -79,6 +79,7 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
 use git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
+    SIGNAL_END_WRITE_CEILING,
     WARM_REQUEST_CONNECT_CEILING,
     WARNING_WRITE_CEILING,
 };
@@ -4871,6 +4872,108 @@ fn a_commit_the_terminal_hangs_up_on_states_the_signal_and_who_sent_it() {
         record["stop"]["sender"], sender,
         "the record names the process that hung up: {record}"
     );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A commit whose terminal hangs up and whose standard error nobody drains
+///  still ends by that signal within the bound its end waits for the line,
+///  and a margin.
+/// Why:
+///  A line written by a thread of its own is waited for before a signal ends the process,
+///  and a reader that never drains must not turn that wait into one with no end:
+///  the person's terminal is gone,
+///  so no line will ever reach it,
+///  and the process must still end by its signal.
+#[test]
+fn a_commit_the_terminal_hangs_up_on_ends_within_its_bound_when_nobody_drains() {
+    let fixture: Fixture = fixture("timing-hangup-nobody-drains");
+    let repo: PathBuf = base_repository(&fixture);
+    let name: String = format!("timing-hangup-nobody-drains-{}", std::process::id());
+    let places: Places = places_for(&fixture, name.as_str(), &repo);
+    let saw: PathBuf = fixture.root.join("saw-commit");
+    let _stand_in: StandIn = stand_in(&places, saw.as_path(), StandInAnswer::Hold);
+    std::fs::write(
+        repo.join("a.txt"),
+        b"edit by the hang-up control nobody drains\n",
+    )
+    .expect("a.txt");
+    let before: String = git_text(&fixture, &repo, &["rev-parse", "HEAD"]);
+    let mut command: Command = super::fault_run::unbounded_wrapper(
+        &fixture,
+        repo.as_path(),
+        &["commit", "-m", MESSAGE, "--", "a.txt"],
+    );
+    command.env("XDG_RUNTIME_DIR", runtime_for(name.as_str()).as_path());
+    let (mut child, pipe): (
+        Child,
+        super::support_a_full_standard_error::PipeNobodyDrains,
+    ) = started_on_a_full_pipe(&mut command);
+    drop(command);
+    let running_id: i32 = i32::try_from(child.id()).expect("a process ID fits");
+    let saw_began: Instant = Instant::now();
+    while !saw.exists() {
+        if let Ok(Some(status)) = child.try_wait() {
+            panic!("the wrapper ended with {status:?} before the stand-in read its commit");
+        }
+        assert!(
+            saw_began.elapsed() < PATIENCE,
+            "the stand-in never read the commit request"
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let sender: i32 = i32::try_from(std::process::id()).expect("a process ID fits");
+    // SAFETY: `kill` takes two numbers and touches no memory of this process; the process is the one the control started.
+    assert_eq!(
+        unsafe { libc::kill(running_id, libc::SIGHUP) },
+        0,
+        "the control hangs up on the commit"
+    );
+    let timing_file: PathBuf = repo.join(".git").join(TIMING_FILE);
+    let record_began: Instant = Instant::now();
+    while !timing_file.exists() {
+        assert!(
+            record_began.elapsed() < PATIENCE,
+            "the hung-up commit never wrote its timing record"
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let margin: Duration = WARNING_WRITE_CEILING * 4;
+    let wait_began: Instant = Instant::now();
+    let status: std::process::ExitStatus = wait_bounded(
+        child,
+        SIGNAL_END_WRITE_CEILING + margin,
+        "the hung-up commit whose standard error nobody drains",
+    );
+    let waited: Duration = wait_began.elapsed();
+    println!("HUNG-UP COMMIT NOBODY DRAINS: status {status:?} after {waited:?}");
+    assert_eq!(
+        status.signal(),
+        Some(libc::SIGHUP),
+        "the command ends by the signal the terminal sent: {status:?}"
+    );
+    assert!(
+        waited < SIGNAL_END_WRITE_CEILING + margin,
+        "the command ends within its bound and margin, not after {waited:?}"
+    );
+    assert_eq!(
+        git_text(&fixture, &repo, &["rev-parse", "HEAD"]),
+        before,
+        "the commit was not made"
+    );
+    let found: Vec<serde_json::Value> = records(&repo);
+    let record: &serde_json::Value = found
+        .last()
+        .unwrap_or_else(|| panic!("the hung-up commit wrote no record"));
+    println!("TIMING RECORD (hung up, nobody drains): {record}");
+    assert_eq!(record["outcome"], "stopped", "{record}");
+    assert_eq!(record["stop"]["kind"], "client-signal", "{record}");
+    assert_eq!(record["stop"]["signal"], libc::SIGHUP, "{record}");
+    assert_eq!(
+        record["stop"]["sender"], sender,
+        "the record names the process that hung up: {record}"
+    );
+    drop(pipe);
     remove_settled(&fixture);
 }
 
