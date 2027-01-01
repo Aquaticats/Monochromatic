@@ -81,10 +81,10 @@ fn generate(name: &str) -> String {
 fn a_component_with_contents_in_a_popup_keeps_its_slot_and_child_sizes() {
     // Generated window text.
     let text = generate("popup_contents_slot.slint");
-    // The frame takes a content parameter and is called with its supplied children.
+    // The frame takes a layout content parameter and is called with its supplied children.
     assert!(text.contains("fun MenuFrame("), "text: {text}");
     assert!(
-        text.contains("content: @Composable () -> Unit = {}"),
+        text.contains("content: @Composable SlintBoxScope.() -> Unit = {}"),
         "text: {text}"
     );
     assert!(text.contains("MenuFrame(state.frame) {"), "text: {text}");
@@ -100,10 +100,14 @@ fn a_component_with_contents_in_a_popup_keeps_its_slot_and_child_sizes() {
         "text: {text}"
     );
     assert!(
+        text.contains("frame.horizontalStretch.bind { 1f }"),
+        "text: {text}"
+    );
+    assert!(
         text.contains("SlintPlace(state.frame.x.value, state.frame.y.value, state.frame.width.value, state.frame.height.value, widthPercent = state.frame.widthPercent.value"),
         "text: {text}"
     );
-    // The minimum width and stretch reach the child's state and its place uses the percent value.
+    // The layout cells under the popup's child carry minimum sizes, stretch and percent sizes as layout_cell writes.
     assert!(
         text.contains("rowText.minWidth.bind { 80f }"),
         "text: {text}"
@@ -113,7 +117,31 @@ fn a_component_with_contents_in_a_popup_keeps_its_slot_and_child_sizes() {
         "text: {text}"
     );
     assert!(
-        text.contains("frame.horizontalStretch.bind { 1f }"),
+        text.contains("choose.widthPercent.bind { 100f }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("Cell(source = state.rowText, visible = state.rowText.visible.value, layoutOrder = state.rowText.layoutOrder.value, height = state.rowText.height.value, minWidth = state.rowText.minWidth.value"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("horizontalStretch = state.rowText.horizontalStretch.value"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("Cell(source = state.choose, visible = state.choose.visible.value, layoutOrder = state.choose.layoutOrder.value, height = state.choose.height.value, minWidth = state.choose.minWidth.value"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("widthPercent = state.choose.widthPercent.value"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("SlintBoxCell(source = rowText, height = rowText.height.value, minWidth = rowText.minWidth.value"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("SlintBoxCell(source = choose, height = choose.height.value, minWidth = choose.minWidth.value"),
         "text: {text}"
     );
 }
