@@ -158,7 +158,7 @@ await describe({
             && diagnostic.message.includes('api-unavailable',);
         },),).toBe(true,);
       },
-    },
+    },),
     it({
       name: 'reports no finding when a file outside every configured project has no evidence to lose',
       fn: async () => {
@@ -176,6 +176,6 @@ await describe({
         },);
         expect(diagnostics,).toEqual([],);
       },
-    },
+    },),
   ],
 },);
