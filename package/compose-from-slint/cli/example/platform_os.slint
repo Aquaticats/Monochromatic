@@ -1,0 +1,19 @@
+// Shows the host's operating system answer deciding a description, cut from the seek bar's description in
+// deck.slint with invented words.
+export component PlatformOs inherits Window {
+    in property <string> elapsed: "1:20";
+    in property <bool> withheld: false;
+    out property <string> description: Platform.os == OperatingSystemType.linux && !root.withheld ? root.elapsed : "";
+    width: 200px;
+    height: 48px;
+    background: white;
+
+    Text {
+        x: 8px;
+        y: 8px;
+        width: 184px;
+        text: root.description == "" ? "plain" : root.description;
+        font-size: 16px;
+        color: #000000;
+    }
+}

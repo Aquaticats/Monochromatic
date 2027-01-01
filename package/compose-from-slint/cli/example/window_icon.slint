@@ -1,0 +1,18 @@
+// Shows a window root with an icon, cut from the player window's root with invented words. Android has no
+// window icon, so the icon is accepted and left undrawn while the rest of the window stays whole.
+export component WindowIcon inherits Window {
+    icon: @image-url("window_mark.svg");
+    title: "Lantern";
+    width: 180px;
+    height: 60px;
+    background: white;
+
+    Text {
+        x: 8px;
+        y: 8px;
+        width: 164px;
+        text: "Lantern window";
+        font-size: 16px;
+        color: #000000;
+    }
+}

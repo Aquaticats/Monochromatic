@@ -98,6 +98,10 @@ abstract class GenerateKotlinTask @Inject constructor(
             "children_slots.slint" to "*",
             "two_way.slint" to "*",
             "layout_constraints.slint" to "*",
+            "font_variations.slint" to "*",
+            "font_scroll.slint" to "*",
+            "platform_os.slint" to "*",
+            "window_icon.slint" to "*",
         )
         for ((name, component) in files) {
             execOperations.exec {
