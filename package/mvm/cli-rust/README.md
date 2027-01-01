@@ -146,6 +146,24 @@ an unknown record folder,
 `--host`,
 another logger level or destination,
 or a malformed Podman command variable.
+`--backend libvirt destroy <name>` and its hidden `rm` alias are answered here for one named machine:
+the same name check,
+template refusal,
+daemon question,
+`virsh destroy`,
+`domstate` only after a failed stop,
+`undefine --remove-all-storage`,
+`list --all --name` only after a failed undefine,
+folder and shared-file removal,
+backing-link removal,
+storage-left refusal and provider-record removal as today's program,
+with today's info lines and failure sentences without starting Node.
+A stopped destroy can be typed again and finishes the remaining steps.
+`--all`,
+`--prefix`,
+a host alias,
+`--verbose`,
+another logger destination and a malformed virsh command variable are handed over before libvirt changes anything.
 `--backend libvirt list` and its `ls` alias are answered here from one `virsh list --all` call after the daemon question,
 with the same words,
 environment,
@@ -241,6 +259,8 @@ reads gcloud's cached access token from its read-only SQLite database before sta
 prints the rows with their sizes,
 regions and gone times,
 and hands over when a cleanup would start or the sign-in or records are not plain.
+`--backend libvirt destroy <name>` removes one named machine and its folder,
+backing links and record without Node.
 `--backend libvirt list` asks whether libvirt's session daemon answers and runs `virsh list --all`,
 prints each machine's recorded sizes and the worktree each record names,
 and hands over when no daemon answers,
@@ -319,7 +339,8 @@ which the branch scan's own parser refuses),
 `mvm --backend beam list`,
 `mvm --backend beam destroy` over the Beam stand-in,
 `mvm --backend beam exec` over the Beam stand-in,
-and `mvm --backend podman list`
-and `mvm --backend libvirt list` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
+and `mvm --backend podman list`,
+`mvm --backend libvirt list`
+and `mvm --backend libvirt destroy` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
 and hold the program to at most `1.25` times the direct program's time.

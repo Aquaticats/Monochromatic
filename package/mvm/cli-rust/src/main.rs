@@ -407,6 +407,45 @@ mod libvirt_list_reading;
 mod libvirt_list_answer;
 
 /// What:
+///     Answers `mvm --backend libvirt destroy <name>` and `rm` from today's virsh steps.
+/// Why:
+///     One named libvirt machine is removed without starting Node,
+///     and every other form is handed over before libvirt changes anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { destroy } from './destroy.ts';
+/// ```
+#[cfg(unix)]
+mod libvirt_destroy_answer;
+
+/// What:
+///     Builds today's libvirt destroy refusal and step-failure sentences.
+/// Why:
+///     Every refusal and stopped step prints today's exact words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StopFailedError } from './destroy-errors.ts';
+/// ```
+#[cfg(unix)]
+mod libvirt_destroy_texts;
+
+/// What:
+///     Runs one libvirt destroy virsh call and asks whether the session daemon answers.
+/// Why:
+///     The destroy uses today's words,
+///     environment,
+///     deadline and failure sentences.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { virshAnswer } from './virsh.ts';
+/// ```
+#[cfg(unix)]
+mod libvirt_destroy_virsh;
+
+/// What:
 ///     Reads the provider records in the account's folder,
 ///     decides whether a record's owner process still lives,
 ///     and reads the mark of this computer.
