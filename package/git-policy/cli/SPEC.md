@@ -10695,14 +10695,15 @@ and recovers those of dead owners.
 It never waits.
 The copy itself is finished only by a command run in the worktree it fills:
 staging or installing a source's ignored state costs what that tree costs,
-so a command in another worktree never pays for it and never waits while another worktree is filled.
-Such a command writes one line naming the worktree whose files are missing,
-that the first command run in that worktree makes the copy,
-and that this command does not wait for it,
+so a command in another worktree never pays for it,
+never waits while another worktree is filled,
+and prints nothing about it:
+the worktree fills itself at its first command,
+so whoever reads a line elsewhere can do nothing about it and needs to do nothing.
+`git monochromatic-git-policy-cli doctor` names each worktree whose copy an interrupted add still owes,
+with the first command run in that worktree as the way on,
 while a registration of this repository still names that worktree:
-no line speaks of a copy owed to a worktree that is gone and that nothing registers,
-and one command writes that line once for one worktree,
-however many of its records that command reads.
+no line speaks of a copy owed to a worktree that is gone and that nothing registers.
 The discards and the keeps stay open to every command,
 because they read a few records and remove the files of a transaction nothing may resume;
 a worktree that is gone has no command left to run in it.
@@ -10796,7 +10797,8 @@ and it says so before the first entry is read,
 with one line naming the worktree,
 the source,
 and that the line stops at the ceiling below.
-A command in another worktree writes the line that names the worktree and makes no copy.
+A command in another worktree prints nothing about it and makes no copy;
+`git monochromatic-git-policy-cli doctor` names the worktree with the first command run there as the way on.
 Nothing is overwritten,
 because the installation accepts an exact entry and refuses a differing one,
 so a worktree that gained anything since the add is named instead of written into.

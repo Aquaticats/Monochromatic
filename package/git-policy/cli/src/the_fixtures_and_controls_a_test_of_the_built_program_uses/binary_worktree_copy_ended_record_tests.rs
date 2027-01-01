@@ -32,7 +32,15 @@ use crate::support_running_a_command_and_reading_the_answer::{
     stderr_of,
 };
 use git_policy_cli::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_add_binding_registration_path::path_identity;
+use git_policy_cli::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::{
+    OwedCopy,
+    OwedSelection,
+};
 use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_journal::ensure_journal_root;
+use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_claim::{
+    claim_stage_for_add_as_owing,
+    stage_claims_exist,
+};
 use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_unfilled_record::remember_unfilled;
 use git_policy_cli::extra_working_folders_for_one_project::reading_an_unfinished_copy_of_ignored_files::worktree_copy_unfilled_record_words::unfilled_path_of;
 use std::ffi::OsStr;
@@ -254,6 +262,69 @@ fn a_creating_command_in_the_main_checkout_names_no_other_worktrees_record() {
     assert!(
         record.exists(),
         "the record of the other worktree is settled by no command that does not run there"
+    );
+    remove(&fixture);
+}
+
+/// What:
+///  A command in another worktree says nothing of the copy an interrupted add still owes there,
+///  and `doctor` names the worktree and the way on.
+/// Why:
+///  The worktree fills itself at its first command,
+///  so whoever reads a line in another worktree can do nothing about it and needs to do nothing;
+///  `doctor` is where a person reads which worktree is short of its source's ignored state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// claimStageForAddAsOwing(...); expect(stderr(run(two, ['rev-parse']))).toBe('');
+/// expect(stderr(run(two, ['monochromatic-git-policy-cli', 'doctor']))).toContain(one);
+/// ```
+#[test]
+fn a_command_in_another_worktree_says_nothing_of_an_owed_copy_and_doctor_names_it() {
+    let (fixture, repo, one, two, common) = repository_with_two_worktrees("owed-copy-other-doctor");
+    let source: PathBuf = std::fs::canonicalize(repo.as_path()).expect("canonical source");
+    let owed: OwedCopy = OwedCopy {
+        source,
+        selection: OwedSelection::MainCheckout,
+    };
+    let claim = claim_stage_for_add_as_owing(
+        common.as_path(),
+        one.as_path(),
+        &dead_copy_owner(),
+        Some(&owed),
+    )
+    .expect("the claim an interrupted add leaves");
+    // The process dies here: the claim is neither released nor dropped cleanly.
+    std::mem::forget(claim);
+    let said: Observed = run_wrapped(
+        &fixture,
+        two.as_path(),
+        &["rev-parse", "--is-inside-work-tree"],
+    );
+    let told: String = stderr_of(&said);
+    assert_eq!(said.code, Some(0), "{told}");
+    assert_eq!(
+        told, "",
+        "a command in another worktree says nothing of the copy owed there: {told}"
+    );
+    let diagnosed: Observed = run_wrapped(
+        &fixture,
+        two.as_path(),
+        &["monochromatic-git-policy-cli", "doctor"],
+    );
+    let diagnosis: String = stderr_of(&diagnosed);
+    assert_eq!(diagnosed.code, Some(0), "{diagnosis}");
+    assert!(
+        diagnosis.contains(one.to_string_lossy().as_ref()),
+        "doctor names the worktree whose copy is owed: {diagnosis}"
+    );
+    assert!(
+        diagnosis.contains("the first command run in that worktree makes it"),
+        "doctor names the way on: {diagnosis}"
+    );
+    assert!(
+        stage_claims_exist(common.as_path()).expect("claims"),
+        "doctor changes nothing: {diagnosis}"
     );
     remove(&fixture);
 }
