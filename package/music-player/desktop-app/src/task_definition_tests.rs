@@ -176,7 +176,7 @@ fn the_mcp_target_builds_its_container_fallback_for_glibc_2_39() {
 }
 
 /// What:
-/// The screenshot target hands a custom size to `slint-viewer --size` instead of rewriting window markup.
+/// The screenshot target hands a custom size to the package's preview viewer instead of rewriting window markup.
 /// Why:
 /// the old body replaced `preferred-width` and `preferred-height` in `ui/app.slint`,
 /// which has neither (issue 5196).
@@ -186,7 +186,7 @@ fn the_screenshot_target_sizes_the_viewer_without_rewriting_markup() {
     let screenshot_block: String = target_block(&source, "screenshot");
     assert!(
         screenshot_block.contains("'--size'"),
-        "BUILD screenshot target should pass slint-viewer --size"
+        "BUILD screenshot target should pass the preview viewer --size"
     );
     assert!(
         screenshot_block.contains("ui/app.slint"),

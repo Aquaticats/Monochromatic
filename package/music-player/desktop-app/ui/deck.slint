@@ -11,18 +11,17 @@ import { Tip } from "tip.slint";
 // have a common visible start even when their first letters have different bearings.
 component HeadingName inherits Rectangle {
     in property <HeadingColumn> column;
-    in property <string> family;
     in property <length> size;
     in property <length> line-height;
     in property <int> weight;
     in property <color> ink;
     first := Text {
+        font-variations: Theme.variations(self.font-size, 0);
         x: root.column.first.origin - root.column.edge;
         y: root.column.last.text == "" ? (root.height - root.line-height) / 2 : 0px;
         width: self.preferred-width;
         height: root.line-height;
         text: root.column.first.text;
-        font-family: root.family;
         font-size: root.size;
         font-weight: root.weight;
         letter-spacing: root.column.first.spacing;
@@ -31,13 +30,13 @@ component HeadingName inherits Rectangle {
         wrap: no-wrap;
     }
     second-line := Text {
+        font-variations: Theme.variations(self.font-size, 0);
         visible: root.column.last.text != "";
         x: root.column.last.origin - root.column.edge;
         y: root.line-height;
         width: self.preferred-width;
         height: root.line-height;
         text: root.column.last.text;
-        font-family: root.family;
         font-size: root.size;
         font-weight: root.weight;
         letter-spacing: root.column.last.spacing;
@@ -63,8 +62,6 @@ component ModeSegment inherits Rectangle {
     in property <length> label-width;
     // Font size of the label, already multiplied by the text scale.
     in property <length> label-size;
-    // Typeface family of the label; an empty string selects the platform default.
-    in property <string> font-family;
     // Top-left outside corner radius; zero when the corner is internal to the group.
     in property <length> radius-tl: 0px;
     // Top-right outside corner radius.
@@ -204,12 +201,12 @@ component ModeSegment inherits Rectangle {
 
     // Visible label, placed after the check slot this segment shows. Long text elides at the end.
     label-text := Text {
+        font-variations: Theme.variations(self.font-size, 0);
         x: root.text-x;
         width: root.label-drawn;
         height: root.height;
         text: root.label;
         font-size: root.label-size;
-        font-family: root.font-family;
         font-weight: 500;
         color: root.selected ? Theme.on-secondary-container : Theme.on-surface;
         horizontal-alignment: left;
@@ -220,13 +217,13 @@ component ModeSegment inherits Rectangle {
     }
     // D1's middle ellipsis, drawn between the label and tail only when the name was shortened.
     ellipsis-text := Text {
+        font-variations: Theme.variations(self.font-size, 0);
         visible: root.label-cut;
         x: root.text-x + root.label-drawn;
         width: root.ellipsis-width;
         height: root.height;
         text: "…";
         font-size: root.label-size;
-        font-family: root.font-family;
         font-weight: 500;
         color: root.selected ? Theme.on-secondary-container : Theme.on-surface;
         horizontal-alignment: left;
@@ -236,13 +233,13 @@ component ModeSegment inherits Rectangle {
     }
     // End of the text after the ellipsis (empty unless the label was shortened).
     tail-text := Text {
+        font-variations: Theme.variations(self.font-size, 0);
         visible: root.label-tail != "";
         x: root.text-x + root.label-drawn + root.ellipsis-width;
         width: root.tail-width;
         height: root.height;
         text: root.label-tail;
         font-size: root.label-size;
-        font-family: root.font-family;
         font-weight: 500;
         color: root.selected ? Theme.on-secondary-container : Theme.on-surface;
         horizontal-alignment: left;
@@ -301,14 +298,13 @@ component StateLine inherits HorizontalLayout {
     // The line's usual text, such as the track's place; empty when nothing plays.
     in property <string> place;
     in property <length> size;
-    in property <string> family;
     spacing: 6px;
     alignment: center;
     if root.place != "": Text {
+        font-variations: Theme.variations(self.font-size, 0);
         text: root.place + "  ·";
         color: Theme.on-surface-variant;
         font-size: root.size;
-        font-family: root.family;
         vertical-alignment: center;
         overflow: elide;
     }
@@ -324,10 +320,10 @@ component StateLine inherits HorizontalLayout {
         }
     }
     Text {
+        font-variations: Theme.variations(self.font-size, 0);
         text: root.words;
         color: Theme.on-surface;
         font-size: root.size;
-        font-family: root.family;
         font-weight: 500;
         vertical-alignment: center;
     }
@@ -362,9 +358,6 @@ export component TransportDeck inherits Rectangle {
     }
     out property <length> mode-control-height: root.mode-h;
 
-    // Typeface family for every text in the deck; an empty string selects the platform default.
-    in property <string> font-family: "";
-
     // Requests a seek to an absolute position in seconds.
     callback seek(float);
     // Requests the previous track.
@@ -385,6 +378,10 @@ export component TransportDeck inherits Rectangle {
     in property <bool> output-missing;
     // True while the open folder or its drive is away.
     in property <bool> folder-missing;
+    // Distances the deck's text and buttons keep from the pane's start and end edges: the fold clearance when an upright
+    // fold crosses here (E2).
+    in property <length> start-clearance: 0px;
+    in property <length> end-clearance: 0px;
     // Which of the two the line says; without any sound output nothing is heard, so that comes first.
     property <bool> state-shown: root.output-missing || root.folder-missing;
     // What the transport buttons say about the output to assistive technology.
@@ -402,6 +399,9 @@ export component TransportDeck inherits Rectangle {
     property <length> icon-size: 24px;
     // Shared outside edge for the heading, clock digits and own-row mode control (D136).
     property <length> pad-x: 31px;
+    // The same edge raised to the fold clearance on each side when one crosses the window (E2).
+    property <length> pad-start: max(root.pad-x, root.start-clearance);
+    property <length> pad-end: max(root.pad-x, root.end-clearance);
     // Outer vertical padding above the heading and below the mode control.
     property <length> pad-y: 16px;
     // Vertical gap between the heading, seek row, transport row and mode control.
@@ -472,20 +472,19 @@ export component TransportDeck inherits Rectangle {
     // slash and either name. The callback measures in the display's pixel grid.
     property <length> separator-padding: 6px;
     property <HeadingPlan> plan: DeckLabels.heading(
-        root.folder, root.title, root.avail, root.font-title, root.separator-padding, root.font-family,
+        root.folder, root.title, root.avail, root.font-title, root.separator-padding,
         { paper: Theme.deck, primary: Theme.on-surface, secondary: Theme.on-surface-variant });
     property <length> line-height: root.font-title * 1.5;
     property <bool> two-lines: root.plan.folder.last.text != "" || root.plan.title.last.text != "";
-    property <length> title-line-x: root.pad-x + root.plan.folder.edge;
+    property <length> title-line-x: root.pad-start + root.plan.folder.edge;
     property <length> folder-w: root.plan.folder.ink-width;
-    property <length> title-x: root.pad-x + root.plan.title.edge;
+    property <length> title-x: root.pad-start + root.plan.title.edge;
     property <length> title-w: root.plan.title.ink-width;
     property <length> title-line-h: max(root.target, root.pad-y + title-text.height);
     // ---- Seek row: elapsed time, slider, total time. ----
-    // A duration fixes the number of minute places for this track. Tabular figures keep each place the same width.
+    // A duration fixes the number of minute places for this track. Roboto Flex draws all its digits at one width.
     property <string> elapsed-label: DeckLabels.clock(root.position-seconds);
     property <string> total-label: DeckLabels.clock(root.duration-seconds);
-    property <string> duration-face: DeckLabels.clock-face(root.total-label, root.font-family);
     // Position the screen reader's seek time shows. It follows the song while the keyboard is off the bar, so landing on
     // the bar gives the current time, and it stays still while the keyboard rests on the bar so a playing song does not
     // make the screen reader speak every second. A seek key moves it once. So does a jump that came from elsewhere, such
@@ -514,7 +513,7 @@ export component TransportDeck inherits Rectangle {
     // Fixed width of each time label, rounded up to whole pixels, so the clock text never moves the slider.
     property <length> time-w: root.round-up-px(m-time.preferred-width);
     // Left edge of the slider track, after the fixed-width elapsed label.
-    property <length> slider-x: root.pad-x + root.time-w + root.control-gap;
+    property <length> slider-x: root.pad-start + root.time-w + root.control-gap;
     // Slider track width between the two fixed-width labels; it follows only the label widths and the inset.
     property <length> slider-w: max(0px, root.avail - 2 * root.time-w - 2 * root.control-gap);
     // Thumb center on the track. It moves between half a thumb width inside each end, so at position 0 the thumb's left edge
@@ -563,7 +562,7 @@ export component TransportDeck inherits Rectangle {
 
     // Width available to the mode control: the seek row's whole span, from the elapsed time label's outer left edge to the
     // total time label's outer right edge (D136).
-    property <length> avail: root.width - 2 * root.pad-x;
+    property <length> avail: root.width - root.pad-start - root.pad-end;
     // Width of the one-row group for any selection: the four segments with their reserved check slot, less the three shared
     // hairlines.
     property <length> one-sum: root.seg-w-0 + root.seg-w-1 + root.seg-w-2 + root.seg-w-3 - 3px;
@@ -604,7 +603,7 @@ export component TransportDeck inherits Rectangle {
     // Split of the folder name around D1's middle ellipsis. The pure callback measures with the same Slint font
     // context that draws the label, so the cut happens only when the whole label misses the room and the drawn head
     // and tail are balanced; the prefix stays whole and no width follows the folder name (D1, D18).
-    property <ShuffleSplit> shuffle-split: DeckLabels.split-shuffle-label(root.shuffle-folder-label, root.shuffle-prefix, root.shuffle-label-w, root.font-label, root.font-family);
+    property <ShuffleSplit> shuffle-split: DeckLabels.split-shuffle-label(root.shuffle-folder-label, root.shuffle-prefix, root.shuffle-label-w, root.font-label);
     // Folder name head drawn after the prefix; a preview with no callback wired shows the whole name.
     property <string> shuffle-shown-head: root.shuffle-split.cut || root.shuffle-split.head != "" ? root.shuffle-split.head : root.shuffle-folder-label;
     // Folder name tail drawn after the ellipsis; empty when the name fits.
@@ -659,8 +658,8 @@ export component TransportDeck inherits Rectangle {
         x: 0px;
         y: 0px;
         width: root.width;
-        padding-left: root.pad-x;
-        padding-right: root.pad-x;
+        padding-left: root.pad-start;
+        padding-right: root.pad-end;
         padding-top: root.pad-y;
         padding-bottom: root.pad-y;
         spacing: root.group-gap;
@@ -676,19 +675,18 @@ export component TransportDeck inherits Rectangle {
                         width: root.folder-w;
                         height: title-text.height;
                         column: root.plan.folder;
-                        family: root.font-family;
                         size: root.font-title;
                         line-height: root.line-height;
                         weight: 500;
                         ink: Theme.on-surface-variant;
                     }
                     sep-text := Text {
+                        font-variations: Theme.variations(self.font-size, 0);
                         x: root.plan.separator.origin;
                         y: (title-text.height - root.line-height) / 2;
                         width: self.preferred-width;
                         height: root.line-height;
                         text: root.plan.separator.text;
-                        font-family: root.font-family;
                         font-size: root.font-title;
                         font-weight: 400;
                         color: Theme.on-surface-variant;
@@ -701,7 +699,6 @@ export component TransportDeck inherits Rectangle {
                         width: root.title-w;
                         height: root.two-lines ? 2 * root.line-height : root.line-height;
                         column: root.plan.title;
-                        family: root.font-family;
                         size: root.font-title;
                         line-height: root.line-height;
                         weight: 700;
@@ -709,12 +706,12 @@ export component TransportDeck inherits Rectangle {
                     }
                     // A standalone Slint preview has no Rust context for font measurements.
                     if !root.plan.ready: Text {
+                        font-variations: Theme.variations(self.font-size, 0);
                         x: 0px;
                         y: 0px;
                         width: parent.width;
                         height: root.line-height;
                         text: root.folder == "" ? root.title : root.folder + " / " + root.title;
-                        font-family: root.font-family;
                         font-size: root.font-title;
                         color: Theme.on-surface;
                         horizontal-alignment: center;
@@ -737,10 +734,10 @@ export component TransportDeck inherits Rectangle {
                         height: subtitle-text.height;
                         place: root.subtitle;
                         size: root.font-sub;
-                        family: root.font-family;
                     }
                     // The button around the title says the title alone, so this line keeps its own words: the song's place and loudness.
                     subtitle-text := Text {
+                        font-variations: Theme.variations(self.font-size, 0);
                         visible: !root.state-shown;
                         x: 0px;
                         y: 0px;
@@ -749,7 +746,6 @@ export component TransportDeck inherits Rectangle {
                         text: root.subtitle;
                         accessible-role: text;
                         font-size: root.font-sub;
-                        font-family: root.font-family;
                         color: Theme.on-surface-variant;
                         horizontal-alignment: center;
                         wrap: no-wrap;
@@ -773,14 +769,14 @@ export component TransportDeck inherits Rectangle {
                 width: root.time-w;
                 height: root.seek-row-height;
                 elapsed-text := Text {
+                    font-variations: Theme.variations(self.font-size, 0);
                     x: 0px;
                     y: 0px;
                     width: parent.width;
                     height: parent.height;
                     accessible-role: none;
-                    text: DeckLabels.clock-face(root.elapsed-label, root.font-family);
+                    text: root.elapsed-label;
                     font-size: root.font-time;
-                    font-family: root.font-family;
                     color: Theme.on-surface-variant;
                     vertical-alignment: center;
                     horizontal-alignment: left;
@@ -934,14 +930,14 @@ export component TransportDeck inherits Rectangle {
                 width: root.time-w;
                 height: root.seek-row-height;
                 total-text := Text {
+                    font-variations: Theme.variations(self.font-size, 0);
                     x: 0px;
                     y: 0px;
                     width: parent.width;
                     height: parent.height;
                     accessible-role: none;
-                    text: root.duration-face;
+                    text: root.total-label;
                     font-size: root.font-time;
-                    font-family: root.font-family;
                     color: Theme.on-surface-variant;
                     vertical-alignment: center;
                     horizontal-alignment: right;
@@ -1273,7 +1269,6 @@ export component TransportDeck inherits Rectangle {
                     content-pad: root.content-pad;
                     spoken: "Repeat track";
                     mode-index: 0;
-                    font-family: root.font-family;
                     radius-tl: root.outer-r;
                     radius-tr: root.rows == 4 ? root.outer-r : 0px;
                     radius-bl: root.rows == 1 ? root.outer-r : 0px;
@@ -1296,7 +1291,6 @@ export component TransportDeck inherits Rectangle {
                     content-pad: root.content-pad;
                     spoken: "Play in order";
                     mode-index: 1;
-                    font-family: root.font-family;
                     radius-tr: root.rows == 2 ? root.outer-r : 0px;
                     activated => {
                         root.select-mode(1);
@@ -1319,7 +1313,6 @@ export component TransportDeck inherits Rectangle {
                     content-pad: root.content-pad;
                     spoken: "Shuffle " + root.shuffle-folder-label;
                     mode-index: 2;
-                    font-family: root.font-family;
                     radius-bl: root.rows == 2 ? root.outer-r : 0px;
                     activated => {
                         root.select-mode(2);
@@ -1340,7 +1333,6 @@ export component TransportDeck inherits Rectangle {
                     content-pad: root.content-pad;
                     spoken: "Shuffle all folders";
                     mode-index: 3;
-                    font-family: root.font-family;
                     radius-tr: root.rows == 1 ? root.outer-r : 0px;
                     radius-br: root.outer-r;
                     radius-bl: root.rows == 4 ? root.outer-r : 0px;
@@ -1465,77 +1457,77 @@ export component TransportDeck inherits Rectangle {
 
     // Hidden texts report the widths the labels need.
     m-time := Text {
+        font-variations: Theme.variations(self.font-size, 0);
         opacity: 0;
         accessible-role: none;
-        text: root.duration-face;
+        text: root.total-label;
         font-size: root.font-time;
-        font-family: root.font-family;
         wrap: no-wrap;
     }
 
     // ---- Mode control measuring. Hidden texts report the widths the labels need. ----
     // Repeat label width probe.
     m-repeat := Text {
+        font-variations: Theme.variations(self.font-size, 0);
         opacity: 0;
         accessible-role: none;
         text: "Repeat";
         font-size: root.font-label;
-        font-family: root.font-family;
         font-weight: 500;
         wrap: no-wrap;
     }
 
     // In order label width probe.
     m-in-order := Text {
+        font-variations: Theme.variations(self.font-size, 0);
         opacity: 0;
         accessible-role: none;
         text: "In order";
         font-size: root.font-label;
-        font-family: root.font-family;
         font-weight: 500;
         wrap: no-wrap;
     }
 
     // Shuffle all label width probe.
     m-shuffle-all := Text {
+        font-variations: Theme.variations(self.font-size, 0);
         opacity: 0;
         accessible-role: none;
         text: "Shuffle all";
         font-size: root.font-label;
-        font-family: root.font-family;
         font-weight: 500;
         wrap: no-wrap;
     }
 
     // Width of the complete Shuffle prefix, which the middle cut keeps whole.
     m-shuffle-prefix := Text {
+        font-variations: Theme.variations(self.font-size, 0);
         opacity: 0;
         accessible-role: none;
         text: root.shuffle-prefix;
         font-size: root.font-label;
-        font-family: root.font-family;
         font-weight: 500;
         wrap: no-wrap;
     }
 
     // Shuffle label at the reference folder name, which caps the folder text.
     m-shuffle-cap := Text {
+        font-variations: Theme.variations(self.font-size, 0);
         opacity: 0;
         accessible-role: none;
         text: root.shuffle-prefix + "Camellia";
         font-size: root.font-label;
-        font-family: root.font-family;
         font-weight: 500;
         wrap: no-wrap;
     }
 
     // Shuffle label with the real folder name, for tests that compare a whole name with its drawn width.
     m-shuffle-folder := Text {
+        font-variations: Theme.variations(self.font-size, 0);
         opacity: 0;
         accessible-role: none;
         text: root.shuffle-prefix + root.shuffle-folder-label;
         font-size: root.font-label;
-        font-family: root.font-family;
         font-weight: 500;
         wrap: no-wrap;
     }

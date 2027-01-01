@@ -101,6 +101,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -687,14 +688,14 @@ private data class RailFollowInput(
 )
 
 // What:     `@Composable private fun railCellTarget(...)` draws one 48dp rail cell.
-// Why:      The current folder's cell gets a circle and a bolder label, which is a second channel besides color.
+// Why:      The current folder's cell gets a circle and a graded label, which is a second channel besides color.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // function railCellTarget(props: { cell: RailCell; selected: boolean; onClick(): void }): UIElement;
 // ```
 /**
- * Draws one rail label, highlighted with a circle and bold text when it is the current cell.
+ * Draws one rail label, highlighted with a circle and grade 150 text when it is the current cell.
  *
  * The cell takes no keyboard focus of its own; [ringed] draws the rail's focus ring on it while the rail is focused.
  */
@@ -715,6 +716,10 @@ private fun railCellTarget(
             bringIntoView.bringIntoView()
         }
     }
+    /** Label style at weight 400, the base that the selected cell keeps while its grade turns bold (D218). */
+    val labelStyle: TextStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Normal)
+    /** Label style of the current cell, keeping weight 400 and taking grade 150. */
+    val selectedLabelStyle: TextStyle = emphasisedTextStyle(labelStyle)
     Box(
         modifier = Modifier
             .size(RAIL_CELL_SIZE)
@@ -745,7 +750,7 @@ private fun railCellTarget(
                     // ```
                     modifier = Modifier.tabletopChildBounds(child = cellIndex, hop = boundsOf, drawnUnder = hop),
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    style = selectedLabelStyle,
                 )
             }
         } else {
@@ -754,7 +759,7 @@ private fun railCellTarget(
                 // The rail's other cells report their own bounds the same way the selected one does (E3).
                 modifier = Modifier.tabletopChildBounds(child = cellIndex, hop = boundsOf, drawnUnder = hop),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.labelLarge,
+                style = labelStyle,
             )
         }
     }

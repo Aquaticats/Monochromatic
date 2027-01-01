@@ -231,6 +231,21 @@ export type BeamWorld = {
     };
   };
   /**
+   Scenario whose command phase answers normally and leaves the machine gone
+   just afterwards, so the next exec of that machine fails as on a machine
+   Beam no longer names.
+   */
+  readonly machineEndsAfterCommand?: {
+    readonly whenCommandIncludes?: string;
+    readonly machineAfter: {
+      readonly remove?: boolean;
+      readonly status?: string;
+      readonly error?: string;
+      readonly stopReason?: string;
+    };
+    readonly once?: boolean;
+  };
+  /**
    Text any `beam vm exec` writes on standard error before exiting 1, for a
    CLI failure such as Beam refusing an answer larger than its gRPC message.
    */

@@ -36,7 +36,7 @@ use super::{
 /// The KDE font string the portal answered on the owner's desktop on 2026-12-31,
 /// with its second field replaced by the size under test.
 fn kde_font(points: &str) -> String {
-    return format!("Inter Variable,{points},-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0");
+    return format!("Roboto Flex,{points},-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0");
 }
 
 /// The portal,
@@ -311,7 +311,7 @@ fn a_kde_font_size_of_any_shape_stays_inside_the_table() {
     let twelve_and_a_half: String = kde_font("12.5");
     let session = Session::start(Some(1.0), Some(&twelve_and_a_half));
     assert_eq!(session.heard(), 1.25_f32, "a decimal font size");
-    session.change_kde_font("Inter Variable");
+    session.change_kde_font("Roboto Flex");
     assert_eq!(session.heard(), 1.0_f32, "a font with no size field");
     let fifteen_points: String = kde_font("15");
     session.change_kde_font(&fifteen_points);
@@ -321,7 +321,7 @@ fn a_kde_font_size_of_any_shape_stays_inside_the_table() {
     assert_eq!(session.heard(), 1.0_f32, "a zero font size");
     session.change_kde_font(&fifteen_points);
     assert_eq!(session.heard(), 1.5_f32, "the larger font again");
-    session.change_kde_font("Inter Variable,nonsense,-1");
+    session.change_kde_font("Roboto Flex,nonsense,-1");
     assert_eq!(session.heard(), 1.0_f32, "a nonsense font size");
     let huge_font: String = kde_font("1000");
     session.change_kde_font(&huge_font);

@@ -1342,12 +1342,14 @@ fn visible(
         .collect();
 }
 
-/// A two-line track row is 72 px;
+/// A track row is as tall as its title,
+/// caption and 12 px above and below,
+/// at least 72 px with a supporting line;
 /// at 32 px the title ends before its caption starts and the caption ends inside the row,
 /// at both ends of the range,
 /// in the two-pane form and in the single form.
 #[test]
-fn a_track_title_never_meets_its_caption_in_a_72_px_row() {
+fn a_track_title_never_meets_its_caption_in_a_row_that_holds_its_lines() {
     for width in [400.0, 1200.0] {
         for px in [MIN_TEXT_SIZE_PX, MAX_TEXT_SIZE_PX] {
             let app = two_line_window_at(width);
@@ -1360,6 +1362,8 @@ fn a_track_title_never_meets_its_caption_in_a_72_px_row() {
                 titles.len()
             );
             assert_eq!(titles.len(), captions.len(), "a caption under every title");
+            let row_height: f32 =
+                (12.0 + box_of(&titles[0]).3 + 2.0 + box_of(&captions[0]).3 + 12.0).max(72.0);
             for (title, caption) in titles.iter().zip(&captions) {
                 let (_tx, title_y, _tw, title_height) = box_of(title);
                 let (_cx, caption_y, _cw, caption_height) = box_of(caption);
@@ -1369,10 +1373,10 @@ fn a_track_title_never_meets_its_caption_in_a_72_px_row() {
                     "title {title_y}+{title_height} meets caption at {caption_y} ({px} px, width {width})"
                 );
                 assert!(
-                    caption_y + caption_height <= row_top + 72.0 + 0.01,
+                    caption_y + caption_height <= row_top + row_height + 0.01,
                     "caption ends at {} past the row end {} ({px} px, width {width})",
                     caption_y + caption_height,
-                    row_top + 72.0
+                    row_top + row_height
                 );
             }
             let pitches: Vec<f32> = titles
@@ -1382,38 +1386,55 @@ fn a_track_title_never_meets_its_caption_in_a_72_px_row() {
             assert!(
                 pitches
                     .iter()
-                    .all(|pitch| return (*pitch - 72.0).abs() < 0.01),
-                "the rows keep their 72 px pitch: {pitches:?}"
+                    .all(|pitch| return (*pitch - row_height).abs() < 0.01),
+                "the rows keep their {row_height} px pitch: {pitches:?}"
             );
         }
     }
 }
 
-/// A row without a second line is the 48 px target;
-/// its title stays inside it and the rows keep their 48 px pitch.
+/// A row without a second line gives its one-line title 12 px above and below,
+/// at least the 48 px target;
+/// at 32 px the row grows with its title line.
 #[test]
-fn a_single_line_track_title_stays_inside_its_48_px_row() {
+fn a_single_line_track_title_keeps_twelve_px_above_and_below_its_text() {
     for px in [MIN_TEXT_SIZE_PX, MAX_TEXT_SIZE_PX] {
         let app = window_at(1200.0);
         show_sizes(&app, TextSizes::default().with(TextElement::TrackTitle, px));
-        let titles = visible(&app, "TrackListPane::title-text");
+        let mut titles = visible(&app, "TrackListPane::title-text");
+        let mut rows = visible(&app, "TrackListPane::item");
         assert!(titles.len() >= 3);
-        for title in &titles {
-            let (_x, _y, _w, height) = box_of(title);
+        titles.sort_by(|left, right| return box_of(left).1.total_cmp(&box_of(right).1));
+        rows.sort_by(|left, right| return box_of(left).1.total_cmp(&box_of(right).1));
+        assert_eq!(rows.len(), titles.len(), "a row for every title at {px} px");
+        let row_height: f32 = (12.0 + box_of(&titles[0]).3 + 12.0).max(48.0);
+        for (title, row) in titles.iter().zip(&rows) {
+            let (_rx, row_y, _rw, drawn_row_height) = box_of(row);
+            let (_tx, title_y, _tw, title_height) = box_of(title);
             assert!(
-                height <= 48.0,
-                "a {px} px title box is {height} tall, past the 48 px row"
+                (title_y - (row_y + 12.0)).abs() < 0.6,
+                "a {px} px title starts 12 px inside its row: title {title_y}, row {row_y}"
+            );
+            assert!(
+                ((row_y + drawn_row_height) - (title_y + title_height) - 12.0).abs() < 0.6,
+                "a {px} px title ends 12 px above its row end: title bottom {}, row bottom {}",
+                title_y + title_height,
+                row_y + drawn_row_height
+            );
+            assert!(
+                (drawn_row_height - row_height).abs() < 0.6,
+                "the row keeps its {row_height} px height at {px} px, drawn {drawn_row_height}"
             );
         }
-        let pitches: Vec<f32> = titles
+        let pitches: Vec<f32> = rows
             .windows(2)
             .map(|pair| return box_of(&pair[1]).1 - box_of(&pair[0]).1)
             .collect();
         assert!(
             pitches
                 .iter()
-                .all(|pitch| return (*pitch - 48.0).abs() < 0.01),
-            "the rows keep their 48 px pitch: {pitches:?}"
+                .all(|pitch| return (*pitch - row_height).abs() < 0.01),
+            "the rows keep their {row_height} px pitch: {pitches:?}"
         );
     }
 }

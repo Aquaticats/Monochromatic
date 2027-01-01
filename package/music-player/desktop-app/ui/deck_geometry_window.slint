@@ -9,9 +9,8 @@ export component DeckGeometryWindow inherits Window {
     // Selected playback mode: 0 repeat, 1 in order, 2 shuffle folder, 3 shuffle all.
     in property <int> mode;
     // Typeface of the deck's labels, the bundled font the app draws them with.
-    in property <string> font-family: "Inter Variable";
     // The bundled font the deck is drawn with, so texts that take the window default use it too.
-    default-font-family: "Inter Variable";
+    default-font-family: "Roboto Flex";
 
     // Heading and clock inputs for checking the actual visible edges on a full and a short line.
     in property <string> playing-folder;
@@ -29,6 +28,5 @@ export component DeckGeometryWindow inherits Window {
         duration-seconds: root.duration;
         mode: root.mode;
         shuffle-folder-label: root.shuffle-folder-label;
-        font-family: root.font-family;
     }
 }

@@ -788,6 +788,114 @@ fn watch_keeps_the_copy_while_a_source_is_truncated_and_waits_for_the_rest() {
 }
 
 /// What:
+///  A source truncated in place between a watch's open-write look and its read keeps the last whole copy
+/// and waits for its close.
+/// Why:
+///  The truncation sends its event only after the watch has decided no write is open;
+/// the read of the empty gap must not reach the generated file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('keeps the copy when truncation lands between the look and the read', () => { ... });
+/// ```
+#[test]
+fn watch_keeps_the_copy_when_a_source_is_truncated_between_look_and_read() {
+    let runtime = short_runtime_dir();
+    let dir = scratch_dir();
+    let text = r#"{"rules": [{"kind": "concat", "id": "c", "output": "out.txt", "parts": [{"file": "in.txt"}]}]}"#;
+    write_files(
+        dir.path(),
+        &[("file-enforcer.config.jsonc", text), ("in.txt", "old\n")],
+    );
+    let config = dir.path().join("file-enforcer.config.jsonc");
+    let server = TestServer::start(dir.path(), runtime.path(), Duration::from_secs(60));
+    let watch = WatchClient::start(&server.client(), &config);
+    watch.wait_for("watch-started");
+    watch.wait_for("file-written");
+    std::fs::write(dir.path().join("in.txt"), "ready\n").expect("prepare the source");
+    watch.wait_for("file-written");
+    assert_eq!(read_text(dir.path(), "out.txt"), "ready\n");
+    let mut gap = arm_watch_gap(dir.path(), "before-cycle-read");
+    std::fs::write(dir.path().join("in.txt"), "trigger\n").expect("trigger a watch cycle");
+    gap.wait_reached();
+    let mut handle = std::fs::OpenOptions::new()
+        .write(true)
+        .truncate(true)
+        .open(dir.path().join("in.txt"))
+        .expect("open for a truncated in-place write");
+    gap.release();
+    let waiting = watch.wait_for("source-unsettled");
+    assert_eq!(
+        waiting.fields.get("path").and_then(Value::as_str),
+        Some("in.txt")
+    );
+    assert_eq!(
+        read_text(dir.path(), "out.txt"),
+        "ready\n",
+        "the last whole copy stays when truncation lands between the look and the read"
+    );
+    handle
+        .write_all(b"new\n")
+        .expect("write the rest of the source");
+    drop(handle);
+    watch.wait_for("file-written");
+    assert_eq!(read_text(dir.path(), "out.txt"), "new\n");
+    stop(server);
+    assert_eq!(watch.finish(), 0);
+}
+
+/// What:
+///  A source truncated in place between the settling cycle's open-write look and its read keeps the last whole copy.
+/// Why:
+///  The cycle run right after arming watches has the same gap as an event-driven one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('keeps the copy when truncation lands in the settling cycle gap', () => { ... });
+/// ```
+#[test]
+fn watch_keeps_the_copy_when_a_source_is_truncated_between_the_settling_look_and_read() {
+    let runtime = short_runtime_dir();
+    let dir = scratch_dir();
+    let text = r#"{"rules": [{"kind": "concat", "id": "c", "output": "out.txt", "parts": [{"file": "in.txt"}]}]}"#;
+    write_files(
+        dir.path(),
+        &[("file-enforcer.config.jsonc", text), ("in.txt", "old\n")],
+    );
+    let config = dir.path().join("file-enforcer.config.jsonc");
+    let server = TestServer::start(dir.path(), runtime.path(), Duration::from_secs(60));
+    let mut gap = arm_watch_gap(dir.path(), "settling-cycle-before-read");
+    let watch = WatchClient::start(&server.client(), &config);
+    watch.wait_for("watch-started");
+    watch.wait_for("file-written");
+    gap.wait_reached();
+    let mut handle = std::fs::OpenOptions::new()
+        .write(true)
+        .truncate(true)
+        .open(dir.path().join("in.txt"))
+        .expect("open for a truncated in-place write");
+    gap.release();
+    let waiting = watch.wait_for("source-unsettled");
+    assert_eq!(
+        waiting.fields.get("path").and_then(Value::as_str),
+        Some("in.txt")
+    );
+    assert_eq!(
+        read_text(dir.path(), "out.txt"),
+        "old\n",
+        "the last whole copy stays when truncation lands in the settling cycle gap"
+    );
+    handle
+        .write_all(b"new\n")
+        .expect("write the rest of the source");
+    drop(handle);
+    watch.wait_for("file-written");
+    assert_eq!(read_text(dir.path(), "out.txt"), "new\n");
+    stop(server);
+    assert_eq!(watch.finish(), 0);
+}
+
+/// What:
 ///  A writer that keeps its source open forever still reaches its output after the bounded wait.
 /// Why:
 ///  A log or a growing file sends no close event,

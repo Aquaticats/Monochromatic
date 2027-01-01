@@ -6,6 +6,7 @@
 // // Module identity comes from the file path.
 // ```
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 // What:     The record of one save.
 // Why:      The chosen place is one.
@@ -84,7 +85,7 @@ import dev.monochromatic.musicplayer.core.Resumption
 class SavedSessionResumeFolderTest {
     /** A folder source whose answer makes the controller take a newer request first when asked to. */
     private fun source(beforeAnswer: () -> Unit): SavedSessionSource = object : SavedSessionSource {
-        override fun read(): StoredSessionRead = StoredSessionRead(Session(), sealedSelection = null)
+        override fun read(): StoredSessionRead = StoredSessionRead(playSession(), sealedSelection = null)
 
         override fun openNow(sealed: ByteArray): SelectionOpen = SelectionOpen.Unusable
 
@@ -95,7 +96,7 @@ class SavedSessionResumeFolderTest {
         override suspend fun chooseOfFolder(read: StoredSessionRead): RestoreOutcome {
             beforeAnswer()
             return RestoreOutcome(
-                session = Session(selected = "content://invented/folder", positionSecs = 8.0),
+                session = playSession(selected = "content://invented/folder", positionSecs = 8.0),
                 keepStoredSelection = false,
                 folderPlace = FolderPlace(null, "Folder.flac", positionSecs = 8.0, writtenAtNanos = 3L),
             )
@@ -106,7 +107,7 @@ class SavedSessionResumeFolderTest {
     fun aNewerRequestWinsOverTheFoldersLateAnswer() {
         val controller = PlayerController(ReportingAudioEngine()).apply {
             beginLoad()
-            finishLoad(listOf(Track("content://invented/other", "Other.flac")), Session())
+            finishLoad(listOf(Track("content://invented/other", "Other.flac")), playSession())
         }
         val resume = SavedSessionResume(
             controller = controller,
@@ -122,7 +123,7 @@ class SavedSessionResumeFolderTest {
         val heard: MutableList<Long> = mutableListOf()
         val controller = PlayerController(ReportingAudioEngine()).apply {
             beginLoad()
-            finishLoad(listOf(Track("content://invented/folder", "Folder.flac")), Session())
+            finishLoad(listOf(Track("content://invented/folder", "Folder.flac")), playSession())
         }
         val resume = SavedSessionResume(
             controller = controller,
@@ -138,10 +139,10 @@ class SavedSessionResumeFolderTest {
     fun aPlayRequestResumesThePlaceOfTheChosenFolder() {
         val controller = PlayerController(ReportingAudioEngine()).apply {
             beginLoad()
-            finishLoad(listOf(Track("content://invented/folder", "Folder.flac")), Session())
+            finishLoad(listOf(Track("content://invented/folder", "Folder.flac")), playSession())
         }
         val source = object : SavedSessionSource {
-            override fun read(): StoredSessionRead = StoredSessionRead(Session(), sealedSelection = byteArrayOf(1))
+            override fun read(): StoredSessionRead = StoredSessionRead(playSession(), sealedSelection = byteArrayOf(1))
 
             override fun openNow(sealed: ByteArray): SelectionOpen = error("the key store is not to be asked")
 
@@ -150,7 +151,7 @@ class SavedSessionResumeFolderTest {
             override fun hasChosenFolder(): Boolean = true
 
             override suspend fun chooseOfFolder(read: StoredSessionRead): RestoreOutcome = RestoreOutcome(
-                session = Session(selected = "content://invented/folder", positionSecs = 8.0),
+                session = playSession(selected = "content://invented/folder", positionSecs = 8.0),
                 keepStoredSelection = false,
             )
         }

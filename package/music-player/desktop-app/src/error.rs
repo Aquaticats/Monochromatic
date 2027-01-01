@@ -4,9 +4,17 @@
 //!  Opus,
 //!  and audio-output failures all funnel into `PlayerError` so functions can use `?` freely.
 
-// What: Preserve the Rust packet decoder's original error.
-// Why: A malformed packet has a different cause from a failed container read.
-// In TypeScript, `import { opus } from "monochromatic-audio-decode"`.
+/// What:
+///     `opus` is the part of our own decoder crate that turns Opus packets into samples.
+///     Only its error type is used in this file.
+/// Why:
+///     A damaged packet has another cause than a file that cannot be read,
+///     so `PlayerError` keeps the decoder's own error instead of a text made from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as opus from "monochromatic-audio-decode/opus";
+/// ```
 use monochromatic_audio_decode::opus;
 
 /// What:

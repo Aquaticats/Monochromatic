@@ -167,8 +167,13 @@ and `sizes` lists and prices only the kind asked for.
 `run-commit --as-normal-user` runs the command line as an ordinary account that
 can use `sudo` without a password instead of root.
 The checkout,
-home and temporary folders of the command belong to that account,
-while mvm's own checkout,
+home and temporary folders of the command,
+the pnpm store asked of pnpm in the checkout,
+and `/opt/mvm-dev-tools` belong to that account,
+while `/etc`,
+`/usr`
+and what the image's own services use stay root's;
+mvm's own checkout,
 tool and cache steps still run as root.
 
 `create`,
@@ -229,6 +234,10 @@ mvm spot-providers
 The log lives at `~/.local/share/mvm/spot-machine-log.jsonl`,
 beside its older rotated file `~/.local/share/mvm/spot-machine-log.1.jsonl`.
 `MVM_SPOT_MACHINE_LOG_DIR` moves both files to another folder.
+A torn or unknown line is skipped.
+For tests,
+`MVM_TEST_CLOCK_MS` fixes the moment the verdict is judged at,
+in milliseconds since 1970.
 
 ## Where a machine can run
 

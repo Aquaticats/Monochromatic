@@ -32,6 +32,7 @@ import { fixtureGitEnvironment, } from '@monochromatic-dev/test-harness-core/ts/
 
 import { gitIn, } from './ci-push-checks-chooser-fixture.ts';
 import {
+  LINT_CHANGED_FILES_ONLY,
   lintChangedFiles,
   LintSelectionError,
   type GitAnswer,
@@ -537,6 +538,8 @@ async function createClone({ second, }: { readonly second: Readonly<Record<strin
             GIT_CONFIG_GLOBAL: join(folder, 'missing-global-config',),
             SINCE: since,
             STAND_IN_LINTER_RUNS: recorded,
+            // The quick checks before a landing ask for the changed files alone; the workflow does not, and this is its step.
+            [LINT_CHANGED_FILES_ONLY]: undefined,
           },
         },
       );

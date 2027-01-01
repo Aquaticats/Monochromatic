@@ -712,6 +712,10 @@ mod lean_sweep_tests;
 /// the toolchain-keyed build folder of a host cargo run.
 pub mod lean_keyed_folder;
 
+/// Copies a linked worktree's missing keyed build folder from the main checkout at its first build.
+#[cfg(target_os = "linux")]
+pub(crate) mod copying_the_build_folder;
+
 /// The trees of a host build base.
 pub mod lean_build_trees;
 
