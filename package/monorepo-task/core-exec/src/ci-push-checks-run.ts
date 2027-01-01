@@ -537,10 +537,7 @@ export async function decideRun({
   const {
     decisions,
     rentedLine,
-  } = planOnItsMachine({
-    decisions: planned.decisions,
-    rents: environmentOf('CI_PUSH_CHECKS_RENTED',) === 'true',
-  },);
+  } = planOnItsMachine({ decisions: planned.decisions, },);
   /**
    Whether this run's jobs share the numbered nightly slots, which only a whole run does.
    */

@@ -90,7 +90,7 @@ export function rentedLineOf({
 
  @param decisions - each check's answer
 
- @param rents - whether this run rents
+ @param rents - whether this run rents, by default what the workflow says
 
  @returns the decisions to publish and the line to publish beside them
 
@@ -101,10 +101,12 @@ export function rentedLineOf({
  */
 export function planOnItsMachine({
   decisions,
-  rents,
+  rents = process.env
+    .CI_PUSH_CHECKS_RENTED
+    === 'true',
 }: {
   readonly decisions: readonly CheckDecision[];
-  readonly rents: boolean;
+  readonly rents?: boolean;
 },): {
   readonly decisions: readonly CheckDecision[];
   readonly rentedLine: string;
