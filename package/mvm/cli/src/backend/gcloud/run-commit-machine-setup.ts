@@ -9,6 +9,7 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
+import { NO_RECIPE_DIGEST, } from '../stored-cloud-images/index.ts';
 import {
   diskGiBArgument,
   memoryGiBArgument,
@@ -30,6 +31,7 @@ import {
   type GcloudBootImageChoice,
   type GcloudStoredImageListing,
   gcloudBootImageOf,
+  gcloudUbuntuDevToolsDigestOf,
   lookUpGcloudStoredImages,
 } from './dev-tools-image-choice.ts';
 import {
@@ -40,12 +42,10 @@ import {
 import { optionsWithLostPlaceLast, } from './options-of-a-lost-place-last.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import {
-  deleteGcloudRunCommitDisk,
-  findRunCommitTemplateDiskAmong,
   NO_RUN_COMMIT_TEMPLATE_DISK,
   templateDiskNameOf,
 } from './run-commit-templates.ts';
-import { waitUntilGcloudDiskGone, } from './run-commit-machine-state.ts';
+import { chooseGcloudRunCommitKeptDisk, } from './run-commit-kept-template-disk.ts';
 import { takeOverLeftoverDisks, } from './run-commit-leftover-disks.ts';
 import { runCommitHostMark, } from './run-commit-disk-owner.ts';
 import { gcloudModelOfRental, } from '../rental-kind.ts';
@@ -210,6 +210,10 @@ export async function resolveGcloudRunCommitSetup({
     }
   })();
   /**
+   Digest of this checkout's Ubuntu recipe, or the no-recipe sentinel.
+   */
+  const storedDigest = gcloudUbuntuDevToolsDigestOf({ rl, },);
+  /**
    The host's public key, read before any machine is made.
    */
   const publicKey = await readGcloudPublicKey();
@@ -256,6 +260,10 @@ export async function resolveGcloudRunCommitSetup({
     zones,
   },);
   /**
+   Digest of this checkout's Ubuntu recipe, or the no-recipe sentinel.
+   */
+  const digest = await storedDigest;
+  /**
    Which image a fresh candidate disk boots and whether a bake starts beside
    this create. It is chosen beside a kept template disk too: a kept disk serves
    its own zone alone, and a machine in another zone starts from a fresh disk.
@@ -266,6 +274,7 @@ export async function resolveGcloudRunCommitSetup({
       .architecture
       ?? 'X86_64',
     bootDiskGb: plan.bootDiskGb,
+    ...((digest === NO_RECIPE_DIGEST) ? {} : { digest, }),
     listing: await storedListingPromise,
     nowMs,
     project,
@@ -318,50 +327,15 @@ export async function resolveGcloudRunCommitSetup({
   const {
     keptDisk,
     keptDiskTooSmall,
-  } = await (async function chooseKeptTemplateDisk(): Promise<{
-    readonly keptDisk: GcloudRunCommitSetup['keptDisk'];
-    readonly keptDiskTooSmall: boolean;
-  }> {
-    /**
-     The kept template disk when the worktree already has one that still stands.
-     */
-    let foundDisk = (request.templatePresent)
-      ? findRunCommitTemplateDiskAmong({
-        disks: takeover.disks,
-        templateName: request.templateName,
-        zones,
-      },)
-      : NO_RUN_COMMIT_TEMPLATE_DISK;
-    /**
-     Whether a kept template disk was removed because it was smaller than asked.
-     */
-    let foundTooSmall = false;
-    if ((foundDisk !== NO_RUN_COMMIT_TEMPLATE_DISK)
-      && (requestSize.diskGiB !== undefined)
-      && (foundDisk.sizeGb !== undefined)
-      && (foundDisk.sizeGb < requestSize.diskGiB)) {
-      rl.info(
-        `the kept template disk ${foundDisk.name} in ${foundDisk.zone} is ${String(foundDisk.sizeGb,)} GiB, smaller than the ${String(requestSize.diskGiB,)} GiB asked for, so it is not used and a larger template disk is made`,
-      );
-      await deleteGcloudRunCommitDisk({
-        diskName: foundDisk.name,
-        project,
-        zone: foundDisk.zone,
-      },);
-      await waitUntilGcloudDiskGone({
-        diskName: foundDisk.name,
-        project,
-        zone: foundDisk.zone,
-        zones,
-      },);
-      foundTooSmall = true;
-      foundDisk = NO_RUN_COMMIT_TEMPLATE_DISK;
-    }
-    return {
-      keptDisk: foundDisk,
-      keptDiskTooSmall: foundTooSmall,
-    };
-  })();
+  } = await chooseGcloudRunCommitKeptDisk({
+    disks: takeover.disks,
+    ...((requestSize.diskGiB === undefined) ? {} : { diskGiB: requestSize.diskGiB, }),
+    project,
+    rl,
+    templateName: request.templateName,
+    templatePresent: request.templatePresent,
+    zones,
+  },);
   if (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK) {
     for (const note of imageChoice.notes) {
       rl.info(note,);

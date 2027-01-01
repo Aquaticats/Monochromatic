@@ -30723,13 +30723,30 @@ in the step `zfsOriginSnapshotUnmount`.
 
 The time in `zfsFill` excludes its nested steps.
 They read the saved capture (`zfsReadCapture`),
-compare the clone with it when the capture came from the live checkout (`zfsProof`),
+compare the clone with it and ask chromapm what the clone leaves out when the capture came from the live checkout
+(`zfsProofBesidePackageLeaveOuts`,
+one step from the first start to the last end on its two threads),
+ask chromapm what the clone leaves out when no proof ran (`zfsPackageLeaveOuts`),
 set aside excluded directories (`zfsLeaveOuts`),
-prepare the private index (`zfsPrivateIndex`),
-restore the requested commit (`zfsRestore`),
+digest a live-checkout clone's tree for its rollback record (`zfsFillTreeDigest`),
+write and flush the proof,
+leave-out,
+clean-removes,
+restore and binding records (`zfsFillRecords`),
+prepare the private index (`zfsPrivateIndex`) and write and flush it (`zfsPrivateIndexWrite`),
+restore the requested commit beside the conversion fence read
+(`zfsRestoreBesideConversionFence`,
+one step from the first start to the last end on its two threads;
+`zfsCleanList` and `zfsRestore` lie inside it),
 run conversions (`zfsConversions`),
-check the writes (`zfsCheckWrites`) and prepare the pointer exchange (`zfsExchange`).
+check the writes (`zfsCheckWrites`),
+and prepare,
+publish,
+swap and check the pointer exchange and remove the proof records (`zfsExchange`).
 Git commands inside those steps keep their own times.
+A step whose work runs on several threads is one step from the first start to the last end.
+`doc/audit/what-the-fill-of-a-new-worktree-does.md` gives each part's lines,
+disk work and options.
 Work handed to the service can continue after the add returns.
 The record covers only the work done before that return.
 A decline ends the progress notice and discards the attempted route's measurements before the ordinary route begins.
