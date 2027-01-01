@@ -187,6 +187,28 @@ fn propagation_of(path: &std::path::Path) -> String {
         .to_string();
 }
 
+/// What:
+///  One removal's own words followed by the last bounded lines the root sweeper wrote.
+/// Why:
+///  The root pass's lines live only in the guest's shared folder,
+///  which the run's artifact does not hold,
+///  so a scene that ends unexpectedly shows what root last answered.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = `${Arm.said(removed)}\n${sweeperLogTail(arm.pool)}`;
+/// ```
+fn said_with_the_sweeper_log(
+    arm: &Arm,
+    output: &std::process::Output,
+) -> String {
+    let said: String = Arm::said(output);
+    return format!(
+        "{said}\n{}",
+        super::zfs_removal_force_guest_pool::the_sweeper_log_tail(arm.pool.as_str())
+    );
+}
+
 /// Run one removal through the built wrapper with the handler's sweeper beside it.
 fn remove_with_handler(
     arm: &Arm,
@@ -263,7 +285,7 @@ fn empty_scenario() {
         "the checkout is shared before the removal"
     );
     let removed: std::process::Output = remove_with_handler(&arm, &[]);
-    let said: String = Arm::said(&removed);
+    let said: String = said_with_the_sweeper_log(&arm, &removed);
     assert_eq!(
         removed.status.code(),
         Some(0),
@@ -297,7 +319,7 @@ fn follower_idle_scenario() {
         "the follower holds a copy of the clone at the slot before the removal"
     );
     let removed: std::process::Output = remove_with_handler(&arm, &[]);
-    let said: String = Arm::said(&removed);
+    let said: String = said_with_the_sweeper_log(&arm, &removed);
     assert_eq!(
         removed.status.code(),
         Some(0),
@@ -326,7 +348,7 @@ fn follower_open_scenario() {
     let follower: Follower = Follower::start(&arm);
     let mut held: std::fs::File = follower.open_in_copy(arm.place.slot.as_path(), "a.txt");
     let removed: std::process::Output = remove_with_handler(&arm, &[]);
-    let said: String = Arm::said(&removed);
+    let said: String = said_with_the_sweeper_log(&arm, &removed);
     assert_eq!(
         removed.status.code(),
         Some(1),
@@ -385,7 +407,7 @@ fn old_private_scenario() {
         "the old checkout is private before the handler runs"
     );
     let removed: std::process::Output = remove_with_handler(&arm, &[]);
-    let said: String = Arm::said(&removed);
+    let said: String = said_with_the_sweeper_log(&arm, &removed);
     assert_eq!(
         removed.status.code(),
         Some(0),
@@ -412,7 +434,7 @@ fn old_private_command_scenario() {
         "the runbook command makes the old checkout shared"
     );
     let removed: std::process::Output = remove_with_handler(&arm, &[]);
-    let said: String = Arm::said(&removed);
+    let said: String = said_with_the_sweeper_log(&arm, &removed);
     assert_eq!(
         removed.status.code(),
         Some(0),
@@ -508,7 +530,7 @@ fn cut_after_unmount_scenario() {
     let _killed: std::io::Result<()> = owner.kill();
     let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(owner, FOLLOWER_END_WAIT);
     let retried: std::process::Output = remove_with_handler(&arm, &["--force"]);
-    let said: String = Arm::said(&retried);
+    let said: String = said_with_the_sweeper_log(&arm, &retried);
     assert_eq!(
         retried.status.code(),
         Some(0),

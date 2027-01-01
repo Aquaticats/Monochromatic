@@ -26,6 +26,7 @@ import {
   DEV_TOOLS_PANTS_DIR,
   DEV_TOOLS_PNPM_DIR,
   DEV_TOOLS_PODMAN_DIR,
+  DEV_TOOLS_PWSH_DIR,
   DEV_TOOLS_ROOT,
   DEV_TOOLS_RUSTUP_CARGO_HOME,
   DEV_TOOLS_RUSTUP_HOME,
@@ -290,6 +291,22 @@ export function devToolsRecipeTemplateOf({
       entries: { openssh: pins.openssh
         .release, },
       remove: [DEV_TOOLS_OPENSSH_PREFIX,],
+      values: componentValues,
+    },),
+    ...componentLinesOf({
+      body: [
+        ...archiveInstallLinesOf({
+          archivePath: DEV_TOOLS_DOWNLOAD_PATH,
+          compressFlag: '--gzip',
+          destination: DEV_TOOLS_PWSH_DIR,
+          release: pins.pwsh,
+          stripComponents: 0,
+        },),
+        `chmod 0755 ${DEV_TOOLS_PWSH_DIR}/pwsh`,
+      ],
+      entries: { pwsh: pins.pwsh
+        .release, },
+      remove: [DEV_TOOLS_PWSH_DIR,],
       values: componentValues,
     },),
     ...componentLinesOf({

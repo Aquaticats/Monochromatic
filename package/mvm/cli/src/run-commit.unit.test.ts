@@ -550,6 +550,19 @@ function toolchainLockTextOf(): string {
         },
         version: '12.0.0',
       },
+      pwsh: {
+        artifacts: {
+          'linux-arm64': {
+            sha256: '4'.repeat(64,),
+            url: 'https://example.invalid/powershell-arm64.tar.gz',
+          },
+          'linux-x64': {
+            sha256: '3'.repeat(64,),
+            url: 'https://example.invalid/powershell-x64.tar.gz',
+          },
+        },
+        version: '7.7.1',
+      },
       rust: {
         options: {
           rustComponents: ['clippy', 'rustfmt',],

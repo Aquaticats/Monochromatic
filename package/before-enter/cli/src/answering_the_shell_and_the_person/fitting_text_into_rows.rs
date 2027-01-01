@@ -55,6 +55,21 @@ pub struct CursorInText {
 }
 
 /// What:
+/// A line at the prompt that the shell has taken off the screen.
+/// Why:
+/// Only the shell knows its prompt,
+/// so the hook hands it over.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ClearedLine {
+    /// The last row of the prompt.
+    /// What stands between the characters 1 and 2 takes no room,
+    /// as bash marks colors in there.
+    pub prompt: String,
+    /// The typed text.
+    pub text: String,
+}
+
+/// What:
 /// Cuts a text into pieces of at most `width` columns.
 /// An empty text gives one empty piece.
 /// Why:
@@ -209,4 +224,42 @@ pub fn visible(text: &str) -> String {
         }
     }
     return out;
+}
+
+/// What:
+/// The text that draws a cleared line again,
+/// and how many rows it takes on a screen this wide.
+/// Why:
+/// The cursor has to come back to the first of them afterwards.
+pub fn rows_of_cleared_line(
+    line: &ClearedLine,
+    columns: usize,
+) -> (String, usize) {
+    let mut drawn: String = String::new();
+    let mut width: usize = 0;
+    let mut takes_room: bool = true;
+    for character in line.prompt.chars() {
+        match character {
+            '\u{1}' => takes_room = false,
+            '\u{2}' => takes_room = true,
+            _ => {
+                drawn.push(character);
+                if takes_room {
+                    width += character.width().unwrap_or(0);
+                }
+            }
+        }
+    }
+    let lines: Vec<String> = line.text.split('\n').map(visible).collect();
+    let rows: usize = lines
+        .iter()
+        .enumerate()
+        .map(|(place, text)| {
+            // Spaces stand in for the prompt, which is in front of the first line only.
+            let front: String = " ".repeat(if place == 0 { width } else { 0 });
+            return cut_into_rows(&format!("{front}{text}"), columns).len();
+        })
+        .sum();
+    drawn.push_str(&lines.join("\r\n"));
+    return (drawn, rows);
 }

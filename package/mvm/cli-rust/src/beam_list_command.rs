@@ -86,6 +86,15 @@ use tokio::process::Command;
 /// ```
 const BEAM_COMMAND_ENV: &str = "MVM_BEAM_COMMAND";
 
+/// Advice today's program prints when the Beam command cannot be started,
+/// copied from `BEAM_REMEDY` in `package/mvm/cli/src/backend/beam-configuration.ts:27`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BEAM_REMEDY = 'The beam backend needs the Beam CLI (`beam`) on PATH, or MVM_BEAM_COMMAND set to a JSON array naming it (for example ["beam"]).';
+/// ```
+const BEAM_REMEDY: &str = "The beam backend needs the Beam CLI (`beam`) on PATH, or MVM_BEAM_COMMAND set to a JSON array naming it (for example [\"beam\"]).";
+
 /// Longest one Beam listing may take before mvm kills it,
 /// copied from `LIST_TIMEOUT_MS` in `package/mvm/cli/src/backend/beam/machine-presence.ts:46`.
 ///
@@ -93,7 +102,7 @@ const BEAM_COMMAND_ENV: &str = "MVM_BEAM_COMMAND";
 /// ```ts
 /// const LIST_TIMEOUT_MS = 60_000;
 /// ```
-const LIST_TIMEOUT_MS: u64 = 60_000;
+pub(crate) const LIST_TIMEOUT_MS: u64 = 60_000;
 
 /// What one run of the `beam` command answered.
 /// What:
@@ -235,58 +244,101 @@ fn beam_command() -> Option<(String, Vec<String>)> {
     return Some((executable, leading));
 }
 
-/// Start Beam with today's words,
-/// environment and deadline and keep its answer.
+/// Build today's missing-program sentence for one configured executable.
 /// What:
-///     `fn run_beam(...) -> Option<BeamAnswer>` runs the executable with leading
-///     arguments followed by `--no-input --json vm list`,
-///     kills it at the deadline and answers its streams and status.
-///     Its sibling is today's `runBeam` with `listBeamMachines`.
+///     `fn missing_program_sentence(executable: &str) -> String` answers the two lines
+///     `ExecutableNotFoundError` builds for a name not found or a path that does not exist.
+///     Its sibling is `run_beam`,
+/// which returns it when a call cannot start.
 /// Why:
-///     One listing is one Beam call with these exact words and limit.
+///     `mvm --backend beam destroy` prints today's words without starting Node,
+///     and the first failure of a Beam call is this sentence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function runBeamList(executable, leading) { ... }
+/// function missingProgramSentence(executable: string): string { return executable.includes('/') ? `The executable ${executable} does not exist, so nothing ran.\n${BEAM_REMEDY}` : `The executable \`${executable}\` was not found in any directory of PATH, so nothing ran.\n${BEAM_REMEDY}`; }
 /// ```
-fn run_beam(listing: &BeamListing) -> Option<BeamAnswer> {
+fn missing_program_sentence(executable: &str) -> String {
+    // What: the first line, which names the executable and whether it was a path or a word.
+    // Why:  today's error class picks the wording from whether the text holds a slash.
+    let first_line: String = if executable.contains('/') {
+        format!("The executable {executable} does not exist, so nothing ran.")
+    } else {
+        format!(
+            "The executable `{executable}` was not found in any directory of PATH, so nothing ran."
+        )
+    };
+    // What: both lines joined by a newline, as today's message property holds them.
+    // Why:  the command line prints this text after `mvm: `.
+    return format!("{first_line}\n{BEAM_REMEDY}");
+}
+
+/// Start Beam with today's words,
+/// environment and deadline and keep its answer.
+/// What:
+///     `fn run_beam` runs the configured executable and leading arguments,
+///     then `--no-input --json` and the call's own words,
+///     kills it at the deadline and answers its streams and status,
+///     or the text today's program throws when it cannot start.
+///     Its sibling is today's `runBeam`.
+/// Why:
+///     Every Beam call of the destroy command uses these exact words and limits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function runBeam(command, args, deadlineMs) { ... }
+/// ```
+fn run_beam(
+    command_words: &BeamCommand,
+    args: &[&str],
+    deadline_ms: u64,
+) -> Result<BeamAnswer, String> {
     // What: the complete command builder with the executable and leading words.
     // Why:  the rest adds today's flags and null input; `output` keeps both output streams.
-    let mut command: Command = Command::new(listing.executable.as_str());
-    command.args(listing.leading.as_slice());
-    command.args(["--no-input", "--json", "vm", "list"]);
+    let mut command: Command = Command::new(command_words.executable.as_str());
+    command.args(command_words.leading.as_slice());
+    command.args(["--no-input", "--json"]);
+    command.args(args);
     command.stdin(Stdio::null());
     // A Beam that is given up at the deadline is killed instead of running on.
     command.kill_on_drop(true);
-    // What: the loop that waits for the program and for the clock on this thread; `.ok()?` hands over without one.
+    // What: the loop that waits for the program and for the clock on this thread.
     // Why:  one call needs no second thread.
-    let runtime: tokio::runtime::Runtime = tokio::runtime::Builder::new_current_thread()
+    let runtime: tokio::runtime::Runtime = match tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
-        .ok()?;
+    {
+        Ok(built) => built,
+        Err(error) => return Err(format!("{error}")),
+    };
     // What: Beam's status and streams, a failed start, or the deadline.
     // Why:  today's program words the three apart.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const ended = await Promise.race([outputOf(command), deadline(60_000)]);
+    // const ended = await Promise.race([outputOf(command), deadline(deadlineMs)]);
     // ```
     let ended = runtime.block_on(async {
-        return tokio::time::timeout(Duration::from_millis(LIST_TIMEOUT_MS), command.output())
-            .await;
+        return tokio::time::timeout(Duration::from_millis(deadline_ms), command.output()).await;
     });
     return match ended {
         // Beam ended by itself or by a signal; its streams are text, as Node's stream collector decodes them.
-        Ok(Ok(output)) => Some(BeamAnswer {
+        Ok(Ok(output)) => Ok(BeamAnswer {
             status: output.status.code(),
             stdout: String::from_utf8_lossy(output.stdout.as_slice()).into_owned(),
             stderr: String::from_utf8_lossy(output.stderr.as_slice()).into_owned(),
             timed_out: false,
         }),
-        // Beam could not start, so today's program prints its precise missing-program refusal.
-        Ok(Err(_cannot_start)) => None,
+        // Beam could not start; a missing program gets today's missing-program sentence.
+        Ok(Err(cannot_start)) => {
+            if cannot_start.kind() == std::io::ErrorKind::NotFound {
+                Err(missing_program_sentence(command_words.executable.as_str()))
+            } else {
+                Err(format!("{cannot_start}"))
+            }
+        }
         // The deadline ended Beam, so the parser prints today's deadline sentence.
-        Err(_deadline) => Some(BeamAnswer {
+        Err(_deadline) => Ok(BeamAnswer {
             status: None,
             stdout: String::new(),
             stderr: String::new(),
@@ -295,22 +347,70 @@ fn run_beam(listing: &BeamListing) -> Option<BeamAnswer> {
     };
 }
 
-/// The command words one Beam listing starts with.
+/// The command words one Beam call starts with.
 /// What:
-///     `BeamListing` holds the executable and its leading arguments.
+///     `BeamCommand` holds the executable and its leading arguments.
 ///     Its sibling is the parsed words from the stand-in command variable.
 /// Why:
-///     The runner needs both parts separately to build a `Command`.
+///     The runner needs both parts separately to build a `Command`,
+/// and one parse feeds every call of one command line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type BeamListing = { executable: string; leading: string[] };
+/// type BeamCommand = { executable: string; leading: string[] };
 /// ```
-struct BeamListing {
+pub(crate) struct BeamCommand {
     /// Executable name or path of Beam.
     executable: String,
     /// Arguments placed before today's own words.
     leading: Vec<String>,
+}
+
+/// Read the configured Beam command once for a command that starts Beam more than once.
+/// What:
+///     `pub(crate) fn parse_beam_command() -> Option<BeamCommand>` answers the executable
+///     and its leading arguments,
+/// or nothing when the variable is malformed.
+///     Its sibling is today's `beamCommand`.
+/// Why:
+///     A malformed variable is handed over before anything changes,
+/// and the same words then reach every call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function parseBeamCommand(): BeamCommand | undefined { const [executable, ...leading] = beamCommand(); return { executable, leading }; }
+/// ```
+pub(crate) fn parse_beam_command() -> Option<BeamCommand> {
+    // What: the parsed pair of executable and leading words, or nothing when the variable is malformed.
+    // Why:  a malformed variable is handed over to today's precise refusal.
+    let (executable, leading) = beam_command()?;
+    // What: both parts kept together for every call of this command line.
+    // Why:  the runner takes one parsed command.
+    return Some(BeamCommand {
+        executable,
+        leading,
+    });
+}
+
+/// Run one Beam call with a chosen deadline and answer its result or today's failure text.
+/// What:
+///     `pub(crate) fn run_with` passes the call's own words after `--no-input --json`
+///     and hands back the answer or the sentence today's program throws when the program cannot start.
+///     Its sibling is today's `runBeam` callers.
+/// Why:
+///     A destroy asks Beam for a listing,
+/// a delete and a template listing with two different deadlines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function runWith(command, args, deadlineMs) { return await runBeam({ args, deadlineMs }); }
+/// ```
+pub(crate) fn run_with(
+    command_words: &BeamCommand,
+    args: &[&str],
+    deadline_ms: u64,
+) -> Result<BeamAnswer, String> {
+    return run_beam(command_words, args, deadline_ms);
 }
 
 /// Run one Beam listing call,
@@ -327,22 +427,21 @@ struct BeamListing {
 /// async function listBeamMachines() { const command = beamCommand(); return runBeam(command, ['vm', 'list'], 60_000); }
 /// ```
 pub(crate) fn run_listing() -> Option<BeamAnswer> {
-    // What: `beam_command()?` unwraps the present pair of executable and leading
-    // words, or returns `None` from this function when the variable is malformed.
+    // What: `parse_beam_command()?` unwraps the present command, or returns `None`
+    // from this function when the variable is malformed or not UTF-8.
     // Why:  a malformed command variable is handed over to today's precise refusal.
     // Gotcha: `?` here is the Option operator, not a try/catch: `None` leaves the
     // whole function at once.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const words = beamCommand(); if (words === undefined) return undefined;
+    // const command = parseBeamCommand(); if (command === undefined) return undefined;
     // ```
-    let (executable, leading) = beam_command()?;
-    // What: the command words one listing starts with.
-    // Why:  the runner takes both parts together.
-    let listing: BeamListing = BeamListing {
-        executable,
-        leading,
+    let command_words: BeamCommand = parse_beam_command()?;
+    // What: the one listing call, with a missing program handed over like any other start failure.
+    // Why:  today's program prints the precise refusal.
+    return match run_with(&command_words, &["vm", "list"], LIST_TIMEOUT_MS) {
+        Ok(answer) => Some(answer),
+        Err(_cannot_start) => None,
     };
-    return run_beam(&listing);
 }

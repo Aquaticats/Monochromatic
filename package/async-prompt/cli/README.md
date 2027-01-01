@@ -881,10 +881,6 @@ the milliseconds change with whatever else the machine does.
 
 ## Status
 
-Finished in bash,
-zsh,
-fish and PowerShell,
-by [the owner's decision of 2027-01-01](../../../doc/decision/async-prompt-is-finished-and-bash-keeps-readline.md).
 Every change is tested on Linux and on Windows x86-64 before it counts as good.
 On Windows ARM64 the tests passed once,
 on 2026-12-23,
