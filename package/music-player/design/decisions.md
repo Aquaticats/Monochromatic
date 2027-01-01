@@ -8427,3 +8427,22 @@ so a frame that stays within one row calculates no row.
 A slow drag takes 0.72 times as long per frame,
 for about twenty lines
 ([why Slint needs it](../../../doc/troubleshooting/slint-binding-with-the-same-value-still-recalculates-its-readers.md)).
+
+### D224. A folder that refused a write is asked again by itself (2027-01-01T11:27:00-05:00)
+
+**Written by Claude**,
+approved by nobody.
+On the desktop,
+five minutes after a write into the music folder failed,
+the player tries the kept levels and the last place again,
+and every five minutes after that.
+When the folder takes them,
+the warning goes and both are in the folder,
+without the listener doing anything.
+Before,
+the warning could stay although the folder had long been writable again,
+until the listener moved within a song or chose another one.
+The five minutes are the wait that the measuring of levels already uses after a failed write.
+A folder that stays read-only gets no second notification:
+one comes per folder and reason.
+It was found because a test of the warning waited forever in one run of the push checks.
