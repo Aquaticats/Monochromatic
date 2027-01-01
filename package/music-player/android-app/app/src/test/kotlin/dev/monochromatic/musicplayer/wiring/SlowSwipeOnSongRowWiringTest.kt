@@ -56,23 +56,15 @@ class SlowSwipeOnSongRowWiringTest {
         val list = composeTestRule.onNodeWithTag(TRACK_LIST_TAG)
         /** Where the finger lands inside the viewport, on a song row. */
         val start = Offset(200f, 400f)
+        composeTestRule.mainClock.autoAdvance = false
         list.performTouchInput { down(start) }
         composeTestRule.waitForIdle()
         // Move the finger slowly upward for one second, so the list scrolls under it.
-        for (step in 1..20) {
-            composeTestRule.mainClock.advanceTimeBy(50L)
-            list.performTouchInput {
+        list.performTouchInput {
+            for (step in 1..20) {
                 advanceEventTime(50L)
                 moveTo(Offset(start.x, start.y - step * 10f))
             }
-            composeTestRule.waitForIdle()
-        }
-        // Hold the finger down past the long-press time before lifting it.
-        composeTestRule.mainClock.advanceTimeBy(700L)
-        composeTestRule.waitForIdle()
-        list.performTouchInput {
-            advanceEventTime(50L)
-            up()
         }
         composeTestRule.waitForIdle()
         /** Current vertical scroll position of the list, in pixels. */
@@ -80,6 +72,16 @@ class SlowSwipeOnSongRowWiringTest {
             .config[SemanticsProperties.VerticalScrollAxisRange]
             .value()
         assertTrue("the slow swipe scrolled the list: $scrollPosition", scrollPosition > 0f)
+        // Hold the finger down past the long-press time before lifting it.
+        composeTestRule.mainClock.advanceTimeBy(700L, ignoreFrameDuration = true)
+        composeTestRule.waitForIdle()
+        list.performTouchInput {
+            advanceEventTime(50L)
+            up()
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.autoAdvance = true
+        composeTestRule.waitForIdle()
         assertEquals("no row opened its menu, opened=$opened", emptyList<Int>(), opened)
         assertEquals("no row was played, played=$played", emptyList<Int>(), played)
     }
