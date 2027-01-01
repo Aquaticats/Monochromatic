@@ -39,12 +39,11 @@
 
 use super::add_route_report::end_step_with;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
-use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_leaves_out::{
-    PackageLeaveOuts,
-    package_leave_outs_for_copy,
-    package_leave_outs_in_thread,
-    tracked_paths_from_index,
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_chromapm_question::{
+    package_leave_outs_from_index,
+    package_leave_outs_from_index_in_thread,
 };
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_leaves_out::PackageLeaveOuts;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture::Capture;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
     marker_is_ours,
@@ -53,7 +52,9 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_exchange::exchange_the_git_entry;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_check::check_the_result;
 use super::add_fill_leave_outs::{
+    ProofBeside,
     leave_out_the_clone,
+    prove_clone_beside,
     the_existing_trash,
 };
 use super::add_fill_restore::{
@@ -69,7 +70,6 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
     FillTreeProof,
     read_fill_tree_proof,
 };
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_frozen_proof::prove_the_clone;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_index::{
     index_for_the_fill,
     pending_stands,
@@ -92,18 +92,6 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 use std::ffi::OsStr;
 use std::path::Path;
 use std::sync::Arc;
-
-/// The clone proof's inputs as one job beside the chromapm question.
-struct ProofBeside<'a> {
-    capture: &'a Capture,
-    clone_root: &'a Path,
-}
-
-/// Run the clone proof beside the chromapm question,
-/// which only reads the same clone.
-fn prove_clone_beside(job: ProofBeside<'_>) -> Result<(), String> {
-    return prove_the_clone(job.capture, job.clone_root);
-}
 
 /// What:
 ///  Prove the mounted clone,
@@ -189,14 +177,15 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
             ));
     let mut leave_outs_beside_proof: Option<Arc<PackageLeaveOuts>> = None;
     if !already_exchanged && !proved {
-        let tracked_paths: Vec<Vec<u8>> = tracked_paths_from_index(
-            input.source.clean.index_bytes.as_slice(),
-            input.source.clean.hash_length,
-        );
         let (leave_outs_joined, proof_outcome) = run_beside_caller(
             (
-                (input.clone_root.to_path_buf(), tracked_paths),
-                package_leave_outs_in_thread,
+                (
+                    input.clone_root.to_path_buf(),
+                    input.source.clean.index_bytes.clone(),
+                    input.source.clean.hash_length,
+                    false,
+                ),
+                package_leave_outs_from_index_in_thread,
             ),
             (
                 ProofBeside {
@@ -262,13 +251,12 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
     } else {
         let package_leave_outs: Arc<PackageLeaveOuts> = match leave_outs_beside_proof {
             Some(found) => found,
-            None => {
-                let tracked_paths: Vec<Vec<u8>> = tracked_paths_from_index(
-                    input.source.clean.index_bytes.as_slice(),
-                    input.source.clean.hash_length,
-                );
-                package_leave_outs_for_copy(input.clone_root, tracked_paths.as_slice())
-            }
+            None => package_leave_outs_from_index(
+                input.clone_root,
+                input.source.clean.index_bytes.as_slice(),
+                input.source.clean.hash_length,
+                false,
+            ),
         };
         let left_out: Option<TrashManifest> = end_step_with(
             begin_step("zfsLeaveOuts"),

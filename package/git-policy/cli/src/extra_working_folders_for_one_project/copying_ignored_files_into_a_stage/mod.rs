@@ -48,9 +48,14 @@
 //!   how its components are joined and compared,
 //!   and the validation every one passes.
 //!
+//! - `worktree_copy_leaves_out.rs`:
+//!   the package and build state chromapm answers for a copy,
+//!   the tracked paths read from Git or an index,
+//!   and the wrapper's check of chromapm's answer.
+//!
 //! - `worktree_copy_prune.rs`:
 //!   what a copy from a main checkout leaves out:
-//!   caches,
+//!   the package and build paths chromapm answered,
 //!   optionally run records,
 //!   and other checkouts.
 //!
@@ -138,6 +143,10 @@
 //! - `worktree_copy_selection.rs`:
 //!   the ignored source paths a linked-worktree copy selects,
 //!   and the path validation every selection passes.
+//!
+//! - `worktree_copy_chromapm_question.rs`:
+//!   the one chromapm question every copy path asks,
+//!   and the Git listing it runs beside.
 //!
 //! - `worktree_copy_stage_binding.rs`:
 //!   the registration one staged copy is bound to,
@@ -275,6 +284,10 @@ pub mod worktree_copy_selection;
 /// and the one line a missing,
 /// old or failing chromapm gives.
 pub mod worktree_copy_leaves_out;
+
+/// The one chromapm question every copy path asks,
+/// and the Git listing it runs beside.
+pub(crate) mod worktree_copy_chromapm_question;
 
 /// What a copy from a main checkout leaves out:
 /// caches,

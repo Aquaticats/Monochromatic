@@ -18,30 +18,15 @@
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::assert_safe_repository_path;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_state::stored_stats;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
-use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::install::find_chromapm_for_folder;
-use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use std::collections::BTreeSet;
-use std::ffi::OsStr;
-use std::io::Write;
-use std::path::{
-    Path,
-    PathBuf,
-};
-use std::process::{
-    Command,
-    Stdio,
-};
-use std::sync::Arc;
+use std::path::Path;
 
-/// The tag every line of this module's diagnostic log carries.
-const TAG: &str = "worktreeCopyLeavesOut";
+/// The one line a copy prints when the index holding its tracked paths cannot be read.
+pub(crate) const INDEX_UNREADABLE_NOTICE: &str = "the index could not be read; chromapm is not asked and the ignored copy leaves out no package or build state";
 
 /// What:
 ///  The repository paths chromapm answered for one folder,
@@ -57,7 +42,7 @@ const TAG: &str = "worktreeCopyLeavesOut";
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub(crate) struct PackageLeaveOuts {
     /// The validated paths chromapm named.
-    paths: BTreeSet<Vec<u8>>,
+    pub(super) paths: BTreeSet<Vec<u8>>,
 }
 
 impl PackageLeaveOuts {
@@ -159,232 +144,15 @@ pub(crate) fn tracked_paths_from_git(
 pub(crate) fn tracked_paths_from_index(
     index_bytes: &[u8],
     hash_length: usize,
-) -> Vec<Vec<u8>> {
-    let Some(entries) = stored_stats(index_bytes, hash_length) else {
-        return Vec::new();
-    };
+) -> Option<Vec<Vec<u8>>> {
+    let entries = stored_stats(index_bytes, hash_length)?;
     let mut paths: Vec<Vec<u8>> = Vec::new();
     for entry in entries {
         paths.push(entry.path);
     }
     paths.sort();
     paths.dedup();
-    return paths;
-}
-
-/// What:
-///  The answer one copy asks chromapm for,
-///  and one line to print when there is no answer.
-/// Why:
-///  The copy path calls this once;
-///  every failure leaves out nothing for package reasons and says so in one line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function packageLeaveOuts(folder: string, trackedPaths: string[], searchPath?: string, startDirectory = cwd()): [PackageLeaveOuts, string?]
-/// ```
-pub(crate) fn package_leave_outs(
-    folder: &Path,
-    tracked_paths: &[Vec<u8>],
-    search_path: Option<&OsStr>,
-    start_directory: &Result<PathBuf, String>,
-) -> (PackageLeaveOuts, Option<String>) {
-    let mut tracked_bytes: Vec<u8> = Vec::new();
-    for path in tracked_paths {
-        tracked_bytes.extend_from_slice(path.as_slice());
-        tracked_bytes.push(0);
-    }
-    let mut tracked_file: tempfile::NamedTempFile = match tempfile::Builder::new()
-        .prefix("monochromatic-chromapm-leaves-out-")
-        .tempfile()
-    {
-        Ok(file) => file,
-        Err(error) => {
-            return (
-                PackageLeaveOuts::none(),
-                Some(format!(
-                    "the tracked paths file for chromapm leaves-out could not be made ({error}); the ignored copy leaves out no package or build state"
-                )),
-            );
-        }
-    };
-    if let Err(error) = tracked_file.write_all(tracked_bytes.as_slice()) {
-        return (
-            PackageLeaveOuts::none(),
-            Some(format!(
-                "the tracked paths file for chromapm leaves-out could not be written ({error}); the ignored copy leaves out no package or build state"
-            )),
-        );
-    }
-    let Some(program): Option<PathBuf> =
-        find_chromapm_for_folder(folder, search_path, start_directory)
-    else {
-        return (
-            PackageLeaveOuts::none(),
-            Some(String::from(
-                "chromapm was not found; the ignored copy leaves out no package or build state",
-            )),
-        );
-    };
-    let mut command: Command = Command::new(program.as_path());
-    command
-        .arg("leaves-out")
-        .arg("--folder")
-        .arg(folder)
-        .arg("--tracked-paths")
-        .arg(tracked_file.path())
-        .stdin(Stdio::null());
-    if let Ok(directory) = start_directory {
-        command.current_dir(directory.as_path());
-    }
-    let output: std::process::Output = match output_of_within_bound(
-        &mut command,
-        PLUMBING_STEP_CEILING,
-    ) {
-        Ok(output) => output,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            return (
-                PackageLeaveOuts::none(),
-                Some(String::from(
-                    "chromapm was not found; the ignored copy leaves out no package or build state",
-                )),
-            );
-        }
-        Err(error) => {
-            return (
-                PackageLeaveOuts::none(),
-                Some(format!(
-                    "chromapm leaves-out --folder {} --tracked-paths {} could not be run ({error}); the ignored copy leaves out no package or build state",
-                    folder.display(),
-                    tracked_file.path().display()
-                )),
-            );
-        }
-    };
-    if output.status.success() {
-        let (paths, dropped): (BTreeSet<Vec<u8>>, Option<String>) =
-            kept_answer_paths(output.stdout.as_slice(), tracked_paths);
-        let notice: Option<String> = dropped.map(|path| {
-            return format!(
-                "chromapm leaves-out named {path}, which is tracked or leaves the folder; it is not left out"
-            );
-        });
-        return (
-            PackageLeaveOuts {
-                paths,
-            },
-            notice,
-        );
-    }
-    if output.status.code() == Some(2) {
-        return (
-            PackageLeaveOuts::none(),
-            Some(String::from(
-                "chromapm is too old to answer leaves-out; the ignored copy leaves out no package or build state. Update chromapm and run the command again",
-            )),
-        );
-    }
-    let reason: String = one_line(first_words(
-        output.stderr.as_slice(),
-        output.stdout.as_slice(),
-    ));
-    return (
-        PackageLeaveOuts::none(),
-        Some(format!(
-            "chromapm leaves-out --folder {} --tracked-paths {} failed ({}): {reason}; the ignored copy leaves out no package or build state",
-            folder.display(),
-            tracked_file.path().display(),
-            output.status.code().map_or_else(
-                || return String::from("signal"),
-                |code| return code.to_string(),
-            ),
-        )),
-    );
-}
-
-/// What:
-///  The package leave-outs one copy uses,
-///  read from this process's search path and start directory,
-///  with a missing,
-///  old or failing chromapm said in one line.
-/// Why:
-///  Every copy path asks the same question and prints the same line;
-///  the process values are read here once per question.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const answer = chromapmLeaveOutsOrNone(folder, trackedPaths);
-/// ```
-pub(crate) fn package_leave_outs_for_copy(
-    folder: &Path,
-    tracked_paths: &[Vec<u8>],
-) -> Arc<PackageLeaveOuts> {
-    let (answer, notice): (PackageLeaveOuts, Option<String>) =
-        package_leave_outs_in_this_process(folder, tracked_paths);
-    if let Some(line) = notice {
-        warn(TAG, line.as_str());
-    }
-    return Arc::new(answer);
-}
-
-/// What:
-///  The chromapm question with this process's search path and start directory,
-///  before the one line a missing,
-///  old or failing answer gives.
-/// Why:
-///  The copy path prints that line once and the count before a plain add reads the same answer without a second line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const [answer, notice] = packageLeaveOutsInThisProcess(folder, trackedPaths);
-/// ```
-fn package_leave_outs_in_this_process(
-    folder: &Path,
-    tracked_paths: &[Vec<u8>],
-) -> (PackageLeaveOuts, Option<String>) {
-    let start: StartDirectory = StartDirectory::read_from_the_process();
-    let start_directory: Result<PathBuf, String> = start.into_outcome();
-    let search_path: Option<std::ffi::OsString> = std::env::var_os("PATH");
-    return package_leave_outs(
-        folder,
-        tracked_paths,
-        search_path.as_deref(),
-        &start_directory,
-    );
-}
-
-/// What:
-///  `package_leave_outs_for_copy` as one job another thread runs beside a walk.
-/// Why:
-///  The copy asks chromapm while Git lists the ignored roots;
-///  both are waits on a program and neither reads the other's answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const answer = packageLeaveOutsInThread([folder, trackedPaths]);
-/// ```
-pub(crate) fn package_leave_outs_in_thread(
-    (folder, tracked_paths): (PathBuf, Vec<Vec<u8>>)
-) -> Arc<PackageLeaveOuts> {
-    return package_leave_outs_for_copy(folder.as_path(), tracked_paths.as_slice());
-}
-
-/// What:
-///  The same question without its one line,
-///  for the count a plain add says before the copy asks again.
-/// Why:
-///  The copy's own missing or failing answer is the one line a person reads.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const answer = packageLeaveOutsSilently([folder, trackedPaths]);
-/// ```
-pub(crate) fn package_leave_outs_in_thread_silently(
-    (folder, tracked_paths): (PathBuf, Vec<Vec<u8>>)
-) -> Arc<PackageLeaveOuts> {
-    let (answer, _notice): (PackageLeaveOuts, Option<String>) =
-        package_leave_outs_in_this_process(folder.as_path(), tracked_paths.as_slice());
-    return Arc::new(answer);
+    return Some(paths);
 }
 
 /// What:
@@ -396,7 +164,7 @@ pub(crate) fn package_leave_outs_in_thread_silently(
 /// ```ts
 /// const keep = (paths: Uint8Array[], tracked: Uint8Array[]) => paths.filter((path) => safe(path) && !holdsTracked(path, tracked));
 /// ```
-fn kept_answer_paths(
+pub(super) fn kept_answer_paths(
     answer: &[u8],
     tracked_paths: &[Vec<u8>],
 ) -> (BTreeSet<Vec<u8>>, Option<String>) {
@@ -459,7 +227,7 @@ fn path_holds_tracked(
 /// ```ts
 /// const firstWords = (stderr: string, stdout: string) => (stderr.trim() || stdout.trim()).split('\n')[0];
 /// ```
-fn first_words(
+pub(super) fn first_words(
     stderr: &[u8],
     stdout: &[u8],
 ) -> String {
@@ -479,7 +247,7 @@ fn first_words(
 /// ```ts
 /// const oneLine = (text: string) => text.replace(/[\r\n]+/g, ' ').trim();
 /// ```
-fn one_line(text: String) -> String {
+pub(super) fn one_line(text: String) -> String {
     let mut line: String = String::with_capacity(text.len());
     for character in text.chars() {
         if character == '\n' || character == '\r' {

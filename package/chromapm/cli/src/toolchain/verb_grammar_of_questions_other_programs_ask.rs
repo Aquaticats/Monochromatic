@@ -44,6 +44,12 @@ pub(super) fn leaves_out_command() -> Command {
                 .required(true)
                 .value_name("FILE")
                 .help("A file holding the tracked paths, one NUL-terminated path each (the output of `git ls-files -z --full-name`)"),
+        )
+        .arg(
+            Arg::new("whole-build-folders")
+                .long("whole-build-folders")
+                .action(ArgAction::SetTrue)
+                .help("Name each Cargo build folder itself instead of the parts inside it, never one holding a tracked file"),
         );
 }
 

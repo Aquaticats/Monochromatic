@@ -50,11 +50,8 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::SnapshotSource;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_stubs::remove_stubs;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_stubs::replace_git_pointer;
-use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_leaves_out::{
-    PackageLeaveOuts,
-    package_leave_outs_in_thread,
-    tracked_paths_from_index,
-};
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_chromapm_question::package_leave_outs_from_index_in_thread;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_leaves_out::PackageLeaveOuts;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::prune_snapshot_beside_destination_with;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_shared::{
     Pruned,
@@ -223,15 +220,16 @@ pub fn take_snapshot(
     } else {
         None
     };
-    let tracked_paths: Vec<Vec<u8>> = tracked_paths_from_index(
-        source.clean.index_bytes.as_slice(),
-        source.clean.hash_length,
-    );
     let install_index_entered = begin_step("installIndex");
     let (leave_outs_joined, install_index_outcome) = run_beside_caller(
         (
-            (stage.to_path_buf(), tracked_paths),
-            package_leave_outs_in_thread,
+            (
+                stage.to_path_buf(),
+                source.clean.index_bytes.clone(),
+                source.clean.hash_length,
+                false,
+            ),
+            package_leave_outs_from_index_in_thread,
         ),
         (
             InstallIndexBeside {

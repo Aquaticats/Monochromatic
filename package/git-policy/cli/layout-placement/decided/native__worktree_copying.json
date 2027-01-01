@@ -41,6 +41,12 @@
     "file": "worktree_copy_leaves_out",
     "why": "It asks chromapm which package and build paths a copy may leave out, so it stands beside the stage that walks the copy."
   },
+  "native/worktree_copying/worktree_copy_chromapm_question.rs": {
+    "crate": "cli",
+    "folder": "copying_ignored_files_into_a_stage",
+    "file": "worktree_copy_chromapm_question",
+    "why": "It holds the one chromapm question every copy path asks and the Git listing it runs beside, so it stands beside the stage that calls it."
+  },
   "native/worktree_copying/worktree_copy_amount.rs": {
     "crate": "cli",
     "folder": "copying_ignored_files_into_a_stage",

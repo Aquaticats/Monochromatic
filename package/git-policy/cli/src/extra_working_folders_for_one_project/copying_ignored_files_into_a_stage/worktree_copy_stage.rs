@@ -33,17 +33,9 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     collect_pruned_manifest,
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_prune::Prune;
-use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_leaves_out::{
-    PackageLeaveOuts,
-    package_leave_outs_in_thread,
-    tracked_paths_from_git,
-};
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_chromapm_question::ask_package_leave_outs_beside_selection;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::shown_repository_path;
-use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_selection::{
-    CopySelection,
-    select_roots,
-    select_roots_for_a_job,
-};
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_selection::CopySelection;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_settling::{
     Settled,
     SettlingRequest,
@@ -65,7 +57,6 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_stage_prefix::STAGE_PREFIX;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_snapshot::StagedSnapshot;
-use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_threads::run_beside_caller;
 use std::path::{
     Path,
     PathBuf,
@@ -175,32 +166,13 @@ pub fn stage_ignored_snapshot_for(
 ) -> Result<StagedSnapshot, WorktreeCopyError> {
     let selecting: std::time::Instant = std::time::Instant::now();
     let nested: Vec<PathBuf> = nested_under(source_root, registered_roots);
-    let (package_leave_outs, selected): (
-        Arc<PackageLeaveOuts>,
-        Result<Vec<Vec<u8>>, WorktreeCopyError>,
-    ) = match tracked_paths_from_git(context, source_root) {
-        Ok(tracked_paths) => {
-            let (threaded, selected) = run_beside_caller(
-                (
-                    (source_root.to_path_buf(), tracked_paths),
-                    package_leave_outs_in_thread,
-                ),
-                (
-                    (context, source_root, nested.as_slice(), selection),
-                    select_roots_for_a_job,
-                ),
-            );
-            let leave_outs: Arc<PackageLeaveOuts> = match threaded {
-                Ok(found) => found,
-                Err(payload) => std::panic::resume_unwind(payload),
-            };
-            (leave_outs, selected)
-        }
-        Err(_) => (
-            Arc::new(PackageLeaveOuts::none()),
-            select_roots(context, source_root, nested.as_slice(), selection),
-        ),
-    };
+    let (package_leave_outs, selected) = ask_package_leave_outs_beside_selection((
+        context,
+        source_root,
+        nested.as_slice(),
+        selection,
+        true,
+    ));
     let git_selected: Vec<Vec<u8>> = selected?;
     debug(
         "worktreeCopyStage",

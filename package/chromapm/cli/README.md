@@ -1681,7 +1681,7 @@ llama-cpu-cli \
   the same run as `install` with tools,
   with at least one tool required on its command line,
   so a bare `add` is a usage error (status 2) (see "Adding a tool with install").
-- `chromapm leaves-out --folder <folder> --tracked-paths <file>`:
+- `chromapm leaves-out --folder <folder> --tracked-paths <file> [--whole-build-folders]`:
   prints NUL-terminated paths relative to `<folder>` on standard output,
   one for each file or folder a copy may leave out,
   and nothing when there is none.
@@ -1694,7 +1694,11 @@ llama-cpu-cli \
   `incremental` and `zig-global-cache` below a `target` folder,
   and the Cargo profile `incremental` folders,
   local package build folders and lock-dropped package and unit folders.
-  A Cargo `target` folder stays in the copy and only the parts named inside it are left out.
+  A Cargo `target` folder stays in the copy and only the parts named inside it are left out,
+  unless `--whole-build-folders` asks for each Cargo build folder itself
+  (still never one holding a tracked file):
+  the ordinary copy passes that option to leave out the whole build folder,
+  while the ZFS clone and Btrfs snapshot do not pass it and keep the filtered parts.
   It leaves the root `.cache`,
   other checkouts and every tracked path and its folders alone;
   a cache inside a run record still matches the cache rule,
@@ -1707,11 +1711,7 @@ llama-cpu-cli \
   A tracked `Cargo.toml` that cannot be read or parsed leaves nothing out for its package,
   and a tracked `Cargo.lock` that cannot be read or parsed counts as no lock;
   the rest of the answer stands.
-  Three differences from the wrapper's own rules stand:
-  a new worktree keeps its Cargo `target` folder filled and only filters it,
-  so the command never names a whole `target` folder,
-  while the wrapper's file-by-file copy still skips a Cargo `target` folder beside `Cargo.toml`
-  because that route cannot use copied build state;
+  Two differences from the wrapper's own rules stand:
   the wrapper's snapshot rule keeps local package and lock-dropped build folders
   because its Cargo repair cleans them after the add,
   while this command names them with the clone leave-outs;
