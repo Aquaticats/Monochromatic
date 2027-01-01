@@ -55,10 +55,14 @@ prefix filter and count,
 error words,
 masking of identifiers and addresses,
 and exit status are printed without Node,
-and the call is handed over before Beam starts when the provider-record folder exists,
-the call is verbose,
-named a host alias,
-or the configured Beam command variable is malformed.
+including the worktree a provider record names beside its machine,
+and the call is handed over before Beam starts when a sweep line waits for this provider,
+when a run-owned record of this computer names an owner that ended,
+when the provider-record folder or one record is not the plain case,
+when the call is verbose,
+when the call named a host alias,
+or when the configured Beam command variable is malformed.
+The reading of the provider records stands in its own module for other commands to use.
 The reading of a kept zone list,
 a kept machine-types list and a dated price list stand in their own modules for other backends to use.
 Every other call is handed over to today's TypeScript program unchanged.
@@ -90,7 +94,8 @@ The hidden worker words and a `scan-a-branch` call with no `--live-listing` file
 `--backend gcloud sizes` reads the kept zone list,
 machine types and dated price list without Node when all three are young.
 `--backend beam sizes` reads the kept Beam dated price list without Node when it is young.
-`--backend beam list` runs one `beam vm list` call with today's words and deadline without Node.
+`--backend beam list` runs one `beam vm list` call with today's words and deadline without Node,
+prints the worktree each record names and hands over when a sweep line waits or a run-owned owner ended.
 Every other call replaces itself with Node running `package/mvm/cli/src/cli.ts` in the checkout that holds it,
 including a call whose words after `--` belong to the machine's command.
 
