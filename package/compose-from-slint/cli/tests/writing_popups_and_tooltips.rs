@@ -184,7 +184,7 @@ fn popup_menu_writes_the_popup_with_its_place_and_close_policy() {
 #[test]
 fn a_popup_inside_an_if_and_a_for_is_written_in_that_scope() {
     // Generated conditional example text.
-    let (conditional, _support) = generate("popup_in_if.slint");
+    let (conditional, _) = generate("popup_in_if.slint");
     // The popup sits inside the conditional scope and its content is remembered there.
     assert!(conditional.contains("if ("), "text: {conditional}");
     assert!(
@@ -201,7 +201,7 @@ fn a_popup_inside_an_if_and_a_for_is_written_in_that_scope() {
         "text: {conditional}"
     );
     // Generated repeated example text.
-    let (repeated, _support) = generate("popup_in_for.slint");
+    let (repeated, _) = generate("popup_in_for.slint");
     // Each row has its own popup and content state.
     assert!(repeated.contains("forEachIndexed"), "text: {repeated}");
     assert!(
