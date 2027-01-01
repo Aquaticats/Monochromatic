@@ -59,6 +59,26 @@ import {
 //region Constants
 
 /**
+ Virtual CPUs the rented archive machine is asked for, a size of its own instead of the guests' `--vcpus`.
+
+ Chosen from two measured builds of the archive part on Google Cloud spot machines on 2027-01-01, with one waiting
+ agent counted at 5 USD an hour (`WAITING_AGENT_USD_PER_HOUR`): 16 processors with 32 GiB and 32 processors with 64 GiB
+ (see `doc/archive-machine-size-measured-2027-01-01.md`, the measurement beside this constant).
+ */
+export const ARCHIVE_MACHINE_VCPUS = '16';
+
+/**
+ GiB of memory the rented archive machine is asked for, paired with {@link ARCHIVE_MACHINE_VCPUS}.
+ */
+export const ARCHIVE_MACHINE_MEMORY_GIB = '32';
+
+/**
+ What one waiting agent costs an hour, from the owner's count in `doc/decision/ci-provider.md` (2026-12-31): an agent
+ that waits for a run counts at 5 USD an hour, so a machine whose build saves an agent's minute must be priced with it.
+ */
+export const WAITING_AGENT_USD_PER_HOUR = 5;
+
+/**
  Milliseconds the rented machine may spend building and listing the archive.
  Sized from the measured 2026-12-26 guest run: 7.3 minutes for the wrapper release build and about 3 minutes for the
  test build. The unoptimized archive built in 99.883 s wall (user 310.361 s, sys 19.682 s) from a clean target folder
@@ -197,9 +217,9 @@ export async function buildAddTestsOnRentedMachine({
         ...options.backend
           .createMachineKindWords,
         '--vcpus',
-        options.vcpus ?? '8',
+        ARCHIVE_MACHINE_VCPUS,
         '--memory',
-        options.memoryGiB ?? '16',
+        ARCHIVE_MACHINE_MEMORY_GIB,
         ...pulled.flatMap(function pullOne(path: string,): readonly string[] {
           return [
             '--pull',

@@ -16,11 +16,15 @@ import {
   isMeasurementOnlyTestName,
   isRemovalLineageArmTestName,
   REMOVAL_LINEAGE_ARM_MODULE_NAME,
+  REMOVAL_LINEAGE_ARM_TEST_NAMES,
 } from './the-add-suite-selected-modules.ts';
 import {
   partitionAddSuiteTests,
   weightOfTest,
 } from './the-add-suite-split-across-guests.ts';
+import {
+  MEASURED_ADD_SUITE_FULL_TEST_NAMES,
+} from './measured-add-suite-full-test-names.data.ts';
 
 //region Constants
 
@@ -355,6 +359,53 @@ export function addSuitePlanOf({
     matrix,
     shares,
   };
+}
+
+/**
+ The plan the measured times in the repository give before the archive's list exists.
+
+ The archive's list is the only record of which tests the archive actually holds, so this plan is only the guess the
+ suite starts guests for while the archive builds: once the list is here the suite reconciles the two by treating the
+ same guest names as reusable and creating or destroying the difference.
+
+ @returns the shares the measured run's list gives, or none when the measured list holds no test
+
+ @example
+ ```ts
+ addSuitePlanBeforeTheArchiveListOf().shares;
+ ```
+ */
+export function addSuitePlanBeforeTheArchiveListOf(): readonly AddSuiteShare[] {
+  /**
+   The measured tests plus the removal-lineage arms, in the shape nextest's list JSON has.
+   */
+  const listJson = JSON.stringify({
+    'rust-suites': {
+      'pkg::native_binary': {
+        testcases: Object.fromEntries(MEASURED_ADD_SUITE_FULL_TEST_NAMES.map(function caseOf(name: string,): readonly [
+          string,
+          Record<string, never>,
+        ] {
+          return [
+            name,
+            {},
+          ];
+        },),),
+      },
+      pkg: {
+        testcases: Object.fromEntries(REMOVAL_LINEAGE_ARM_TEST_NAMES.map(function caseOf(name: string,): readonly [
+          string,
+          Record<string, never>,
+        ] {
+          return [
+            name,
+            {},
+          ];
+        },),),
+      },
+    },
+  },);
+  return addSuitePlanOf({ listJson, },).shares;
 }
 
 /**

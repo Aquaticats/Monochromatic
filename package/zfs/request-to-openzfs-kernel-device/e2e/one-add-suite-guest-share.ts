@@ -24,6 +24,9 @@ import {
   tryingOneGuestShare,
 } from './trying-one-add-suite-guest-share.ts';
 import type {
+  PrecreatedGuest,
+} from './prewarming-add-suite-guests.ts';
+import type {
   StandingMachine,
 } from './the-add-suite-standing-machines.ts';
 import {
@@ -166,12 +169,14 @@ export async function runOneGuestShare({
   archivePromise,
   abortSignal,
   storedModuleDirectories,
+  precreated,
 }: {
   readonly options: Options;
   readonly share: GuestShare;
   readonly archivePromise: Promise<ArchiveOutcome>;
   readonly abortSignal?: AbortSignal;
   readonly storedModuleDirectories?: readonly string[];
+  readonly precreated?: PrecreatedGuest;
 }): Promise<GuestShareResult> {
   /**
    Timing lines this guest's attempts record.
@@ -193,6 +198,7 @@ export async function runOneGuestShare({
     standingMachines,
     ...((abortSignal === undefined) ? {} : { abortSignal, }),
     ...((storedModuleDirectories === undefined) ? {} : { storedModuleDirectories, }),
+    ...((precreated === undefined) ? {} : { precreated, }),
   },);
   /**
    The failure rows for a share whose final attempt returned no log.

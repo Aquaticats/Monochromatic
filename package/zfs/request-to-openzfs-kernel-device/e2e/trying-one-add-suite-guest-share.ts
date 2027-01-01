@@ -69,6 +69,9 @@ import type {
   GuestShare,
   GuestShareResult,
 } from './one-add-suite-guest-share.ts';
+import type {
+  PrecreatedGuest,
+} from './prewarming-add-suite-guests.ts';
 
 //region Constants
 
@@ -125,6 +128,7 @@ export async function tryingOneGuestShare({
   standingMachines,
   abortSignal,
   storedModuleDirectories,
+  precreated,
 }: {
   readonly options: Options;
   readonly share: GuestShare;
@@ -134,6 +138,7 @@ export async function tryingOneGuestShare({
   readonly standingMachines: StandingMachine[];
   readonly abortSignal?: AbortSignal;
   readonly storedModuleDirectories?: readonly string[];
+  readonly precreated?: PrecreatedGuest;
 }): Promise<GuestShareResult> {
   /**
    This attempt's own log folder, so an earlier attempt's logs are kept.
@@ -173,13 +178,25 @@ export async function tryingOneGuestShare({
   const machineState = { mayExist: false, };
   try {
     refuseAfterArchiveFailed(abortSignal,);
-    /**
-     When this guest's create started.
-     */
-    const createStart = Date.now();
-    await createTheGuestAsAProgram({ options: guestOptions, },);
-    machineState.mayExist = true;
-    timings.push(`${share.name} attempt ${attempt} create ${String(secondsSince(createStart,),)} s`,);
+    if (precreated !== undefined) {
+      /**
+       What the create that started while the archive was building answered.
+       */
+      const created = await precreated.outcome;
+      if (!created.ok)
+        throw new Error(created.errorText,);
+      machineState.mayExist = true;
+      timings.push(`${share.name} attempt ${attempt} create ${String(secondsSince(precreated.startedAt,),)} s (while the archive built)`,);
+    }
+    else {
+      /**
+       When this guest's create started.
+       */
+      const createStart = Date.now();
+      await createTheGuestAsAProgram({ options: guestOptions, },);
+      machineState.mayExist = true;
+      timings.push(`${share.name} attempt ${attempt} create ${String(secondsSince(createStart,),)} s`,);
+    }
     refuseAfterArchiveFailed(abortSignal,);
     /**
      When this guest's prepare started.

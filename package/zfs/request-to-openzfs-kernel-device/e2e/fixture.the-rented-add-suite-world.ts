@@ -180,7 +180,7 @@ export function passRowOf(name: string,): string {
 
  @param empty - whether the non-account logs carry no result rows
  */
-async function writePullLogs({
+export async function writePullLogs({
   state,
   shares,
   repeats = 1,
@@ -280,6 +280,8 @@ export async function runSuiteInStandIn({
   emptyLogs = false,
   extraEnvironment,
   controls = {},
+  vcpus,
+  memoryGiB,
 }: {
   readonly folder: string;
   readonly name: string;
@@ -291,6 +293,8 @@ export async function runSuiteInStandIn({
   readonly emptyLogs?: boolean;
   readonly extraEnvironment?: Readonly<Record<string, string>>;
   readonly controls?: Readonly<Record<string, string>>;
+  readonly vcpus?: string;
+  readonly memoryGiB?: string;
 },): Promise<SuiteWorldAnswer> {
   /**
    The world folder this scenario works in.

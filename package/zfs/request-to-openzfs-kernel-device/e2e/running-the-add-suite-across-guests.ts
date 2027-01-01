@@ -17,9 +17,6 @@ import {
 } from 'node:path';
 
 import {
-  ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS,
-} from './building-the-add-tests-on-a-rented-machine.ts';
-import {
   storedModuleFoldersForSuite,
 } from './stored-module-folders-for-a-rented-add-suite.ts';
 import {
@@ -86,6 +83,18 @@ import {
 import {
   rentedSharesOfPlan,
 } from './the-add-suite-rented-shares.ts';
+import {
+  destroyPrecreatedGuests,
+  PREWARM_GRACE_MS,
+  startPrewarmedGuests,
+  type PrecreatedGuest,
+} from './prewarming-add-suite-guests.ts';
+import {
+  ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS,
+} from './building-the-add-tests-on-a-rented-machine.ts';
+import {
+  setTimeout as delay,
+} from 'node:timers/promises';
 
 //region Constants
 
@@ -220,9 +229,41 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
     buildBoundMs: ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS,
   },);
   /**
+   The archive's whole answer, started before the short grace so a finished archive wakes it at once.
+   */
+  const outcomePromise = archivePromise;
+  /**
+   Whether the archive already ended within the short grace before guest starts; a complete or stand-in archive that
+   ends at once starts no guest, while a real archive build is still running after it.
+   */
+  const endedInGrace = await (async function waitGrace(): Promise<boolean> {
+    /**
+     Whether the archive ended while the grace passed.
+     */
+    const marker = { ended: false, };
+    void outcomePromise.then(function ended(): void {
+      marker.ended = true;
+    },);
+    await Promise.race([
+      delay(PREWARM_GRACE_MS,),
+      outcomePromise,
+    ],);
+    return marker.ended;
+  })();
+  /**
+   One precreated guest per share of the measured plan, empty when the archive ended before their start.
+   */
+  const precreated: readonly PrecreatedGuest[] = ((!endedInGrace) && (!archiveAbort.signal.aborted))
+    ? await startPrewarmedGuests({
+      options,
+      suiteOnly,
+      machines,
+    },)
+    : [];
+  /**
    What the archive build answered.
    */
-  const outcome = await archivePromise;
+  const outcome = await outcomePromise;
   /**
    The folders whose stored OpenZFS module a guest may use, the caller's cache before the archive build folder.
    */
@@ -247,7 +288,24 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
     plan,
   },);
   /**
-   Start every share's guest side by side, each with its own name.
+   The precreated guest for each share name, so a share whose name is in both plans reuses its create.
+   */
+  const precreatedByName = new Map(precreated.map(function pairOf(guest: PrecreatedGuest,): readonly [string, PrecreatedGuest] {
+    return [
+      guest.name,
+      guest,
+    ];
+  },),);
+  /**
+   Each precreated guest whose name this plan does not use, to destroy once its create settles.
+   */
+  const unusedPrecreated = precreated.filter(function unused(guest: PrecreatedGuest,): boolean {
+    return (outcome.ok) && (!shares.some(function sameName(share: { readonly name: string },): boolean {
+      return share.name === guest.name;
+    },));
+  },);
+  /**
+   Start every share's guest side by side, each with its own name, reusing a precreated create whose name matches.
    */
   const resultsPromise = (outcome.ok && (shares.length > 0))
     ? (function startAllShares(): Promise<readonly GuestShareResult[]> {
@@ -269,15 +327,27 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
           archivePromise,
           abortSignal: archiveAbort.signal,
           storedModuleDirectories,
+          ...((precreatedByName.get(share.name,) === undefined) ? {} : { precreated: precreatedByName.get(share.name,), }),
         },);
       },),);
     })()
     : Promise.resolve([] as readonly GuestShareResult[]);
+  /**
+   The prewarmed machines the plan did not use or that the archive failed to make useful, ended now.
+   */
+  const destroyUnusedPromise = destroyPrecreatedGuests({
+    precreated: (outcome.ok) ? unusedPrecreated : precreated,
+    machines,
+  },);
   timings.push(`archive run-commit ${String(secondsSince(suiteStarted,),)} s`,);
   /**
    Every guest's result.
    */
   const results = await resultsPromise;
+  /**
+   The prewarmed machines whose ending did not confirm them gone.
+   */
+  const precreatedStanding = await destroyUnusedPromise;
   for (const result of results) {
     timings.push(...result.timings,);
     if ((result.standingMachines ?? []).length === 0)
@@ -287,10 +357,18 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
   /**
    The machines whose ending the run tries once more at the end.
    */
-  const standingMachines: readonly StandingMachine[] = await destroyRemainingMachinesOnce({
+  const remainingStanding: readonly StandingMachine[] = await destroyRemainingMachinesOnce({
     machines,
     logDir: options.logDir,
   },);
+  const standingMachines: readonly StandingMachine[] = [
+    ...remainingStanding,
+    ...precreatedStanding.filter(function notAlready(machine: StandingMachine,): boolean {
+      return !remainingStanding.some(function same(each: { readonly name: string },): boolean {
+        return each.name === machine.name;
+      },);
+    },),
+  ];
   /**
    Whether the suite ends because its archive failed.
    */
