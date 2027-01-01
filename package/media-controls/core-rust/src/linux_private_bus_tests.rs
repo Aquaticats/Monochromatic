@@ -497,22 +497,36 @@ fn a_question_asked_while_an_interface_is_held_is_answered() {
         name: Arc<Mutex<String>>,
     }
 
-    #[interface(name = "test.Held")]
-    impl Held {
-        #[zbus(property)]
-        fn name(&self) -> String {
-            return self
-                .name
-                .lock()
-                .expect("the name lock is not poisoned")
-                .clone();
+    // The allow covers only this block.
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "zbus::interface expands to writeln!(..).unwrap() in its generated introspection method"
+    )]
+    const _: () = {
+        #[interface(name = "test.Held")]
+        impl Held {
+            #[zbus(property)]
+            fn name(&self) -> String {
+                return self
+                    .name
+                    .lock()
+                    .expect("the name lock is not poisoned")
+                    .clone();
+            }
         }
-    }
+    };
 
     struct Other;
 
-    #[interface(name = "test.Other")]
-    impl Other {}
+    // The allow covers only this block.
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "zbus::interface expands to writeln!(..).unwrap() in its generated introspection method"
+    )]
+    const _: () = {
+        #[interface(name = "test.Other")]
+        impl Other {}
+    };
 
     let bus = PrivateBus::start();
     let panel = bus
@@ -558,7 +572,7 @@ fn a_question_asked_while_an_interface_is_held_is_answered() {
             return;
         }
     });
-    let service = answer
+    let answered_service = answer
         .recv_timeout(Duration::from_secs(5))
         .expect("the other object was not registered while the question waited");
     drop(guard);
@@ -570,5 +584,5 @@ fn a_question_asked_while_an_interface_is_held_is_answered() {
         text("second")
     );
     adder.join().expect("the adder thread finishes");
-    drop(service);
+    drop(answered_service);
 }
