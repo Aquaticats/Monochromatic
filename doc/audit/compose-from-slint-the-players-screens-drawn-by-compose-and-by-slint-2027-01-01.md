@@ -2,6 +2,8 @@
 
 Unapproved and non-final.
 Written by Pi (model Writer) on 2027-01-01.
+Updated by Claude on 2027-01-01 with the hidden-layout and assigned-width mends;
+still unapproved and non-final.
 Decided by none;
 this is an audit record,
 not a change to the player's screens.
@@ -29,45 +31,49 @@ not as separate tasks.
 
 ## What a person meets, worst first
 
-### `AppWindow`: the folded and unfolded layouts draw on top of each other and the deck is gone
+### `AppWindow`: the folded layout draws alone now, and the deck is still gone at the captured frame
 
 Observed at 100 percent light,
-left to right.
-The Compose picture draws both layouts at once:
-the folded header and both unfolded pane headers overlap in the top 56 dp,
-the folded list and the unfolded folder and track panes all appear,
-and the bottom 287 dp where Slint puts the deck is blank.
-Compose has 148 named elements against Slint's 159;
-143 comparison lines fail.
-The folded list stop is 510 dp high where Slint's is 548 dp,
-and title texts are 25 dp high where Slint's are 24 dp.
-The unfolded headers and rail column,
-and the whole unfolded track list,
-are extra in Compose's tree because the hidden layout still drew.
-The deck is hidden at the captured frame because its `deck-in-place`
+left to right,
+before and after the mend of 2027-01-01
+(the new picture pair beside the old one).
+Before the mend Compose drew both layouts at once:
+the folded header and both unfolded pane headers overlapped in the top 56 dp,
+the folded list and the unfolded folder and track panes all appeared,
+and the bottom 287 dp where Slint puts the deck was blank.
+Compose had 148 named elements against Slint's 159,
+and 142 comparison lines failed.
+After the mend Compose draws only the folded layout:
+the unfolded headers,
+rail column and track list are gone from its tree,
+and the comparison lines fell from 142 to 109.
+The top 56 dp,
+the folded list rows and their wording match Slint.
+The deck is still hidden at the captured frame because its `deck-in-place`
 follows the 333 ms travel animation,
-which is still at 0;
-the deck button's card is likewise at its first frame.
-Everything is the same beneath that:
-the deck and controls,
-when visible,
-carry the TransportDeck differences below,
-and the list and headers carry the CoverTopRow and FolderPickerPane differences.
-Verdict:
-**much worse** in Compose;
-the window is not a usable screen in this drawing.
+which is still at 0,
+so the bottom 287 dp is blank and the deck button's round face stands instead,
+and the folded list stop is still 510 dp high where Slint's is 548 dp.
+Everything else that still differs sits beneath that:
+the shared text line-height rounding,
+the screen-reader roles,
+descriptions and states,
+and the missing test tags of Paths,
+Flickables and lists.
 Source:
-support `LayoutStates.kt`,
-where `SlintVerticalLayout`,
-`SlintHorizontalLayout` and `SlintFlexboxLayout` never check `state.visible`,
-so every direct child layout of the root draws even when its written `visible`
-is false;
-plus the animation capture gap and the shared support faults below.
+the hidden layout check now in
+`package/compose-from-slint/cli/support/LayoutStates.kt`
+(`a1832b3e707`),
+which returns before drawing a hidden `VerticalLayout`,
+`HorizontalLayout` or `FlexboxLayout`;
+the remaining deck capture gap and the shared support faults below.
 Slint took 15810 ms to draw this window,
 more than the bench's 10000 ms limit,
 so the screen is also marked as taking too long.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compose-right.webp`.
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compose-right-after-hidden-layouts-hide.webp`
+(before:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compose-right.webp`).
 
 ### `SettingsPage`: the Templates heading and first template row are missing and the page shifts up 108 dp
 
@@ -211,29 +217,24 @@ the transparent frame comes from the animation not advancing before capture.
 Picture:
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/track-menu-slint-left-compose-right.webp`.
 
-### `FileDetailsDialog`: the card is 48 dp too tall and a screen reader hears another grouping
+### `FileDetailsDialog`: the card is 6 dp short now, and a screen reader hears another grouping
 
 Observed at 100 percent light,
-left to right.
-The Compose card is 405 dp high from y 243 to 648 dp;
-Slint's is 357 dp high from y 267 to 624 dp.
-The top is 24 dp higher and the bottom 24 dp lower.
-Rows inside sit at almost the same places,
-but about 49 dp of blank space appears below the facts and above Close,
-and Close is 24 dp lower.
-Verdict:
-**worse** in Compose.
-Source:
-support code.
-The hidden `long-fold` cell,
-whose ListView has a 50 dp minimum,
-is counted by the layout info solver although it is `visible: false`;
-`SlintBoxSolver.kt` `boxInfoV` and `boxInfoH` sum every cell
-without checking `SlintBoxCell.visible`.
-The card's screen-reader facts now match what Compose can say:
+left to right,
+before and after the mend of 2027-01-01
+(the new picture pair beside the old one).
+Before the mend the Compose card was 405 dp high from y 243 to 648 dp;
+after the mend it is 351 dp high from y 270 to 621 dp against Slint's 357 dp from y 267 to 624 dp:
+3 dp lower at the top and 6 dp shorter overall,
+and the 49 dp blank space below the facts and above Close is gone.
+The remaining 6 dp is the shared text line-height rounding across the header and fact rows.
+The failing comparison lines stayed 25:
+the screen-reader grouping and the missing tags are as before,
+and the card and footer differences are now these 3 to 6 dp line-height shifts.
+The screen-reader facts still differ as before:
 the group has no Compose role (Compose has no groupbox role),
 so it is a named traversal group with content description "File details"
-and state description "Bright Tide.flac" (support `Accessibility.kt`).
+and state description "Bright Tide.flac" support `Accessibility.kt`.
 `short-body` is missing from the Compose named tree because Flickable applies no test id.
 Labels named by their spoken text in Slint (File,
 Audio,
@@ -242,8 +243,22 @@ FLAC and FactLine texts)
 are drawn in Compose but untagged because they have no written id;
 that is a limit of the comparison,
 not something a person sees.
+Verdict:
+**same** to the eye apart from the 3 to 6 dp vertical shift;
+**worse** to a screen reader for the grouping and tags.
+Source:
+the hidden `long-fold` cell was not the cause:
+Slint keeps a hidden cell's place and spacing,
+and both drawers give that hidden list 0 height for its `min-height: 0`.
+The 49 dp came from the visible `short-body` Flickable never recording the width its layout assigned,
+so `short-content.width` and `short-body.contentWidth` read 0 and the facts measured too tall;
+`FlickableView.kt` and `ListViewElement.kt` now record their assigned width and height through
+`slintAssignedSize`
+(`a1832b3e707`).
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/file-details-dialog-slint-left-compose-right.webp`.
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/file-details-dialog-slint-left-compose-right-after-assigned-width.webp`
+(before:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/file-details-dialog-slint-left-compose-right.webp`).
 
 ### `LicensesPage`: the Slint mark is gone and a blank notice line collapses
 
@@ -720,15 +735,61 @@ or before `init`.
   `UnfoldedFoldersHeader` 3 and 3 and
   `UnfoldedTrackHeader` 1 and 1.
   The Compose pictures were byte-identical before and after.
+- After the hidden-layout and assigned-width mend (`a1832b3e707`):
+  `GeneratedHiddenLayoutTest` and `GeneratedFlickableSizedRowTest` failed before it
+  (the hidden FlexboxLayout's action was still in the screen-reader tree;
+  the Flickable recorded 0 dp assigned width and its content drew 28 dp wide against 200 dp assigned)
+  and passed after it,
+  as did `FlickableTest`,
+  `GeneratedListViewTest`,
+  `GeneratedRowsAndConditionsTest`,
+  `GeneratedAppDrawnTest`,
+  `AccessibilitySemanticsTest`,
+  the targeted `compose-support` Flickable/ListView/box tests,
+  and all 97 `compose-from-slint` Rust tests.
+- `draw-pairs` over the eighteen drawable screens (all but `FeedbackOverlay`,
+  whose Compose frame still never rests and hung past a 15 minute bound)
+  before `735b025674a` and after the mend gave these differing line counts (before and after):
+  `AppWindow` 142 and 109,
+  `CoverTopRow` 3 and 3,
+  `DeckAsAButton` 13 and 12,
+  `FileDetailsDialog` 25 and 25,
+  `FirstRunPane` 9 and 9,
+  `FolderPickerPane` 34 and 34,
+  `HeaderActions` 0 and 0,
+  `LicensesPage` 25 and 25,
+  `MemoryPage` 9 and 9,
+  `PermissionsPage` 13 and 13,
+  `SearchPage` 56 and 56,
+  `SettingsPage` 117 and 117,
+  `TemplateEditor` 91 and 88,
+  `TextSizePage` 17 and 17,
+  `TrackMenu` 59 and 59,
+  `TransportDeck` 28 and 28,
+  `UnfoldedFoldersHeader` 3 and 3 and
+  `UnfoldedTrackHeader` 1 and 1.
+  No screen gained a failing element;
+  `DeckAsAButton` and `TemplateEditor` each lost hidden-tree entries
+  (`holder`,
+  `help-block`,
+  `help-description`,
+  `help-signature`) that Slint lacks,
+  and their order lines moved closer to Slint's.
 
 ## Mends in order, one task each
 
 1. **Honor `visible` on layout states**.
-   `AppWindow` draws folded and unfolded layouts together;
-   place support `LayoutStates.kt` (`SlintVerticalLayout`,
-   `SlintHorizontalLayout`,
-   `SlintFlexboxLayout` and `layoutModifier`)
-   or gate direct child layouts in generated component roots.
+   Done in `a1832b3e707`.
+   `AppWindow` drew folded and unfolded layouts together;
+   `package/compose-from-slint/cli/support/LayoutStates.kt` now returns before drawing a
+   `VerticalLayout`,
+   `HorizontalLayout` or `FlexboxLayout` whose `visible` is false,
+   and `Empty` does the same in `Drawing.kt`.
+   A hidden layout inside a layout still keeps its place and spacing as Slint does,
+   because its cell still reports its layout info.
+   `GeneratedHiddenLayoutTest` in `compile-test` checks the hidden direct layouts draw nothing,
+   take no press and no Tab stop,
+   and the hidden layout inside a row keeps blue at x 70 dp.
 2. **Mended:
    give a non-layout element the layout info of its unplaced children**.
    `SearchPage` now draws `header-fold` and `header-row` at 72 dp and `body-area` at 818 dp from y 73 dp;
@@ -766,9 +827,17 @@ or before `init`.
 6. **Stop `StyledText` wrapping menu rows and fix the menu card width**.
    `TrackMenu` is 18 dp narrower and 111 dp taller with rows 64 to 80 dp high;
    place support `StyledText.kt` and the conditional root ids.
-7. **Leave invisible layout cells out of layout info**.
-   `FileDetailsDialog` gains 49 dp of blank card height from hidden `long-fold`;
-   place `compose-support/.../SlintBoxSolver.kt` `boxInfoV` and `boxInfoH`.
+7. **Make mapped scrollables keep the width their layout assigns**.
+   Done in `a1832b3e707`.
+   `FileDetailsDialog` gained 49 dp of blank card height before;
+   the cause was not the hidden `long-fold` cell
+   (Slint keeps hidden layout cells' place and spacing,
+   and both drawers give that hidden list 0 height),
+   but the visible `short-body` Flickable never recording its assigned width,
+   so the facts measured at width 0.
+   `FlickableView.kt` and `ListViewElement.kt` now record their assigned width and height;
+   `GeneratedFlickableSizedRowTest` in `compile-test` checks the drawn fill width and list row width.
+   `FileDetailsDialog`'s card fell from 48 dp too tall to 6 dp shorter from text line-height rounding.
 8. **Give screen-reader roles and states as the hand-written app does**.
    Done in `5fa4716f849` and `3d6c5c2343a`.
    `package/compose-from-slint/cli/support/Accessibility.kt` gives `list-item` the button role

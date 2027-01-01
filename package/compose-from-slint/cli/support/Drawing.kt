@@ -657,6 +657,10 @@ fun Empty(
     state: EmptyState,
     content: @Composable () -> Unit,
 ) {
+    // A hidden empty element draws no child and takes no press, focus or screen-reader place.
+    if (!state.visible.value) {
+        return
+    }
     // An empty element has no drawing of its own but keeps its authored semantics.
     Box(modifier = Modifier.slintAssignedSize(state).slintSemantics(state)) {
         content()

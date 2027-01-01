@@ -360,6 +360,8 @@ private fun SlintFlickableSurface(
         }
         .bringIntoViewResponder(responder)
         .then(baseSemantics)
+        // Record the assigned width and height so content width bindings and wrapped rows measure at the layout size.
+        .slintAssignedSize(element)
         .semantics {
             verticalScrollAxisRange = ScrollAxisRange(
                 value = { scrollY.value.toFloat() / density.density },
