@@ -20,15 +20,19 @@
 //! const stranded: string[] = objectsNoSurvivingNameReaches(context, commonDir, root, candidates); // throws the reason
 //! ```
 
-// What:     `use super::worktree_removal_the_names_that_survive_it::surviving_names;` imports the names that outlive the
-//           removal, which are the exclusions of the walk.
-// Why:      The walk is only a question about what dies if the names that stay are taken out of it.
+// What:     `use super::worktree_removal_the_names_that_survive_it::{reference_names, surviving_names};` imports the
+//           references Git lists and the names that outlive the removal, which are the exclusions of the walk.
+// Why:      The walk is only a question about what dies if the names that stay are taken out of it, and a failed
+//           question is answered by listing the references again to see whether one of the first list is gone.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { survivingNames } from './worktree_removal_the_names_that_survive_it';
+// import { referenceNames, survivingNames } from './worktree_removal_the_names_that_survive_it';
 // ```
-use super::worktree_removal_the_names_that_survive_it::surviving_names;
+use super::worktree_removal_the_names_that_survive_it::{
+    reference_names,
+    surviving_names,
+};
 // What:     `use super::worktree_removal_what_a_record_holds::as_git_prints_an_object_name;` imports the case Git prints
 //           an object name in.
 // Why:      A name Git printed and a name read from a record are compared as Git compares them, so every name this file
@@ -169,6 +173,20 @@ fn with_the_repository(
 }
 
 /// What:
+///  How many times the proof lists the references and asks its questions.
+/// Why:
+///  A branch deleted between the listing and a question is answered by listing again and asking with the new list alone.
+///  Two rounds cover that race once,
+///  while each longer round costs a whole expiry and reachability pass,
+///  and a branch that disappears again is a reason to leave the worktree than to keep asking.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REFERENCE_LIST_ROUNDS = 2;
+/// ```
+const REFERENCE_LIST_ROUNDS: usize = 2;
+
+/// What:
 ///  Those of the candidates that no name surviving the removal reaches,
 ///  and so no ancestor of one either.
 /// Why:
@@ -180,6 +198,10 @@ fn with_the_repository(
 ///  and its walk is bounded by the dying names rather than by the repository's history.
 ///  A commit is asked with `--objects`,
 ///  because a tag tip is peeled by Git and the objects below a tip are what dies with it.
+///  A reference listed before a question that goes by the time Git is asked makes Git refuse the question.
+///  The list is read again,
+///  and a name of the first list that is gone proves the race,
+///  so the whole proof is asked again from the new list alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -190,25 +212,129 @@ pub(super) fn objects_no_surviving_name_reaches(
     common_dir: &Path,
     candidates: &[Held],
 ) -> Result<Vec<String>, String> {
-    let mut input: String = String::new();
-    let mut tips: usize = 0;
+    let mut tips: String = String::new();
     for one in candidates {
         if one.kind != "commit" && one.kind != "tag" {
             // A tree or a blob is no revision Git's walk can start from, and no walk answers for it.
             continue;
         }
-        input.push_str(one.object.as_str());
-        input.push('\n');
-        tips += 1;
+        tips.push_str(one.object.as_str());
+        tips.push('\n');
     }
-    let surviving: Vec<String> = surviving_names(context, common_dir)?;
-    for name in surviving {
-        input.push('^');
-        input.push_str(name.as_str());
-        input.push('\n');
+    let mut references: Vec<String> = reference_names(context, common_dir)?;
+    let mut round: usize = 0;
+    loop {
+        round = round.saturating_add(1);
+        match one_reference_list_round(
+            context,
+            common_dir,
+            references.as_slice(),
+            tips.as_str(),
+            candidates,
+        ) {
+            Ok(reached) => return Ok(reached),
+            Err(error) => {
+                // What:     the references Git lists now, after the failed question.
+                // Why:      a failed second listing proves no name gone, so the refusal of the failed question stands as
+                //           it was.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // let now: string[];
+                // try { now = await referenceNames(context, commonDir); } catch { return error; }
+                // ```
+                let Ok(now) = reference_names(context, common_dir) else {
+                    return Err(error);
+                };
+                if !a_reference_is_gone(references.as_slice(), now.as_slice()) {
+                    return Err(error);
+                }
+                if round >= REFERENCE_LIST_ROUNDS {
+                    // What:     the failure after the last round, which still names a branch that went away.
+                    // Why:      the notice tells the person why nothing proved the worktree clear, rather than blaming
+                    //           the question whose reference had already gone.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // throw new Error(`branches kept disappearing while it looked, so after ${REFERENCE_LIST_ROUNDS} rounds nothing proved it: ${error}`);
+                    // ```
+                    return Err(format!(
+                        "branches kept disappearing while it looked, so after {REFERENCE_LIST_ROUNDS} rounds nothing proved it: {error}"
+                    ));
+                }
+                // What:     the references just read are the next round's list.
+                // Why:      the second round judges from that new list alone and keeps nothing of the failed round.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // references = now;
+                // ```
+                references = now;
+            }
+        }
     }
+}
+
+/// What:
+///  Whether a name of `before` is gone from `now`.
+/// Why:
+///  Whether a failed question may be asked again rests on this fact and never on the words of Git's error,
+///  which are translated and change.
+///  A reference that moved or was packed is still listed by its name,
+///  so its answer stays as it was.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aReferenceIsGone(before, now): boolean;
+/// ```
+fn a_reference_is_gone(
+    before: &[String],
+    now: &[String],
+) -> bool {
+    let listed: std::collections::HashSet<&str> =
+        now.iter().map(|name| return name.as_str()).collect();
+    return before
+        .iter()
+        .any(|name| return !listed.contains(name.as_str()));
+}
+
+/// What:
+///  One round of the reachability proof from the references just listed:
+///  surviving names from those references and the objects the dying tips reach that none of those excludes.
+/// Why:
+///  A failed round is answered by repeating this whole round with a fresh list,
+///  never by keeping any answer of the failed round,
+///  because a deleted branch may itself have been the only name of a commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function oneReferenceListRound(context, commonDir, references, tips, candidates): string[]; // throws the reason
+/// ```
+fn one_reference_list_round(
+    context: &GitContext,
+    common_dir: &Path,
+    references: &[String],
+    tips: &str,
+    candidates: &[Held],
+) -> Result<Vec<String>, String> {
+    let surviving: Vec<String> = surviving_names(context, common_dir, references)?;
     let mut reached: Vec<String> = Vec::new();
-    if tips > 0 {
+    if !tips.is_empty() {
+        // What:     the dying tips and the surviving names as exclusions, as Git's `--stdin` input.
+        // Why:      `rev-list --objects` reads both from the input file, and the exclusions are resolved by Git when it
+        //           runs.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let input = tips;
+        // for (const name of surviving) input += `^${name}\n`;
+        // ```
+        let mut input: String = tips.to_owned();
+        for name in surviving {
+            input.push('^');
+            input.push_str(name.as_str());
+            input.push('\n');
+        }
         let arguments: Vec<OsString> = [
             OsString::from("--git-dir"),
             common_dir.as_os_str().to_os_string(),

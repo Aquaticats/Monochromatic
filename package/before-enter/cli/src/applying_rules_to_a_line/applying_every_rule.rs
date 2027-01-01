@@ -262,7 +262,30 @@ use crate::applying_rules_to_a_line::merging_parallel_changes::merge_changes;
 use crate::applying_rules_to_a_line::merging_parallel_changes::sets_that_fit;
 
 /// What:
-/// Applies all rules to one line.
+/// Finds the texts that a command hands to another shell.
+/// Why:
+/// The commands in them run like typed ones.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { shellTextsInside } from '../reading_shell_text/shell_text_inside_a_command.ts';
+/// ```
+use crate::reading_shell_text::shell_text_inside_a_command::shell_texts_inside;
+
+/// What:
+/// Puts quotes around a text.
+/// Why:
+/// A changed text goes back into the line as one word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { quoteValue } from '../reading_shell_text/writing_a_quoted_word.ts';
+/// ```
+use crate::reading_shell_text::writing_a_quoted_word::quote_value;
+
+/// What:
+/// Applies all rules to one line,
+/// and before that to each text in it that another shell will run.
 /// `edit_floor` is where the part starts that may still change,
 /// or `None` when all of it may.
 /// Why:
@@ -289,12 +312,6 @@ pub fn evaluate(
         shell,
         edit_floor,
     };
-    let branches: Vec<Outcome> = evaluate_group(
-        &program.root,
-        program,
-        &take_apart(line, &context),
-        &context,
-    );
     let mut result: EvalResult = EvalResult {
         offers: Vec::new(),
         line: line.to_string(),
@@ -302,6 +319,40 @@ pub fn evaluate(
         warnings: Vec::new(),
         reports: Vec::new(),
     };
+    let mut rules_inside: Vec<RuleBehindAChange> = Vec::new();
+    // The last one comes first,
+    // so the places of the others stay right when one gets longer.
+    for inside in shell_texts_inside(shell, line).into_iter().rev() {
+        let floor: usize = edit_floor.unwrap_or(0);
+        // The shell has run this one already.
+        if inside.end <= floor {
+            continue;
+        }
+        // This ends soon:
+        // each level quotes the quotes of the one inside it,
+        // so the text at least halves from level to level.
+        let checked: EvalResult = evaluate(program, &inside.text, inside.shell, None);
+        result.hold = result.hold || checked.hold;
+        add_new(&mut result.warnings, checked.warnings);
+        add_new(&mut result.reports, checked.reports);
+        // Rules that clash in there lead to several lines,
+        // and then the person decides about the line as it was typed.
+        if inside.is_literal
+            && inside.start >= floor
+            && let [only] = checked.offers.as_slice()
+        {
+            result
+                .line
+                .replace_range(inside.start..inside.end, &quote_value(shell, &only.line));
+            rules_inside.extend(only.rules.clone());
+        }
+    }
+    let branches: Vec<Outcome> = evaluate_group(
+        &program.root,
+        program,
+        &take_apart(&result.line, &context),
+        &context,
+    );
     for branch in branches {
         result.hold = result.hold || branch.hold;
         add_new(&mut result.warnings, branch.warnings);
@@ -314,9 +365,11 @@ pub fn evaluate(
                 .iter()
                 .all(|offer| return offer.line != branch.line);
         if is_new {
+            let mut rules: Vec<RuleBehindAChange> = rules_inside.clone();
+            rules.extend(branch.changed_by);
             result.offers.push(Offer {
                 line: branch.line,
-                rules: branch.changed_by,
+                rules,
             });
         }
     }

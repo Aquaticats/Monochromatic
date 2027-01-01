@@ -81,6 +81,8 @@ use crate::extra_working_folders_for_one_project::reading_attribute_files_and_pr
 };
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content::CONTENT_LIMIT;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::CleanRefusal;
+use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use std::cell::RefCell;
 use std::ffi::{
@@ -3357,6 +3359,100 @@ fn a_file_past_the_content_proofs_bound_leaves_the_removal_to_git() {
             assert!(
                 canonical.join("large.bin").is_file(),
                 "nothing in the worktree was removed"
+            );
+            remove(root.as_path());
+        },
+    );
+}
+
+/// What:
+///  A `filter=lfs` file whose stale stat data hides content its pointer names is proven by content,
+///  and the ordinary removal takes the quick hand-over.
+/// Why:
+///  The stat proof leaves the file open,
+///  and only the pointer's size and digest settle it.
+#[test]
+fn a_filtered_large_file_named_by_its_pointer_is_proven_and_handed_aside() {
+    run_the_body_with_an_environment_of_its_own(
+        module_path!(),
+        "a_filtered_large_file_named_by_its_pointer_is_proven_and_handed_aside",
+        &[("MONOCHROMATIC_VERBOSE", OsStr::new("true"))],
+        &[],
+        || {
+            let root: PathBuf = fixture("remove-content-lfs-pointer");
+            let repo: PathBuf = repository(root.as_path(), "repo");
+            let content: &[u8] = b"the image bytes\n";
+            let pointer: String = format!(
+                "version https://git-lfs.github.com/spec/v1\noid sha256:{}\nsize {}\n",
+                hexadecimal_of_bytes(sha256(content).as_slice()),
+                content.len()
+            );
+            std::fs::write(
+                repo.join(".gitattributes"),
+                "*.png filter=lfs diff=lfs merge=lfs -text\n",
+            )
+            .expect("attributes");
+            std::fs::write(repo.join("picture.png"), pointer.as_bytes()).expect("the pointer blob");
+            git(repo.as_path(), &["add", ".gitattributes", "picture.png"]);
+            git(repo.as_path(), &["commit", "--quiet", "--message=pointer"]);
+            let worktree: PathBuf = root.join("wt");
+            git(
+                repo.as_path(),
+                &[
+                    "worktree",
+                    "add",
+                    "--quiet",
+                    "-b",
+                    "topic",
+                    worktree.to_str().expect("a UTF-8 fixture path"),
+                ],
+            );
+            let canonical: PathBuf = std::fs::canonicalize(worktree.as_path()).expect("canonical");
+            std::fs::write(canonical.join("picture.png"), content)
+                .expect("the downloaded content writes");
+            set_ahead_of_the_index(canonical.join("picture.png").as_path());
+            let common: PathBuf =
+                std::fs::canonicalize(repo.join(".git")).expect("common directory");
+            let plan: RemovePlan = plan_named(canonical.as_path(), "../wt");
+            let stand: ProvingAndHanding = ProvingAndHanding {
+                handed_aside: RefCell::new(false),
+            };
+            let _ = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+            let outcome: RemoveOutcome = remove_with(
+                &stand,
+                &RemoveRequest {
+                    context: &git_context(),
+                    plan: &plan,
+                    common_dir: common.as_path(),
+                    last_look: None,
+                    remote_fetch_is_no_reason: false,
+                },
+            );
+            let written: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
+            assert!(
+                !matches!(
+                    outcome,
+                    RemoveOutcome::LeftToGit
+                        | RemoveOutcome::Refused(_)
+                        | RemoveOutcome::Incomplete(_)
+                ),
+                "the removal was proven clean and handed over: {outcome:?}: {written}"
+            );
+            assert!(
+                *stand.handed_aside.borrow(),
+                "the quick hand-over was taken: {written}"
+            );
+            assert!(
+                !canonical.exists(),
+                "the person's path is gone after the rename aside"
+            );
+            assert!(
+                root.join("handed-aside").is_dir(),
+                "the folder stands under the hand-over's name"
+            );
+            assert!(
+                written.contains("the content of 1 file was read"),
+                "the verbose line says content was read and of how many files: {written}"
             );
             remove(root.as_path());
         },

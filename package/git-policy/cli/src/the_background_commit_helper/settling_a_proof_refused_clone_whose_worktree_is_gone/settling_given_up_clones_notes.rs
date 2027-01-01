@@ -30,21 +30,21 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 ///     `read_attempt` reads the note,
 ///     `write_attempt` writes it,
 ///     `what_the_records_say` one text that changes when the records or the release do,
-///     and `a_process_runs` says whether the process named still runs.
+///     and `the_named_owner_still_runs` says whether the process named still runs as itself.
 /// Why:
 ///     A clone found to hold something is not read again on every pass,
 ///     and a note left by a killed look is recognised by its dead process.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { readAttempt, writeAttempt, whatTheRecordsSay, aProcessRuns } from './unfinished_add_attempt_record';
+/// import { readAttempt, writeAttempt, whatTheRecordsSay, theNamedOwnerStillRuns } from './unfinished_add_attempt_record';
 /// ```
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
     Attempt,
     AttemptState,
     GIVEN_UP_CLONE_LOOK_LIMIT,
-    a_process_runs,
     read_attempt,
+    the_named_owner_still_runs,
     what_the_records_say,
     write_attempt,
 };
@@ -134,7 +134,9 @@ pub(super) fn settle_a_stale_running_note(clone: &GivenUpClone) {
     ) else {
         return;
     };
-    if attempt.state != AttemptState::Running || a_process_runs(attempt.pid) {
+    if attempt.state != AttemptState::Running
+        || the_named_owner_still_runs(clone.folder.as_path(), clone.key.as_str())
+    {
         return;
     }
     let said: String = if attempt.said.is_empty() {
