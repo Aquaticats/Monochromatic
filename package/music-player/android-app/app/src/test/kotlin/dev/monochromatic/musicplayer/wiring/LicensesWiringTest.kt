@@ -246,9 +246,9 @@ class LicensesWiringTest {
         return composeTestRule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
             .fetchSemanticsNodes()
             .filter { node ->
-                val texts = node.config.getOrNull(SemanticsProperties.Text)
+                val hasText = node.config.contains(SemanticsProperties.Text)
                 val bounds = node.boundsInRoot
-                !texts.isNullOrEmpty() && bounds.width > 0f && bounds.height > 0f &&
+                hasText && bounds.width > 0f && bounds.height > 0f &&
                     bounds.right > list.left + 1f && bounds.left < list.right - 1f &&
                     bounds.bottom > list.top + 1f && bounds.top < list.bottom - 1f
             }
