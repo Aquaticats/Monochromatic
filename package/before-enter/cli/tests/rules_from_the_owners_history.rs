@@ -255,7 +255,10 @@ fn rm_of_names_the_shell_fills_in_leaves_how_to_undo_it() {
     let program: CompiledProgram = owner_rules();
     for shell in [Shell::Bash, Shell::Zsh, Shell::Fish] {
         for (input, undo) in [
-            ("rm *.log", ": Bring it back within a day with trash-restore."),
+            (
+                "rm *.log",
+                ": Bring it back within a day with trash-restore.",
+            ),
             (
                 "sudo rm *.log",
                 "See it with sudo trash-list, undo within a day with sudo trash-restore.",
