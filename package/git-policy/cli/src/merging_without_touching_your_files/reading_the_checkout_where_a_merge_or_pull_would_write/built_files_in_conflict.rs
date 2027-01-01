@@ -182,11 +182,11 @@ pub(crate) async fn resolve_built_file_conflicts(
             Err(error) => return failed(format!("its build folder could not be made: {error}")),
         };
     let failed_after = |reason: String| -> BuiltFilesOutcome {
-        let reason: String = match package_links_failure.as_deref() {
+        let said: String = match package_links_failure.as_deref() {
             Some(note) => format!("{reason}; {note}"),
             None => reason,
         };
-        return failed(reason);
+        return failed(said);
     };
     let mut produced: BTreeSet<String> = BTreeSet::new();
     // Every conflicted path, named on the line that says what is being built and why.
