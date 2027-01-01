@@ -953,14 +953,12 @@ fn the_song_menu_takes_the_keyboard_in_a_hidden_kwin() {
 
     // A real right click on the first track row opens the menu at the pointer,
     // and its popup asks KWin for the keyboard with the pointer press's serial.
-    let (client_x, client_y) = player_client_origin(&kwin, player.id(), "player-client-origin");
+    let (window_x, window_y) = player_client_origin(&kwin, player.id(), "player-client-origin");
     let log_before_right_click = fs::read_to_string(&log_path).unwrap_or_default();
     let (drawing_x, drawing_y) =
         drawing_offset_in_window(&wayland_messages(&log_before_right_click), window_surface);
-    let row_point = (
-        client_x + drawing_x + TRACK_ROW_POINT_X,
-        client_y + drawing_y + TRACK_ROW_POINT_Y,
-    );
+    let (client_x, client_y) = (window_x + drawing_x, window_y + drawing_y);
+    let row_point = (client_x + TRACK_ROW_POINT_X, client_y + TRACK_ROW_POINT_Y);
     let messages_before_right_click = wayland_messages(&log_before_right_click).len();
     let menus_before_right_click = log_before_right_click.matches("track menu filled").count();
     kwin.click(row_point.0, row_point.1, PointerButton::Right);
