@@ -269,7 +269,13 @@ export async function gcloudDestroy({
     project,
     zones,
   },);
-  if (found.length === 0) {
+  /**
+   Machines the listing holds under this name that carry mvm's ownership label.
+   */
+  const owned = found.filter(function carriesMvmLabel({ labels, },) {
+    return labels.mvm === 'true';
+  },);
+  if (owned.length === 0) {
     await refuseGcloudTemplateNameAsMachine({
       project,
       word,
@@ -278,7 +284,7 @@ export async function gcloudDestroy({
     rl.info(`no Google Cloud machine is named ${fullName} any more`,);
   }
   else {
-    for (const machine of found) {
+    for (const machine of owned) {
       rl.info(`destroying ${fullName} in ${machine.zone}`,);
       /**
        What `gcloud compute instances delete` answered.
@@ -307,7 +313,7 @@ export async function gcloudDestroy({
       zones: settleZones,
     },);
     rl.info(
-      `ended ${String(found.length,)} Google Cloud instance${(found.length === 1) ? '' : 's'} named ${fullName}`,
+      `ended ${String(owned.length,)} Google Cloud instance${(owned.length === 1) ? '' : 's'} named ${fullName}`,
     );
     rl.info(`VM ${word} destroyed: Google Cloud's listing no longer names ${fullName}`,);
   }
@@ -322,7 +328,7 @@ export async function gcloudDestroy({
     name: word,
     rl,
   },);
-  if ((found.length === 0) && (!hadFolder)) {
+  if ((owned.length === 0) && (!hadFolder)) {
     throw new Error(
       `no mvm-managed Google Cloud machine named ${word}, and this host keeps no folder for it either: ${machineFolder({
         name: word,

@@ -98,10 +98,13 @@ async function readGone({
       },),
     ],);
     /**
-     The instance this wait looks for, when the listing still holds it.
+     The instance this wait looks for, when the listing still holds it with mvm's ownership label.
      */
     const found = machines.find(function sameName(machine,) {
-      return machine.fullName === fullName;
+      return (machine.fullName === fullName)
+        && (machine.labels
+          .mvm
+          === 'true');
     },);
     if (found !== undefined) {
       return {
