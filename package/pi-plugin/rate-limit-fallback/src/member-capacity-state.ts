@@ -70,6 +70,13 @@ export type MemberCapacity = {
    Size this member refused for want of room, which it is not asked at or above again this session.
    */
   size?: SizeBound;
+  /**
+   Whether this member's own policy opening stopped a request in this session.
+
+   The transcript that drew the block stays in the session, so the same member is not asked again
+   for the rest of this session: the run stays with the member that answered instead.
+   */
+  policyBlocked?: boolean;
 };
 
 /**

@@ -501,7 +501,7 @@ pub fn command_region(stripped: &StrippedInvocation) -> &[OsString] {
 pub(crate) enum LocksAnAnswerMayTake {
     /// The invocation's whole answer touches no lock of the repository.
     None,
-    /// Git's `status` asks only for its optional `index.lock` and goes on without it.
+    /// Git's `status` or `diff` asks only for its optional `index.lock` and goes on without it.
     OptionalIndexOnly,
     /// The invocation may take or meet a lock of the repository,
     /// so the full pass stays.
@@ -511,20 +511,23 @@ pub(crate) enum LocksAnAnswerMayTake {
 /// What:
 ///  Which locks one invocation may take:
 ///  none for the namespace's help question and Git's global queries,
-///  Git's optional `index.lock` only for `status` with optional locks enabled,
+///  Git's optional `index.lock` only for `status` and `diff` with optional locks enabled,
 ///  and required for every other answer.
 /// Why:
 ///  The wrapper's start meets the locks a killed command left before the command reaches Git,
 ///  and that pass costs what the repository holds:
-///  a walk to `MOST_ENTRIES` entries of every Git directory and one reading of the record folder,
+///  a walk of the locations Git writes a lock in and one reading of the record folder,
 ///  which in this repository is 1,756,015 records costing about 1.2 s of every Git command
 ///  (issue 6923,
 ///  measured 2026-12-05T01:06:42-05:00).
 ///  An invocation whose answer touches no lock gains nothing from that pass,
 ///  so it skips it whole and reads no record and lists no directory.
-///  A `status` with optional locks enabled asks only for the index lock,
+///  A `status` or `diff` with optional locks enabled asks only for the index lock,
 ///  which Git skips when it cannot take it,
 ///  so its start looks only where its own index lock stands and reads records only when that lock exists.
+///  Git's `builtin/diff.c` refreshes the index through `refresh_index_quietly` only as an optional write,
+///  and writes no reference,
+///  so `diff` needs no reference-lock search before it starts.
 ///  The full walk stays for every command that must take a lock,
 ///  so an abandoned lock is still found by the command it would stop.
 ///  This is the one question the start asks,
@@ -539,7 +542,8 @@ pub(crate) enum LocksAnAnswerMayTake {
 ///   const layout = globalLayout(clean);
 ///   if (layout.outcome === 'query') return 'none';
 ///   if (layout.outcome !== 'command') return 'required';
-///   if (clean[layout.prefixLen] === 'status') {
+///   const word = clean[layout.prefixLen];
+///   if (word === 'status' || word === 'diff') {
 ///     const disabled = optionTokens(clean.slice(0, layout.prefixLen)).includes('--no-optional-locks')
 ///       || optionalLocksAreDisabled(environment);
 ///     return disabled ? 'none' : 'optionalIndexOnly';
@@ -580,10 +584,10 @@ pub(crate) fn locks_an_answer_may_take(
     };
     // Git compares the command name as raw bytes.
     let bytes: &[u8] = word.as_encoded_bytes();
-    // Git's cmd_status asks for the index lock only with optional locks enabled.
-    // Read only global option names. A directory after -C and a path after status
+    // Git's cmd_status and builtin/diff.c ask for the index lock only with optional locks enabled.
+    // Read only global option names. A directory after -C and a path after status or diff
     // can both be named --no-optional-locks without disabling the index write.
-    if bytes == b"status" {
+    if bytes == b"status" || bytes == b"diff" {
         // Whether the global option or the environment told Git to skip its optional index lock.
         let mut option_disables: bool = false;
         for option in option_tokens(&clean[..layout.prefix_len]) {
@@ -596,7 +600,7 @@ pub(crate) fn locks_an_answer_may_take(
         if disabled {
             return LocksAnAnswerMayTake::None;
         }
-        // Ordinary status asks only for Git's optional index lock, which Git goes on without when it cannot take it.
+        // Ordinary status and diff ask only for Git's optional index lock, which Git goes on without when it cannot take it.
         return LocksAnAnswerMayTake::OptionalIndexOnly;
     }
     // Whether the subcommand is one of the words that take no lock; `contains` compares the borrowed bytes of each.
