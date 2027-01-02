@@ -240,46 +240,46 @@ struct WaitingClient {
     deadline: Instant,
 }
 
-/// The Wayland door's listener descriptor and one reserved descriptor,
+/// The Wayland door's listener descriptor and reserved descriptors,
 ///  shared by the accepting thread and the event loop.
 ///
 /// What:
-///  `struct WaylandDoor { listener_fd: RawFd, reserve: Mutex<Option<File>> }`.
-///  `listener_fd` duplicates the always-open listener over a refused client's number to keep a reserve,
+///  `struct WaylandDoor { listener_fd: RawFd, reserves: Mutex<Vec<File>> }`.
+///  `listener_fd` duplicates the always-open listener over a refused client's number to keep a spare descriptor,
 ///  and the lock serializes descriptor use between accepting and inserting a client.
 /// Why:
 ///  Both threads open descriptors near the open-file limit,
-///  so one reserve and one lock keep an accept from taking the slot an insert needs.
+///  and a spare kept for every refused client keeps the door able to answer without ending a connection slot.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WaylandDoor = { listenerFd: number; reserve: { value: File | undefined } };
+/// type WaylandDoor = { listenerFd: number; reserves: File[] };
 /// ```
 struct WaylandDoor {
     /// The listening socket's descriptor,
     /// kept open for the whole session.
     listener_fd: RawFd,
-    /// One spare descriptor kept open so the session can answer when no file is left.
-    reserve: Mutex<Option<File>>,
+    /// Spare descriptors kept open so the session can answer when no file is left.
+    reserves: Mutex<Vec<File>>,
 }
 
 /// Locks the shared door state,
 /// recovering it if a thread panicked while holding it.
 ///
 /// What:
-///  `impl WaylandDoor { fn lock(&self) -> MutexGuard<'_, Option<File>> }`.
+///  `impl WaylandDoor { fn lock(&self) -> MutexGuard<'_, Vec<File>> }`.
 /// Why:
 ///  Accept,
-///  refusal and registration touch the reserve and descriptor table in one serial order.
+///  refusal and registration touch the reserves and descriptor table in one serial order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// door.lock();
 /// ```
 impl WaylandDoor {
-    /// Takes the shared lock around the reserve descriptor.
-    fn lock(&self) -> MutexGuard<'_, Option<File>> {
-        return self.reserve.lock().unwrap_or_else(PoisonError::into_inner);
+    /// Takes the shared lock around the reserve descriptors.
+    fn lock(&self) -> MutexGuard<'_, Vec<File>> {
+        return self.reserves.lock().unwrap_or_else(PoisonError::into_inner);
     }
 }
 
@@ -410,7 +410,7 @@ fn insert_or_refuse_wayland_client(
 ) {
     // What:     Hold the shared door lock while the display takes the client.
     // Why:      The accepting thread cannot take the reserve's descriptor between the close and reopen.
-    let mut held: MutexGuard<'_, Option<File>> = door.lock();
+    let mut held: MutexGuard<'_, Vec<File>> = door.lock();
     // What:     Keep the client's descriptor number before `insert_client` consumes the stream.
     // Why:      If registration fails, that descriptor is still the open client socket.
     let raw_fd: RawFd = stream.as_raw_fd();
@@ -429,11 +429,12 @@ fn insert_or_refuse_wayland_client(
             &stream,
             &format!("the nested compositor could not take this Wayland client: {error}"),
         );
-        // What:     Close the reserve and the refused client, then open a fresh reserve.
-        // Why:      Closing the low reserve number lets the next allocation use the free places again.
-        drop(held.take());
-        drop(stream);
-        *held = File::open("/dev/null").ok();
+        // What:     Turn the refused client's descriptor into another reserve.
+        // Why:      The client socket closes after the refusal while its place stays taken,
+        //           so the next connection meets the full door instead of a fresh free place.
+        if let Some(reserve) = reserve_from_refused_client(stream, door.listener_fd) {
+            held.push(reserve);
+        }
     }
 }
 
@@ -494,7 +495,7 @@ fn accepting_loop(
     // Why:      The event loop and this thread must share both to keep a reserve across refusals.
     let door: Arc<WaylandDoor> = Arc::new(WaylandDoor {
         listener_fd: listener.as_raw_fd(),
-        reserve: Mutex::new(File::open("/dev/null").ok()),
+        reserves: Mutex::new(File::open("/dev/null").ok().into_iter().collect()),
     });
     let mut waiting: Vec<WaitingClient> = Vec::new();
     let listener_fd: RawFd = listener.as_raw_fd();
@@ -543,8 +544,16 @@ fn accept_what_is_ready(
         // What:     Hold the door lock while the listener takes a client.
         // Why:      The event loop cannot take the reserve's freed slot while an accept needs it.
         let accepted = {
-            let _held: MutexGuard<'_, Option<File>> = door.lock();
-            listener.accept()
+            // What:     Hold the door lock while the listener takes a client.
+            // Why:      The event loop cannot take a free slot while an accept needs it.
+            let mut held: MutexGuard<'_, Vec<File>> = door.lock();
+            let accepted = listener.accept();
+            if let Ok(Some(_)) = &accepted {
+                // What:     Keep only one spare once a fresh client found a place.
+                // Why:      Extra spares are for a full door and would waste places after a slot frees.
+                held.truncate(1);
+            }
+            accepted
         };
         match accepted {
             Ok(Some(stream)) => {
@@ -680,29 +689,33 @@ fn refuse_when_no_file_is_left(
     listener: &ListeningSocket,
     door: &WaylandDoor,
 ) {
-    // What:     Hold the door lock across dropping the reserve and accepting the waiting client.
+    // What:     Hold the door lock across dropping one reserve and accepting the waiting client.
     // Why:      The event loop must not take the freed descriptor before this accept does.
-    let mut held: MutexGuard<'_, Option<File>> = door.lock();
-    // What:     `drop(held.take())` closes the reserved descriptor now.
+    let mut held: MutexGuard<'_, Vec<File>> = door.lock();
+    // What:     Drop one reserved descriptor now.
     // Why:      `accept` needs that one free descriptor number before it can take the client.
-    drop(held.take());
+    drop(held.pop());
     match listener.accept() {
         Ok(Some(stream)) => {
             refuse_wayland_client(
                 &stream,
                 "the nested compositor has no file descriptor left for a Wayland client",
             );
-            *held = reserve_from_refused_client(stream, door.listener_fd);
+            if let Some(reserve) = reserve_from_refused_client(stream, door.listener_fd) {
+                held.push(reserve);
+            }
         }
         Ok(None) => {}
         Err(error) => {
             warn!("Wayland accept failed while no file descriptor was left: {error}");
         }
     }
-    if held.is_none() {
-        *held = File::open("/dev/null").ok();
+    if held.is_empty() {
+        if let Ok(reserve) = File::open("/dev/null") {
+            held.push(reserve);
+        }
     }
-    if held.is_none() {
+    if held.is_empty() {
         std::thread::sleep(ACCEPT_RETRY_PAUSE);
     }
 }
