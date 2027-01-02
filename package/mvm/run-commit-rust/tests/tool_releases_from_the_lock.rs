@@ -21,8 +21,6 @@ use monochromatic_mvm_run_commit::tool_releases_from_the_lock::{
     DownloadedRelease,
     ReadToolchainPins,
     download_in_lock,
-    lock_artifact_of,
-    lock_text_on_main,
     read_toolchain_pins,
     text_in_lock,
 };
@@ -312,7 +310,7 @@ fn a_download_row_matches_and_refuses_the_same_broken_locks() {
         } else {
             Architecture::X64
         };
-        assert_eq!(lock_artifact_of(architecture), *artifact);
+        assert_eq!(architecture.lock_artifact(), *artifact);
         let mine = match download_in_lock(&lock, row, architecture) {
             Ok(release) => serde_json::json!({
                 "kind": "Value",
@@ -325,7 +323,7 @@ fn a_download_row_matches_and_refuses_the_same_broken_locks() {
 }
 
 #[test]
-fn field_refusals_and_the_lock_on_main_keep_their_words() {
+fn field_refusals_keep_their_words() {
     let missing = serde_json::json!({ "tools": {} });
     assert_eq!(
         text_in_lock(&missing, &["tools", "node", "version"], "the node version"),
@@ -347,6 +345,4 @@ fn field_refusals_and_the_lock_on_main_keep_their_words() {
             "the node version is not text in chromapm.lock.json"
         ))
     );
-    assert_eq!(lock_text_on_main(true, "lock text"), Some("lock text"));
-    assert_eq!(lock_text_on_main(false, "fatal: bad"), None);
 }

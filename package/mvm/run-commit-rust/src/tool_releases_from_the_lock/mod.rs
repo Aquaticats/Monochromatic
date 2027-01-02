@@ -30,11 +30,13 @@
 //!   hashing the exact JSON spelling of the pinned rows.
 //! - `toolchain_pins.rs`:
 //!   the whole pins reading with its digests and the static podman row.
-//! - `lock_on_main.rs`:
-//!   what the lock on `main` is from what Git answered.
+//!
+//! Reading the lock on `main` stays with the caller:
+//! it runs `git show refs/heads/main:./chromapm.lock.json`
+//! and keeps Git's stdout only when Git exited with status 0;
+//! no function here only hands its argument on for that.
 
 mod lock_fields;
-mod lock_on_main;
 mod locked_releases;
 mod pin_digests;
 mod the_pins;
@@ -44,11 +46,7 @@ pub use lock_fields::{
     TOOLCHAIN_LOCK_FILE_NAME,
     text_in_lock,
 };
-pub use lock_on_main::lock_text_on_main;
-pub use locked_releases::{
-    download_in_lock,
-    lock_artifact_of,
-};
+pub use locked_releases::download_in_lock;
 pub use the_pins::{
     AndroidSdkPins,
     Architecture,
