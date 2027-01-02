@@ -50,7 +50,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 
 // What:     `import androidx.compose.runtime.LaunchedEffect` runs the feedback expiry keyed on the next expiry.
@@ -158,7 +157,6 @@ import dev.monochromatic.musicplayer.core.railFor
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
@@ -191,7 +189,6 @@ import androidx.compose.ui.Modifier
 // import { LocalContext } from "compose/ui/platform";
 // ```
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 // The window's own width, which decides where messages stand.
 import androidx.compose.ui.platform.LocalWindowInfo
 
@@ -227,7 +224,6 @@ import dev.monochromatic.musicplayer.core.HostKeyRoute
 import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.core.PlayerHostModel
 import dev.monochromatic.musicplayer.core.SearchActivation
-import dev.monochromatic.musicplayer.core.SearchAnswer
 import dev.monochromatic.musicplayer.core.SearchResult
 import dev.monochromatic.musicplayer.core.SearchState
 import dev.monochromatic.musicplayer.core.TemplateEditorState
@@ -239,7 +235,6 @@ import dev.monochromatic.musicplayer.core.FeedbackMessage
 import dev.monochromatic.musicplayer.core.buildPlayerContent
 import dev.monochromatic.musicplayer.core.SearchResultKind
 import dev.monochromatic.musicplayer.core.playingResultId
-import dev.monochromatic.musicplayer.core.searchStateFor
 // What:     `import dev.monochromatic.musicplayer.core.StartableTracks` brings in the compact message value.
 // Why:      The player sends named pages plus visible rows instead of copying whole pages.
 //
@@ -2503,7 +2498,16 @@ fun playerHost(
                 /** The generated window, kept as long as this host stands. */
                 val window: WholeWindow = checkNotNull(wholeWindowState)
                 wholeWindowInsets(window = window)
-                wholeWindowDeck(window = window, deck = model.deck, actions = deckActions)
+                wholeWindowDeck(
+                    window = window,
+                    deck = model.deck,
+                    // Beside Search the heading leads nowhere, as in the hand-written page.
+                    actions = if (route == PlayerRoute.Search) {
+                        deckActions.copy(onRevealPlaying = null, onRevealFolder = null)
+                    } else {
+                        deckActions
+                    },
+                )
                 wholeWindowFirstStart(window = window, message = firstRunMessage.takeIf { state.queueSize == 0 })
                 wholeWindowFolders(window = window, model = model, pickerOpen = pickerOpen, actions = playerActions)
                 wholeWindowFrame(
@@ -2543,7 +2547,22 @@ fun playerHost(
                         detailsPath = null
                     },
                 )
-                wholeWindowSearch(window = window, query = query, onQueryChange = { text -> query = text })
+                wholeWindowSearch(
+                    window = window,
+                    open = route == PlayerRoute.Search,
+                    searchHost = controller.searchHost,
+                    query = query,
+                    playingUri = state.currentIndex?.let { index -> controller.uriAt(index) },
+                    playing = state.playing,
+                    autoPlayOnSelect = autoPlayOnSelect,
+                    onQueryChange = { text -> query = text },
+                    onBack = {
+                        returnFocusToSearchButton = true
+                        go(PlayerRoute.Player)
+                    },
+                    onOpenResult = { result -> openSearchResult(result) },
+                    onVisibleResultRows = { indices -> visibleSearchIndices = indices },
+                )
                 wholeWindowSettings(
                     window = window,
                     templateLines = editor.settingsLines,
@@ -2606,6 +2625,7 @@ fun playerHost(
                     LocalTrackRowLines provides rowLines,
                     LocalPlayingIndex provides state.currentIndex,
                     LocalKeptInView provides state.keptInView,
+                    LocalOpeningIndex provides openingLongEnoughToShow(state.openingIndex),
                     LocalFirstVisibleTrack provides firstVisibleTrack,
                     LocalVisibleTrackCount provides visibleTrackCount,
                     LocalVisibleTrackIndices provides visibleTrackIndices,
@@ -2621,21 +2641,12 @@ fun playerHost(
                         } else {
                             null
                         }
-                        /** Row whose open has lasted long enough to be worth showing, so a quick one shows nothing. */
-                        var waitedFor: Int? by remember { mutableStateOf<Int?>(null) }
-                        LaunchedEffect(state.openingIndex) {
-                            waitedFor = null
-                            /** Row asked for, or none. */
-                            val asked: Int = state.openingIndex ?: return@LaunchedEffect
-                            delay(LOADING_NOTICE_DELAY_MS)
-                            waitedFor = asked
-                        }
                         CompositionLocalProvider(
                             LocalTrackRowMenuOpener provides { index, anchor -> openMenu(index, anchor) },
                             LocalTrackRowLines provides rowLines,
                             LocalPlayingIndex provides state.currentIndex,
                             LocalKeptInView provides state.keptInView,
-                            LocalOpeningIndex provides waitedFor?.takeIf { row -> row == state.openingIndex },
+                            LocalOpeningIndex provides openingLongEnoughToShow(state.openingIndex),
                             LocalFirstVisibleTrack provides firstVisibleTrack,
                             LocalVisibleTrackCount provides visibleTrackCount,
                             LocalVisibleTrackIndices provides visibleTrackIndices,
@@ -2740,20 +2751,12 @@ fun playerHost(
                     }
                 }
                 PlayerRoute.Search -> {
-                    /** The process's Search service, or null when nothing can search. */
-                    val searchHost: SearchHost? = controller.searchHost
                     // Each visit starts clean (D66), and each edit of the query asks the service for an answer on
                     // its own worker thread, so no keystroke ranks anything in composition.
-                    LaunchedEffect(searchHost) { searchHost?.beginVisit() }
-                    LaunchedEffect(searchHost, query) { searchHost?.ask(query) }
-                    /** Newest answer of this visit, which keeps the page current as a scan adds tracks (D111). */
-                    val answer: SearchAnswer? = searchHost?.shownAnswer
+                    /** What Search answers in this visit. */
+                    val visit: SearchVisit = searchVisit(searchHost = controller.searchHost, query = query)
                     /** State the page draws for the typed query. */
-                    val results: SearchState = searchStateFor(
-                        query = query,
-                        answer = answer,
-                        hasService = searchHost != null,
-                    )
+                    val results: SearchState = visit.state
                     /** Playing track's URI, which marks its row among the results. */
                     val playingUri: String? = state.currentIndex?.let { index -> controller.uriAt(index) }
                     CompositionLocalProvider(LocalAutoPlayOnSelect provides autoPlayOnSelect) {
@@ -2779,7 +2782,7 @@ fun playerHost(
                                 currentTrackIndex = playingResultId(results, playingUri),
                                 deck = deckSlot,
                                 isPlaying = state.playing,
-                                complete = answer?.complete ?: true,
+                                complete = visit.complete,
                                 onVisibleResultRows = { indices -> visibleSearchIndices = indices },
                                 folderBrowser = { browserModifier ->
                                     // The retained browser keeps its header (D51), which also pads for the status
