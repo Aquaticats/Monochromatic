@@ -7,6 +7,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import dev.monochromatic.musicplayer.theme.toComposeColor
+import kotlin.math.abs
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsNode
@@ -48,7 +50,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** Width in dp of the reporting phone whose turning line items the case draws. */
-private const val PHONE_WIDTH_DP: Int = 320
+private const val PHONE_WIDTH_DP: Int = 486
 
 /** Height in dp of the reporting phone. */
 private const val PHONE_HEIGHT_DP: Int = 1080
@@ -70,7 +72,7 @@ private const val LONG = "02 Through the Night 【春の光】 Galaxy Ensemble �
 private const val CJK = "花譜"
 
 /** The system text scale from the report and the scales on either side. */
-private val SCALES = listOf(1f)
+private val SCALES = listOf(1.3f, 1.5f, 2f)
 
 /** Android minimum size of each separate button. */
 private val TARGET = 48.dp
@@ -156,9 +158,9 @@ class DeckHeadingWiringTest {
             val base = LocalDensity.current
             seenDensity = base.density
             seenContainer = androidx.compose.ui.platform.LocalWindowInfo.current.containerDpSize.toString()
-            androidx.compose.material3.MaterialTheme {
+            playerTheme {
                 CompositionLocalProvider(
-                    LocalThemePalette provides HEADING_PALETTE,
+                    LocalDensity provides Density(base.density, scale.value),
                 ) {
                     Box(modifier = Modifier.requiredSize(width = PHONE_WIDTH_DP.dp, height = PHONE_HEIGHT_DP.dp)) {
                         playerHost(
@@ -190,9 +192,9 @@ class DeckHeadingWiringTest {
             val base = LocalDensity.current
             seenDensity = base.density
             seenContainer = androidx.compose.ui.platform.LocalWindowInfo.current.containerDpSize.toString()
-            androidx.compose.material3.MaterialTheme {
+            playerTheme {
                 CompositionLocalProvider(
-                    LocalThemePalette provides HEADING_PALETTE,
+                    LocalDensity provides Density(base.density, scale.value),
                 ) {
                     Box(modifier = Modifier.requiredSize(width = PHONE_WIDTH_DP.dp, height = PHONE_HEIGHT_DP.dp)) {
                         playerHost(
@@ -209,8 +211,17 @@ class DeckHeadingWiringTest {
         compose.waitForIdle()
     }
 
-    /** True when a drawn pixel is magenta text ink rather than the black deck. */
-    private fun isInk(color: Color): Boolean = minOf(color.red, color.blue) - color.green > 0.5f
+    /** Deck background colour of the default light palette. */
+    private val deckBackground: Color = FALLBACK_BASELINE_PALETTE.light.deck.toComposeColor()
+
+    /** True when a drawn pixel differs from the deck background and is opaque enough to be ink. */
+    private fun isInk(color: Color): Boolean {
+        /** Sum of channel differences from the deck background. */
+        val distance: Float = abs(color.red - deckBackground.red) +
+            abs(color.green - deckBackground.green) +
+            abs(color.blue - deckBackground.blue)
+        return color.alpha > 0.5f && distance > 0.1f
+    }
 
     /** Matches a node inside one of the window's player panels. */
     private fun inDeck(): androidx.compose.ui.test.SemanticsMatcher = hasAnyAncestor(hasTestTag("deck"))
