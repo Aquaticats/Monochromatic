@@ -92,8 +92,6 @@ import dev.monochromatic.composeslints.player.S_SettingsTemplateRow
 import dev.monochromatic.composeslints.player.S_TrackListRow
 import dev.monochromatic.composeslints.player.SettingsPage
 import dev.monochromatic.composeslints.player.SettingsPageState
-import dev.monochromatic.composeslints.player.FolderNamesApp
-import dev.monochromatic.composeslints.player.FolderNamesState
 import dev.monochromatic.composeslints.player.TrackListPaneApp
 import dev.monochromatic.composeslints.player.TrackListPaneState
 import dev.monochromatic.composeslints.player.support.LocalSlintContext
