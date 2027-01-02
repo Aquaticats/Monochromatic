@@ -1008,8 +1008,8 @@ They cover the Compose call sites that no pure function can reach:
   the first tap selects the track paused,
   the second starts it (D127).
 - the mode control's geometry,
-  in `PhoneBarsWiringTest` at the phone's width and in `DeckOwnRowWiringTest` at 650 dp where the control has a row of
-  its own (D135,
+  in `PhoneBarsWiringTest` at the phone's width and in `DeckOwnRowWiringTest` in a 650 dp deck pane where the control
+  has a row of its own (D135,
   D136):
   the outer edges of the control line up with the outer edges of the elapsed and total time labels,
   in one row the Shuffle segment takes exactly the width the other three segments leave after their shared edges,
@@ -1065,7 +1065,7 @@ They cover the Compose call sites that no pure function can reach:
   has no child stop,
   and stands between the header and its first button in Android's accessibility tree.
 - the narrow header's Open action,
-  in `OpenActionWiringTest` at 360 dp and `OpenActionWideHeaderWiringTest` at 900 dp (D166,
+  in `OpenActionWiringTest` at 360 dp and `OpenActionWideHeaderWiringTest` in the unfolded 900 dp window (D166,
   D226):
   a title that fits keeps the word `Open folder`,
   a title that fits only beside `Open` reads `Open`,
@@ -2422,7 +2422,7 @@ and a held message asks the expiry effect for no wake-up at all.
 the long message growth,
 the polite live regions,
 two messages at once,
-the callbacks and their 48 dp targets,
+the action and dismiss controls and their 48 dp targets,
 the lying fold hop,
 right to left,
 200 percent text,
@@ -3465,7 +3465,7 @@ its touch hold,
 long message growth,
 polite live regions,
 two messages with Undo above the error,
-the action and dismiss callbacks with 48 dp targets,
+the action and dismiss controls with 48 dp targets,
 the lying fold hop,
 right-to-left order,
 200 percent text,
@@ -3549,7 +3549,7 @@ the 56 dp top bar with no extra vertical room,
 the Material title lines (24 dp and 28 dp at 100 percent text)
 and the 8 dp gap before the right header's actions;
 [`HeaderMaterialGeometryWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/HeaderMaterialGeometryWiringTest.kt)
-checks those sizes through the real wrappers.
+checks the unfolded pane headers' 56 dp top bar at 100 and 200 percent text through the real host.
 The unfolded headers write the saved pane-title size into the generated `TextSize` global.
 [`GeneratedPlayerHeadersWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/GeneratedPlayerHeadersWiringTest.kt)
 checks through the real player host and composition the trigger's spoken name,
@@ -3557,13 +3557,9 @@ role,
 expanded/collapsed state and switched-off state,
 the Search,
 Open folder and Settings actions at 48 dp,
-the camera-cutout inset,
 the lying-fold hop of both unfolded headers and the absent empty heading.
-[`HeaderShotsTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/HeaderShotsTest.kt)
-renders pictures of the headers in light and dark,
-at 100 and 200 percent text,
-narrow and wide,
-right to left and with a long title when `MUSIC_PLAYER_HEADER_SHOTS` names a folder.
+[`WholeWindowInsetsWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/WholeWindowInsetsWiringTest.kt)
+checks the camera-cutout inset.
 The wiring tests
 [`GeneratedScreenFromSlintWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/GeneratedScreenFromSlintWiringTest.kt),
 [`GeneratedPermissionsPageHostWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/GeneratedPermissionsPageHostWiringTest.kt)
