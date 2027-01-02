@@ -53,6 +53,10 @@ const CHILD_APP: &str = "dev.monochromatic.opened-files-child";
 const CHILD_ROLE: &str = "OPENED_FILES_TEST_CHILD";
 /// What starts every answer line of the child.
 const ANSWER: &str = "ANSWER ";
+/// The variable that says a process is the child started with no further thread.
+const NO_THREAD_CHILD_ROLE: &str = "OPENED_FILES_TEST_NO_THREAD_CHILD";
+/// The variable that names the private bus of the no-thread child.
+const NO_THREAD_CHILD_BUS: &str = "OPENED_FILES_TEST_NO_THREAD_BUS";
 /// How many songs the large call carries.
 pub(super) const MANY_SONGS: usize = 100_000;
 
@@ -904,6 +908,187 @@ fn forwarding_token_in_a_child_process() {
     assert_eq!(startup, "startup-id-old");
     assert!(start_playing);
     println!("{ANSWER}ready");
+}
+
+/// A child that lowers its own thread limit to one and runs a start against the private bus.
+#[test]
+#[ignore = "runs only as the child of a no-thread test"]
+fn start_with_no_further_thread_in_a_child_process() {
+    let Ok(address) = std::env::var(NO_THREAD_CHILD_BUS) else {
+        return;
+    };
+    let process_id = std::process::id().to_string();
+    let limited = Command::new("prlimit")
+        .args(["--pid", process_id.as_str(), "--nproc=1"])
+        .status()
+        .expect("prlimit runs");
+    assert!(limited.success(), "prlimit sets the thread limit");
+    let started_at = Instant::now();
+    let started = hand_over_on(
+        &address,
+        APP,
+        &[PathBuf::from("/music/a.flac")],
+        STALL_BOUND,
+    );
+    let kind: &str = match started {
+        Started::HandedOver => "handed-over",
+        Started::Holding(_) => "holding",
+        Started::Alone => "alone",
+    };
+    println!("{ANSWER}{kind} {}", started_at.elapsed().as_millis());
+}
+
+/// Runs the no-thread child once and gives back its kind and the milliseconds it took.
+fn no_thread_start(address: &str) -> (String, u128) {
+    let output = Command::new(std::env::current_exe().expect("the test binary has a path"))
+        .args([
+            "--exact",
+            "linux::tests::start_with_no_further_thread_in_a_child_process",
+            "--ignored",
+            "--nocapture",
+            "--test-threads=1",
+        ])
+        .env(NO_THREAD_CHILD_ROLE, "yes")
+        .env(NO_THREAD_CHILD_BUS, address)
+        .env_remove("XDG_RUNTIME_DIR")
+        .output()
+        .expect("the test binary runs again");
+    assert!(
+        output.status.success(),
+        "the child failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let answer = stdout
+        .lines()
+        .find_map(|line| {
+            return line
+                .split_once(ANSWER)
+                .map(|(_, rest)| return rest.to_string());
+        })
+        .unwrap_or_else(|| panic!("the child gave no answer: {stdout}"));
+    let mut words = answer.split_whitespace();
+    let kind = words
+        .next()
+        .expect("the answer names what the start became")
+        .to_string();
+    let milliseconds: u128 = words
+        .next()
+        .expect("the answer gives its milliseconds")
+        .parse()
+        .expect("the milliseconds are a number");
+    return (kind, milliseconds);
+}
+
+#[test]
+fn a_later_start_gets_its_answer_within_the_bound_when_the_system_gives_it_no_further_thread() {
+    let bus = start_bus();
+    let holder = holding_of(hand_over_on(&bus.address, APP, &[], A_HANG));
+    let (kind, milliseconds) = no_thread_start(&bus.address);
+    assert_eq!(kind, "alone");
+    assert!(
+        milliseconds <= STALL_BOUND.as_millis(),
+        "the start answered after {milliseconds} ms"
+    );
+    let (sender, receiver) = mpsc::channel::<Opened>();
+    holder.deliver_to(move |opened| {
+        let _ = sender.send(opened);
+    });
+    let song = vec![PathBuf::from("/music/a.flac")];
+    assert!(matches!(
+        hand_over_on(&bus.address, APP, &song, STALL_BOUND),
+        Started::HandedOver
+    ));
+    let delivered = receiver
+        .recv_timeout(A_HANG)
+        .expect("the holder still answers");
+    assert_eq!(delivered.paths, song);
+}
+
+#[test]
+fn a_second_callback_takes_over_from_the_first() {
+    let bus = start_bus();
+    let holder = holding_of(hand_over_on(&bus.address, APP, &[], A_HANG));
+    let (first_sender, first_receiver) = mpsc::channel::<Opened>();
+    holder.deliver_to(move |opened| {
+        let _ = first_sender.send(opened);
+    });
+    let (second_sender, second_receiver) = mpsc::channel::<Opened>();
+    holder.deliver_to(move |opened| {
+        let _ = second_sender.send(opened);
+    });
+    let song = vec![PathBuf::from("/music/a.flac")];
+    assert!(matches!(
+        hand_over_on(&bus.address, APP, &song, STALL_BOUND),
+        Started::HandedOver
+    ));
+    let delivered = second_receiver
+        .recv_timeout(A_HANG)
+        .expect("the callback registered last gets the open");
+    assert_eq!(delivered.paths, song);
+    assert!(
+        first_receiver.try_recv().is_err(),
+        "the first callback is no longer called"
+    );
+}
+
+#[test]
+fn a_first_start_with_no_further_thread_answers_alone_within_the_bound_and_claims_no_name() {
+    let bus = start_bus();
+    let (kind, milliseconds) = no_thread_start(&bus.address);
+    assert_eq!(kind, "alone");
+    assert!(
+        milliseconds <= STALL_BOUND.as_millis(),
+        "the start answered after {milliseconds} ms"
+    );
+    let holder = holding_of(hand_over_on(&bus.address, APP, &[], STALL_BOUND));
+    drop(holder);
+}
+
+#[test]
+fn a_later_start_is_answered_while_the_programs_callback_is_stuck() {
+    let bus = start_bus();
+    let holder = holding_of(hand_over_on(&bus.address, APP, &[], A_HANG));
+    let (callback_started_sender, callback_started_receiver) = mpsc::channel::<()>();
+    let release = Arc::new((std::sync::Mutex::new(false), std::sync::Condvar::new()));
+    let callback_release = Arc::clone(&release);
+    holder.deliver_to(move |_opened| {
+        let _ = callback_started_sender.send(());
+        let (lock, wake) = &*callback_release;
+        let mut released = lock
+            .lock()
+            .unwrap_or_else(|poisoned| return poisoned.into_inner());
+        while !*released {
+            released = wake
+                .wait(released)
+                .unwrap_or_else(|poisoned| return poisoned.into_inner());
+        }
+    });
+    let song = vec![PathBuf::from("/music/a.flac")];
+    let address = bus.address.clone();
+    let (result_sender, result_receiver) = mpsc::channel();
+    let handle = std::thread::spawn(move || {
+        let started_at = Instant::now();
+        let started = hand_over_on(&address, APP, &song, STALL_BOUND);
+        let _ = result_sender.send((matches!(started, Started::HandedOver), started_at.elapsed()));
+    });
+    callback_started_receiver
+        .recv_timeout(A_HANG)
+        .expect("the callback began");
+    let (handed_over, elapsed) = result_receiver
+        .recv_timeout(A_HANG)
+        .expect("the later start answers");
+    handle.join().expect("the later start's thread ends");
+    let (lock, wake) = &*release;
+    *lock
+        .lock()
+        .unwrap_or_else(|poisoned| return poisoned.into_inner()) = true;
+    wake.notify_all();
+    assert!(handed_over, "the later start was not handed over");
+    assert!(
+        elapsed < STALL_BOUND,
+        "the later start waited for the bound: {elapsed:?}"
+    );
 }
 
 #[test]
