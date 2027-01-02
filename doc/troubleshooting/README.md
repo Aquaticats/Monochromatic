@@ -571,6 +571,9 @@ For common issues:
 
 - A rendered check shows prose and code swapped inside one long paragraph?
   → [Keep every code span on one source line](marked-list-html-line-ends-item.md)
+- Compose throws "Reading a state that was created after the snapshot was taken"
+  for a `derivedStateOf` made while a snapshot starts?
+  → [A derivedStateOf made while a snapshot starts](compose-reading-a-state-created-after-the-snapshot-was-taken.md)
 
 ## Removed evidence archives
 
