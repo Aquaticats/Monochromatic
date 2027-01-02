@@ -631,6 +631,52 @@ open class ItemState : SlintLayoutInfoSource {
     // ```
     protected open val layoutInfoAppliesOwnConstraints: Boolean get() = true
 
+    // What: `layoutInfoEvaluationDepth` says how many layout infos are already being worked out on this thread.
+    // Why: a nested layout info is worked out directly inside the outer one, so the outer kept size reads every
+    // state that changes it and is told when it changes, not only when a child's kept size itself is notified.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // Thread-local nesting counter used while computing layout info.
+    // ```
+    private val layoutInfoEvaluationDepth: ThreadLocal<Int> = ThreadLocal.withInitial { 0 }
+
+    // What: `fun computeLayoutInfoHUncached(ownHeight)` works out the horizontal budget and marks the nesting.
+    // Why: a child layout info asked during this computation must read its own states directly so the outer
+    // kept size depends on them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function computeLayoutInfoHUncached(ownHeight: number): LayoutInfo { ... }
+    // ```
+    private fun computeLayoutInfoHUncached(ownHeight: Float): LayoutInfo {
+        val previous = layoutInfoEvaluationDepth.get()
+        layoutInfoEvaluationDepth.set(previous + 1)
+        try {
+            return computeLayoutInfoH(ownHeight)
+        } finally {
+            layoutInfoEvaluationDepth.set(previous)
+        }
+    }
+
+    // What: `fun computeLayoutInfoVUncached(assignedWidth)` works out the vertical budget and marks the nesting.
+    // Why: a child layout info asked during this computation must read its own states directly so the outer
+    // kept size depends on them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function computeLayoutInfoVUncached(assignedWidth: number): LayoutInfo { ... }
+    // ```
+    private fun computeLayoutInfoVUncached(assignedWidth: Float): LayoutInfo {
+        val previous = layoutInfoEvaluationDepth.get()
+        layoutInfoEvaluationDepth.set(previous + 1)
+        try {
+            return computeLayoutInfoV(assignedWidth)
+        } finally {
+            layoutInfoEvaluationDepth.set(previous)
+        }
+    }
+
     // What: `fun layoutInfoH(ownHeight)` answers Slint's horizontal layout-info value of this element.
     // Why: its written constraints merge first and its children's budgets merge after them, while its own written
     // width stays out, so a parent non-layout element and an unbound `preferred-width` read see Slint's value.
@@ -644,8 +690,10 @@ open class ItemState : SlintLayoutInfoSource {
     // }
     // ```
     fun layoutInfoH(ownHeight: Float = Float.NaN): LayoutInfo {
-        // A test may ask for every size to be worked out anew.
-        if (!SlintPropEvaluations.keepsLayoutInfo) return computeLayoutInfoH(ownHeight)
+        // A test may ask for every size to be worked out anew, and a nested ask reads the states directly.
+        if (!SlintPropEvaluations.keepsLayoutInfo || layoutInfoEvaluationDepth.get() > 0) {
+            return computeLayoutInfoHUncached(ownHeight)
+        }
         // The height as raw bits lets NaN compare equal to itself.
         val bits = java.lang.Float.floatToRawIntBits(ownHeight)
         // Create the per-height table on first use.
@@ -658,7 +706,7 @@ open class ItemState : SlintLayoutInfoSource {
         val kept = states.getOrPut(bits) {
             // Count the derived state this element creates while measuring.
             SlintMeasurement.recordDerivedState()
-            keptLayoutInfo { computeLayoutInfoH(ownHeight) }
+            keptLayoutInfo { computeLayoutInfoHUncached(ownHeight) }
         }
         // Count the state read that subscribes the caller to this cached budget.
         SlintMeasurement.recordStateRead()
@@ -699,8 +747,10 @@ open class ItemState : SlintLayoutInfoSource {
     // }
     // ```
     fun layoutInfoV(assignedWidth: Float): LayoutInfo {
-        // A test may ask for every size to be worked out anew.
-        if (!SlintPropEvaluations.keepsLayoutInfo) return computeLayoutInfoV(assignedWidth)
+        // A test may ask for every size to be worked out anew, and a nested ask reads the states directly.
+        if (!SlintPropEvaluations.keepsLayoutInfo || layoutInfoEvaluationDepth.get() > 0) {
+            return computeLayoutInfoVUncached(assignedWidth)
+        }
         // The width as raw bits lets NaN compare equal to itself.
         val bits = java.lang.Float.floatToRawIntBits(assignedWidth)
         // Create the per-width table on first use.
@@ -713,7 +763,7 @@ open class ItemState : SlintLayoutInfoSource {
         val kept = states.getOrPut(bits) {
             // Count the derived state that caches this width's vertical budget while measuring.
             SlintMeasurement.recordDerivedState()
-            keptLayoutInfo { computeLayoutInfoV(assignedWidth) }
+            keptLayoutInfo { computeLayoutInfoVUncached(assignedWidth) }
         }
         // Count the state read that subscribes the caller to this width's cached budget.
         SlintMeasurement.recordStateRead()
