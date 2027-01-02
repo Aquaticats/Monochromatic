@@ -120,7 +120,16 @@ const INPUT_GROWTH = 4;
 const NOISE_ALLOWANCE = 3;
 
 /**
+ Microseconds in one millisecond.
+ */
+const MICROSECONDS_PER_MILLISECOND = 1_000;
+
+/**
  One timed read of a text, for a comparison that takes turns.
+
+ It answers processor time of this thread. Clock time also counts the pauses in which a busy or capped computer lets the
+ thread do nothing: with a cap of a tenth of a processor the larger text took 57 times as long by the clock and 5 times by
+ the processor (2027-01-02).
 
  @param read - source reader under test
 
@@ -136,9 +145,16 @@ function turnOf({
   readonly text: string;
 },): () => Promise<number> {
   return async function takesOneTurn(): Promise<number> {
-    const start = performance.now();
+    /**
+     What the thread had used before.
+     */
+    const before = process.threadCpuUsage();
     read({ sourceText: text, },);
-    return performance.now() - start;
+    /**
+     What the read used, in microseconds.
+     */
+    const { user, system, } = process.threadCpuUsage(before,);
+    return (user + system) / MICROSECONDS_PER_MILLISECOND;
   };
 }
 
