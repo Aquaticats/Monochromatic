@@ -328,7 +328,14 @@ fn a_merged_file_is_staged_and_then_checked_out() {
         calls: std::sync::Mutex::new(Vec::new()),
         failing: "none",
     };
-    await_it(install(&runner, &[merged_file()], &[String::from("dd")])).expect("both steps work");
+    await_it(install(
+        &runner,
+        &[merged_file()],
+        &[String::from("dd")],
+        std::path::Path::new("."),
+        None,
+    ))
+    .expect("both steps work");
     let calls = runner
         .calls
         .lock()
@@ -354,8 +361,14 @@ fn a_failed_checkout_puts_the_conflict_stages_back() {
         calls: std::sync::Mutex::new(Vec::new()),
         failing: "checkout-index",
     };
-    let error: String = await_it(install(&runner, &[merged_file()], &[String::from("dd")]))
-        .expect_err("the checkout failed");
+    let error: String = await_it(install(
+        &runner,
+        &[merged_file()],
+        &[String::from("dd")],
+        std::path::Path::new("."),
+        None,
+    ))
+    .expect_err("the checkout failed");
     assert!(error.contains("boom"), "{error}");
     let calls = runner
         .calls
@@ -380,7 +393,16 @@ fn a_failed_staging_writes_nothing_to_the_worktree() {
         calls: std::sync::Mutex::new(Vec::new()),
         failing: "update-index",
     };
-    assert!(await_it(install(&runner, &[merged_file()], &[String::from("dd")])).is_err());
+    assert!(
+        await_it(install(
+            &runner,
+            &[merged_file()],
+            &[String::from("dd")],
+            std::path::Path::new("."),
+            None,
+        ))
+        .is_err()
+    );
     assert_eq!(
         runner
             .calls
@@ -702,6 +724,8 @@ fn a_resolution_another_command_staged_is_left_alone() {
         &runner(&git_context(), world.repo.as_path()),
         kept.files.as_slice(),
         kept.oids.as_slice(),
+        world.repo.join(".git").as_path(),
+        Some("auto-merge-result"),
     ))
     .expect("nothing to install is not a failure");
     assert_eq!(
@@ -740,6 +764,8 @@ fn a_path_that_did_not_move_is_installed() {
         &runner(&git_context(), world.repo.as_path()),
         kept.files.as_slice(),
         kept.oids.as_slice(),
+        world.repo.join(".git").as_path(),
+        Some("auto-merge-result"),
     ))
     .expect("the install works");
     assert_eq!(

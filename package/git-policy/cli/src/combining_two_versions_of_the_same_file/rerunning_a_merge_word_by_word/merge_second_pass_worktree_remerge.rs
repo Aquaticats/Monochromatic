@@ -25,7 +25,10 @@ use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_
 };
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::second_pass;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_conflicts::Conflict;
-use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_git_runner::ContextRunner;
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_git_runner::{
+    ContextRunner,
+    GitRunner,
+};
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_objects::write_blob;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_verdicts::{
     AttributeSource,
@@ -176,7 +179,29 @@ pub(super) async fn second_pass_parts(
     }
     let files: Vec<Merged> = kept.files;
     let file_oids: Vec<String> = kept.oids;
-    if let Err(reason) = install(runner, files.as_slice(), file_oids.as_slice()).await {
+    let auto_merge: Option<String> = match runner
+        .run(
+            &["rev-parse", "--verify", "--quiet", "AUTO_MERGE"],
+            None,
+            None,
+        )
+        .await
+    {
+        Ok(reply) if reply.code == Some(0) => {
+            let text: String = String::from_utf8_lossy(&reply.stdout).trim().to_owned();
+            if text.is_empty() { None } else { Some(text) }
+        }
+        _ => None,
+    };
+    if let Err(reason) = install(
+        runner,
+        files.as_slice(),
+        file_oids.as_slice(),
+        layout.git_dir.as_path(),
+        auto_merge.as_deref(),
+    )
+    .await
+    {
         warn(TAG, format!("the merged files could not be installed, so the conflicts stay as Git left them: {reason}").as_str());
         return None;
     }
