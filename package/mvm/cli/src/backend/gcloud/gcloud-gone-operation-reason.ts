@@ -120,6 +120,10 @@ export async function gcloudGoneOperationReason({
    When the bounded wait ends.
    */
   const deadline = Date.now() + gcloudGoneOperationWaitMs();
+  /**
+   Failed questions already said at info level: the first one is enough.
+   */
+  const saidFailures = new Set<string>();
   for (;;) {
     /**
      Time left in the bound.
@@ -161,17 +165,18 @@ export async function gcloudGoneOperationReason({
         what: 'operations list',
       },);
       if (!Array.isArray(parsed,))
-        return { kind: 'unknown', };
+        throw new Error('the operations listing answered no list',);
       operations = parsed;
     }
     catch (error: unknown) {
-      tagged({
-        l,
-        tag: gcloudGoneOperationReason.name,
-      },)
-        .debug(`could not ask Google Cloud's operations why the machine is gone: ${caughtValueText(error,)}`,);
-      // A failed question leaves the reason unknown, without the machine being counted against Google.
-      return { kind: 'unknown', };
+      if (saidFailures.size === 0) {
+        tagged({
+          l,
+          tag: gcloudGoneOperationReason.name,
+        },)
+          .info(`could not ask Google Cloud's operations why the machine is gone: ${caughtValueText(error,)}`,);
+        saidFailures.add(caughtValueText(error,),);
+      }
     }
     /**
      Whether the listing named a delete of this machine.

@@ -37,12 +37,14 @@ export {
 export { boundedLinesWriter, } from './pass-on-output-with-long-lines-cut.ts';
 export {
   failingLinesOf,
-  PART_LIMIT_MILLISECONDS,
   partRedReasonOf,
   redReasonOf,
+  typeCheckRedReasonOf,
+} from './ci-push-checks-package-tests-judge.ts';
+export {
+  PART_LIMIT_MILLISECONDS,
   runStreamed,
   TASK_ENDS_ITSELF,
-  typeCheckRedReasonOf,
   type PackageTestRun,
   type PackageTestRunner,
 } from './ci-push-checks-package-tests-task.ts';

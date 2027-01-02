@@ -149,13 +149,14 @@ on the shared branch or on branches based on it:
   they wait until the open branches of that crate are merged,
   because they move code between folders.
 
-Questions for the owner,
-to be asked on one page with pictures:
-the letter strip's lines between alphabets across the whole strip and light,
-or short and darker;
-the card of File details tinted as Android had it or plain with an outline as on the desktop;
-whether a tap on a message's words reaches the song under it;
-whether `monochromatic-nested-wayland-session` gets a release,
+The owner answered the
+[five questions about the looks](../../package/music-player/design/questions/what-the-two-apps-still-draw-differently.html)
+on 2027-01-01,
+the first form of each.
+Open from that:
+the round button grows with the text on Android too,
+a tap on a message's words stays on the message there,
+and the next version of `monochromatic-nested-wayland-session` is released,
 which the keyboard checks at GitHub need to be green.
 
 One gap stays:
