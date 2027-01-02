@@ -1,7 +1,7 @@
 //! The stale-target check the planted-controls unit test runs over a crate source tree.
 //!
 //! What:
-//!  Reports every control whose file is outside `src/`,
+//!  Reports every control whose file is outside a crate's `src/`,
 //!  absent,
 //!  matched other than once,
 //!  or whose named test function is absent from the Rust sources.
@@ -81,6 +81,23 @@ use git_policy_cli_container_tests::fuzz_controls_plant::apply_plant_edit;
 /// import { sourceTreeFiles } from './source-tree-files.ts';
 /// ```
 use git_policy_cli_container_tests::source_layout::source_tree_files;
+/// Import the lifted libraries reader.
+///
+/// What:
+///     `read_lifted_library_sources` returns each lifted library's package folder,
+///     sources,
+///     and texts
+///     through the one list in `layout-placement/the-libraries-the-split-lifts.json`.
+///     Its sibling a list typed here would drift from the lift decision.
+/// Why:
+///     a control may name a file of a lifted package,
+///     and its named test may stand there too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readLiftedLibrarySources } from './the-crate-split-rounds-left-sources-of-the-lifted-libraries.ts';
+/// ```
+use git_policy_cli_container_tests::source_layout_lifted_library_sources::read_lifted_library_sources;
 /// Import filesystem reads and error kinds.
 ///
 /// What:
@@ -126,6 +143,40 @@ pub fn stale_reasons(
     package_directory: &Path,
     controls: &[PlantedControl],
 ) -> Result<Vec<String>, PlantedEvidenceError> {
+    // What: `repository_root` is the repository root three folders above the program crate.
+    // Why:  A control's file or test may stand in a lifted package at `package/<job>/core-rust`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const repositoryRoot = resolve(packageDirectory, '..', '..', '..');
+    // ```
+    let repository_root: PathBuf = package_directory.join("..").join("..").join("..");
+    // What: Read every lifted library's sources through the shared decision-list reader.
+    // Why:  The same list the split's own readers use finds the package a moved control names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lifted = await readLiftedLibrarySources({ root: repositoryRoot });
+    // ```
+    let lifted = match read_lifted_library_sources(repository_root.as_path()) {
+        Ok(found) => found,
+        Err(error) => {
+            return Err(PlantedEvidenceError::verification(format!(
+                "the lifted libraries could not be read: {error}"
+            )));
+        }
+    };
+    // What: `lifted_source_roots` holds the absolute `src` folder of every standing lifted package.
+    // Why:  A repository-relative control file must lie below one of them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const liftedSourceRoots = lifted.map((library) => library.sourceFolder);
+    // ```
+    let mut lifted_source_roots: Vec<PathBuf> = Vec::new();
+    for library in lifted.iter() {
+        lifted_source_roots.push(PathBuf::from(library.source_folder.as_str()));
+    }
     // What: `source_root` is the package's `src` folder.
     // Why:  The TypeScript walk starts at `join(packageDirectory, 'src')`.
     //
@@ -190,6 +241,26 @@ pub fn stale_reasons(
         sources.push_str(String::from_utf8_lossy(bytes.as_slice()).as_ref());
         first_source = false;
     }
+    // What: Append every lifted library's Rust source text to `sources`.
+    // Why:  A control whose guard moved into a lifted package may name a test that stands there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const library of lifted) for (const source of library.sources) sources += `\n${library.texts.get(source)}`;
+    // ```
+    for library in lifted.iter() {
+        for source in library.sources.iter() {
+            let text: &str = match library.texts.get(source) {
+                Some(found) => found.as_str(),
+                None => "",
+            };
+            if !first_source {
+                sources.push('\n');
+            }
+            sources.push_str(text);
+            first_source = false;
+        }
+    }
     // What: `stale` collects every reason in control table order.
     // Why:  The unit test compares the whole list with an empty array.
     //
@@ -199,28 +270,43 @@ pub fn stale_reasons(
     // ```
     let mut stale: Vec<String> = Vec::new();
     for control in controls.iter() {
-        // What: Reject a file path outside `src/` before trying to read it.
-        // Why:  A control edits only a source this crate compiles.
+        // What: Resolve the control's file in the program crate or in a lifted package.
+        // Why:  A control names a file under this crate's `src/`
+        //       or one repository-relative path under a lifted package's `src/`.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (!control.file.startsWith('src/')) return [`${control.name}: ...`];
+        // const controlPath = control.file.startsWith('package/') ? join(repositoryRoot, control.file) : join(packageDirectory, control.file);
         // ```
-        if !control.file.starts_with("src/") {
+        let lifted_file: bool = control.file.starts_with("package/");
+        let control_path: PathBuf = if lifted_file {
+            repository_root.join(control.file.as_str())
+        } else {
+            package_directory.join(control.file.as_str())
+        };
+        // What: Reject a path that stands under neither this crate's `src/` nor a lifted package's.
+        // Why:  A control edits only a source a crate in the tested image compiles.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!allowedSource(control.file, controlPath)) return [`${control.name}: ...`];
+        // ```
+        let mut allowed: bool = control.file.starts_with("src/");
+        if lifted_file {
+            allowed = false;
+            for root in lifted_source_roots.iter() {
+                if control_path.starts_with(root.as_path()) {
+                    allowed = true;
+                }
+            }
+        }
+        if !allowed {
             stale.push(format!(
-                "{}: its file {} is not under src/, where this crate's compiled sources stand",
+                "{}: its file {} is not under src/ of this crate or a lifted package",
                 control.name, control.file
             ));
             continue;
         }
-        // What: `control_path` joins the package directory and the control's relative file.
-        // Why:  The read addresses the file the control would edit.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // join(packageDirectory, control.file);
-        // ```
-        let control_path: PathBuf = package_directory.join(control.file.as_str());
         // What: Read the control's file,
         //  treating only a missing file as a stale reason.
         // Why:
@@ -235,7 +321,7 @@ pub fn stale_reasons(
             Ok(bytes) => String::from_utf8_lossy(bytes.as_slice()).into_owned(),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
                 stale.push(format!(
-                    "{}: its file {} does not stand in this crate",
+                    "{}: its file {} does not stand in this crate or a lifted package",
                     control.name, control.file
                 ));
                 continue;

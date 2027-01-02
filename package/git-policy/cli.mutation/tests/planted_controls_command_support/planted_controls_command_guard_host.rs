@@ -24,8 +24,8 @@ use std::path::{
     PathBuf,
 };
 
-/// Container package prefix in a copy source.
-const CONTAINER_PACKAGE_PREFIX: &str = "/work/package/git-policy/cli/";
+/// Container root prefix in a copy source.
+const CONTAINER_ROOT_PREFIX: &str = "/work/";
 
 /// Inert guard host over the recorded control scenario.
 pub struct TestGuardHost<'state> {
@@ -178,7 +178,7 @@ impl TestGuardHost<'_> {
             Some(found) => *found,
             None => return Ok(()),
         };
-        if !inside.starts_with(CONTAINER_PACKAGE_PREFIX) {
+        if !inside.starts_with(CONTAINER_ROOT_PREFIX) {
             return Ok(());
         }
         let control: &PlantedControl = &self.controls[index];

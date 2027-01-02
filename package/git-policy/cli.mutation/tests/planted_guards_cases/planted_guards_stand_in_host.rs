@@ -148,6 +148,19 @@ use std::path::Path;
 /// '/work/package/git-policy/cli/'
 /// ```
 const CONTAINER_PACKAGE_PREFIX: &str = "/work/package/git-policy/cli/";
+/// The image root prefix of a control file outside this package.
+///
+/// What:
+///     A borrowed path text because a lifted package's file starts at `/work/package/`.
+///     Its sibling the package prefix names this crate's folder alone.
+/// Why:
+///     a control may name a file of a lifted package under `/work`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// '/work/'
+/// ```
+const CONTAINER_ROOT_PREFIX: &str = "/work/";
 
 /// The inert recorded host used by fixture replay.
 ///
@@ -563,26 +576,25 @@ impl RecordedStandInHost {
                 Some((_identifier, path)) => path,
                 None => "",
             };
-            // What: Refuse a container path outside the recorded package prefix.
-            // Why:  The stand-in serves only package files named by controls.
+            // What: Take the recorded image key after either allowed container prefix.
+            // Why:  This crate's recordings name files from `src/`,
+            //       and a lifted package's recording names its repository-relative path.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (!containerPath.startsWith('/work/package/git-policy/cli/')) return failure(`unexpected container source path ${containerPath}\n`);
+            // if (containerPath.startsWith('/work/package/git-policy/cli/')) return containerPath.slice(prefix.length);
+            // if (containerPath.startsWith('/work/')) return containerPath.slice('/work/'.length);
+            // return failure(`unexpected container source path ${containerPath}\n`);
             // ```
-            if !container_path.starts_with(CONTAINER_PACKAGE_PREFIX) {
+            let relative: &str = if container_path.starts_with(CONTAINER_PACKAGE_PREFIX) {
+                &container_path[CONTAINER_PACKAGE_PREFIX.len()..]
+            } else if container_path.starts_with(CONTAINER_ROOT_PREFIX) {
+                &container_path[CONTAINER_ROOT_PREFIX.len()..]
+            } else {
                 return Ok(refusal_outcome(
                     format!("unexpected container source path {container_path}\n").as_str(),
                 ));
-            }
-            // What: Take the relative path after the package prefix.
-            // Why:  The scenario map is keyed by workspace-relative file path.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const relative = containerPath.slice(prefix.length);
-            // ```
-            let relative: &str = &container_path[CONTAINER_PACKAGE_PREFIX.len()..];
+            };
             // What: Find the recorded source text for that relative path.
             // Why:  Missing image files answer a deterministic refusal.
             //
