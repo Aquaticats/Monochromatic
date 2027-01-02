@@ -41,8 +41,9 @@ export const CLOSURE_RUST_SHARED_INPUT_PATTERNS: readonly string[] = [
   // The linter loads this nearest configuration for every package (`config_lookup.rs:353` joins the configuration name
   // and `config_lookup.rs:137` reads it), which sets `rust/avoidable-closure`'s severity and its library folder.
   'monochromatic-lint.config.jsonc',
-  // Cargo builds the rule's Dylint library from this folder for every package (`closure_cargo.rs:523` passes it as
-  // `--path`), reading its manifest, lock, toolchain file, Cargo configuration and compiled sources.
+  // Cargo builds the rule's Dylint library from this folder into the shared closure cache (`closure_shared_library.rs`
+  // hashes its build files and runs `cargo build`, then `closure_cargo.rs` passes `--lib-path`), reading its manifest,
+  // lock, toolchain file, Cargo configuration and compiled sources.
   'package/linter/monochromatic-lint-closure/.cargo/config.toml',
   'package/linter/monochromatic-lint-closure/Cargo.lock',
   'package/linter/monochromatic-lint-closure/Cargo.toml',
