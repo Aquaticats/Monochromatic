@@ -32,14 +32,6 @@ import androidx.compose.runtime.MutableState
 // import type { State } from '@compose/runtime';
 // ```
 import androidx.compose.runtime.State
-// What: `import androidx.compose.runtime.derivedStateOf` creates a cached value Compose recomputes only when an input changes.
-// Why: a scope reading a cached visible binding observes one derived state whose value changes when the inputs do.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { derivedStateOf } from '@compose/runtime';
-// ```
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.compositionLocalOf
 
 // What: `import androidx.compose.runtime.mutableStateOf` creates a Compose state cell whose reads are tracked.
@@ -1028,7 +1020,7 @@ class Prop<T>(
                     if (SlintPropEvaluations.enabled) SlintPropEvaluations.record(owner)
                     // A cached binding reads through one derived state, so its reader follows that state.
                     if (owner.cachedBinding) {
-                        val derived = owner.bindingDerived ?: derivedStateOf(bound).also { owner.bindingDerived = it }
+                        val derived = owner.bindingDerived ?: keptDerivedState(bound).also { owner.bindingDerived = it }
                         return derived.value
                     }
                     return bound.invoke()

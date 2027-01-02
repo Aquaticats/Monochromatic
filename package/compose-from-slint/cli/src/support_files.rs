@@ -47,6 +47,11 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
     // ['Props.kt', propsSource]
     // ```
     ("Props.kt", include_str!("../support/Props.kt")),
+    // The value that is worked out again only when its inputs change, which properties and sizes keep.
+    (
+        "KeptDerivedState.kt",
+        include_str!("../support/KeptDerivedState.kt"),
+    ),
     // The Compose state bridge that carries the host's accent answer to generated bindings.
     (
         "SlintHostAnswers.kt",

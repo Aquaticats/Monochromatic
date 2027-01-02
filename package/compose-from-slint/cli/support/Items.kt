@@ -9,15 +9,6 @@ package screensonce.runtime
 // ```
 import androidx.compose.runtime.State
 
-// What: `import androidx.compose.runtime.derivedStateOf` builds a value that recomputes only when what it read changes.
-// Why: layout info queried repeatedly with the same inputs must not walk the nested tree again.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { derivedStateOf } from '@compose/runtime';
-// ```
-import androidx.compose.runtime.derivedStateOf
-
 // What: `import androidx.compose.runtime.MutableState` names the writable Compose state holder.
 // Why: an assigned size cell is created only when a binding first reads that size.
 //
@@ -52,23 +43,6 @@ import androidx.compose.runtime.mutableStateOf
 // // no equivalent: Kotlin property delegation
 // ```
 import androidx.compose.runtime.setValue
-// What: `import androidx.compose.runtime.snapshots.Snapshot` is one consistent view of every value Compose watches.
-// Why: a kept size notes which snapshot made it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { Snapshot } from '@compose/runtime';
-// ```
-import androidx.compose.runtime.snapshots.Snapshot
-// What: `import androidx.compose.runtime.snapshots.StateObject` is the list of records behind a value Compose watches.
-// Why: a kept size gets a first record that every snapshot can read.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { StateObject } from '@compose/runtime';
-// ```
-import androidx.compose.runtime.snapshots.StateObject
-
 
 // What: `import androidx.compose.ui.graphics.Brush` is a fill: a solid colour or a gradient.
 // Why: rectangle backgrounds and text colours are brushes in Slint.
@@ -137,31 +111,6 @@ class Img(
         // The absent picture.
         val NONE = Img("")
     }
-}
-
-// What: `private fun keptLayoutInfo(compute)` makes a size that is worked out again only when something it read has changed,
-// and that every snapshot can read, also one that started before the size was made.
-// Why: Compose numbers a new snapshot before it tells its observers what changed. An observer may ask for a size at that
-// moment, and the composition that starts in the snapshot then meets a value it must not see: reading it throws.
-// `mutableStateOf` avoids this with a first record under `Snapshot.PreexistingSnapshotId`, which every snapshot can see;
-// `derivedStateOf` has no such record, so it gets one here, before anybody has read it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function keptLayoutInfo(compute: () => LayoutInfo): State<LayoutInfo> {
-//   const state = derivedStateOf(compute);
-//   state.firstRecord = state.firstRecord.copyFor(Snapshot.PreexistingSnapshotId);
-//   return state;
-// }
-// ```
-private fun keptLayoutInfo(
-    // Works the size out from the properties it reads.
-    compute: () -> LayoutInfo,
-): State<LayoutInfo> {
-    val state = derivedStateOf(compute)
-    val records = state as StateObject
-    records.prependStateRecord(records.firstStateRecord.create(Snapshot.PreexistingSnapshotId.toLong()))
-    return state
 }
 
 // What: `private class SlintLayoutPlace(initialX, initialY)` holds the place one layout child last received.
@@ -659,7 +608,7 @@ open class ItemState : SlintLayoutInfoSource {
         val kept = states.getOrPut(bits) {
             // Count the derived state this element creates while measuring.
             SlintMeasurement.recordDerivedState()
-            keptLayoutInfo { computeLayoutInfoH(ownHeight) }
+            keptDerivedState { computeLayoutInfoH(ownHeight) }
         }
         // Count the state read that subscribes the caller to this cached budget.
         SlintMeasurement.recordStateRead()
@@ -714,7 +663,7 @@ open class ItemState : SlintLayoutInfoSource {
         val kept = states.getOrPut(bits) {
             // Count the derived state that caches this width's vertical budget while measuring.
             SlintMeasurement.recordDerivedState()
-            keptLayoutInfo { computeLayoutInfoV(assignedWidth) }
+            keptDerivedState { computeLayoutInfoV(assignedWidth) }
         }
         // Count the state read that subscribes the caller to this width's cached budget.
         SlintMeasurement.recordStateRead()
