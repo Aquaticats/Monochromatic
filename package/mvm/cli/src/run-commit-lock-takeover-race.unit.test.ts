@@ -55,11 +55,6 @@ const GATE_WAIT_MS = 5_000;
  */
 const DEAD_TEXT = `mvm-run-commit-lock pid=${String(DEAD_PID,)} start= token=deadtoken`;
 
-/**
- Text a killed claim holder is made to leave behind: a stand-in, made the way
- `acquireRunCommitLock` spells an owner, with a process number nobody holds.
- */
-const KILLED_CLAIM_TEXT = `mvm-run-commit-lock pid=${String(DEAD_PID,)} start= token=killedclaim`;
 
 //endregion Constants
 
@@ -79,47 +74,90 @@ function gateAtPause(step: RunCommitLockPauseStep,): {
   readonly wasReached: () => boolean;
 } {
   /**
-   Whether the caller reached the named step.
+   Gate state the two promises below fill in as they are made.
    */
-  let reachedFlag = false;
-  /**
-   Ends the wait for the named step.
-   */
-  let markReached = (): void => {
-    // Replaced by the promise below.
+  const state: {
+    reachedFlag: boolean;
+    markReached: () => void;
+    release: () => void;
+  } = {
+    markReached: function noop(): void {
+      // Replaced by the reached promise below.
+    },
+    reachedFlag: false,
+    release: function noop(): void {
+      // Replaced by the held promise below.
+    },
   };
   /**
    The word the named step was reached.
    */
   const reached = new Promise<void>(function waiting(resolve,): void {
-    markReached = (): void => {
-      reachedFlag = true;
+    state.markReached = function markReached(): void {
+      state.reachedFlag = true;
       resolve();
     };
   },);
   /**
-   Releases the held caller.
-   */
-  let release = (): void => {
-    // Replaced by the promise below.
-  };
-  /**
    The pause, released by `release`.
    */
   const held = new Promise<void>(function pausing(resolve,): void {
-    release = resolve;
+    state.release = resolve;
   },);
   return {
     hook: async function pause(at,): Promise<void> {
       if (at !== step)
         return;
-      markReached();
+      state.markReached();
       await held;
     },
     reached,
-    release,
-    wasReached: (): boolean => reachedFlag,
+    release: function release(): void {
+      state.release();
+    },
+    wasReached: function wasReached(): boolean {
+      return state.reachedFlag;
+    },
   };
+}
+
+/**
+ Outcome of one acquisition: its lock, or the busy refusal.
+
+ @param acquisition - acquisition in flight
+
+ @returns the held lock, or 'refused' for a busy refusal
+ */
+async function outcomeOf(
+  acquisition: Promise<RunCommitMachineLock>,
+): Promise<RunCommitMachineLock | 'refused'> {
+  try {
+    return await acquisition;
+  }
+  catch (error: unknown) {
+    if (error instanceof RunCommitMachineBusyError)
+      return 'refused';
+    throw error;
+  }
+}
+
+/**
+ Text at a path, or 'missing' when no link stands there.
+
+ @param path - link to read
+
+ @returns link text, or 'missing'
+ */
+async function textOrMissing(path: string,): Promise<string> {
+  try {
+    return await readlink(path,);
+  }
+  catch (error: unknown) {
+    if (Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT'))
+      return 'missing';
+    throw error;
+  }
 }
 
 /**
@@ -229,21 +267,11 @@ async function takersAtStep({
   /**
    The paused taker's outcome: its lock, or the busy refusal.
    */
-  const pausedOutcome = acquireRunCommitLock({
+  const pausedOutcome = outcomeOf(acquireRunCommitLock({
     beforeTakingOverALink: gate.hook,
     lockDirectory,
     name,
-  },)
-    .then(
-      function held(lock,): RunCommitMachineLock | 'refused' {
-        return lock;
-      },
-      function refused(error: unknown,): RunCommitMachineLock | 'refused' {
-        if (error instanceof RunCommitMachineBusyError)
-          return 'refused';
-        throw error;
-      },
-    );
+  },),);
   await Promise.race([
     gate.reached,
     delay(GATE_WAIT_MS,),
@@ -260,13 +288,7 @@ async function takersAtStep({
   /**
    Text of the link while the paused taker is stopped.
    */
-  let duringText = 'missing';
-  try {
-    duringText = await readlink(path,);
-  }
-  catch {
-    // Missing is the reading under test.
-  }
+  const duringText = await textOrMissing(path,);
   gate.release();
   /**
    Paused taker's outcome after it is released.
@@ -275,23 +297,13 @@ async function takersAtStep({
   /**
    Text of the link after every taker answered.
    */
-  let finalText = 'missing';
-  try {
-    finalText = await readlink(path,);
-  }
-  catch {
-    // Missing is the reading under test.
-  }
+  const finalText = await textOrMissing(path,);
   /**
    The one taker left holding the name, if any.
    */
-  let winner = 'none';
-  if (second !== 'refused')
-    winner = 'second';
-  else if (third !== 'refused')
-    winner = 'third';
-  else if (paused !== 'refused')
-    winner = 'paused';
+  const winner = (second !== 'refused')
+    ? 'second'
+    : ((third !== 'refused') ? 'third' : ((paused !== 'refused') ? 'paused' : 'none'));
   if (second !== 'refused')
     await second[Symbol.asyncDispose]();
   if (third !== 'refused')
@@ -425,6 +437,7 @@ await describe({
               /**
                What the stopped taker and its rivals left.
                */
+              // oxlint-disable-next-line no-await-in-loop -- each stopped taker runs alone, in turn
               const result = await takersAtStep({
                 name: `raced-${String(takerCount,)}-${String(stopped,)}`,
                 sandboxHome: sandbox.home,
@@ -464,13 +477,18 @@ await describe({
           /**
            Lock folder and dead link path.
            */
+          // oxlint-disable-next-line no-await-in-loop -- each killed taker runs alone, in turn
           const { lockDirectory, path, } = await deadLockFolder({ name, sandboxHome: sandbox.home, },);
+          // oxlint-disable-next-line no-await-in-loop -- the killed taker must die before the next one tries
           expect(await killTakerAtStep({ lockDirectory, name, sandboxHome: sandbox.home, step, },),).toBe(DEAD_TEXT,);
           /**
            Next taker that must get the name after the killed one.
            */
+          // oxlint-disable-next-line no-await-in-loop -- the next taker runs only after the killed one died
           const next = await acquireRunCommitLock({ lockDirectory, name, },);
+          // oxlint-disable-next-line no-await-in-loop -- read the link this case is about, in turn
           expect(await readlink(path,),).not.toBe(DEAD_TEXT,);
+          // oxlint-disable-next-line no-await-in-loop -- let this case's link go before the next case
           await next[Symbol.asyncDispose]();
         }
       },
