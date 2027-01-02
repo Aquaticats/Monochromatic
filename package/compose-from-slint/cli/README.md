@@ -174,7 +174,7 @@ The supported subset of this piece:
   wrap,
   overflow and `max-lines`,
   letter spacing,
-  `line-height-factor` on `Text`,
+  `line-height-factor` on `Text` and `TextInput`,
   picture source and fit,
   touch `enabled`,
   `pressed`,
@@ -880,7 +880,6 @@ What the text field support leaves out stays refused with its file and line:
 `text-cursor-width`,
 `input-method-hints`,
 `font-metrics`,
-`line-height-factor`,
 the `cursor-position-changed` callback,
 and the `undo` and `redo` functions.
 A custom password mask character is not a property of Slint's `TextInput`;
