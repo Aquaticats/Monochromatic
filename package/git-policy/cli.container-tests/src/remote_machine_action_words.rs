@@ -2,7 +2,7 @@
 //! fail modes and shell word lines for rented machine actions.
 
 /// Import the shell quoting helper that turns each action's words into one safe shell line.
-use crate::guest_script_script_text::shell_quote;
+use git_policy_rented_try::guest_script_script_text::shell_quote;
 /// Import the folder name where a rented machine keeps its sidecar files.
 use crate::remote_machine_layout::RENTED_SIDECAR_DIR;
 

@@ -18,7 +18,7 @@ use crate::remote_verdict_script_constants::{
 };
 /// Import the JavaScript-compatible number printer,
 /// the trimmer and the ASCII digit rule for the printed check lines.
-use crate::rented_options_javascript_text::{
+use git_policy_rented_try::rented_options_javascript_text::{
     is_ascii_digits,
     javascript_number_to_string,
 };

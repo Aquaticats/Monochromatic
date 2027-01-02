@@ -33,7 +33,7 @@ use crate::bounded_check_command_scope_caps::ScopeCaps;
 /// ```ts
 /// String(value);
 /// ```
-use crate::rented_options_javascript_text::javascript_number_to_string;
+use git_policy_rented_try::rented_options_javascript_text::javascript_number_to_string;
 /// Import the check-slice constant shared with the cgroup reader.
 ///
 /// What:

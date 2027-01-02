@@ -4,13 +4,13 @@
 //! and copying one machine file onto the host.
 
 /// Import the guest backend record that spells the machine's `mvm` words and shared folder.
-use crate::guest_options_backend::GuestBackend;
+use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the host command bound the machine file pull runs under.
 use crate::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
 /// Import the guest facts record naming the guest and log folder each step works for.
 use crate::guest_options_guest_facts::GuestFacts;
 /// Import the POSIX path helpers that take a log file's base name and join its host path.
-use crate::guest_script_host_paths::{
+use git_policy_rented_try::guest_script_host_paths::{
     basename_posix,
     join_posix,
 };

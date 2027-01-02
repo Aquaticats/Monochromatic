@@ -10,6 +10,8 @@ repository = "https://github.com/Aquaticats/Monochromatic.git"
 homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/git-policy/cli.container-tests"
 
 [dependencies]
+# The rented try and the rented-machine helpers this package and cli.e2e share.
+git-policy-rented-try = { path = "../rented-try", version = "=0.0.0" }
 clap = { workspace = true, features = ["derive"] }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }

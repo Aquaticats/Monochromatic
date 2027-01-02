@@ -17,7 +17,7 @@
 /// ```ts
 /// import { remote_prepare_dev_tools } from './remote_prepare_dev_tools';
 /// ```
-use crate::remote_prepare_dev_tools::{
+use git_policy_rented_try::remote_prepare_dev_tools::{
     DEV_TOOLS_GIT_PREFIX,
     DEV_TOOLS_RUSTUP_HOME,
 };
@@ -28,7 +28,7 @@ use crate::remote_prepare_dev_tools::{
 /// ```ts
 /// import { remote_prepare_downloaded_release_constants } from './remote_prepare_downloaded_release_constants';
 /// ```
-use crate::remote_prepare_downloaded_release_constants::{
+use git_policy_rented_try::remote_prepare_downloaded_release_constants::{
     RENTED_ACCOUNT_HOME,
     RENTED_GIT_RELEASE,
     RENTED_MACHINE_ACCOUNT,
@@ -40,7 +40,7 @@ use crate::remote_prepare_downloaded_release_constants::{
 /// ```ts
 /// import { remote_prepare_downloaded_release_lines } from './remote_prepare_downloaded_release_lines';
 /// ```
-use crate::remote_prepare_downloaded_release_lines::{
+use git_policy_rented_try::remote_prepare_downloaded_release_lines::{
     git_lfs_lines_of,
     git_manual_pages_lines_of,
     pants_lines_of,
@@ -74,7 +74,7 @@ use crate::remote_prepare_gate_script_words::{
 /// ```ts
 /// import { RENTED_REPOSITORY_DIR } from './remote_prepare_machine_constants';
 /// ```
-use crate::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR;
+use git_policy_rented_try::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR;
 /// Import the lines of the round's own preparation,
 /// which this one orders anew.
 ///
@@ -82,7 +82,7 @@ use crate::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR;
 /// ```ts
 /// import { remote_prepare_prepare_script } from './remote_prepare_prepare_script';
 /// ```
-use crate::remote_prepare_prepare_script::{
+use git_policy_rented_try::remote_prepare_prepare_script::{
     PACKAGE_EXPORT_LINES,
     btrfs_lines_of,
     end_lines_of,
@@ -97,14 +97,14 @@ use crate::remote_prepare_prepare_script::{
 /// ```ts
 /// import { RentedMachinePins } from './remote_prepare_release_types';
 /// ```
-use crate::remote_prepare_release_types::RentedMachinePins;
+use git_policy_rented_try::remote_prepare_release_types::RentedMachinePins;
 /// Import the Rust toolchain lines.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { rust_toolchain_lines_of } from './remote_prepare_rust_toolchain_lines';
 /// ```
-use crate::remote_prepare_rust_toolchain_lines::rust_toolchain_lines_of;
+use git_policy_rented_try::remote_prepare_rust_toolchain_lines::rust_toolchain_lines_of;
 /// Import the step functions of a rented machine script.
 ///
 /// In TS you'd write (pseudocode):
@@ -134,7 +134,7 @@ use crate::rented_commit_checkout::{
 /// ```ts
 /// import { GIT_DEADLINE_MILLISECONDS } from './rented_commit_git_query';
 /// ```
-use crate::rented_commit_git_query::GIT_DEADLINE_MILLISECONDS;
+use git_policy_rented_try::rented_commit_git_query::GIT_DEADLINE_MILLISECONDS;
 /// Import the commit a call fetches.
 ///
 /// In TS you'd write (pseudocode):

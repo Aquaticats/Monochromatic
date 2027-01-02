@@ -29,7 +29,7 @@
 /// import { basename } from 'node:path';
 /// basename(path);
 /// ```
-use crate::guest_script_host_paths::basename_posix;
+use git_policy_rented_try::guest_script_host_paths::basename_posix;
 /// Import the existing path-based Node POSIX `relative` helper.
 /// What:
 ///     `relative_path` normalizes two paths lexically and joins parent steps with `/`.

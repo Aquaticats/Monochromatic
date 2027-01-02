@@ -99,7 +99,7 @@ pub const VERIFICATION_CRATES: &[&str] = &[
 /// ```ts
 /// const verificationCrateEntryNames = {
 ///   'fs-path/core-rust': ['Cargo.toml', 'Cargo.lock', 'src'],
-///   'git-policy/cli.container-tests': ['Cargo.toml', 'Cargo.lock', 'src', 'red-only-on-a-bare-machine.txt'],
+///   'git-policy/cli.container-tests': ['Cargo.toml', 'Cargo.lock', 'src', '../rented-try/red-only-on-a-bare-machine.txt'],
 ///   'git-policy/cli.e2e': ['Cargo.toml', 'Cargo.lock', 'src', 'fixtures/concurrent-commit-suite/current-service/catalog.json'],
 ///   'git-policy/cli.mutation': ['Cargo.toml', 'Cargo.lock', 'src'],
 ///   'mutation-test/cli-cargo-mutants': ['Cargo.toml', 'Cargo.lock', 'src'],
@@ -116,7 +116,7 @@ pub const VERIFICATION_CRATE_ENTRIES: &[CrateSnapshotEntries] = &[
             "Cargo.toml",
             "Cargo.lock",
             "src",
-            "red-only-on-a-bare-machine.txt",
+            "../rented-try/red-only-on-a-bare-machine.txt",
         ],
     },
     CrateSnapshotEntries {

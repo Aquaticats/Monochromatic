@@ -7,11 +7,11 @@ use crate::gate_podman_shadow_record::podman_shadow_verdict_lines_of;
 /// Import the reader that prints the recorded shells and refuses a new record missing one.
 use crate::gate_shells_record::report_shells_verdict_of;
 /// Import the guest backend record that spells the machine's words for deleting a machine.
-use crate::guest_options_backend::GuestBackend;
+use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the guest facts record naming the guest and log folder the report reads for.
 use crate::guest_options_guest_facts::GuestFacts;
 /// Import the POSIX path helpers that join a log path and take its base name.
-use crate::guest_script_host_paths::{
+use git_policy_rented_try::guest_script_host_paths::{
     basename_posix,
     join_posix,
 };

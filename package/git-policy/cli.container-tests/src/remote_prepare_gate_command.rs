@@ -17,10 +17,10 @@
 /// the module keeps each helper it reads named at its boundary.
 use crate::gate_verdict_error::NativeGateError;
 /// What:
-/// imports crate::guest_script_step_ending::last_lines.
+/// imports git_policy_rented_try::guest_script_step_ending::last_lines.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-use crate::guest_script_step_ending::last_lines;
+use git_policy_rented_try::guest_script_step_ending::last_lines;
 /// What:
 /// imports monochromatic_starting_and_watching_programs::starting_programs_catching_signals.
 /// Why:

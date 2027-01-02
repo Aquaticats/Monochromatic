@@ -21,25 +21,25 @@ use crate::gate_verdict_error::NativeGateError;
 /// the module keeps each helper it reads named at its boundary.
 use crate::guest_options_bounds::LOG_FILE_MODE;
 /// What:
-/// imports crate::guest_script_backend_words::GuestScriptBackendWords.
+/// imports git_policy_rented_try::guest_script_backend_words::GuestScriptBackendWords.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-use crate::guest_script_backend_words::GuestScriptBackendWords;
+use git_policy_rented_try::guest_script_backend_words::GuestScriptBackendWords;
 /// What:
 /// imports crate::guest_script_chosen_run::GuestChosen.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
 use crate::guest_script_chosen_run::GuestChosen;
 /// What:
-/// imports crate::guest_script_host_paths::join_posix.
+/// imports git_policy_rented_try::guest_script_host_paths::join_posix.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-use crate::guest_script_host_paths::join_posix;
+use git_policy_rented_try::guest_script_host_paths::join_posix;
 /// What:
-/// imports crate::guest_script_refusal::GuestScriptRefusal.
+/// imports git_policy_rented_try::guest_script_refusal::GuestScriptRefusal.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-use crate::guest_script_refusal::GuestScriptRefusal;
+use git_policy_rented_try::guest_script_refusal::GuestScriptRefusal;
 /// What:
 /// imports PreparedGuests,
 /// ensure_the_guest_shared_folder,
@@ -59,16 +59,16 @@ use crate::guest_script_shared_folder::{
 /// step_text_of.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-use crate::guest_script_step_ending::{
+use git_policy_rented_try::guest_script_step_ending::{
     failed_step_refusal,
     keep_the_failed_steps_output,
     step_text_of,
 };
 /// What:
-/// imports crate::guest_script_time_bounds::HOST_COMMAND_TIMEOUT_MS.
+/// imports git_policy_rented_try::guest_script_time_bounds::HOST_COMMAND_TIMEOUT_MS.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-use crate::guest_script_time_bounds::HOST_COMMAND_TIMEOUT_MS;
+use git_policy_rented_try::guest_script_time_bounds::HOST_COMMAND_TIMEOUT_MS;
 /// What:
 /// imports GateCommandOutcome,
 /// GateCommandRequest,
@@ -83,10 +83,10 @@ use crate::remote_prepare_gate_command::{
     PlainGateCommands,
 };
 /// What:
-/// imports crate::rented_commit_error::RentedMachineError.
+/// imports git_policy_rented_try::rented_commit_error::RentedMachineError.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-use crate::rented_commit_error::RentedMachineError;
+use git_policy_rented_try::rented_commit_error::RentedMachineError;
 /// What:
 /// imports std::fmt.
 /// Why:

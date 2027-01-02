@@ -11,7 +11,7 @@
 
 /// Import the guest backend record and kind and their helpers,
 /// which give the provider name and the sizing kind of a resolved backend.
-use crate::guest_options_backend::{
+use git_policy_rented_try::guest_options_backend::{
     GuestBackend,
     GuestBackendKind,
     kind_word,

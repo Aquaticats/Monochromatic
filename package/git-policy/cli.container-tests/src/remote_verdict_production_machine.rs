@@ -4,7 +4,7 @@
 //! and the current Rust adapters of the rented gate machine modules.
 
 /// Import the records a create names.
-use crate::guest_options_backend::GuestBackend;
+use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the record that names one machine.
 use crate::guest_options_guest_facts::GuestFacts;
 /// Import the create that may leave one named machine standing.
@@ -15,7 +15,7 @@ use crate::remote_machine_create::{
 /// Import the writer that prints the machine's own lines to this call's standard output.
 use crate::remote_machine_peak_memory::write_to_this_call;
 /// Import the real bounded program runner and its trait that every machine command runs through.
-use crate::remote_machine_program_runner::{
+use git_policy_rented_try::remote_machine_program_runner::{
     CliRemoteMachineProgramRunner,
     RemoteMachineProgramRunner,
 };

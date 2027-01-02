@@ -21,10 +21,10 @@ use crate::fuzz_options_paths::{
     resolve_lexically,
 };
 /// What:
-/// imports crate::guest_script_backend_words::GuestScriptBackendWords.
+/// imports git_policy_rented_try::guest_script_backend_words::GuestScriptBackendWords.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-use crate::guest_script_backend_words::GuestScriptBackendWords;
+use git_policy_rented_try::guest_script_backend_words::GuestScriptBackendWords;
 /// What:
 /// imports crate::guest_script_chosen_run::GuestChosen.
 /// Why:
@@ -72,16 +72,16 @@ use crate::remote_prepare_snapshot_host::{
     write_snapshot_list,
 };
 /// What:
-/// imports crate::rented_commit_error::RentedMachineError.
+/// imports git_policy_rented_try::rented_commit_error::RentedMachineError.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-use crate::rented_commit_error::RentedMachineError;
+use git_policy_rented_try::rented_commit_error::RentedMachineError;
 /// What:
 /// imports GIT_DEADLINE_MILLISECONDS,
 /// GIT_PROGRAM.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-use crate::rented_commit_git_query::{
+use git_policy_rented_try::rented_commit_git_query::{
     GIT_DEADLINE_MILLISECONDS,
     GIT_PROGRAM,
 };

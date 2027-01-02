@@ -12,13 +12,13 @@
 //! ```
 
 /// Import the constants of the rented account and its home.
-use crate::remote_prepare_downloaded_release_constants::{
+use git_policy_rented_try::remote_prepare_downloaded_release_constants::{
     RENTED_ACCOUNT_HOME,
     RENTED_MACHINE_ACCOUNT,
     RENTED_MACHINE_ROOT,
 };
 /// Import the downloaded release install lines.
-use crate::remote_prepare_downloaded_release_lines::{
+use git_policy_rented_try::remote_prepare_downloaded_release_lines::{
     git_lfs_lines_of,
     git_manual_pages_lines_of,
     pants_lines_of,
@@ -28,11 +28,11 @@ use crate::remote_prepare_downloaded_release_lines::{
 /// Import the shared preparation lines this script is composed of.
 use crate::remote_prepare_gate_prepare_script::gate_preparation_script_of;
 /// Import the repository folder the machine scripts read.
-use crate::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR;
+use git_policy_rented_try::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR;
 /// Import the podman-shadow API address.
 use crate::remote_prepare_podman_shadow_lines::PODMAN_SHADOW_TAGS_URL;
 /// Import the shared base-preparation pieces.
-use crate::remote_prepare_prepare_script::{
+use git_policy_rented_try::remote_prepare_prepare_script::{
     btrfs_lines_of,
     end_lines_of,
     git_lines_of,
@@ -41,13 +41,13 @@ use crate::remote_prepare_prepare_script::{
     package_lines_of,
 };
 /// Import the release pins.
-use crate::remote_prepare_release_types::RentedMachinePins;
+use git_policy_rented_try::remote_prepare_release_types::RentedMachinePins;
 /// Import the locked Rust toolchain lines.
-use crate::remote_prepare_rust_toolchain_lines::rust_toolchain_lines_of;
+use git_policy_rented_try::remote_prepare_rust_toolchain_lines::rust_toolchain_lines_of;
 /// Import the timeline constant.
 use crate::remote_verdict_script_constants::RENTED_GATE_TIMELINE;
 /// Import the shell quote helper.
-use crate::rented_commit_shell_quote::shell_quote;
+use git_policy_rented_try::rented_commit_shell_quote::shell_quote;
 
 /// The home folder of the ordinary account a runner script runs commands as.
 pub fn runner_account_home_of(account: &str) -> String {

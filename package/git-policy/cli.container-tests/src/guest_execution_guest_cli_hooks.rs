@@ -53,7 +53,7 @@ use crate::guest_options_clap::{
 /// ```ts
 /// import { resolveGuestBackend, guestBackendWordOf } from './mvm-guest-backend.ts';
 /// ```
-use crate::guest_options_backend::{
+use git_policy_rented_try::guest_options_backend::{
     GuestBackend,
     GuestBackendKind,
 };
@@ -81,7 +81,7 @@ use crate::guest_options_backend_resolution::{
 /// import type { GuestFacts } from './mvm-guest-guest-facts.ts';
 /// import type { GuestBackend } from './mvm-guest-backend.ts';
 /// ```
-use crate::guest_script_backend_words::{
+use git_policy_rented_try::guest_script_backend_words::{
     GuestHostnameRule,
     GuestScriptBackendWords,
 };
@@ -110,7 +110,7 @@ use crate::guest_script_single_command::{
 /// ```ts
 /// import { guestCommandLine } from './mvm-guest-command-line.ts';
 /// ```
-use crate::guest_script_script_text::guest_command_line;
+use git_policy_rented_try::guest_script_script_text::guest_command_line;
 
 /// Import the shared-folder preparation,
 /// refusal and answer reader.
@@ -137,7 +137,7 @@ use crate::guest_script_shared_folder::{
 /// ```ts
 /// import type { GuestStepCommandRequest, GuestHostCommandRequest } from './mvm-guest-step-command-the-step-ending.ts';
 /// ```
-use crate::guest_script_step_ending::GuestStepCommandRequest;
+use git_policy_rented_try::guest_script_step_ending::GuestStepCommandRequest;
 
 /// Import the timeout bounds and path join used by the hooks.
 /// Why:
@@ -148,9 +148,9 @@ use crate::guest_script_step_ending::GuestStepCommandRequest;
 /// import { HOST_COMMAND_TIMEOUT_MS } from './mvm-guest-bounds.ts';
 /// import { join } from 'node:path';
 /// ```
-use crate::guest_script_host_paths::join_posix;
+use git_policy_rented_try::guest_script_host_paths::join_posix;
 /// Import the host command bound that the shared-folder command runs under.
-use crate::guest_script_time_bounds::HOST_COMMAND_TIMEOUT_MS;
+use git_policy_rented_try::guest_script_time_bounds::HOST_COMMAND_TIMEOUT_MS;
 
 /// Import the detached completion and its real log readers.
 /// Why:
@@ -184,7 +184,7 @@ use crate::guest_execution_step_commands::read_log;
 /// ```ts
 /// Date.now(); await wait(ms);
 /// ```
-use crate::guest_script_refusal::GuestScriptRefusal;
+use git_policy_rented_try::guest_script_refusal::GuestScriptRefusal;
 /// Import the wall clock pieces:
 /// completion measures its bound from `SystemTime::now` and sleeps through `Duration`.
 use std::time::{

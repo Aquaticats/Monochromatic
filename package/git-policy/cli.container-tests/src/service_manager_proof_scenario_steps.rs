@@ -22,7 +22,7 @@
 /// ```ts
 /// const status = Number(text);
 /// ```
-use crate::rented_options_javascript_text::parse_javascript_number;
+use git_policy_rented_try::rented_options_javascript_text::parse_javascript_number;
 /// What:
 ///  `RELEASE_FIRST_PATH` and `RELEASE_SECOND_PATH` are the folders the two releases under test sit in,
 ///  and `WORKTREE_FIRST_PATH` and `WORKTREE_SECOND_PATH` are the two worktrees of the scratch repository.

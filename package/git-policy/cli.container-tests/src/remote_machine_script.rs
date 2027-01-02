@@ -2,7 +2,7 @@
 //! its tree manifests and memory sampler.
 
 /// Import the shell quoting helper that wraps each guest path word in single quotes.
-use crate::guest_script_script_text::shell_quote;
+use git_policy_rented_try::guest_script_script_text::shell_quote;
 /// Import the action words,
 /// the changed-sources awk text,
 /// the memory sampler line and the sidecar check lines that the script text is built from.

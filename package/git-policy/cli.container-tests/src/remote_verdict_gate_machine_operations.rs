@@ -21,7 +21,7 @@ use crate::fuzz_options_paths::path_text;
 /// Import the backend-words builder that turns the guest backend into the words the snapshot push takes.
 use crate::guest_execution_guest_cli_hooks::execution_backend_words_of;
 /// Import the guest backend record every machine operation receives.
-use crate::guest_options_backend::GuestBackend;
+use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the host command bound the kernel-release query runs under.
 use crate::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
 /// Import the guest facts record naming the guest and log folder every operation works for.

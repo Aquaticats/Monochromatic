@@ -68,7 +68,7 @@ use crate::gate_manifest_io_error::GateManifestIoError;
 /// ```ts
 /// import { join } from 'node:path';
 /// ```
-use crate::guest_script_host_paths::join_posix;
+use git_policy_rented_try::guest_script_host_paths::join_posix;
 /// What:
 ///  `is_missing(error)` reports the kernel's ENOENT answer.
 /// Why:

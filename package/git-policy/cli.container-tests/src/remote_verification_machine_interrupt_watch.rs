@@ -49,7 +49,7 @@ use rustix::process::{
 /// Import the signal enum that names the three terminating signals and converts a raw number to one.
 use crate::guest_execution_live_steps::InterruptSignal;
 /// Import the guest backend record and its helpers that name the standing machine's provider for the notice.
-use crate::guest_options_backend::{
+use git_policy_rented_try::guest_options_backend::{
     GuestBackend,
     machine_provider_name_of,
     provider_records_folder,

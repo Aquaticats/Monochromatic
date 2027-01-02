@@ -2,7 +2,7 @@
 
 /// Import the guest backend record and its kind word,
 /// which decide how the backend's destroy and list commands are spelled.
-use crate::guest_options_backend::{
+use git_policy_rented_try::guest_options_backend::{
     GuestBackend,
     kind_word,
 };
@@ -33,7 +33,7 @@ use crate::remote_machine_machines_of_a_round::{
     prefix_of_the_machines_name,
 };
 /// Import the injectable program runner trait the destroy commands run through.
-use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
+use git_policy_rented_try::remote_machine_program_runner::RemoteMachineProgramRunner;
 /// Import the recipe step runner that a destroy call runs after the machines are ended.
 use crate::remote_machine_recipe_step::run_guest_recipe_step;
 /// Import the builder that names the checks machine belonging to one gate machine.

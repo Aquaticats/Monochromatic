@@ -13,7 +13,7 @@
 //! ```
 
 /// Import anonymous URL derivation for the configured remote URL.
-use crate::rented_commit_address::AnonymousRemoteUrl;
+use git_policy_rented_try::rented_commit_address::AnonymousRemoteUrl;
 /// What:
 ///  `anonymous_remote_url_of` turns one configured remote URL into the credential-free URL a rented machine may fetch.
 ///  Its sibling sending the configured URL unchanged would carry userinfo and query to the machine.
@@ -24,11 +24,11 @@ use crate::rented_commit_address::AnonymousRemoteUrl;
 /// ```ts
 /// const anonymous = anonymousRemoteUrlOf(configured);
 /// ```
-use crate::rented_commit_address::anonymous_remote_url_of;
+use git_policy_rented_try::rented_commit_address::anonymous_remote_url_of;
 /// Import the refusal type raised for an unpushed commit or missing head.
-use crate::rented_commit_error::RentedMachineError;
+use git_policy_rented_try::rented_commit_error::RentedMachineError;
 /// Import the Git query seam for setting lookup.
-use crate::rented_commit_git_query::GitQueries;
+use git_policy_rented_try::rented_commit_git_query::GitQueries;
 /// What:
 ///  `git_setting_of` reads one Git configuration key and answers nothing when it is absent or empty.
 ///  Its sibling listing the whole configuration would not tell an absent key from an empty one.
@@ -40,10 +40,10 @@ use crate::rented_commit_git_query::GitQueries;
 /// ```ts
 /// const configured = await gitSettingOf({ root, key: `remote.${remote}.url` });
 /// ```
-use crate::rented_commit_git_query::git_setting_of;
+use git_policy_rented_try::rented_commit_git_query::git_setting_of;
 /// Import head commit reading,
 /// remote refs reading and publication check.
-use crate::rented_commit_published::RemoteRefsAnswer;
+use git_policy_rented_try::rented_commit_published::RemoteRefsAnswer;
 /// What:
 ///  `head_commit_of` asks Git for the full hash HEAD names and refuses anything that is not one.
 ///  Its sibling reading the ref file would miss a packed or detached HEAD.
@@ -54,7 +54,7 @@ use crate::rented_commit_published::RemoteRefsAnswer;
 /// ```ts
 /// const commit = await headCommitOf({ root });
 /// ```
-use crate::rented_commit_published::head_commit_of;
+use git_policy_rented_try::rented_commit_published::head_commit_of;
 /// What:
 ///  `is_published_at_remote_of` answers whether the refs the remote listed prove the commit reached it.
 ///  Its sibling comparing local branches would call an unpushed commit pushed.
@@ -65,7 +65,7 @@ use crate::rented_commit_published::head_commit_of;
 /// ```ts
 /// const pushed = await isPublishedAtRemoteOf({ root, remote, commit, shas });
 /// ```
-use crate::rented_commit_published::is_published_at_remote_of;
+use git_policy_rented_try::rented_commit_published::is_published_at_remote_of;
 /// What:
 ///  `remote_refs_of` asks the remote for its refs with a promptless `git ls-remote`.
 ///  Its sibling running it with a credential prompt could hang a call with no terminal.
@@ -76,7 +76,7 @@ use crate::rented_commit_published::is_published_at_remote_of;
 /// ```ts
 /// const refs = await remoteRefsOf({ root, remote });
 /// ```
-use crate::rented_commit_published::remote_refs_of;
+use git_policy_rented_try::rented_commit_published::remote_refs_of;
 /// Import remote name lookup,
 /// branch lookup and the plain push command.
 use crate::rented_commit_remote::branch_holding_of;

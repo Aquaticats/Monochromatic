@@ -19,7 +19,7 @@
 /// DEV_TOOLS_PNPM_DIR.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-use crate::remote_prepare_dev_tools::{
+use git_policy_rented_try::remote_prepare_dev_tools::{
     DEV_TOOLS_LINTER_DIR,
     DEV_TOOLS_NODE_DIR,
     DEV_TOOLS_PNPM_DIR,
@@ -31,12 +31,12 @@ use crate::remote_prepare_dev_tools::{
 /// RENTED_PNPM_PREFIX.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-use crate::remote_prepare_downloaded_release_constants::{
+use git_policy_rented_try::remote_prepare_downloaded_release_constants::{
     RENTED_MACHINE_ROOT,
     RENTED_PNPM_PREFIX,
 };
 /// Import the line builder that unpacks the locked PowerShell 7 archive.
-use crate::remote_prepare_downloaded_release_lines::pwsh_lines_of;
+use git_policy_rented_try::remote_prepare_downloaded_release_lines::pwsh_lines_of;
 /// What:
 /// imports RENTED_LINTER_PREFIX,
 /// RENTED_NODE_PREFIX,
@@ -44,7 +44,7 @@ use crate::remote_prepare_downloaded_release_lines::pwsh_lines_of;
 /// RENTED_PODMAN_T.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-use crate::remote_prepare_machine_constants::{
+use git_policy_rented_try::remote_prepare_machine_constants::{
     RENTED_LINTER_PREFIX,
     RENTED_NODE_PREFIX,
     RENTED_PODMAN_RELEASE,
@@ -61,7 +61,7 @@ use crate::remote_prepare_podman_shadow_lines::{
 /// RentedMachinePins.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-use crate::remote_prepare_release_types::{
+use git_policy_rented_try::remote_prepare_release_types::{
     DownloadedRelease,
     RentedMachinePins,
 };

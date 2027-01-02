@@ -11,7 +11,7 @@
 //! ```
 
 /// Import the backend record and kind word.
-use crate::guest_options_backend::{
+use git_policy_rented_try::guest_options_backend::{
     GuestBackend,
     kind_word,
 };

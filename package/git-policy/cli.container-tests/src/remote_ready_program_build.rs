@@ -36,7 +36,7 @@ use std::path::{
 use std::time::Instant;
 
 /// Import the reader of the last lines of a command's output.
-use crate::guest_script_step_ending::last_lines;
+use git_policy_rented_try::guest_script_step_ending::last_lines;
 /// Import the bounded command runner and its request and answer.
 use crate::remote_prepare_gate_command::{
     GateCommandOutcome,
@@ -44,14 +44,14 @@ use crate::remote_prepare_gate_command::{
     GateCommandRunner,
 };
 /// Import the folder the machine keeps the repository in.
-use crate::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR;
+use git_policy_rented_try::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR;
 /// Import the bounds of this build's containers and the reader of a kill for memory.
 use crate::remote_ready_program_build_bounds::{
     build_bounds,
     memory_kill_sign,
 };
 /// Import the Git question and its answer.
-use crate::rented_commit_git_query::{
+use git_policy_rented_try::rented_commit_git_query::{
     GitQueries,
     GitQueryOutcome,
 };

@@ -19,7 +19,7 @@ use super::{
     runs_in_a_container,
 };
 /// The backend each case resolves.
-use crate::guest_options_backend::GuestBackend;
+use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Resolves a backend word as a call does.
 use crate::guest_options_backend_resolution::resolve_guest_backend;
 /// What the stand-in answers.
@@ -41,7 +41,7 @@ use crate::remote_machine_pins::{
     toolchain_lock_path,
 };
 /// The interface the stand-in fills.
-use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
+use git_policy_rented_try::remote_machine_program_runner::RemoteMachineProgramRunner;
 /// The commit each case fetches,
 /// and where a call says it comes from.
 use crate::rented_commit_source::{

@@ -15,7 +15,7 @@
 /// ```ts
 /// // import type { GitQueries } from './rented-commit-git-query.ts';
 /// ```
-use crate::rented_commit_git_query::GitQueries;
+use git_policy_rented_try::rented_commit_git_query::GitQueries;
 /// Import the Git reads and the crate source path.
 ///
 /// In TS you'd write (pseudocode):

@@ -91,7 +91,7 @@ pub fn stage_line_of(report: &StepReport) -> String {
     return format!(
         "stage {}: {} s, status {}",
         report.name,
-        crate::rented_options_javascript_text::javascript_number_to_string(report.seconds),
+        git_policy_rented_try::rented_options_javascript_text::javascript_number_to_string(report.seconds),
         report.status
     );
 }

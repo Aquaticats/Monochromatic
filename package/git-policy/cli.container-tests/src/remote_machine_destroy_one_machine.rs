@@ -12,7 +12,7 @@
 
 /// Import the guest backend record,
 /// which decides how the backend's destroy and list commands are spelled.
-use crate::guest_options_backend::GuestBackend;
+use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the guest facts record naming the guest the destroy call works for.
 use crate::guest_options_guest_facts::GuestFacts;
 /// Import the prefix listing reader and its listing union,
@@ -24,7 +24,7 @@ use crate::remote_machine_listing::{
 /// Import the prefix cutter that reads the round's prefix from the machine's name.
 use crate::remote_machine_machines_of_a_round::prefix_of_the_machines_name;
 /// Import the injectable program runner trait the destroy commands run through.
-use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
+use git_policy_rented_try::remote_machine_program_runner::RemoteMachineProgramRunner;
 /// Import the recipe step runner that runs the machine's destroy step.
 use crate::remote_machine_recipe_step::run_guest_recipe_step;
 

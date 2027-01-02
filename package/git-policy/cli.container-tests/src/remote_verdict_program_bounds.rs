@@ -46,7 +46,7 @@ use crate::container_image_gate_limits::{
 /// ```ts
 /// import { RENTED_BTRFS_ROOT } from './native-rented-machine-constants.ts';
 /// ```
-use crate::remote_prepare_machine_constants::RENTED_BTRFS_ROOT;
+use git_policy_rented_try::remote_prepare_machine_constants::RENTED_BTRFS_ROOT;
 /// Import the program bounds record and the syscall profile the bounds builder appends.
 use crate::remote_verdict_program_operations::{
     ProgramContainerBounds,
@@ -63,7 +63,7 @@ const GATE_FIXTURE_ROOT_VARIABLE: &str = "CLI_GIT_TEST_ROOT";
 /// The run id every container of one run carries.
 pub fn gate_run_id_of(evidence_directory: &Path) -> String {
     let text: String = evidence_directory.to_string_lossy().into_owned();
-    return crate::guest_script_host_paths::basename_posix(text.as_str());
+    return git_policy_rented_try::guest_script_host_paths::basename_posix(text.as_str());
 }
 
 /// The `--name` and `--label` arguments of one gate container.

@@ -53,7 +53,7 @@ use crate::gate_verdict_error::NativeGateError;
 /// ```ts
 /// lastLines(`${answered.stderr}\n${answered.stdout}`).join(' | ');
 /// ```
-use crate::guest_script_step_ending::last_lines;
+use git_policy_rented_try::guest_script_step_ending::last_lines;
 /// Import lexical path resolution that does not require the path to exist.
 ///
 /// What:
@@ -79,7 +79,7 @@ use crate::release_smoke_paths::resolve_path;
 /// ```ts
 /// import { gitDeadlineMilliseconds, gitProgram } from './native-gate-paths.ts';
 /// ```
-use crate::rented_commit_git_query::{
+use git_policy_rented_try::rented_commit_git_query::{
     GIT_DEADLINE_MILLISECONDS,
     GIT_PROGRAM,
 };
@@ -596,7 +596,7 @@ pub fn checkout_root_of_with_probe(
         // What: `join_posix` computes the folder above this one, which is the root itself at `/`.
         // Why:  the walk stops when it reaches the filesystem root.
         let above: String =
-            crate::guest_script_host_paths::join_posix(&[folder.clone(), String::from("..")]);
+            git_policy_rented_try::guest_script_host_paths::join_posix(&[folder.clone(), String::from("..")]);
         if above == folder {
             break;
         }

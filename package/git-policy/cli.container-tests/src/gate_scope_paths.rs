@@ -64,7 +64,7 @@ use crate::gate_verdict_error::NativeGateError;
 /// import { join } from 'node:path';
 /// join(...parts);
 /// ```
-use crate::guest_script_host_paths::join_posix;
+use git_policy_rented_try::guest_script_host_paths::join_posix;
 /// Import the existing lexical path resolver.
 ///
 /// What:

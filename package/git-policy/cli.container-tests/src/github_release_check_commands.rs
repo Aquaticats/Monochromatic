@@ -54,7 +54,7 @@ use crate::remote_verdict_script_constants::{
     RENTED_MACHINE_ROOT,
 };
 /// Import the shell quote helper.
-use crate::rented_commit_shell_quote::shell_quote;
+use git_policy_rented_try::rented_commit_shell_quote::shell_quote;
 /// Import the summary readers.
 use crate::rented_options_summary::{
     btrfs_not_run_verdict_lines_of,

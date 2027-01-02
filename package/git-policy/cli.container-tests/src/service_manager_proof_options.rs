@@ -20,7 +20,7 @@
 /// ```ts
 /// const units = Number(text);
 /// ```
-use crate::rented_options_javascript_text::parse_javascript_number;
+use git_policy_rented_try::rented_options_javascript_text::parse_javascript_number;
 /// What:
 ///  `ServiceManagerProofError` is the refusal both option readers return.
 ///  Its sibling a plain `String` would lose the class name the captured outcomes compare.

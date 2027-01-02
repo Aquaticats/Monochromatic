@@ -22,7 +22,7 @@
 /// ```ts
 /// String(units); text.trim();
 /// ```
-use crate::rented_options_javascript_text::javascript_number_to_string;
+use git_policy_rented_try::rented_options_javascript_text::javascript_number_to_string;
 /// What:
 ///  `CONTAINER_RUNTIME_DIRECTORY` and `CONTAINER_USER` name the account and its runtime folder inside the container,
 ///  `MANAGER_LOG_PATH` is the log file the fixture's user manager writes,

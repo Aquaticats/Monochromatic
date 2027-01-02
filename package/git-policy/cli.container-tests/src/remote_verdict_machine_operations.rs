@@ -12,7 +12,7 @@
 use std::path::Path;
 
 /// Import the guest backend record that spells the machine's `mvm` words.
-use crate::guest_options_backend::GuestBackend;
+use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the guest facts record naming the guest and log folder a machine operation works for.
 use crate::guest_options_guest_facts::GuestFacts;
 /// Import which machines a destroy call ends.

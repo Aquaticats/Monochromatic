@@ -12,7 +12,7 @@
 /// Import the folder the build contexts live in.
 use crate::image_retention_scratch::NATIVE_SCRATCH_RELATIVE_PATH;
 /// Import the account home and machine root.
-use crate::remote_prepare_downloaded_release_constants::{
+use git_policy_rented_try::remote_prepare_downloaded_release_constants::{
     RENTED_ACCOUNT_HOME,
     RENTED_MACHINE_ROOT,
 };
@@ -41,7 +41,7 @@ use crate::remote_prepare_gate_scripts::{
     gate_path_export,
 };
 /// Import the paths.
-use crate::remote_prepare_machine_constants::{
+use git_policy_rented_try::remote_prepare_machine_constants::{
     RENTED_CRATE_DIR,
     RENTED_REPOSITORY_DIR,
 };
@@ -66,7 +66,7 @@ use crate::remote_verdict_checks_machine::CHECKS_COMMIT_MARK;
 /// Import the path of the test list a share writes.
 use crate::remote_verdict_script_constants::RENTED_GATE_TEST_LIST;
 /// Import shell quoting.
-use crate::rented_commit_shell_quote::shell_quote;
+use git_policy_rented_try::rented_commit_shell_quote::shell_quote;
 
 /// What:
 ///  `gate_script_on_a_runner_of` returns the gate script of a runner whose checkout is already in place.

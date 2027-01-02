@@ -14,15 +14,15 @@
 
 /// The backend a call resolved,
 /// whose kind says whether a container may be rented at all.
-use crate::guest_options_backend::{
+use git_policy_rented_try::guest_options_backend::{
     GuestBackend,
     GuestBackendKind,
 };
 /// Quotes the remote's address and the commit for the container's shell.
-use crate::guest_script_script_text::shell_quote;
+use git_policy_rented_try::guest_script_script_text::shell_quote;
 /// The command as a person would type it,
 /// for a refusal that names it.
-use crate::guest_script_step_ending::step_text_of;
+use git_policy_rented_try::guest_script_step_ending::step_text_of;
 /// What one run of `mvm` answered.
 use crate::release_smoke_running_a_command::CommandOutcome;
 /// The same Cargo words the rented virtual machine runs,
@@ -42,7 +42,7 @@ use crate::remote_machine_error::{
 use crate::remote_machine_pins::rented_machine_pins;
 /// Starts `mvm`,
 /// or a test's stand-in for it.
-use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
+use git_policy_rented_try::remote_machine_program_runner::RemoteMachineProgramRunner;
 /// The pushed commit the container fetches.
 use crate::rented_commit_source::RentedFetchedCommit;
 

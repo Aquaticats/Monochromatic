@@ -1,7 +1,7 @@
 //! Reading the memory samples back from a rented machine.
 
 /// Import the guest backend record that spells the backend's `mvm` words for the sample read.
-use crate::guest_options_backend::GuestBackend;
+use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the host command bound the sample read runs under.
 use crate::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
 /// Import the guest facts record naming the guest whose samples are read.
@@ -14,7 +14,7 @@ use crate::remote_machine_log_pages::{
     samples_read_line_of,
 };
 /// Import the injectable program runner trait the sample command runs through.
-use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
+use git_policy_rented_try::remote_machine_program_runner::RemoteMachineProgramRunner;
 /// Import the memory peak record the sample text yields and the caller prints.
 use crate::rented_options_timeline::MemoryPeak;
 /// Import the `Write` trait:

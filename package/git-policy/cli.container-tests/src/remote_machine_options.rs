@@ -1,7 +1,7 @@
 //! Options and account wrapping for one rented machine call.
 
 /// Import the guest backend record whose word is stripped before the call's own words are read.
-use crate::guest_options_backend::GuestBackend;
+use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the rented machine refusal type a bad command line answers with.
 use crate::remote_machine_error::RentedMachineError;
 /// Import the account name a machine's commands are wrapped to run as.

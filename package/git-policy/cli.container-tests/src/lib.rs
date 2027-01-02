@@ -108,7 +108,6 @@ mod message_only_error;
 /// ```ts
 /// // text.trim(); Number(word); Number.isSafeInteger(value); String(number);
 /// ```
-pub mod rented_options_javascript_text;
 
 /// What:
 ///  Unit controls for JavaScript text rules,

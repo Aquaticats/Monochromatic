@@ -15,7 +15,7 @@
 /// RENTED_MACHINE_ROOT.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-use crate::remote_prepare_downloaded_release_constants::{
+use git_policy_rented_try::remote_prepare_downloaded_release_constants::{
     RENTED_MACHINE_ACCOUNT,
     RENTED_MACHINE_ROOT,
 };
@@ -29,10 +29,10 @@ use crate::remote_prepare_gate_script_words::{
     line_as_the_account,
 };
 /// What:
-/// imports crate::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR.
+/// imports git_policy_rented_try::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-use crate::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR;
+use git_policy_rented_try::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR;
 /// What:
 /// imports CommitCheckoutOptions,
 /// commit_checkout_lines_of.
@@ -95,7 +95,7 @@ pub fn gate_tree_lines_of(
         format!("chown {RENTED_MACHINE_ACCOUNT}:{RENTED_MACHINE_ACCOUNT} {GATE_REPOSITORY_DIR}"),
         line_as_the_account(&format!(
             "tar --extract --gzip --file {} --directory {GATE_REPOSITORY_DIR}",
-            crate::rented_commit_shell_quote::shell_quote(archive_path)
+            git_policy_rented_try::rented_commit_shell_quote::shell_quote(archive_path)
         )),
     ];
 }

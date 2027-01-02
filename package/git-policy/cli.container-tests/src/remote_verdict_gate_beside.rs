@@ -22,7 +22,7 @@
 /// ```ts
 /// import { GuestBackend, kindWord } from './guest_options_backend';
 /// ```
-use crate::guest_options_backend::{
+use git_policy_rented_try::guest_options_backend::{
     GuestBackend,
     kind_word,
 };
@@ -85,7 +85,7 @@ use crate::rented_commit_source::RentedFetchedCommit;
 /// Import the parsed words of the gate call.
 use crate::rented_options_command_line::RentedGateOptions;
 /// Import the JavaScript number text the seconds are written with.
-use crate::rented_options_javascript_text::javascript_number_to_string;
+use git_policy_rented_try::rented_options_javascript_text::javascript_number_to_string;
 
 /// The checks call that runs beside one gate.
 pub struct ChecksBeside {

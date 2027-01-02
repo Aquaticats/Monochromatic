@@ -11,7 +11,7 @@ use std::fmt;
 use crate::guest_options_backend_resolution::GuestBackendChoiceError;
 /// Import the commit fetcher's rented machine refusal under a local name,
 /// since the options crate has one of the same name.
-use crate::rented_commit_error::RentedMachineError as CommitRefusal;
+use git_policy_rented_try::rented_commit_error::RentedMachineError as CommitRefusal;
 /// Import the options crate's rented machine refusal under a local name so both convert into this refusal.
 use crate::rented_options_rented_machine_error::RentedMachineError as OptionRefusal;
 

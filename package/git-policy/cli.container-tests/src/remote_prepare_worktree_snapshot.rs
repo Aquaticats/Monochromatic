@@ -27,10 +27,10 @@ use crate::fuzz_options_inputs::SnapshotEntry;
 /// the module keeps each helper it reads named at its boundary.
 use crate::fuzz_options_paths::path_text;
 /// What:
-/// imports crate::guest_script_backend_words::GuestScriptBackendWords.
+/// imports git_policy_rented_try::guest_script_backend_words::GuestScriptBackendWords.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-use crate::guest_script_backend_words::GuestScriptBackendWords;
+use git_policy_rented_try::guest_script_backend_words::GuestScriptBackendWords;
 /// What:
 /// imports crate::guest_script_chosen_run::GuestChosen.
 /// Why:

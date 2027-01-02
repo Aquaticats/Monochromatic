@@ -7,7 +7,7 @@
 use crate::guest_execution_guest_cli_hooks::execution_backend_words_of;
 /// Import the backend record,
 /// which names the machine tool's words and the shared folder.
-use crate::guest_options_backend::GuestBackend;
+use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the bound of one host command.
 use crate::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
 /// Import the machine's name and log folder.

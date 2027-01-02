@@ -12,7 +12,7 @@ use crate::guest_script_step_ending::{
     timeout_refusal,
 };
 /// Import the command outcome record and its runner that the adapter executes real commands through.
-use crate::release_smoke_running_a_command::{
+use crate::bounded_command::{
     CommandOutcome,
     run_command,
 };

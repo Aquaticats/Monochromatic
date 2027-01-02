@@ -24,7 +24,7 @@
 /// ```ts
 /// String(units); Number(text); text.trim();
 /// ```
-use crate::rented_options_javascript_text::{
+use git_policy_rented_try::rented_options_javascript_text::{
     javascript_number_to_string,
     parse_javascript_number,
 };

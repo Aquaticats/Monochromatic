@@ -24,10 +24,10 @@ use crate::remote_prepare_gate_command::{
     PlainGateCommands,
 };
 /// What:
-/// imports crate::remote_prepare_machine_constants::RENTED_CRATE_DIR.
+/// imports git_policy_rented_try::remote_prepare_machine_constants::RENTED_CRATE_DIR.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-use crate::remote_prepare_machine_constants::RENTED_CRATE_DIR;
+use git_policy_rented_try::remote_prepare_machine_constants::RENTED_CRATE_DIR;
 /// What:
 /// imports CONTROL_DEADLINE_MILLISECONDS,
 /// CONTROL_FAILED_MARK,

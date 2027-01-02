@@ -40,7 +40,7 @@ use crate::guest_options_recipe_step::{
 
 /// Import the backend record:
 /// a recipe step names the backend it prepares for.
-use crate::guest_options_backend::GuestBackend;
+use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the guest facts and log folder records each host helper reads its guest name,
 /// timeout and log directory from.
 use crate::guest_options_guest_facts::{
@@ -65,16 +65,16 @@ use crate::guest_script_chosen_run::GuestChosen;
 use crate::guest_script_shared_folder::PreparedGuests;
 
 /// Import the quiet and logged step request records the runner accepts.
-use crate::guest_script_step_ending::{
+use git_policy_rented_try::guest_script_step_ending::{
     GuestQuietCommandRequest,
     GuestStepCommandRequest,
 };
 
 /// Import the guest driver refusal type a failed required or recipe step answers with.
-use crate::guest_script_refusal::GuestScriptRefusal;
+use git_policy_rented_try::guest_script_refusal::GuestScriptRefusal;
 
 /// Import the POSIX path join so log names are joined the captured way.
-use crate::guest_script_host_paths::join_posix;
+use git_policy_rented_try::guest_script_host_paths::join_posix;
 
 /// Import the shared wrapper snapshot copy so every snapshot copies the one entry list.
 use crate::source_snapshot_wrapper::copy_wrapper_snapshot;

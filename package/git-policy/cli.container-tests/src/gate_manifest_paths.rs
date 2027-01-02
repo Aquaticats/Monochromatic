@@ -74,7 +74,7 @@ use crate::gate_verdict_error::NativeGateError;
 /// ```ts
 /// import { join } from 'node:path';
 /// ```
-use crate::guest_script_host_paths::join_posix;
+use git_policy_rented_try::guest_script_host_paths::join_posix;
 /// What:
 ///  `resolve_path(path)` makes a path absolute lexically without touching the file system.
 /// Why:

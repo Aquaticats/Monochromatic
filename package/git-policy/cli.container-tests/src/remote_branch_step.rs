@@ -13,7 +13,7 @@
 //! ```
 
 /// Import the backend kind spelling.
-use crate::guest_options_backend::kind_word;
+use git_policy_rented_try::guest_options_backend::kind_word;
 /// Import the shared log mode.
 use crate::guest_options_bounds::LOG_FILE_MODE;
 /// Import the branch command seam and task request.

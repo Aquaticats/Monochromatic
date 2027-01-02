@@ -5,7 +5,7 @@
 
 /// Import the guest backend record and its kind,
 /// which decide the machine size words and the provider listing.
-use crate::guest_options_backend::{
+use git_policy_rented_try::guest_options_backend::{
     GuestBackend,
     GuestBackendKind,
     kind_word,
@@ -30,7 +30,7 @@ use crate::remote_machine_machines_of_a_round::{
     refusal_of_a_machine_of_the_prefix_standing,
 };
 /// Import the injectable program runner trait the machine commands run through.
-use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
+use git_policy_rented_try::remote_machine_program_runner::RemoteMachineProgramRunner;
 /// Import the recipe step runner that prepares the freshly created machine.
 use crate::remote_machine_recipe_step::run_guest_recipe_step;
 /// Import the deletion words builder,

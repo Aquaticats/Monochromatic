@@ -33,10 +33,10 @@ use crate::remote_prepare_gate_script_words::{
     words_line_of,
 };
 /// What:
-/// imports crate::rented_commit_shell_quote::shell_quote.
+/// imports git_policy_rented_try::rented_commit_shell_quote::shell_quote.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-use crate::rented_commit_shell_quote::shell_quote;
+use git_policy_rented_try::rented_commit_shell_quote::shell_quote;
 
 /// What:
 ///  `MEMORY_IN_USE_AWK` reads the machine's memory in use in MiB from `/proc/meminfo`.
@@ -165,7 +165,7 @@ pub fn checks_start_lines_for_tasks_of(
             "env {path_assignment} timeout {checks_deadline_seconds} {command}"
         ));
         let quoted_repository: String =
-            shell_quote(crate::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR);
+            shell_quote(git_policy_rented_try::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR);
         lines.push(format!(
             "( set -o pipefail; check_status=0; cd {quoted_repository} && {account_line} 2>&1 | {STAMP_FILTER} | tee --append {RENTED_GATE_CHECKS_LOG} || check_status=$?; printf '\\n%s %s %s %s\\n' \"$(date +%s)\" '{CHECK_END_MARK}' '{source_name}' \"$check_status\" | tee --append {RENTED_GATE_CHECKS_LOG} > /dev/null ) & {checks_process}=\"${{{checks_process}}} $!\""
         ));

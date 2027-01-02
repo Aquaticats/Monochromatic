@@ -10,7 +10,7 @@ fn libvirt_backend() -> GuestScriptBackendWords {
         guest_shared_folder: String::from("/mnt/shared"),
         push_destination_prefix: String::from("/shared/"),
         makes_the_shared_folder: None,
-        hostname_rule: crate::guest_script_backend_words::GuestHostnameRule::TheNameItself,
+        hostname_rule: git_policy_rented_try::guest_script_backend_words::GuestHostnameRule::TheNameItself,
     };
 }
 
@@ -40,7 +40,7 @@ fn ovh_backend() -> GuestScriptBackendWords {
         guest_shared_folder: String::from("/mnt/shared"),
         push_destination_prefix: String::from("/mnt/shared/"),
         makes_the_shared_folder: Some(command),
-        hostname_rule: crate::guest_script_backend_words::GuestHostnameRule::PrefixedWithMvm,
+        hostname_rule: git_policy_rented_try::guest_script_backend_words::GuestHostnameRule::PrefixedWithMvm,
     };
 }
 
@@ -50,7 +50,7 @@ fn virtual_backend_on(provider: &str) -> GuestScriptBackendWords {
     let mut backend: GuestScriptBackendWords = ovh_backend();
     backend.mvm_argument_words = vec![String::from("--backend"), String::from("auto")];
     backend.hostname_rule =
-        crate::guest_script_backend_words::GuestHostnameRule::FromProvider(String::from(provider));
+        git_policy_rented_try::guest_script_backend_words::GuestHostnameRule::FromProvider(String::from(provider));
     return backend;
 }
 

@@ -54,7 +54,7 @@ use crate::gate_verdict_error::NativeGateError;
 /// ```ts
 /// import { lastLines } from './native-release-host-control-requirements.ts';
 /// ```
-use crate::guest_script_step_ending::last_lines;
+use git_policy_rented_try::guest_script_step_ending::last_lines;
 /// Import the shared supervisor's bounded client start and captured output reader.
 ///
 /// In TS you'd write (pseudocode):

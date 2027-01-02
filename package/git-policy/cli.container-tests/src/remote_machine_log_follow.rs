@@ -1,7 +1,7 @@
 //! Reading complete log pages and waiting for a detached script's status line.
 
 /// Import the guest backend record that spells the log commands.
-use crate::guest_options_backend::GuestBackend;
+use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the host command bound each page read and log pull runs under.
 use crate::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
 /// Import the guest facts record naming the guest that a log follower watches.
@@ -14,7 +14,7 @@ use crate::guest_script_machine_gone::{
     machine_gone_sentence,
 };
 /// Import the `DONE=` status reader and the ended-line predicate that decide whether a page ended the script.
-use crate::guest_script_script_text::{
+use git_policy_rented_try::guest_script_script_text::{
     DoneStatus,
     done_status_of,
     ended_line_holds,
@@ -27,7 +27,7 @@ use crate::remote_machine_log_pages::{
     tail_line_of,
 };
 /// Import the injectable program runner trait the log commands run through.
-use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
+use git_policy_rented_try::remote_machine_program_runner::RemoteMachineProgramRunner;
 /// Import the not-run marker and its line sorter that the follower keeps out of summary lines.
 use crate::rented_options_not_run_controls::{
     CONTROL_NOT_RUN_MARK,

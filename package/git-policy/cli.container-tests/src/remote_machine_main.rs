@@ -8,7 +8,7 @@
 //! peak memory and standing message.
 
 /// Import the guest backend record that spells the machine's `mvm` words.
-use crate::guest_options_backend::GuestBackend;
+use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the backend word reader and resolver that turn the call's `--backend` word and `MVM_BACKEND` into the backend record.
 use crate::guest_options_backend_resolution::{
     guest_backend_word_of,
@@ -58,21 +58,21 @@ use crate::remote_machine_options::{
 /// Import the peak memory reader that reports the machine's highest reading for the closing line.
 use crate::remote_machine_peak_memory::peak_memory_of_the_machine;
 /// Import the injectable program runner trait the whole call runs through.
-use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
+use git_policy_rented_try::remote_machine_program_runner::RemoteMachineProgramRunner;
 /// Import the fetch and action steps that run inside the machine.
 use crate::remote_machine_steps::{
     fetch_the_commit_in_the_machine,
     run_the_action,
 };
 /// Import the plain Git query that reads the commit and branch the call works on.
-use crate::rented_commit_git_query::PlainGit;
+use git_policy_rented_try::rented_commit_git_query::PlainGit;
 /// Import the commit source reader that decides which commit the machine must fetch and reports a push reason.
 use crate::rented_commit_source::{
     RentedCommitSource,
     commit_source_of,
 };
 /// Import the JavaScript-compatible number printer for the memory peak printed on the closing line.
-use crate::rented_options_javascript_text::javascript_number_to_string;
+use git_policy_rented_try::rented_options_javascript_text::javascript_number_to_string;
 /// Import the memory peak record the closing line reports.
 use crate::rented_options_timeline::MemoryPeak;
 /// Import the recursive directory builder the host log folder is made with.

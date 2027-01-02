@@ -20,7 +20,7 @@
 /// ```ts
 /// // import { javascript_number_to_string, safe_integer_of, parse_javascript_number, trim_javascript_whitespace } from './rented_options_javascript_text.rs';
 /// ```
-use crate::rented_options_javascript_text::{
+use git_policy_rented_try::rented_options_javascript_text::{
     javascript_number_to_string,
     parse_javascript_number,
     safe_integer_of,

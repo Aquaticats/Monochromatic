@@ -67,7 +67,7 @@ use crate::remote_machine_steps::{
 /// ```ts
 /// import { GIT_DEADLINE_MILLISECONDS } from './rented_commit_git_query.rs';
 /// ```
-use crate::rented_commit_git_query::GIT_DEADLINE_MILLISECONDS;
+use git_policy_rented_try::rented_commit_git_query::GIT_DEADLINE_MILLISECONDS;
 /// What:
 ///     `GuestBackendKind` is the typed word for which provider a call uses.
 ///     Its sibling in `guest_options_backend` has the same name and is the one the create step reads.

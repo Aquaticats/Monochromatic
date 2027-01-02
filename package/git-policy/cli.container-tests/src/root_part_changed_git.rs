@@ -25,7 +25,7 @@ use crate::release_smoke_running_a_command::{
 /// ```ts
 /// // import { type GitQueries, gitDeadlineMilliseconds } from './rented-commit-git-query.ts';
 /// ```
-use crate::rented_commit_git_query::{
+use git_policy_rented_try::rented_commit_git_query::{
     GIT_DEADLINE_MILLISECONDS,
     GitQueries,
     GitQueryOutcome,
