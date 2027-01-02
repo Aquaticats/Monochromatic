@@ -580,7 +580,7 @@ impl RunningServer {
 ///   for (const [, connection] of held) connection.finish();
 /// }
 /// ```
-fn wake_handshakes(shared: &Arc<Shared>) {
+pub(crate) fn wake_handshakes(shared: &Arc<Shared>) {
     // What: `drain(..)` takes every stored handle out under the short lock.
     // Why:  `finish` is a syscall and must not run while another thread waits for the lock.
     //
