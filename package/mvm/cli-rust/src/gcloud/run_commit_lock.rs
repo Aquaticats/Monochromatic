@@ -111,8 +111,7 @@ use crate::files_and_records_of_this_computer::os_random_bytes::sixteen_random_b
 /// import { ownerProcessIsAlive } from '../process-owner.ts';
 /// ```
 use crate::files_and_records_of_this_computer::reading_provider_records::{
-    ProviderRecord,
-    owner_is_alive,
+    process_of_an_owner_is_alive,
 };
 
 /// Import the wall clock today's lock reads when judging a foreign owner's link age.
@@ -371,17 +370,12 @@ fn parse_owner(target: &str) -> Option<LockOwner> {
 /// async function ownerProcessIsAlive({ pid, processStart, processNamespace }): Promise<boolean> { ... }
 /// ```
 fn owner_lives(owner: &LockOwner) -> bool {
-    let record: ProviderRecord = ProviderRecord {
-        name: String::new(),
-        provider: String::new(),
-        run_owned: false,
-        computer: None,
-        worktree: None,
-        pid: owner.pid,
-        process_start: owner.start.clone(),
-        process_namespace: owner.namespace.clone(),
-    };
-    return owner_is_alive(&record).unwrap_or(true);
+    return process_of_an_owner_is_alive(
+        owner.pid,
+        owner.start.as_str(),
+        owner.namespace.as_deref(),
+    )
+    .unwrap_or(true);
 }
 
 /// The folder holding the lock links of the account's mvm data folder.

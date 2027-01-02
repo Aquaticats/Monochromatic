@@ -475,9 +475,34 @@ pub(crate) fn computer_mark() -> Option<String> {
 /// async function ownerIsAlive(record) { ...see ownerProcessIsAlive... }
 /// ```
 pub(crate) fn owner_is_alive(record: &ProviderRecord) -> Option<bool> {
+    return process_of_an_owner_is_alive(
+        record.pid,
+        record.process_start.as_str(),
+        record.process_namespace.as_deref(),
+    );
+}
+
+/// Whether one process still lives,
+/// told by its number,
+/// its start and its namespace.
+/// What:
+///     `pub(crate) fn process_of_an_owner_is_alive(pid, process_start, process_namespace) -> Option<bool>`
+///     makes the three checks `owner_is_alive` names.
+/// Why:
+///     A run-commit lock names its owner with these three fields and is no provider record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function ownerProcessIsAlive({ pid, processStart, processNamespace }): Promise<boolean> { ... }
+/// ```
+pub(crate) fn process_of_an_owner_is_alive(
+    pid: i64,
+    process_start: &str,
+    process_namespace: Option<&str>,
+) -> Option<bool> {
     let current_scope: &str = current_pid_scope()?;
     let current_link: String = format!("pid:[{current_scope}]");
-    match record.process_namespace.as_deref() {
+    match process_namespace {
         Some(namespace) if !namespace.is_empty() => {
             if namespace != current_link.as_str() {
                 return Some(true);
@@ -489,18 +514,18 @@ pub(crate) fn owner_is_alive(record: &ProviderRecord) -> Option<bool> {
             }
         }
     }
-    if let Ok(false) = signal_probe(record.pid) {
+    if let Ok(false) = signal_probe(pid) {
         return Some(false);
     }
-    match process_birth_identity(record.pid) {
+    match process_birth_identity(pid) {
         Ok(Some(identity)) => {
             // What: the bare start tick, or nothing from this function when the spelling is not Linux's.
             // Why:  the call hands over on any identity spelling this reader cannot compare.
             let tick: &str = identity.strip_prefix(LINUX_IDENTITY_PREFIX)?;
-            if record.process_start.is_empty() {
+            if process_start.is_empty() {
                 return Some(true);
             }
-            return Some(tick == record.process_start.as_str());
+            return Some(tick == process_start);
         }
         Ok(None) => return None,
         Err(_) => return Some(true),
