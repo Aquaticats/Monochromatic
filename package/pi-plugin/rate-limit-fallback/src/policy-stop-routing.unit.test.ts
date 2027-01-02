@@ -3,6 +3,7 @@
  @module
  */
 
+import { setImmediate, } from 'node:timers/promises';
 import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import {
   isRetryableAssistantError,
@@ -146,6 +147,13 @@ const ORDER_ROWS = [
     stopReason: 'error',
     message: `${stoppedByBoth(WRITER_TARGETS[0], WRITER_TARGETS[2],)} ${BLOCKED_BY_LABEL_STOP_TEXT}`,
   },
+  {
+    name: 'a block, then OpenAI’s policy stop ends naming both stopped members',
+    kinds: ['blocked', 'stop',],
+    asked: [0, 1,],
+    stopReason: 'error',
+    message: `${stoppedByBoth(WRITER_TARGETS[0], WRITER_TARGETS[1],)} ${POLICY_STOP_TEXT}`,
+  },
 ] as const;
 
 /**
@@ -261,6 +269,8 @@ const FIRST_ATTEMPT = 1;
 const SECOND_ATTEMPT = 2;
 await describe({
   name: 'policy stop routing',
+  // One case at a time: the log case stubs the shared console sink, which concurrent cases would call.
+  concurrency: 1,
   children: [
     it({
       name: 'moves the request on when a member relays OpenAI’s advisory before output',
@@ -402,6 +412,40 @@ await describe({
           expect(result.stopReason,).toBe('stop',);
         },
       },);
+    },),
+    it({
+      name: 'logs each move with both members and the label, never the request id or message',
+      fn: async function moveLog(ctx,) {
+        const info = ctx.sinon.stub(console, 'info',);
+        /**
+         Stand-in request id: the capture's id is not recorded, and the boundary is that no logged line
+         carries it.
+         */
+        const requestId = 'stand-in-request-id';
+        const blockMessage = `${BLOCKED_BY_LABEL_STOP_TEXT} Request ID: ${requestId}`;
+        const { provider, calls, options, } = await fixture({
+          extension,
+          play({ model, }) {
+            return labelOf(model,) === labelOf(WRITER_HEAD,)
+              ? immediate({ model, errorMessage: blockMessage, },)
+              : immediate({ model, },);
+          },
+        },);
+        const model = poolModel({ provider, id: 'writer-pool', },);
+        await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
+        // The console sink emits on a later turn than the request resolves.
+        await setImmediate();
+        const moves = info.getCalls()
+          .map(call => String(call.args.at(0,),),)
+          .filter(line => line.includes('moving the request from',),);
+        expect(moves,).toHaveLength(1,);
+        const line = moves.at(0,) ?? '';
+        expect(line,).toContain(labelOf(WRITER_HEAD,),);
+        expect(line,).toContain(labelOf(WRITER_SECOND,),);
+        expect(line,).toContain('Jailbreak',);
+        expect(line,).not.toContain(requestId,);
+        expect(line,).not.toContain(BLOCKED_BY_LABEL_STOP_TEXT,);
+      },
     },),
     it({
       name: 'does not move on when a refusal merely quotes the blocked-by-label wording',

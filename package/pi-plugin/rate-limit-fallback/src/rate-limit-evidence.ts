@@ -63,6 +63,7 @@ export {
   isCompletionFailure,
   isBackendFailure,
   isNoResponseInTimeFailure,
+  blockedByLabelOf,
   hasBlockedByLabelOpening,
   hasOpenAiPolicyOpening,
   hasOpenAiPolicyOpeningAnywhere,
