@@ -1209,7 +1209,7 @@ await describe({
       },
     },),
     it({
-      name: 'runs the checks again when main moved code between the checks and the merge',
+      name: 'runs the checks again when main moved a root file and the branch also changes the root',
       fn: async () => {
         await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-code-move-',),);
         const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
@@ -1254,6 +1254,56 @@ await describe({
         expect(calls,).toHaveLength(1,);
         expect(result.lines.some((line,) => line.includes('doc pages only',)),).toBe(true,);
         expect(await readFile(join(fixture.main, 'doc', 'page.md',), 'utf8',),).toBe('# Page\n',);
+      },
+    },),
+    it({
+      name: 'does not run the checks again when main moved in another package than the branch changed',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-other-package-',),);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
+        await commitFile({ root: fixture.worktree, path: 'package/alpha/one/branch.txt', content: 'branch\n', message: 'branch package', environment: fixture.environment, },);
+        const calls: string[] = [];
+        const result = await runLanding({
+          fixture,
+          quickChecks: greenChecks({
+            calls,
+            onCall: async (call: number,): Promise<void> => {
+              if (call !== 1) return;
+              await commitFile({ root: fixture.main, path: 'package/beta/two/main.txt', content: 'main\n', message: 'main other package', environment: fixture.environment, },);
+              await gitStep({ cwd: fixture.main, args: ['push', '--quiet', 'origin', 'main',], environment: fixture.environment, },);
+            },
+          },),
+        },);
+        expect(result.status,).toBe(0,);
+        expectLanded({ lines: result.lines, },);
+        expect(calls,).toHaveLength(1,);
+        expect(result.lines.some((line,) => line.includes('main moved in other packages; checks not run again',)),).toBe(true,);
+        expect(await readFile(join(fixture.main, 'package', 'beta', 'two', 'main.txt',), 'utf8',),).toBe('main\n',);
+      },
+    },),
+    it({
+      name: 'runs the checks again when main moved in the same package the branch changed',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-same-package-',),);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
+        await commitFile({ root: fixture.worktree, path: 'package/alpha/one/branch.txt', content: 'branch\n', message: 'branch package', environment: fixture.environment, },);
+        const calls: string[] = [];
+        const result = await runLanding({
+          fixture,
+          quickChecks: greenChecks({
+            calls,
+            onCall: async (call: number,): Promise<void> => {
+              if (call !== 1) return;
+              await commitFile({ root: fixture.main, path: 'package/alpha/one/main.txt', content: 'main\n', message: 'main same package', environment: fixture.environment, },);
+              await gitStep({ cwd: fixture.main, args: ['push', '--quiet', 'origin', 'main',], environment: fixture.environment, },);
+            },
+          },),
+        },);
+        expect(result.status,).toBe(0,);
+        expectLanded({ lines: result.lines, },);
+        expect(calls,).toHaveLength(2,);
+        expect(result.lines.some((line,) => line.includes('checks passed again',)),).toBe(true,);
+        expect(await readFile(join(fixture.main, 'package', 'alpha', 'one', 'main.txt',), 'utf8',),).toBe('main\n',);
       },
     },),
     it({

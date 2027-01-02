@@ -31,28 +31,6 @@ use monochromatic_empty_home as _;
 #[path = "../../../time-growth-with-input-size/core-rust/src/lib.rs"]
 mod time_growth;
 
-/// Import reading a message from memory.
-/// What:
-///     `read_message` of the shared message format.
-/// Why:
-///     The timed work reads the request back as the server does.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readMessage } from '@monochromatic-dev/browser-selector-shared/messages';
-/// ```
-use browser_selector_shared_by_client_and_server::messages_between_client_and_server::read_message;
-/// Import writing a message into memory.
-/// What:
-///     `write_message` of the shared message format.
-/// Why:
-///     The timed work writes the request as the client does.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { writeMessage } from '@monochromatic-dev/browser-selector-shared/messages';
-/// ```
-use browser_selector_shared_by_client_and_server::messages_between_client_and_server::write_message;
 /// Import the request's representation.
 /// What:
 ///     `Request` of the shared crate.
@@ -64,6 +42,28 @@ use browser_selector_shared_by_client_and_server::messages_between_client_and_se
 /// import type { Request } from '@monochromatic-dev/browser-selector-shared/requests-and-answers';
 /// ```
 use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Request;
+/// Import reading a message from memory.
+/// What:
+///     `read_message` of the shared message format.
+/// Why:
+///     The timed work reads the request back as the server does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readMessage } from '@monochromatic-dev/browser-selector-shared/messages';
+/// ```
+use connection_between_a_client_and_its_server::messages::read_message;
+/// Import writing a message into memory.
+/// What:
+///     `write_message` of the shared message format.
+/// Why:
+///     The timed work writes the request as the client does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeMessage } from '@monochromatic-dev/browser-selector-shared/messages';
+/// ```
+use connection_between_a_client_and_its_server::messages::write_message;
 /// Import the operating system's text.
 /// What:
 ///     `OsString` is owned text that need not be valid Unicode.

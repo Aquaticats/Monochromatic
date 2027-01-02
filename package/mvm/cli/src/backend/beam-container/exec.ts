@@ -113,10 +113,12 @@ export async function beamContainerIdOf(name: string,): Promise<string> {
 export async function beamContainerExec({
   name,
   standardInput = 'end',
+  startWhereRunWorked,
   words,
 }: {
   readonly name: string;
   readonly standardInput?: 'end' | 'forward';
+  readonly startWhereRunWorked?: boolean;
   readonly words: readonly string[];
 },): Promise<ExecResult> {
   /**
@@ -128,6 +130,7 @@ export async function beamContainerExec({
    */
   const line = shellLineFromWords({
     osFamily: 'linux',
+    ...(startWhereRunWorked === true ? { startWhereRunWorked: true, } : {}),
     words,
   },);
   /**
