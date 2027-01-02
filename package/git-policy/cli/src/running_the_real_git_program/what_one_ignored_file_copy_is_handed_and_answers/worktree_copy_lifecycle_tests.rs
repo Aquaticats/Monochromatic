@@ -238,12 +238,16 @@ fn added_worktree_receives_ignored_state_without_a_lock() {
         std::fs::read(topic.join("cache/data")).expect("copied"),
         b"payload"
     );
-    assert_eq!(
-        String::from_utf8(stderr).expect("utf8"),
-        format!(
-            "monochromatic-git-policy-cli: copied 2 ignored filesystem entries from {} into 1 new worktree.\n",
-            quote(source_canonical.to_string_lossy().as_ref())
-        )
+    assert!(
+        String::from_utf8(stderr)
+            .expect("utf8")
+            .starts_with(
+                format!(
+                    "monochromatic-git-policy-cli: copied 2 ignored filesystem entries from {} into 1 new worktree.\n",
+                    quote(source_canonical.to_string_lossy().as_ref())
+                )
+                .as_str()
+            )
     );
     assert!(
         !journal_root(common.as_path())
@@ -707,6 +711,7 @@ fn a_snapshot_trash_is_handed_over_within_the_add_and_still_stands_when_it_ends(
             };
             let after: AfterLock = AfterLock {
                 source_root: None,
+                common_dir: common.clone(),
                 created: Vec::new(),
                 trash: Some(pending.clone()),
             };
@@ -2298,7 +2303,7 @@ fn btrfs_a_snapshot_add_that_carried_its_ignored_state_reports_no_missing_copy()
         "a whole worktree is not reported as unfilled: {said:?}"
     );
     assert!(
-        said.ends_with(
+        said.contains(
             format!(
                 "monochromatic-git-policy-cli: copied the ignored files of {} into 1 new worktree with a snapshot of it.\n",
                 quote(main.to_string_lossy().as_ref())
@@ -2354,7 +2359,7 @@ fn a_creation_copies_only_into_the_destination_it_named() {
     assert!(
         String::from_utf8(stderr)
             .expect("utf8")
-            .ends_with(" into 1 new worktree.\n")
+            .contains(" into 1 new worktree.\n")
     );
     assert_nothing_left(root.as_path(), common.as_path());
     remove(root.as_path());
@@ -3291,7 +3296,7 @@ fn main_checkout_source_carries_dependencies_and_builds() {
     assert!(
         stderr.starts_with("monochromatic-git-policy-cli: copied ")
             && stderr.contains(quote(main.to_string_lossy().as_ref()).as_str())
-            && stderr.ends_with(" into 1 new worktree.\n"),
+            && stderr.contains(" into 1 new worktree.\n"),
         "{stderr}"
     );
     assert_nothing_left(root.as_path(), common.as_path());

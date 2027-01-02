@@ -26,12 +26,16 @@ monochromatic-javascript-text = { path = "../../javascript-text/core-rust", vers
 serde_json = { workspace = true, features = ["preserve_order"] }
 # Derive the record types' JSON fields and read stored records back.
 serde = { workspace = true, features = ["derive"] }
-# Derive the job key as today's createHash('sha256') does.
+# Derive the job key as today's createHash('sha256') does; the template digests too.
 sha2 = { workspace = true }
 
 [dev-dependencies]
+# Lets the comparison test print and read the lock reading as JSON, the shape node prints.
+serde = { workspace = true, features = ["derive"] }
 # Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
 monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
+# The speed test times this crate over long commands and many packages.
+monochromatic-time-growth-with-input-size = { path = "../../time-growth-with-input-size/core-rust", version = "=0.1.0" }
 
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }
