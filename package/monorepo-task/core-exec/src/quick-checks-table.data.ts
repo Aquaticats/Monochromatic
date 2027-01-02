@@ -544,6 +544,17 @@ export const QUICK_CHECKS: readonly QuickCheck[] = [
     runs: [SANDBOX_DEPS_CHECK_COMMAND,],
   },
   {
+    // On 2027-01-02 a new package landed with the version of a library the catalogue had moved on from that night.
+    name: 'the committed files that file-enforcer writes against what it writes today',
+    calledBy: catalogueReads('committed-file-drift',),
+    runs: [[
+      PANTS,
+      '--no-pantsd',
+      'export-codegen',
+      '//:check.files',
+    ],],
+  },
+  {
     name: 'the package server configuration against what its generator renders from the workspace',
     calledBy: catalogueReads('pnpr-config-drift',),
     runs: [PACKAGE_SERVER_CONFIG_CHECK_COMMAND,],
