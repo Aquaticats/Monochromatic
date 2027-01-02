@@ -80,6 +80,24 @@
       },
     },
   },
+  // The Rust mvm's folder tree: each provider in its own folder, shared code in folders named for what it does
+  // (AGENTS.md rules LYD, LYL and LYF).
+  {
+    "name": "layout-mvm-cli-rust",
+    "files": [
+      "package/mvm/cli-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+        "allow": "package/mvm/cli-rust/layout-allow-list/folder-rule.txt",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+        "allow": "package/mvm/cli-rust/layout-allow-list/file-rule.txt",
+      },
+    },
+  },
   // async-prompt's folder tree follows both layout rules from the start, as before-enter's does
   // (AGENTS.md rules LYD, LYL and LYF).
   {

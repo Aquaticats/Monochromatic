@@ -8580,6 +8580,10 @@ and the slot's per-slot claim is its first step and its last:
    An unreported name is `unknown` even when the error list fits the buffer.
    OpenZFS can destroy part of a batch before reporting another name's failure.
    A fresh all-namespace holder scan and the deferred-origin check run before each chunk.
+   The scan after the unmount decides whether destruction is owed,
+   and the scan before the first chunk is its own reading:
+   a copy that appears after the unmount scan is seen there,
+   and OpenZFS answers no `EBUSY` for a snapshot destroy while a copy stands.
 9. The clone's remaining names settled by the live inventory:
    a name no live snapshot carries by GUID is `destroyed`,
    a name a live snapshot carries with its own group is `intact`,
@@ -8589,7 +8593,11 @@ and the slot's per-slot claim is its first step and its last:
    A live snapshot at or below the clone's own group is inherited history and refuses.
 10. The head destroy,
    after that settlement and a fresh enumeration,
-   with the deferred-origin check and a fresh holder scan immediately before it:
+   with the deferred-origin check and the root scan check immediately before it,
+   and no fresh all-namespace holder scan:
+   `ZFS_IOC_DESTROY` itself answers `EBUSY` while anything holds the dataset,
+   and the removal asks again under its bound and then runs the who-keeps-it-busy search once,
+   so the kernel answer names a holder a scan between the chunks and the head would have named:
    the plan is rewritten `head=requested`,
    the clone is destroyed with no defer mark,
    and the word after it is `gone` when the clone's name is absent and no child of the pinned
@@ -9063,6 +9071,14 @@ so this budget is 2.3 times the 512-name request and under the largest accepted 
 A verified set that does not fit one request is sent as several,
 each preceded by its own fresh holder scan and its own deferred-origin check,
 and the plan records each request's per-name answer before the next one is sent.
+The head destroy is not preceded by a fresh holder scan:
+the pool answers `EBUSY` for a held dataset,
+and the request is asked again and searched once as step 10 states.
+With two forces the scan stays before the head,
+because only it hands the holders to the arm that ends them.
+A private copy that appears after the last snapshot request and before the head is left to that answer,
+and the clone's snapshots are already gone then,
+which is the residual step 10 accepts.
 
 The claim's own two refusals,
 a slot a live command holds and a claim that cannot be taken,
@@ -9156,7 +9172,7 @@ The removal cancels itself and puts the clone back at its slot when a holder blo
 "A removal that meets a holder cancels itself"):
 the mount handler's rollback of an unmount a holder kept busy,
 a missing or mismatched root scan for this unmount or one that identified another mount,
-the fresh all-namespace scan before a delete that saw a holder,
+the fresh all-namespace scan before a snapshot delete that saw a holder,
 and the head destroy the kernel refused `dataset is busy` after every one of the clone's own snapshots was gone.
 Each writes a `mount` request on the clone under a fresh nonce,
 waits for the handler's answer,
@@ -9787,7 +9803,7 @@ The plan's word is written once before the first ask and once after the last,
 and the answer carries how many asks the pool saw,
 how long they took and the pool's own words.
 A removal a person typed then asks again for as long as it waits for any passing holder,
-making the holder scan and the origin check again before each try,
+making the root scan check and the origin check again before each try,
 and says once that it is waiting;
 a removal the commit service carries out does not wait.
 When the pool still answers `EBUSY` the removal searches once for who keeps the dataset,
@@ -10191,11 +10207,13 @@ The act is `src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a
   under the claim's own rule that an owner gone with its birth identity holds nothing
   (`src/converting_the_main_checkout/single_owner_claim_liveness.rs`,
   `live_owner`).
-- The fresh scan before each destroy still refuses a holder it sees after the act ran,
+- The fresh scan before each snapshot chunk still refuses a holder it sees after the act ran,
   with its own sentence,
   because the act that ends is asked once,
   after the plan,
   and a holder that takes the clone afterwards is nobody's ending in this build.
+  Before the head the root scan check runs instead,
+  and a holder that takes the clone after the last chunk is answered by the destroy's `EBUSY` and its one search.
 
 The receipt's eight refusal words name what stopped the act.
 A locked holder is met by one refusal in this release,
@@ -10368,7 +10386,10 @@ A missing or mismatched report or one with another namespace stops that request 
 The service saw the ordinary slot before it unmounted it.
 The subsequent caller scan checks that the caller's own namespace is now clear.
 An incomplete read alone identifies no holder.
-The service report cannot replace the caller's fresh scan.
+The service report cannot replace the caller's fresh scan before a snapshot request;
+before the head destroy,
+the destroy's own `EBUSY` answer and its one who-keeps-it-busy search stand in for a second full scan,
+because the kernel refuses a held dataset there and the search then names the keeper.
 The decision those reads hand their findings to refuses a holder the never-end set's own half holds where a read hands it one,
 with `caller-protected-holds`
 (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/holder_preflight.rs`,
@@ -14051,8 +14072,10 @@ This section states the scan the ZFS worktree plan's step 9 builds
 "Step 9:
 Unmount from a fresh process,
 the staging folder and reattach"):
-step 16 consumes its result before each snapshot-destroy request and before the head destroy,
+step 16 consumes its result before each snapshot-destroy request,
 and step 18 reports its holders.
+Before the head destroy the root scan still answers,
+and the destroy's `EBUSY` is the holder check.
 The code is `package/git-policy/cli/src/the_parts_that_run_as_root_and_the_scans_they_make/scanning_for_holders_and_reading_the_answer_back/, src/the_parts_that_run_as_root_and_the_scans_they_make/the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam/`;
 the task grouping,
 the one mount table per namespace and the exact source match are
@@ -14158,7 +14181,9 @@ is refused by name before anything it holds is read.
 The GUID and the nonce are written in the file and never in its name.
 
 The nonce is the scan's own and never the clone's request nonce,
-so every destroy request's scan is a fresh answer that is told apart from the one before it.
+so every snapshot-destroy request's scan is a fresh answer that is told apart from the one before it;
+the head destroy has no scan of its own,
+and its busy answer is told apart by the asks the removal made.
 The `holder-scan` mode answers under `--nonce <32 hex digits>` when the caller
 names one and under a fresh nonce otherwise,
 and the wrapper's request before each destroy carries the nonce it will match

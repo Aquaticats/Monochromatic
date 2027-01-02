@@ -184,7 +184,11 @@ async function runBeamCli({
       'beam',
     ],
     ...((cwd === undefined) ? {} : { cwd, }),
-    env,
+    env: {
+      MVM_DEV_TOOLS_LOCK_ROOT: REPOSITORY_ROOT,
+      PATH: `${sandbox.bin}:/usr/bin:/bin`,
+      ...env,
+    },
     sandbox,
   },);
 }

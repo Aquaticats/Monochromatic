@@ -21,7 +21,7 @@ import {
   requestChars,
   type MemberIdentity,
   type TranscriptView,
-} from './stand-in-member-streams.ts';
+} from './stand-in-member-streams-fixture.ts';
 import {
   SIZE_REFUSAL,
   UNRECOGNIZED_REFUSAL,
