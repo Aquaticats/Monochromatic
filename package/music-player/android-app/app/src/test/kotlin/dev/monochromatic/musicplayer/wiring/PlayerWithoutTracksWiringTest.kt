@@ -576,13 +576,22 @@ class PlayerWithoutTracksWiringTest {
             controller.openLibrary(emptyList())
             message = messageOf(FirstRunState.DECLINED)
         }
-        for (label in listOf(ALLOW_ACCESS_LABEL, OPEN_FOLDER_LABEL)) {
-            composeTestRule.onNodeWithContentDescription(label).performScrollTo()
-            composeTestRule.onNodeWithContentDescription(label).assertIsDisplayed()
-            // The short window's round button (D162) floats at the bottom and covers no button brought up.
-            val brought: DpRect = composeTestRule.onNodeWithContentDescription(label).getUnclippedBoundsInRoot()
-            val round: DpRect = roundButtonBounds()
-            assert(brought.bottom <= round.top) { "$label at $brought is under the round button at $round" }
+        composeTestRule.waitForIdle()
+        // A stuck frame loop spins Compose's waitForIdle past the case's timeout; freezing the clock lets each scroll
+        // step end at a frame and fail the assertion instead of hanging the whole run.
+        composeTestRule.mainClock.autoAdvance = false
+        try {
+            for (label in listOf(ALLOW_ACCESS_LABEL, OPEN_FOLDER_LABEL)) {
+                composeTestRule.onNodeWithContentDescription(label).performScrollTo()
+                composeTestRule.mainClock.advanceTimeByFrame()
+                composeTestRule.onNodeWithContentDescription(label).assertIsDisplayed()
+                // The short window's round button (D162) floats at the bottom and covers no button brought up.
+                val brought: DpRect = composeTestRule.onNodeWithContentDescription(label).getUnclippedBoundsInRoot()
+                val round: DpRect = roundButtonBounds()
+                assert(brought.bottom <= round.top) { "$label at $brought is under the round button at $round" }
+            }
+        } finally {
+            composeTestRule.mainClock.autoAdvance = true
         }
     }
 
