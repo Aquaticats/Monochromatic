@@ -26,6 +26,18 @@ use monochromatic_copied_functions::{
     Language,
     functions_in,
 };
+/// The five-line floor and the counted-path language the commit check shares with the service's index.
+/// Why:
+///  One floor and one path rule keep the note and the index naming the same functions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FEWEST_CODE_LINES, language_of_source_path } from './what-counts-as-a-copied-function.ts';
+/// ```
+use crate::the_background_commit_helper::after_commit_work_of_the_service::what_counts_as_a_copied_function::{
+    FEWEST_CODE_LINES,
+    language_of_source_path,
+};
 /// What:
 ///  The shared byte-level path helper that turns raw Git path bytes into a filesystem name.
 /// Why:
@@ -91,43 +103,6 @@ use std::rc::Rc;
 /// type Path = string;
 /// ```
 use std::path::Path;
-
-/// What:
-///  The fewest code lines a function needs to count,
-///  as the decision sets it for the commit check.
-///  The commit note and its hit check share this one value,
-///  as the service's index of `main` uses the same five-line floor.
-/// Why:
-///  Shorter helpers are not the copies the note is about,
-///  and two sides that counted different floors would disagree.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const FEWEST_CODE_LINES = 5;
-/// ```
-pub(super) const FEWEST_CODE_LINES: usize = 5;
-
-/// What:
-///  The language of a path by its extension,
-///  or nothing for another file.
-///  `Option<Language>` is one language or nothing.
-/// Why:
-///  Only `.rs` and `.ts` files are scanned,
-///  both for the commit's input and for a hit's check.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const languageOfPath = (path: Uint8Array): Language | undefined => path.endsWith('.rs') ? 'rust' : path.endsWith('.ts') ? 'typescript' : undefined;
-/// ```
-pub(crate) fn language_of_path(path: &[u8]) -> Option<Language> {
-    if path.ends_with(b".rs") {
-        return Some(Language::Rust);
-    }
-    if path.ends_with(b".ts") {
-        return Some(Language::TypeScript);
-    }
-    return None;
-}
 
 /// What:
 ///  The first function in `bytes` whose body checksum equals `checksum`,
@@ -203,7 +178,7 @@ pub(crate) fn verified_function_at(
     changed: &std::collections::BTreeMap<Vec<u8>, Rc<[u8]>>,
     changed_paths: &BTreeSet<Vec<u8>>,
 ) -> Option<(String, usize)> {
-    let language = language_of_path(path)?;
+    let language = language_of_source_path(path)?;
     let bytes = tree_bytes(path, root, changed, changed_paths)?;
     let found = function_with_checksum(bytes.as_ref(), language, checksum)?;
     return Some((found.name, found.first_line));

@@ -37,10 +37,10 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
 /// The line-ending trimmer for one line of Git's output.
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_metadata::strip_git_line;
-/// The two limits the commit check and this index share.
+/// The limits and path rule the commit check and this index share.
 use crate::the_background_commit_helper::after_commit_work_of_the_service::what_counts_as_a_copied_function::{
     FEWEST_CODE_LINES,
-    LEFT_OUT_FOLDER,
+    counted_language_of_path,
 };
 /// The test-only fault point reached before the index file is published.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach;
@@ -48,7 +48,6 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_contr
 use monochromatic_copied_functions::{
     Function,
     IndexedFile,
-    Language,
     build_index,
     functions_in,
 };
@@ -69,62 +68,6 @@ use std::ffi::OsString;
 use std::path::Path;
 /// The shared byte list the object reader hands back.
 use std::rc::Rc;
-
-/// What:
-///  Whether one byte is the slash that separates path parts.
-/// Why:
-///  The path-part split takes one named predicate rather than a closure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isSlashByte = (byte) => byte === 0x2f;
-/// ```
-fn is_slash_byte(byte: &u8) -> bool {
-    return *byte == b'/';
-}
-
-/// What:
-///  Whether a path has a path part named `LEFT_OUT_FOLDER` and so lies under a `doc/` folder.
-/// Why:
-///  Measuring programs under any `doc/` folder are left out of the copy check,
-///  both the repository's own `doc/` and a package's.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const liesUnderLeftOutFolder = (path) => path.split('/').includes(LEFT_OUT_FOLDER.slice(0, -1));
-/// ```
-pub(super) fn lies_under_left_out_folder(path: &[u8]) -> bool {
-    let folder: &str = LEFT_OUT_FOLDER.trim_end_matches('/');
-    for part in path.split(is_slash_byte) {
-        if part == folder.as_bytes() {
-            return true;
-        }
-    }
-    return false;
-}
-
-/// What:
-///  The language of a tracked path this index holds,
-///  or nothing for another file or one under a left-out `doc/` folder.
-/// Why:
-///  The commit check scans Rust and TypeScript files and no others.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const languageOfIndexedPath = (path) => { if (liesUnderLeftOutFolder(path)) return undefined; if (path.endsWith('.rs')) return 'rust'; if (path.endsWith('.ts')) return 'typescript'; return undefined; };
-/// ```
-pub(super) fn language_of_indexed_path(path: &[u8]) -> Option<Language> {
-    if lies_under_left_out_folder(path) {
-        return None;
-    }
-    if path.ends_with(b".rs") {
-        return Some(Language::Rust);
-    }
-    if path.ends_with(b".ts") {
-        return Some(Language::TypeScript);
-    }
-    return None;
-}
 
 /// What:
 ///  Whether a mode names an ordinary file whose blob is source text;
@@ -297,7 +240,7 @@ pub(super) fn read_functions_files(
     let mut readable: Vec<CandidateRecord> = Vec::new();
     let mut files: Vec<IndexedFile> = Vec::new();
     for record in records {
-        if language_of_indexed_path(record.path.as_slice()).is_none() {
+        if counted_language_of_path(record.path.as_slice()).is_none() {
             continue;
         }
         if record.change == CandidateChange::Deleted {
@@ -318,7 +261,7 @@ pub(super) fn read_functions_files(
     let mut files_read: usize = 0;
     let mut source_bytes_read: u64 = 0;
     for candidate in version.candidates() {
-        let Some(language) = language_of_indexed_path(candidate.path.as_slice()) else {
+        let Some(language) = counted_language_of_path(candidate.path.as_slice()) else {
             continue;
         };
         let bytes: Rc<[u8]> = match store.bytes(candidate) {
@@ -375,7 +318,7 @@ pub(super) fn build_fresh(
     };
     let mut records: Vec<CandidateRecord> = Vec::new();
     for record in tree {
-        if language_of_indexed_path(record.path.as_slice()).is_none()
+        if counted_language_of_path(record.path.as_slice()).is_none()
             || !is_ordinary_file(record.mode)
         {
             continue;

@@ -30,21 +30,32 @@
 use super::copied_function_index_file::copies_in_index;
 /// What:
 ///  The verification of one indexed place in the committer's tree,
-///  the shared five-line floor,
 ///  and the sentence wording.
 /// Why:
-///  The tree check,
-///  the floor and the wording stay in one file of their own.
+///  The tree check and the wording stay in one file of their own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FEWEST_CODE_LINES, copySentence, languageOfPath, verifiedFunctionAt } from './copied_function_verification.ts';
+/// import { copySentence, verifiedFunctionAt } from './copied_function_verification.ts';
 /// ```
 use super::copied_function_verification::{
-    FEWEST_CODE_LINES,
     copy_sentence,
-    language_of_path,
     verified_function_at,
+};
+/// What:
+///  The five-line floor,
+///  the counted-path language and the doc-folder rule the service's index shares.
+/// Why:
+///  The note and the index must count the same functions and leave out the same paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FEWEST_CODE_LINES, counted_language_of_path, lies_under_left_out_folder } from './what-counts-as-a-copied-function.ts';
+/// ```
+use crate::the_background_commit_helper::after_commit_work_of_the_service::what_counts_as_a_copied_function::{
+    FEWEST_CODE_LINES,
+    counted_language_of_path,
+    lies_under_left_out_folder,
 };
 /// What:
 ///  The candidate state,
@@ -233,30 +244,6 @@ pub(crate) const COPIED_FUNCTION_WARNING_CODE: &str = "commit/copied-functions";
 const AT_MOST_COPY_LINES: usize = 10;
 
 /// What:
-///  Whether a path lies below a folder named `doc` in any of its directory segments.
-///  `&[u8]` borrows the raw Git path bytes.
-/// Why:
-///  Measuring programs under `doc/` are copied on purpose and the decision leaves them out.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const belowDoc = (path: Uint8Array) => path.toString().split('/').slice(0, -1).includes('doc');
-/// ```
-fn below_doc(path: &[u8]) -> bool {
-    let mut segment_start: usize = 0;
-    for (position, byte) in path.iter().enumerate() {
-        if *byte != b'/' {
-            continue;
-        }
-        if &path[segment_start..position] == b"doc" {
-            return true;
-        }
-        segment_start = position + 1;
-    }
-    return false;
-}
-
-/// What:
 ///  One copy pair:
 ///  the incoming function's path,
 ///  line and checksum,
@@ -355,7 +342,7 @@ pub(crate) fn copied_function_notes<F: RepositoryFacts>(
     let mut new_bytes: BTreeMap<Vec<u8>, Rc<[u8]>> = BTreeMap::new();
     let mut names: BTreeMap<(Vec<u8>, usize, u64), String> = BTreeMap::new();
     for candidate in version.candidates() {
-        if candidate.change == CandidateChange::Deleted || below_doc(candidate.path.as_slice()) {
+        if candidate.change == CandidateChange::Deleted {
             continue;
         }
         // What: `let Some(..) = .. else { .. }` picks the language from the path, or skips another file type.
@@ -363,9 +350,9 @@ pub(crate) fn copied_function_notes<F: RepositoryFacts>(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const language = languageOfPath(candidate.path); if (!language) continue;
+        // const language = countedLanguageOfPath(candidate.path); if (!language) continue;
         // ```
-        let Some(language) = language_of_path(candidate.path.as_slice()) else {
+        let Some(language) = counted_language_of_path(candidate.path.as_slice()) else {
             continue;
         };
         // What: `match` reads the candidate's commit bytes, or skips one they cannot be read from.
@@ -461,7 +448,7 @@ pub(crate) fn copied_function_notes<F: RepositoryFacts>(
     }
     let mut sentences: Vec<String> = Vec::new();
     for pair in pairs {
-        if below_doc(pair.other_path.as_slice()) {
+        if lies_under_left_out_folder(pair.other_path.as_slice()) {
             continue;
         }
         let Some((other_name, other_line)) = verified_function_at(

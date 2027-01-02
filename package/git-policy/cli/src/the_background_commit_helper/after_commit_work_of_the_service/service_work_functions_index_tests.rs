@@ -34,6 +34,7 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::functions_index_path;
 use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     take_bytes_read,
     take_reads,
@@ -333,7 +334,7 @@ fn a_fresh_repository_gets_its_index_after_the_first_commit_on_main() {
     let handlers: GitHandlers = GitHandlers::new_for_a_test(git_context());
     let item: WorkItem = maintenance_item(repo.as_path());
     assert_eq!(maintenance(&handlers, &item), Verdict::Done);
-    let index_path: PathBuf = index_file_path(repo.join(".git").as_path());
+    let index_path: PathBuf = functions_index_path(repo.join(".git").as_path());
     let bytes: Vec<u8> = std::fs::read(index_path.as_path()).expect("the fresh index exists");
     let index = open_index(bytes.as_slice()).expect("the fresh index opens");
     assert_eq!(index.commit(), head_of(repo.as_path()).as_bytes());
@@ -367,7 +368,7 @@ fn a_later_landing_reads_only_the_changed_file_and_counts_its_work() {
     baseline_bytes.extend_from_slice(changed_before.as_bytes());
     commit_all(repo.as_path(), "the baseline tree");
     let git_dir: PathBuf = repo.join(".git");
-    let index_path: PathBuf = index_file_path(git_dir.as_path());
+    let index_path: PathBuf = functions_index_path(git_dir.as_path());
     let first_starts: usize = starts_of(count.as_path());
     let first: FunctionsIndexUpdate =
         update_the_functions_index_of_main(&context, repo.as_path(), git_dir.as_path())
@@ -456,7 +457,7 @@ fn a_broken_index_file_is_built_anew() {
     write_source(repo.as_path(), "src/first.rs", first_body.as_str());
     commit_all(repo.as_path(), "the first tree");
     let git_dir: PathBuf = repo.join(".git");
-    let index_path: PathBuf = index_file_path(git_dir.as_path());
+    let index_path: PathBuf = functions_index_path(git_dir.as_path());
     let first: FunctionsIndexUpdate =
         update_the_functions_index_of_main(&context, repo.as_path(), git_dir.as_path())
             .expect("the first build runs");
@@ -519,7 +520,7 @@ fn a_killed_build_leaves_nothing_half() {
     write_source(repo.as_path(), "src/old.rs", first_body.as_str());
     commit_all(repo.as_path(), "the old tree");
     let git_dir: PathBuf = repo.join(".git");
-    let index_path: PathBuf = index_file_path(git_dir.as_path());
+    let index_path: PathBuf = functions_index_path(git_dir.as_path());
     let _first: FunctionsIndexUpdate =
         update_the_functions_index_of_main(&context, repo.as_path(), git_dir.as_path())
             .expect("the old index is built");
@@ -578,7 +579,7 @@ fn doc_programs_and_short_bodies_stay_out_of_the_index() {
     write_source(repo.as_path(), "src/short.rs", short.as_str());
     commit_all(repo.as_path(), "sources under doc and a short body");
     let git_dir: PathBuf = repo.join(".git");
-    let index_path: PathBuf = index_file_path(git_dir.as_path());
+    let index_path: PathBuf = functions_index_path(git_dir.as_path());
     let update: FunctionsIndexUpdate =
         update_the_functions_index_of_main(&context, repo.as_path(), git_dir.as_path())
             .expect("the index builds");
@@ -618,7 +619,7 @@ fn a_later_landing_removes_deleted_and_renamed_paths() {
     write_source(repo.as_path(), "src/old_name.rs", renamed.as_str());
     commit_all(repo.as_path(), "three source files");
     let git_dir: PathBuf = repo.join(".git");
-    let index_path: PathBuf = index_file_path(git_dir.as_path());
+    let index_path: PathBuf = functions_index_path(git_dir.as_path());
     let _first: FunctionsIndexUpdate =
         update_the_functions_index_of_main(&context, repo.as_path(), git_dir.as_path())
             .expect("the first index builds");
@@ -675,7 +676,7 @@ fn a_source_blob_larger_than_the_content_ceiling_is_skipped() {
     std::fs::write(big_path.as_path(), big.as_slice()).expect("the oversized source");
     commit_all(repo.as_path(), "a small source and an oversized one");
     let git_dir: PathBuf = repo.join(".git");
-    let index_path: PathBuf = index_file_path(git_dir.as_path());
+    let index_path: PathBuf = functions_index_path(git_dir.as_path());
     let update: FunctionsIndexUpdate =
         update_the_functions_index_of_main(&context, repo.as_path(), git_dir.as_path())
             .expect("the index builds past the oversized file");
@@ -707,7 +708,7 @@ fn a_four_code_line_function_is_below_the_floor() {
     write_source(repo.as_path(), "src/short.rs", short.as_str());
     commit_all(repo.as_path(), "a four-line body");
     let git_dir: PathBuf = repo.join(".git");
-    let index_path: PathBuf = index_file_path(git_dir.as_path());
+    let index_path: PathBuf = functions_index_path(git_dir.as_path());
     let _update: FunctionsIndexUpdate =
         update_the_functions_index_of_main(&context, repo.as_path(), git_dir.as_path())
             .expect("the index builds");

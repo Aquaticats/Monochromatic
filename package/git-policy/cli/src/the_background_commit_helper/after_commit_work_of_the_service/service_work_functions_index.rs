@@ -31,16 +31,17 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
     build_fresh,
     changed_records,
     commit_is_known,
-    language_of_indexed_path,
     main_commit,
     publish_index_file,
     read_functions_files,
     rooted_at,
 };
+/// The path rule both the index and the commit check follow.
+use crate::the_background_commit_helper::after_commit_work_of_the_service::what_counts_as_a_copied_function::counted_language_of_path;
 /// The index operations the copied-functions crate publishes.
 use monochromatic_copied_functions::open_index;
-/// The folder name the service keeps its repository files in.
-use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
+/// The one path of the repository's functions index.
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::functions_index_path;
 /// The reader of the index file that turns a link or pipe away.
 use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
 /// The Git context,
@@ -54,10 +55,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// The file name of the repository's index of the functions on `main`,
-/// inside the wrapper's data folder under the common Git directory.
-pub(crate) const FUNCTIONS_INDEX_FILE: &str = "functions-index";
 
 /// What:
 ///  What one run of the index update came to.
@@ -102,21 +99,6 @@ fn unchanged() -> FunctionsIndexUpdate {
 }
 
 /// What:
-///  The index file's path for a repository whose common Git directory is `common_dir`.
-/// Why:
-///  The service of the main checkout and the commit path both name this one file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const indexFile = (commonDir) => join(commonDir, 'monochromatic-git-policy-cli', 'functions-index');
-/// ```
-pub(crate) fn index_file_path(common_dir: &Path) -> PathBuf {
-    return common_dir
-        .join(DATA_FOLDER.current)
-        .join(FUNCTIONS_INDEX_FILE);
-}
-
-/// What:
 ///  Brings the repository's one functions index up to date with `refs/heads/main`.
 /// Why:
 ///  The service of the main checkout runs this after a landing;
@@ -132,7 +114,7 @@ pub(crate) fn update_the_functions_index_of_main(
 ) -> Result<FunctionsIndexUpdate, String> {
     let common_dir: PathBuf =
         monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of(git_dir);
-    let index_path: PathBuf = index_file_path(common_dir.as_path());
+    let index_path: PathBuf = functions_index_path(common_dir.as_path());
     let rooted: GitContext = rooted_at(context, repository);
     let Some(main) = main_commit(&rooted, repository)? else {
         return Ok(unchanged());
@@ -161,7 +143,7 @@ pub(crate) fn update_the_functions_index_of_main(
             let mut removed_paths: Vec<Vec<u8>> = Vec::new();
             let mut to_read: Vec<CandidateRecord> = Vec::new();
             for record in records {
-                if language_of_indexed_path(record.path.as_slice()).is_none() {
+                if counted_language_of_path(record.path.as_slice()).is_none() {
                     continue;
                 }
                 if record.change == CandidateChange::Deleted {
