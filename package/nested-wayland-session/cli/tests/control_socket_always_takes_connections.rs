@@ -411,82 +411,6 @@ fn descriptors_below_limit(
     return count;
 }
 
-/// Lists every descriptor the process holds with the path its open file names.
-///
-/// What:
-///  Reads `/proc/<pid>/fd` and the symbolic link of each entry.
-/// Why:
-///  A failed count names every place,
-///  including any number at or above the limit.
-fn describe_descriptors(pid: u32) -> String {
-    let mut entries: Vec<(u64, String)> = Vec::new();
-    for entry in fs::read_dir(format!("/proc/{pid}/fd")).expect("reading the server's descriptors")
-    {
-        let entry = entry.expect("reading one server descriptor entry");
-        let Ok(number) = entry
-            .file_name()
-            .to_str()
-            .and_then(|text| return text.parse::<u64>().ok())
-            .ok_or(())
-        else {
-            continue;
-        };
-        let target: String = match fs::read_link(entry.path()) {
-            Ok(target) => target.display().to_string(),
-            Err(_error) => String::from("unreadable"),
-        };
-        // What:     `(number, target)` is the one line of this descriptor number.
-        // Why:      The failure message sorts them by number.
-        entries.push((number, target));
-    }
-    entries.sort();
-    return entries
-        .into_iter()
-        .map(|(number, target)| return format!("{number}: {target}"))
-        .collect::<Vec<String>>()
-        .join("\n");
-}
-
-/// Describes every thread of the server and the system call it waits in.
-///
-/// What:
-///  Reads each `/proc/<pid>/task/<tid>/comm`,
-///  `wchan` and `syscall` and puts them on one line per thread.
-/// Why:
-///  A failed count shows whether the control thread is waiting in `accept` or somewhere else.
-fn describe_threads(pid: u32) -> String {
-    let mut lines: Vec<String> = Vec::new();
-    let tasks = match fs::read_dir(format!("/proc/{pid}/task")) {
-        Ok(entries) => entries,
-        Err(error) => return format!("task listing failed: {error}"),
-    };
-    for entry in tasks {
-        let Ok(entry) = entry else { continue };
-        let tid: String = entry.file_name().to_string_lossy().into_owned();
-        let comm: String = fs::read_to_string(format!("/proc/{pid}/task/{tid}/comm"))
-            .unwrap_or_default()
-            .trim()
-            .to_string();
-        let wchan: String = fs::read_to_string(format!("/proc/{pid}/task/{tid}/wchan"))
-            .unwrap_or_default()
-            .trim()
-            .to_string();
-        let syscall: String = fs::read_to_string(format!("/proc/{pid}/task/{tid}/syscall"))
-            .unwrap_or_default()
-            .trim()
-            .to_string();
-        lines.push(format!("{tid} {comm} wchan={wchan} syscall={syscall}"));
-    }
-    let unix_table: String = fs::read_to_string(format!("/proc/{pid}/net/unix"))
-        .unwrap_or_default()
-        .lines()
-        .filter(|line| line.contains("k/c") || line.contains("wayland-1"))
-        .collect::<Vec<&str>>()
-        .join("\n");
-    lines.push(format!("unix:\n{unix_table}"));
-    return lines.join("\n");
-}
-
 /// A started session killed with its process group when the test ends.
 struct ChildGuard {
     /// The running session process.
@@ -531,13 +455,10 @@ fn a_full_control_door_keeps_its_reserve_when_no_client_waits() {
         .arg(&path)
         .arg("--")
         .args(HOSTED_PROGRAM);
-    let stderr_path: PathBuf = scratch.directory.join("stderr.log");
-    let stderr_file: fs::File =
-        fs::File::create(&stderr_path).expect("creating the session's standard error file");
     command
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::from(stderr_file))
+        .stderr(Stdio::null())
         .env_remove("DISPLAY")
         .env_remove("XAUTHORITY")
         .env_remove("WAYLAND_DISPLAY")
@@ -556,17 +477,13 @@ fn a_full_control_door_keeps_its_reserve_when_no_client_waits() {
     let pid = guard.child.id();
     let open = open_descriptor_numbers(pid);
     let limit = limit_leaving_one_free_place(&open);
-    let before_descriptors: String = describe_descriptors(pid);
     set_open_file_limit(pid, limit);
     let _client = UnixStream::connect(&path).expect("connecting the one client the free place takes");
     std::thread::sleep(Duration::from_millis(300));
     let below = descriptors_below_limit(pid, limit);
-    let after_descriptors: String = describe_descriptors(pid);
-    let session_errors: String = fs::read_to_string(&stderr_path).unwrap_or_default();
-    let threads: String = describe_threads(pid);
     assert_eq!(
         below,
         usize::try_from(limit).expect("the limit is a machine count"),
-        "the control door gave its reserve up while no client waited; it holds {below} of {limit} open-file places; open before lowering: {open:?}\nbefore:\n{before_descriptors}\nafter:\n{after_descriptors}\nthreads:\n{threads}\nstderr:\n{session_errors}"
+        "the control door gave its reserve up while no client waited; it holds {below} of {limit} open-file places"
     );
 }
