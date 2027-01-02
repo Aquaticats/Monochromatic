@@ -28,13 +28,13 @@ use monochromatic_empty_home as _;
 
 /// Import the lookup of `node` on the test process's search path.
 /// What:
-///  `node_on_path` returns the executable `node` that the counter runs under.
+///  `program_on_path` returns the executable `node` that the counter runs under.
 /// Why:
 ///  the count program is TypeScript and reads the tests' fixtures from its arguments.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { nodeOnPath } from 'monochromatic-empty-home';
+/// import { programOnPath } from 'monochromatic-empty-home';
 /// ```
 use monochromatic_empty_home::program_on_path;
 
@@ -168,8 +168,7 @@ use std::path::{
 /// Import the process builder and its captured output.
 /// What:
 ///  `Command` configures the counter,
-///  `Output` holds its streams and status,
-///  `Stdio` is unused here but `Output` comes from the same module.
+///  and `Output` holds its streams and status.
 /// Why:
 ///  the test runs the counter as a child and reads its counts from standard error.
 ///
@@ -606,6 +605,45 @@ fn shape_of(
 }
 
 /// What:
+///  Quotes one text as a JSON string.
+/// Why:
+///  the counter reads its allowance as JSON and a fixture path must not break that object.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const jsonQuoted = (text: string) => JSON.stringify(text);
+/// ```
+fn json_quoted(text: &str) -> String {
+    let mut quoted: String = String::from("\"");
+    for character in text.chars() {
+        match character {
+            '\\' => quoted.push_str("\\\\"),
+            '"' => quoted.push_str("\\\""),
+            other => quoted.push(other),
+        }
+    }
+    quoted.push('"');
+    return quoted;
+}
+
+/// What:
+///  The allowance the counter needs for the stand-in manager run twice.
+/// Why:
+///  the probe and the scope start each open and read the manager script whole,
+///  so its file is read once per manager start and no more.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const managerAllowance = (manager: string) => JSON.stringify({ path: manager, opens: MANAGER_STARTS.length, bytesRead: managerScript().length * MANAGER_STARTS.length });
+/// ```
+fn manager_allowance(manager: &Path) -> String {
+    let path_json: String = json_quoted(manager.to_string_lossy().as_ref());
+    let starts: usize = MANAGER_STARTS.len();
+    let bytes: usize = manager_script().len() * starts;
+    return format!("{{\"path\":{path_json},\"opens\":{starts},\"bytesRead\":{bytes}}}");
+}
+
+/// What:
 ///  Reads the counted work by kind from the counter's standard error.
 /// Why:
 ///  the counter prints one line per path and the kinds it saw on that path;
@@ -668,6 +706,11 @@ fn count_one_start(
         .arg(shape.log.as_path());
     for name in expected_starts {
         command.args(["--starts", name]);
+    }
+    if scenario == SCENARIO_THROUGH_MANAGER {
+        command
+            .arg("--allow")
+            .arg(manager_allowance(shape.manager.as_path()));
     }
     command
         .arg("--")
