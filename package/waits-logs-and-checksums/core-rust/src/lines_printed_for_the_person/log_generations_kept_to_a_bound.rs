@@ -29,13 +29,18 @@
 //! await trimGenerations(target, retention);
 //! ```
 
+/// Writes a removal failure or an unreadable generation to the debug log.
 use crate::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+/// Holds the paths of the logs whose trim pass runs now.
 use std::collections::BTreeSet;
+/// Reads a file's device and inode to compare two names for one file.
 use std::os::unix::fs::MetadataExt;
+/// Borrowed and owned paths of a log and its generations.
 use std::path::{
     Path,
     PathBuf,
 };
+/// Serializes the claim of a log's one trim pass.
 use std::sync::Mutex;
 
 /// Module tag for diagnostics.

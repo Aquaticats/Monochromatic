@@ -16,7 +16,9 @@
 //! // a module that exists only in test builds
 //! export const removals = { note, forget, named };
 //! ```
+/// Interior mutability for the per-thread record of removal names.
 use std::cell::RefCell;
+/// Borrowed and owned paths of the removals this thread recorded.
 use std::path::{
     Path,
     PathBuf,

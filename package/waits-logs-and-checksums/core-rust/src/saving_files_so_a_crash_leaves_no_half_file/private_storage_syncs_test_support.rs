@@ -15,11 +15,13 @@
 //! export const syncs = { skipTheDurabilitySyncsHere, isFaithful, recordFileSync, takeFileSyncs, recordDirectorySync, takeDirectorySyncs };
 //! ```
 
+/// Borrowed and owned paths of the files and folders a test synced.
 use std::path::{
     Path,
     PathBuf,
 };
 
+/// Whether this process's durability syncs still reach the disk.
 static SYNCING_IS_FAITHFUL: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(true);
 

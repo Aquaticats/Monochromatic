@@ -45,6 +45,7 @@
 /// The paths a request and a collection give the trees,
 /// and the name of one tree.
 use std::ffi::OsString;
+/// Borrowed path of a commit scratch tree.
 use std::path::Path;
 /// The lock that keeps the record of one process's requests to itself.
 use std::sync::Mutex;
