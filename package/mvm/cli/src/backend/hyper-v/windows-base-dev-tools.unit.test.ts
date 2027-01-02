@@ -1164,11 +1164,12 @@ await describe({
         /**
          Milliseconds the stand-in takes to answer the install host call.
          */
-        const INSTALL_DELAY_MS = 2_500;
+        const INSTALL_DELAY_MS = 6_000;
         /**
-         Default host command bound, far below the install call's own time.
+         Default host command bound: below the install call's own time, and long enough for the stand-in to start on a busy
+         computer, where 800 ms were not.
          */
-        const SHORT_DEFAULT_MS = 800;
+        const SHORT_DEFAULT_MS = 5_000;
         const { lockRoot, root, state, } = await worldOf({ toolsInstallDelayMs: INSTALL_DELAY_MS, },);
         const folder = baseFolderOf(root,);
         const plainName = 'windows-server-2025-eval-20261227T000000Z.vhdx';

@@ -13,6 +13,17 @@
 //! ```
 
 /// What:
+///     The not-started exit status the sentences folder owns.
+/// Why:
+///     A duplicate sending ends at that same status so the host saves nothing for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS } from './machine-gone.ts';
+/// ```
+use crate::sentences_and_exit_statuses::RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS;
+
+/// What:
 ///     Folder of the per-run Git configuration file and setup markers.
 /// Why:
 ///     The status file and exported values sit beside the Git configuration.
@@ -138,45 +149,6 @@ pub const RUN_COMMIT_NORMAL_ACCOUNT: &str = "ubuntu";
 pub const RUN_COMMIT_NORMAL_HOME: &str = "/home/ubuntu";
 
 /// What:
-///     Root of the development tools installed in the guest.
-/// Why:
-///     The environment search path and the normal account's ownership line name it.
-///     Its value is copied from `dev-tools-recipe-paths.ts` until that folder's piece lands.
-///     `lines_that_install_the_dev_tools/` will hold this same value,
-///     and that piece joins the two copies into one definition;
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const DEV_TOOLS_ROOT = '/opt/mvm-dev-tools';
-/// ```
-pub(crate) const DEV_TOOLS_ROOT: &str = "/opt/mvm-dev-tools";
-
-/// What:
-///     Rustup home of the development tools installed in the guest.
-/// Why:
-///     Both phases export RUSTUP_HOME with this value.
-///     Its value is copied from `dev-tools-recipe-paths.ts` until that folder's piece lands.
-///     `lines_that_install_the_dev_tools/` will hold this same value,
-///     and that piece joins the two copies into one definition;
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const DEV_TOOLS_RUSTUP_HOME = `${DEV_TOOLS_ROOT}/rustup`;
-/// ```
-pub(crate) const DEV_TOOLS_RUSTUP_HOME: &str = "/opt/mvm-dev-tools/rustup";
-
-/// What:
-///     Exit status of a guest script that failed before the caller's command started.
-/// Why:
-///     The host keeps no template from a run whose command never started.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS = 125;
-/// ```
-pub(crate) const RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS: u8 = 125;
-
-/// What:
 ///     Exit status a duplicate sending uses when another sending already holds the phase claim.
 /// Why:
 ///     The host reads it as "the command never started" so a duplicate saves no template.
@@ -185,7 +157,8 @@ pub(crate) const RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS: u8 = 125;
 /// ```ts
 /// const RUN_COMMIT_PHASE_CLAIM_TAKEN_EXIT_STATUS = RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS;
 /// ```
-pub const RUN_COMMIT_PHASE_CLAIM_TAKEN_EXIT_STATUS: u8 = 125;
+pub const RUN_COMMIT_PHASE_CLAIM_TAKEN_EXIT_STATUS: u8 =
+    RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS as u8;
 
 /// What:
 ///     Attempts one machine gives the checkout fetch before the run ends as not started.

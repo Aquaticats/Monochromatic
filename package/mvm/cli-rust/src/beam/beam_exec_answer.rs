@@ -186,7 +186,7 @@ use crate::starting_programs_and_ssh::streaming_a_programs_output::{
 
 /// Import the shell-line builder shared with Podman's exec.
 /// What:
-///     `shell_line_from_words` turns the caller's words into one line a POSIX shell reads.
+///     `typed_exec_shell_line_from_words` turns the caller's words into one line a POSIX shell reads.
 ///     Its sibling is the Beam wrapper that gives that line its end marker.
 /// Why:
 ///     Beam and Podman quote their words the same way.
@@ -195,7 +195,7 @@ use crate::starting_programs_and_ssh::streaming_a_programs_output::{
 /// ```ts
 /// import { shellLineFromWords } from './exec-shell.ts';
 /// ```
-use crate::reading_words_and_printing::shell_line_from_exec_words::shell_line_from_words;
+use crate::reading_words_and_printing::shell_line_from_exec_words::typed_exec_shell_line_from_words;
 
 /// Import Beam's output-too-large words and its streamed stderr reader.
 /// What:
@@ -222,8 +222,7 @@ use crate::beam::beam_streamed_stderr::{
 ///     `beam_script_with_end_marker` wraps the guest script,
 ///     `beam_client_ends_with_gone_words` spots Beam's gone line,
 ///     `gone_machine_sentence`,
-/// `connection_broke_while_running_sentence` and
-///     `connection_broke_unanswered_sentence` word the three failures,
+///     `connection_broke_while_running_sentence` and `connection_broke_unanswered_sentence` word the three failures,
 ///     and the two `RUN_COMMIT_` constants carry their exit statuses.
 ///     Their sibling is the listing this answer asks after a client end.
 /// Why:
@@ -378,7 +377,7 @@ pub(crate) fn answer(
     let Some(command_words) = parse_beam_command() else {
         return SizesAnswer::HandOver;
     };
-    let command_line: String = shell_line_from_words(words.as_slice());
+    let command_line: String = typed_exec_shell_line_from_words(words.as_slice());
     let wrapped_words: Vec<String> = vec![
         String::from("sh"),
         String::from("-c"),
