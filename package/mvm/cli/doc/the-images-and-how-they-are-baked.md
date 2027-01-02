@@ -335,8 +335,8 @@ and `fontconfig`,
 its folder stands before the toolchain on `PATH`,
 so `cargo` asks it first,
 and a failed download or checksum stops the preparation with a sentence saying the command does not start.
-A baked Ubuntu or CachyOS image also builds `cargo-shadow` from the `origin/main` commit
-that last touched `package/cargo-shadow` or a crate it uses,
+A baked Ubuntu or CachyOS image also builds `cargo-shadow` from the `main` branch
+at the moment the bake fetches it (the recipe names no commit),
 records that commit in `/opt/mvm-dev-tools/cargo-shadow-main/main-commit`,
 and links `cargo` and `cargo-shadow` to that build;
 a `run-commit` preparation installs only the released archive.
