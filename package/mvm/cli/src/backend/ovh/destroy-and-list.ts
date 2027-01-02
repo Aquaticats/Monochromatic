@@ -25,14 +25,9 @@ import { VM_PREFIX, } from '../../config.ts';
 import type { VmInfo, } from '../../list.ts';
 import { machineFolder, } from '../../vm-folder.ts';
 import {
-  cloudLeftoverNames,
   removeCloudMachineFolder,
-  sweepCloudMachineFolders,
 } from '../cloud-machine-folder.ts';
-import {
-  endEveryMachine,
-  standingMachinesSentence,
-} from '../destroy-every-machine.ts';
+import { sweepCloudMachines, } from '../destroy-every-machine.ts';
 import { refuseRunNameReading, } from '../refuse-run-name-reading.ts';
 import type { DestroyTarget, } from '../types.ts';
 import {
@@ -62,6 +57,7 @@ import {
 } from './instances.ts';
 import type {
   OvhFlavor,
+  OvhImage,
   OvhInstance,
 } from './types.ts';
 
@@ -74,6 +70,70 @@ import type {
  ```
  */
 const l = tagged({ tag: 'mvm', },);
+
+/**
+ Unprefixed name of one OVHcloud instance.
+
+ @param instance - instance the project lists
+
+ @returns the name without the mvm- prefix
+
+ @example
+ ```ts
+ instanceName(instance); // 'dev-01'
+ ```
+ */
+function instanceName(instance: OvhInstance,): string {
+  return instance.name
+    .slice(VM_PREFIX.length,);
+}
+
+/**
+ Deletes one OVHcloud snapshot image.
+
+ @param image - snapshot image to delete
+
+ @example
+ ```ts
+ await deleteSnapshotImage({ id: 's-1' });
+ ```
+ */
+async function deleteSnapshotImage(image: OvhImage,): Promise<void> {
+  await deleteSnapshot({ imageId: image.id, },);
+}
+
+/**
+ Reads the snapshot images carrying mvm's prefix to sweep.
+
+ @returns snapshot images whose name starts with the prefix
+
+ @example
+ ```ts
+ await mvmSnapshots();
+ ```
+ */
+async function mvmSnapshots(): Promise<readonly OvhImage[]> {
+  return (await listSnapshots()).filter(function mvmSnapshot(snapshot,) {
+    return snapshot.name
+      .startsWith(VM_PREFIX,);
+  },);
+}
+
+/**
+ Names one OVHcloud snapshot image for a destroy failure.
+
+ @param image - snapshot image
+
+ @returns its name
+
+ @example
+ ```ts
+ snapshotName({ name: 'mvm-snap-1' }); // 'mvm-snap-1'
+ ```
+ */
+function snapshotName(image: OvhImage,): string {
+  return image.name;
+}
 
 //region Destroy and list
 
@@ -328,105 +388,29 @@ export async function ovhDestroyAll(): Promise<void> {
    Machines whose delete OVHcloud accepted.
    */
   const deleted: OvhInstance[] = [];
-  /**
-   Why a delete did not get sent.
-   */
-  const deleteFailures: string[] = [];
-  /**
-   Why the wait did not confirm the accepted deletes, when it failed.
-   */
-  let waitFailure: unknown;
-  if (instances.length === 0) {
-    rl.info('no VMs to destroy',);
-  }
-  else {
-    rl.info(`destroying all ${String(instances.length,)} VMs`,);
-    deleteFailures.push(...await endEveryMachine({
-      end: async function deleteOne(instance) {
-        await deleteInstance({ instanceId: instance.id, },);
-        deleted.push(instance,);
-      },
-      machines: instances,
-      nameOf: function nameOf(instance,) {
-        return instance.name
-          .slice(VM_PREFIX.length,);
-      },
-    },),);
-    if (deleteFailures.length === 0) {
-      rl.info(
-        `OVHcloud accepted every delete; waiting for the project's listing to let them go`,
-      );
-    }
-    if (deleted.length > 0) {
-      try {
-        await waitUntilDeleted({
-          instances: deleted.map(function awaitingDeletion(instance,) {
-            return {
-              id: instance.id,
-              name: instance.name
-                .slice(VM_PREFIX.length,),
-            };
-          },),
-        },);
-      }
-      catch (error: unknown) {
-        waitFailure = error;
-      }
-    }
-  }
-  /**
-   Snapshots carrying the tool's prefix; swept so an interrupted clone cannot leak one.
-   */
-  const snapshots = await listSnapshots();
-  const snapshotFailures = await endEveryMachine({
-    end: async function deleteOne(snapshot) {
-      await deleteSnapshot({ imageId: snapshot.id, },);
+  await sweepCloudMachines({
+    acceptedLine: `OVHcloud accepted every delete; waiting for the project's listing to let them go`,
+    deleteMachine: async function deleteOne(instance) {
+      await deleteInstance({ instanceId: instance.id, },);
+      deleted.push(instance,);
     },
-    machines: snapshots.filter(function mvmSnapshot(snapshot,) {
-      return snapshot.name
-        .startsWith(VM_PREFIX,);
-    },),
-    nameOf: function nameOf(snapshot,) {
-      return snapshot.name;
-    },
-  },);
-  /**
-   Names every listed machine carried, so no folder of one still standing is swept.
-   */
-  const listedNames = instances.map(function unprefixed(instance,) {
-    return instance.name
-      .slice(VM_PREFIX.length,);
-  },);
-  /**
-   The machines whose delete this sweep confirmed gone.
-   */
-  const confirmed = (waitFailure === undefined)
-    ? deleted.map(function unprefixed(instance,) {
-      return instance.name
-        .slice(VM_PREFIX.length,);
-    },)
-    : [];
-  /**
-   Folders this host kept under names no instance carries.
-   */
-  const leftovers = await cloudLeftoverNames({ machines: listedNames, },);
-  await sweepCloudMachineFolders({
-    names: [
-      ...confirmed,
-      ...leftovers,
-    ],
+    deleteSnapshot: deleteSnapshotImage,
+    machines: instances,
+    nameOf: instanceName,
     rl,
+    snapshots: mvmSnapshots,
+    snapshotNameOf: snapshotName,
+    waitForDeleted: async function waitForDeletes() {
+      await waitUntilDeleted({
+        instances: deleted.map(function awaitingDeletion(instance,) {
+          return {
+            id: instance.id,
+            name: instanceName(instance,),
+          };
+        },),
+      },);
+    },
   },);
-  if (leftovers.length === 0) {
-    rl.info('this host keeps no folder for a machine the project no longer holds',);
-  }
-  const failures = [...deleteFailures, ...snapshotFailures,];
-  if ((failures.length > 0) || (waitFailure !== undefined)) {
-    throw new Error([
-      ...((failures.length === 0) ? [] : [standingMachinesSentence(failures,),]),
-      ...((waitFailure === undefined) ? [] : [caughtValueText(waitFailure,),]),
-    ].join('. ',),);
-  }
 }
 
 /**

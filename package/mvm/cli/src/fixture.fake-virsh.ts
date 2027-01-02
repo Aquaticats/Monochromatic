@@ -1502,6 +1502,46 @@ function declaredState({
 }
 
 /**
+ Text the scenario makes a domain command fail with, when it asks for a failure.
+
+ @param domain - domain name as the call named it
+
+ @param scenario - scenario for this invocation
+
+ @param subcommand - the command word
+
+ @returns failure text when the scenario asks for a failure
+
+ @example
+ ```ts
+ const failure = scriptedFailureOf({ domain: 'mvm-dev', scenario, subcommand: 'destroy' });
+ ```
+ */
+function scriptedFailureOf({
+  domain,
+  scenario,
+  subcommand,
+}: {
+  readonly domain: string;
+  readonly scenario: Scenario;
+  readonly subcommand: string;
+},): unknown {
+  if (subcommand !== 'destroy')
+    return scenario.undefineFailure;
+  /**
+   Stop failures the scenario names per domain.
+   */
+  const stopFailures = isRecord(scenario.stopFailures,) ? scenario.stopFailures : undefined;
+  /**
+   Text this exact domain's stop fails with, when the scenario names one.
+   */
+  const domainStopFailure = stopFailures?.[domain];
+  if ((typeof domainStopFailure) === 'string')
+    return domainStopFailure;
+  return scenario.stopFailure;
+}
+
+/**
  Handles `destroy <domain>` and `undefine <domain> [--remove-all-storage]`, which
  answer for a missing domain, a domain libvirt will not stop, and a domain it will
  not undefine the way libvirt does.
@@ -1552,14 +1592,11 @@ async function runDomainCommand({
   /**
    Text the scenario makes this call fail with, when it asks for a failure.
    */
-  const stopFailures = isRecord(scenario.stopFailures,) ? scenario.stopFailures : undefined;
-  /**
-   Text this exact domain's stop fails with, when the scenario names one.
-   */
-  const domainStopFailure = stopFailures?.[domain];
-  const scripted = (subcommand === 'destroy')
-    ? ((typeof domainStopFailure === 'string') ? domainStopFailure : scenario.stopFailure)
-    : scenario.undefineFailure;
+  const scripted = scriptedFailureOf({
+    domain,
+    scenario,
+    subcommand,
+  },);
   if ((typeof scripted) === 'string') {
     if ((subcommand === 'undefine') && (scenario.undefineDropsDefinition === true)) {
       await editState({

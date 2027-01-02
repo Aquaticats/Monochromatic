@@ -14,6 +14,7 @@ import {
 } from '../destroy-every-machine.ts';
 import { refuseRunNameReading, } from '../refuse-run-name-reading.ts';
 import type { DestroyTarget, } from '../types.ts';
+import type { HostNote, } from '../hosts/host-note-json.ts';
 import {
   readHostNotes,
   removeHostNote,
@@ -110,6 +111,22 @@ export async function destroy(args: DestroyTarget,): Promise<void> {
 }
 
 /**
+ Names one UTM machine for a sweep failure.
+
+ @param note - note standing on the Mac
+
+ @returns its machine name
+
+ @example
+ ```ts
+ noteMachineName(note); // 'mac-1'
+ ```
+ */
+function noteMachineName(note: HostNote,): string {
+  return note.name;
+}
+
+/**
  Ends every machine the notes of this checkout name on the Mac.
 
  @throws Error when ending a machine leaves something behind; its note stays
@@ -160,8 +177,6 @@ export async function destroyAll(): Promise<void> {
     machines: notes.filter(function ownCheckout(note,) {
       return note.checkout === checkout;
     },),
-    nameOf: function nameOf(note,) {
-      return note.name;
-    },
+    nameOf: noteMachineName,
   },),);
 }

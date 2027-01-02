@@ -15,6 +15,22 @@ import type { VmInfo, } from './list.ts';
 //region The sweep
 
 /**
+ Names one listed machine for a sweep failure.
+
+ @param machine - machine the listing returned
+
+ @returns its unprefixed name
+
+ @example
+ ```ts
+ machineName({ name: 'dev-01', state: 'running' }); // 'dev-01'
+ ```
+ */
+function machineName(machine: VmInfo,): string {
+  return machine.name;
+}
+
+/**
  Ends listed machines one at a time, continuing past a failure.
 
  @param backend - backend whose destroy ends each machine
@@ -47,9 +63,7 @@ export async function destroyListedMachines({
       await backend.destroy({ word: machine.name, },);
     },
     machines,
-    nameOf: function nameOf(machine,) {
-      return machine.name;
-    },
+    nameOf: machineName,
   },);
   /**
    All the reasons the call must still fail, in the order they were met.

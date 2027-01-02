@@ -637,7 +637,7 @@ await describe({
       timeout: 120_000,
     },),
     it({
-      name: 'destroy --all ends the other two sandboxes, fails, and names da-01 with Windows Sandbox\'s reason',
+      name: 'destroy --all ends the other two sandboxes, fails, and names da-02 with Windows Sandbox\'s reason',
       fn: async () => {
         const { root, state, } = await sandboxWorld();
         await withEnv(envOf({ root, state, },), async () => {
@@ -685,7 +685,7 @@ await describe({
             state,
             world: {
               mode: 'ok',
-              sandboxesStaying: [ids[0] ?? ''],
+              sandboxesStaying: [ids[1] ?? ''],
             },
           },);
           let refused: unknown;
@@ -695,13 +695,13 @@ await describe({
           catch (error: unknown) {
             refused = error;
           }
-          expect(String(refused,),).toContain('da-01',);
+          expect(String(refused,),).toContain('da-02',);
           expect(String(refused,),).toContain('is still open',);
-          expect(await sandboxIds(state,),).toStrictEqual([ids[0] ?? '',],);
+          expect(await sandboxIds(state,),).toStrictEqual([ids[1] ?? '',],);
           const left = await readHostNotes({ alias: 'win-host', os: 'windows', },);
           expect(left.map(function name(note,) {
             return note.name;
-          },),).toStrictEqual(['da-01',],);
+          },),).toStrictEqual(['da-02',],);
         },);
       },
       timeout: 120_000,

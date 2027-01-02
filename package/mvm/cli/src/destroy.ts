@@ -434,6 +434,22 @@ export async function destroy({
 }
 
 /**
+ Names one libvirt machine for a sweep failure.
+
+ @param name - machine name without the mvm- prefix
+
+ @returns the name unchanged
+
+ @example
+ ```ts
+ sameMachineName('dev-01'); // 'dev-01'
+ ```
+ */
+function sameMachineName(name: string,): string {
+  return name;
+}
+
+/**
  Destroys all managed VMs.
  
  The listing decides what is destroyed, so a folder whose machine libvirt no
@@ -511,9 +527,7 @@ export async function destroyAll(): Promise<void> {
       },);
     },
     machines: endable,
-    nameOf: function nameOf(name,) {
-      return name;
-    },
+    nameOf: sameMachineName,
   },);
   for (const line of keptTemplates)
     rl.info(`keeping ${line}`,);

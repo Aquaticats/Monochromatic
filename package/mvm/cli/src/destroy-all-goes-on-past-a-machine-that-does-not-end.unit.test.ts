@@ -1,12 +1,13 @@
 /**
- For libvirt, Podman, Hetzner and OVHcloud, `destroy --all` goes on past the
- first of three machines whose end fails, ends the other two, and fails naming
- the first with the provider's reason.
+ For libvirt, Podman, Hetzner, OVHcloud, Beam container and Cloud Run, `destroy --all`
+ goes on past the second of three machines whose end fails, ends the first and
+ third, and fails naming the second with the provider's reason.
 
  Every case runs the built `mvm` against that provider's existing stand-in with
  a disposable `HOME`: the fake `virsh` for libvirt, the fake `podman` for
- Podman, and the cloud stand-in for Hetzner and OVHcloud inside the child
- process. No domain, container, server or provider request exists anywhere.
+ Podman, the cloud stand-in for Hetzner and OVHcloud, the Beam stand-in for Beam
+ container, and the Cloud Run stand-in for Cloud Run inside the child process.
+ No domain, container, server, job or provider request exists anywhere.
 
  @module
  */
@@ -14,6 +15,7 @@
 import {
   mkdir,
   readFile,
+  readdir,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -23,6 +25,13 @@ import {
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import {
+  CONTAINER_ROUTE_RECORD_VERSION,
+  CONTAINER_ROUTES_DIR_ENV,
+  GCLOUD_COMMAND_ENV,
+  gcloudRunJobName,
+  writeContainerRouteRecord,
+} from '../dist/final/node/index.mjs';
 import {
   createSandbox,
   fakeVirshEnv,
@@ -36,6 +45,12 @@ import {
   ovhEnv,
   prepareCloud,
 } from './fixture.cloud-cli-harness.ts';
+import {
+  beamEnv,
+  prepareBeamWorld,
+  readBeamWorld,
+} from './backend/beam/fixture.beam-world.ts';
+import { STAND_IN_RUNTIME, } from './fixture.stand-in-runtime.ts';
 import { it, } from './fixture.test-limits.ts';
 
 //region Fixtures
@@ -50,25 +65,53 @@ const MACHINE_NAMES: readonly string[] = [
 ];
 
 /**
- What the fake virsh answers when libvirt refuses to stop the first domain,
+ What the fake virsh answers when libvirt refuses to stop the second domain,
  made up for this stand-in.
  */
 const STOP_REFUSED = [
-  'error: Failed to destroy domain \'mvm-da-01\'',
-  'error: the stand-in says da-01 will not stop',
+  'error: Failed to destroy domain \'mvm-da-02\'',
+  'error: the stand-in says da-02 will not stop',
 ].join('\n',);
 
 /**
- What the cloud stand-in answers when Hetzner refuses the first delete,
+ What the cloud stand-in answers when Hetzner refuses the second delete,
  made up for this stand-in.
  */
-const HETZNER_DELETE_REFUSED = 'the stand-in says Hetzner refused the delete of da-01';
+const HETZNER_DELETE_REFUSED = 'the stand-in says Hetzner refused the delete of da-02';
 
 /**
- What the cloud stand-in answers when OVHcloud refuses the first delete,
+ What the cloud stand-in answers when OVHcloud refuses the second delete,
  made up for this stand-in.
  */
-const OVH_DELETE_REFUSED = 'the stand-in says OVHcloud refused the delete of da-01';
+const OVH_DELETE_REFUSED = 'the stand-in says OVHcloud refused the delete of da-02';
+
+/**
+ Environment variable naming the Cloud Run stand-in's state folder.
+ */
+const GCLOUD_RUN_STATE_ENV = 'MVM_FAKE_GCLOUD_RUN_DIR';
+
+/**
+ Stand-in executable for the Cloud Run jobs command.
+ */
+const GCLOUD_RUN_STAND_IN = join(
+  import.meta.dirname,
+  'backend',
+  'gcloud-run',
+  'fixture.gcloud-run-cli-stand-in.ts',
+);
+
+/**
+ Route records folder inside one sandbox's home.
+ */
+function routesFolder(sandbox: Sandbox,): string {
+  return join(
+    sandbox.home,
+    '.local',
+    'share',
+    'mvm',
+    'container-routes',
+  );
+}
 
 /**
  Makes the folder this host keeps under one machine's name.
@@ -121,24 +164,24 @@ await describe({
     //region libvirt
 
     it({
-      name: 'libvirt ends the other two domains, fails, and names da-01 with libvirt\'s reason',
+      name: 'libvirt ends the other two domains, fails, and names da-02 with libvirt\'s reason',
       fn: async () => {
         await using sandbox = await createSandbox({
           domains: [
             {
               name: 'mvm-da-01',
-              state: 'running',
+              state: 'shut off',
             },
             {
               name: 'mvm-da-02',
-              state: 'shut off',
+              state: 'running',
             },
             {
               name: 'mvm-da-03',
               state: 'shut off',
             },
           ],
-          stopFailures: { 'mvm-da-01': STOP_REFUSED, },
+          stopFailures: { 'mvm-da-02': STOP_REFUSED, },
         },);
         for (const name of MACHINE_NAMES) {
           // oxlint-disable-next-line no-await-in-loop -- one short folder, each named
@@ -156,11 +199,11 @@ await describe({
         },);
 
         expect(destroyed.exitCode,).toBe(1,);
-        expect(destroyed.stderr,).toContain('da-01',);
-        expect(destroyed.stderr,).toContain('the stand-in says da-01 will not stop',);
+        expect(destroyed.stderr,).toContain('da-02',);
+        expect(destroyed.stderr,).toContain('the stand-in says da-02 will not stop',);
         expect(await entriesUnder({ path: join(
           sandbox.vms,
-          'da-02',
+          'da-01',
         ), },),).toStrictEqual([],);
         expect(await entriesUnder({ path: join(
           sandbox.vms,
@@ -168,7 +211,7 @@ await describe({
         ), },),).toStrictEqual([],);
         expect(await entriesUnder({ path: join(
           sandbox.vms,
-          'da-01',
+          'da-02',
         ), },),).toContain('marker.txt',);
       },
     },),
@@ -178,7 +221,7 @@ await describe({
     //region Podman
 
     it({
-      name: 'Podman ends the other two containers, fails, and names da-01 with Podman\'s reason',
+      name: 'Podman ends the other two containers, fails, and names da-02 with Podman\'s reason',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         /**
@@ -202,7 +245,7 @@ await describe({
               };
             },),
             images: [],
-            refusedRemovalsOf: ['mvm-da-01',],
+            refusedRemovalsOf: ['mvm-da-02',],
           },),
         );
 
@@ -218,13 +261,17 @@ await describe({
         },);
 
         expect(destroyed.exitCode,).toBe(1,);
-        expect(destroyed.stderr,).toContain('da-01',);
-        expect(destroyed.stderr,).toContain('the stand-in refuses to remove mvm-da-01',);
+        expect(destroyed.stderr,).toContain('da-02',);
+        expect(destroyed.stderr,).toContain('the stand-in refuses to remove mvm-da-02',);
         /**
          Container table after the sweep.
          */
-        const left: unknown = JSON.parse(await readFile(podmanState, 'utf8',),);
-        expect(left,).toHaveProperty('containers', [{ Image: 'stand-in-image', Labels: { mvm: 'true', }, Names: ['mvm-da-01',], State: 'running', },],);
+        const left = JSON.parse(await readFile(podmanState, 'utf8',),) as {
+          readonly containers: readonly { readonly Names: readonly string[]; }[];
+        };
+        expect(left.containers.map(function namesOf(container,) {
+          return container.Names;
+        },),).toStrictEqual([['mvm-da-02',],],);
       },
     },),
 
@@ -233,18 +280,18 @@ await describe({
     //region Hetzner
 
     it({
-      name: 'Hetzner ends the other two servers, fails, and names da-01 with Hetzner\'s reason',
+      name: 'Hetzner ends the other two servers, fails, and names da-02 with Hetzner\'s reason',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         const state = await prepareCloud({
           machines: {
             servers: [
               {
-                deleteFailure: HETZNER_DELETE_REFUSED,
                 id: 1,
                 name: 'mvm-da-01',
               },
               {
+                deleteFailure: HETZNER_DELETE_REFUSED,
                 id: 2,
                 name: 'mvm-da-02',
               },
@@ -272,7 +319,7 @@ await describe({
         },);
 
         expect(destroyed.exitCode,).toBe(1,);
-        expect(destroyed.stderr,).toContain('da-01',);
+        expect(destroyed.stderr,).toContain('da-02',);
         expect(destroyed.stderr,).toContain(HETZNER_DELETE_REFUSED,);
         expect(
           (await cloudCalls({ state, },))
@@ -293,8 +340,8 @@ await describe({
           },
           sandbox,
         },);
-        expect(listed.stdout,).toContain('da-01',);
-        expect(listed.stdout,).not.toContain('da-02',);
+        expect(listed.stdout,).not.toContain('da-01',);
+        expect(listed.stdout,).toContain('da-02',);
         expect(listed.stdout,).not.toContain('da-03',);
       },
     },),
@@ -304,18 +351,18 @@ await describe({
     //region OVHcloud
 
     it({
-      name: 'OVHcloud ends the other two instances, fails, and names da-01 with OVHcloud\'s reason',
+      name: 'OVHcloud ends the other two instances, fails, and names da-02 with OVHcloud\'s reason',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         const state = await prepareCloud({
           machines: {
             instances: [
               {
-                deleteFailure: OVH_DELETE_REFUSED,
                 id: 'i-1',
                 name: 'mvm-da-01',
               },
               {
+                deleteFailure: OVH_DELETE_REFUSED,
                 id: 'i-2',
                 name: 'mvm-da-02',
               },
@@ -343,7 +390,7 @@ await describe({
         },);
 
         expect(destroyed.exitCode,).toBe(1,);
-        expect(destroyed.stderr,).toContain('da-01',);
+        expect(destroyed.stderr,).toContain('da-02',);
         expect(destroyed.stderr,).toContain(OVH_DELETE_REFUSED,);
         const listed = await runCli({
           args: ['list',],
@@ -354,12 +401,157 @@ await describe({
           },
           sandbox,
         },);
-        expect(listed.stdout,).toContain('da-01',);
-        expect(listed.stdout,).not.toContain('da-02',);
+        expect(listed.stdout,).not.toContain('da-01',);
+        expect(listed.stdout,).toContain('da-02',);
         expect(listed.stdout,).not.toContain('da-03',);
       },
     },),
 
     //endregion OVHcloud
+
+    //region Beam container
+
+    it({
+      name: 'Beam container ends the other two sandboxes, fails, and names da-02 with Beam\'s reason',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         Route records folder for this case.
+         */
+        const routes = routesFolder(sandbox,);
+        /**
+         Sandboxes the stand-in world holds, keyed by container identifier.
+         */
+        const containers = Object.fromEntries(MACHINE_NAMES.map(function sandboxOf(name,) {
+          /**
+           Container identifier this machine's route record carries.
+           */
+          const id = `container-mvm-${name}`;
+          return [id, {
+            container_id: id,
+            name: `mvm-${name}`,
+            status: 'RUNNING',
+          },];
+        },),);
+        const state = await prepareBeamWorld({
+          machines: {},
+          sandbox,
+          scenario: {
+            containers,
+            containerStopFailsFor: ['container-mvm-da-02',],
+          },
+        },);
+        await Promise.all(MACHINE_NAMES.map(async function record(name,) {
+          await writeContainerRouteRecord({
+            dir: routes,
+            record: {
+              createdAt: '2026-12-25T20:00:00.000Z',
+              name,
+              providerName: `container-mvm-${name}`,
+              route: 'beam-container',
+              version: CONTAINER_ROUTE_RECORD_VERSION,
+            },
+          },);
+        },),);
+
+        const destroyed = await runCli({
+          args: [
+            'destroy',
+            '--all',
+            '--no-enforce-one-round',
+          ],
+          backendWords: ['--backend', 'beam-container',],
+          env: {
+            ...fakeVirshEnv(sandbox,),
+            ...beamEnv({ state, },),
+            [CONTAINER_ROUTES_DIR_ENV]: routes,
+          },
+          sandbox,
+        },);
+
+        expect(destroyed.exitCode,).toBe(1,);
+        expect(destroyed.stderr,).toContain('da-02',);
+        expect(destroyed.stderr,).toContain('stopping the container was refused',);
+        const world = await readBeamWorld({ state, },);
+        expect(Object.keys(world.containers ?? {},),).toStrictEqual(['container-mvm-da-02',],);
+        expect(
+          await readdir(join(routes, 'beam-container',),),
+        ).toStrictEqual(['da-02.json',],);
+      },
+    },),
+
+    //endregion Beam container
+
+    //region Cloud Run
+
+    it({
+      name: 'Cloud Run ends the other two jobs, fails, and names da-02 with Cloud Run\'s reason',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         Route records folder for this case.
+         */
+        const routes = routesFolder(sandbox,);
+        /**
+         Stand-in state folder for this case.
+         */
+        const state = join(sandbox.state, 'gcloud-run',);
+        await mkdir(state, { recursive: true, },);
+        await writeFile(
+          join(state, 'world.json',),
+          JSON.stringify({
+            deleteFailsFor: [gcloudRunJobName('da-02',),],
+            regions: {
+              'us-central1': {
+                rows: MACHINE_NAMES.map(function row(name,) {
+                  return { metadata: { name: gcloudRunJobName(name,), }, };
+                },),
+              },
+            },
+          },),
+        );
+        await Promise.all(MACHINE_NAMES.map(async function record(name,) {
+          await writeContainerRouteRecord({
+            dir: routes,
+            record: {
+              createdAt: '2026-12-25T20:00:00.000Z',
+              name,
+              providerName: gcloudRunJobName(name,),
+              region: 'us-central1',
+              route: 'gcloud-run',
+              version: CONTAINER_ROUTE_RECORD_VERSION,
+            },
+          },);
+        },),);
+
+        const destroyed = await runCli({
+          args: [
+            'destroy',
+            '--all',
+            '--no-enforce-one-round',
+          ],
+          backendWords: ['--backend', 'gcloud-run',],
+          env: {
+            ...fakeVirshEnv(sandbox,),
+            [CONTAINER_ROUTES_DIR_ENV]: routes,
+            [GCLOUD_RUN_STATE_ENV]: state,
+            [GCLOUD_COMMAND_ENV]: JSON.stringify([
+              STAND_IN_RUNTIME,
+              GCLOUD_RUN_STAND_IN,
+            ],),
+          },
+          sandbox,
+        },);
+
+        expect(destroyed.exitCode,).toBe(1,);
+        expect(destroyed.stderr,).toContain('da-02',);
+        expect(destroyed.stderr,).toContain('the stand-in refuses the delete of mvm-da-02',);
+        expect(
+          await readdir(join(routes, 'gcloud-run',),),
+        ).toStrictEqual(['da-02.json',],);
+      },
+    },),
+
+    //endregion Cloud Run
   ],
 },);

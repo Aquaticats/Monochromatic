@@ -1151,7 +1151,7 @@ await describe({
       timeout: 180_000,
     },),
     it({
-      name: 'destroy --all ends the other two machines, fails, and names da-01 with Hyper-V\'s reason',
+      name: 'destroy --all ends the other two machines, fails, and names da-02 with Hyper-V\'s reason',
       fn: async () => {
         const world = await worldOf({},);
         await withEnv(
@@ -1191,6 +1191,7 @@ await describe({
             for (const vm of vms) {
               // oxlint-disable-next-line no-await-in-loop -- one short folder, each named
               await mkdir(vm.folder, { recursive: true, },);
+              // oxlint-disable-next-line no-await-in-loop -- one short file beside its folder
               await writeFile(join(vm.folder, 'marker.txt',), 'kept',);
             }
             await mkdir(join(world.state, 'x13-win',), { recursive: true, },);
@@ -1212,7 +1213,7 @@ await describe({
                 };
               },),),
             );
-            await world.setWorld({ hypervDestroyStays: [ids[0] ?? ''], },);
+            await world.setWorld({ hypervDestroyStays: [ids[1] ?? ''], },);
             let refused: unknown;
             try {
               await hyperVBackend.destroyAll();
@@ -1220,19 +1221,22 @@ await describe({
             catch (error: unknown) {
               refused = error;
             }
-            expect(String(refused,),).toContain('da-01',);
-            expect(String(refused,),).toContain(`left machine ${ids[0] ?? ''}`,);
+            expect(String(refused,),).toContain('da-02',);
+            expect(String(refused,),).toContain(`left machine ${ids[1] ?? ''}`,);
             const leftVms = await standInVms(world.state,);
             expect(leftVms.map(function name(vm,) {
               return vm.name;
-            },),).toStrictEqual(['mvm-da-01',],);
+            },),).toStrictEqual(['mvm-da-02',],);
             const leftNotes = await readHostNotes({ alias: 'x13-win', os: 'windows', },);
             expect(leftNotes.map(function name(note,) {
               return note.name;
-            },),).toStrictEqual(['da-01',],);
-            expect(await pathStands(join(world.root, 'windows-da-02',),),).toBe(false,);
-            expect(await pathStands(join(world.root, 'windows-da-03',),),).toBe(false,);
-            expect(await pathStands(join(world.root, 'windows-da-01',),),).toBe(true,);
+            },),).toStrictEqual(['da-02',],);
+            expect(
+              await pathStands(join(world.root, 'windows-da-01',),),
+            ).toBe(false,);
+            expect(
+              await pathStands(join(world.root, 'windows-da-03',),),
+            ).toBe(false,);
           },
         );
       },

@@ -14,7 +14,6 @@
  @module
  */
 
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
@@ -22,14 +21,9 @@ import { IncompleteListingError, } from '../../incomplete-listing.ts';
 import type { VmInfo, } from '../../list.ts';
 import { machineFolder, } from '../../vm-folder.ts';
 import {
-  cloudLeftoverNames,
   removeCloudMachineFolder,
-  sweepCloudMachineFolders,
 } from '../cloud-machine-folder.ts';
-import {
-  endEveryMachine,
-  standingMachinesSentence,
-} from '../destroy-every-machine.ts';
+import { sweepCloudMachines, } from '../destroy-every-machine.ts';
 import { refuseRunNameReading, } from '../refuse-run-name-reading.ts';
 import type { DestroyTarget, } from '../types.ts';
 import {
@@ -47,7 +41,10 @@ import {
   waitForDeleteActions,
 } from './delete-wait.ts';
 import { readLabelledServers, } from './labelled-server-listing.ts';
-import type { HetznerServer, } from './types.ts';
+import type {
+  HetznerImage,
+  HetznerServer,
+} from './types.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -58,6 +55,26 @@ import type { HetznerServer, } from './types.ts';
  ```
  */
 const l = tagged({ tag: 'mvm', },);
+
+/**
+ Unprefixed name of one verified Hetzner server.
+
+ @param server - server record already verified by the listing reader
+
+ @returns the name without the mvm- prefix
+
+ @example
+ ```ts
+ serverName(server); // 'dev-01'
+ ```
+ */
+function serverName(server: HetznerServer,): string {
+  return server.name
+    .startsWith(VM_PREFIX,)
+    ? server.name
+      .slice(VM_PREFIX.length,)
+    : server.name;
+}
 
 /**
  Turns one verified Hetzner server into the row a listing displays.
@@ -73,11 +90,7 @@ const l = tagged({ tag: 'mvm', },);
  */
 function vmInfoOfServer(server: HetznerServer,): VmInfo {
   return {
-    name: server.name
-      .startsWith(VM_PREFIX,)
-      ? server.name
-        .slice(VM_PREFIX.length,)
-      : server.name,
+    name: serverName(server,),
     state: server.status,
     /**
      Size the server was made with, when the response embeds it; a response
@@ -193,6 +206,53 @@ export async function hetznerDestroy({
 }
 
 /**
+ Deletes one Hetzner snapshot image.
+
+ @param image - snapshot image to delete
+
+ @example
+ ```ts
+ await deleteSnapshotImage({ id: 1 });
+ ```
+ */
+async function deleteSnapshotImage(image: HetznerImage,): Promise<void> {
+  await deleteImage({ id: image.id, },);
+}
+
+/**
+ Reads the mvm-labelled snapshot images to sweep.
+
+ @returns snapshot images the label selector matches
+
+ @example
+ ```ts
+ await mvmSnapshotImages();
+ ```
+ */
+async function mvmSnapshotImages(): Promise<readonly HetznerImage[]> {
+  return await listImages({
+    labelSelector: MVM_LABEL_SELECTOR,
+    type: 'snapshot',
+  },);
+}
+
+/**
+ Names one Hetzner snapshot image for a destroy failure.
+
+ @param image - snapshot image
+
+ @returns its identifier as text
+
+ @example
+ ```ts
+ snapshotImageName({ id: 1 }); // '1'
+ ```
+ */
+function snapshotImageName(image: HetznerImage,): string {
+  return String(image.id,);
+}
+
+/**
  Destroys every mvm-managed server, then sweeps mvm-managed snapshot images as
  a backstop against leaked clone snapshots. Both are scoped by the ownership
  label selector, never by name prefix.
@@ -242,119 +302,31 @@ export async function hetznerDestroyAll(): Promise<void> {
    were sent, which is what the wait that follows reads.
    */
   const deleted: DeletedServer[] = [];
-  /**
-   VM names without the mvm- prefix, in listing order.
-   */
-  const listedNames = servers.map(function named(server,) {
-    return server.name
-      .startsWith(VM_PREFIX,)
-      ? server.name
-        .slice(VM_PREFIX.length,)
-      : server.name;
-  },);
-  /**
-   Why a server's delete did not get sent.
-   */
-  const deleteFailures: string[] = [];
-  /**
-   Why the wait did not confirm the accepted deletes, when it failed.
-   */
-  let waitFailure: unknown;
-  if (servers.length === 0) {
-    rl.info('no VMs to destroy',);
-  }
-  else {
-    rl.info(`destroying all ${String(servers.length,)} VMs`,);
-    deleteFailures.push(...await endEveryMachine({
-      end: async function deleteOne(server) {
-        /**
-         Action this delete answered with, which reports the server gone.
-         */
-        const action = await deleteServer({ id: server.id, },);
-        /**
-         VM name without the mvm- prefix, which is what the log lines name.
-         */
-        const serverName = server.name
-          .startsWith(VM_PREFIX,)
-          ? server.name
-            .slice(VM_PREFIX.length,)
-          : server.name;
-        deleted.push({
-          actionId: action.id,
-          name: serverName,
-        },);
-      },
-      machines: servers,
-      nameOf: function nameOf(server,) {
-        return server.name
-          .startsWith(VM_PREFIX,)
-          ? server.name
-            .slice(VM_PREFIX.length,)
-          : server.name;
-      },
-    },),);
-    if (deleted.length > 0) {
-      if (deleteFailures.length === 0) {
-        rl.info('Hetzner accepted every delete; waiting for every action to report its server gone',);
-      }
-      try {
-        await waitForDeleteActions({
-          deletes: deleted,
-          rl,
-        },);
-      }
-      catch (error: unknown) {
-        waitFailure = error;
-      }
-    }
-  }
-
-  /**
-   mvm-labelled snapshot images; swept so an interrupted clone cannot leak one.
-   */
-  const images = await listImages({
-    labelSelector: MVM_LABEL_SELECTOR,
-    type: 'snapshot',
-  },);
-  const imageFailures = await endEveryMachine({
-    end: async function deleteOne(image) {
-      await deleteImage({ id: image.id, },);
+  await sweepCloudMachines({
+    acceptedLine: 'Hetzner accepted every delete; waiting for every action to report its server gone',
+    deleteMachine: async function deleteOne(server) {
+      /**
+       Action this delete answered with, which reports the server gone.
+       */
+      const action = await deleteServer({ id: server.id, },);
+      deleted.push({
+        actionId: action.id,
+        name: serverName(server,),
+      },);
     },
-    machines: images,
-    nameOf: function nameOf(image,) {
-      return String(image.id,);
-    },
-  },);
-
-  /**
-   The servers whose delete this sweep confirmed gone.
-   */
-  const confirmed = (waitFailure === undefined)
-    ? deleted.map(function named(entry,) {
-      return entry.name;
-    },)
-    : [];
-  /**
-   Folders this host kept under names no server carried before the deletes.
-   */
-  const leftovers = await cloudLeftoverNames({ machines: listedNames, },);
-  await sweepCloudMachineFolders({
-    names: [
-      ...confirmed,
-      ...leftovers,
-    ],
+    deleteSnapshot: deleteSnapshotImage,
+    machines: servers,
+    nameOf: serverName,
     rl,
+    snapshots: mvmSnapshotImages,
+    snapshotNameOf: snapshotImageName,
+    waitForDeleted: async function waitForDeletes() {
+      await waitForDeleteActions({
+        deletes: deleted,
+        rl,
+      },);
+    },
   },);
-  if (leftovers.length === 0) {
-    rl.info('this host keeps no folder for a machine the project no longer holds',);
-  }
-  const machineFailures = [...deleteFailures, ...imageFailures,];
-  if ((machineFailures.length > 0) || (waitFailure !== undefined)) {
-    throw new Error([
-      ...((machineFailures.length === 0) ? [] : [standingMachinesSentence(machineFailures,),]),
-      ...((waitFailure === undefined) ? [] : [caughtValueText(waitFailure,),]),
-    ].join('. ',),);
-  }
 }
 
 /**

@@ -7,6 +7,11 @@
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
+import {
+  cloudLeftoverNames,
+  sweepCloudMachineFolders,
+} from './cloud-machine-folder.ts';
+
 //region The sweep
 
 /**
@@ -111,7 +116,13 @@ export async function collectEveryMachine<Source, Machine>({
   readonly failures: readonly string[];
   readonly machines: readonly Machine[];
 }> {
+  /**
+   Sentences naming each source whose machines could not be read.
+   */
   const failures: string[] = [];
+  /**
+   Machines every readable source listed.
+   */
   const machines: Machine[] = [];
   for (const source of list) {
     try {
@@ -145,6 +156,176 @@ export function unremovedSnapshotsSentence(failures: readonly string[],): string
 }
 
 /**
+ Waits for the deletes the provider accepted, returning why the wait failed.
+
+ @param acceptedLine - sentence logged when every delete was accepted
+
+ @param deleteFailures - sentences naming each delete that failed
+
+ @param rl - tagged logger the sweep reports through
+
+ @param waitForDeleted - waits for the accepted deletes
+
+ @returns why the wait failed in its `failure` field, absent when it confirmed every delete
+
+ @example
+ ```ts
+ const { failure } = await waitForAcceptedDeletes({ acceptedLine, deleteFailures, rl, waitForDeleted });
+ ```
+ */
+async function waitForAcceptedDeletes({
+  acceptedLine,
+  deleteFailures,
+  rl,
+  waitForDeleted,
+}: {
+  readonly acceptedLine: string;
+  readonly deleteFailures: readonly string[];
+  readonly rl: { readonly info: (message: string,) => void; };
+  readonly waitForDeleted: () => Promise<void>;
+},): Promise<{ readonly failure?: string }> {
+  if (deleteFailures.length === 0)
+    rl.info(acceptedLine,);
+  try {
+    await waitForDeleted();
+    return {};
+  }
+  catch (error: unknown) {
+    return { failure: caughtValueText(error,), };
+  }
+}
+
+/**
+ Sweeps one cloud provider's machines: deletes each in turn, waits for the
+ accepted deletes, deletes the provider's snapshots, removes folders no machine
+ carries, and throws one error naming every machine left and why.
+
+ @param acceptedLine - sentence logged when every delete was accepted
+
+ @param deleteMachine - operation deleting one machine
+
+ @param deleteSnapshot - operation deleting one snapshot
+
+ @param machines - machines to delete, in listing order
+
+ @param nameOf - machine name without the mvm- prefix
+
+ @param rl - tagged logger the sweep reports through
+
+ @param snapshots - reads the snapshots to sweep
+
+ @param snapshotNameOf - snapshot name its delete failure names
+
+ @param waitForDeleted - waits for the accepted deletes, reading the caller's own record of them
+
+ @throws Error naming every machine that may still stand and any wait failure
+
+ @example
+ ```ts
+ await sweepCloudMachines({ acceptedLine, deleteMachine, deleteSnapshot, machines, nameOf, rl, snapshots, snapshotNameOf, waitForDeleted });
+ ```
+ */
+export async function sweepCloudMachines<Machine, Snapshot>({
+  acceptedLine,
+  deleteMachine,
+  deleteSnapshot,
+  machines,
+  nameOf,
+  rl,
+  snapshots,
+  snapshotNameOf,
+  waitForDeleted,
+}: {
+  readonly acceptedLine: string;
+  readonly deleteMachine: (machine: Machine,) => Promise<void>;
+  readonly deleteSnapshot: (snapshot: Snapshot,) => Promise<void>;
+  readonly machines: readonly Machine[];
+  readonly nameOf: (machine: Machine,) => string;
+  readonly rl: {
+    readonly debug: (message: string,) => void;
+    readonly info: (message: string,) => void;
+  };
+  readonly snapshots: () => Promise<readonly Snapshot[]>;
+  readonly snapshotNameOf: (snapshot: Snapshot,) => string;
+  readonly waitForDeleted: () => Promise<void>;
+},): Promise<void> {
+  /**
+   Names of machines whose delete the provider accepted, in listing order.
+   */
+  const deletedNames: string[] = [];
+  if (machines.length === 0) {
+    rl.info('no VMs to destroy',);
+  }
+  else {
+    rl.info(`destroying all ${String(machines.length,)} VMs`,);
+  }
+  /**
+   Sentences naming each machine whose delete failed.
+   */
+  const deleteFailures = await endEveryMachine({
+    end: async function deleteOne(machine,) {
+      await deleteMachine(machine,);
+      deletedNames.push(nameOf(machine,),);
+    },
+    machines,
+    nameOf,
+  },);
+  /**
+   Why the wait did not confirm the accepted deletes, when it failed.
+   */
+  const waited = (deletedNames.length === 0)
+    ? {}
+    : await waitForAcceptedDeletes({
+      acceptedLine,
+      deleteFailures,
+      rl,
+      waitForDeleted,
+    },);
+  /**
+   Sentences naming each snapshot whose delete failed.
+   */
+  const snapshotFailures = await endEveryMachine({
+    end: async function deleteOne(snapshot,) {
+      await deleteSnapshot(snapshot,);
+    },
+    machines: await snapshots(),
+    nameOf: snapshotNameOf,
+  },);
+  /**
+   Names of machines whose delete the wait confirmed gone.
+   */
+  const confirmed = (waited.failure === undefined) ? deletedNames : [];
+  /**
+   Folders this host kept under names no machine carried before the deletes.
+   */
+  const leftovers = await cloudLeftoverNames({ machines: machines.map(function named(machine,) {
+    return nameOf(machine,);
+  },), },);
+  await sweepCloudMachineFolders({
+    names: [
+      ...confirmed,
+      ...leftovers,
+    ],
+    rl,
+  },);
+  if (leftovers.length === 0)
+    rl.info('this host keeps no folder for a machine the project no longer holds',);
+  /**
+   Sentences naming every machine and snapshot whose end failed.
+   */
+  const failures = [
+    ...deleteFailures,
+    ...snapshotFailures,
+  ];
+  if ((failures.length > 0) || (waited.failure !== undefined)) {
+    throw new Error([
+      ...((failures.length === 0) ? [] : [standingMachinesSentence(failures,),]),
+      ...((waited.failure === undefined) ? [] : [waited.failure,]),
+    ].join('. ',),);
+  }
+}
+
+/**
  Throws one error naming unread hosts and every machine that may still stand.
 
  @param standing - `name: reason` sentences for machines whose end failed
@@ -165,6 +346,9 @@ export function throwForSweep({
   readonly standing: readonly string[];
   readonly unread: readonly string[];
 },): void {
+  /**
+   Sentences of every failure this sweep reports.
+   */
   const parts: string[] = [];
   if (unread.length > 0)
     parts.push(`could not read machines on these hosts: ${unread.join('; ',)}`,);

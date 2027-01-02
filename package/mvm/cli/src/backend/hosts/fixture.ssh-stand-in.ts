@@ -4616,13 +4616,16 @@ async function runPowerShellScript({
       alias,
       root: state,
     },)).hypervDestroyStays ?? [];
-    const removed = matched.filter(function keptByWorld(entry,) {
+    /**
+     Machines this destroy removes, keeping the ones this world leaves standing.
+     */
+    const removed = new Set(matched.filter(function keptByWorld(entry,) {
       return (!stays.includes(entry.id,)) && (!stays.includes(entry.name,));
-    },);
+    },),);
     await writeHyperVVms({
       alias,
       vms: vms.filter(function kept(entry,) {
-        return !removed.includes(entry,);
+        return !removed.has(entry,);
       },),
     },);
     if (taskName !== '') {

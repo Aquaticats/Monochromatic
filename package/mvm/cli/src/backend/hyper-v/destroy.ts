@@ -284,6 +284,46 @@ export async function destroyHyperVMachine({
 }
 
 /**
+ One collected Hyper-V machine and the host its note stands on.
+ */
+type CollectedHyperVMachine = {
+  readonly alias: string;
+  readonly note: HostNote;
+};
+
+/**
+ Names one host for a read failure.
+
+ @param alias - host alias whose notes could not be read
+
+ @returns sentence prefix naming the host
+
+ @example
+ ```ts
+ hostEntryName({ alias: 'x13-win' }); // 'host x13-win'
+ ```
+ */
+function hostEntryName({ alias }: { readonly alias: string; },): string {
+  return `host ${alias}`;
+}
+
+/**
+ Names one collected Hyper-V machine for a destroy failure.
+
+ @param note - note standing on the host
+
+ @returns its machine name
+
+ @example
+ ```ts
+ collectedHyperVMachineName({ note }); // 'dev-01'
+ ```
+ */
+function collectedHyperVMachineName({ note }: { readonly note: HostNote; },): string {
+  return note.name;
+}
+
+/**
  Ends every machine this computer's notes record on every hyper-v host, leaving
  machines another computer made there untouched.
 
@@ -311,32 +351,29 @@ export async function destroyAllHyperVMachines(): Promise<void> {
    */
   const collected = await collectEveryMachine({
     list: hosts,
-    machinesOn: async function machinesOn(entry) {
+    machinesOn: async function machinesOn(entry): Promise<readonly CollectedHyperVMachine[]> {
+      /**
+       Notes standing on this host.
+       */
       const notes = await readHyperVNotes(entry.alias,);
       return notes
         .filter(function ownComputer(note,) {
           return note.computer === computer;
         },)
         .map(function onHost(note,) {
-          return { alias: entry.alias, note, };
+          return {
+            alias: entry.alias,
+            note,
+          };
         },);
     },
-    nameOf: function hostName(entry,) {
-      return `host ${entry.alias}`;
-    },
+    nameOf: hostEntryName,
   },);
   throwForSweep({
     standing: await endEveryMachine({
-      end: async function endOne(machine) {
-        await endOneNotedMachine({
-          alias: machine.alias,
-          note: machine.note,
-        },);
-      },
+      end: endOneNotedMachine,
       machines: collected.machines,
-      nameOf: function nameOf(machine,) {
-        return machine.note.name;
-      },
+      nameOf: collectedHyperVMachineName,
     },),
     unread: collected.failures,
   },);

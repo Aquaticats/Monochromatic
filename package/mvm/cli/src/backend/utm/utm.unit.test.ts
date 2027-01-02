@@ -1347,7 +1347,7 @@ await describe({
       },
     },),
     it({
-      name: 'destroy --all ends the other two machines, fails, and names da-01 with UTM\'s reason',
+      name: 'destroy --all ends the other two machines, fails, and names da-02 with UTM\'s reason',
       fn: async () => {
         const world = await makeWorld();
         await withWorld(world, async () => {
@@ -1373,7 +1373,7 @@ await describe({
             'da-01',
             'da-02',
             'da-03',
-          ].map(function note(name, index) {
+          ].map(function note(name,) {
             return {
               attempt: `${name}-attempt`,
               backend: 'utm',
@@ -1394,8 +1394,8 @@ await describe({
           await writeFile(join(world.root, 'notes.json',), JSON.stringify(notes,),);
           await writeUtmRows({
             rows: [
-              { failDelete: true, name: 'mvm-da-01', status: 'started', uuid: 'UUID-da-01', },
-              { name: 'mvm-da-02', status: 'started', uuid: 'UUID-da-02', },
+              { name: 'mvm-da-01', status: 'started', uuid: 'UUID-da-01', },
+              { failDelete: true, name: 'mvm-da-02', status: 'started', uuid: 'UUID-da-02', },
               { name: 'mvm-da-03', status: 'started', uuid: 'UUID-da-03', },
             ],
             state: world.state,
@@ -1407,14 +1407,18 @@ await describe({
           catch (error: unknown) {
             refused = error;
           }
-          expect(String(refused,),).toContain('da-01',);
+          expect(String(refused,),).toContain('da-02',);
           expect(String(refused,),).toContain('delete refused by stand-in',);
           const left = await readHostNotes({ alias: world.alias, os: 'macos', },);
           expect(left.map(function named(entry,) {
             return entry.name;
-          },),).toStrictEqual(['da-01',],);
-          expect(await pathStands(join(world.root, 'da-02-attempt',),),).toBe(false,);
-          expect(await pathStands(join(world.root, 'da-03-attempt',),),).toBe(false,);
+          },),).toStrictEqual(['da-02',],);
+          expect(
+            await pathStands(join(world.root, 'da-01-attempt',),),
+          ).toBe(false,);
+          expect(
+            await pathStands(join(world.root, 'da-03-attempt',),),
+          ).toBe(false,);
         },);
       },
       timeout: 30_000,
