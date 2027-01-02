@@ -362,13 +362,15 @@ impl Writer {
                 return format!("{view_name}_LayoutCell({state_var}, {view_path})");
             }
             if has_place_bindings(&owner) {
-                if deferred {
-                    return format!(
-                        "SlintPlaced({{ {state_var}.x.value }}, {{ {state_var}.y.value }}, {{ {state_var}.width.value }}, {{ {state_var}.height.value }}) {{\n{call}\n}}"
-                    );
-                }
+                // What: `width` and `height` are the scope's fixed lengths, or NaN for an axis that fills the parent.
+                // Why: a deferred place must tell an unassigned or parent-filled axis apart from a written zero length.
                 let (width, height, fill_arguments) =
                     slint_place_size_arguments(&state_var, &owner);
+                if deferred {
+                    return format!(
+                        "SlintPlaced({{ {state_var}.x.value }}, {{ {state_var}.y.value }}, {{ {width} }}, {{ {height} }}) {{\n{call}\n}}"
+                    );
+                }
                 return format!(
                     "SlintPlace({state_var}.x.value, {state_var}.y.value, {width}, {height}, widthPercent = {state_var}.widthPercent.value, heightPercent = {state_var}.heightPercent.value{fill_arguments}) {{\n{call}\n}}"
                 );
