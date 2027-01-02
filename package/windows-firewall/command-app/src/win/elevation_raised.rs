@@ -210,7 +210,7 @@ pub fn run_elevated_file(
                     &cannot_start,
                     &disconnected,
                     move |_progress: &mut dyn FnMut(SetupProgressEvent)| {
-                        apply_change_result(change.as_ref())
+                        return apply_change_result(change.as_ref());
                     },
                 );
                 return 0;
@@ -244,7 +244,7 @@ pub fn run_elevated_file(
                     &cannot_start,
                     &disconnected,
                     move |_progress: &mut dyn FnMut(SetupProgressEvent)| {
-                        uninstall_result(keep_decisions)
+                        return uninstall_result(keep_decisions);
                     },
                 );
                 return 0;
@@ -300,7 +300,9 @@ fn run_setup_worker(
         "wfwc-setup",
         &cannot_start,
         &disconnected,
-        move |progress: &mut dyn FnMut(SetupProgressEvent)| setup_result(&owned_steps, progress),
+        move |progress: &mut dyn FnMut(SetupProgressEvent)| {
+            return setup_result(&owned_steps, progress);
+        },
     ) else {
         return false;
     };
