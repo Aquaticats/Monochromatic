@@ -23,15 +23,28 @@
 use std::io;
 
 /// What:
-/// A value that several owners share.
+/// A value that several owners share,
+/// and a descriptor type that gives up its raw number.
 /// Why:
-/// The kept reserve is shared by the one accepting task and the connections that can be ended.
+/// The kept reserve is shared by the one accepting task and the connections that can be ended,
+/// and an accepted standard stream gives its number to the reserve.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in: every object can be shared.
 /// ```
 use std::sync::Arc;
+
+/// What:
+/// A descriptor type that gives its number up without closing it.
+/// Why:
+/// `keep_number_of` replaces the connection's open file at that number with the standing file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a socket's raw file descriptor.
+/// ```
+use std::os::fd::IntoRawFd;
 
 /// What:
 /// A length of time.
@@ -59,7 +72,6 @@ use tokio::{
     io::AsyncWriteExt,
     net::{
         TcpListener,
-        TcpStream,
         UnixListener,
         UnixStream,
     },
@@ -325,10 +337,11 @@ async fn refuse_one_command_from_a_full_table(
         match tokio::time::timeout(BREATHER, listener.accept()).await {
             Ok(Ok((mut connection, _))) => {
                 refuse_now(&mut connection, String::from(NO_OPEN_FILE_LEFT)).await;
-                if let Err(problem) = reserve.keep_number_of(connection) {
-                    remark(&format!(
-                        "the connection's number could not become the reserve: {problem}"
-                    ));
+                match connection.into_std() {
+                    Ok(standard) => keep_the_connection_number(reserve, standard),
+                    Err(problem) => remark(&format!(
+                        "a connection could not be kept as the reserve: {problem}"
+                    )),
                 }
                 return;
             }
@@ -371,10 +384,11 @@ async fn refuse_one_program_from_a_full_table(
         match tokio::time::timeout(BREATHER, listener.accept()).await {
             Ok(Ok((mut connection, _))) => {
                 refuse_full_programs(&mut connection, NO_OPEN_FILE_LEFT).await;
-                if let Err(problem) = reserve.keep_number_of(connection) {
-                    remark(&format!(
-                        "the connection's number could not become the reserve: {problem}"
-                    ));
+                match connection.into_std() {
+                    Ok(standard) => keep_the_connection_number(reserve, standard),
+                    Err(problem) => remark(&format!(
+                        "a connection could not be kept as the reserve: {problem}"
+                    )),
                 }
                 return;
             }
@@ -415,10 +429,11 @@ async fn refuse_one_ssh_program_from_a_full_table(
         match tokio::time::timeout(BREATHER, listener.accept()).await {
             Ok(Ok((mut connection, _))) => {
                 refuse_full_ssh(&mut connection).await;
-                if let Err(problem) = reserve.keep_number_of(connection) {
-                    remark(&format!(
-                        "the connection's number could not become the reserve: {problem}"
-                    ));
+                match connection.into_std() {
+                    Ok(standard) => keep_the_connection_number(reserve, standard),
+                    Err(problem) => remark(&format!(
+                        "a connection could not be kept as the reserve: {problem}"
+                    )),
                 }
                 return;
             }
@@ -434,6 +449,26 @@ async fn refuse_one_ssh_program_from_a_full_table(
                 return;
             }
         }
+    }
+}
+
+/// What:
+/// Turns an accepted connection's number into the next reserved file.
+/// Why:
+/// The connection is taken out of the runtime's watch before `dup2` replaces its open file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function keepTheConnectionNumber(reserve: OpenFileInReserve, connection: IntoRawFd): void
+/// ```
+fn keep_the_connection_number<T: IntoRawFd>(
+    reserve: &Arc<OpenFileInReserve>,
+    connection: T,
+) {
+    if let Err(problem) = reserve.keep_number_of(connection) {
+        remark(&format!(
+            "the connection's number could not become the reserve: {problem}"
+        ));
     }
 }
 

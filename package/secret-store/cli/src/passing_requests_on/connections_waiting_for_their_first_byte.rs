@@ -130,6 +130,7 @@ type Within = Option<Duration>;
 /// ```ts
 /// // type Entry = { number: number; since: Date; end: (ack) => void };
 /// ```
+#[derive(Debug)]
 struct Entry {
     /// What:
     ///  The number this entry was given when it began.
