@@ -1,16 +1,13 @@
 //! What:
-//!     Reads UTM's settings and machine list on one Mac,
-//!     runs bounded `utmctl` calls and the address question,
-//!     ends machines by the identity their note carries,
-//!     and reads Mac process records and attempt folders.
+//!     Declares the UTM helper files and re-exports the names the UTM commands use.
 //! Why:
 //!     Listing,
-//!     exec and destroy need the same Mac calls,
-//!     failure words and clean-up steps in one place.
+//!     exec and destroy name one set of Mac helpers,
+//!     while the helpers use each other without passing through this file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // package/mvm/cli/src/backend/utm/{config,utmctl,utm-list,utm-end,mac-recorded-process,mac-guest-note-kind}.ts
+//! // package/mvm/cli/src/backend/utm/index.ts: one export per helper.
 //! ```
 
 /// Declare Mac process records,
@@ -26,63 +23,9 @@ mod utm_end;
 /// Declare the UTM list call and its row parser.
 #[path = "utm_list.rs"]
 mod utm_list;
-/// Declare the UTM settings reader.
-#[path = "utm_settings.rs"]
-mod utm_settings;
 /// Declare one bounded `utmctl` call.
 #[path = "utmctl.rs"]
 mod utmctl;
-
-/// Import JavaScript's own whitespace trim.
-/// What:
-///     `trim_javascript` removes the whitespace `String.prototype.trim` removes from both ends.
-///     Its sibling `str::trim` differs at U+FEFF and U+0085.
-/// Why:
-///     Today's failure sentences quote a command's streams with JavaScript's trim.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const said = answer.stderr.trim() || answer.stdout.trim();
-/// ```
-use monochromatic_javascript_text::trim_javascript;
-
-/// Import the host call answer whose streams a failure sentence quotes.
-/// What:
-///     `HostCommandAnswer` holds a remote call's exit status and both streams.
-///     Its sibling is today's `HostCommandAnswer`.
-/// Why:
-///     Every failed Mac call names its own words from these streams.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type HostCommandAnswer = { status: number; stdout: string; stderr: string };
-/// ```
-use crate::starting_programs_and_ssh::ssh_to_a_host::HostCommandAnswer;
-
-/// Answer the text a failed command said,
-/// JavaScript-trimmed,
-/// or `no output` when both streams are blank.
-/// What:
-///     `pub(crate) fn failure_detail(answer: &HostCommandAnswer) -> String` prefers trimmed standard error and then trimmed standard output.
-///     Its sibling is today's inline `(answer.stderr.trim() || answer.stdout.trim() || 'no output')` template.
-/// Why:
-///     Every failed `utmctl` call and Mac script quotes the host's words this same way.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const failureDetail = (answer) => answer.stderr.trim() || answer.stdout.trim() || 'no output';
-/// ```
-pub(crate) fn failure_detail(answer: &HostCommandAnswer) -> String {
-    let stderr_trimmed: String = trim_javascript(answer.stderr.as_str()).to_owned();
-    if !stderr_trimmed.is_empty() {
-        return stderr_trimmed;
-    }
-    let stdout_trimmed: String = trim_javascript(answer.stdout.as_str()).to_owned();
-    if !stdout_trimmed.is_empty() {
-        return stdout_trimmed;
-    }
-    return String::from("no output");
-}
 
 /// Export the Mac process record and folder helpers.
 /// What:
@@ -177,7 +120,7 @@ pub(crate) use utm_list::{
 /// ```ts
 /// import { utmctlCommand, utmctlTimeoutMs, utmDataDir } from './backend/utm/config.ts';
 /// ```
-pub(crate) use utm_settings::UtmSettings;
+pub(crate) use super::utm_settings::UtmSettings;
 /// Export the bounded `utmctl` calls.
 /// What:
 ///     `run_utmctl` answers one bounded call,

@@ -69,7 +69,6 @@ use crate::utm::utm_on_a_mac::{
     UtmSettings,
     assert_attempt_folder,
     end_maker_process,
-    failure_detail,
     folder_stands,
     read_maker_process,
     remove_attempt_folder,
@@ -78,6 +77,8 @@ use crate::utm::utm_on_a_mac::{
     run_utmctl,
     utm_list,
 };
+/// Import the shared failure text builder.
+use crate::utm::failure_detail::failure_detail;
 
 /// End one UTM machine a note names and prove nothing remains.
 /// What:

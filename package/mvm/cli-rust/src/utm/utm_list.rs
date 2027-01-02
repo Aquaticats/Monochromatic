@@ -26,9 +26,9 @@ use monochromatic_javascript_text::trim_javascript;
 use crate::starting_programs_and_ssh::ssh_to_a_host::HostSsh;
 
 /// Import the UTM settings that bound the call.
-use crate::utm::utm_on_a_mac::UtmSettings;
+use crate::utm::utm_settings::UtmSettings;
 /// Import the one `utmctl` call that refuses a failed answer.
-use crate::utm::utm_on_a_mac::utmctl_or_throw;
+use super::utmctl::utmctl_or_throw;
 
 /// One row of `utmctl list`.
 /// What:
