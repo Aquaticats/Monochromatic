@@ -179,10 +179,10 @@ async fn read_and_answer(
     // ```
     let mut reader = BufReader::new((&mut connection).take(LONGEST_QUESTION));
     let reading = reader.read_until(b'\n', &mut line);
-    let outcome = tokio::time::timeout(WAITING_LIMIT, reading).await;
+    let waiting = tokio::time::timeout(WAITING_LIMIT, reading).await;
     drop(reader);
-    let received: io::Result<usize> = match outcome {
-        Ok(outcome) => outcome,
+    let received: io::Result<usize> = match waiting {
+        Ok(arrived) => arrived,
         Err(_) => {
             let why: String = format!(
                 "the question did not arrive within {} seconds",
@@ -238,10 +238,10 @@ pub async fn refuse(
     // ```
     let mut reader = BufReader::new((&mut connection).take(LONGEST_QUESTION));
     let reading = reader.read_until(b'\n', &mut line);
-    let outcome = tokio::time::timeout(WAITING_LIMIT, reading).await;
+    let waiting = tokio::time::timeout(WAITING_LIMIT, reading).await;
     drop(reader);
-    let read: io::Result<usize> = match outcome {
-        Ok(outcome) => outcome,
+    let read: io::Result<usize> = match waiting {
+        Ok(arrived) => arrived,
         Err(_) => Ok(0),
     };
     let sent: io::Result<()> = match (
