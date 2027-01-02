@@ -23,6 +23,6 @@
  */
 
 import { runHookPlugin, } from '@monochromatic-dev/claude-code-plugin-source/runtime';
-import { GUARDRAIL_HOOK, } from '@monochromatic-dev/claude-code-plugin-source/runtime/hook-entries';
+import { GUARDRAIL_HOOK, } from '@monochromatic-dev/claude-code-plugin-source/hook-entry/hook-entries';
 
 await runHookPlugin(GUARDRAIL_HOOK,);

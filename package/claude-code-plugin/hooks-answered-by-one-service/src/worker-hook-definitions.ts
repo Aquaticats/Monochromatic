@@ -7,7 +7,7 @@
 import {
   BASH_OUTPUT_FILTER_HOOK,
   GUARDRAIL_HOOK,
-} from '@monochromatic-dev/claude-code-plugin-source/runtime/hook-entries';
+} from '@monochromatic-dev/claude-code-plugin-source/hook-entry/hook-entries';
 
 import {
   eraseHookDefinition,

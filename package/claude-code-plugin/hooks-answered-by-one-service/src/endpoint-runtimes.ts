@@ -13,7 +13,7 @@ import {
 import {
   builtInHookMetadata,
   type ErasedHookEntryMetadata,
-} from '@monochromatic-dev/claude-code-plugin-source/runtime/hook-entry-metadata';
+} from '@monochromatic-dev/claude-code-plugin-source/hook-entry/hook-entry-metadata';
 
 import type { ErasedHookDefinition, } from './hook-types.ts';
 
