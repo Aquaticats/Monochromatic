@@ -24736,6 +24736,12 @@ Each commit passes through three phases:
     capture the invocation facts,
     build a private index for the selection,
     refresh the stat data of that private index when it no longer describes the worktree
+    (an explicit-path commit marks every entry the base shares unchanged assume-unchanged in its private copy,
+    unless its command line may open an editor;
+    so that refresh and the scratch `git commit` ask about the named changed files and never about every tracked file,
+    and a commit that may open an editor writes no mark,
+    so its status template stays as it is today,
+    and the bit never reaches the real index or the index a landing installs),
     (by the fields Git compares,
     which do not include the device number:
     a Git compiled without `USE_STDEV` leaves it as recorded,
@@ -28683,6 +28689,38 @@ For injected commit-only semantics:
     and a lock held across the copy would stop them to protect a path nothing named.
     The stat refresh of the private index runs after it,
     on that index alone (`commit_index_stat_refresh.rs`).
+    After the staging of step 3,
+    when the command line gives a message and opens no editor,
+    every private index entry whose path the private index does not hold differently from the base tree
+    (its mode and its object equal the base's) carries the assume-unchanged bit,
+    written in process by `commit_index_unchanged_marks.rs`.
+    A command line that may open an editor writes no mark,
+    because its status template reads this private index and the mark would hide worktree changes from it.
+    Git's `refresh_cache_ent` returns before its `lstat` for that bit (`read-cache.c`),
+    and the wrapper's staleness walk skips the same entries (`commit_index_stat_staleness_left_to_git.rs`),
+    so a commit that names files asks the file system about the files it names and never about every tracked file.
+    The paths that differ are read from Git's own `diff --cached --name-only -z <base>` request,
+    so a directory,
+    a pattern and a pathspec mode name exactly the entries Git stages.
+    The bit is written only in the private index,
+    with the times that index already had:
+    the real index is never written by a preparation,
+    and the landing reads the staging index only for path,
+    object,
+    mode and stat data (`index_reset_worktree_stat_carried.rs`) and installs its own copy of the live index.
+    Every reader of the private index answers the same with the bit:
+    `git add` and `read-tree`,
+    `git update-index`,
+    the `diff-index --cached` and `diff --cached` listings,
+    `ls-files --stage` and `ls-files --unmerged`,
+    `git check-attr` and `git write-tree` read entries and objects and not the worktree;
+    the scratch `git commit` skips the marked entries and still writes every entry into its tree;
+    a policy correction through `git update-index --index-info` keeps the flags of entries it does not write
+    and clears the flag on the path it writes.
+    A commit that names no files (`--all`,
+    a plain commit of what is staged,
+    a merge) keeps the earlier behavior and writes no mark,
+    and a rebuild after the branch moved (`initialize_retry_index`) keeps its own stat refresh.
 2.  Carry into that index every selected entry that the real index stages as an addition
     (`git diff-index --cached --diff-filter=A` against the base,
     with the same pathspecs;

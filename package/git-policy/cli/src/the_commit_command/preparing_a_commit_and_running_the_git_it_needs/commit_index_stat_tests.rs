@@ -143,6 +143,18 @@ fn initialize_explicit(
     base: &str,
     paths: &[OsString],
 ) {
+    initialize_explicit_with_mark(repo, indexes, base, paths, true);
+}
+
+/// Initializes the private index for an explicit-path commit of `paths`,
+/// marking its base-equal entries assume-unchanged only when `mark_unchanged` says so.
+fn initialize_explicit_with_mark(
+    repo: &Path,
+    indexes: &CaptureIndexes,
+    base: &str,
+    paths: &[OsString],
+    mark_unchanged: bool,
+) {
     let choice: IndexSelection = IndexSelection {
         mode: TransactionMode::ExplicitPath,
         pathspecs: paths,
@@ -159,6 +171,7 @@ fn initialize_explicit(
         repo.join(".git").join("index").as_path(),
         indexes,
         &choice,
+        mark_unchanged,
     )
     .expect("initialize");
 }
@@ -754,6 +767,7 @@ fn prepare_stale_with(
         real.as_path(),
         &stale.indexes,
         &selection,
+        false,
     )
     .expect("the preparation must not fail");
 }
@@ -1069,6 +1083,7 @@ fn prepare_and_commit(
         real.as_path(),
         &filtered.indexes,
         &selection,
+        false,
     )
     .expect("private index");
     let commit_args: Vec<OsString> = vec![
@@ -1250,6 +1265,7 @@ fn an_intent_to_add_tracked_file_is_not_changed_by_a_commit_that_names_another_p
         real.as_path(),
         &filtered.indexes,
         &selection,
+        false,
     )
     .expect("private index");
     let tree: String = write_private_tree(
@@ -1402,16 +1418,12 @@ fn an_explicit_commit_preparation_asks_about_the_named_file_at_ten_and_a_thousan
     let tracer_text: &str = tracer.to_str().expect("the tracer path is text");
     let root: PathBuf = fixture("commit-index-stat-counted");
     let mut counts: Vec<usize> = Vec::new();
-    for (name, files) in [
-        ("few", FEW_TRACKED_FILES),
-        ("many", MANY_TRACKED_FILES),
-    ] {
+    for (name, files) in [("few", FEW_TRACKED_FILES), ("many", MANY_TRACKED_FILES)] {
         let case_root: PathBuf = root.join(name);
         std::fs::create_dir(case_root.as_path()).expect("the case folder");
         let (repo, base): (PathBuf, String) =
             repository_with_tracked_files(case_root.as_path(), files);
-        std::fs::write(repo.join("file-00001.txt"), "changed\n")
-            .expect("the named file changes");
+        std::fs::write(repo.join("file-00001.txt"), "changed\n").expect("the named file changes");
         let trace: PathBuf = case_root.join("trace.txt");
         let output_argument: String = format!("--output={}", trace.display());
         let environment: [(&str, &std::ffi::OsStr); 2] = [
@@ -1445,6 +1457,62 @@ fn an_explicit_commit_preparation_asks_about_the_named_file_at_ten_and_a_thousan
     assert_eq!(
         counts[0], 1,
         "the preparation asked about every tracked file instead of the named one: {counts:?}"
+    );
+    remove(root.as_path());
+}
+
+/// The `git status --porcelain` text of a repository read through `index`.
+fn status_with_index(
+    repo: &Path,
+    index: &Path,
+) -> String {
+    let mut command: Command = Command::new(REAL_GIT);
+    command
+        .current_dir(repo)
+        .env("GIT_INDEX_FILE", index)
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_CONFIG_GLOBAL", monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG)
+        .args(["status", "--porcelain"]);
+    let output: Output = output_of_within_bound(&mut command, REAL_GIT_BOUND).expect("status");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    return String::from_utf8(output.stdout).expect("UTF-8");
+}
+
+/// An explicit-path preparation that may open an editor writes no assume-unchanged mark,
+/// so its status template still lists every worktree change as it does today.
+#[test]
+fn an_explicit_commit_without_a_message_writes_no_mark_and_keeps_its_status_text() {
+    let root: PathBuf = fixture("commit-index-stat-editor-status");
+    let (repo, indexes, base): (PathBuf, CaptureIndexes, String) =
+        committed_repository(root.as_path());
+    std::fs::write(repo.join("a.txt"), "changed a\n").expect("the named file changes");
+    std::fs::write(repo.join("b.txt"), "changed b\n").expect("the unnamed file changes");
+    initialize_explicit_with_mark(
+        repo.as_path(),
+        &indexes,
+        base.as_str(),
+        &[OsString::from("a.txt")],
+        false,
+    );
+    let bytes: Vec<u8> = std::fs::read(indexes.commit_index.as_path()).expect("the private index");
+    let parsed: FullIndex =
+        parse_full_index(bytes.as_slice(), SHA1_NAME_LENGTH).expect("the private index parses");
+    for entry in &parsed.entries {
+        assert_eq!(
+            entry.flags & ASSUME_VALID,
+            0,
+            "the no-message private index marked {} assume-unchanged",
+            String::from_utf8_lossy(entry.path.as_slice())
+        );
+    }
+    let status: String = status_with_index(repo.as_path(), indexes.commit_index.as_path());
+    assert!(
+        status.contains("a.txt") && status.contains("b.txt"),
+        "the status template must list both the named and unnamed changes: {status}"
     );
     remove(root.as_path());
 }
@@ -1685,8 +1753,7 @@ struct ScratchCommitFixture {
 
 /// The fixture whose scratch commit is run by `scratch_commit_tree`.
 fn scratch_commit_fixture(root: &Path) -> ScratchCommitFixture {
-    let (repo, _indexes, base): (PathBuf, CaptureIndexes, String) =
-        committed_repository(root);
+    let (repo, _indexes, base): (PathBuf, CaptureIndexes, String) = committed_repository(root);
     let context: GitContext = git_context();
     let layout = capture_invocation_layout(&context, repo.as_path(), false).expect("layout");
     let capture: InvocationCapture =
@@ -1718,10 +1785,8 @@ fn scratch_commit_fixture(root: &Path) -> ScratchCommitFixture {
 
 /// The tree the scratch commit of `fixture` writes.
 fn scratch_commit_tree(fixture: &ScratchCommitFixture) -> String {
-    let commit_args: Vec<OsString> = vec![
-        OsString::from("--quiet"),
-        OsString::from("--message=case"),
-    ];
+    let commit_args: Vec<OsString> =
+        vec![OsString::from("--quiet"), OsString::from("--message=case")];
     let request: PreparationRequest<'_> = PreparationRequest {
         capture: &fixture.capture,
         shadow: fixture.shadow.as_path(),
@@ -1812,7 +1877,12 @@ fn an_explicit_commit_records_a_named_deletion_and_rename_as_native_git_does() {
         for name in names {
             paths.push(OsString::from(name));
         }
-        initialize_explicit(wrapper_repo.as_path(), &indexes, base.as_str(), paths.as_slice());
+        initialize_explicit(
+            wrapper_repo.as_path(),
+            &indexes,
+            base.as_str(),
+            paths.as_slice(),
+        );
         let wrapper_tree: String = write_private_tree(
             &git_context(),
             wrapper_repo.as_path(),
@@ -1849,8 +1919,7 @@ fn an_explicit_commit_of_a_capital_named_file_leaves_its_lowercase_sibling_at_th
         git(repo.as_path(), &["add", "--all"]);
         git(repo.as_path(), &["commit", "--quiet", "--message=files"]);
         let base: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
-        std::fs::write(repo.join("A.TXT"), "upper changed\n")
-            .expect("the capital file changes");
+        std::fs::write(repo.join("A.TXT"), "upper changed\n").expect("the capital file changes");
         let indexes: CaptureIndexes = CaptureIndexes {
             captured_index: repo.join(".git").join("captured.index"),
             commit_index: repo.join(".git").join("commit.index"),
@@ -2042,6 +2111,7 @@ fn wrapper_tree(
         real.as_path(),
         &indexes,
         &selection,
+        false,
     )
     .expect("private index");
     return write_private_tree(

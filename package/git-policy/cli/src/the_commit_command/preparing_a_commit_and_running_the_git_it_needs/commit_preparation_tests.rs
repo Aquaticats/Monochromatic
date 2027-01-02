@@ -202,6 +202,7 @@ fn preparation_fixture_with(
         capture.layout.real_index_path.as_path(),
         &indexes,
         &selection,
+        false,
     )
     .expect("private index");
     let intended_tree: String = write_private_tree(

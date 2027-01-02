@@ -107,6 +107,10 @@
 //!   the questions about the private index this process answers without a Git start:
 //!   whether it holds exactly the base revision's tree,
 //!   and which selected paths the real index stages as additions.
+//! - `commit_index_unchanged_marks.rs`:
+//!   the assume-unchanged marks an explicit-path preparation writes on the entries the base shares with its private
+//!   index,
+//!   so Git and the staleness walk skip every file the commit does not name.
 //! - `commit_index_named_worktree_entries.rs`:
 //!   the named worktree files an explicit-path commit writes into its private index in process,
 //!   each with the object name and the bytes the policies then read,
@@ -391,6 +395,10 @@ pub mod commit_index;
 /// whether it holds exactly the base revision's tree,
 /// and which selected paths the real index stages as additions.
 pub mod commit_index_checks;
+
+/// The assume-unchanged marks an explicit-path preparation writes on the private index's base-equal entries,
+/// so neither Git nor the staleness walk looks at a file the commit does not name.
+pub mod commit_index_unchanged_marks;
 
 /// The staging of one selection into the private commit index:
 /// the copy of the index this preparation read,
