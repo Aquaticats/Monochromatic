@@ -58,7 +58,10 @@ pub struct CommitSource {
 #[derive(Debug)]
 pub enum CommitSourceOutcome {
     /// The commit and anonymous remote URL to take.
-    Taken(CommitSource),
+    Taken(
+        /// Commit and the address a machine fetches it from.
+        CommitSource,
+    ),
     /// The remote is not a plain address.
     /// The caller hands the whole call to today's program.
     NotPlainAddress,

@@ -28,7 +28,11 @@ use monochromatic_javascript_text::trim_javascript;
 pub enum RemoteRefs {
     /// Every full hash the remote listed,
     /// in listed order.
-    Answered(Vec<String>),
+    Answered(
+        /// Full hashes the remote listed,
+        /// each once.
+        Vec<String>,
+    ),
     /// The remote did not answer its ref list.
     Unanswered,
 }
