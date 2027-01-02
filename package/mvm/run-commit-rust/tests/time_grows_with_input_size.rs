@@ -71,9 +71,14 @@ fn many_packages(package_count: usize) -> String {
     return text;
 }
 
-/// Time one need calculation over the command text handed in.
-fn needs_of_words(text: &mut String) {
-    // The words of the command, split on the spaces the builders joined them with.
+/// The timed work of both tests:
+/// split the command text on the spaces the builders joined it with,
+/// then answer what it needs against the lock answers.
+/// It takes a string slice,
+/// which the closures at the call sites hand the built text as,
+/// because the timing helper hands its built text in as `&mut String`.
+fn time_needs_of_words(text: &mut str) {
+    // The words of the command.
     let mut words: Vec<String> = Vec::new();
     for word in text.split(' ') {
         if !word.is_empty() {
@@ -83,7 +88,7 @@ fn needs_of_words(text: &mut String) {
     // The answers with a lock at the root,
     // so the calculation reads the words instead of stopping at no lock.
     let answers = answers_with_a_lock();
-    // What one very long command needs.
+    // What the command needs.
     let needs = run_commit_needs_of(LOCK_ROOT, words.as_slice(), &[], &answers)
         .expect("the words are answered");
     assert!(needs.lock_root.is_some());
@@ -106,7 +111,7 @@ fn time_over_words_of_a_very_long_command_grows_with_its_length() {
         "the words of a very long command",
         FIRST_WORDS,
         long_command,
-        needs_of_words,
+        |text: &mut String| time_needs_of_words(text.as_mut_str()),
     );
 }
 
@@ -126,6 +131,6 @@ fn time_over_many_packages_grows_with_their_count() {
         "the packages a command names",
         FIRST_PACKAGES,
         many_packages,
-        needs_of_words,
+        |text: &mut String| time_needs_of_words(text.as_mut_str()),
     );
 }
