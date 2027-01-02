@@ -32,16 +32,14 @@ import {
   isCommandAboutWhatABackendKeeps,
   runACommandAboutWhatABackendKeeps,
 } from './commands-about-what-a-backend-keeps.ts';
-import { keepLogLinesOffStandardOutput, } from './keep-log-lines-off-standard-output.ts';
-import { printListing, } from './list-command.ts';
+
 import {
   refuseNetworkNoneOnAClone,
   refuseNetworkNoneOnRentedMachine,
 } from './network-mode.ts';
 import { refuseScreenOnAClone, } from './screen-mode.ts';
 import { sweepMachinesOfEndedRuns, } from './background-sweeps-for-a-command.ts';
-import { reportCliFailure, } from './cli-failure-report.ts';
-import { noScreenshotOf, } from './where-a-screenshot-can-be-taken.ts';
+
 import {
   NO_INTERNAL_WORKER,
   runInternalWorkerCommand,
@@ -128,8 +126,13 @@ const COMMANDS_THAT_HAND_ON_OUTPUT: ReadonlySet<string> = new Set([
  ```
  */
 async function dispatch(): Promise<void> {
-  if (COMMANDS_THAT_HAND_ON_OUTPUT.has(args.cmd,))
+  if (COMMANDS_THAT_HAND_ON_OUTPUT.has(args.cmd,)) {
+    /**
+     Module keeping the logger off standard output, loaded only for a command that hands on output.
+     */
+    const { keepLogLinesOffStandardOutput, } = await import('./keep-log-lines-off-standard-output.ts');
     keepLogLinesOffStandardOutput();
+  }
   if (args.cmd === 'scan-a-branch') {
     /**
      A supplied listing needs no credentials and must never contact a provider.
@@ -286,6 +289,10 @@ async function dispatch(): Promise<void> {
   else if (args.cmd === 'shell')
     await backend.shell({ name: args.name, },);
   else if (args.cmd === 'list') {
+    /**
+     Module printing a listing, loaded only when the command line names one.
+     */
+    const { printListing, } = await import('./list-command.ts');
     await printListing({
       backend,
       ...(host === '' ? {} : { host, }),
@@ -394,6 +401,10 @@ async function dispatch(): Promise<void> {
   }
   else if (args.cmd
     === 'screenshot') {
+    /**
+     Module saying which backends take a screenshot, loaded only when one is asked for.
+     */
+    const { noScreenshotOf, } = await import('./where-a-screenshot-can-be-taken.ts');
     if (backend.screenshot === undefined) {
       throw new Error(noScreenshotOf(args.name,),);
     }
@@ -422,6 +433,10 @@ try {
   await dispatch();
 }
 catch (error) {
+  /**
+   Failure report module, loaded only when a command fails.
+   */
+  const { reportCliFailure, } = await import('./cli-failure-report.ts');
   reportCliFailure({
     args,
     boundary,
