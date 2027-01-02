@@ -6,7 +6,6 @@
 
 import type { Worker, } from 'node:worker_threads';
 
-
 /**
  How many judgment workers the service keeps.
 
