@@ -1,0 +1,81 @@
+# Runs every check of the repository as one `pants test` on one large machine that mvm rents at Google for the purpose.
+# Pants takes the result of a check from the stored ones when nothing the check reads has changed, so a push runs only what
+# it can have changed, and what passed on a branch does not run again on main
+# (doc/decision/pants-decides-which-checks-run-and-remembers-what-passed.md).
+#
+# It runs beside push-checks.yml until both have given the same answers, and then takes its place.
+#
+# It is a workflow of its own because its job holds the note that signs it in at Google: no check runs on this job's own
+# machine, the rented machine is signed in nowhere, and the job takes no stored copy of the repository.
+
+name: checks-through-pants-test
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # Without the stored results, so a file that a check reads and no BUILD file names cannot hide a failure for longer
+    # than a day.
+    - cron: '23 7 * * *'
+  workflow_dispatch:
+
+# One run at a time on a branch: the next one starts from the results of the one before it. Of several that wait only the
+# newest stays.
+concurrency:
+  group: checks-through-pants-test-${{ github.ref }}
+
+permissions: {}
+
+env:
+  # Why a crawling download starts over, and the way out for a slow connection: .github/workflows/push-checks.yml.
+  GIT_HTTP_LOW_SPEED_LIMIT: ${{ (vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
+jobs:
+  checks:
+    name: every check on one rented machine
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      # Every machine this job rents is made under this name, and its last step ends them by it.
+      MACHINE_NAME: ci-checks-${{ github.run_id }}-${{ github.run_attempt }}
+      # Google ends a machine by itself after this time, which is this job's own limit: nothing else would when the GitHub
+      # machine dies. Without it `mvm` asks for a day.
+      MVM_GCLOUD_ONE_COMMAND_DELETE_AFTER: 90m
+      STORED_RESULTS: gs://monochromatic-check-results/check-results.tar.zst
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/pants-setup
+      - name: Sign in to Google for this job
+        id: signin
+        env:
+          GOOGLE_PROJECT: ${{ secrets.GOOGLE_PROJECT }}
+          GOOGLE_SIGN_IN_PROVIDER: ${{ secrets.GOOGLE_SIGN_IN_PROVIDER }}
+          GOOGLE_SIGN_IN_ACCOUNT: ${{ secrets.GOOGLE_SIGN_IN_ACCOUNT }}
+        run: node package/monorepo-task/core-exec/src/ci-google-sign-in.ts
+      # Without them every check runs, which takes longer and is no fault.
+      - name: Fetch the stored results
+        continue-on-error: true
+        run: gcloud storage cp "$STORED_RESULTS" check-results.tar.zst
+      - name: Run every check on a rented machine
+        run: >-
+          node package/mvm/cli/src/cli.ts --backend gcloud run-commit --again-when-taken-away --as-normal-user
+          --name "$MACHINE_NAME" --keep-no-disk --vcpus 32 --memory 128 --disk-gib 200 --quota-wait-seconds 300
+          --needs npm --needs rust --needs android --needs pinned-tools
+          --push check-results.tar.zst --pull check-results.tar.zst
+          "WITHOUT_STORED_RESULTS=${{ github.event_name == 'schedule' }} node package/monorepo-task/pants-build/src/run-every-check-with-the-stored-results.ts"
+      - name: Store the results
+        if: ${{ !cancelled() && steps.signin.outcome == 'success' }}
+        run: gcloud storage cp check-results.tar.zst "$STORED_RESULTS"
+      # Why: .github/workflows/rust-checks-on-rented-machines.yml, the same step.
+      - name: End the machines this job rented
+        if: ${{ !success() && steps.signin.outcome == 'success' }}
+        run: node package/mvm/cli/src/cli.ts --backend gcloud destroy --by run-name "$MACHINE_NAME"
