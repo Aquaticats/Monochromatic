@@ -1,6 +1,6 @@
 /**
- Unit tests for the qml, windows-target and java need words as the run-commit
- preparation applies them.
+ Unit tests for the qml, windows-target, java, android and android-ndk need
+ words as the run-commit preparation applies them.
 
  @module
  */
@@ -37,9 +37,8 @@ await describe({
         expect(needs.needsQmlRuntime,).toBe(true,);
         expect(needs.needsWindowsTarget,).toBe(true,);
         expect(needs.needsToolchain,).toBe(true,);
-        const { androidDigest, pins, } = await readToolchainPins({ root: REPO_ROOT, },);
+        const { pins, } = await readToolchainPins({ root: REPO_ROOT, },);
         const lines = await runCommitPreparationScriptOf({
-          androidDigest,
           needsQmlRuntime: true,
           needsWindowsTarget: true,
           needsWorkspace: false,
@@ -85,18 +84,58 @@ await describe({
         expect(needs.needsJava,).toBe(true,);
         expect(needs.needsAndroidSdk,).toBe(false,);
         expect(needs.needsToolchain,).toBe(true,);
-        const { androidDigest, javaDigest, pins, } = await readToolchainPins({ root: REPO_ROOT, },);
+        const { pins, } = await readToolchainPins({ root: REPO_ROOT, },);
         const script = (await runCommitPreparationScriptOf({
-          androidDigest,
-          javaDigest,
           needsJava: true,
           needsWorkspace: false,
           pins,
           root: REPO_ROOT,
         },)).join('\n',);
-        expect(script,).toContain('prepared-java',);
+        expect(script,).toContain(pins.java.url,);
         expect(script,).toContain('installing Java ',);
+        expect(script,).toContain("export JAVA_HOME='/opt/mvm-dev-tools/java/",);
         expect(script,).not.toContain('sdk install',);
+        expect(script,).not.toContain(pins.androidSdk.url,);
+      },
+    },),
+    it({
+      name: 'prepares the Android SDK, and its NDK only when the android-ndk need asks for it',
+      fn: async () => {
+        const androidNeeds = await runCommitNeedsOf({
+          addedNeeds: ['android',],
+          root: REPO_ROOT,
+          words: ['true',],
+        },);
+        expect(androidNeeds.needsAndroidSdk,).toBe(true,);
+        expect(androidNeeds.needsAndroidNdk,).toBe(false,);
+        const ndkNeeds = await runCommitNeedsOf({
+          addedNeeds: ['android-ndk',],
+          root: REPO_ROOT,
+          words: ['true',],
+        },);
+        expect(ndkNeeds.needsAndroidSdk,).toBe(true,);
+        expect(ndkNeeds.needsAndroidNdk,).toBe(true,);
+        const { pins, } = await readToolchainPins({ root: REPO_ROOT, },);
+        const androidScript = (await runCommitPreparationScriptOf({
+          needsAndroidSdk: true,
+          needsWorkspace: false,
+          pins,
+          root: REPO_ROOT,
+        },)).join('\n',);
+        expect(androidScript,).toContain(pins.java.url,);
+        expect(androidScript,).toContain(pins.androidSdk.url,);
+        expect(androidScript,).toContain("export ANDROID_HOME='/opt/mvm-dev-tools/android-sdk/24.0'");
+        expect(androidScript,).toContain("export ANDROID_SDK_ROOT='/opt/mvm-dev-tools/android-sdk/24.0'");
+        expect(androidScript,).not.toContain('actions/runner-images',);
+        const ndkScript = (await runCommitPreparationScriptOf({
+          needsAndroidNdk: true,
+          needsAndroidSdk: true,
+          needsWorkspace: false,
+          pins,
+          root: REPO_ROOT,
+        },)).join('\n',);
+        expect(ndkScript,).toContain('actions/runner-images/releases?per_page=50',);
+        expect(ndkScript,).toContain('sdk install "ndk/$ndk_version"',);
       },
     },),
     it({

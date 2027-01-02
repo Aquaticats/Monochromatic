@@ -5,8 +5,8 @@
 
  The shared recipe is the one `devToolsRecipeOf` builds for every image, so a
  run-commit machine and a baked image install the same releases the same way.
- Android stays outside the image because of its size and keeps its own marker
- under `/root/.mvm`.
+ The JDK, Android SDK and NDK are need groups of that recipe, so an image with
+ no Android need carries none of them.
 
  @module
  */
@@ -23,13 +23,12 @@ import { RUN_COMMIT_REPOSITORY_DIR, } from './commit-checkout.ts';
 import {
   cargoShadowReadyLinesOf,
 } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-cargo-shadow.ts';
-import {
-  androidSdkInstallLinesOf,
-} from './run-commit-android-toolchain.ts';
+import { androidToolchainLinesOf, } from './run-commit-android-toolchain.ts';
 import type { ToolchainPins, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/toolchain-pins.ts';
-import type { DevToolsArchitecture, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
-
-export { RUN_COMMIT_TOOLCHAIN_ROOT, } from './run-commit-android-toolchain.ts';
+import type {
+  DevToolsArchitecture,
+  DevToolsRecipeNeed,
+} from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
 
 //region Constants
 
@@ -89,9 +88,9 @@ function workspaceLinesOf({
 /**
  The environment and preparation lines embedded before a `run-commit` command.
 
- @param androidDigest - digest of the Android SDK and JDK pins
-
  @param needsAndroidSdk - whether the Android SDK and JDK must be installed
+
+ @param needsAndroidNdk - whether the highest Android NDK must be installed
 
  @param needsPinnedTools - whether the command asked for the repository's pinned tools, so every locked tool is installed and our Git program stands first on PATH
 
@@ -107,14 +106,13 @@ function workspaceLinesOf({
 
  @example
  ```ts
- const lines = await runCommitPreparationScriptOf({ androidDigest: 'a'.repeat(32), needsAndroidSdk: true, needsWorkspace: true, pins, root });
+ const lines = await runCommitPreparationScriptOf({ needsAndroidSdk: true, needsWorkspace: true, pins, root });
  ```
  */
 export async function runCommitPreparationScriptOf({
-  androidDigest = '',
   architecture = 'x64',
-  javaDigest = androidDigest,
   needsAndroidSdk = false,
+  needsAndroidNdk = false,
   needsDesktop = false,
   needsJava = false,
   needsQmlRuntime = false,
@@ -125,10 +123,9 @@ export async function runCommitPreparationScriptOf({
   root,
   home = '/root',
 }: {
-  readonly androidDigest?: string;
   readonly architecture?: DevToolsArchitecture;
-  readonly javaDigest?: string;
   readonly needsAndroidSdk?: boolean;
+  readonly needsAndroidNdk?: boolean;
   readonly needsDesktop?: boolean;
   readonly needsJava?: boolean;
   readonly needsQmlRuntime?: boolean;
@@ -139,17 +136,21 @@ export async function runCommitPreparationScriptOf({
   readonly root: string;
   readonly home?: string;
 },): Promise<readonly string[]> {
+  const recipeNeeds: DevToolsRecipeNeed[] = [
+    ...((needsAndroidSdk) ? ['android',] as const : []),
+    ...((needsAndroidNdk) ? ['android-ndk',] as const : []),
+    ...((needsDesktop) ? ['desktop',] as const : []),
+    ...((needsJava) ? ['java',] as const : []),
+    ...((needsPinnedTools) ? ['pinned-tools',] as const : []),
+    ...((needsQmlRuntime) ? ['qml',] as const : []),
+    ...((needsWindowsTarget) ? ['windows-target',] as const : []),
+  ];
   /**
    The one recipe every image and run-commit machine installs its tools from.
    */
   const recipe = await devToolsRecipeOf({
     architecture,
-    needs: [
-      ...((needsDesktop) ? ['desktop',] as const : []),
-      ...((needsPinnedTools) ? ['pinned-tools',] as const : []),
-      ...((needsQmlRuntime) ? ['qml',] as const : []),
-      ...((needsWindowsTarget) ? ['windows-target',] as const : []),
-    ],
+    needs: recipeNeeds,
     root,
   },);
   /**
@@ -174,15 +175,10 @@ export async function runCommitPreparationScriptOf({
     `MVM_DEV_TOOLS_PREPARATION=1 sh ${recipeScriptPath}`,
     `rm --force ${recipeScriptPath}`,
     ...cargoShadowReadyLinesOf(),
-    ...((needsAndroidSdk || needsJava)
-      ? await androidSdkInstallLinesOf({
-        androidDigest,
-        home,
-        javaDigest,
-        javaOnly: !needsAndroidSdk,
-        pins,
-      },)
-      : []),
+    ...await androidToolchainLinesOf({
+      needs: recipeNeeds,
+      pins,
+    },),
     ...(needsWorkspace
       ? workspaceLinesOf({
         architecture,

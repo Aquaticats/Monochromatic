@@ -19,6 +19,7 @@ import {
 } from 'node:path';
 
 import {
+  packageNeedsAndroidNdk,
   packageNeedsAndroidSdk,
   pathExists,
 } from './run-commit-package-needs.ts';
@@ -30,6 +31,7 @@ import {
 } from './run-commit-needs-shape.ts';
 import {
   androidMarkerReasons,
+  androidNdkMarkerReasons,
   isKnownNeedName,
   packageKindOf,
   reasonsOfWords,
@@ -110,6 +112,14 @@ const ANDROID_TOOL_WORDS: readonly string[] = [
   'ndk-build',
   'sdkmanager',
   'zipalign',
+];
+
+/**
+ Tool names whose commands need the Android NDK.
+ */
+const ANDROID_NDK_TOOL_WORDS: readonly string[] = [
+  'cargo-ndk',
+  'ndk-build',
 ];
 
 /**
@@ -386,10 +396,24 @@ export async function runCommitNeedsOf({
     },),
   );
   /**
+   Whether each named package builds native code with the Android NDK.
+   */
+  const packageAndroidNdkNeeds = await Promise.all(
+    packagePaths.map(async function packageAndroidNdk(
+      path: string,
+    ): Promise<boolean> {
+      return await packageNeedsAndroidNdk({
+        packagePath: path,
+        root: lockRoot,
+      },);
+    },),
+  );
+  /**
    Reasons collected for each thing the machine carries.
    */
   const reasons: MutableNeedReasons = {
     android: new Set(),
+    androidNdk: new Set(),
     desktop: new Set(),
     java: new Set(),
     npm: new Set(),
@@ -415,6 +439,14 @@ export async function runCommitNeedsOf({
       reasons
         .android
         .add(path,);
+    if (packageAndroidNdkNeeds[index] === true) {
+      reasons
+        .android
+        .add(path,);
+      reasons
+        .androidNdk
+        .add(path,);
+    }
   }
   for (const reason of reasonsOfWords({
     tokens,
@@ -439,6 +471,17 @@ export async function runCommitNeedsOf({
       .add(reason,);
   for (const reason of reasonsOfWords({
     tokens,
+    words: ANDROID_NDK_TOOL_WORDS,
+  },)) {
+    reasons
+      .android
+      .add(reason,);
+    reasons
+      .androidNdk
+      .add(reason,);
+  }
+  for (const reason of reasonsOfWords({
+    tokens,
     words: TOOLCHAIN_ONLY_WORDS,
   },))
     reasons
@@ -451,6 +494,17 @@ export async function runCommitNeedsOf({
     reasons
       .android
       .add(reason,);
+  for (const reason of androidNdkMarkerReasons({
+    text,
+    tokens,
+  },)) {
+    reasons
+      .android
+      .add(reason,);
+    reasons
+      .androidNdk
+      .add(reason,);
+  }
   if (packagePaths.length === 0) {
     for (const reason of reasonsOfWords({
       tokens,

@@ -44,6 +44,7 @@ import {
   type PinnedToolsBinSourcedTool,
 } from './dev-tools-recipe-pinned-tools-lines.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
+import { devToolsAndroidLinesOf, } from './dev-tools-recipe-android.ts';
 import {
   devToolsPackageCleanLinesOf,
   devToolsPackageInstallLinesOf,
@@ -254,6 +255,11 @@ export function devToolsRecipeTemplateOf({
         values: componentValues,
       },)
       : []),
+    ...devToolsAndroidLinesOf({
+      needs,
+      pins,
+      values: componentValues,
+    },),
     ...componentLinesOf({
       body: [
         ...cargoShadowInstallLinesOf({ release: pins.cargoShadow, }),

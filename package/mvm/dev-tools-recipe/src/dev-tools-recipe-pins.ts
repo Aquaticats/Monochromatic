@@ -15,7 +15,9 @@ import { join, } from 'node:path';
 
 import {
   readToolchainPins,
+  type AndroidSdkPins,
   type DownloadedRelease,
+  type JavaPins,
 } from './toolchain-pins.ts';
 import {
   downloadInLock,
@@ -202,6 +204,8 @@ export type DevToolsReleaseVersion = {
  */
 export type DevToolsRecipePins = {
   readonly architecture: DevToolsArchitecture;
+  readonly androidSdk: AndroidSdkPins;
+  readonly java: JavaPins;
   readonly node: DownloadedRelease;
   readonly pnpm: DownloadedRelease;
   readonly pants: DownloadedRelease;
@@ -394,6 +398,7 @@ export async function devToolsPinsOf({
   const sops = lockReleaseOf('sops',);
   return {
     age,
+    androidSdk: pins.androidSdk,
     architecture,
     cargoBinstall,
     cargoShadow,
@@ -415,6 +420,7 @@ export async function devToolsPinsOf({
       sha256: GIT_MANPAGES_TARBALL_SHA256,
       url: GIT_MANPAGES_TARBALL_URL,
     },
+    java: pins.java,
     linter,
     nextest,
     node,
