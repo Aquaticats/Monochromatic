@@ -38,19 +38,6 @@ import dev.monochromatic.musicplayer.generated.AppWindowState
 import dev.monochromatic.musicplayer.generated.Focus
 import dev.monochromatic.musicplayer.generated.support.Prop
 
-// What:     `internal var wholeWindowFromSlintIsOn` says whether the host draws the generated window.
-// Why:      The hand-written pages stay on screen until every test is green with the window; the tests turn it on, for
-//           one
-//           class by writing it and for the whole suite by the property `musicplayer.wholeWindow`. It goes with the
-//           hand-written pages.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// export let wholeWindowFromSlintIsOn = process.env.WHOLE_WINDOW === 'true';
-// ```
-/** Whether the host draws the whole window written from the desktop's files in place of the hand-written pages. */
-internal var wholeWindowFromSlintIsOn: Boolean = System.getProperty("musicplayer.wholeWindow") == "true"
-
 // What:     `internal fun <T> Prop<T>.setIfChanged(next)` writes a generated property only when its value differs.
 // Why:      A generated property also counts its writes, so writing an equal value would wake its readers.
 //

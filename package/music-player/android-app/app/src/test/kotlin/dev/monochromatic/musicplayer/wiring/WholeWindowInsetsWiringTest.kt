@@ -133,7 +133,7 @@ import androidx.test.core.app.ApplicationProvider
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { FeedbackHostState, PlayerController, ReportingAudioEngine, SessionStore, playerHost, playerTheme, wholeWindowFromSlintIsOn } from 'dev.monochromatic.musicplayer';
+// import { FeedbackHostState, PlayerController, ReportingAudioEngine, SessionStore, playerHost, playerTheme } from 'dev.monochromatic.musicplayer';
 // ```
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
@@ -142,10 +142,9 @@ import dev.monochromatic.musicplayer.SessionStore
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
-import dev.monochromatic.musicplayer.wholeWindowFromSlintIsOn
 
 // What:     `import org.junit.*` supplies assertions, lifecycle hooks and the test runner.
-// Why:      The switch turns on before each case and off after it.
+// Why:      Each case closes the search service it may have started.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -200,20 +199,18 @@ class WholeWindowInsetsWiringTest {
     /** View of the composition that receives the dispatched window insets. */
     private lateinit var view: View
 
-    /** Switches the host to the generated window and saves the template its rows read. */
+    /** Saves the template the generated window's rows read. */
     @Before
     fun useTheGeneratedWindow() {
-        wholeWindowFromSlintIsOn = true
         /** Application context that holds the saved settings. */
         val context: Context = ApplicationProvider.getApplicationContext()
         SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(ext)\$")
         controller.openLibrary(alpha(count = 8))
     }
 
-    /** Restores the default switch and closes the search service a case may have started. */
+    /** Closes the search service a case may have started. */
     @After
     fun leaveTheGeneratedWindow() {
-        wholeWindowFromSlintIsOn = false
         controller.searchHost?.close()
         controller.searchHost = null
     }

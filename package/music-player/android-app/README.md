@@ -821,8 +821,8 @@ The splash icon is `@mipmap/ic_launcher`.
 Until `PlaybackService` binds,
 `MainActivity` draws `startingPlayerContent`
 ([`StartingPlayer.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/StartingPlayer.kt)),
-the real player layout over an empty `PlayerContentModel`,
-so the first frame has the player's shape instead of a starting gate.
+the generated whole window over an empty `PlayerContentModel` with the same first values the bound host writes,
+so the first frame has the player's shape instead of a starting gate and nothing jumps when the host takes over.
 While the library loads the empty-library notice stays off the player's frame.
 
 The manifest marks the application `<profileable android:shell="true" />`,
@@ -3345,10 +3345,6 @@ window part by part;
 each part has a file of its own (`WholeWindowDeck.kt`,
 `WholeWindowFolders.kt` and so on),
 and [`WholeWindow.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/WholeWindow.kt) draws it.
-`wholeWindowFromSlintIsOn` in that file is the one switch,
-off by default,
-so the hand-written pages stay on screen until the tests are green with the window;
-`-PwholeWindow=true` runs the unit tests with it on.
 The window owns what no single screen owns:
 the open route and how Back leaves it (player,
 Search,

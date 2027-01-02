@@ -34,8 +34,6 @@ import dev.monochromatic.musicplayer.core.TrackMenuAction
 import dev.monochromatic.musicplayer.core.label
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
-import dev.monochromatic.musicplayer.wholeWindowFromSlintIsOn
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -73,15 +71,9 @@ class TrackMenuWholeWindowDetailsWiringTest {
 
     @Before
     fun turnTheWindowOn() {
-        wholeWindowFromSlintIsOn = true
         SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(ext)\$")
         SessionStore.saveAutoPlayOnSelect(context, enabled = false)
         SweepProgress.reset()
-    }
-
-    @After
-    fun turnTheWindowOffAgain() {
-        wholeWindowFromSlintIsOn = false
     }
 
     private val songs: List<Track> = alpha(SONG_COUNT)
