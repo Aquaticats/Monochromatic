@@ -30,7 +30,7 @@ from `androidx.compose:compose-bom:2026.12.00`
 `package/compose-from-slint/compile-test/app/build.gradle.kts:416`).
 The source citations here use the GitHub mirror pinned at commit
 [`eedda75f7a05b2d6573cf135ba734aefe1e2e2cd`](https://github.com/androidx/androidx/commit/eedda75f7a05b2d6573cf135ba734aefe1e2e2cd),
-whose six quoted files have the same blob hashes as
+whose quoted files have the same blob hashes as
 `runtime-android-1.13.1-sources.jar` and `ui-android-1.13.1-sources.jar`.
 
 1.  Measuring starts a composition,
