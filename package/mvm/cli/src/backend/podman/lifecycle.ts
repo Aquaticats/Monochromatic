@@ -19,6 +19,10 @@ import type {
 } from '../types.ts';
 import { refusingClone, } from '../container-routes/unsupported-clone.ts';
 import { refuseDiskSizeOnProvider, } from '../disk-size-providers.ts';
+import {
+  endEveryMachine,
+  throwForStandingMachines,
+} from '../destroy-every-machine.ts';
 import { refuseRunNameReading, } from '../refuse-run-name-reading.ts';
 import { waitUntilGone, } from '../container-routes/wait-until-gone.ts';
 import {
@@ -353,10 +357,15 @@ export async function podmanDestroyAll(): Promise<void> {
    Containers Podman lists under mvm's label.
    */
   const containers = await podmanList();
-  for (const container of containers) {
-    // oxlint-disable-next-line no-await-in-loop -- one container at a time, each ending its own
-    await podmanDestroy({ word: container.name, },);
-  }
+  throwForStandingMachines(await endEveryMachine({
+    end: async function endOne(container) {
+      await podmanDestroy({ word: container.name, },);
+    },
+    machines: containers,
+    nameOf: function nameOf(container,) {
+      return container.name;
+    },
+  },),);
 }
 
 //endregion Destroy

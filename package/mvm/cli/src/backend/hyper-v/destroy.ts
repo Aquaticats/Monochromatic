@@ -10,6 +10,10 @@ import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shel
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { computerMark, } from '../computer-mark.ts';
+import {
+  endEveryMachine,
+  throwForStandingMachines,
+} from '../destroy-every-machine.ts';
 import { refuseRunNameReading, } from '../refuse-run-name-reading.ts';
 import type { DestroyTarget, } from '../types.ts';
 import {
@@ -301,6 +305,10 @@ export async function destroyAllHyperVMachines(): Promise<void> {
    This computer's mark.
    */
   const computer = await computerMark();
+  /**
+   One noted machine on its host, in listing order.
+   */
+  const machines: { readonly alias: string; readonly note: HostNote; }[] = [];
   for (const entry of hosts) {
     /**
      Notes standing on this host.
@@ -308,15 +316,22 @@ export async function destroyAllHyperVMachines(): Promise<void> {
     // oxlint-disable-next-line no-await-in-loop -- serial loop waits for each step before the next
     const notes = await readHyperVNotes(entry.alias,);
     for (const note of notes) {
-      if (note.computer !== computer)
-        continue;
-      // oxlint-disable-next-line no-await-in-loop -- one machine at a time on one host
-      await endOneNotedMachine({
-        alias: entry.alias,
-        note,
-      },);
+      if (note.computer === computer)
+        machines.push({ alias: entry.alias, note, },);
     }
   }
+  throwForStandingMachines(await endEveryMachine({
+    end: async function endOne(machine) {
+      await endOneNotedMachine({
+        alias: machine.alias,
+        note: machine.note,
+      },);
+    },
+    machines,
+    nameOf: function nameOf(machine,) {
+      return machine.note.name;
+    },
+  },),);
 }
 
 //endregion The command

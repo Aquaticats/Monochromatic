@@ -7,6 +7,10 @@
  */
 
 import { repositoryRootFrom, } from '../../repository-root.ts';
+import {
+  endEveryMachine,
+  throwForStandingMachines,
+} from '../destroy-every-machine.ts';
 import { refuseRunNameReading, } from '../refuse-run-name-reading.ts';
 import type { DestroyTarget, } from '../types.ts';
 import { hostsForBackend, } from '../hosts/config.ts';
@@ -136,15 +140,15 @@ export async function destroyAllWindowsSandboxes(): Promise<void> {
     askAll: true,
     backend: 'windows-sandbox',
   },);
-  await Promise.all(hosts.map(async function destroyOnOneHost(entry,) {
+  /**
+   Notes of this backend this checkout wrote on every host, each with its host.
+   */
+  const machines: { readonly alias: string; readonly note: HostNote; }[] = [];
+  await Promise.all(hosts.map(async function collectOnOneHost(entry,) {
     /**
      Host operating system.
      */
     const os = 'windows' as const;
-    /**
-     Root folder mvm keeps its files in there.
-     */
-    const root = hostRootFolder(os,);
     /**
      Notes standing on this host.
      */
@@ -152,48 +156,39 @@ export async function destroyAllWindowsSandboxes(): Promise<void> {
       alias: entry.alias,
       os,
     },);
-    /**
-     Notes of this backend this checkout wrote on this host.
-     */
-    const sandboxNotes = notes.filter(function ownBackend(note,) {
-      return (note.backend === 'windows-sandbox') && (note.checkout === checkout);
-    },);
-    /**
-     What ending each sandbox proved, with the note it belongs to.
-     */
-    const outcomes = await Promise.all(sandboxNotes.map(async function endOne(note,) {
-      return {
-        note,
-        outcome: await endSandbox({
-          alias: entry.alias,
-          note,
-          winapp: winappPath(root,),
-        },),
-      };
-    },),);
-    for (const {
-      note,
-      outcome,
-    } of outcomes) {
-      if (!outcome.gone) {
-        throw new Error(`ending Windows Sandbox ${note.name} on host ${entry.alias} left something: ${outcome.left}; the note stays`,);
-      }
+    for (const note of notes) {
+      if ((note.backend === 'windows-sandbox') && (note.checkout === checkout))
+        machines.push({ alias: entry.alias, note, },);
     }
-    await sandboxNotes.reduce(
-      async function removeNext(
-        previous,
-        note,
-      ) {
-        await previous;
-        await removeHostNote({
-          alias: entry.alias,
-          attempt: note.attempt,
-          name: note.name,
-          os,
-        },);
-      },
-      Promise.resolve(),
-    );
+  },),);
+  throwForStandingMachines(await endEveryMachine({
+    end: async function endOne(machine) {
+      /**
+       Host operating system.
+       */
+      const os = 'windows' as const;
+      /**
+       What ending this sandbox proved.
+       */
+      const outcome = await endSandbox({
+        alias: machine.alias,
+        note: machine.note,
+        winapp: winappPath(hostRootFolder(os,),),
+      },);
+      if (!outcome.gone) {
+        throw new Error(`ending Windows Sandbox ${machine.note.name} on host ${machine.alias} left something: ${outcome.left}; the note stays`,);
+      }
+      await removeHostNote({
+        alias: machine.alias,
+        attempt: machine.note.attempt,
+        name: machine.note.name,
+        os,
+      },);
+    },
+    machines,
+    nameOf: function nameOf(machine,) {
+      return machine.note.name;
+    },
   },),);
 }
 

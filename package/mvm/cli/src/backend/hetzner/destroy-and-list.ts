@@ -26,6 +26,10 @@ import {
   removeCloudMachineFolder,
   sweepCloudMachineFolders,
 } from '../cloud-machine-folder.ts';
+import {
+  endEveryMachine,
+  standingMachinesSentence,
+} from '../destroy-every-machine.ts';
 import { refuseRunNameReading, } from '../refuse-run-name-reading.ts';
 import type { DestroyTarget, } from '../types.ts';
 import {
@@ -238,35 +242,71 @@ export async function hetznerDestroyAll(): Promise<void> {
    were sent, which is what the wait that follows reads.
    */
   const deleted: DeletedServer[] = [];
+  /**
+   VM names without the mvm- prefix, in listing order.
+   */
+  const listedNames = servers.map(function named(server,) {
+    return server.name
+      .startsWith(VM_PREFIX,)
+      ? server.name
+        .slice(VM_PREFIX.length,)
+      : server.name;
+  },);
+  /**
+   Why a server's delete did not get sent.
+   */
+  const deleteFailures: string[] = [];
+  /**
+   Why the wait did not confirm the accepted deletes, when it failed.
+   */
+  let waitFailure: unknown;
   if (servers.length === 0) {
     rl.info('no VMs to destroy',);
   }
   else {
     rl.info(`destroying all ${String(servers.length,)} VMs`,);
-    for (const server of servers) {
-      /**
-       Action this delete answered with, which reports the server gone.
-       */
-      // oxlint-disable-next-line no-await-in-loop -- sequential to avoid hammering the API
-      const action = await deleteServer({ id: server.id, },);
-      /**
-       VM name without the mvm- prefix, which is what the log lines name.
-       */
-      const serverName = server.name
-        .startsWith(VM_PREFIX,)
-        ? server.name
-          .slice(VM_PREFIX.length,)
-        : server.name;
-      deleted.push({
-        actionId: action.id,
-        name: serverName,
-      },);
+    deleteFailures.push(...await endEveryMachine({
+      end: async function deleteOne(server) {
+        /**
+         Action this delete answered with, which reports the server gone.
+         */
+        const action = await deleteServer({ id: server.id, },);
+        /**
+         VM name without the mvm- prefix, which is what the log lines name.
+         */
+        const serverName = server.name
+          .startsWith(VM_PREFIX,)
+          ? server.name
+            .slice(VM_PREFIX.length,)
+          : server.name;
+        deleted.push({
+          actionId: action.id,
+          name: serverName,
+        },);
+      },
+      machines: servers,
+      nameOf: function nameOf(server,) {
+        return server.name
+          .startsWith(VM_PREFIX,)
+          ? server.name
+            .slice(VM_PREFIX.length,)
+          : server.name;
+      },
+    },),);
+    if (deleted.length > 0) {
+      if (deleteFailures.length === 0) {
+        rl.info('Hetzner accepted every delete; waiting for every action to report its server gone',);
+      }
+      try {
+        await waitForDeleteActions({
+          deletes: deleted,
+          rl,
+        },);
+      }
+      catch (error: unknown) {
+        waitFailure = error;
+      }
     }
-    rl.info('Hetzner accepted every delete; waiting for every action to report its server gone',);
-    await waitForDeleteActions({
-      deletes: deleted,
-      rl,
-    },);
   }
 
   /**
@@ -276,31 +316,44 @@ export async function hetznerDestroyAll(): Promise<void> {
     labelSelector: MVM_LABEL_SELECTOR,
     type: 'snapshot',
   },);
-  for (const image of images) {
-    // oxlint-disable-next-line no-await-in-loop -- sequential to avoid hammering the API
-    await deleteImage({ id: image.id, },);
-  }
+  const imageFailures = await endEveryMachine({
+    end: async function deleteOne(image) {
+      await deleteImage({ id: image.id, },);
+    },
+    machines: images,
+    nameOf: function nameOf(image,) {
+      return String(image.id,);
+    },
+  },);
 
   /**
-   The listing this sweep read, which decides which folders it may remove: the
-   servers it deleted, and the names no server carried before the deletes.
+   The servers whose delete this sweep confirmed gone.
    */
-  const machines = deleted.map(function named(entry,) {
-    return entry.name;
-  },);
+  const confirmed = (waitFailure === undefined)
+    ? deleted.map(function named(entry,) {
+      return entry.name;
+    },)
+    : [];
   /**
-   Folders this host kept under names no server carries.
+   Folders this host kept under names no server carried before the deletes.
    */
-  const leftovers = await cloudLeftoverNames({ machines, },);
+  const leftovers = await cloudLeftoverNames({ machines: listedNames, },);
   await sweepCloudMachineFolders({
     names: [
-      ...machines,
+      ...confirmed,
       ...leftovers,
     ],
     rl,
   },);
   if (leftovers.length === 0) {
     rl.info('this host keeps no folder for a machine the project no longer holds',);
+  }
+  const machineFailures = [...deleteFailures, ...imageFailures,];
+  if ((machineFailures.length > 0) || (waitFailure !== undefined)) {
+    throw new Error([
+      ...((machineFailures.length === 0) ? [] : [standingMachinesSentence(machineFailures,),]),
+      ...((waitFailure === undefined) ? [] : [caughtValueText(waitFailure,),]),
+    ].join('. ',),);
   }
 }
 
