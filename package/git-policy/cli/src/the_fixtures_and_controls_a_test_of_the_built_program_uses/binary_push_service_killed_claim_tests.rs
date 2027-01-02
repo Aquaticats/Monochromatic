@@ -12,6 +12,10 @@ use super::push_queued_after_a_killed_wrapper::{
     wait_until,
 };
 use super::support_observation_bound::line_bound_of;
+use crate::support_fixture_service_start::{
+    service_runtime_of,
+    start_the_service,
+};
 use git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::CLAIM_LEASE;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
@@ -72,7 +76,7 @@ fn a_held_push(name: &str) -> HeldPush {
         setup.repo.as_path(),
         &["commit", "--quiet", "-m", "next", "--", "a.txt"],
     );
-    command.env("XDG_RUNTIME_DIR", setup.runtime());
+    command.env("XDG_RUNTIME_DIR", service_runtime_of(&setup.fixture));
     // Not observed: the observation waits for the after-commit work, and this control holds that work open.
     let within: Duration = line_bound_of(&command).kept;
     let committed = output_of_within_bound(&mut command, within).expect("the wrapped commit runs");
@@ -124,7 +128,7 @@ fn kill_the_service_and_start_the_next(
         std::fs::remove_file(held.setup.fixture.root.join("hold")).expect("release");
     }
     let killed: Instant = Instant::now();
-    held.setup.start_the_service(git_dir(&held.setup).as_path());
+    start_the_service(&held.setup.fixture, git_dir(&held.setup).as_path());
     return killed;
 }
 

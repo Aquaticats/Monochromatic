@@ -372,7 +372,7 @@ const CORE_EXEC_BUILD_TARGET = '//package/monorepo-task/core-exec:build';
 /**
  Builds what the unit tests of `mvm` read.
  */
-const MVM_BUILD_TARGET = '//package/mvm/cli:build.js.node';
+const DEV_TOOLS_RECIPE_BUILD_TARGET = '//package/mvm/dev-tools-recipe:build.js.node';
 
 /**
  The sandboxed fuzz task that loads `package/test-harness/core` sources.
@@ -544,8 +544,8 @@ export const QUICK_CHECKS: readonly QuickCheck[] = [
     // A change of 256 lint tasks landed on 2027-01-01 with a program no rented machine was known to have.
     name: 'every program a task asks for is known to be on a rented machine',
     calledBy: asksForAnotherProgram,
-    runs: [unitTestCommand('package/mvm/cli/src/dev-tools-recipe-check-programs.unit.test.ts',),],
-    buildsFirst: MVM_BUILD_TARGET,
+    runs: [unitTestCommand('package/mvm/dev-tools-recipe/src/dev-tools-recipe-check-programs.unit.test.ts',),],
+    buildsFirst: DEV_TOOLS_RECIPE_BUILD_TARGET,
   },
   {
     name: 'the source folders of each TypeScript package, which use each other in no new loop',

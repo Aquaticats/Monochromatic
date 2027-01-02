@@ -307,6 +307,7 @@ await describe({
         expect(result.exitCode,).toBe(0,);
         expect(result.stderr,).toContain('booting the stored Google Cloud dev-tools image mvm-devtools-other-recipe',);
         expect(result.stderr,).toContain('made from another recipe',);
+        expect(result.stderr,).toContain('the missing dev tools are installed on this machine',);
         expect(result.stderr,).toContain('starts a dev-tools image bake beside itself',);
         const creates = await diskCreates(prepared.state,);
         expect(creates[0],).toContain('--image=mvm-devtools-other-recipe',);

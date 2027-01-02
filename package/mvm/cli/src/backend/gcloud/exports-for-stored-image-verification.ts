@@ -38,6 +38,7 @@ export {
 } from './stored-image-bake.ts';
 export {
   CACHYOS_MACHINE_CLEARING_SCRIPT,
+  clearBakeMachine,
   MACHINE_CLEARING_SCRIPT,
 } from './stored-image-guest-steps.ts';
 export { CACHYOS_DEV_TOOLS_BAKE_LOCK_NAME, } from './stored-image-bake.ts';

@@ -189,53 +189,72 @@ active (`package/secret-store/cli/README.md:1-6`).
 
 - All work stuck:
   `answer_one` bounds its service ask by `WAITING_LIMIT` of 10 s
-  (`src/starting_programs/serving_connections_at_the_door.rs:456`,
-  `:499-516`;
+  (`src/starting_programs/answering_a_connection_at_the_door.rs:231-235`,
   `src/starting_programs/limits_of_the_door.rs:74`),
   so a client that sent a request gets `502 Bad Gateway` at that bound.
   The accept loop and each connection run on their own threads
-  (`src/starting_programs/serving_connections_at_the_door.rs:424-429`),
+  (`src/starting_programs/serving_connections_at_the_door.rs:550-558`),
   so a stuck service task does not stop another client being accepted.
-- Silent or partial clients:
-  the door stops polling its listener when `active` reaches its bound
-  (`src/starting_programs/serving_connections_at_the_door.rs:291-292`,
-  `:340-342`),
-  leaving the rest in the kernel queue with nothing written.
+- Silent or partial clients,
+  and a full door:
+  with every place of `most_connections` taken,
+  the next client waits in the listener's queue for a free place,
+  because a package manager opens many connections at once and a refused one fails its install.
+  After `FREE_PLACE_LIMIT` of 15 s without one
+  it is taken and answered `503 Service Unavailable`
+  with the one plain line `REFUSAL_SENTENCE` and then closed
+  (`src/starting_programs/serving_connections_at_the_door.rs:452-456`,
+  `src/starting_programs/a_request_at_the_door.rs:386-401`).
   A connected silent client is dropped with `400 Bad Request` only after the 10 s `read_headers` bound
-  (`src/starting_programs/serving_connections_at_the_door.rs:456-461`),
+  (`src/starting_programs/answering_a_connection_at_the_door.rs:162-175`),
   and holds one place meanwhile.
 - No open file left:
   the bound follows the soft open file limit
   (`src/starting_programs/limits_of_the_door.rs:137-168`),
-  and an accept error logs and sleeps 50 ms before retrying
-  (`src/starting_programs/serving_connections_at_the_door.rs:355-381`;
-  `src/starting_programs/limits_of_the_door.rs:87`).
-  Clients queued meanwhile hear nothing.
+  and the door keeps one file descriptor in reserve
+  (`src/starting_programs/serving_connections_at_the_door.rs:288-296`).
+  On an `EMFILE` or `ENFILE` accept error it gives the reserved descriptor up,
+  takes the client,
+  tells it the refusal line and closes it,
+  and opens the reserved descriptor again
+  (`src/starting_programs/serving_connections_at_the_door.rs:375-416`).
 - No further thread:
-  the door starts a connection thread with `std::thread::spawn`
-  (`src/starting_programs/serving_connections_at_the_door.rs:424`),
-  which panics when the system refuses one;
-  the helper inside does the same for each request
-  (`src/starting_programs/a_process_in_the_containers_network.rs:375`).
-  Nothing catches the panic,
-  and the door dies with its helper.
+  the door starts a connection thread with `std::thread::Builder::spawn`
+  (`src/starting_programs/serving_connections_at_the_door.rs:550-558`),
+  and a refused thread answers that one client with the refusal line
+  (`src/starting_programs/serving_connections_at_the_door.rs:560-581`).
+  The helper inside starts each request thread the same handled way
+  (`src/starting_programs/answering_requests_from_the_helper_inside.rs:129-165`),
+  writes the refusal line back to the other helper when the thread is refused,
+  and the other helper answers the program with the same `503` line
+  (`src/starting_programs/answering_a_connection_at_the_door.rs:284-287`).
 - Just started:
   the door is readable in the container before the outside helper starts serving:
   readiness is written at `src/starting_programs/a_door_into_a_containers_network.rs:692-698`
   and `serve_the_door` is called only at `:709`.
   A client that connects in that window waits in the backlog and hears nothing.
 - Ending while waiting:
-  the accept loop returns when the container pidfd is readable
-  (`src/starting_programs/serving_connections_at_the_door.rs:307-317`),
-  drops the listener when it returns,
-  kills the helper inside and exits
+  the accept loop breaks when the container pidfd is readable
+  (`src/starting_programs/serving_connections_at_the_door.rs:356-358`),
+  closes its listener first (`:593`),
+  tells every connection in flight to end and wakes its blocked read
+  (`:603-621`),
+  and waits for the connections it took at most `WAITING_LIMIT`
+  (`:629-643`).
+  A connection being served then answers the refusal line or its own answer
+  (`src/starting_programs/answering_a_connection_at_the_door.rs:174-188`),
+  after which the helper kills the helper inside and exits
   (`src/starting_programs/a_door_into_a_containers_network.rs:709-722`).
-  It does not wait for a connection thread it began;
-  the client is cut off without a line.
+  A new client finds the listener closed.
 - Smallest change:
-  move the door's accept and thread start onto the shared library's check
-  (with its place cap expressed as a refusal line,
-  not a stopped poll).
+  the door's accept loop,
+  threads and ending now stand as this section says;
+  the next step is moving them onto the shared check
+  (`package/test-harness/a-server-always-takes-connections-rust`,
+  which is not on `main` yet),
+  with the state tests of this round in
+  `src/starting_programs/serving_connections_at_the_door_tests.rs` and
+  `src/starting_programs/answering_requests_from_the_helper_inside_tests.rs`.
 
 ## `secret run` network leader
 
@@ -249,42 +268,54 @@ UDP 443 and UDP 53 and hands them out
 `:366-382`).
 The parent accepts and leads those connections
 (`src/doing_what_is_asked/running_a_program.rs:449-464`;
-`src/starting_programs/leading_connections.rs:190-230`).
+`src/starting_programs/leading_connections.rs:259-340`).
 Users:
 a program started by `secret run` that needs the service or real values
 (`src/doing_what_is_asked/running_a_program.rs:274-311`).
 Package state:
 active (`package/secret-store/cli/README.md:1-6`).
+Mended 2027-01-02T00:28:52-05:00 by Claude;
+its tests in `src/starting_programs/leading_connections_tests.rs` cover the failed accept,
+both silent connections and the place bound.
 
 - All work stuck:
-  a connection is read by `read_the_name` with no timeout
-  (`src/starting_programs/leading_connections.rs:295-301`),
-  and a connection led to the service waits for its `HTTP/1.1 200` answer with no timeout
-  (`src/starting_programs/leading_connections.rs:388-393`).
-  With the runtime stuck,
-  accepted clients wait with no byte from the leader;
+  a connection's site name is read within the door's 10 s waiting limit (`lead_one`).
+  The service reaches the site before it begins to answer,
+  so the beginning of its answer is waited for longer than Linux itself tries to connect
+  (`A_SITE_IS_REACHED_WITHIN`),
+  and each byte after it for the 10 s (`answer_of_the_service`).
+  With the runtime stuck these timers do not run,
+  so accepted clients wait with no byte from the leader;
   the leader is a transparent proxy and writes no greeting.
 - Silent or partial clients:
-  `lead_connections` spawns one task for each accepted connection
-  (`src/starting_programs/leading_connections.rs:222-230`).
-  A connection that stops before its TLS name is known stays in `read_buf` forever
-  (`src/starting_programs/leading_connections.rs:298-301`),
-  and one that stops in the middle of a site's answer stays in `read_u8` forever
-  (`src/starting_programs/leading_connections.rs:391-393`).
+  `lead_connections` takes at most `most_connections_at_once` places
+  (`src/starting_programs/leading_connections.rs:272-298`),
+  and spawns one task for each accepted connection holding one place
+  (`:334-338`).
+  A connection that stops before its TLS name is known ends at the 10 s waiting limit,
+  and one that stops in the middle of a site's answer ends at it.
   Nothing is sent to it,
-  and the unbounded tasks hold descriptors.
+  and its task and descriptors end at that limit.
+  At the place bound the listener is not asked for more,
+  so further clients wait in the socket's queue.
 - No open file left:
-  an accept error is returned with `?`
-  (`src/starting_programs/leading_connections.rs:227`),
-  ending the `select!` in `lead` (`src/starting_programs/leading_connections.rs:206-210`).
-  The serving task logs "the program has no way out any more" (`src/doing_what_is_asked/running_a_program.rs:454-459`),
-  and no door serves the program again.
+  a listening socket that itself cannot take connections
+  (`EBADF`,
+  `ENOTSOCK`,
+  `EINVAL`,
+  `EOPNOTSUPP`) ends the leading
+  (`src/starting_programs/leading_connections.rs:317-324`),
+  and the serving task logs "the program has no way out any more" (`src/doing_what_is_asked/running_a_program.rs:456-459`).
+  Any other accept error is logged unless it is an interruption,
+  pauses for `ACCEPT_ERROR_PAUSE` and tries again
+  (`src/starting_programs/leading_connections.rs:325-331`).
+  Clients queued during that pause hear nothing.
 - No further thread:
   the runtime is `new_current_thread` (`src/doing_what_is_asked/running_a_program.rs:399-402`),
   so accepting itself needs no new thread.
   Name lookup of a site uses Tokio's blocking pool
-  (`src/starting_programs/leading_connections.rs:356`,
-  `:377`),
+  (`src/starting_programs/leading_connections.rs:513`,
+  `:534`),
   whose refused thread is a Tokio panic with no handler in our code.
 - Just started:
   the sockets exist before the parent serves them:
