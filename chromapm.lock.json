@@ -511,6 +511,7 @@
         "cargo-clippy",
         "cargo-fmt",
         "clippy-driver",
+        "rust-analyzer",
         "rust-gdb",
         "rust-gdbgui",
         "rust-lldb",
@@ -527,7 +528,8 @@
           "rust-src",
           "llvm-tools",
           "rustc-dev",
-          "rustfmt"
+          "rustfmt",
+          "rust-analyzer"
         ],
         "rustTargets": [
           "aarch64-linux-android",
@@ -1292,8 +1294,8 @@
       }
     },
     "npm:yaml-language-server": {
-      "request": "npm:yaml-language-server@latest",
-      "version": "2.0.0",
+      "request": "npm:yaml-language-server@next",
+      "version": "2.1.1-4d6d9ca.0",
       "route": "pnpm",
       "bins": [
         "yaml-language-server"
@@ -1834,5 +1836,5 @@
       }
     }
   },
-  "digest": "sha256:94c9efe06909bf9534006fbf9e4787f1b25d69731fa675beae0d19d794f6a00f"
+  "digest": "sha256:25bfd7aa74b5d5ae29e1c4e7a9c83ca5b0d45528a733bbd0beeee1161e6970b2"
 }
