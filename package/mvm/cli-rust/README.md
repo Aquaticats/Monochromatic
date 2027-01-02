@@ -101,6 +101,8 @@ option,
 value name,
 allowed value,
 default and sentence with today's parser,
+except `shutdown`,
+which only this program has,
 and by `//package/mvm/cli:test.unit` with `MVM_PROGRAM_UNDER_TEST` naming the built program.
 Open:
 the fallback that takes Node from `/proc/<parent>/exe` is Linux only,

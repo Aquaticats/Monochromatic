@@ -268,7 +268,7 @@ pub(crate) fn answer(
     // ```ts
     // const executable = streams?.executable ?? fail();
     // ```
-    let Some(streams) = streams else {
+    let Some(door) = streams else {
         return failure("mvm: shutdown could not read its own executable to name its build");
     };
     // What: `build_of` answers the build message this program has, or nothing when it cannot be read.
@@ -278,7 +278,7 @@ pub(crate) fn answer(
     // ```ts
     // const build = buildOf(executable, who) ?? fail();
     // ```
-    let Some(build) = build_of(streams.executable.as_path(), who) else {
+    let Some(build) = build_of(door.executable.as_path(), who) else {
         return failure("mvm: shutdown could not read its own executable to name its build");
     };
     // What: `ask_the_server_to_end` sends the shared request to end within the bound.
