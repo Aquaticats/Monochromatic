@@ -215,6 +215,7 @@ internal suspend fun pageScrollPasses(
                             /** Measures read around the screen, carrying peaks without durations. */
                             val aheadUpdates: Map<String, TrackMeasure> = readAhead(tracks, window.first, window.second)
                             publish(mergeMeasureUpdates(known(), aheadUpdates))
+                            log("scroll read ahead done")
                         }
                     }
                 }
