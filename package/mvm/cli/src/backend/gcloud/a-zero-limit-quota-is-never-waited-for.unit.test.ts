@@ -63,6 +63,12 @@ const INCIDENT_REFUSAL = "(gcloud.compute.instances.create) Could not fetch reso
 const WAIT_SECONDS = 2;
 
 /**
+ Seconds a case allows for a quota that gets room again; the wait ends with the
+ quota's first room, so only a run that never gets any takes this long.
+ */
+const ROOM_COMES_WITHIN_SECONDS = '60';
+
+/**
  Milliseconds between two quota retries, so a real wait ends within the case.
  */
 const RETRY_MS = '50';
@@ -446,7 +452,7 @@ await describe({
             '--location',
             'us-central1-a,us-central1-b,northamerica-northeast1-a',
             '--quota-wait-seconds',
-            String(WAIT_SECONDS,),
+            ROOM_COMES_WITHIN_SECONDS,
           ],
           backendWords: ['--backend', 'gcloud',],
           env: {

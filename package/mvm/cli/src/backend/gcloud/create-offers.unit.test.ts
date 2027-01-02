@@ -44,6 +44,7 @@ const PROJECT = {
  */
 const TYPES: readonly GcloudMachineType[] = [
   {
+    accelerators: [],
     memoryGiB: 8,
     name: 'n4-highcpu-4',
     region: 'us-central1',
@@ -51,6 +52,7 @@ const TYPES: readonly GcloudMachineType[] = [
     zone: 'us-central1-a',
   },
   {
+    accelerators: [],
     memoryGiB: 8,
     name: 'n4-highcpu-4',
     region: 'northamerica-northeast1',
@@ -107,6 +109,7 @@ await describe({
          */
         const closeTypes: readonly GcloudMachineType[] = [
           {
+            accelerators: [],
             memoryGiB: 8,
             name: 'c3-highcpu-4',
             region: 'us-central1',
@@ -114,6 +117,7 @@ await describe({
             zone: 'us-central1-a',
           },
           {
+            accelerators: [],
             memoryGiB: 16,
             name: 'e2-standard-4',
             region: 'northamerica-northeast1',
@@ -144,6 +148,7 @@ await describe({
          */
         const farTypes: readonly GcloudMachineType[] = [
           {
+            accelerators: [],
             memoryGiB: 8,
             name: 'n4-highcpu-4',
             region: 'northamerica-northeast1',
@@ -151,6 +156,7 @@ await describe({
             zone: 'northamerica-northeast1-a',
           },
           {
+            accelerators: [],
             memoryGiB: 8,
             name: 'c3-highcpu-4',
             region: 'us-central1',
@@ -181,6 +187,7 @@ await describe({
         const mixedTypes: readonly GcloudMachineType[] = [
           {
             architecture: 'ARM64',
+            accelerators: [],
             memoryGiB: 8,
             name: 'n4-highcpu-4',
             region: 'us-central1',
@@ -188,6 +195,7 @@ await describe({
             zone: 'us-central1-a',
           },
           {
+            accelerators: [],
             memoryGiB: 8,
             name: 'n4-highcpu-4',
             region: 'northamerica-northeast1',
