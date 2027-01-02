@@ -18,6 +18,8 @@ use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_
 /// Which paths this commit stages from the worktree,
 /// so their recorded stat data cannot cost the scratch commit a read.
 use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_index_stat_staleness_staging::WorktreeStaging;
+/// The assume-unchanged marks an explicit-path preparation writes on the base-equal entries of its private index.
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index_unchanged_marks::mark_base_equal_entries_assumed_unchanged;
 /// Why the private staging of the selection ended,
 /// so a pathspec the caller named and Git refused is reported as the caller's input error.
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_selection_staging_failure::SelectionStagingFailure;
@@ -86,6 +88,7 @@ pub fn initialize_commit_index(
     real_index: &Path,
     indexes: &CaptureIndexes,
     selection: &IndexSelection,
+    mark_unchanged: bool,
 ) -> Result<StagedNamedFiles, SelectionStagingFailure> {
     // What:
     //  The index this preparation's copies are written from.
@@ -139,6 +142,19 @@ pub fn initialize_commit_index(
         indexes,
         selection,
     )?;
+    // What: mark every entry of the private index that still holds the base's mode and object assume-unchanged.
+    // Why:  the commit names the paths that differ from the base, and Git's refresh and the staleness walk skip the
+    //  marked entries, so neither looks at a tracked file the commit does not name.
+    //  A command that may open an editor writes no mark, because its status template reads this private index.
+    if selection.mode == TransactionMode::ExplicitPath && mark_unchanged {
+        mark_base_equal_entries_assumed_unchanged(
+            context,
+            cwd,
+            indexes.commit_index.as_path(),
+            indexes.object_directory.as_path(),
+            selection.base_revision,
+        );
+    }
     // What:
     //  The refresh of the private commit index's stat data,
     //  which is the index the scratch commit reads.

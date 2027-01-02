@@ -28,7 +28,10 @@ use crate::support_fixture_service::{
     Fixture,
     FixtureService,
 };
-use crate::support_fixture_service_start::start_fixture_service;
+use crate::support_fixture_service_start::{
+    start_fixture_service,
+    stop_the_service,
+};
 use crate::support_observation::Observed;
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
@@ -248,7 +251,7 @@ fn a_released_push_is_named_once_by_the_command_that_releases_it() {
         "one\n",
         git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::AFTER_THE_VERDICT,
     );
-    setup.service.stop_all();
+    stop_the_service(&setup.fixture);
     let held: PathBuf = state_directory(work_directory(git_dir(&setup).as_path()).as_path(), HELD)
         .join(held_push_records(&setup)[0].as_str());
     std::fs::File::options()

@@ -370,6 +370,10 @@ run the real Git unchanged.
    and only then does the commit service of the worktree land it on the real index and branch by compare-and-swap.
   That private index is a copy of the real index,
   so the `git commit` built from it reads no file whose entry it copied;
+  an explicit-path commit marks every entry the base shares unchanged assume-unchanged in that private copy,
+  unless its command line may open an editor;
+  so neither Git nor the wrapper looks at a tracked file the commit did not name,
+  and a commit that opens an editor keeps its status template as it is today,
    an intent-to-add entry copies as it is and carries no stat data to lose,
    and an assume-unchanged or skip-worktree entry sends the build to the preparation base instead
    (`SPEC.md`,
@@ -2857,7 +2861,8 @@ So a removal copies the push records first,
 keeps a held commit on `refs/cli-git/kept/<batch>` of this repository,
 and the next command shows what the worktree could no longer say:
 the failed push with Git's words,
-and an unfinished push as one that may not have finished.
+and an unfinished push as one that may not have finished,
+except that a claimed push whose process still runs keeps its snapshot and is reported only once that process has ended.
 A worktree an automatic removal is about to take stays when its records could not all be copied,
 and the notice names its Git directory,
 which is where those records still are.
@@ -3641,14 +3646,20 @@ at an address named by a hash of the worktree's own Git directory (`<hash>.sock`
 The service exits only three hours after its last client,
 so the service of a worktree that was removed would run on;
 while it serves it asks once a minute whether its worktree is gone and ends when the filesystem proves it,
-even when the folder that held the repository was left empty.
+even when the folder that held the repository was left empty,
+unless a push of that worktree is still in flight:
+then it keeps serving until the push ends and ends itself after it.
 When the wrapper serves `git worktree remove <path>` (the subvolume destroy,
 Git's own removal run as a child,
 or the removal of a slot a whole managed clone is bound to),
 it reads the worktree's registration first,
 and once the removal ended well and the registration is gone it stops that worktree's socket unit and then its service
 unit through the user manager,
-never by killing a process by name.
+never by killing a process by name,
+unless the removal snapshot holds a claimed push whose process still runs:
+then it leaves the service alone,
+the next command keeps the snapshot instead of calling the push lost,
+and the service ends itself once that push ends.
 A removal Git refused leaves the units alone,
 a worktree that never committed costs the removal no question to the manager,
 and a manager that cannot be reached is logged and never fails the removal.
@@ -4344,14 +4355,17 @@ Keep the record.
 Choose a fresh name for a new ZFS clone.
 Reusing a free recorded name takes the reflink or ordinary Git route.
 
-The command says the removal runs before it runs:
-one line naming the slot,
-that a whole managed clone is bound to it and that Git does not run,
-with the slot's state,
-its dataset and the one next safe action beside it,
-is written to standard error before the removal's first step,
+A running removal writes one plain line to standard error before its first step,
+naming the worktree and saying its branch and commits stay in the repository,
 so a person waiting at a terminal can tell a removal that runs from one that hung,
 and a kill leaves a line saying a removal was running.
+A finished removal prints no second line;
+a refusal or a stop prints the sentence its source writes,
+naming the file,
+program or commit in the way and every way on.
+The whole report and the slot's state are kept in
+`monochromatic-git-policy-cli-worktree-removal.log` in the common Git directory,
+and `MONOCHROMATIC_VERBOSE=true` prints all of them on the terminal.
 A terminal that refuses the line does not keep the removal from running,
 and neither does one that stopped reading it.
 [Removal of a ZFS worktree clone](SPEC.md#removal-of-a-zfs-worktree-clone) in `SPEC.md`

@@ -6065,7 +6065,10 @@ Every wrapped command settles each snapshot once the command that took it has en
 a Git directory that is gone,
 and one that is still registered while its checkout is gone,
 promote the records to the notices every worktree shows,
-because a worktree without a directory can run no command that would show them;
+because a worktree without a directory can run no command that would show them,
+except a claimed push whose process the copied claim still names as running:
+that record stays in the snapshot and the snapshot is kept with it,
+and once that process has ended the push is reported as one that may not have finished;
 a checkout that is intact is a removal Git refused,
 and the snapshot is discarded;
 a command that may still be removing keeps the snapshot,
@@ -8671,10 +8674,14 @@ and the slot's per-slot claim is its first step and its last:
    so no command meets a free slot whose removal's last witness still stands.
 
 Before the order's first step,
-a removal that runs writes to standard error the line
-[the `A managed clone's slot while it is unmounted, moved or pruned` section](README.md#a-managed-clones-slot-while-it-is-unmounted-moved-or-pruned) in `README.md` describes,
-naming the slot and saying that a whole managed clone is bound to it and that Git does not run,
-with the slot's own report beside it.
+a removal that runs writes to standard error one plain line naming the worktree and saying its branch and commits stay in the repository.
+A finished removal prints no second line on the terminal,
+and its whole report and the slot's state go to `monochromatic-git-policy-cli-worktree-removal.log` in the common Git directory.
+A refusal or a stop prints the sentence its source writes,
+naming the file,
+program or commit in the way and every way on,
+and the whole report goes to the same log.
+`MONOCHROMATIC_VERBOSE=true` prints the whole kept text on the terminal.
 The line is the wrapper's own notice,
 so the release hands the call the crate's own stream of standard error,
 which writes each line on a thread of its own,
@@ -24595,8 +24602,13 @@ so a service that keeps a push waiting for a new try is asked too,
 and the pushes it kept for the gone repository end with it:
 one journal line names the branches no try will reach again,
 while a plan of a repository that is still there stays.
-It closes its own address and ends,
+While a push of the removed worktree is in flight the service keeps serving until that push ends,
+and it reports the worktree gone only once that work ended;
+then it closes its own address and ends,
 and its own files stay as the sweep finds them.
+A removal through the wrapper leaves the service alone while the removal snapshot holds a claimed push whose process still runs,
+and a sweep skips the same service;
+the next command keeps that snapshot instead of calling the push lost.
 It never removes its own journal,
 because it is still one of that journal's writers:
 its after-commit task writes the note of a repository to look at and the plan of a push to try again,
@@ -24734,6 +24746,12 @@ Each commit passes through three phases:
     capture the invocation facts,
     build a private index for the selection,
     refresh the stat data of that private index when it no longer describes the worktree
+    (an explicit-path commit marks every entry the base shares unchanged assume-unchanged in its private copy,
+    unless its command line may open an editor;
+    so that refresh and the scratch `git commit` ask about the named changed files and never about every tracked file,
+    and a commit that may open an editor writes no mark,
+    so its status template stays as it is today,
+    and the bit never reaches the real index or the index a landing installs),
     (by the fields Git compares,
     which do not include the device number:
     a Git compiled without `USE_STDEV` leaves it as recorded,
@@ -28681,6 +28699,38 @@ For injected commit-only semantics:
     and a lock held across the copy would stop them to protect a path nothing named.
     The stat refresh of the private index runs after it,
     on that index alone (`commit_index_stat_refresh.rs`).
+    After the staging of step 3,
+    when the command line gives a message and opens no editor,
+    every private index entry whose path the private index does not hold differently from the base tree
+    (its mode and its object equal the base's) carries the assume-unchanged bit,
+    written in process by `commit_index_unchanged_marks.rs`.
+    A command line that may open an editor writes no mark,
+    because its status template reads this private index and the mark would hide worktree changes from it.
+    Git's `refresh_cache_ent` returns before its `lstat` for that bit (`read-cache.c`),
+    and the wrapper's staleness walk skips the same entries (`commit_index_stat_staleness_left_to_git.rs`),
+    so a commit that names files asks the file system about the files it names and never about every tracked file.
+    The paths that differ are read from Git's own `diff --cached --name-only -z <base>` request,
+    so a directory,
+    a pattern and a pathspec mode name exactly the entries Git stages.
+    The bit is written only in the private index,
+    with the times that index already had:
+    the real index is never written by a preparation,
+    and the landing reads the staging index only for path,
+    object,
+    mode and stat data (`index_reset_worktree_stat_carried.rs`) and installs its own copy of the live index.
+    Every reader of the private index answers the same with the bit:
+    `git add` and `read-tree`,
+    `git update-index`,
+    the `diff-index --cached` and `diff --cached` listings,
+    `ls-files --stage` and `ls-files --unmerged`,
+    `git check-attr` and `git write-tree` read entries and objects and not the worktree;
+    the scratch `git commit` skips the marked entries and still writes every entry into its tree;
+    a policy correction through `git update-index --index-info` keeps the flags of entries it does not write
+    and clears the flag on the path it writes.
+    A commit that names no files (`--all`,
+    a plain commit of what is staged,
+    a merge) keeps the earlier behavior and writes no mark,
+    and a rebuild after the branch moved (`initialize_retry_index`) keeps its own stat refresh.
 2.  Carry into that index every selected entry that the real index stages as an addition
     (`git diff-index --cached --diff-filter=A` against the base,
     with the same pathspecs;

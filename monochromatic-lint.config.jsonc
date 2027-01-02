@@ -64,6 +64,40 @@
       },
     },
   },
+  // What became of a command and its machine follows both layout rules from the start
+  // (AGENTS.md rules LYD, LYL and LYF).
+  {
+    "name": "layout-mvm-command-and-machine-rust",
+    "files": [
+      "package/mvm/command-and-machine-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
+  // The server life library's folder tree follows both layout rules from the start
+  // (AGENTS.md rules LYD, LYL and LYF). Its name does not begin with `layout-`: the Git
+  // wrapper's tests read every block of that name over a `core-rust` folder as a package
+  // lifted out of the wrapper, which has allow lists of its own.
+  {
+    "name": "folder-and-file-order-of-server-life",
+    "files": [
+      "package/server-life/core-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
   // The part of mvm that knows no provider: both layout rules from the start
   // (AGENTS.md rules LYD, LYL and LYF).
   {
@@ -211,6 +245,22 @@
       },
     },
   },
+  // The connection between a client and its server was written outside the Git wrapper and never had a list to empty, so
+  // its block has no allow list, and its name does not start with the word the blocks of lifted packages start with.
+  {
+    "name": "folder-and-file-order-of-the-connection-between-a-client-and-its-server",
+    "files": [
+      "package/connection-between-a-client-and-its-server/core-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
   // The browser selector's library, its programs, its test folder and the crate its client and server share are flat
   // folders whose top files list their files in dependency order (AGENTS.md rules LYD, LYL and LYF).
   {
@@ -218,7 +268,6 @@
     "files": [
       "package/browser-selector/desktop-app/**/*.rs",
       "package/browser-selector/shared-by-client-and-server/**/*.rs",
-      "package/connection-between-a-client-and-its-server/core-rust/**/*.rs",
     ],
     "rules": {
       "rust/folder-uses-links": {
@@ -328,6 +377,22 @@
     "name": "folder-and-file-order-of-reading-a-shells-screen",
     "files": [
       "package/reading-a-shells-screen/core-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
+  // The crate that holds the shadow identity rule was written with the two layout rules on and needs no allow list.
+  // Its name does not begin with `layout-` for the same reason as the block above.
+  {
+    "name": "folder-and-file-order-of-no-shadow-starts-a-shadow",
+    "files": [
+      "package/no-shadow-starts-a-shadow/core-rust/**/*.rs",
     ],
     "rules": {
       "rust/folder-uses-links": {

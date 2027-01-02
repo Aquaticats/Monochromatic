@@ -78,18 +78,21 @@ use clap::ArgMatches;
 /// ```
 use serde_json::Value;
 
-/// Import the environment reader for this user's home folder.
+/// Import who asked for a command.
 /// What:
-///     `std::env::var` reads one variable's text value.
-///     Its sibling `var_os` reads a value that need not be UTF-8 text.
+///     `WhoAsked` holds the caller's words,
+///environment,
+///home and output streams.
+///     Its sibling is this process's own value for providers not moved yet.
 /// Why:
-///     Today's machine records live under the home folder's `.local/share/mvm/vms`.
+///     Each exec reads its metadata,
+///tool variables and libvirt calls from who asked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: os.homedir().
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::env;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the filesystem reader for one machine's metadata record.
 /// What:
@@ -193,7 +196,7 @@ use crate::libvirt::libvirt_tool::tool_command;
 /// ```ts
 /// import { loggingDiffersFromPlain } from './destroy-checks.ts';
 /// ```
-use crate::checking_and_wording_a_destroy::destroy_checks::logging_differs_from_plain;
+use crate::checking_and_wording_a_destroy::destroy_checks::logging_differs_from_plain_for;
 
 /// Import the two hand-over checks shared with every backend's commands.
 /// What:
@@ -309,10 +312,13 @@ fn optional_whole_number(
 /// ```ts
 /// async function linuxGuestShell(name) { const meta = await readVmMeta(join(VMS_DIR, name)); return meta.osFamily === 'linux' ? meta.shell : undefined; }
 /// ```
-fn linux_guest_shell(name: &str) -> Option<String> {
-    // What: this user's home folder, or nothing when it is unset or empty.
+fn linux_guest_shell(
+    who: &WhoAsked,
+    name: &str,
+) -> Option<String> {
+    // What: this caller's home folder, or nothing when it is unset or empty.
     // Why:  the machine records are addressed from the home folder.
-    let home: String = env::var("HOME").ok()?;
+    let home: &str = who.home().and_then(std::path::Path::to_str)?;
     if home.is_empty() {
         return None;
     }
@@ -398,6 +404,7 @@ fn linux_guest_shell(name: &str) -> Option<String> {
 pub(crate) fn answer(
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> SizesAnswer {
     // What: the one name word clap required.
     // Why:  today's exec names one machine to run its command in.
@@ -416,7 +423,7 @@ pub(crate) fn answer(
     }
     // What: whether today's logger would print debug lines or route lines elsewhere.
     // Why:  that logger belongs to today's program rather than this module.
-    if logging_differs_from_plain() {
+    if logging_differs_from_plain_for(who) {
         return SizesAnswer::HandOver;
     }
     // What: whether today's name rule refuses this name.
@@ -435,17 +442,17 @@ pub(crate) fn answer(
     }
     // What: the Linux guest's shell, or nothing for another family or an unusable record.
     // Why:  every other family's command and every refused record is handed over to today's program.
-    let Some(shell) = linux_guest_shell(name.as_str()) else {
+    let Some(shell) = linux_guest_shell(who, name.as_str()) else {
         return SizesAnswer::HandOver;
     };
     // What: the chosen virsh command, or nothing when the variable is malformed.
     // Why:  a malformed variable is today's refusal, handed over before virsh starts.
-    let Some(tool) = tool_command() else {
+    let Some(tool) = tool_command(who) else {
         return SizesAnswer::HandOver;
     };
     // What: whether libvirt's session daemon answers the question.
     // Why:  when none answers today's program starts one in its own user unit.
-    match probe_daemon(&tool) {
+    match probe_daemon(who, &tool) {
         ProbeOutcome::Answered => {}
         ProbeOutcome::Absent | ProbeOutcome::CannotStart => return SizesAnswer::HandOver,
         ProbeOutcome::Failed {
@@ -456,7 +463,7 @@ pub(crate) fn answer(
     }
     // What: the guest command's finished result, failure sentence or hand-over.
     // Why:  each outcome becomes today's answer for this call.
-    match run_guest_command(&tool, name.as_str(), shell.as_str(), words.as_slice()) {
+    match run_guest_command(who, &tool, name.as_str(), shell.as_str(), words.as_slice()) {
         GuestCommandOutcome::HandOver => return SizesAnswer::HandOver,
         GuestCommandOutcome::Failed {
             message,

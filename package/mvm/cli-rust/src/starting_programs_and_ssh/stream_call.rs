@@ -31,7 +31,8 @@ use crate::starting_programs_and_ssh::ssh_host_command_types::HostError;
 /// Import the kept-connection option builder and socket path helper.
 use super::settings::{
     kept_only_options,
-    socket_path,
+    socket_folder_for,
+    socket_path_for,
 };
 
 /// Import the host caller,
@@ -119,7 +120,7 @@ pub(crate) fn run_on_host_lines(
     on_line: &mut dyn FnMut(&str),
     should_abort: &mut dyn FnMut() -> bool,
 ) -> Result<HostLinesAnswer, HostError> {
-    let folder = match super::settings::socket_folder() {
+    let folder = match socket_folder_for(&host.who) {
         super::settings::SocketFolder::Ready {
             folder,
         } => folder,
@@ -138,7 +139,7 @@ pub(crate) fn run_on_host_lines(
             });
         }
     };
-    let socket_file = socket_path(alias, folder.as_path());
+    let socket_file = socket_path_for(&host.who, alias, folder.as_path());
     let socket: String = socket_file.to_string_lossy().into_owned();
     let options: Vec<String> = kept_only_options(socket.as_str());
     let mut answered_address: Option<String> = Option::None;
@@ -174,6 +175,7 @@ pub(crate) fn run_on_host_lines(
     once_args.push(alias.to_owned());
     once_args.extend_from_slice(words);
     let answer: HostSshStreamAnswer = run_stream_once(
+        &host.who,
         &host.settings,
         once_args.as_slice(),
         folder.as_path(),
@@ -218,6 +220,7 @@ pub(crate) fn run_on_host_lines(
             return send_directly_lines(host, alias, words, input, &folder, on_line, should_abort);
         }
         let fresh: HostSshStreamAnswer = run_stream_once(
+            &host.who,
             &host.settings,
             once_args.as_slice(),
             folder.as_path(),
@@ -330,6 +333,7 @@ fn send_directly_lines(
 ) -> Result<HostLinesAnswer, HostError> {
     let parts = direct_call_parts(host, alias, words, host.settings.command_timeout_ms)?;
     let direct: HostSshStreamAnswer = run_stream_once(
+        &host.who,
         &host.settings,
         parts.args.as_slice(),
         folder,

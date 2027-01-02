@@ -189,6 +189,7 @@ pub(super) fn drop_kept_connection(
         alias.to_owned(),
     ];
     let _ = run_ssh(
+        &host.who,
         &host.settings,
         args.as_slice(),
         host.settings.probe_timeout_ms,

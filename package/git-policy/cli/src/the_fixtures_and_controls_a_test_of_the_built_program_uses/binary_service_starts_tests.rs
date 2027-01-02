@@ -422,7 +422,10 @@ fn two_starts_at_once_leave_one_service() {
         runtime_dir: runtime.clone(),
         instance: instance.clone(),
         git_dir: repo.join(".git"),
-        journal: fixture.root.join("journal"),
+        journal: crate::support_fixture_service_start::journal_of_a_worktree(
+            &fixture,
+            repo.join(".git").as_path(),
+        ),
         git: PathBuf::from("/usr/bin/git"),
         program: PathBuf::from(crate::support_fixture_service_start::service_executable()),
         manager: None,

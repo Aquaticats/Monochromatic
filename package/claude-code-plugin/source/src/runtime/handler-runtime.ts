@@ -142,7 +142,10 @@ type JsonWriter<TOutput,> = (output: TOutput,) => string;
  Receives a parsed event and returns the response payload.
  Synchronous or async; the runtime awaits the result.
  */
-type HookHandler<TInput, TOutput,> = (input: TInput,) => TOutput | Promise<TOutput>;
+type HookHandler<TInput, TOutput,> = (
+  input: TInput,
+  settings?: Readonly<NodeJS.ProcessEnv>,
+) => TOutput | Promise<TOutput>;
 
 /**
  Writer serializes the handler output for stdout.
@@ -263,6 +266,150 @@ function exitHookProcess(): never {
 }
 
 /**
+ The bound one hook entry enforces, checked and defaulted.
+
+ @param name - hook entry name placed in the error
+
+ @param deadlineMs - bound the entry passes, or undefined for the default
+
+ @returns positive finite bound in milliseconds
+
+ @throws TypeError when the bound is not a positive finite number
+
+ @example
+ ```ts
+ hookDeadlineMsOrThrow({ name: 'hook', deadlineMs: undefined }); // 45000
+ ```
+ */
+function hookDeadlineMsOrThrow({
+  name,
+  deadlineMs,
+}: {
+  readonly name: string;
+  readonly deadlineMs?: number;
+},): number {
+  /**
+   Bound after the default is applied.
+   */
+  const resolved = deadlineMs ?? DEFAULT_HOOK_DEADLINE_MS;
+  if ((!Number.isFinite(resolved,)) || (resolved <= 0)) {
+    throw new TypeError(`hook ${name} deadline must be a positive finite number of milliseconds, got ${String(resolved,)}`,);
+  }
+  return resolved;
+}
+
+/**
+ One hook entry's parse, judge and write, with no process or claim around it.
+
+ @param parser - reads the raw event text
+
+ @param handler - judges the parsed event
+
+ @param writer - serializes the answer for the host
+
+ @param raw - raw event text
+
+ @returns serialized answer, or {@link NO_STDOUT} when the entry writes nothing
+
+ @example
+ ```ts
+ await answerHookEvent({ parser: makeHookInputParser(), handler: async event => ({}), writer: makeJsonWriter(), raw: '{}' }); // '{}'
+ ```
+ */
+async function answerHookEvent<TInput, TOutput,>({
+  parser,
+  handler,
+  writer,
+  raw,
+}: {
+  readonly parser: Parser<TInput>;
+  readonly handler: HookHandler<TInput, TOutput>;
+  readonly writer: Writer<TOutput>;
+  readonly raw: string;
+},): Promise<WriterOutput> {
+  /**
+   Parsed hook event passed to the handler.
+   */
+  const event = parser(raw,);
+  /**
+   Handler response, serialized by the writer.
+   */
+  const output = await handler(event,);
+  return writer(output,);
+}
+
+/**
+ The answer a hook entry gives when it meets its bound, serialized through its writer.
+
+ @param name - hook entry name
+
+ @param deadlineMs - bound the entry met in milliseconds
+
+ @param deadlineAnswer - entry's own answer, absent for the default system message
+
+ @param writer - serializes the entry's answer
+
+ @returns serialized answer, or {@link NO_STDOUT} when the entry writes nothing
+
+ @example
+ ```ts
+ serializeHookDeadlineAnswer({ name: 'probe', deadlineMs: 150, deadlineAnswer: undefined, writer: makeJsonWriter() });
+ ```
+ */
+function serializeHookDeadlineAnswer<TOutput,>({
+  name,
+  deadlineMs,
+  deadlineAnswer,
+  writer,
+}: {
+  readonly name: string;
+  readonly deadlineMs: number;
+  readonly deadlineAnswer?: (deadline: {
+    readonly hookName: string;
+    readonly deadlineMs: number;
+  },) => TOutput;
+  readonly writer: Writer<TOutput>;
+},): WriterOutput {
+  if (deadlineAnswer === undefined) {
+    return JSON.stringify({
+      systemMessage: new HookDeadlineExceededError({
+        hookName: name,
+        deadlineMs,
+      },).message,
+    },);
+  }
+  return writer(deadlineAnswer({
+    hookName: name,
+    deadlineMs,
+  },),);
+}
+
+/**
+ One hook entry as its host runs it: name, bound, parsers and answer writer.
+
+ @example
+ ```ts
+ const entry: HookPluginDefinition<PreToolUseInput, GuardrailOutput> = {
+   name: 'guardrail',
+   parser: guardrailParser,
+   handler: guardrailHandler,
+   writer: guardrailWriter,
+ };
+ ```
+ */
+type HookPluginDefinition<TInput, TOutput,> = {
+  readonly name: string;
+  readonly deadlineMs?: number;
+  readonly deadlineAnswer?: (deadline: {
+    readonly hookName: string;
+    readonly deadlineMs: number;
+  },) => TOutput;
+  readonly parser: Parser<TInput>;
+  readonly handler: HookHandler<TInput, TOutput>;
+  readonly writer: Writer<TOutput>;
+};
+
+/**
  Runtime shell for a hook plugin entry script.
  
  Reads stdin to EOF, runs the parser, dispatches to the handler,
@@ -331,9 +478,13 @@ async function runHookPlugin<TInput, TOutput,>(
     readonly removeClaim?: HookRunClaimRemover;
   },
 ): Promise<void> {
-  if ((!Number.isFinite(deadlineMs,)) || (deadlineMs <= 0)) {
-    throw new TypeError(`hook deadline must be a positive finite number of milliseconds, got ${String(deadlineMs,)}`,);
-  }
+  /**
+   Checked bound this entry enforces.
+   */
+  const boundMs = hookDeadlineMsOrThrow({
+    name,
+    deadlineMs,
+  },);
   /**
    Cancellation that clears the deadline timer when this scope exits.
    */
@@ -343,7 +494,7 @@ async function runHookPlugin<TInput, TOutput,>(
    so a stalled claim write cannot stand in front of the limit.
    */
   const deadline = delay(
-    deadlineMs,
+    boundMs,
     'timed-out' as const,
     { signal: deadlineCancellation.signal, },
   );
@@ -360,7 +511,7 @@ async function runHookPlugin<TInput, TOutput,>(
    watcher, or a handle that withdraws nothing for an entry that does not decide.
    */
   const claim: HookRunClaimLifetime = startHookRunClaim({
-    deadlineMs,
+    deadlineMs: boundMs,
     env: process.env,
     decides: (deadlineAnswer !== undefined) || waitsOutsideItsProcesses,
     writeClaim,
@@ -374,15 +525,12 @@ async function runHookPlugin<TInput, TOutput,>(
      Full stdin payload from Claude Code, awaited to EOF before parsing.
      */
     const raw = await text(process.stdin,);
-    /**
-     Parsed hook event passed to the plugin handler below.
-     */
-    const event = parser(raw,);
-    /**
-     Handler response; serialized by the writer for stdout.
-     */
-    const output = await handler(event,);
-    return writer(output,);
+    return await answerHookEvent({
+      parser,
+      handler,
+      writer,
+      raw,
+    },);
   })();
   /**
    Race outcome: the hook finished with its serialized payload, or its deadline elapsed.
@@ -419,17 +567,12 @@ async function runHookPlugin<TInput, TOutput,>(
    line naming the bound and letting the session continue. An entry that can
    decide supplies its refusal through {@link deadlineAnswer} instead.
    */
-  const answer = deadlineAnswer === undefined
-    ? JSON.stringify({
-      systemMessage: new HookDeadlineExceededError({
-        hookName: name,
-        deadlineMs,
-      },).message,
-    },)
-    : writer(deadlineAnswer({
-      hookName: name,
-      deadlineMs,
-    },),);
+  const answer = serializeHookDeadlineAnswer({
+    name,
+    deadlineMs: boundMs,
+    ...(deadlineAnswer === undefined ? {} : { deadlineAnswer, }),
+    writer,
+  },);
   claim.withdraw();
   await writeHookAnswer({ answer, },);
   await waitForClaimRemoval({
@@ -441,6 +584,7 @@ async function runHookPlugin<TInput, TOutput,>(
 
 export type {
   HookHandler,
+  HookPluginDefinition,
   JsonWriter,
   OwnedFileParser,
   Parser,
@@ -449,10 +593,13 @@ export type {
 };
 
 export {
+  answerHookEvent,
   DEFAULT_HOOK_DEADLINE_MS,
+  hookDeadlineMsOrThrow,
   makeHookInputParser,
   makeJsonWriter,
   makeOwnedFileParser,
   NO_STDOUT,
   runHookPlugin,
+  serializeHookDeadlineAnswer,
 };

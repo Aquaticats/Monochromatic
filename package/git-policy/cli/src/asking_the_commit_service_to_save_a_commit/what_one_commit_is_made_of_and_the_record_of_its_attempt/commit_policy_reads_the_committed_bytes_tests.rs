@@ -220,6 +220,7 @@ fn forward_findings(
         scene.repo.join(".git").join("index").as_path(),
         &scene.indexes,
         &selection,
+        false,
     )
     .expect("the commit's own index is staged");
     let changed: Vec<Vec<u8>> = list_changed_index_paths(

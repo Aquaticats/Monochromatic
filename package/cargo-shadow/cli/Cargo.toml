@@ -75,6 +75,10 @@ monochromatic-dependency-catalog = { path = "../../dependency-catalog/core-nativ
 # print one.
 monochromatic-quoting-a-word-for-every-shell = { path = "../../quoting-a-word-for-every-shell/core-rust", version = "=0.1.0-alpha.1" }
 
+# The one rule "a shadow never starts a shadow": the identity every shadow carries,
+# the check of a candidate and the arrival marker, shared by the shadow programs.
+monochromatic-no-shadow-starts-a-shadow = { path = "../../no-shadow-starts-a-shadow/core-rust", version = "=0.1.0-alpha.1" }
+
 # Reads the crates.io database dump (a gzip stream of a tar archive) without writing it to disk.
 flate2 = { workspace = true }
 tar = { workspace = true }
@@ -124,6 +128,8 @@ tempfile = { workspace = true }
 monochromatic-cargo-build-folder-copy = { path = "../../cargo-build-folder-copy/core-rust", version = "=0.1.0-alpha.1" }
 
 [dev-dependencies]
+# The shared rule, with the fixture helpers its tests state a start folder with.
+monochromatic-no-shadow-starts-a-shadow = { path = "../../no-shadow-starts-a-shadow/core-rust", version = "=0.1.0-alpha.1", features = ["test-only-switches"] }
 # The one proof that a control starting this test program again ran the test it names: a name that matches no test makes
 # libtest exit 0 with `running 0 tests`, so the child's own output is read through this crate's `finished` and `passed`
 # (`src/folders_child_processes_and_sinks_a_test_throws_away/child_test_process.rs`).

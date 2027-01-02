@@ -52,6 +52,22 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 /// ```
 use crate::podman::podman_command::run_listing;
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+/// working folder,
+/// streams and ending request.
+///     Its sibling is this process's own value,
+/// which a server builds once for each caller.
+/// Why:
+///     A Podman listing reads its records and command from who asked and prints to who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the two hand-over checks shared with the Beam listing.
 /// What:
 ///     `names_verbose` and `names_host` tell whether today's program would print a verbose failure or refuse a host alias.
@@ -83,7 +99,7 @@ use crate::reading_words_and_printing::command_argument_flags::{
 /// ```ts
 /// import { createProviderRecordStore } from './backend/provider-records.ts';
 /// ```
-use crate::files_and_records_of_this_computer::reading_provider_records_for_a_listing::worktrees_for_listing;
+use crate::files_and_records_of_this_computer::reading_provider_records_for_a_listing::worktrees_for_listing_for;
 
 /// Provider word this listing's sweep belongs to,
 /// the backend kind word `podman` in `package/mvm/cli/src/background-sweeps-for-a-command.ts:117`.
@@ -105,7 +121,7 @@ const PODMAN_PROVIDER: &str = "podman";
 /// ```ts
 /// import { showRows } from './list-command.ts';
 /// ```
-use crate::reading_words_and_printing::printing_machine_listing_rows::show_rows;
+use crate::reading_words_and_printing::printing_machine_listing_rows::show_rows_for;
 
 /// Import Podman's answer reader.
 /// What:
@@ -157,6 +173,7 @@ fn refusal(message: String) -> SizesAnswer {
 pub(crate) fn answer(
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> SizesAnswer {
     // What: the optional prefix clap validated.
     // Why:  a listing with it names only one round's machines.
@@ -166,17 +183,23 @@ pub(crate) fn answer(
     }
     // What: the worktree words by machine name, or a hand-over when the records need today's program.
     // Why:  both listings share these record checks and differ only in the provider word.
-    let Some(worktrees) = worktrees_for_listing(PODMAN_PROVIDER) else {
+    let Some(worktrees) = worktrees_for_listing_for(who, PODMAN_PROVIDER) else {
         return SizesAnswer::HandOver;
     };
     // What: Podman's answer, or a hand-over when its command variable is malformed or it could not start.
     // Why:  today's program prints the precise configuration or missing-program refusal,
     // and no Podman call is repeated by today's program after a hand-over.
-    let Some(answer) = run_listing() else {
+    let Some(answer) = run_listing(who) else {
         return SizesAnswer::HandOver;
     };
     return match podman_list(&answer) {
-        Ok(machines) => match show_rows(machines.as_slice(), prefix.as_deref(), true, &worktrees) {
+        Ok(machines) => match show_rows_for(
+            who,
+            machines.as_slice(),
+            prefix.as_deref(),
+            true,
+            &worktrees,
+        ) {
             Ok((stdout, stderr)) => SizesAnswer::Answered {
                 stdout,
                 stderr,
