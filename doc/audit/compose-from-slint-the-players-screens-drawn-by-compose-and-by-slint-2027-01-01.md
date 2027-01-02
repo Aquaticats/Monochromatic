@@ -96,13 +96,17 @@ border and shadow together with its content halfway through `page-enter`,
 as Slint does;
 the settled pair is unchanged.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compose-right-after-opacity-group.webp`
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compos
+-right-after-opacity-group.webp`
 (same settled picture as
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compose-right-after-motion-host-keeps-init-animations.webp`,
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compos
+-right-after-motion-host-keeps-init-animations.webp`,
 whose before pictures are
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compose-right-after-hidden-layouts-hide.webp`
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compos
+-right-after-hidden-layouts-hide.webp`
 and
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compose-right.webp`).
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compos
+-right.webp`).
 
 ### `SettingsPage`: the Templates heading and first template row stand as Slint places them
 
@@ -176,9 +180,11 @@ the scroll bar's `thumb` and `zone-touch` are named now;
 `volume-path` is missing (Path tag),
 and section headings named by label in Slint are untagged in Compose.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/settings-page-slint-left-compose-right-after-layout-places.webp`
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/settings-page-slint-left-com
+ose-right-after-layout-places.webp`
 (before:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/settings-page-slint-left-compose-right.webp`).
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/settings-page-slint-left-com
+ose-right.webp`).
 
 ### `FirstRunPane`: the headline is not drawn at all
 
@@ -205,7 +211,8 @@ TouchArea and layouts
 but has no arm for `Text`,
 `StyledText` or `Image`.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/first-run-pane-slint-left-compose-right.webp`.
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/first-run-pane-slint-left-co
+pose-right.webp`.
 
 ### `FeedbackOverlay`: the same picture; only repeated card names are missing
 
@@ -257,9 +264,11 @@ radius and shadow together with its controls and text halfway through `enter`,
 as Slint does;
 the settled pair is unchanged.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/feedback-overlay-slint-left-compose-right-after-opacity-group.webp`
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/feedback-overlay-slint-left-
+ompose-right-after-opacity-group.webp`
 (same settled picture as
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/feedback-overlay-slint-left-compose-right.webp`).
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/feedback-overlay-slint-left-
+ompose-right.webp`).
 
 ### `TrackMenu`: the card is Slint's height with every row 48 dp high on one line
 
@@ -320,11 +329,14 @@ a layout,
 a `Flickable`,
 a `ListView` and a press at opacity 0.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/track-menu-slint-left-compose-right-after-opacity-group.webp`
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/track-menu-slint-left-compos
+-right-after-opacity-group.webp`
 (same settled picture as
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/track-menu-slint-left-compose-right-after-rows-48-dp.webp`,
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/track-menu-slint-left-compos
+-right-after-rows-48-dp.webp`,
 whose before picture is
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/track-menu-slint-left-compose-right-after-motion-host-keeps-init-animations.webp`).
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/track-menu-slint-left-compos
+-right-after-motion-host-keeps-init-animations.webp`).
 
 ### `FileDetailsDialog`: the card is 6 dp short now, and a screen reader hears another grouping
 
@@ -365,9 +377,11 @@ so `short-content.width` and `short-body.contentWidth` read 0 and the facts meas
 `slintAssignedSize`
 (`a1832b3e707`).
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/file-details-dialog-slint-left-compose-right-after-assigned-width.webp`
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/file-details-dialog-slint-le
+t-compose-right-after-assigned-width.webp`
 (before:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/file-details-dialog-slint-left-compose-right.webp`).
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/file-details-dialog-slint-le
+t-compose-right.webp`).
 
 ### `LicensesPage`: the Slint mark is gone; the notice lines keep Slint's height
 
@@ -389,7 +403,8 @@ Slint's line boxes are 15 dp high and the blank line at y 250 dp keeps its place
 Compose's blank line-box is also at y 250 dp with height 15 dp,
 and the following line is at y 265 dp with height 15 dp,
 as are the remaining notice lines,
-because `support/SlintTextInfo.kt` now measures an empty `Text` as one space's width and ceils the natural line height,
+because `support/SlintTextInfo.kt` now measures an empty `Text` as one space's width and ceils the natural line
+height,
 while an empty `StyledText` stays 0 by 0.
 Title,
 heading and notice boxes are narrower in Compose but left aligned at the same edge;
@@ -411,7 +426,8 @@ because `support/Accessibility.kt` `slintSemantics` returns without `slintTestTa
 the repeated `fold-line` id is written as test id `root` by
 `writing_kotlin/component/fields_and_bindings.rs:396-415`.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/licenses-page-slint-left-compose-right.webp`.
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/licenses-page-slint-left-com
+ose-right.webp`.
 
 ### `DeckAsAButton`: Slint leaves the screen blank while Compose shows the button
 
@@ -460,13 +476,16 @@ the example now gives DeckAsAButton a TransportDeck body on both sides,
 so the card has height and Slint also draws the 56 by 56 dp round face at (339, 819) dp;
 the 79 lines at 100 percent light mostly repeat the deck body's own text and layout differences,
 beside the screen-reader difference named above.
-Opacity now dims the round face's own background and shadow together with its face content halfway through `face-opacity`,
+Opacity now dims the round face's own background and shadow together with its face content halfway through
+`face-opacity`,
 as Slint does;
 the settled pair is unchanged.
 Picture (new pair):
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/deck-as-a-button-slint-left-compose-right-after-opacity-group.webp`
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/deck-as-a-button-slint-left-
+ompose-right-after-opacity-group.webp`
 (same settled picture as
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/deck-as-a-button-slint-left-compose-right.webp`).
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/deck-as-a-button-slint-left-
+ompose-right.webp`).
 
 ### `TransportDeck`: the same picture now, while the screen reader still misses roles
 
@@ -502,9 +521,11 @@ the motion-host mend in `SlintMotion.kt` (`1859d4d4874`,
 `073d323b3e1`),
 with `example/init_fade.slint` and `GeneratedInitFadeTest` in `compile-test`.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/transport-deck-slint-left-compose-right-after-motion-host-keeps-init-animations.webp`
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/transport-deck-slint-left-co
+pose-right-after-motion-host-keeps-init-animations.webp`
 (before:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/transport-deck-slint-left-compose-right.webp`).
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/transport-deck-slint-left-co
+pose-right.webp`).
 
 ### `PermissionsPage`: the row is 2 dp shorter and the description is merged
 
@@ -526,7 +547,8 @@ support `Accessibility.kt` puts the description in the state description.
 (Flickable without `slintTestTag`,
 and generated `root` id).
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/permissions-page-slint-left-compose-right.webp`.
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/permissions-page-slint-left-
+ompose-right.webp`.
 
 ### `TextSizePage`: the same picture; the spinbox roles and the reset state differ
 
@@ -547,7 +569,8 @@ description and enabled mapping.
 (generated `root` id);
 label lines are narrower but drawn at the same left edge.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/text-size-page-slint-left-compose-right.webp`.
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/text-size-page-slint-left-co
+pose-right.webp`.
 
 ### `FolderPickerPane`: the same picture; the list and item roles and the current-folder description are lost
 
@@ -575,7 +598,8 @@ because left-aligned text does not stretch across its cell;
 the words are drawn at the same left edge,
 while the centered rail letters now fill their cells and center as Slint draws them.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/folder-picker-pane-slint-left-compose-right.webp`.
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/folder-picker-pane-slint-lef
+-compose-right.webp`.
 
 ### `MemoryPage`: the same picture; the spinbox role is lost
 
@@ -594,7 +618,8 @@ support `Accessibility.kt`.
 title,
 label and reset text boxes are narrower but drawn at the same left edge.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/memory-page-slint-left-compose-right.webp`.
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/memory-page-slint-left-compo
+e-right.webp`.
 
 ### `SearchPage`: the header and rows stand as in Slint; the named tree and screen reader still differ
 
@@ -616,7 +641,8 @@ Verdict:
 **same** to the eye;
 **worse** to a screen reader and to the named tree.
 Source:
-the first reading blamed `SlintBoxSolver.kt` `boxInfoV` and `boxInfoH` for summing and taking the minimum of their children's stretch;
+the first reading blamed `SlintBoxSolver.kt` `boxInfoV` and `boxInfoH` for summing and taking the minimum of their
+children's stretch;
 measured in Slint 1.19.1,
 a box's main-axis stretch is the sum and its cross-axis stretch the minimum of its cells,
 as the solver already did.
@@ -637,7 +663,8 @@ the current row folds "Current track,
 playing" into its name;
 all row descriptions are merged.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/search-page-slint-left-compose-right.webp`.
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/search-page-slint-left-compo
+e-right.webp`.
 
 ### `TemplateEditor`: preview lines and the label patch now match Slint
 
@@ -674,9 +701,11 @@ so the label patch covers the frame;
 `example/cross_fill_line.slint` with `GeneratedCrossFillLineTest` and
 `example/label_break_patch.slint` with `GeneratedLabelBreakPatchTest` check the drawn results.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/template-editor-slint-left-compose-right-after-cross-axis-lines-and-label-patch.webp`
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/template-editor-slint-left-c
+mpose-right-after-cross-axis-lines-and-label-patch.webp`
 (before:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/template-editor-slint-left-compose-right.webp`).
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/template-editor-slint-left-c
+mpose-right.webp`).
 
 ### `CoverTopRow`: the same picture; a path glyph and an expanded state are named differently
 
@@ -696,7 +725,8 @@ Verdict:
 **same** for a person;
 the tasks are the missing name and the expanded representation.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/cover-top-row-slint-left-compose-right.webp`.
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/cover-top-row-slint-left-com
+ose-right.webp`.
 
 ### `UnfoldedFoldersHeader`: the same picture; the open glyph loses its name
 
@@ -711,7 +741,8 @@ The title text box is narrower while its left edge matches.
 Verdict:
 **same** to a person.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/unfolded-folders-header-slint-left-compose-right.webp`.
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/unfolded-folders-header-slin
+-left-compose-right.webp`.
 
 ### `UnfoldedTrackHeader`: the same picture
 
@@ -723,7 +754,8 @@ drawn at the same left edge.
 Verdict:
 **same**.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/unfolded-track-header-slint-left-compose-right.webp`.
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/unfolded-track-header-slint-
+eft-compose-right.webp`.
 
 ### `HeaderActions`: the same by eye and by measurement
 
@@ -914,7 +946,8 @@ with `HeaderActions` passing all four of its variants.
   `help-signature`) that Slint lacks,
   and their order lines moved closer to Slint's.
 - For the Settings row mend,
-  the same eighteen screens were drawn at `735b025674a` before `f38622592ff` and after it with the shared branch merged;
+  the same eighteen screens were drawn at `735b025674a` before `f38622592ff` and after it with the shared branch
+merged;
   `SettingsPage` fell from 117 differing lines to 52,
   every other screen kept its number of differing lines
   (`AppWindow` 142,
@@ -934,7 +967,8 @@ with `HeaderActions` passing all four of its variants.
   `TransportDeck` 28,
   `UnfoldedFoldersHeader` 3 and `UnfoldedTrackHeader` 1),
   and the new `settings-page-slint-left-compose-right.webp` pair shows the heading and both rows at Slint's places.
-  The red unit check `aFocusedChildTallerThanTheViewportKeepsTheTopVisible` measured `content-y` -300 dp before the fix and 0 after;
+  The red unit check `aFocusedChildTallerThanTheViewportKeepsTheTopVisible` measured `content-y` -300 dp before the
+fix and 0 after;
   the red drawn check `GeneratedSettingsPageTest` measured heading height 0 dp before the fix and 44 after.
 - `draw-pairs` over the eighteen drawable screens at base `860cee0b505` and after our mends at `dea88f0111d`:
   `SettingsPage` fell from 122 to 117 differing lines,
@@ -944,7 +978,8 @@ with `HeaderActions` passing all four of its variants.
   which rose from 35 to 59 because the merged shared branch changed `menu.slint` and not this mend;
   `FeedbackOverlay` still never rests,
   so no pair was drawn for it.
-- `draw-pairs` over all nineteen screens at base `f14b54a9dbe` before the motion-host mend and after it at `e7b5dd3c5f3`:
+- `draw-pairs` over all nineteen screens at base `f14b54a9dbe` before the motion-host mend and after it at
+`e7b5dd3c5f3`:
   differing lines before and after were
   `AppWindow` 101 and 28,
   `CoverTopRow` 1 and 1,
@@ -1276,12 +1311,14 @@ with `HeaderActions` passing all four of its variants.
     and `GeneratedAccentAndRailPerformanceTest` still reports 0 screen compositions and 0 window measures
     for an accent change and a rail animation frame.
 20. **Mend scrolling and first-drawing cost**.
-    `GeneratedPlayerPropsPerformanceTest` is red at `d58b22dc84e` with 180 row-fold shift evaluations in ten pixel steps.
+    `GeneratedPlayerPropsPerformanceTest` is red at `d58b22dc84e` with 180 row-fold shift evaluations in ten pixel
+steps.
     `support/Items.kt` caches an element's layout info per input,
     `support/Props.kt` gives stored properties a fast path,
     `writing_kotlin/animation/mod.rs` stores written constants with `init`,
     `writing_kotlin/bodies/callbacks.rs` stops observing `absolute-position` for a scroll,
-    and `support/Drawing.kt` and `support/LayoutStates.kt` record a window place only for elements whose written code reads it.
+    and `support/Drawing.kt` and `support/LayoutStates.kt` record a window place only for elements whose written code
+reads it.
     Six old and six new turns on one rented machine gave median ratios 3.61 times for the Settings swipe,
     1.17 times for Settings opening and 11.19 times for the whole window's first drawing;
     first-draw layout-info runs fell from 8,609,710 horizontal and 3,000,667 vertical to 482 and 736.
@@ -1366,7 +1403,8 @@ because they come from the shared file's own look:
   the shared card draws none.
   Picture (old left,
   new right):
-  `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/messages-old-left-new-right-shadow.webp`.
+  `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/messages-old-left-new-righ
+-shadow.webp`.
 - More than two lines of text,
   on a narrow phone and at 200 percent text.
   The old hand-written card cut most messages at two lines with an ellipsis;
@@ -1376,7 +1414,8 @@ because they come from the shared file's own look:
   moving the Undo card stacked above it up by the same 20 or 37.33 dp.
   Picture (old left,
   new right):
-  `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/messages-old-left-new-right-more-than-two-lines.webp`.
+  `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/messages-old-left-new-righ
+-more-than-two-lines.webp`.
 - Colors:
   no difference was measured in the twenty conditions in either scheme;
   the pill and error container,
@@ -1551,6 +1590,59 @@ and preview rows about 7 dp taller each at 200 percent text.
 The field box also keeps the shared 8 px padding where the old Material field kept 16 dp,
 so a wrapped field stands about 15 dp shorter than the old one at both text scales even though every line now fits.
 
+## The generated headers against the old Android headers, 2027-01-01
+
+Unapproved and non-final.
+Written by Pi (model Writer) on 2027-01-01.
+The sixty-four conditions were drawn from 2c5ee4e618d for the old hand-written headers
+and from 7ee4ddcf8f5 for the generated ones,
+at light and dark,
+100 and 200 percent text,
+phone (411 dp),
+narrow (320 dp) and wide (851 dp),
+right to left,
+with the folder list open and closed,
+with a long folder name and without a library.
+
+Measured and mended:
+the visible Open pill was 40 dp high and its glyph-only circle 40 dp with an 18 dp glyph,
+against the old Material button's 48 dp visible height and circle,
+24 dp glyph-only glyph and 54 dp height at 200 percent text,
+so Android passes 48 dp disc,
+24 dp glyph-only size and 8 dp label padding to the shared pill;
+the unfolded right pane title had 8 dp more room before the actions,
+against the old 8 dp gap,
+so Android passes an 8 dp title-to-actions gap;
+the shared headers take Android's 56 dp top bar with no extra vertical room,
+its 24 dp and 28 dp Material title lines,
+all as properties whose desktop defaults leave the desktop unchanged.
+After the mends the pill matches the old drawing at 48 dp and 54 dp,
+the glyph-only pair at 48 and 24 dp,
+the unfolded right title's cut point at 275 dp cell width and its ink at x 688 dp.
+
+Left for the owner,
+because they come from the shared file's own look:
+the labelled pill reads Open folder instead of Open,
+40 dp wider (130 against 90 dp),
+moving Search and the trigger's room 40 dp on the cover,
+and hiding the label earlier at 200 percent text without a library;
+Tab reaches Open folder before Search where the old order was Search then Open;
+the cover folder title is cut at its end with an ellipsis where the old drawing cut the middle,
+so both ends stayed readable;
+at 200 percent text headings draw narrower,
+140 against 149 dp on the unfolded title,
+because their optical size follows the drawn size (D218);
+and header ink sits 1 dp lower than the old drawing in the 100 percent conditions,
+a text-line placement difference inside the generator's shared text.
+Pictures (old left,
+new right):
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/headers-old-left-new-right-open-folder-wording.webp`
+and
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/headers-old-left-new-right-unfolded-200-percent-text.webp`.
+The whole Android suite at e4182379f02 ran 2913 tests and 154 failed;
+the failures include the known red cases and the pre-existing panetitle test failure,
+verified identical at the base 7ee4ddcf8f5.
+
 ## Disagreement with the brief
 
 - The brief said the generator still refuses `AppWindow` because of Slint's logo.
@@ -1573,7 +1665,8 @@ so a wrapped field stands about 15 dp shorter than the old one at both text scal
 
 On Compose the whole window draws its folded layout and settled deck,
 TrackMenu's card now appears while it grows and wraps,
-SearchPage now puts its header and result rows where Slint draws them while its named tree and screen reader still differ,
+SearchPage now puts its header and result rows where Slint draws them while its named tree and screen reader still
+differ,
 SettingsPage keeps its Templates heading and two template rows at Slint's places,
 its scroll bar now starts under the header at Slint's place,
 while the screen reader now gets the roles,
