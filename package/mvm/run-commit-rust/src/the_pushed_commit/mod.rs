@@ -14,6 +14,9 @@
 //! the `mvm-` prefix `fullBeamNameOf` joins in front of a name,
 //! is an argument of `full_machine_name_of` here,
 //! so the provider side hands its prefix in.
+//! A remote that is not a plain address is answered
+//! `NotPlainAddress` here;
+//! the caller then hands the whole call to today's program.
 //!
 //! Files in this folder,
 //! each using only files listed before it:
@@ -27,15 +30,8 @@
 //!   the two time limits,
 //!   `ask_git`,
 //!   and the failure words.
-//! - `url_host_punycode.rs`:
-//!   one hex digit and one domain label in punycode.
-//! - `url_host_address.rs`:
-//!   one host as the URL standard writes it,
-//!   IPv4 and IPv6 addresses,
-//!   and one authority's host and port.
 //! - `remote_url.rs`:
-//!   the anonymous remote URL,
-//!   the path it is written with,
+//!   the anonymous remote URL for a plain address,
 //!   and the push command.
 //! - `remote_questions.rs`:
 //!   the configured URL,
@@ -67,58 +63,42 @@ mod remote_url;
 /// The text cuts,
 /// the full-hash test and the long-output quote.
 mod text_and_hashes;
-/// Hosts,
-/// IPv4 and IPv6 addresses,
-/// and one authority's host and port.
-mod url_host_address;
-/// One hex digit and one punycode host label.
-mod url_host_punycode;
 
-/// One commit a machine can fetch from its anonymous remote.
-pub use commit_source::CommitSource;
-/// Reads the commit and anonymous remote URL a run takes,
-/// or refuses.
-pub use commit_source::commit_source_of;
-/// The full machine name a provider knows one unprefixed name by.
-pub use commit_source::full_machine_name_of;
-/// The folder a scan's Git reads run in:
-/// the checkout top,
-/// without asking Git.
+/// The commit source,
+/// its answer and the full machine name.
+pub use commit_source::{
+    CommitSource,
+    CommitSourceOutcome,
+    commit_source_of,
+    full_machine_name_of,
+};
+/// The folder a scan's Git reads run in.
 pub use folder_git_reads_run_in::folder_git_reads_run_in;
-/// Asks Git one question and answers with both of its streams.
-pub use git_answer::AskGit;
-/// The time limit of one host Git query.
-pub use git_answer::GIT_QUERY_TIMEOUT_MS;
-/// The time limit of the worktree status query.
-pub use git_answer::GIT_STATUS_TIMEOUT_MS;
-/// What one host Git query answered.
-pub use git_answer::GitAnswer;
-/// Why a query gave no answer,
-/// in words for a message.
-pub use git_answer::git_failure_words_of;
-/// Whether one commit is proven published at the remote.
-pub use remote_questions::PublishedAtRemote;
-/// What the remote listed for its branches and tags,
-/// or that it did not answer.
-pub use remote_questions::RemoteRefs;
-/// A local branch that holds one commit,
-/// if one does.
-pub use remote_questions::branch_holding_of;
-/// Whether the remote proves the commit is published.
-pub use remote_questions::is_published_at_remote_of;
-/// Reads the remote a plain push of the worktree's branch would use.
-pub use remote_questions::remote_name_of;
-/// Asks the remote for its refs and answers every full hash it listed.
-pub use remote_questions::remote_refs_of;
-/// Reads the configured remote URL of one remote name.
-pub use remote_questions::remote_url_of;
-/// A remote URL the machine can fetch with no credential,
-/// or its refusal.
-pub use remote_url::AnonymousRemoteUrl;
-/// The anonymous URL of a configured remote,
-/// with no credential in it.
-pub use remote_url::anonymous_remote_url_of;
-/// The command a person runs to push the commit.
-pub use remote_url::push_command_of;
+/// One Git answer,
+/// its limits,
+/// its runner and its failure words.
+pub use git_answer::{
+    AskGit,
+    GIT_QUERY_TIMEOUT_MS,
+    GIT_STATUS_TIMEOUT_MS,
+    GitAnswer,
+    git_failure_words_of,
+};
+/// The remote questions and whether a commit is published.
+pub use remote_questions::{
+    PublishedAtRemote,
+    RemoteRefs,
+    branch_holding_of,
+    is_published_at_remote_of,
+    remote_name_of,
+    remote_refs_of,
+    remote_url_of,
+};
+/// The anonymous remote URL and the push command.
+pub use remote_url::{
+    AnonymousRemoteUrl,
+    anonymous_remote_url_of,
+    push_command_of,
+};
 /// Whether one text is a full Git commit hash.
 pub use text_and_hashes::is_full_commit_hash_of;
