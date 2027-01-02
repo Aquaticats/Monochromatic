@@ -327,6 +327,39 @@ when this fails, Compose has mended the lost change, and the way round it in Dra
 
 ## Verified workarounds
 
+### Let a derived state count as changed for every part being composed
+
+The loss needs a derived state that Compose judges to be unchanged.
+A derived state made with `neverEqualPolicy()` is never judged so:
+`isInvalidFor` answers that it changed,
+and the scope composes,
+whatever other reason was dropped.
+
+`KeptValue` in `package/compose-from-slint/cli/support/KeptDerivedState.kt` does this for every kept size and every `visible`.
+It holds the value in one derived state with `structuralEqualityPolicy()`,
+which layouts read,
+and hands it to parts being composed through a second one with `neverEqualPolicy()`.
+`SlintLayoutReads.isReading` tells the two readers apart.
+
+Verified on 2027-01-02 in the player.
+Without it,
+the label of the template field stayed on the left in right-to-left reading
+(`TemplateEditorAlignmentWiringTest.theFieldLabelStandsAtTheStartEdgeInRightToLeft`);
+with it,
+the test is green,
+and `WholeWindowScrollCountsWiringTest`,
+which counts compositions while the song list scrolls,
+is green too.
+
+Tradeoffs:
+a part that reads such a value composes again when anything behind the value changes,
+also when the value comes out equal.
+Each value that is read while composing costs a second derived state.
+The reader has to be known,
+so a layout must read inside `SlintLayoutReads.whileReading`;
+one that forgets this is measured more often than needed,
+and nothing is lost.
+
 ### Isolate the plain state in a scope of its own
 
 `package/compose-from-slint/cli/support/Drawing.kt:463-485` reads only `state.visible.value` in `SlintComponent`
@@ -360,6 +393,10 @@ any other scope that reads a plain state beside a derived state remains exposed 
   and `insertIfMissing` still writes `invalidation.instances = instance` in the `null ->` branch.
   This was read from the source jar;
   no run against `1.14.0-alpha03` was made.
+- Isolating one state does not protect the next part.
+  After `visible` had a scope of its own,
+  the template field stayed too low for its text and its label stayed on the wrong side,
+  for the same reason.
 - Reading the plain state before the derived state does not avoid the loss.
   The test reads the plain state first and still loses the change.
 
