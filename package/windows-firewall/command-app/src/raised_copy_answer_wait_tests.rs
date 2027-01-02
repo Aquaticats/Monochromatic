@@ -156,6 +156,7 @@ fn a_silent_raised_copy_ends_the_command_with_what_may_have_changed_and_where_to
 
     let answer: ChangeAnswer = change_answer_from_raised_error(RaisedError::Silent);
     let mut env = FakeEnvironment::new().with_input("y").with_change(answer);
+    env.width = 200;
     env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
         program: FakeEnvironment::program(r"C:\Games\cargo.exe", None, None, 0),
     });
