@@ -19,7 +19,7 @@
 /// home,
 /// streams and wish to end.
 ///     Its sibling is this provider's answer,
-/// which does not read it yet.
+/// which reads every caller fact through it.
 /// Why:
 ///     The dispatcher hands every provider the same asker,
 /// and each provider moves onto it in turn.
@@ -61,15 +61,15 @@ pub(crate) fn answer(
     command: &str,
     matches: &ArgMatches,
     raw_words: &[String],
-    _who: &WhoAsked,
+    who: &WhoAsked,
 ) -> Option<SizesAnswer> {
     return match command {
         // What: the answer this folder gives for "list" | "ls".
         // Why:  the provider's own module decides the answer or hand-over.
-        "list" | "ls" => Some(aws_list_answer(matches, raw_words)),
+        "list" | "ls" => Some(aws_list_answer(matches, raw_words, who)),
         // What: the same for "destroy" | "rm".
         // Why:  the provider's own module decides the answer or hand-over.
-        "destroy" | "rm" => Some(aws_destroy_answer(matches, raw_words)),
+        "destroy" | "rm" => Some(aws_destroy_answer(matches, raw_words, who)),
         // What: a command this provider does not name is not answered here.
         // Why:  the dispatcher lets today's program answer every other command.
         _ => None,

@@ -17,6 +17,23 @@ use std::time::Duration;
 /// Import the JSON value type for accepted answers.
 use serde_json::Value;
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+/// working folder,
+/// home,
+/// streams and ending request.
+///     Its sibling is this process's own value,
+/// which a server builds once for each caller.
+/// Why:
+///     Schedule fallbacks run `aws` and warn for who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the machine reads' warning call.
 use crate::aws::aws_destroy_answer::aws_destroy_machine_reads::{
     MAX_ATTEMPTS,
@@ -236,6 +253,7 @@ fn list_schedules_direct(
 /// async function awsSchedules(region) { return textsOfList({ field: 'Name', key: 'Schedules', value: await readAws({ args: ['scheduler','list-schedules','--name-prefix','mvm-'], region }), what: 'scheduler list-schedules' }); }
 /// ```
 fn list_schedules(
+    who: &WhoAsked,
     context: &AwsHttpContext,
     profile: &str,
     region: &str,
@@ -248,8 +266,8 @@ fn list_schedules(
             if !failure.fallback {
                 return Err(failure.message);
             }
-            warn_fallback(what.as_str(), failure.message.as_str());
-            return list_schedules_fallback(profile, region, what.as_str());
+            warn_fallback(who, what.as_str(), failure.message.as_str());
+            return list_schedules_fallback(who, profile, region, what.as_str());
         }
     };
     return Ok(names);
@@ -262,6 +280,7 @@ fn list_schedules(
 /// async function awsSchedulesFallback(region) { return textsOfList({ field: 'Name', key: 'Schedules', value: await runAws({ args: ['scheduler','list-schedules','--name-prefix','mvm-'], region }), what: 'scheduler list-schedules' }); }
 /// ```
 fn list_schedules_fallback(
+    who: &WhoAsked,
     profile: &str,
     region: &str,
     what: &str,
@@ -272,7 +291,7 @@ fn list_schedules_fallback(
         String::from("--name-prefix"),
         String::from(VM_PREFIX),
     ];
-    let value: Value = run_aws_json(args.as_slice(), profile, region, what)?;
+    let value: Value = run_aws_json(who, args.as_slice(), profile, region, what)?;
     let Some(schedules) = value.get("Schedules").and_then(Value::as_array) else {
         return Err(String::from(
             "aws scheduler list-schedules answered no list named Schedules",
@@ -297,6 +316,7 @@ fn list_schedules_fallback(
 /// async function removeSchedules({ name, region, schedule }) { const schedules = schedule === undefined ? (await awsSchedules(region)).filter((c) => machineOfSchedule(c) === name) : [schedule]; const stood = await Promise.all(schedules.map((c) => deleteEndSchedule({ region, schedule: c }))); return stood.filter(Boolean).length; }
 /// ```
 pub(crate) fn remove_schedules(
+    who: &WhoAsked,
     context: &AwsHttpContext,
     profile: &str,
     name: &str,
@@ -309,7 +329,7 @@ pub(crate) fn remove_schedules(
             // What: every schedule the region listed,
             // narrowed to the ones this machine name made.
             // Why:  another machine's schedule stays.
-            let listed: Vec<String> = list_schedules(context, profile, region)?;
+            let listed: Vec<String> = list_schedules(who, context, profile, region)?;
             let mut matching: Vec<String> = Vec::new();
             for candidate in listed {
                 if machine_of_schedule(candidate.as_str()) == name {
