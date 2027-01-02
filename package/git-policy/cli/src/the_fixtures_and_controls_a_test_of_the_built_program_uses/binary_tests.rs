@@ -1482,6 +1482,11 @@ mod service_heartbeat;
 #[path = "binary_service_connections_without_a_thread_each_tests.rs"]
 mod service_connections_tasks;
 
+/// The commit service under no open file left and while it is ending:
+/// a client hears a word and a late commit is told unavailable at once.
+#[path = "binary_service_answers_when_full_or_ending_tests.rs"]
+mod service_answers_when_full_or_ending;
+
 /// Commits real Git builds for the service (an editor,
 /// a signature),
 /// compared with the transaction's commit.

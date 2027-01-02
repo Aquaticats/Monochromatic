@@ -285,6 +285,8 @@ monochromatic-disposable-test-folders = { path = "../../disposable-test-folders/
 monochromatic-git-policy-test-fixtures = { path = "../../git-policy-test-fixtures/core-rust", version = "=0.1.0-alpha.1", features = ["test-only-switches"] }
 # Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
 monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
+# The shared check that a real server takes a new connection and says a word in each of the six states.
+a-server-always-takes-connections = { path = "../../test-harness/a-server-always-takes-connections-rust", version = "=0.1.0-alpha.1" }
 
 # The two test-only switches the library carries: a control's stated answer for a job, the process-wide count of jobs
 # waiting for a place, the room a control gives the process, and the two modules that start a test body in a child of

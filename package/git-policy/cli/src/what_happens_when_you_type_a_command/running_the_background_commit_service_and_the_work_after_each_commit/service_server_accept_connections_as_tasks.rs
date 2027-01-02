@@ -46,8 +46,15 @@ use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_
 };
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_connection_handling::handle_connection;
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_connection_handling_what_every_connection_shares::ConnectionShared;
+use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_connection_handling_whose_message_it_is::tell_unavailable;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+    PROTOCOL_VERSION,
+    ServiceMessage,
+};
+use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_server_queue_types_and_send::send;
 use std::os::unix::net::UnixListener;
 use std::time::Duration;
+use tokio::io::AsyncReadExt;
 /// What:
 ///  Starts a thread under a name,
 ///  and answers the system's refusal as a value instead of ending the program.
@@ -67,6 +74,15 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 /// the failure lasts while the pressure does,
 /// and waiting keeps the acceptor from spinning on it.
 const ACCEPT_BACKOFF: Duration = Duration::from_millis(100);
+
+/// How long a connection accepted only because the reserved descriptor was given up may take to send its request line
+/// before the acceptor closes it and opens the reserve again.
+/// Why:
+///  the greeting and the refusal are written before this wait,
+///  so the client has its word at once;
+///  this is the second the decision gives a client to be answered,
+///  so a client that says nothing cannot hold the next one longer.
+const REFUSAL_READ_LIMIT: Duration = Duration::from_secs(1);
 
 /// The threads of the blocking pool the runtime of the connections may start at most.
 /// It is the bound the service's other runtime already has (`SERVICE_WORKER_CAP`,
@@ -241,7 +257,18 @@ async fn accept_connections(
     // ```
     let a_client_asked_to_retire: std::sync::Arc<std::sync::atomic::AtomicBool> =
         std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    // What: One descriptor kept open so a full descriptor table still has one to give up for a client.
+    // Why:  without it a failed accept only sleeps while clients stand in the socket's queue and hear nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let reserve = open('/dev/null');
+    // ```
+    let mut reserve: Option<std::fs::File> = open_reserve();
     loop {
+        if reserve.is_none() {
+            reserve = open_reserve();
+        }
         match listener.accept().await {
             Ok((connection, _address)) => {
                 tokio::spawn(handle_connection(
@@ -249,6 +276,22 @@ async fn accept_connections(
                     shared.clone(),
                     std::sync::Arc::clone(&a_client_asked_to_retire),
                 ));
+            }
+            Err(error) if no_descriptor_left(&error) && reserve.is_some() => {
+                service_error_line(format!(
+                    "a connection could not be accepted because no descriptor was left, so the reserved descriptor is given up to tell the waiting client the service cannot serve it now: {error}"
+                ).as_str());
+                drop(reserve.take());
+                match listener.accept().await {
+                    Ok((connection, _address)) => {
+                        refuse_when_no_descriptor_is_left(connection, &shared).await;
+                    }
+                    Err(second) => {
+                        service_error_line(format!(
+                            "a connection could not be accepted even after the reserved descriptor was given up: {second}"
+                        ).as_str());
+                    }
+                }
             }
             Err(error) => {
                 service_error_line(format!(
@@ -258,4 +301,56 @@ async fn accept_connections(
             }
         }
     }
+}
+
+/// Whether an accept error is the process having no descriptor left.
+fn no_descriptor_left(error: &std::io::Error) -> bool {
+    return error.raw_os_error() == Some(libc::EMFILE)
+        || error.raw_os_error() == Some(libc::ENFILE);
+}
+
+/// Keeps one descriptor in reserve.
+/// Why:
+///  a descriptor opened on the null device costs nothing and stands ready to be given up when no other is free.
+fn open_reserve() -> Option<std::fs::File> {
+    return std::fs::File::open("/dev/null").ok();
+}
+
+/// The user id on the other end of a connection.
+fn user_of(credentials: tokio::net::unix::UCred) -> u32 {
+    return credentials.uid();
+}
+
+/// Tells a client accepted only because the reserve was given up that the service cannot serve it now,
+/// keeps the reading side open until the client sends its request or the limit passes,
+/// and closes it.
+/// Why:
+///  the client reads the greeting before it writes its request,
+///  so closing at once would make its write fail instead of reading the refusal;
+///  the wait is bounded and the word is written before it.
+async fn refuse_when_no_descriptor_is_left(
+    connection: tokio::net::UnixStream,
+    shared: &ConnectionShared,
+) {
+    let sender_user: Option<u32> = connection.peer_cred().ok().map(user_of);
+    if sender_user != Some(rustix::process::geteuid().as_raw()) {
+        return;
+    }
+    let (mut read_half, mut write_half) = connection.into_split();
+    send(
+        &mut write_half,
+        &ServiceMessage::Welcome {
+            version: PROTOCOL_VERSION,
+            release: Some(shared.release.clone()),
+        },
+    )
+    .await;
+    tell_unavailable(&mut write_half).await;
+    drop(write_half);
+    let mut one: [u8; 1] = [0; 1];
+    let _read: Result<usize, std::io::Error> =
+        match tokio::time::timeout(REFUSAL_READ_LIMIT, read_half.read(&mut one)).await {
+            Ok(read) => read,
+            Err(_elapsed) => Ok(0),
+        };
 }

@@ -109,23 +109,27 @@ pub(crate) async fn answer_request(
     //  reaches the wrong socket is a mistake of the sender's, refused where it can be seen.
     match decode_client(line.trim_end_matches('\n')) {
         Ok(ClientMessage::Commit(request)) => {
-            // What: The request line of this connection was decoded into a commit request of this identity.
-            // Why:  A control reads this step beside the client's own writing of the line, and their distance is the time the line
-            //        spent in the kernel and in this connection's task.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // stepOf(shared.board.directory, 'service/request-decoded', request.id);
-            // ```
-            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_step_instants::step_of(
-                shared.board.directory.as_path(),
-                "service/request-decoded",
-                request.id.as_str(),
-            );
-            // The question of whose this request is runs beside the beats of its connection, not before them, so a check
-            //  whose own read waits on storage never leaves the client silent (`queue_a_commit`).
-            let deciding = is_foreign(shared, request.git_dir.clone());
-            queue_a_commit(request, write_half, shared, accepted, deciding).await;
+            if is_stopping() {
+                tell_unavailable(write_half).await;
+            } else {
+                // What: The request line of this connection was decoded into a commit request of this identity.
+                // Why:  A control reads this step beside the client's own writing of the line, and their distance is the time the line
+                //        spent in the kernel and in this connection's task.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // stepOf(shared.board.directory, 'service/request-decoded', request.id);
+                // ```
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_step_instants::step_of(
+                    shared.board.directory.as_path(),
+                    "service/request-decoded",
+                    request.id.as_str(),
+                );
+                // The question of whose this request is runs beside the beats of its connection, not before them, so a check
+                //  whose own read waits on storage never leaves the client silent (`queue_a_commit`).
+                let deciding = is_foreign(shared, request.git_dir.clone());
+                queue_a_commit(request, write_half, shared, accepted, deciding).await;
+            }
         }
         Ok(ClientMessage::Work {
             git_dir,
