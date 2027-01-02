@@ -1521,6 +1521,38 @@ if (verb === 'destroy') {
   /**
    What this destroy answers instead of removing the machine, which a scenario sets to a provider's refusal.
    */
+  /**
+   Whether the provider already took this machine back, which a scenario sets on the first destroy only: the
+   machine leaves the store here, so this destroy answers as a destroy of a name no machine stands under does
+   (the stand-in's own absent-machine sentence above, not a provider's captured words).
+   */
+  const takenAwayOnce = await control({ controlName: 'destroy-taken-away-once', },);
+  if (takenAwayOnce === 'yes') {
+    await writeControl({
+      controlName: 'destroy-taken-away-once',
+      text: '',
+    },);
+    await changeStore({
+      change: function removeTakenMachine(machines: readonly Machine[],) {
+        return {
+          machines: machines
+            .filter(function anotherName(machine: Machine,): boolean {
+              return machine.name !== name;
+            },),
+          answer: undefined,
+        };
+      },
+    },);
+    console.error(
+      (backendWord === 'ovh')
+        ? `no mvm-managed OVHcloud instance named ${name}`
+        : `stand-in mvm: no machine named ${name} on the ${backendWord} backend`,
+    );
+    process.exit(1,);
+  }
+  /**
+   What this destroy answers instead of removing the machine, which a scenario sets to a provider's refusal.
+   */
   const refusal = await control({ controlName: 'destroy-refusal', },);
   if (refusal !== '') {
     // Made up: no real provider has answered this recipe's delete of a building machine, so this refusal stands for
