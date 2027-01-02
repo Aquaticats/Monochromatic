@@ -1,0 +1,79 @@
+// Shows coloured rectangles whose written width or height goes from 20 px to 0 px and back, in a plain parent and
+// in a layout, and one rectangle whose size was never written so it still fills its parent.
+export component ZeroSize inherits Window {
+    in property <length> bar-width: 20px;
+    in property <length> bar-height: 20px;
+
+    width: 120px;
+    height: 120px;
+    background: white;
+
+    // The animation keeps every place of this component in Compose's layout phase.
+    animated := Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 1px;
+        height: 1px;
+        background: white;
+        animate width {
+            duration: 100ms;
+        }
+    }
+
+    // A coloured rectangle directly in the window, sized only by the written width and height.
+    plain-width := Rectangle {
+        x: 10px;
+        y: 10px;
+        width: root.bar-width;
+        height: 20px;
+        background: #FF0000;
+    }
+    plain-height := Rectangle {
+        x: 40px;
+        y: 10px;
+        width: 20px;
+        height: root.bar-height;
+        background: #00FF00;
+    }
+
+    // A row whose first cell is a coloured rectangle sized only by the written width and height.
+    layout-width := HorizontalLayout {
+        x: 10px;
+        y: 50px;
+        width: 100px;
+        height: 30px;
+        alignment: start;
+        cross-axis-alignment: start;
+        Rectangle {
+            width: root.bar-width;
+            height: 20px;
+            background: #0000FF;
+        }
+    }
+    layout-height := HorizontalLayout {
+        x: 10px;
+        y: 90px;
+        width: 100px;
+        height: 25px;
+        alignment: start;
+        cross-axis-alignment: start;
+        Rectangle {
+            width: 20px;
+            height: root.bar-height;
+            background: #FF00FF;
+        }
+    }
+
+    // A container holding a rectangle with no written width or height, which fills its parent as Slint draws it.
+    filling-parent := Rectangle {
+        x: 80px;
+        y: 10px;
+        width: 30px;
+        height: 30px;
+        Rectangle {
+            x: 0px;
+            y: 0px;
+            background: #FFA500;
+        }
+    }
+}
