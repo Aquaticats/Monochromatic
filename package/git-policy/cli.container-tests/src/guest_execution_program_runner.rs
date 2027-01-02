@@ -81,7 +81,7 @@ use crate::guest_execution_live_steps_process::{
 /// ```ts
 /// import type { GuestStepCommandRequest } from './mvm-guest-step-command-the-step-ending.ts';
 /// ```
-use crate::guest_script_step_ending::{
+use git_policy_rented_try::guest_script_step_ending::{
     GuestHostCommandRequest,
     GuestQuietCommandRequest,
     GuestStepCommandRequest,
@@ -96,7 +96,7 @@ use crate::guest_script_step_ending::{
 /// ```ts
 /// throw refusalOf({ caught });
 /// ```
-use crate::guest_script_refusal::GuestScriptRefusal;
+use git_policy_rented_try::guest_script_refusal::GuestScriptRefusal;
 
 /// Import the Node-compatible POSIX path join for log paths.
 /// Why:
@@ -106,7 +106,7 @@ use crate::guest_script_refusal::GuestScriptRefusal;
 /// ```ts
 /// import { join } from 'node:path';
 /// ```
-use crate::guest_script_host_paths::join_posix;
+use git_policy_rented_try::guest_script_host_paths::join_posix;
 
 /// Import the owner-only log mode shared with the guest helpers.
 /// Why:

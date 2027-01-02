@@ -13,19 +13,19 @@
 //! const snapshot = await stageIgnoredSnapshot({ sourceRoot, destinationRoot, registeredRoots, gitPath });
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::quote;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_ceiling::CopyCeiling;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::{
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::{
     WorktreeCopyError,
     raw_failure,
     raw_failure_of,
     wrap_raw,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::note;
+use monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::note;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_manifest::{
     FileStamp,
     LeftOut,
@@ -55,7 +55,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     source_exclusions,
     the_roots_a_copy_walks,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_stage_prefix::STAGE_PREFIX;
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_stage_prefix::STAGE_PREFIX;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_snapshot::StagedSnapshot;
 use std::path::{
     Path,

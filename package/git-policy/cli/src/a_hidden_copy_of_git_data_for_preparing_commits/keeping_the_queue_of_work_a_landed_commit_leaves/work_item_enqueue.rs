@@ -16,8 +16,8 @@
 //! await enqueueAll(workDir, items); // 'added' | 'known' for each, in the order given
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::{
     write_private_file_unsynced,
     write_private_file_unsynced_modified,
 };
@@ -303,7 +303,7 @@ pub(crate) fn unfinished_add_record_is_pending(
 ) -> bool {
     for (id, _modified) in entries_oldest_first(work_dir, PENDING) {
         let path = state_directory(work_dir, PENDING).join(id.as_str());
-        let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path()) else {
+        let Ok(text) = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path()) else {
             continue;
         };
         let Ok(item) = WorkItem::decode(text.as_str()) else {

@@ -202,7 +202,7 @@ const SHA256_HASH_LENGTH: usize = 32;
 /// The words for an index or a file this cannot read,
 /// which leaves the worktree kept rather than read as clear.
 pub(crate) fn hidden_edits_beneath(
-    context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
+    context: &monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
     places: &[Taken],
     common_dir: &Path,
 ) -> Result<Vec<String>, String> {
@@ -227,7 +227,7 @@ pub(crate) fn hidden_edits_beneath(
 /// hiddenEditsInOne(context, worktree, admin, commonDir) // string[]; throws the reason
 /// ```
 fn hidden_edits_in_one(
-    context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
+    context: &monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
     worktree: &Path,
     admin: &Path,
     common_dir: &Path,
@@ -247,9 +247,9 @@ fn hidden_edits_in_one(
     // One open file gives both the bytes and the time, so the time belongs to the bytes that were read.
     let index_path: std::path::PathBuf = admin.join("index");
     let index_file: std::fs::File =
-        match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::open_regular_file(index_path.as_path()) {
+        match monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::open_regular_file(index_path.as_path()) {
             Ok(opened) => opened,
-            Err(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing) => {
+            Err(monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing) => {
                 return hidden_edits_of_an_index_that_is_absent(
                     context,
                     worktree,
@@ -368,7 +368,7 @@ fn hidden_edits_in_one(
 /// function hiddenEditsOfAnIndexThatIsAbsent(context, worktree, admin, commonDir): string[];
 /// ```
 pub(crate) fn hidden_edits_of_an_index_that_is_absent(
-    context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
+    context: &monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
     worktree: &Path,
     admin: &Path,
     common_dir: &Path,
@@ -537,19 +537,19 @@ fn add_still_at_work(
 /// function refusalWords(refusal): string;
 /// ```
 fn refusal_words(
-    refusal: &crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal
+    refusal: &monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal
 ) -> String {
     return match refusal {
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing => {
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing => {
             String::from("nothing exists at that name")
         }
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::NotRegular => {
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::NotRegular => {
             String::from("it is not a plain file (a named pipe, a device or a directory)")
         }
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::TooLarge => {
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::TooLarge => {
             format!("it holds more than {INDEX_LIMIT} bytes")
         }
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Io(error) => {
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Io(error) => {
             format!("the file system refused the read ({error})")
         }
     };

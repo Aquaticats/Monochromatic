@@ -49,7 +49,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_arm_numbers::RELEASE_WAIT;
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LONGEST_SELF_RELEASED_FOREIGN_LOCK_WAIT;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LONGEST_SELF_RELEASED_FOREIGN_LOCK_WAIT;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::held_worktree_record::hold_of;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_head_destroy::DatasetDestroyDevice;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam::{
@@ -199,14 +199,14 @@ fn a_holder_that_leaves_during_the_wait_lets_the_removal_go_through() {
 fn a_holder_that_stays_is_waited_for_and_then_named() {
     let fixture: RemovalFixture = RemovalFixture::healthy("wait-stays");
     let unmount: ABusyUnmount = ABusyUnmount::new(usize::MAX, "bind-gone", a_wait());
-    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+    monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
     let started: Instant = Instant::now();
     let stop: RemovalStop = enter(&fixture, &unmount).expect_err("the holder never leaves");
     let waited: Duration = started.elapsed();
     assert!(waited >= SPAN, "waited {waited:?}");
     assert!(unmount.asked.get() > 1, "asked {}", unmount.asked.get());
     assert!(stop.message().contains(HELD_BY), "{}", stop.message());
-    let lines: Vec<String> = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+    let lines: Vec<String> = monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
     let said: Vec<&String> = lines
         .iter()
         .filter(|line| return line.contains("trying again"))
@@ -220,7 +220,7 @@ fn a_holder_that_stays_is_waited_for_and_then_named() {
 /// and its line says that an add waits and that it finishes the worktree after.
 #[test]
 fn an_add_that_waits_pauses_and_says_it_finishes_from_the_copy() {
-    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+    monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
     let wait: TheWaitForAHolderToLeave = TheWaitForAHolderToLeave::for_an_add();
     let pause: Duration = RELEASE_WAIT.expect("the pause between two tries is set");
     let started: Instant = Instant::now();
@@ -230,7 +230,7 @@ fn an_add_that_waits_pauses_and_says_it_finishes_from_the_copy() {
         "one pause: {:?}",
         started.elapsed()
     );
-    let lines: Vec<String> = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+    let lines: Vec<String> = monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
     assert_eq!(lines.len(), 1, "{lines:?}");
     for words in [
         SLOT,
@@ -488,12 +488,12 @@ const BUSY_FOR_GOOD: Duration = Duration::from_secs(3600);
 
 #[test]
 fn a_destroy_refused_as_busy_is_asked_again_and_goes_through_when_the_holder_leaves() {
-    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+    monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
     let came: ARefusedDestroy =
         a_refused_destroy("refused-passes", BUSY_FOR_A_WHILE, a_wait(), None);
     came.ended.expect("the destroy goes through on a later try");
     assert_eq!(came.searched, 0, "nobody is named for a block that passed");
-    let lines: Vec<String> = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+    let lines: Vec<String> = monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
     let said: Vec<&String> = lines
         .iter()
         .filter(|line| return line.contains("trying again"))

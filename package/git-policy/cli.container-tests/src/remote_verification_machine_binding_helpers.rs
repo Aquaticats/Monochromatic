@@ -9,7 +9,7 @@ use crate::remote_prepare_snapshot_host::SnapshotPushError;
 /// Import the gate's refusal type that the mappings build.
 use crate::remote_verdict_error::RemoteVerdictError;
 /// Import the JavaScript-compatible number printer for the sentence a non-whole deadline answers with.
-use crate::rented_options_javascript_text::javascript_number_to_string;
+use git_policy_rented_try::rented_options_javascript_text::javascript_number_to_string;
 
 /// Convert a gate's deadline into the whole seconds the shared script builder takes.
 pub(crate) fn whole_seconds_of(checks_deadline_seconds: f64) -> Result<u64, RemoteVerdictError> {

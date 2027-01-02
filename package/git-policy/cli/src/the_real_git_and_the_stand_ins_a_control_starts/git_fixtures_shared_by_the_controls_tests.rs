@@ -574,7 +574,7 @@ fn a_runtime_directory_is_named_for_its_tag_or_for_a_digest_of_it() {
             );
         } else {
             let digest: String =
-                crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::digest_of_bytes(
+                monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::digest_of_bytes(
                     tag.as_bytes(),
                 );
             assert_eq!(
@@ -1911,14 +1911,14 @@ fn measure_which_child_keeps_the_parent_death_signal() {
 ///  so a fixture that names no place writes the person's home cache here.
 #[test]
 fn the_cache_place_a_fixture_hands_its_work_is_a_folder_of_its_fixture() {
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     // What: the environment the landing's own in-process index reset reads its facts from.
     // Why: any other way of asking would prove a place this control's subject never uses.
     let environment: crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::ConversionEnvironment =
         crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::for_context(&context);
     let place: PathBuf =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::git_version_cache::cache_directory(environment.variables.as_slice())
+        monochromatic_waits_logs_and_checksums::the_chain_of_starts_and_the_cached_git_version::git_version_cache::cache_directory(environment.variables.as_slice())
             .expect("a cache place for the variables a fixture hands its work");
     assert!(
         place.starts_with(fixture_root()),

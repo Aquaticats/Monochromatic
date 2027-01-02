@@ -204,7 +204,7 @@ pub fn message(
     text.extend_from_slice(action.as_bytes());
     text.extend_from_slice(b": ");
     text.extend_from_slice(subject);
-    return crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(text.as_slice());
+    return monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(text.as_slice());
 }
 
 /// Controls for this module stay out of the release executable.

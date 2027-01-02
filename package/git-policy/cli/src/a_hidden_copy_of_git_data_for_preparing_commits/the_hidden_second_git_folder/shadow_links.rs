@@ -56,7 +56,7 @@ use std::path::{
     PathBuf,
 };
 // Copies bytes by reading and writing so no block clone waits for a write round.
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_file_bytes_by_reading_and_writing;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_file_bytes_by_reading_and_writing;
 
 /// What:
 ///  The entries of the repository's common Git directory a commit's shadow shares,
@@ -550,7 +550,7 @@ fn make_the_store_a_filter_writes_into(common_dir: &Path) {
     }
     // Only an absent name is the creation's to make, and a name it cannot make is never the commit's failure.
     if let Err(failure) = std::fs::create_dir_all(store.as_path()) {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "shadowLinks",
             format!(
                 "the store a clean filter writes into, {}, cannot be made, so this commit runs without it: {failure}",

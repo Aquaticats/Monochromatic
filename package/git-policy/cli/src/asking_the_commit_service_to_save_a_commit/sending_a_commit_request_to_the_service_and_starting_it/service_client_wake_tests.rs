@@ -25,7 +25,7 @@ use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_
 };
 use crate::the_commit_command::reading_the_line_a_client_sent_as_a_message::service_protocol_decode_lines_to_messages::decode_client;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     ClientMessage,
     PROTOCOL_VERSION,
     RELEASE,
@@ -122,8 +122,8 @@ fn a_config(
         keep_fresh: None,
         answer_ceiling: Duration::from_millis(400),
         withdraw_ceiling: Duration::from_millis(400),
-        waiting_notice_after: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WAITING_NOTICE_AFTER,
-        extra_wait: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT,
+        waiting_notice_after: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::WAITING_NOTICE_AFTER,
+        extra_wait: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT,
         start_ceiling: Duration::from_millis(400),
     };
 }
@@ -371,7 +371,7 @@ fn a_wake_the_service_refuses_is_refused() {
         let _read = std::io::BufReader::new(&stream).read_line(&mut line);
         let mut failure: String = encode_service(&ServiceMessage::Failed {
             id: String::new(),
-            code: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode::Rejected,
+            code: monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode::Rejected,
             cause: None,
         });
         failure.push('\n');
@@ -388,7 +388,7 @@ fn a_wake_the_service_refuses_is_refused() {
         matches!(
             spoken,
             Ok(crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_became_of_a_wake::Woken::Refused {
-                code: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode::Rejected
+                code: monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode::Rejected
             })
         ),
         "the service refused the line: {spoken:?}"

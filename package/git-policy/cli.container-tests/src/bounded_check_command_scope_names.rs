@@ -22,18 +22,6 @@
 /// import type { ScopeCaps } from './native-capped-scope-command.ts';
 /// ```
 use crate::bounded_check_command_scope_caps::ScopeCaps;
-/// Import the JavaScript number text renderer.
-///
-/// What:
-///     `javascript_number_to_string` prints the numeric cap values as JavaScript does.
-/// Why:
-///     `TasksMax` and `IOWeight` are numbers in the cap record and words in the argument list.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// String(value);
-/// ```
-use crate::rented_options_javascript_text::javascript_number_to_string;
 /// Import the check-slice constant shared with the cgroup reader.
 ///
 /// What:
@@ -46,6 +34,18 @@ use crate::rented_options_javascript_text::javascript_number_to_string;
 /// import { checkScopeSlice } from './native-check-scope-accounting.ts';
 /// ```
 use crate::scope_accounting_cgroup_path::CHECK_SCOPE_SLICE;
+/// Import the JavaScript number text renderer.
+///
+/// What:
+///     `javascript_number_to_string` prints the numeric cap values as JavaScript does.
+/// Why:
+///     `TasksMax` and `IOWeight` are numbers in the cap record and words in the argument list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// String(value);
+/// ```
+use git_policy_rented_try::rented_options_javascript_text::javascript_number_to_string;
 /// Import filesystem opening for `/dev/urandom`.
 ///
 /// What:

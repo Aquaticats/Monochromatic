@@ -21,7 +21,7 @@
 //! await emptyAndRemove(parent, 'logs', 'HEAD'); await removeOneBelow(parent, name);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::{
     entry_metadata_at,
     remove_at,
@@ -201,12 +201,12 @@ pub(super) fn remove_the_slot_pointer(to: &ToClear) -> Result<(), RecipeRefusal>
         Err(error) => return Err(RecipeRefusal::Io(error)),
     };
     let mut pointer: std::fs::File =
-        match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_entry_for_reading(
+        match monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_entry_for_reading(
             &slot,
             OsStr::new(".git"),
         ) {
             Ok(opened) => opened,
-            Err(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing) => return Ok(()),
+            Err(monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing) => return Ok(()),
             Err(refusal) => {
                 return Err(RecipeRefusal::Io(std::io::Error::other(format!(
                     "the slot's `.git` could not be read ({refusal:?})"

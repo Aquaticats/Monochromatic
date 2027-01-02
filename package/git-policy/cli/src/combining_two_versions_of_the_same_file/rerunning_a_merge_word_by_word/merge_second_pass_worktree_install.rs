@@ -20,6 +20,7 @@ use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_wo
 };
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_objects::resolved_record;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_verdicts::Merged;
+use std::path::Path;
 
 /// The stages in the order `update-index --index-info` takes them back.
 const STAGE_NUMBERS: &[u8] = &[1, 2, 3];
@@ -87,6 +88,8 @@ pub(crate) async fn install(
     runner: &dyn GitRunner,
     merged: &[Merged],
     oids: &[String],
+    git_dir: &Path,
+    auto_merge: Option<&str>,
 ) -> Result<(), String> {
     let mut staging: Vec<u8> = Vec::new();
     let mut paths: Vec<u8> = Vec::new();
@@ -137,6 +140,11 @@ pub(crate) async fn install(
             ));
         }
         return Err(reason);
+    }
+    if let Some(result) = auto_merge {
+        crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_message::record_resolved_by_pass(
+            git_dir, result, merged, oids,
+        )?;
     }
     return Ok(());
 }

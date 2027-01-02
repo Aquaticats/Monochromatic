@@ -4,13 +4,13 @@ use super::*;
 /// Where the landing a run serves writes the step it is inside.
 /// The complete argument list one Git request gives.
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::full_arguments;
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::ChildClass;
+use monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::kinds_of_git_step::ChildClass;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::WatchTerms;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
-use crate::waits_logs_names_and_checksums_used_everywhere::naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it::shadow_git::shadow_request;
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
+use monochromatic_waits_logs_and_checksums::naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it::shadow_git::shadow_request;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::{
     OBJECT_STEP_CEILING,
     PLUMBING_STEP_CEILING,
 };
@@ -18,18 +18,18 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_alive::while_test_lives;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::fixture_notice_sinks::{
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::fixture_notice_sinks::{
     ActionSink,
     SharedSink,
 };
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitFailure;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::command_text;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitFailure;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::command_text;
 #[cfg(test)]
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::transaction_git_step_about_to_start::build_command;
 #[cfg(test)]
@@ -525,8 +525,8 @@ fn quick_terms(
         },
         notices,
         on_a_landing: false,
-        connected_window: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
-        window_variable: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::CHILD_WAIT_VARIABLE,
+        connected_window: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
+        window_variable: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::kinds_of_git_step::CHILD_WAIT_VARIABLE,
         message_prefix: "monochromatic-git-policy-cli",
     };
 }
@@ -1103,7 +1103,7 @@ fn a_step_that_cannot_run_twice_is_left_running_by_a_command_and_waited_for_by_t
             step_bound(&git_context(), &merge),
             StepBound::LeaveRunning {
                 after: OBJECT_STEP_CEILING,
-                extra: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT
+                extra: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT
             }
         );
         let reference: GitRequest = GitRequest::new(Path::new("/repo"), &["update-ref", "--stdin"]);
@@ -1111,7 +1111,7 @@ fn a_step_that_cannot_run_twice_is_left_running_by_a_command_and_waited_for_by_t
             step_bound(&git_context(), &reference),
             StepBound::LeaveRunning {
                 after: PLUMBING_STEP_CEILING,
-                extra: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT
+                extra: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT
             }
         );
         let shortened: Duration = Duration::from_secs(3);
@@ -1131,7 +1131,7 @@ fn a_step_that_cannot_run_twice_is_left_running_by_a_command_and_waited_for_by_t
             leaves,
             StepBound::LeaveRunning {
                 after: shortened,
-                extra: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT
+                extra: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT
             }
         );
         // The landing thread is the one whose run says so, and its record names the folder its step file is written in.
@@ -1142,7 +1142,7 @@ fn a_step_that_cannot_run_twice_is_left_running_by_a_command_and_waited_for_by_t
             );
         let landing: GitContext = GitContext {
             step_record:
-                crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord::in_the_landing_at(
+                monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord::in_the_landing_at(
                     board.directory.clone(),
                 ),
             ..git_context()
@@ -1336,7 +1336,7 @@ fn an_absolute_directory_change_can_leave_an_inherited_folder() {
 #[test]
 fn a_watched_step_starts_with_every_hook_switched_off() {
     // The executable switches this on before any start; the unit controls leave it off and each test has its own process.
-    crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::activate();
+    monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::activate();
     let context: GitContext = git_context();
     let request: GitRequest =
         GitRequest::new(Path::new("."), &["update-ref", "refs/heads/main", "abc"]);
@@ -1353,8 +1353,8 @@ fn a_watched_step_starts_with_every_hook_switched_off() {
         }),
         "{arguments:?}"
     );
-    assert!(crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::HOOK_EVENTS.contains(&"reference-transaction"));
-    for event in crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::switched_off_events() {
+    assert!(monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::HOOK_EVENTS.contains(&"reference-transaction"));
+    for event in monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::switched_off_events() {
         assert!(
             arguments.contains(&format!("hook.{event}.enabled=false")),
             "{event} in {arguments:?}"
@@ -1814,7 +1814,7 @@ fn a_side_ref_write_that_hangs_on_the_landing_thread_is_left_running_after_a_bou
                 crate::the_background_commit_helper::landing_commits::service_busy::LandingBoard::new(journal, Duration::from_secs(60));
             let landing: GitContext = GitContext {
                 step_record:
-                    crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord::in_the_landing_at(
+                    monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord::in_the_landing_at(
                         board.directory.clone(),
                     ),
                 ..context.clone()
@@ -1889,7 +1889,7 @@ fn a_long_command_names_its_beginning_and_the_count_of_words_left_out() {
         "the beginning of the command is shown: {shown}"
     );
     let left_out: usize = arguments.len()
-        - crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::COMMAND_WORDS_SHOWN;
+        - monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::COMMAND_WORDS_SHOWN;
     assert!(
         shown.ends_with(format!(" and {left_out} more words").as_str()),
         "the count of words left out is said: {shown}"
@@ -1953,8 +1953,8 @@ fn shadow_commands_ignore_redirects() {
         ],
     );
     let shadow: PathBuf = shadow_parent.join(".git");
-    let mut context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext::for_a_control_fixture();
+    let mut context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+        monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext::for_a_control_fixture();
     context.overlay.push((
         OsString::from("GIT_DIR"),
         real.join(".git").into_os_string(),

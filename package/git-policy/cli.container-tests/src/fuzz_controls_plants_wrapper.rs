@@ -23,6 +23,7 @@ use crate::fuzz_controls_plant::{
     Plant,
     PlantEdit,
     STARTING_AND_WATCHING_PROGRAMS_CRATE,
+    WAITS_LOGS_AND_CHECKSUMS_CRATE,
     WRAPPER_CRATE,
 };
 
@@ -176,7 +177,7 @@ pub const WRAPPER_PLANTS: &[Plant] = &[
     },
     Plant {
         name: r"an owner token naming PID 0 is accepted",
-        crate_name: WRAPPER_CRATE,
+        crate_name: WAITS_LOGS_AND_CHECKSUMS_CRATE,
         module: r"worktree_copy_owner",
         edits: &[PlantEdit {
             from: r"if pid < 1 {",

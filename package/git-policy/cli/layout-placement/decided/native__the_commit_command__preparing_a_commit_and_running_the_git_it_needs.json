@@ -16,5 +16,23 @@
     "folder": "preparing_a_commit_and_running_the_git_it_needs",
     "file": "named_paths_of_selection",
     "why": "It resolves the exact paths an explicit-path commit named to the paths Git records, dropping a name it cannot normalize."
+  },
+  "native/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/copied_function_index_file.rs": {
+    "crate": "cli",
+    "folder": "preparing_a_commit_and_running_the_git_it_needs",
+    "file": "copied_function_index_file",
+    "why": "It reads the repository's one functions index at the place the service writes it, which the commit preparation queries before naming a copied function."
+  },
+  "native/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/copied_function_verification.rs": {
+    "crate": "cli",
+    "folder": "preparing_a_commit_and_running_the_git_it_needs",
+    "file": "copied_function_verification",
+    "why": "It checks one indexed place of a copied function in the committer's tree and builds the sentence a commit prints for it."
+  },
+  "native/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/copied_function_notes.rs": {
+    "crate": "cli",
+    "folder": "preparing_a_commit_and_running_the_git_it_needs",
+    "file": "copied_function_notes",
+    "why": "It turns the changed files of one commit into the copied-function note lines that commit carries beside its policies."
   }
 }

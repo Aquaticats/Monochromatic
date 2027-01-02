@@ -64,7 +64,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
     ListedChild,
     ReadFailure,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN;
 use monochromatic_zfs_request_to_openzfs_kernel_device::requests::ElementError;
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     DatasetIdentity,

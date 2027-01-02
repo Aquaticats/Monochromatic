@@ -18,7 +18,7 @@
 
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content::ContentJudge;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_file_helpers::same_state;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::message_when_a_step_on_a_path_fails::subject_failure;
+use monochromatic_waits_logs_and_checksums::lines_about_worktrees_and_large_files::message_when_a_step_on_a_path_fails::subject_failure;
 use std::os::unix::fs::MetadataExt;
 
 /// The bytes one attribute read asks for at most.

@@ -33,13 +33,13 @@
 
 /// What a pass over the locks found,
 /// and how one of them was judged.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::Outcome;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::Verdict;
+use monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::Outcome;
+use monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::Verdict;
 /// The reference locks of the repository,
 /// judged and cleared by the one module that owns the proofs.
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::judging_one_reference_lock::Judge;
 /// The shell quoting the notice gives the command that clears a lock.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote;
+use monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote;
 /// The files that are candidates at all,
 /// so a wait knows whether anything stands,
 /// and which of them a caller names when it knows what can refuse its own write.

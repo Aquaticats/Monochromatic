@@ -3,7 +3,7 @@
 //! what the warning says and that it never blocks.
 
 use super::*;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::fixture_notice_sinks::SharedSink;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::fixture_notice_sinks::SharedSink;
 
 /// A snapshot parsed from `(scope, record)` pairs in the `git config --list -z --show-scope` shape.
 fn listing_snapshot(records: &[(&str, &str)]) -> ConfigSnapshot {
@@ -209,7 +209,7 @@ fn a_warning_reaches_standard_error_while_its_shared_lock_is_held() {
     let held = std::io::stderr().lock();
     let delivered: bool = warn_external_hooks(
         Some(&snapshot),
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_descriptor::StandardErrorDescriptor,
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::standard_error_descriptor::StandardErrorDescriptor,
     );
     drop(held);
     assert!(

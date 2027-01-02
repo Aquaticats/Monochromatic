@@ -78,7 +78,7 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 /// which is the only face a task of the runtime can use.
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git_awaiting::run_git_awaiting;
 /// The request one Git command of this decision is written as.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
 /// Writing the lines this decision prints.
 use std::io::Write;
 /// The rule that warns about a closing word before an issue reference in a merge message.

@@ -113,7 +113,7 @@ fn worktree_holding(
         }
         if let Some(path) = field.strip_prefix(b"worktree ".as_slice()) {
             current = Some(PathBuf::from(
-                crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(path),
+                monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(path),
             ));
             continue;
         }
@@ -160,7 +160,7 @@ async fn current_worktree_top(git: &PushGit) -> Result<Option<PathBuf>, SingleFl
         .strip_suffix(b"\n".as_slice())
         .unwrap_or(top.stdout.as_slice());
     return Ok(Some(PathBuf::from(
-        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(printed),
+        monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(printed),
     )));
 }
 
@@ -242,7 +242,7 @@ async fn worktree_operation_naming_branch_awaiting(
     }) {
         if let Some(path) = field.strip_prefix(b"worktree ".as_slice()) {
             places.push(PathBuf::from(
-                crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(path),
+                monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(path),
             ));
         }
     }
@@ -261,7 +261,7 @@ async fn worktree_operation_naming_branch_awaiting(
                 .strip_suffix(b"\n".as_slice())
                 .unwrap_or(git_dir.stdout.as_slice());
             PathBuf::from(
-                crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(printed),
+                monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(printed),
             )
         } else {
             let Some(directory) =

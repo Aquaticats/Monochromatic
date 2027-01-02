@@ -105,7 +105,7 @@ use super::add_proof_unmounted_clone::{
 /// import { CHANGES_RECORD_LIMIT } from './add_proof_origin_records';
 /// ```
 use super::add_proof_origin_records::CHANGES_RECORD_LIMIT;
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
 /// Import the steps of one add and their refusal.
 /// What:
 ///  `Steps` is what every step of the add reads,
@@ -225,8 +225,8 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 /// ```ts
 /// import { createPrivateDirectoryAll, replacePrivateFile } from './private-storage';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file;
 /// Import the standard path type.
 /// What:
 ///  `PathBuf` is an owned path.

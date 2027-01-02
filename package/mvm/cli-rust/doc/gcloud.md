@@ -70,6 +70,34 @@ when `MVM_GCLOUD_COMMAND` names a stand-in command,
 when gcloud's configuration carries an auth setting or cannot be read,
 or when the configured project or sign-in cannot be read.
 
+With `MVM_SERVER=1`,
+`--backend gcloud list` goes through the account's `mvm` server:
+the first call starts it,
+the second call finds that same server and opens no new provider connection,
+and its output,
+standard error and exit status are byte for byte those of the answer without a server.
+The client hands over its words,
+environment,
+working folder and open output and error.
+The server sends its `ready` word and runs nothing before the client's word to go.
+A client that leaves after `ready` leaves the server running nothing,
+and a client that is stopped holds its place of the server for the server's handshake bound at most.
+Once the client has sent its `go` word and that write succeeded,
+it waits for the server's answer as long as the server lives and never runs the command itself;
+a write of `go` that fails means nothing ran,
+and the client answers locally within its wait bound as before.
+Where the server does not send `ready` or hands the command over,
+the client answers locally as before.
+When the server ends after the client's `go` word,
+the client prints one sentence saying whether the command finished is not known and to run `mvm list`,
+and ends with a nonzero status.
+A Ctrl-C at the client ends the client at once,
+while the server keeps running the command it took.
+The server ends after three hours idle and gives way to a newer build.
+`MVM_TEST_SERVER_IDLE_MS` and `MVM_TEST_SERVER_BUILD_ID` shorten the idle time and name the build for tests,
+and `MVM_TEST_SERVER_WAIT_MS` shortens the client's wait for the server's first word.
+Nothing is switched on for a person who types `mvm` today.
+
 ## `gcloud destroy`
 
 `--backend gcloud destroy <name>` and its hidden `rm` alias are answered here for the plain case:

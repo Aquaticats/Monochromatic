@@ -36,8 +36,10 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 
 import {
   ALERT_UNIT_NAME,
+  CLAUDE_CODE_HOOK_TIMEOUT_SECONDS,
   CLAUDE_CODE_SETTINGS_LINES,
   INSTALL_COMMAND,
+  QUESTION_ANSWER_BOUND_MS,
   SERVICE_BASE_URL,
   SERVICE_PORT,
   SERVICE_UNIT_NAME,
@@ -403,9 +405,11 @@ await describe({
             expect(service,).toContain('OnFailure=claude-code-hooks-alert@%n.service',);
             expect(service,).toContain(`ExecStart=${NODE} `,);
             expect(service,).toContain(join(fixture.repository, 'package', 'claude-code-plugin', 'hooks-answered-by-one-service', 'bundle', 'node', 'index.mjs',),);
-            expect(service,).toContain('MemoryMax=384M',);
-            expect(service,).toContain('MemorySwapMax=384M',);
-            expect(service,).toContain('TasksMax=64',);
+            expect(service,).toContain('Environment=UV_THREADPOOL_SIZE=9',);
+            expect(service,).toContain('LimitNOFILE=65536',);
+            expect(service,).toContain('MemoryMax=640M',);
+            expect(service,).toContain('MemorySwapMax=640M',);
+            expect(service,).toContain('TasksMax=128',);
             expect(service.split('\n',).some(function isInstallSection(line,) {
               return line.trim() === '[Install]';
             },),).toBe(false,);
@@ -421,7 +425,20 @@ await describe({
               expect(text,).not.toContain('@ALERT_ON_FAILURE@',);
               expect(text,).not.toContain('@BUNDLE@',);
               expect(text,).not.toContain('@POST_NOTIFICATION_PROGRAM@',);
+              expect(text,).not.toContain('@UV_THREADPOOL_SIZE@',);
+              expect(text,).not.toContain('@NOFILE_LIMIT@',);
             }
+          },
+        },),
+        it({
+          name: 'answers a question before the timeout the printed settings give Claude Code',
+          fn: async () => {
+            /**
+             Parsed printed settings object.
+             */
+            const settings: unknown = JSON.parse(CLAUDE_CODE_SETTINGS_LINES,);
+            expect(settings,).toHaveProperty('timeout', CLAUDE_CODE_HOOK_TIMEOUT_SECONDS,);
+            expect(QUESTION_ANSWER_BOUND_MS,).toBeLessThan(CLAUDE_CODE_HOOK_TIMEOUT_SECONDS * 1_000,);
           },
         },),
       ],

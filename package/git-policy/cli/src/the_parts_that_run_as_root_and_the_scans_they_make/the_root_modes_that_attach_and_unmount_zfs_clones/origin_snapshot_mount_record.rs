@@ -138,7 +138,7 @@ pub(super) fn read_record(
 ) -> Result<Option<OriginSnapshotMountRecord>, String> {
     let path: PathBuf = record_path(places, dataset);
     let bytes: Vec<u8> =
-        match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(path.as_path(), MAXIMUM_RECORD_BYTES as u64) {
+        match monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(path.as_path(), MAXIMUM_RECORD_BYTES as u64) {
             Ok(found) => found,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(error) => {

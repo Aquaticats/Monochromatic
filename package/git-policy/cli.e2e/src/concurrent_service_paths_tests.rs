@@ -57,7 +57,7 @@ use serde_json::Value;
 /// ```ts
 /// fnv1a128(Buffer.from(link));
 /// ```
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::digest_of_bytes;
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::digest_of_bytes;
 
 /// Import disposable filesystem setup calls.
 /// What:

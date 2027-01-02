@@ -24,7 +24,7 @@ use crate::running_the_real_git_program::the_merge_command_line_its_values_and_t
     refused,
 };
 /// Real Git.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// A borrowed filesystem path.
 use std::path::Path;
 

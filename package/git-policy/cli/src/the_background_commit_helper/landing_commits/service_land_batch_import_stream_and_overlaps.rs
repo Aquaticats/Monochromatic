@@ -18,7 +18,7 @@
 //! const stream = importStream(scratch, old, batch, amendedParents); const commits = commitsFromMarks(text, count)
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
 use std::collections::{
     BTreeSet,
     HashMap,
@@ -126,7 +126,7 @@ pub(crate) fn import_stream(
             bytes.extend(format!("from {old}\n").as_bytes());
         }
         for change in &request.changes {
-            let path: Vec<u8> = quoted(crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(
+            let path: Vec<u8> = quoted(monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(
                 change.path.as_path(),
             ));
             match &change.blob {
@@ -198,7 +198,7 @@ pub(crate) fn changes_overlap_names(
     for change in &request.changes {
         for name in changed {
             if overlaps(
-                crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(change.path.as_path()),
+                monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(change.path.as_path()),
                 name.as_slice(),
             ) {
                 return true;
@@ -225,8 +225,8 @@ pub(crate) fn changes_overlap_members(
     for change in &request.changes {
         for member in &earlier.changes {
             if overlaps(
-                crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(change.path.as_path()),
-                crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(member.path.as_path()),
+                monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(change.path.as_path()),
+                monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(member.path.as_path()),
             ) {
                 return true;
             }

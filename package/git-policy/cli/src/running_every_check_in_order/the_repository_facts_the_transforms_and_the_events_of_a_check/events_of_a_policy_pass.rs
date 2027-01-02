@@ -21,7 +21,7 @@
 ///  JSON string escaping,
 ///  the failure-code spellings and the schema version.
 use monochromatic_javascript_text::javascript_json_string as json_string;
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::{
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::{
     SCHEMA_VERSION,
     engine_failure_code_name,
     engine_failure_hint,
@@ -46,7 +46,7 @@ use crate::understanding_the_git_command_you_typed::the_control_words_policy_nam
 };
 /// The lifecycle point a fixed transform's rejection names,
 ///  and the name each point is printed as.
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::{
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::{
     Trigger,
     trigger_name,
 };

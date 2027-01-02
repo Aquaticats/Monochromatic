@@ -68,7 +68,7 @@ pub(crate) fn the_gaps() -> TheGaps {
     const PROMPT_WAIT: Duration = Duration::from_millis(250);
     #[cfg(feature = "test-only-switches")]
     if let Some(gaps) = measurement_gaps(
-        crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text,
+        monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text,
     ) {
         return gaps;
     }

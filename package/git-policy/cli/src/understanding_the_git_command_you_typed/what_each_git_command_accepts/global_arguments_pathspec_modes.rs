@@ -22,7 +22,7 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 /// The pathspec-mode variables a request with its own pathspecs removes.
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::conflict_side_modes::MODE_VARIABLES;
 /// The request whose pathspecs the two methods below declare and apply.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
 /// `OsString` is owned operating-system text.
 use std::ffi::OsString;
 

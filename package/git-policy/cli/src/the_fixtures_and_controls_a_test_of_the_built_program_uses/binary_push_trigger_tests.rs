@@ -38,7 +38,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
 };
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
+use monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
 use git_policy_cli::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::service_handoff_queued_push_notices::PUSH_QUEUED_AFTER;
 use std::ffi::OsStr;
 use std::time::{
@@ -1268,7 +1268,7 @@ fn a_failed_command_is_recorded_as_such() {
         record.contains(
             format!(
                 "\"worktree\":{}",
-                git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(root.as_str())
+                monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::quote(root.as_str())
             )
             .as_str()
         ),
@@ -1313,7 +1313,7 @@ fn a_watch_that_could_not_start_is_recorded() {
         record.contains(
             format!(
                 "\"worktree\":{}",
-                git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(root.as_str())
+                monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::quote(root.as_str())
             )
             .as_str()
         ),

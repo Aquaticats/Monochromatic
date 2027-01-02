@@ -80,7 +80,7 @@ const ABSENT_ACKNOWLEDGED: &str = "CLI_GIT_REAL_TOOLS_ABSENT_ACKNOWLEDGED";
 /// the crate's ceiling for one quick command.
 /// Why this value:
 ///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick command of a worktree repair
-///  (`git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits`),
+///  (`monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits`),
 ///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
 ///  and `pnpm --version`,
 /// `rustc --print sysroot`,
@@ -91,7 +91,7 @@ const ABSENT_ACKNOWLEDGED: &str = "CLI_GIT_REAL_TOOLS_ABSENT_ACKNOWLEDGED";
 /// const A_TOOL_QUERY_CEILING: Duration = PLUMBING_STEP_CEILING;
 /// ```
 const A_TOOL_QUERY_CEILING: Duration =
-    git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
+    monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 
 /// Whether a real tool is available;
 /// where it is not,
@@ -1189,7 +1189,15 @@ fn a_repository_whose_linked_worktree_merges_a_lock_change(
 fn a_merge_whose_service_is_busy_past_the_greeting_wait_prints_the_manual_install_command_too() {
     let fixture: Fixture = fixture("merge-relink-service-busy");
     let (repo, one, record) = a_repository_whose_linked_worktree_merges_a_lock_change(&fixture);
-    let runtime: PathBuf = crate::support_fixture_service_start::short_runtime_directory(&fixture);
+    let service: crate::support_fixture_service::FixtureService =
+        crate::support_fixture_service_start::start_fixture_service(&fixture);
+    // What: The fixture starts no service for a worktree while the stand-in answers at the wrapper's address.
+    // Why:  A real service of the linked worktree watches the same common work queue and claims the relink record.
+    *fixture.service_launch.lock().expect("the service launch") = ServiceLaunch {
+        the_command_starts_it: true,
+        ..ServiceLaunch::default()
+    };
+    let runtime: PathBuf = service.runtime.clone();
     let stand_in: StandIn = stand_in_at(runtime.as_path(), repo.as_path());
     let mut command: Command = wrapped(&fixture);
     command
@@ -1197,7 +1205,6 @@ fn a_merge_whose_service_is_busy_past_the_greeting_wait_prints_the_manual_instal
         .current_dir(one.as_path())
         .args(["merge", "--no-edit", "main"]);
     let merged: Observed = observe_without_waiting_for_the_after_commit_work(&mut command, b"");
-    stand_in.finish();
     let printed: String = stderr_of(&merged);
     assert_eq!(merged.code, Some(0), "{printed}");
     let work: PathBuf =
@@ -1218,6 +1225,9 @@ fn a_merge_whose_service_is_busy_past_the_greeting_wait_prints_the_manual_instal
                 .collect();
         })
         .unwrap_or_default();
+    // The stand-in keeps the address until the queue is read,
+    // so the busy service is still the one the merge met when it looked.
+    stand_in.finish();
     assert_eq!(
         queued.len(),
         1,
@@ -2939,7 +2949,7 @@ fn stand_in_at(
     let flag: std::sync::Arc<std::sync::atomic::AtomicBool> = std::sync::Arc::clone(&stop);
     let thread: std::thread::JoinHandle<()> = std::thread::spawn(move || {
         use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service;
-        use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+        use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
             PROTOCOL_VERSION,
             RELEASE,
             ServiceMessage,

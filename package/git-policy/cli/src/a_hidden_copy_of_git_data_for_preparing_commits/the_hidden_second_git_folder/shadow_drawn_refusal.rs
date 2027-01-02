@@ -28,7 +28,7 @@ pub(super) fn note_refusal(
     drawn: &Path,
     reason: &str,
 ) {
-    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+    monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
         "shadowDrawn",
         format!("refused the drawn shadow {}: {reason}", drawn.display()).as_str(),
     );

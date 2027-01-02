@@ -194,7 +194,7 @@ fn a_try_that_meets_a_live_slot_claim_waits_and_still_makes_its_held_try() {
         String::from_utf8_lossy(woken.stderr.as_slice())
     );
     std::thread::sleep(
-        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::HAND_OVER_GREETING_WAIT,
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::HAND_OVER_GREETING_WAIT,
     );
     claim.release().expect("the test gives the slot claim back");
     fixture.serve_the_real_handler_until("the held try", &|| {

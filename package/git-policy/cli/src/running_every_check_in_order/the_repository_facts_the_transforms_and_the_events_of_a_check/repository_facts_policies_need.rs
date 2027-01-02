@@ -49,7 +49,7 @@ use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_cont
 /// import { indexQueryArguments, indexStateFromExit } from './rule_commit_index.ts';
 /// ```
 /// Where the landing a run serves writes the step it is inside.
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
+use monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::kept_names_in_the_git_directories::settle_kept_names;
 use crate::rules_about_what_a_command_may_do::turning_a_read_layout_into_the_shapes_callers_hold::repo_read_adapter::{
     location_of,
@@ -79,7 +79,7 @@ use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_wor
 /// The captured-query runner and its byte helpers.
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::the_output_a_captured_query_gives::MetadataOutput;
 /// The transaction Git context.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// The common directory of a location's identity.
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::{
     common_directory,

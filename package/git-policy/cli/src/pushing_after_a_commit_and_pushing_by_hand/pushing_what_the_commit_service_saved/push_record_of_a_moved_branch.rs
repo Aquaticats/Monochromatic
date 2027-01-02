@@ -24,7 +24,7 @@
 //! const record = pushRecordItem(repo, gitDir, 'refs/heads/main', tip, parent); enqueueWaitingForItsPrograms(workDir, record, thisProcess()); await wake({ pushPrograms: [[record.id, programsOfThisProcess()]] });
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::this_process;
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_handoff::{
     ServiceHandoff,
@@ -75,7 +75,7 @@ pub(crate) fn push_record_item(
         parent: parent.to_string(),
         created: now_iso(),
         tries: 0,
-        transport: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of_this_process()
+        transport: monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of_this_process()
             .transport,
     };
 }
@@ -108,7 +108,7 @@ pub(crate) fn push_record_item(
 pub fn write_push_record(
     repository: &std::path::Path,
     git_dir: &std::path::Path,
-    reference: &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
+    reference: &monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
     tip: &str,
     parent: &str,
 ) -> Result<Option<String>, ClientFailure> {
@@ -152,7 +152,7 @@ pub(crate) fn write_push_record_or_why(
     tip: &str,
     parent: &str,
 ) -> Result<(), String> {
-    let name = crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(branch_ref);
+    let name = monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(branch_ref);
     return match write_push_record(repository, git_dir, &name, tip, parent) {
         Ok(_record) => Ok(()),
         Err(failure) => Err(crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_messages::render(&failure)),
@@ -196,11 +196,11 @@ pub fn hand_over_push(
     //  in its memory alone (`push_record_waiting_for_its_programs`).
     let programs: Vec<(
         String,
-        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms,
+        monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms,
     )> = match record {
         Some(id) => vec![(
             id,
-            crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of_this_process(),
+            monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of_this_process(),
         )],
         None => Vec::new(),
     };
