@@ -257,6 +257,10 @@ export function parseDispatchArguments({
   });
   if (ref.found && (!dryRun))
     throw new CrateReleaseError('--ref starts the release workflow of another branch, which only a --dry-run may do: a release is dispatched on the default branch.');
+  // A release stops by itself before anything is public, so a dry run of the same steps only pays for the machines twice:
+  // 26 of 60 runs of the publish workflow were such dry runs around 2027-01-01, with 927 minutes of machines.
+  if (dryRun && (!ref.found))
+    throw new CrateReleaseError('A release needs no --dry-run before it: it checks, tests and builds everything before it publishes, and stops when something is red. Start it without --dry-run. A dry run is for release steps that are changed on a branch and not merged yet; name that branch with --ref <branch>.');
   return {
     root: rootPath,
     crate,
