@@ -458,7 +458,7 @@ class SlintTextInputExternalTextAgainTest {
         val trackRows = "\$tf(mi(len), m:ss)\$ \$mi(peak)\$"
         val playingTrack = "\$mi(track)\$ of \$mi(total)\$ \$mi(peak)\$"
         val edited = "\$mi(title)\$"
-        val state = SlintTextInputState(trackRows).apply {
+        val state = SlintTextInputState("").apply {
             fontSize = 16f
             singleLine = false
             wrap = TextWrap.WordWrap
@@ -467,10 +467,17 @@ class SlintTextInputExternalTextAgainTest {
             accessibleRole = AccessibleRole.TextInput
             accessibleLabel = "Template"
         }
+        state.text = trackRows
+        state.setSelectionOffsets(trackRows.length, trackRows.length)
+        val otherState = SlintTextInputState("").apply {
+            fontSize = 16f
+            accessibleRole = AccessibleRole.TextInput
+            accessibleLabel = "Other"
+        }
         var requested by mutableStateOf<String?>(null)
         rule.setContent {
             MaterialTheme {
-                Box(Modifier.requiredSize(320.dp, 60.dp)) {
+                Box(Modifier.requiredSize(420.dp, 60.dp)) {
                     val target = requested
                     SideEffect {
                         if (target != null && state.text != target) {
@@ -478,7 +485,8 @@ class SlintTextInputExternalTextAgainTest {
                             state.setSelectionOffsets(target.length, target.length)
                         }
                     }
-                    SlintTextInput(state, Modifier.fillMaxSize().testTag("field"))
+                    SlintTextInput(state, Modifier.requiredSize(320.dp, 60.dp).testTag("field"))
+                    SlintTextInput(otherState, Modifier.requiredSize(100.dp, 60.dp).testTag("other"))
                 }
             }
         }
@@ -494,9 +502,13 @@ class SlintTextInputExternalTextAgainTest {
         rule.onNodeWithTag("field").performTextReplacement(edited)
         rule.waitForIdle()
         assertShown(edited, "side-effect case after typing")
-        rule.runOnIdle { state.clearFocus() }
+        rule.runOnIdle {
+            otherState.focus()
+            requested = trackRows
+        }
         rule.waitForIdle()
-        giveFromOutside(trackRows)
+        assertEquals("the other field took focus", true, otherState.hasFocus)
+        assertEquals("the field gave up focus", false, state.hasFocus)
         assertShown(trackRows, "side-effect case after choosing Track rows")
         giveFromOutside(edited)
         assertEquals("the state holds the typed text again", edited, state.text)
