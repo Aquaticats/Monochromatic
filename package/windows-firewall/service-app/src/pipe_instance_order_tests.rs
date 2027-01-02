@@ -12,6 +12,26 @@
 /// ```
 use super::*;
 /// What:
+///     `crate::connection_limits::ConnectionLimits` holds the global and per-user connection caps.
+/// Why:
+///     The controls fill each cap and check that the next connection is answered with a busy refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ConnectionLimits } from './connection_limits.ts';
+/// ```
+use crate::connection_limits::ConnectionLimits;
+/// What:
+///     `crate::trouble::TroubleAction` is one event log line for a trouble that begins or ends.
+/// Why:
+///     The replacement retry control checks that a long failure logs its beginning and its end once each.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TroubleAction } from './trouble.ts';
+/// ```
+use crate::trouble::TroubleAction;
+/// What:
 ///     `Cell` is a single shared value that may be changed through a shared reference,
 ///     and `RefCell` allows borrowing its inside mutably or immutably while checking at run time;
 ///     their sibling is a plain `let` binding,
@@ -40,26 +60,6 @@ use std::cell::{
 /// // Built in: object references are shared by default.
 /// ```
 use std::rc::Rc;
-/// What:
-///     `crate::connection_limits::ConnectionLimits` holds the global and per-user connection caps.
-/// Why:
-///     The controls fill each cap and check that the next connection is answered with a busy refusal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ConnectionLimits } from './connection_limits.ts';
-/// ```
-use crate::connection_limits::ConnectionLimits;
-/// What:
-///     `crate::trouble::TroubleAction` is one event log line for a trouble that begins or ends.
-/// Why:
-///     The replacement retry control checks that a long failure logs its beginning and its end once each.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { TroubleAction } from './trouble.ts';
-/// ```
-use crate::trouble::TroubleAction;
 
 /// The next instance is created while the current one is still alive.
 #[test]
@@ -139,7 +139,11 @@ fn replacement_retry_logs_once_when_it_begins_and_once_when_it_ends() {
     );
     assert_eq!(created, Some("instance"));
     assert_eq!(waits, 2);
-    assert_eq!(logs.len(), 2, "one log line at the start and one at the end");
+    assert_eq!(
+        logs.len(),
+        2,
+        "one log line at the start and one at the end"
+    );
     assert!(matches!(
         &logs[0],
         TroubleAction::Began(text)
