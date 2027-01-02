@@ -374,7 +374,7 @@ await describe({
              */
             const questions = await made.typeQuestions();
             expect(questions,).toHaveLength(1,);
-            expect(questions[0],).toContain('--format=json(name,zone,guestCpus,memoryMb,architecture)',);
+            expect(questions[0],).toContain('--format=json(name,zone,guestCpus,memoryMb,architecture,accelerators)',);
           },
         },),
         ...([

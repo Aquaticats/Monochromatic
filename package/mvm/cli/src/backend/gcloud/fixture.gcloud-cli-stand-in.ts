@@ -162,6 +162,13 @@ type StandInMachineType = {
   readonly guestCpus: number;
   readonly memoryMb: number;
   readonly architecture?: string;
+  /**
+   Graphics cards built into the type, as Google Cloud's record names them.
+   */
+  readonly accelerators?: readonly {
+    readonly guestAcceleratorType: string;
+    readonly guestAcceleratorCount: number
+  }[];
 };
 
 /**
@@ -1289,6 +1296,7 @@ async function listMachineTypes({
     },)
     .map(function oneType(type,) {
       return {
+        ...((type.accelerators === undefined) ? {} : { accelerators: type.accelerators, }),
         ...((type.architecture === undefined) ? {} : { architecture: type.architecture, }),
         guestCpus: type.guestCpus,
         kind: 'compute#machineType',
