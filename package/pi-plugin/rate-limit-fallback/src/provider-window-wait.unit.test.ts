@@ -544,7 +544,7 @@ await describe({
       },
     },),
     it({
-      name: 'ends the request at the member that answered a policy stop, without waiting',
+      name: 'ends on the policy stop the first member answered, without waiting',
       fn: async function policyStop() {
         /**
          OpenAI's own opening, which ends a request at a member that is not registered as `openai`.
@@ -566,10 +566,15 @@ await describe({
         },);
         const model = poolModel({ provider, id: 'writer-pool', },);
         const stopped = await collect(provider.streamSimple(model, LARGE_REQUEST, options,),);
-        // The stop ends the request at the head: nothing later is asked, and no wait replaces it.
-        expect(calls.map(call => labelOf(call.model,),),).toEqual([labelOf(HEAD,),],);
+        // The stop moves on to the later members, whose refusals are only held, and the stop ends the
+        // request at the head without a wait replacing it.
+        expect(calls.map(call => labelOf(call.model,),),).toEqual([
+          labelOf(HEAD,),
+          labelOf(THIRD,),
+          labelOf(LAST,),
+        ],);
         expect(stopped.result.stopReason,).toBe('error',);
-        expect(stopped.result.errorMessage,).toContain(`${labelOf(HEAD,)} stopped the request under its content policy:`,);
+        expect(stopped.result.errorMessage,).toContain(`${labelOf(HEAD,)} stopped the request under its content policy, so start a fresh run:`,);
         expect(stopped.result.errorMessage,).toContain(stop,);
         expect(stopped.result.errorMessage,).not.toContain('The window that ends first',);
       },
