@@ -44,6 +44,8 @@ type SimulatedProcess = {
   readonly uid: number;
   readonly cwd: string;
   readonly openFiles?: readonly string[];
+  readonly ignoresTerm?: boolean;
+  readonly survivesKill?: boolean;
 };
 
 /**
@@ -338,13 +340,20 @@ function fakeMac({
         };
     }
     if (command === 'kill') {
+      const forced = args.includes('-KILL',) || args.includes('-9',);
       const pids = args.filter(function isProcessNumber(word: string,): boolean {
         return !word.startsWith('-',);
       },).map(Number,);
       let code = 0;
       for (const pid of pids) {
-        if (!processes.delete(pid,))
+        const process = processes.get(pid,);
+        if (process === undefined) {
           code = 1;
+          continue;
+        }
+        if (process.survivesKill || ((!forced) && process.ignoresTerm))
+          continue;
+        processes.delete(pid,);
       }
       return {
         code,
@@ -353,14 +362,17 @@ function fakeMac({
       };
     }
     if (command === 'pkill') {
+      const forced = args.includes('-KILL',) || args.includes('-9',);
       const uidAt = args.indexOf('-U',);
       const uid = Number(args[uidAt + 1],);
       let matched = 0;
       for (const [pid, process,] of processes) {
-        if (process.uid === uid) {
-          processes.delete(pid,);
-          matched += 1;
-        }
+        if (process.uid !== uid)
+          continue;
+        matched += 1;
+        if (process.survivesKill || ((!forced) && process.ignoresTerm))
+          continue;
+        processes.delete(pid,);
       }
       return {
         code: (matched === 0) ? 1 : 0,
@@ -538,13 +550,15 @@ await describe({
             command: request.command,
           },);
           return {
-            code: 1,
+            code: (request.command === 'ps') ? 0 : 1,
             stderr: '',
             stdout: '',
           };
         };
         await endMacosJobUserProcesses({
+          pollMs: 2,
           run,
+          timeoutMs: 20,
           uid: 502,
         },);
         expect(calls,).toEqual([{
@@ -553,8 +567,83 @@ await describe({
             '502',
           ],
           command: 'pkill',
+        }, {
+          args: [
+            '-axo',
+            'pid=,ppid=,uid=',
+          ],
+          command: 'ps',
         },],);
       },
+    },),
+    it({
+      name: 'ending a job user forces a process that ignores the ask and waits until it is gone',
+      fn: async () => {
+        const uid = 502;
+        const stubborn = 4_500;
+        const mac = fakeMac({
+          simulatedProcesses: [{
+            cwd: '/',
+            ignoresTerm: true,
+            pid: stubborn,
+            ppid: 1,
+            uid,
+          },],
+        },);
+        await endMacosJobUserProcesses({
+          pollMs: 2,
+          run: mac.runner,
+          timeoutMs: 20,
+          uid,
+        },);
+        expect(mac.processes.has(stubborn,),).toBe(false,);
+        expect(mac.calls
+          .filter((call,) => call.command === 'pkill',)
+          .map((call,) => call.args.join(' ',),),).toEqual([
+          '-U 502',
+          '-KILL -U 502',
+        ],);
+        expect(mac.calls.some((call,) => call.command === 'ps',),).toBe(true,);
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'ending a job user fails naming every process still standing after the force',
+      fn: async () => {
+        const uid = 502;
+        const stuckOne = 4_510;
+        const stuckTwo = 4_511;
+        const mac = fakeMac({
+          simulatedProcesses: [{
+            cwd: '/',
+            ignoresTerm: true,
+            pid: stuckOne,
+            ppid: 1,
+            survivesKill: true,
+            uid,
+          }, {
+            cwd: '/',
+            ignoresTerm: true,
+            pid: stuckTwo,
+            ppid: 1,
+            survivesKill: true,
+            uid,
+          },],
+        },);
+        const caught = await failureOf(async function endStuckUser() {
+          await endMacosJobUserProcesses({
+            pollMs: 2,
+            run: mac.runner,
+            timeoutMs: 20,
+            uid,
+          },);
+        },);
+        expect(caught.message,).toContain(String(stuckOne,),);
+        expect(caught.message,).toContain(String(stuckTwo,),);
+        expect(mac.calls.some((call,) => (call.command === 'pkill')
+          && call.args.includes('-KILL',),),).toBe(true,);
+      },
+      timeout: 30_000,
     },),
     it({
       name: 'a create refused for a leftover user says how to clear it',
@@ -1025,6 +1114,164 @@ await describe({
         expect(await pathStands(jobFolder,),).toBe(false,);
         const siblingStats = await lstat(siblingFolder,);
         expect(siblingStats.isDirectory(),).toBe(true,);
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'ending one job forces its stubborn process before removing its folder and keeps the sibling',
+      fn: async () => {
+        await using folder = await newJobUserTestFolder();
+        const dir = folder.path;
+        const work = join(
+          dir,
+          'work',
+        );
+        const jobFolder = join(
+          work,
+          'runner-one',
+        );
+        const siblingFolder = join(
+          work,
+          'runner-two',
+        );
+        await mkdir(
+          jobFolder,
+          { recursive: true, },
+        );
+        await mkdir(
+          siblingFolder,
+          { recursive: true, },
+        );
+        const uid = 502;
+        const stubborn = 4_310;
+        const siblingRunner = 4_320;
+        const mac = fakeMac({
+          simulatedProcesses: [{
+            cwd: jobFolder,
+            ignoresTerm: true,
+            pid: stubborn,
+            ppid: 1,
+            uid,
+          }, {
+            cwd: siblingFolder,
+            pid: siblingRunner,
+            ppid: 1,
+            uid,
+          },],
+        },);
+        await endMacosJobAndRemoveFolder({
+          folder: jobFolder,
+          pollMs: 2,
+          run: mac.runner,
+          timeoutMs: 20,
+          uid,
+        },);
+        expect(mac.processes.has(stubborn,),).toBe(false,);
+        expect(mac.processes.has(siblingRunner,),).toBe(true,);
+        expect(mac.calls
+          .filter((call,) => call.command === 'kill',)
+          .map((call,) => call.args.join(' ',),),).toEqual([
+          `-TERM ${String(stubborn,)}`,
+          `-KILL ${String(stubborn,)}`,
+        ],);
+        expect(await pathStands(jobFolder,),).toBe(false,);
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'ending one job fails naming its stubborn process and leaves its folder standing',
+      fn: async () => {
+        await using folder = await newJobUserTestFolder();
+        const dir = folder.path;
+        const work = join(
+          dir,
+          'work',
+        );
+        const jobFolder = join(
+          work,
+          'runner-one',
+        );
+        const siblingFolder = join(
+          work,
+          'runner-two',
+        );
+        await mkdir(
+          jobFolder,
+          { recursive: true, },
+        );
+        await mkdir(
+          siblingFolder,
+          { recursive: true, },
+        );
+        const uid = 502;
+        const stuckJob = 4_330;
+        const siblingRunner = 4_340;
+        const mac = fakeMac({
+          simulatedProcesses: [{
+            cwd: jobFolder,
+            ignoresTerm: true,
+            pid: stuckJob,
+            ppid: 1,
+            survivesKill: true,
+            uid,
+          }, {
+            cwd: siblingFolder,
+            pid: siblingRunner,
+            ppid: 1,
+            uid,
+          },],
+        },);
+        const caught = await failureOf(async function endStuckJob() {
+          await endMacosJobAndRemoveFolder({
+            folder: jobFolder,
+            pollMs: 2,
+            run: mac.runner,
+            timeoutMs: 20,
+            uid,
+          },);
+        },);
+        expect(caught.message,).toContain(String(stuckJob,),);
+        expect(await pathStands(jobFolder,),).toBe(true,);
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'ending the last job leaves its folder while a process of its user still stands',
+      fn: async () => {
+        await using folder = await newJobUserTestFolder();
+        const dir = folder.path;
+        const jobFolder = join(
+          dir,
+          'work',
+          'runner-one',
+        );
+        await mkdir(
+          jobFolder,
+          { recursive: true, },
+        );
+        const uid = 502;
+        const stuckJob = 4_350;
+        const mac = fakeMac({
+          simulatedProcesses: [{
+            cwd: jobFolder,
+            ignoresTerm: true,
+            pid: stuckJob,
+            ppid: 1,
+            survivesKill: true,
+            uid,
+          },],
+        },);
+        const caught = await failureOf(async function endStuckLastJob() {
+          await endMacosJobAndRemoveFolder({
+            folder: jobFolder,
+            pollMs: 2,
+            run: mac.runner,
+            timeoutMs: 20,
+            uid,
+          },);
+        },);
+        expect(caught.message,).toContain(String(stuckJob,),);
+        expect(await pathStands(jobFolder,),).toBe(true,);
       },
       timeout: 30_000,
     },),

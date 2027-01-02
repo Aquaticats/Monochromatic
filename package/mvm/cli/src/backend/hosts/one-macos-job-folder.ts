@@ -7,7 +7,12 @@
 
 import { rm, } from 'node:fs/promises';
 
-import { endMacosJobUserProcesses, } from './end-macos-job-user-processes.ts';
+import {
+  endMacosJobUserProcesses,
+  PROCESS_END_POLL_MS,
+  PROCESS_END_TIMEOUT_MS,
+  waitForProcessesGone,
+} from './end-macos-job-user-processes.ts';
 import { readJobProcesses, } from './one-macos-jobs-processes.ts';
 import {
   commandFailure,
@@ -23,11 +28,16 @@ import {
 
  @param folder - the job's folder
 
+ @param pollMs - time between two process-table reads, absent for the default
+
  @param run - stand-in for running a program, absent for the real runner
+
+ @param timeoutMs - longest wait after each signal, absent for the default
 
  @param uid - the job user's numeric id
 
- @throws Error when ending the job's processes fails
+ @throws Error when ending the job's processes fails or a process of the job
+ still stands after the forced kill
 
  @example
  ```ts
@@ -36,11 +46,15 @@ import {
  */
 export async function endMacosJobAndRemoveFolder({
   folder,
+  pollMs = PROCESS_END_POLL_MS,
   run = defaultRunner,
+  timeoutMs = PROCESS_END_TIMEOUT_MS,
   uid,
 }: {
   readonly folder: string;
+  readonly pollMs?: number;
   readonly run?: CommandRunner;
+  readonly timeoutMs?: number;
   readonly uid: number;
 },): Promise<void> {
   /**
@@ -56,7 +70,9 @@ export async function endMacosJobAndRemoveFolder({
   },);
   if (!otherJobStands) {
     await endMacosJobUserProcesses({
+      pollMs,
       run,
+      timeoutMs,
       uid,
     },);
   }
@@ -87,6 +103,51 @@ export async function endMacosJobAndRemoveFolder({
         answer,
         what: `kill -TERM ${numbers.join(' ',)}`,
       },);
+    }
+    /**
+     Processes of the job still standing after the ask.
+     */
+    const afterAsk = await waitForProcessesGone({
+      deadline: Date.now() + timeoutMs,
+      only: pids,
+      pollMs,
+      run,
+      uid,
+    },);
+    if (afterAsk.length > 0) {
+      /**
+       Process numbers still standing after the ask, as text.
+       */
+      const remaining = afterAsk.map(String,);
+      /**
+       Answer of the forced `kill`.
+       */
+      const forced = await run({
+        args: [
+          '-KILL',
+          ...remaining,
+        ],
+        command: 'kill',
+      },);
+      if ((forced.code !== 0) && (forced.code !== 1)) {
+        throw commandFailure({
+          answer: forced,
+          what: `kill -KILL ${remaining.join(' ',)}`,
+        },);
+      }
+      /**
+       Processes of the job still standing after the forced kill.
+       */
+      const afterKill = await waitForProcessesGone({
+        deadline: Date.now() + timeoutMs,
+        only: new Set(afterAsk,),
+        pollMs,
+        run,
+        uid,
+      },);
+      if (afterKill.length > 0) {
+        throw new Error(`processes of job ${folder} still stand after kill -KILL ${remaining.join(' ',)}: ${afterKill.join(' ',)}`,);
+      }
     }
   }
   await rm(
