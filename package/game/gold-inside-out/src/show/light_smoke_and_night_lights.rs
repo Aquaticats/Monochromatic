@@ -84,7 +84,7 @@ pub(super) fn arcs_and_beams(frame: &mut FrameDraw) {
     for a in &arcs {
         let fade = 1.0 - a.age / 0.11;
         // More jumps show as more strands, a faster rhythm as whiter light, a longer reach as thicker bolts.
-        let [jumps, fast, long] = a.level.map(|l| l as f32 / 3.0);
+        let [jumps, fast, long] = a.level.map(|l| return l as f32 / 3.0);
         let blue = if a.foe { Vec3::new(2.4, 0.16, 0.42) } else { Vec3::new(0.30, 0.75, 1.7).lerp(Vec3::new(1.25, 0.75, 2.3), fast) };
         for w in a.points.windows(2) {
             let d = w[1] - w[0];
@@ -234,7 +234,7 @@ pub(super) fn ruins_and_night_lights(frame: &mut FrameDraw, blook: &mut Building
     // Embers glow in the ruins.
     blook.0.clear();
     for (i, s) in sites.list.iter().enumerate() {
-        let ruin = if s.used { 1.0 - s.power } else { s.fall.map_or(0.0, |f| (f * 1.6).min(1.0)) };
+        let ruin = if s.used { 1.0 - s.power } else { s.fall.map_or(0.0, |f| return (f * 1.6).min(1.0)) };
         let at = terrain.sites[i];
         // The lights of the night go on one building after the other. Hard hits make them flicker.
         let seed = (i as f32 * 0.618).fract();

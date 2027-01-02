@@ -195,16 +195,16 @@ pub(super) fn draw(
     lights.retain_mut(|(w, l)| {
         let z = view.project(l.pos.truncate()).1;
         *w -= z * 0.004;
-        z > 1.0
+        return z > 1.0
     });
-    lights.sort_by(|a, b| b.0.total_cmp(&a.0));
-    let cut = lights.get(MAX_LIGHTS).map_or(f32::MIN, |l| l.0);
+    lights.sort_by(|a, b| return b.0.total_cmp(&a.0));
+    let cut = lights.get(MAX_LIGHTS).map_or(f32::MIN, |l| return l.0);
     look.lights.clear();
-    look.lights.extend(lights.iter().take(MAX_LIGHTS).map(|(w, l)| LightU { col: l.col * ((w - cut) * 4.0).min(1.0), ..*l }));
+    look.lights.extend(lights.iter().take(MAX_LIGHTS).map(|(w, l)| return LightU { col: l.col * ((w - cut) * 4.0).min(1.0), ..*l }));
     look.beams = lamps.beams;
-    casters.sort_by(|a, b| a.0.total_cmp(&b.0));
+    casters.sort_by(|a, b| return a.0.total_cmp(&b.0));
     look.casters.clear();
-    look.casters.extend(casters.iter().take(MAX_CASTERS).map(|x| x.1));
+    look.casters.extend(casters.iter().take(MAX_CASTERS).map(|x| return x.1));
     look.time = now;
 
     // Fade out after the last plane is lost, and in again at the pad.

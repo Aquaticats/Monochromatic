@@ -547,14 +547,14 @@ impl Plugin for ShowPlugin {
 /// ```
 pub fn plane_pic(k: Kind) -> Pic {
     match k {
-        Kind::Kestrel => Pic::Kestrel,
-        Kind::Tempest => Pic::Tempest,
-        Kind::Cinder => Pic::Cinder,
-        Kind::Anvil => Pic::Anvil,
-        Kind::Longbow => Pic::Longbow,
-        Kind::Scythe => Pic::Scythe,
-        Kind::Broadside => Pic::Broadside,
-        Kind::Falcon => Pic::Falcon,
+        Kind::Kestrel => return Pic::Kestrel,
+        Kind::Tempest => return Pic::Tempest,
+        Kind::Cinder => return Pic::Cinder,
+        Kind::Anvil => return Pic::Anvil,
+        Kind::Longbow => return Pic::Longbow,
+        Kind::Scythe => return Pic::Scythe,
+        Kind::Broadside => return Pic::Broadside,
+        Kind::Falcon => return Pic::Falcon,
     }
 }
 /// The same plane drawn from every side,
@@ -562,11 +562,11 @@ pub fn plane_pic(k: Kind) -> Pic {
 fn rival_pic(k: Kind) -> Pic {
     match k {
         // The enemy has no copy of these two.
-        Kind::Kestrel | Kind::Anvil | Kind::Tempest => Pic::RivalTempest,
-        Kind::Cinder => Pic::RivalCinder,
-        Kind::Longbow => Pic::RivalLongbow,
-        Kind::Scythe => Pic::RivalScythe,
-        Kind::Broadside => Pic::RivalBroadside,
-        Kind::Falcon => Pic::RivalFalcon,
+        Kind::Kestrel | Kind::Anvil | Kind::Tempest => return Pic::RivalTempest,
+        Kind::Cinder => return Pic::RivalCinder,
+        Kind::Longbow => return Pic::RivalLongbow,
+        Kind::Scythe => return Pic::RivalScythe,
+        Kind::Broadside => return Pic::RivalBroadside,
+        Kind::Falcon => return Pic::RivalFalcon,
     }
 }

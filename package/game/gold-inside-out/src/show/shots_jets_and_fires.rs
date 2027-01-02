@@ -171,17 +171,17 @@ pub(super) fn flame_jets(frame: &mut FrameDraw, shots: &Query<(&Shot, &Body)>) {
     let now = frame.now;
 
     // Jets of flame: the puffs of a nozzle, one behind the other, with more of them drawn in between.
-    let mut puffs: Vec<_> = shots.iter().filter_map(|(s, b)| if let Sort::Flame { age, hot, jet, .. } = s.sort { Some(((s.foe, s.lead, jet), b.id, b.prev.lerp(b.pos, k), age, hot)) } else { None }).collect();
-    puffs.sort_unstable_by_key(|x| (x.0, x.1));
+    let mut puffs: Vec<_> = shots.iter().filter_map(|(s, b)| if let Sort::Flame { age, hot, jet, .. } = s.sort { return Some(((s.foe, s.lead, jet), b.id, b.prev.lerp(b.pos, k), age, hot)) } else { return None }).collect();
+    puffs.sort_unstable_by_key(|x| return (x.0, x.1));
     for (i, p) in puffs.iter().enumerate() {
-        let next = puffs.get(i + 1).filter(|n| n.0 == p.0 && n.3 < p.3 && p.3 - n.3 < 0.1 && n.2.distance(p.2) < 30.0);
+        let next = puffs.get(i + 1).filter(|n| return n.0 == p.0 && n.3 < p.3 && p.3 - n.3 < 0.1 && n.2.distance(p.2) < 30.0);
         let hue = if p.0.0 { -1.0 } else { HUES[p.4 as usize] };
         let col = Vec3::new(1.9, 0.75, 0.16).lerp(Vec3::new(1.5, 1.35, 1.1), (hue * 2.0).clamp(0.0, 1.0)).lerp(Vec3::new(0.35, 0.85, 2.3), (hue * 2.0 - 1.0).max(0.0));
         let col = if p.0.0 { REDDISH * 1.4 } else { col };
-        let n = next.map_or(1, |n| (n.2.distance(p.2) / (0.8 + flame_size(p.3) * 0.7)).ceil().clamp(1.0, 6.0) as i32);
+        let n = next.map_or(1, |n| return (n.2.distance(p.2) / (0.8 + flame_size(p.3) * 0.7)).ceil().clamp(1.0, 6.0) as i32);
         for j in 0..n {
             let u = j as f32 / n as f32;
-            let (pos, age) = next.map_or((p.2, p.3), |n| (p.2.lerp(n.2, u), p.3 + (n.3 - p.3) * u));
+            let (pos, age) = next.map_or((p.2, p.3), |n| return (p.2.lerp(n.2, u), p.3 + (n.3 - p.3) * u));
             let f = ((age + (k - 1.0) / 60.0) / t::FLAME_LIFE).clamp(0.0, 1.0);
             let name = p.1 as f32 + u * 0.83;
             // It flutters more the farther it is from the nozzle.
@@ -190,7 +190,7 @@ pub(super) fn flame_jets(frame: &mut FrameDraw, shots: &Query<(&Shot, &Body)>) {
             out.flame(pos + wild, r, SOOT, 1.0 - f * f * f, name * 2.4 + f * 1.5, (name * 7.31) % 40.0, 0.15 + f * 0.6, 1.18 - 0.80 * f, hue);
             if f < 0.40 {
                 // Close to the nozzle it is one bright jet.
-                let back = next.map_or(pos, |to| p.2.lerp(to.2, (u + 1.0 / n as f32).min(1.0)));
+                let back = next.map_or(pos, |to| return p.2.lerp(to.2, (u + 1.0 / n as f32).min(1.0)));
                 out.streak(back, pos, 0.35 + f * 2.2, col, (1.0 - f / 0.40) * 0.8, 1.0);
             }
         }
@@ -241,7 +241,7 @@ pub(super) fn fires(frame: &mut FrameDraw, blaze: &Blaze) {
             lamps.add(f.at + Vec3::Z * 3.0, EMBER * 1.15 * f.high() * flick, 25.0, 1.7);
         }
     }
-    for (i, s) in sites.list.iter().enumerate().filter(|x| x.1.burns.on()) {
+    for (i, s) in sites.list.iter().enumerate().filter(|x| return x.1.burns.on()) {
         let (at, k) = (terrain.sites[i], s.burns.left.min(1.0));
         if (-40.0..230.0).contains(&(at.pos.y - scroll.y)) {
             let flick = 0.8 + 0.2 * (now * 11.0 + i as f32).sin();
