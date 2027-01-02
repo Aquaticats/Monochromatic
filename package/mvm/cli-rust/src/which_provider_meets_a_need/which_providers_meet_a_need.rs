@@ -5,20 +5,196 @@
 //!     A need a provider lacks leaves it out before anything is rented;
 //!     every answer comes from the one provider table in `provider_offers.rs`.
 
-/// Import the provider table and its lookup.
+/// Import the provider tables and their lookup.
 /// What:
-///     `PROVIDERS` is the one table of provider offers and `offers_of` finds one row by backend word.
+///     `PROVIDERS` is the one table of provider offers and `offers_of` finds one row by backend word;
+///     `SYSTEM_NEED_RELEASES` and `PROVIDER_UBUNTU_RELEASES` are the package-system need releases
+///     and the default image release of Beam and Beam's container.
 /// Why:
-///     This file reads provider offers and never branches on a provider's name.
+///     This file reads provider offers and never branches on a provider's name,
+///     and the system rule compares releases from the same table file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { WHY_A_PROVIDER_LACKS_A_NEED, PROVIDERS_THAT_MEET_A_NEED } from './provider_offers.ts';
+/// import { PROVIDER_UBUNTU_RELEASE, SYSTEM_NEED } from './provider-systems.ts';
 /// ```
 use super::provider_offers::{
     PROVIDERS,
+    PROVIDER_UBUNTU_RELEASES,
+    SYSTEM_NEED_RELEASES,
     offers_of,
 };
+
+/// What:
+///     `fn release_order(release: &str) -> u32` turns a release word such as `26.04`
+///     into its year and month as one unsigned `u32` integer (its siblings are `u64`,
+///     `usize` and `i32`).
+/// Why:
+///     The system rule compares `26.04` against `24.04` as numbers;
+///     the release words stay text in the tables,
+///     and a number is taken only where they are compared.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const releaseOrder = (release: string): number => Number(release.replace('.', ''));
+/// ```
+fn release_order(release: &str) -> u32 {
+    // What: `release.replace('.', "")` copies the release word without its dot as an owned `String`
+    //       (not a borrowed `&str`, because the replaced text is new).
+    // Why:  the four remaining digits are read as one number for the comparison.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const digits = release.replace('.', '');
+    // ```
+    let digits: String = release.replace('.', "");
+    // What: `.parse()` reads the digits as an unsigned `u32` (siblings `u64`, `usize`, `i32`),
+    //       and `.unwrap_or(0)` substitutes zero if parsing fails.
+    // Why:  comparing year and month as one number orders `26.04` after `24.04`,
+    //       and a failed parse of a table constant is outside every comparison.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const number: number = Number(digits);
+    // ```
+    let number: u32 = digits.parse().unwrap_or(0);
+    // What: `return number;` hands the ordering number back to the comparison.
+    // Why:  the caller compares two release ordering numbers directly.
+    return number;
+}
+
+/// What:
+///     `fn is_system_need(need: &str) -> bool` says whether a need word names a package-system need
+///     in `SYSTEM_NEED_RELEASES`.
+/// Why:
+///     Only a package-system need is answered by the system release tables.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isSystemNeed = (need: string): boolean => SYSTEM_NEED.has(need);
+/// ```
+fn is_system_need(need: &str) -> bool {
+    // What: `for` reads each `(system_need, release)` pair in the need table,
+    //       skipping the release field with `_release`.
+    // Why:  one exact word match says this is a package-system need.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const [systemNeed, release] of SYSTEM_NEED_RELEASES) { ... }
+    // ```
+    for (system_need, _release) in SYSTEM_NEED_RELEASES {
+        // What: `*system_need == need` compares the borrowed `&str` text behind `system_need`
+        //       with the caller's word.
+        // Why:  only the exact need word names that need.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (systemNeed === need) { ... }
+        // ```
+        if *system_need == need {
+            // What: `return true;` answers that the word is a package-system need.
+            // Why:  the caller takes the system branch.
+            return true;
+        }
+    }
+    // What: `return false;` answers that no system row names the word.
+    // Why:  the caller takes the virtual-machine row branch.
+    return false;
+}
+
+/// What:
+///     `fn system_need_reason(need: &str, provider: &str) -> Option<String>`
+///     gives the refusal sentence when the provider's default image is older than the need asks,
+///     or `None` when it meets the need or no table shows its image.
+/// Why:
+///     `providers_without_the_need` and `providers_that_meet_a_need` ask the same rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function systemNeedReason(need: string, provider: string): string | undefined { ... }
+/// ```
+fn system_need_reason(need: &str, provider: &str) -> Option<String> {
+    // What: `let mut wanted: Option<&str> = None;` starts the wanted release slot empty.
+    //       `Option` is Rust's maybe type (siblings `Result<T, E>` and a plain `T`);
+    //       `None` is its absent case and `&str` is a borrowed text view (sibling `String`),
+    //       because the release text lives in the table for the whole program.
+    // Why:  a need word no table row names has no wanted release and answers `None` below.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let wanted: string | undefined = undefined;
+    // ```
+    let mut wanted: Option<&str> = None;
+    for (system_need, release) in SYSTEM_NEED_RELEASES {
+        if *system_need == need {
+            // What: `Some(*release)` wraps the borrowed release text as the present case of `Option`.
+            // Why:  keep the least release this need asks for.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // wanted = release;
+            // ```
+            wanted = Some(*release);
+        }
+    }
+    // What: `let Some(wanted_release) = wanted else { return None; };` binds the present release
+    //       or returns the absent case when no need row matched.
+    // Why:  an unknown need word is answered as meeting the need.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (wanted === undefined) return undefined;
+    // ```
+    let Some(wanted_release) = wanted else {
+        return None;
+    };
+    let mut release: Option<&str> = None;
+    for (system_provider, provider_release) in PROVIDER_UBUNTU_RELEASES {
+        if *system_provider == provider {
+            // What: `Some(*release)` wraps this provider's default image release.
+            // Why:  keep the release only for Beam and Beam's container.
+            release = Some(*provider_release);
+        }
+    }
+    let Some(provider_release) = release else {
+        return None;
+    };
+    // What: `release_order(provider_release) >= release_order(wanted_release)` asks whether the
+    //       provider's release is at least the wanted release.
+    // Why:  a provider whose image meets the need is not left out.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (releaseOrder(providerRelease) >= releaseOrder(wantedRelease)) return undefined;
+    // ```
+    if release_order(provider_release) >= release_order(wanted_release) {
+        return None;
+    }
+    // What: `let need_words: &str` is the borrowed text a person reads for this need
+    //       (a `&str`, not an owned `String`, because both choices are static text).
+    // Why:  `pinned-tools` reads as `pinned tools` while the other needs read as their own word.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const needWords = need === 'pinned-tools' ? 'pinned tools' : need;
+    // ```
+    let need_words: &str = if need == "pinned-tools" {
+        "pinned tools"
+    } else {
+        need
+    };
+    // What: `Some(format!(...))` builds the refusal sentence as an owned `String`
+    //       and wraps it as the present case of `Option`.
+    // Why:  the two releases and need words are filled into today's one-sentence refusal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `${provider} was left out because the job needs the ${needWords}, and its image runs Ubuntu ${providerRelease} while that need wants Ubuntu ${wantedRelease}`;
+    // ```
+    return Some(format!(
+        "{provider} was left out because the job needs the {need_words}, and its image runs Ubuntu {provider_release} while that need wants Ubuntu {wanted_release}"
+    ));
+}
 
 /// Those of some providers whose machines cannot meet every need of a job,
 /// each with a sentence saying why,
@@ -44,24 +220,55 @@ pub fn providers_without_the_need(
             let Some(row) = offers_of(provider) else {
                 continue;
             };
+            // What: `let mut sentence: Option<String> = None;` starts this need's sentence empty;
+            //       `Option` holds either a wrapped owned `String` or `None`, and is used because
+            //       both the static lacks table and the computed system rule may answer.
+            // Why:  a need no rule answers leaves the slot absent and is skipped below.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // let sentence: string | undefined = undefined;
+            // ```
+            let mut sentence: Option<String> = None;
             for (needed, reason) in row.lacks {
                 if needed != need {
                     continue;
                 }
-                // What: update an existing provider's sentence in place, keeping
-                //       its position, or append it for the first time.
-                // Why:  a later need's sentence replaces an earlier one, as JS Map.set does.
-                let mut replaced = false;
-                for (name, stored) in &mut lacking {
-                    if name == provider {
-                        *stored = String::from(*reason);
-                        replaced = true;
-                        break;
-                    }
+                // What: `Some(String::from(*reason))` copies the static borrowed sentence into an owned
+                //       `String` (sibling `&str`) and wraps it as the present case of `Option`.
+                // Why:  both rules answer with one owned sentence type.
+                sentence = Some(String::from(*reason));
+            }
+            if sentence.is_none() {
+                sentence = system_need_reason(need, provider);
+            }
+            // What: `let Some(reason) = sentence else { continue; };` takes the sentence out of its
+            //       present case or skips a need that has none.
+            // Why:  a provider that meets the need is never added to the lacking list.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (sentence === undefined) continue;
+            // const reason = sentence;
+            // ```
+            let Some(reason) = sentence else {
+                continue;
+            };
+            // What: update an existing provider's sentence in place, keeping
+            //       its position, or append it for the first time.
+            // Why:  a later need's sentence replaces an earlier one, as JS Map.set does.
+            let mut replaced = false;
+            for (name, stored) in &mut lacking {
+                if name == provider {
+                    // What: `reason.clone()` duplicates the owned `String` so the loop can keep using `reason`.
+                    // Why:  this branch updates the stored sentence, then the append branch is skipped.
+                    *stored = reason.clone();
+                    replaced = true;
+                    break;
                 }
-                if !replaced {
-                    lacking.push((String::from(*provider), String::from(*reason)));
-                }
+            }
+            if !replaced {
+                lacking.push((String::from(*provider), reason));
             }
         }
     }
@@ -81,7 +288,23 @@ fn providers_that_meet_a_need(need: &str) -> String {
     // Why:  the table's row order is the order the refusal lists providers.
     let mut words: Vec<String> = Vec::new();
     for row in PROVIDERS {
-        if row.meets.contains(&need) {
+        // What: `let meets: bool` holds whether this provider's machines meet the need;
+        //       `bool` is Rust's true-or-false type, `system_need_reason(need, row.name).is_none()`
+        //       asks the system rule, and `row.meets.contains(&need)` asks the static virtual-machine row.
+        // Why:  system needs come from the release tables while virtual-machine needs come from the row.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const meets = isSystemNeed(need)
+        //   ? systemNeedReason(need, row.name) === undefined
+        //   : row.meets.includes(need);
+        // ```
+        let meets: bool = if is_system_need(need) {
+            system_need_reason(need, row.name).is_none()
+        } else {
+            row.meets.contains(&need)
+        };
+        if meets {
             words.push(format!("--backend {}", row.name));
         }
     }
