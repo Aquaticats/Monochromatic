@@ -124,17 +124,25 @@ type DecisionFacts = Readonly<{
 /**
  Exact provider and model of the member a recorded stop names.
 
- @param stop - terminal event the member's stream ended with
+ @param provider - provider the stopped answer came from
+
+ @param model - model the stopped answer came from
 
  @returns label in the form the pool and Pi name a member
 
  @example
  ```ts
- labelOfStoppedMember(observations.policyStop); // 'openrouter/meta/muse-ember-1.1'
+ labelOfStoppedMember({ provider: 'openrouter', model: 'meta/muse-ember-1.1', }); // 'openrouter/meta/muse-ember-1.1'
  ```
  */
-function labelOfStoppedMember({ error, }: TerminalError,): string {
-  return `${error.provider}/${error.model}`;
+function labelOfStoppedMember({
+  model,
+  provider,
+}: {
+  readonly model: string;
+  readonly provider: string;
+},): string {
+  return `${provider}/${model}`;
 }
 
 /**
@@ -235,7 +243,7 @@ export async function failureDecision({
     const memberLabels = firstStop === undefined
       ? [label,]
       : [
-        labelOfStoppedMember(firstStop,),
+        labelOfStoppedMember(firstStop.error,),
         label,
       ];
     /**
