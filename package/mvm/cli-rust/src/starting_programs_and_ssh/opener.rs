@@ -281,6 +281,37 @@ pub(crate) fn host_connection_stands(socket: &Path) -> bool {
     return fs::metadata(socket).is_ok();
 }
 
+/// Open the kept connection when its socket does not stand.
+/// What:
+///     `pub(crate) fn open_when_absent` answers `None` when a socket already stands and the opener's answer otherwise.
+///     Its sibling is today's `openWhenAbsent`.
+/// Why:
+///     An existing socket needs no second opener.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function openWhenAbsent() { if (await hostConnectionStands(socket)) return NO_OPEN_NEEDED; return await openHostConnection({ alias, deadlineMs, folder, socket }); }
+/// ```
+pub(crate) fn open_when_absent(
+    host: &mut HostSsh,
+    alias: &str,
+    folder: &Path,
+    socket: &str,
+    socket_file: &Path,
+    deadline_ms: u64,
+) -> Option<HostSshAnswer> {
+    if host_connection_stands(socket_file) {
+        return Option::None;
+    }
+    return Some(open_host_connection(
+        host,
+        alias,
+        folder,
+        socket,
+        deadline_ms,
+    ));
+}
+
 /// End every process of one process group.
 /// What:
 ///     `fn end_group(pid: u32)` sends SIGKILL to the whole process group through rustix's safe call.

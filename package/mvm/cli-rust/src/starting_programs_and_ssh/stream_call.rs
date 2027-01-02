@@ -40,7 +40,7 @@ use super::settings::{
 use super::host_ssh_caller::HostSsh;
 use super::opener::{
     host_connection_stands,
-    open_host_connection,
+    open_when_absent,
 };
 
 /// Import the single streaming ssh call.
@@ -146,12 +146,13 @@ pub(crate) fn run_on_host_lines(
     if host.no_kept.contains(socket.as_str()) {
         return send_directly_lines(host, alias, words, input, &folder, on_line, should_abort);
     }
-    let opened = open_when_absent_lines(
+    let opened = open_when_absent(
         host,
         alias,
         folder.as_path(),
         socket.as_str(),
         socket_file.as_path(),
+        host.settings.command_timeout_ms,
     );
     match opened_answer_lines(
         host,
@@ -195,12 +196,13 @@ pub(crate) fn run_on_host_lines(
             .as_str(),
         );
         drop_kept_connection(host, alias, folder.as_path(), socket.as_str());
-        let reopened = open_when_absent_lines(
+        let reopened = open_when_absent(
             host,
             alias,
             folder.as_path(),
             socket.as_str(),
             socket_file.as_path(),
+            host.settings.command_timeout_ms,
         );
         match opened_answer_lines(
             host,
@@ -253,26 +255,6 @@ pub(crate) fn run_on_host_lines(
         });
     }
     return Ok(lines_answer_of(answer));
-}
-
-/// Open the kept connection when its socket does not stand.
-fn open_when_absent_lines(
-    host: &mut HostSsh,
-    alias: &str,
-    folder: &Path,
-    socket: &str,
-    socket_file: &Path,
-) -> Option<HostSshAnswer> {
-    if host_connection_stands(socket_file) {
-        return Option::None;
-    }
-    return Some(open_host_connection(
-        host,
-        alias,
-        folder,
-        socket,
-        host.settings.command_timeout_ms,
-    ));
 }
 
 /// Interpret what opening the connection answered for the streaming caller.

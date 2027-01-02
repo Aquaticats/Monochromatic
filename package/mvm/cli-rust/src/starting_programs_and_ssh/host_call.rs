@@ -78,7 +78,7 @@ use super::settings::{
 use super::host_ssh_caller::HostSsh;
 use super::opener::{
     host_connection_stands,
-    open_host_connection,
+    open_when_absent,
 };
 
 /// Import the ssh call and its answer type.
@@ -154,37 +154,6 @@ fn opened_answer(
         }));
     }
     return Ok(Option::None);
-}
-
-/// Open the kept connection when its socket stands not there.
-/// What:
-///     `fn open_when_absent` answers `None` when a socket already stands and the opener's answer otherwise.
-///     Its sibling is today's `openWhenAbsent`.
-/// Why:
-///     An existing socket needs no second opener.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function openWhenAbsent() { if (await hostConnectionStands(socket)) return NO_OPEN_NEEDED; return await openHostConnection({ alias, deadlineMs, folder, socket }); }
-/// ```
-fn open_when_absent(
-    host: &mut HostSsh,
-    alias: &str,
-    folder: &Path,
-    socket: &str,
-    socket_file: &Path,
-    deadline_ms: u64,
-) -> Option<HostSshAnswer> {
-    if host_connection_stands(socket_file) {
-        return Option::None;
-    }
-    return Some(open_host_connection(
-        host,
-        alias,
-        folder,
-        socket,
-        deadline_ms,
-    ));
 }
 
 /// Run one command on a host,

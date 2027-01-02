@@ -189,10 +189,8 @@ pub(crate) use settings::guest_ssh_command_for;
 /// import { hostReach } from './backend/hosts/host-address-that-answers.ts';
 /// ```
 pub(crate) use connection_failures::no_answer_message;
-/// Import the host caller,
-/// its address plan and its reach outcome.
+/// Import the host caller and its reach outcome.
 pub(crate) use host_ssh_caller::{
-    HostPlan,
     HostReach,
     HostSsh,
 };
