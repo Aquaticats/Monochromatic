@@ -410,7 +410,7 @@ pub(super) fn the_what_to_do_when_the_working_folder_is_gone(cwd: &Path) -> Stri
 /// }
 /// ```
 pub(super) fn the_what_to_do_when_a_compiled_program_stands_and_its_loader_may_be_missing(
-    program: &Path,
+    program: &Path
 ) -> String {
     let cwd: PathBuf = the_working_folder().unwrap_or_default();
     return format!(

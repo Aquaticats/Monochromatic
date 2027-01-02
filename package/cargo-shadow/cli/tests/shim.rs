@@ -19,21 +19,9 @@ mod paths_of_a_replayed_build;
 /// ```
 use std::os::unix::ffi::OsStringExt;
 use std::os::unix::fs::{
-    MetadataExt,
     PermissionsExt,
     symlink,
 };
-
-/// What:
-/// `use std::os::fd::AsRawFd;` imports the trait that reads an open file's descriptor number.
-/// Why:
-/// The claim the retry controls hold is locked by that number.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // A file handle's fd.
-/// ```
-use std::os::fd::AsRawFd;
 use std::path::{
     Path,
     PathBuf,

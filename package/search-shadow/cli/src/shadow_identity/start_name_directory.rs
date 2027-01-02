@@ -402,7 +402,8 @@ fn make_start_folder(root: &Path) -> Option<PathBuf> {
     let process: u32 = std::process::id();
     let birth: String = process_birth(process);
     for attempt in 0..START_FOLDER_ATTEMPTS {
-        let folder: PathBuf = root.join(format!("{START_FOLDER_PREFIX}{process}-{birth}-{attempt}"));
+        let folder: PathBuf =
+            root.join(format!("{START_FOLDER_PREFIX}{process}-{birth}-{attempt}"));
         let made: std::io::Result<()> = fs::DirBuilder::new().mode(0o700).create(&folder);
         if made.is_ok() {
             return Some(folder);

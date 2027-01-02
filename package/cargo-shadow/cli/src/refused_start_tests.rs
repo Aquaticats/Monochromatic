@@ -1117,8 +1117,7 @@ fn every_arm_a_refused_start_has_prints_its_own_what_to_do_part() {
     // ```ts
     // const program = process.execPath; const cwd = process.cwd();
     // ```
-    let compiled_program: PathBuf =
-        std::env::current_exe().expect("this test program's own path");
+    let compiled_program: PathBuf = std::env::current_exe().expect("this test program's own path");
     let standing_cwd: PathBuf =
         std::env::current_dir().expect("this test program's working folder");
     let loader_may_be_missing: String = RefusedStart::RefusedByTheSystem {
@@ -1148,13 +1147,9 @@ fn every_arm_a_refused_start_has_prints_its_own_what_to_do_part() {
     let standing_program: PathBuf = folder
         .path()
         .join("cargo-a-script-whose-interpreter-stands");
-    fs::write(&standing_program, "#!/bin/sh\n")
-        .expect("write a script whose interpreter stands");
-    fs::set_permissions(
-        &standing_program,
-        fs::Permissions::from_mode(0o755),
-    )
-    .expect("make the script executable");
+    fs::write(&standing_program, "#!/bin/sh\n").expect("write a script whose interpreter stands");
+    fs::set_permissions(&standing_program, fs::Permissions::from_mode(0o755))
+        .expect("make the script executable");
     let all_stand: String = RefusedStart::RefusedByTheSystem {
         program: &standing_program,
         error: &Error::from_raw_os_error(NO_SUCH_FILE),
@@ -1748,7 +1743,9 @@ fn a_file_the_check_cannot_open_either_way_names_the_program_once_and_keeps_both
 #[test]
 fn a_start_where_everything_stands_says_so() {
     let folder: tempfile::TempDir = scratch();
-    let program: PathBuf = folder.path().join("cargo-a-script-whose-interpreter-stands");
+    let program: PathBuf = folder
+        .path()
+        .join("cargo-a-script-whose-interpreter-stands");
     fs::write(&program, "#!/bin/sh\n").expect("write a script whose interpreter stands");
     fs::set_permissions(&program, fs::Permissions::from_mode(0o755))
         .expect("make the script executable");

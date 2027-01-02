@@ -954,7 +954,8 @@ fn a_folder_left_by_a_replaced_start_is_removed_and_a_running_ones_is_left_alone
 /// })
 /// ```
 #[test]
-fn a_start_folder_whose_process_still_lives_is_left_alone_by_a_later_start_and_still_starts_its_program() {
+fn a_start_folder_whose_process_still_lives_is_left_alone_by_a_later_start_and_still_starts_its_program()
+ {
     let folder = scratch();
     let roots: PathBuf = folder.path().join("start-names");
     // What: the folder the starts name themselves in, with the mode the code makes it with.
@@ -996,8 +997,9 @@ fn a_start_folder_whose_process_still_lives_is_left_alone_by_a_later_start_and_s
         .expect("age the preparing start's folder past the sweep's age");
     // What: `dead` is a folder named for a process that has ended: a child started, waited for, and named.
     // Why: a sweep that removed nothing at all would otherwise pass this control, so an ended process's folder has to go.
-    let mut ended_child: Child =
-        Command::new("/usr/bin/true").spawn().expect("start a short-lived program");
+    let mut ended_child: Child = Command::new("/usr/bin/true")
+        .spawn()
+        .expect("start a short-lived program");
     let ended_pid: u32 = ended_child.id();
     ended_child.wait().expect("the short-lived program ends");
     let dead: PathBuf = roots.join(format!("{START_FOLDER_PREFIX_FOR_TESTS}{ended_pid}-0"));
@@ -1063,8 +1065,9 @@ fn a_start_folder_whose_process_still_lives_is_left_alone_by_a_later_start_and_s
     );
     // What: `started` is the first start's program, started through its link after the sweep ran.
     // Why: the folder is only worth keeping while the start can still enter its program through it.
-    let started: std::process::ExitStatus =
-        Command::new(&first_link).status().expect("start the program through the kept link");
+    let started: std::process::ExitStatus = Command::new(&first_link)
+        .status()
+        .expect("start the program through the kept link");
     assert!(
         started.success(),
         "the program behind the kept link did not run: {started}"
