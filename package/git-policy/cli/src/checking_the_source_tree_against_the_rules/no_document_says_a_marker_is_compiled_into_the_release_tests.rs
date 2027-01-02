@@ -373,7 +373,7 @@ fn findings() -> Vec<String> {
         both_classified_sources_with_text()
             .expect("the sources")
             .iter()
-            .map(|(file, text)| (file.path.clone(), text.clone()))
+            .map(|(file, text)| return (file.path.clone(), text.clone()))
             .collect::<Vec<(String, String)>>()
             .as_slice(),
     );

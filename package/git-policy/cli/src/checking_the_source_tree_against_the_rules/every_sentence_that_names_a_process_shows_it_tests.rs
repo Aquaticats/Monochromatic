@@ -563,25 +563,6 @@ fn findings_in(
     return Ok(findings_of_texts(texts.as_slice()));
 }
 
-/// The sources of this crate's release build,
-/// each read once.
-fn release_texts(
-    root: &Path,
-    roots: &[CrateRoot],
-) -> Result<Vec<(String, String)>, String> {
-    let sources: Vec<SourceFile> = sources_in(root, roots)?;
-    let mut texts: Vec<(String, String)> = Vec::new();
-    for file in &sources {
-        if file.test_only {
-            continue;
-        }
-        let text: String = std::fs::read_to_string(root.join(file.path.as_str()))
-            .map_err(|error| return format!("cannot read {}: {error}", file.path))?;
-        texts.push((file.path.clone(), text));
-    }
-    return Ok(texts);
-}
-
 /// The release sources of both crates,
 /// each read once.
 fn both_release_texts() -> Vec<(String, String)> {

@@ -488,7 +488,7 @@ fn calls_in(text: &str) -> usize {
 }
 
 /// What:
-///  `fn counts_in(root, roots) -> Result<Vec<(String, usize)>, String>` is every release file that makes a
+///  `fn counts_of(sources) -> Vec<(String, usize)>` is every given file that makes a
 ///  call that can wait,
 ///  with how many it makes.
 /// Why:
@@ -511,19 +511,6 @@ fn counts_of(sources: &[(String, String)]) -> Vec<(String, usize)> {
         }
     }
     return found;
-}
-
-fn counts_in(
-    root: &Path,
-    roots: &[CrateRoot],
-) -> Result<Vec<(String, usize)>, String> {
-    let mut sources: Vec<(String, String)> = Vec::new();
-    for path in release_sources_in(root, roots)? {
-        let text: String = std::fs::read_to_string(root.join(path.as_str()))
-            .map_err(|error| return format!("cannot read {path}: {error}"))?;
-        sources.push((path, text));
-    }
-    return Ok(counts_of(sources.as_slice()));
 }
 
 /// What:
