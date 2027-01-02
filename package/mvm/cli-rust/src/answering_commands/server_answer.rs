@@ -142,18 +142,6 @@ use std::path::{
 /// ```
 use std::ffi::OsString;
 
-/// Import the map that holds one request's environment.
-/// What:
-///     `HashMap` maps each variable name to its value.
-/// Why:
-///     The request carries one environment's variables and `WhoAsked` takes a map.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: process.env is a plain object keyed by variable name.
-/// ```
-use std::collections::HashMap;
-
 /// Import the span type of the server's settings.
 /// What:
 ///     `Duration` is a length of time with its unit in the type.

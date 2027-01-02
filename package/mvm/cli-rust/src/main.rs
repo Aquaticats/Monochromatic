@@ -193,7 +193,7 @@ fn main() {
     // const output = process.stdout; const error = process.stderr;
     // ```
     let output = std::io::stdout();
-    let error = std::io::stderr();
+    let error_stream = std::io::stderr();
     // What: the server door when the switch is set and this executable can be named.
     // Why:  main owns the process's open streams; the dispatcher reads the words from who asked.
     //
@@ -205,7 +205,7 @@ fn main() {
         match std::env::current_exe() {
             Ok(executable) => Some(answering_commands::server_client_answer::ClientStreams {
                 output: output.as_fd(),
-                error: error.as_fd(),
+                error: error_stream.as_fd(),
                 executable,
             }),
             Err(_) => None,

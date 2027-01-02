@@ -109,18 +109,6 @@ use monochromatic_server_life::{
     connect_or_start,
 };
 
-/// Import the standard library's input and output failure type.
-/// What:
-///     `io` is the module whose `Result` carries a read or write failure.
-/// Why:
-///     Building the address or the log folder can fail.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: Error.
-/// ```
-use std::io;
-
 /// Import the map that holds one request's environment.
 /// What:
 ///     `HashMap` maps each variable name to its value.
@@ -661,21 +649,19 @@ pub(crate) fn answer_on_server(
     let mut connection = connect_or_start(&address, &server, &build, SERVER_WAIT).ok()?;
     let files = [streams.output, streams.error];
     connection.send_open_files(&files).ok()?;
-    let fields: Vec<Vec<u8>> = encode_request(who);
-    let mut borrowed: Vec<&[u8]> = Vec::with_capacity(fields.len());
-    for field in fields.iter() {
+    let request_fields: Vec<Vec<u8>> = encode_request(who);
+    let mut borrowed: Vec<&[u8]> = Vec::with_capacity(request_fields.len());
+    for field in request_fields.iter() {
         borrowed.push(field.as_slice());
     }
     write_message(&mut connection, borrowed.as_slice()).ok()?;
     connection.set_read_limit(SERVER_WAIT).ok()?;
     let answer_fields: Option<Vec<Vec<u8>>> = match read_message(&mut connection) {
-        Ok(fields) => fields,
+        Ok(loaded) => loaded,
         Err(_) => return None,
     };
-    let Some(fields) = answer_fields else {
-        return None;
-    };
-    match fields.as_slice() {
+    let answer_fields: Vec<Vec<u8>> = answer_fields?;
+    match answer_fields.as_slice() {
         [word, status] if word.as_slice() == ANSWERED_WORD => {
             let text: &str = std::str::from_utf8(status.as_slice()).ok()?;
             return text.parse::<i32>().ok();
