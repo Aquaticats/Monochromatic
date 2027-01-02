@@ -187,6 +187,19 @@ use std::time::Duration;
 /// // Built in, so there is nothing to import: `performance.now()`.
 /// ```
 use std::time::Instant;
+/// The number behind an open descriptor.
+/// What:
+///     `AsRawFd` lends the kernel's number for a file.
+///     Its sibling is `AsFd`,
+/// which lends the descriptor as a handle.
+/// Why:
+///     The open-file test checks whether an opened descriptor filled a number below the count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a number from `fs.openSync`.
+/// ```
+use std::os::fd::AsRawFd;
 /// One end of a raw Unix socket connection.
 /// What:
 ///     `UnixStream` is a connection over a socket on this machine.
@@ -528,6 +541,35 @@ fn open_file_count() -> usize {
 }
 
 /// What:
+///     Opens `/dev/null` until no descriptor number below the open count is free,
+///     and answers the opened files.
+/// Why:
+///     Setting the open-file limit to the open count fails the next accept only when the descriptor table has no
+///     hole below that count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fillDescriptorHoles = () => { const kept: File[] = []; for (;;) { const count = openFileCount(); const file = open('/dev/null'); if (fdOf(file) < count) { kept.push(file); continue; } close(file); return kept; } };
+/// ```
+fn fill_descriptor_holes() -> std::io::Result<Vec<std::fs::File>> {
+    // `Vec::new()` holds the opened descriptors while the limit is lowered.
+    let mut kept: Vec<std::fs::File> = Vec::new();
+    loop {
+        let count: usize = open_file_count();
+        // `File::open("/dev/null")` takes the lowest free descriptor number.
+        let probe = std::fs::File::open("/dev/null")?;
+        // `.as_raw_fd()` is the number the kernel gave the file.
+        let number: usize = probe.as_raw_fd() as usize;
+        if number < count {
+            kept.push(probe);
+            continue;
+        }
+        drop(probe);
+        return Ok(kept);
+    }
+}
+
+/// What:
 ///     A server with all its handler places taken tells the next client "full" without waiting for a handler.
 /// Why:
 ///     All the server's work being stuck must not hold up the accepting thread or a new client.
@@ -794,6 +836,8 @@ fn no_open_file_left_turns_away_the_next_client_and_keeps_serving() -> std::io::
         // A raw connection waits in the queue without waiting for the library's answer.
         let mut raw = UnixStream::connect(&socket)?;
         raw.set_read_timeout(Some(WAIT))?;
+        // Fill free descriptor numbers below the open count, so lowering the limit makes the next accept fail.
+        let fillers = fill_descriptor_holes()?;
         // Lower the limit to the descriptors open now, so the next accept needs one too many.
         let limit = lower_limit(rustix::process::Resource::Nofile, open_file_count() as u64);
         let served = std::thread::spawn(move || {
@@ -806,6 +850,7 @@ fn no_open_file_left_turns_away_the_next_client_and_keeps_serving() -> std::io::
         let turn_away = read_message(&mut raw);
         // Restoring the limit lets the server open its reserved descriptor and serve again.
         drop(limit);
+        drop(fillers);
         let next = connect(&address, PATIENCE);
         // `match` cleans up the server before reporting a failure.
         let mut next_connection = match next {
