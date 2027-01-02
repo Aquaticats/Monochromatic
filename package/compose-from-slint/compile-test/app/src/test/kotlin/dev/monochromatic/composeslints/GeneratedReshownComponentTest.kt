@@ -108,6 +108,15 @@ class GeneratedReshownComponentTest {
         rule.waitForIdle()
         // The hidden button is gone from the screen and from the screen-reader tree.
         rule.onNodeWithContentDescription("Search music").assertDoesNotExist()
+        // Other parts of the window redraw while the component stays hidden, as the page fade animates in the player.
+        rule.runOnIdle {
+            state.tick.set(1)
+        }
+        rule.waitForIdle()
+        rule.runOnIdle {
+            state.tick.set(2)
+        }
+        rule.waitForIdle()
         // Show the component again.
         rule.runOnIdle {
             shown.value = true
