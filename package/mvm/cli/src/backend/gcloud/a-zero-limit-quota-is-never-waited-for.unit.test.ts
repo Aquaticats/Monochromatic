@@ -456,7 +456,7 @@ await describe({
           },
           sandbox,
         },);
-        expect(result.exitCode,).toBe(0,);
+        expect((result.exitCode === 0) ? '' : result.stderr,).toBe('',);
         expect(result.stdout,).toContain("Quota 'C3_CPUS' has a limit of 0 in region us-central1",);
         expect(result.stdout,).toContain('waiting for room on Google Cloud',);
         /**
