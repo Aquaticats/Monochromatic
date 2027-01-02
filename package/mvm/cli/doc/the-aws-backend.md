@@ -118,6 +118,9 @@ the image carries `mvm=true`,
 is named `mvm-devtools-<UTC time>-<digest12>`,
 and the run prints the image and its age.
 Booting an image of another recipe starts one bake beside the create or run and says why.
+A bake that finds the newest fresh stored image already carries its own recipe digest,
+logs one line saying no bake is needed and ends at once,
+making no machine.
 A create or run with no `chromapm.lock.json` boots the newest fresh image and starts no bake.
 Only an image whose `mvm-image-base` is `ubuntu-resolute-26.04-amd64` is booted,
 so a stored image baked from another Ubuntu release is left out.

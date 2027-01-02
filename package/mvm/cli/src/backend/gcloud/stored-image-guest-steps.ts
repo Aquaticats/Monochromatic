@@ -16,6 +16,7 @@ import {
 import { SSH_CONNECTION_FAILED_EXIT_STATUS, } from '../ssh-connection-failed-status.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import { streamGcloudCommand, } from './run-commit-stream.ts';
+import { CLEARING_STARTED_MARKER, } from './stored-image-clearing-marker.ts';
 import { streamGcloudCommandDirectly, } from './stream-gcloud-command-directly.ts';
 import { throwIfAborted, } from './stored-image-bake-failure.ts';
 import type { GcloudTarget, } from './target.ts';
@@ -37,6 +38,27 @@ function withoutShebang(script: string,): readonly string[] {
     .filter(function isNoShebang(line,) {
       return !line.startsWith('#!',);
     },);
+}
+
+/**
+ Lines of a clearing script with its start marker right after `set -eu`, so the
+ host can tell a connection the shutdown closed from one that never reached the
+ guest.
+
+ @param script - clearing script's lines from the recipe's trace removal
+
+ @returns the lines with the start marker inserted
+ */
+function withStartMarker(script: readonly string[],): readonly string[] {
+  /**
+   First line of the script, `set -eu` when the recipe's trace removal left none.
+   */
+  const first = script[0] ?? 'set -eu';
+  return [
+    first,
+    `echo '${CLEARING_STARTED_MARKER}'`,
+    ...script.slice(1,),
+  ];
 }
 
 /**
@@ -63,7 +85,9 @@ const CLEARING_END_LINES: readonly string[] = [
  `set -eu` leaves that line unreached when anything before it fails.
  */
 export const MACHINE_CLEARING_SCRIPT: string = [
-  ...withoutShebang(machineTracesRemovalScript(),),
+  ...withStartMarker(
+    withoutShebang(machineTracesRemovalScript(),),
+  ),
   '# mvm machine reset before taking the image',
   '# Google Cloud guest agent state',
   'rm --recursive --force /var/lib/google-guest-agent /var/lib/google/guest-agent-state',
@@ -82,7 +106,9 @@ export const MACHINE_CLEARING_SCRIPT: string = [
  image build does (`mkosi.postinst.chroot`).
  */
 export const CACHYOS_MACHINE_CLEARING_SCRIPT: string = [
-  ...withoutShebang(machineTracesRemovalScript({ pacmanKeyringMadeBy: 'boot-service', },),),
+  ...withStartMarker(
+    withoutShebang(machineTracesRemovalScript({ pacmanKeyringMadeBy: 'boot-service', },),),
+  ),
   '# mvm machine reset before taking the image',
   ...CLEARING_END_LINES,
 ].join('\n',);
@@ -105,7 +131,8 @@ const ENDED_BY_SIGTERM_EXIT_STATUS: number = SHELL_SIGNAL_EXIT_BASE + SIGTERM;
 
 /**
  Exit statuses the clearing command may end with once its last line asked for
- the halt. None of them proves the script ran: the wait for the halt does.
+ the halt. The start marker proves the script reached the guest; the wait for
+ the halt proves the guest halted.
  */
 const HALTING_EXIT_STATUSES: ReadonlySet<number> = new Set([
   0,
@@ -195,7 +222,7 @@ export async function runRecipeOnBakeMachine({
 
  @param script - clearing script of the machine's system, Ubuntu's when omitted
 
- @throws Error when the clearing script ends nonzero or the bake is interrupted
+ @throws Error when the clearing script never reaches the guest, ends nonzero, or the bake is interrupted
 
  @example
  ```ts
@@ -222,9 +249,13 @@ export async function clearBakeMachine({
     .fullName
     .slice(VM_PREFIX.length,);
   /**
-   Exit status the guest command ended with.
+   Exit status the guest command ended with and whether the script's start marker reached the host.
    */
-  const exitCode = await streamGcloudCommandDirectly({
+  const {
+    exitCode,
+    sawMarker,
+  } = await streamGcloudCommandDirectly({
+    marker: CLEARING_STARTED_MARKER,
     name,
     ...((signal === undefined) ? {} : { signal, }),
     target,
@@ -238,10 +269,16 @@ export async function clearBakeMachine({
     ...((signal === undefined) ? {} : { signal }),
     step: 'clearing the bake machine',
   },);
-  if (!HALTING_EXIT_STATUSES.has(exitCode,)) {
-    throw new Error(`clearing machine-specific state on ${target.machine
-      .fullName} failed with exit status ${String(exitCode,)}`,);
+  if ((exitCode === 0) || (sawMarker && HALTING_EXIT_STATUSES.has(exitCode,)))
+    return;
+  if (HALTING_EXIT_STATUSES.has(exitCode,)) {
+    throw new Error(
+      `the clearing command on ${target.machine
+        .fullName} closed with exit status ${String(exitCode,)} before the clearing script reached the guest, so the guest was neither cleared nor told to halt; the bake stops now, and running the bake again starts a new one`,
+    );
   }
+  throw new Error(`clearing machine-specific state on ${target.machine
+    .fullName} failed with exit status ${String(exitCode,)}`,);
 }
 
 //endregion Guest steps
