@@ -423,9 +423,14 @@ const WRITER_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
 /// every save is a young directory,
 /// which neither cut reaches,
 /// so a pass never meets a save still being made and removes it.
-/// Here the writer finishes every save before the pass loop begins,
-/// the order run 53217003543 met by chance,
-/// so the control shows what the polling loop then does.
+/// The writer waits after each save until a pass has run,
+/// so the passes are arranged,
+/// never raced:
+/// a loop that polls whether the writer has finished can poll zero times,
+/// when the writer finishes before the first look,
+/// and then the old directory stands and no pass is at fault.
+/// Run 53217003543 met that order by chance,
+/// and the red run of 948551b35a4 showed `passes: 0, problems: []`.
 #[test]
 fn a_writer_saving_during_a_pass_loses_no_copy() {
     let root: PathBuf = fixture("prune-concurrent");
@@ -452,15 +457,24 @@ fn a_writer_saving_during_a_pass_loses_no_copy() {
     let mut passes: usize = 0;
     let mut problems: Vec<crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discarded_prune_problems::Problem> =
         Vec::new();
-    // What: the signal that every save has landed.
-    // Why:  the control waits for it so the writer is finished before the pass loop's first look,
-    //       the order that makes the loop poll zero times.
+    // What: the signal a save has landed, in the order the saves were made.
+    // Why:  the writer tells the passes about each save before it makes the next,
+    //       so a pass is arranged with that save standing in the folder.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const finished = channel<void>();
+    // const saved = channel<void>();
     // ```
-    let (finished_tx, finished_rx) = std::sync::mpsc::channel::<()>();
+    let (saved_tx, saved_rx) = std::sync::mpsc::channel::<()>();
+    // What: the signal a pass has run, answering `saved`.
+    // Why:  the writer stands still until the pass has run,
+    //       so it cannot finish before the first pass, which a poll for its end cannot promise.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ran = channel<void>();
+    // ```
+    let (ran_tx, ran_rx) = std::sync::mpsc::channel::<()>();
     std::thread::scope(|scope| {
         let writer = scope.spawn(|| {
             let mut made: Vec<PathBuf> = Vec::new();
@@ -477,22 +491,18 @@ fn a_writer_saving_during_a_pass_loses_no_copy() {
                 )
                 .expect("moved");
                 made.push(place);
+                saved_tx.send(()).expect("the pass thread is listening");
+                ran_rx
+                    .recv_timeout(WRITER_WAIT)
+                    .expect("a pass ran while this save stood");
             }
-            finished_tx.send(()).expect("the control is listening");
             return made;
         });
-        finished_rx
-            .recv_timeout(WRITER_WAIT)
-            .expect("the writer landed every save");
-        // Wait until the thread's own record says it has finished, before the pass loop looks.
-        assert!(
-            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until(&|| {
-                return writer.is_finished();
-            }),
-            "the writer's thread finishes"
-        );
-        // The pass loop as the control had it, with the writer already finished.
-        while !writer.is_finished() {
+        // One pass for each save, with the tightest limits there are.
+        for _save in 0..saves {
+            saved_rx
+                .recv_timeout(WRITER_WAIT)
+                .expect("the writer landed a save");
             let outcome = prune(
                 common.as_path(),
                 now,
@@ -504,6 +514,7 @@ fn a_writer_saving_during_a_pass_loses_no_copy() {
             );
             passes += 1;
             problems.extend(outcome.problems);
+            ran_tx.send(()).expect("the writer is listening");
         }
         places = writer.join().expect("the writer finished");
     });
