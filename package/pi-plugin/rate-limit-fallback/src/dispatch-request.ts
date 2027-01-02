@@ -191,7 +191,11 @@ export async function* dispatchRequest({
     unavailable.askableNow = [];
     unavailable.retryWindows = [];
     unavailable.everyStopTooLarge = true;
-    for (const member of members) {
+    for (const [index, member,] of members.entries()) {
+      /**
+       Next member in this pool's order, named in a policy move's one log line.
+       */
+      const next = members[index + 1];
       if (yield* attemptOf({
         member,
         askHeld: false,
@@ -202,6 +206,7 @@ export async function* dispatchRequest({
         observations: unavailable,
         deferred,
         progress,
+        ...(next === undefined ? {} : { nextLabel: `${next.provider}/${next.id}`, }),
         ...supplied,
       },))
         return;
@@ -209,7 +214,11 @@ export async function* dispatchRequest({
     // No member was dispatched in this round: ask the ones held after an undelivered request, so a
     // request no member answered still ends on the refusal that member gave.
     if ((progress.attempts === askedBefore) && (deferred.length > 0)) {
-      for (const member of deferred) {
+      for (const [index, member,] of deferred.entries()) {
+        /**
+         Next deferred member, named in a policy move's one log line.
+         */
+        const next = deferred[index + 1];
         if (yield* attemptOf({
           member,
           askHeld: true,
@@ -220,6 +229,7 @@ export async function* dispatchRequest({
           observations: unavailable,
           deferred,
           progress,
+          ...(next === undefined ? {} : { nextLabel: `${next.provider}/${next.id}`, }),
           ...supplied,
         },))
           return;

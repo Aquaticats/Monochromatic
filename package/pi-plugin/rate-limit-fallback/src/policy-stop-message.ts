@@ -400,7 +400,7 @@ export function withoutRetryWording(message: string,): string {
 /**
  Attribute the policy stop and mask only the spans that Pi checks for retries.
 
- @param memberLabel - physical provider and model that stopped
+ @param memberLabels - physical provider and model labels that stopped, one or two
 
  @param message - original provider policy message
 
@@ -408,17 +408,23 @@ export function withoutRetryWording(message: string,): string {
 
  @example
  ```ts
- policyStopMessage({ memberLabel: 'openai/model', message: '429: blocked by content policy' });
+ policyStopMessage({ memberLabels: ['openai/model'], message: '429: blocked by content policy' });
  ```
  */
 export function policyStopMessage({
-  memberLabel,
+  memberLabels,
   message,
 }: {
-  readonly memberLabel: string;
+  readonly memberLabels: readonly string[];
   readonly message: string;
 },): string {
-  return `${memberLabel} stopped the request under its content policy: ${withoutRetryWording(message,)}`;
+  /**
+   Who stopped the request: one member, or both after a move.
+   */
+  const stopped = memberLabels.length === 1
+    ? `${memberLabels[0]} stopped the request under its content policy`
+    : `${memberLabels.join(' and ',)} stopped the request under their content policies`;
+  return `${stopped}, so start a fresh run: ${withoutRetryWording(message,)}`;
 }
 
 //endregion Index scans keep the original text and its offsets intact
