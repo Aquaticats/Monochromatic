@@ -6,9 +6,18 @@ component SlotRow inherits VerticalLayout {
     in property <bool> tracks-place: false;
     in property <length> text-height: 0px;
     property <length> placed-top: 0px;
+    property <length> band-top: 0px;
+    property <length> band-bottom: 0px;
     property <length> text-top: root.placed-top;
+    property <bool> has-text: root.text-height > 0px;
+    property <bool> touches: root.has-text
+        && root.band-bottom > root.band-top
+        && root.text-top < root.band-bottom
+        && root.text-top + root.text-height > root.band-top;
+    property <bool> opens: root.touches;
     // The page's fold row moves only when its text touches a fold band; with no fold its strip stays zero.
-    padding-top: 0px;
+    property <length> shift: root.opens ? max(0px, root.band-bottom - root.text-top) : 0px;
+    padding-top: root.shift;
     changed absolute-position => {
         if (root.tracks-place) {
             root.placed-top = root.absolute-position.y;
