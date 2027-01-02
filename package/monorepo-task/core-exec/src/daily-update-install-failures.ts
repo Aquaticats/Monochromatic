@@ -110,11 +110,14 @@ function parseJson(text: string,): JsonParseResult {
 //region Reading the install answer
 
 /**
- Reads the tools whose install failed out of the command's machine-readable last line.
+ Reads the tools whose install failed out of the command's machine-readable JSON line.
+
+ The line can stand before prose the command prints after its summary, such as the folders-list line, so every line is
+ read from the end and the one JSON answer is taken wherever it stands.
 
  @param output - the command's standard output, or the recovered standard output of a Pants target
 
- @returns the failed tools, or {@link NO_INSTALL_FAILURES} when the output ends with no readable JSON answer
+ @returns the failed tools, or {@link NO_INSTALL_FAILURES} when the output holds no readable JSON answer
 
  @example
  ```ts
@@ -122,46 +125,42 @@ function parseJson(text: string,): JsonParseResult {
  ```
  */
 export function readInstallFailures(output: string,): readonly HeldTool[] | typeof NO_INSTALL_FAILURES {
-  /**
-   The last non-empty line of the output.
-   */
-  const last = output.split('\n',)
-    .filter(function hasText(line,) {
-      return line.trim() !== '';
-    },)
-    .at(-1,);
-  if ((last === undefined) || (!last.startsWith('{',)))
-    return NO_INSTALL_FAILURES;
-  /**
-   The parsed line.
-   */
-  const parsed = parseJson(last,);
-  if ((parsed.kind === 'not-json')
-    || (!isRecord(parsed.value,))
-    || (!(REPORT_FIELD in parsed.value)))
-    return NO_INSTALL_FAILURES;
-  /**
-   The report's inner object.
-   */
-  const report = parsed.value[REPORT_FIELD];
-  if ((!isRecord(report,)) || (!Array.isArray(report.failed,)))
-    return NO_INSTALL_FAILURES;
-  /**
-   Failed rows read so far.
-   */
-  const failed: HeldTool[] = [];
-  for (const entry of report.failed) {
-    if ((!isRecord(entry,))
-      || ((typeof entry.id) !== 'string')
-      || ((typeof entry.reason) !== 'string'))
+  for (const line of output.split('\n',)
+    .toReversed()) {
+    if (!line.startsWith('{',))
+      continue;
+    /**
+     The parsed line.
+     */
+    const parsed = parseJson(line,);
+    if ((parsed.kind === 'not-json')
+      || (!isRecord(parsed.value,))
+      || (!(REPORT_FIELD in parsed.value)))
+      continue;
+    /**
+     The report's inner object.
+     */
+    const report = parsed.value[REPORT_FIELD];
+    if ((!isRecord(report,)) || (!Array.isArray(report.failed,)))
       return NO_INSTALL_FAILURES;
-    failed.push({
-      id: entry.id,
-      reason: entry.reason,
-      heldBy: 'install',
-    },);
+    /**
+     Failed rows read so far.
+     */
+    const failed: HeldTool[] = [];
+    for (const entry of report.failed) {
+      if ((!isRecord(entry,))
+        || ((typeof entry.id) !== 'string')
+        || ((typeof entry.reason) !== 'string'))
+        return NO_INSTALL_FAILURES;
+      failed.push({
+        id: entry.id,
+        reason: entry.reason,
+        heldBy: 'install',
+      },);
+    }
+    return failed;
   }
-  return failed;
+  return NO_INSTALL_FAILURES;
 }
 
 //endregion Reading the install answer

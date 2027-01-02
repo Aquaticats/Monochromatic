@@ -144,6 +144,7 @@ await describe({
             id: FAILED_ID,
             reason: FAILED_REASON,
           },),
+          'chromapm install: folders list /home/user/.chromapm/environment.list unchanged',
           '',
         ].join('\n',);
         expect(readInstallFailures(output,),).toEqual([

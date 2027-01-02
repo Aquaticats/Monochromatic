@@ -332,6 +332,7 @@ function installFailedOutput({
     `chromapm install: ${String(TOOLS.length - 1,)} installed, 0 unchanged, 1 failed, 0 stayed behind`,
     `chromapm install: ${id} failed: ${reason}`,
     JSON.stringify({ chromapmInstall: { failed: [{ id, reason, },], }, },),
+    'chromapm install: folders list /home/user/.chromapm/environment.list unchanged',
     '',
   ].join('\n',);
 }
