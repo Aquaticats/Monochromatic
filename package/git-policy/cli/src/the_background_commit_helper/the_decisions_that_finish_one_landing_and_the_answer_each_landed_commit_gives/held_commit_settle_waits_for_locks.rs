@@ -54,8 +54,33 @@ fn service_holds_the_lock(lock: &Path) -> bool {
 }
 
 /// What:
+///  What the wait for the service's live hold on `index.lock` waits for.
+/// Why:
+///  A merge that is made again or installed waits for the service to finish any landing
+///  under its marked lock,
+///  held record or not,
+///  while the notices before a command wait only for a held commit of this worktree
+///  that waits for the service's index lock alone:
+///  with no held record nothing the command prints depends on that landing,
+///  and waiting would hold every `git status` and `git diff` beside somebody's commit
+///  up to the merge ceiling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhatTheWaitIsFor = 'the-services-landing' | 'a-held-commit';
+/// ```
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub(crate) enum WhatTheWaitIsFor {
+    /// The service finishing any landing under its marked index lock,
+    /// held record or not.
+    TheServicesLanding,
+    /// A held commit of this worktree waiting for the service's index lock alone.
+    AHeldCommit,
+}
+
+/// What:
 ///  Wait while the commit service's own live hold on `index.lock`
-///  is landing a held commit whose reference lock is gone,
+///  is landing what `what` names,
 ///  and settle that commit once the lock goes.
 /// Why:
 ///  The service lands the held commit as soon as its reference lock goes;
@@ -69,11 +94,12 @@ fn service_holds_the_lock(lock: &Path) -> bool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const [settled, damaged] = await settleWhileTheServiceHoldsTheIndex(git, gitDir);
+/// const [settled, damaged] = await settleWhileTheServiceHoldsTheIndex(git, gitDir, what);
 /// ```
 pub(crate) fn settle_a_held_commit_while_the_service_holds_the_index(
     git: &GitContext,
     git_dir: &Path,
+    what: WhatTheWaitIsFor,
 ) -> (Vec<(Held, Settled)>, Vec<PathBuf>) {
     let began: Instant = Instant::now();
     loop {
@@ -92,16 +118,17 @@ pub(crate) fn settle_a_held_commit_while_the_service_holds_the_index(
             }
         }
         // A held record that is already gone still leaves the service finishing its own landing
-        //  under the same marked index lock, and a merge install would wait a command for that hold too.
+        //  under the same marked index lock, which a merge waits for and a command's notices do not.
         let index_lock: PathBuf = if let Some((lock, _index)) = service_index.as_ref() {
             lock.clone()
-        } else {
+        } else if what == WhatTheWaitIsFor::TheServicesLanding
+            && service_holds_the_lock(git_dir.join("index.lock").as_path())
+        {
             git_dir.join("index.lock")
+        } else {
+            return (settled, damaged);
         };
         let index: PathBuf = git_dir.join("index");
-        if service_index.is_none() && !service_holds_the_lock(index_lock.as_path()) {
-            return (settled, damaged);
-        }
         let remaining: Duration = MERGE_LOCK_CEILING.saturating_sub(began.elapsed());
         if remaining.is_zero() {
             // A service that has ended left the marked lock behind; the same proof that

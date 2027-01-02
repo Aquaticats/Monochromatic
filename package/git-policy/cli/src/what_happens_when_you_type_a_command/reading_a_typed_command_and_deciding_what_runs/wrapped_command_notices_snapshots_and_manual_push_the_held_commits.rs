@@ -102,6 +102,7 @@ pub(super) fn show_held_commits<F: RepositoryFacts>(
     let (settled, damaged) = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_waits_for_locks::settle_a_held_commit_while_the_service_holds_the_index(
         &context,
         git_dir.as_path(),
+        crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_waits_for_locks::WhatTheWaitIsFor::AHeldCommit,
     );
     if settled.is_empty() && damaged.is_empty() {
         return;
