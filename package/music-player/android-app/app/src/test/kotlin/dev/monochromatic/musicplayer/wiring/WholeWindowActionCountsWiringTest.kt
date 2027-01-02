@@ -276,6 +276,27 @@ class WholeWindowActionCountsWiringTest {
         )
     }
 
+    /** Opening Settings composes the two pages it shows once each, and no value written on the way wakes the whole window. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun openingSettingsComposesEachPageThatShowsOnce() {
+        showHost()
+        waitForMeasures(settled = ACTION_SONGS_IN_A_FOLDER)
+        CompositionTestHook.reset()
+        SlintMeasurement.reset()
+        press("Settings")
+        composeTestRule.waitForIdle()
+        CompositionTestHook.stop()
+        SlintMeasurement.stop()
+        /** Compositions of the app's own parts while Settings opened. */
+        val app: Map<String, Int> = CompositionTestHook.snapshot()
+        /** Compositions of the generated window's parts while Settings opened. */
+        val generated: Map<String, Long> = SlintMeasurement.compositionCounts()
+        assertEquals("the host is composed once for the opened page", 1, app["playerHost"] ?: 0)
+        assertEquals("the list of settings is composed once", 1L, generated["Scope_AppWindow_settingsPage"] ?: 0L)
+        assertEquals("the page beside it is composed once", 1L, generated["Scope_AppWindow_templateEditor"] ?: 0L)
+        assertEquals("no value is written after a reader saw it", 0L, SlintMeasurement.lateWrites)
+    }
+
     /** Each action of a listener, one after the other. */
     @Test(timeout = CASE_LIMIT_MS)
     fun countsOfEachActionOfAListener() {

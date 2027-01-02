@@ -1186,7 +1186,9 @@ class Prop<T>(
         left.startWithFirstValueInALaterPart()
         // A link installed after a read wakes the readers of the left side. Those of the right side keep their value, unless
         // the right side has just taken over the left side's list or field.
-        if (left.hasBeenRead || (externalRead != null && right.hasBeenRead)) {
+        // A part that is just being made has no readers yet: waking everybody for it composed the whole window again for
+        // each link of the Settings page.
+        if (!SlintLaterParts.isMakingOne && (left.hasBeenRead || (externalRead != null && right.hasBeenRead))) {
             SlintLateWrites.bump()
         }
         // Whoever read the left side before reads the right side's value from now on.
