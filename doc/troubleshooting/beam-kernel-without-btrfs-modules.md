@@ -118,7 +118,7 @@ with the running release from `uname -r`:
   `btrfs subvolume create`,
   `btrfs subvolume list` and `btrfs subvolume delete` worked on it.
 
-The preparation (`package/git-policy/cli.container-tests/src/remote_prepare_prepare_script.rs`) does this
+The preparation (`package/git-policy/rented-try/src/remote_prepare_prepare_script.rs`) does this
 automatically on a machine whose `/proc/filesystems` does not list `btrfs`:
 
 - it reads the running release from `uname -r` and the series from the release's first number,
