@@ -1,7 +1,6 @@
 //! Scythe:
 //! a long blade on a jointed arm.
-//! It swings in an arc in front of the plane and to both
-//! sides,
+//! It swings in an arc in front of the plane and to both sides,
 //! and cuts everything of about the same height.
 //! It needs no shots.
 /// Import everything the arms module shares.

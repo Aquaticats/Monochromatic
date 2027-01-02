@@ -277,8 +277,7 @@ impl Gun {
     }
     /// The same for shots that air slows,
     /// step by step as they fly.
-    /// The time is endless when they
-    /// never get there.
+    /// The time is endless when they never get there.
     /// What:
     ///     `fn lead_slowed` walks the shot forward one game step at a time,
     ///     lessening its speed by the drag each step,
@@ -338,11 +337,9 @@ impl Gun {
         between(way, self.mid) <= self.half
     }
     /// Which way a shot leaves when the pilot points there.
-    /// It bends a little towards an enemy
-    /// close to that line.
+    /// It bends a little towards an enemy close to that line.
     /// Without a mouse or a stick for the guns they look straight ahead,
-    /// and
-    /// help a little more,
+    /// and help a little more,
     /// above all up and down.
     /// What:
     ///     `fn point` takes the direction the pilot asked for,

@@ -145,7 +145,6 @@ pub struct Nav {
 ///   app.addSystems(FixedUpdate, look, { inSet: Step.Think });
 /// }
 /// ```
-
 pub fn plug(app: &mut App) {
     app.init_resource::<Nav>().add_systems(FixedUpdate, look.in_set(Step::Think));
 }
@@ -163,7 +162,6 @@ pub fn plug(app: &mut App) {
 ///   return Vec2((i % WIDE) * SIDE - 62, Math.floor(i / WIDE) * SIDE + 2);
 /// }
 /// ```
-
 fn middle(i: usize) -> Vec2 {
     Vec2::new((i % WIDE) as f32 * SIDE - 62.0, (i / WIDE) as f32 * SIDE + 2.0)
 }

@@ -1,7 +1,6 @@
 //! Broadside:
 //! rows of guns on both sides that point sideways and a little down.
-//! It fights what it
-//! flies along,
+//! It fights what it flies along,
 //! as the old gunships did.
 /// Import everything the arms module shares.
 /// What:

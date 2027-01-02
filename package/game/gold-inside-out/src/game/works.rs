@@ -1,13 +1,11 @@
 //! The enemy's factories.
 //! From the first second on,
 //! each builds what it is made for,
-//! wherever you
-//! are,
+//! wherever you are,
 //! until it is wrecked.
 //! The longer the game takes,
 //! the more machines there are,
-//! and the later
-//! ones are of stronger kinds.
+//! and the later ones are of stronger kinds.
 /// Import the enemy's machines and flyers.
 /// What:
 ///     `Foe` is one enemy machine or flyer standing in the world,

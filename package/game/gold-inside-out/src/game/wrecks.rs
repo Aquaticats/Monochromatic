@@ -1,8 +1,7 @@
 //! What is shot down keeps going:
 //! it falls with the movement it had,
 //! turning over,
-//! until it meets
-//! the land or the water.
+//! until it meets the land or the water.
 /// Import the kind of enemy a wreck can be.
 /// What:
 ///     `FoeKind` lists the enemy's machines and flyers,

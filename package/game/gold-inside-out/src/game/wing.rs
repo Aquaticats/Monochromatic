@@ -226,7 +226,6 @@ pub struct Wingman {
 ///   app.addSystems(FixedUpdate, think, { inSet: Step.Think, after: foes.touch });
 /// }
 /// ```
-
 pub fn plug(app: &mut App) {
     app.init_resource::<Wingman>().init_resource::<Styles>().add_systems(FixedUpdate, think.in_set(Step::Think).after(super::foes::touch));
 }

@@ -1,8 +1,7 @@
 //! Marks that fights leave on the valley.
 //! Shots,
 //! bombs,
-//! wrecks and falling towers ask for them
-//! here,
+//! wrecks and falling towers ask for them here,
 //! and they are made a few at a time,
 //! so a busy moment never holds up a frame.
 /// Import everything the game's rules share.

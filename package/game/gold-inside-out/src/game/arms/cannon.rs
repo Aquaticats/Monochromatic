@@ -74,8 +74,7 @@ impl Cannon {
     }
     /// Everything that a shell fired this way would go through,
     /// and what that is worth:
-    /// the harm that
-    /// counts,
+    /// the harm that counts,
     /// times how much each thing matters.
     /// The shell loses force with each.
     /// What:
