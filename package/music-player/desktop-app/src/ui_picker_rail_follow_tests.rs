@@ -14,7 +14,23 @@
 
 use std::collections::BTreeMap;
 
-use i_slint_backend_testing::ElementHandle;
+use i_slint_backend_testing::{
+    AccessibleRole,
+    ElementHandle,
+    ElementQuery,
+};
+
+/// Every element with this accessible role,
+/// in tree order.
+fn with_role(
+    app: &AppWindow,
+    role: AccessibleRole,
+) -> Vec<ElementHandle> {
+    return ElementQuery::from_root(app)
+        .match_descendants()
+        .match_accessible_role(role)
+        .find_all();
+}
 use music_player::command::Update;
 use slint::ComponentHandle;
 use slint::LogicalPosition;
@@ -591,17 +607,15 @@ fn the_rail_cell_a_listener_meets_is_the_whole_48_px_cell() {
     // Z stands on the rail of a short window while its folders are out of view.
     let chosen: char = 'Z';
     let chosen_label = chosen.to_string();
-    let spoken: Vec<(String, (f32, f32, f32, f32))> = ElementHandle::find_by_accessible_role(
-        &app,
-        i_slint_backend_testing::AccessibleRole::RadioButton,
-    )
-    .map(|element| {
-        return (
-            element.accessible_label().unwrap_or_default().to_string(),
-            box_of(&element),
-        );
-    })
-    .collect();
+    let spoken: Vec<(String, (f32, f32, f32, f32))> = with_role(&app, AccessibleRole::RadioButton)
+        .iter()
+        .map(|element| {
+            return (
+                element.accessible_label().unwrap_or_default().to_string(),
+                box_of(element),
+            );
+        })
+        .collect();
     let (_label, rect) = spoken
         .iter()
         .find(|(label, _rect)| return label == &chosen_label)
@@ -610,17 +624,15 @@ fn the_rail_cell_a_listener_meets_is_the_whole_48_px_cell() {
         rect.2 >= CELL_PX - TOLERANCE_PX && rect.3 >= CELL_PX - TOLERANCE_PX,
         "the cell a screen reader lands on for {chosen} is the whole target, got {rect:?}"
     );
-    let cell = ElementHandle::find_by_accessible_role(
-        &app,
-        i_slint_backend_testing::AccessibleRole::RadioButton,
-    )
-    .find(|element| {
-        return element.accessible_label().as_deref() == Some(chosen_label.as_str());
-    })
-    .expect("the radio button of the chosen letter");
+    let cell = with_role(&app, AccessibleRole::RadioButton)
+        .into_iter()
+        .find(|element| {
+            return element.accessible_label().as_deref() == Some(chosen_label.as_str());
+        })
+        .expect("the radio button of the chosen letter");
     assert_eq!(
         cell.accessible_checked(),
-        Some(chosen.to_string() == app.get_current_cell()),
+        Some(app.get_current_cell() == chosen.to_string()),
         "the cell says whether it is shown"
     );
     cell.invoke_accessible_default_action();
@@ -645,17 +657,15 @@ fn the_rail_cell_a_listener_meets_is_the_whole_48_px_cell() {
 fn the_folder_name_a_listener_meets_is_the_row_it_draws() {
     let app = window_with_letters(SHORT_HEIGHT);
     let label = folder_name('A');
-    let spoken: Vec<(String, (f32, f32, f32, f32))> = ElementHandle::find_by_accessible_role(
-        &app,
-        i_slint_backend_testing::AccessibleRole::ListItem,
-    )
-    .map(|element| {
-        return (
-            element.accessible_label().unwrap_or_default().to_string(),
-            box_of(&element),
-        );
-    })
-    .collect();
+    let spoken: Vec<(String, (f32, f32, f32, f32))> = with_role(&app, AccessibleRole::ListItem)
+        .iter()
+        .map(|element| {
+            return (
+                element.accessible_label().unwrap_or_default().to_string(),
+                box_of(element),
+            );
+        })
+        .collect();
     let (_found, rect) = spoken
         .iter()
         .find(|(name, _rect)| return name == &label)
@@ -664,12 +674,10 @@ fn the_folder_name_a_listener_meets_is_the_row_it_draws() {
         rect.2 > 0.0 && rect.3 > 0.0,
         "the row a screen reader lands on for {label} is drawn, got {rect:?}"
     );
-    let row = ElementHandle::find_by_accessible_role(
-        &app,
-        i_slint_backend_testing::AccessibleRole::ListItem,
-    )
-    .find(|element| return element.accessible_label().as_deref() == Some(label.as_str()))
-    .expect("the list item of the folder name");
+    let row = with_role(&app, AccessibleRole::ListItem)
+        .into_iter()
+        .find(|element| return element.accessible_label().as_deref() == Some(label.as_str()))
+        .expect("the list item of the folder name");
     assert_eq!(
         row.accessible_item_index(),
         Some(0),

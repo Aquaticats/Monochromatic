@@ -24,7 +24,11 @@ use std::time::{
     Instant,
 };
 
-use i_slint_backend_testing::ElementHandle;
+use i_slint_backend_testing::{
+    AccessibleRole,
+    ElementHandle,
+    ElementQuery,
+};
 use music_player::command::Update;
 use music_player::keymap::ShortcutAction;
 use music_player::search_service::SearchAnswer;
@@ -777,12 +781,13 @@ fn the_search_results_reach_the_deck_s_next_with_a_click_a_listener_can_also_use
             .expect("the deck draws its Next target");
     // A listener finds one Next button for the deck shown beside Search.
     assert_eq!(
-        ElementHandle::find_by_accessible_role(
-            &rendered.app,
-            i_slint_backend_testing::AccessibleRole::Button
-        )
-        .filter(|button| return button.accessible_label().as_deref() == Some("Next track"))
-        .count(),
+        ElementQuery::from_root(&rendered.app)
+            .match_descendants()
+            .match_accessible_role(AccessibleRole::Button)
+            .find_all()
+            .iter()
+            .filter(|button| return button.accessible_label().as_deref() == Some("Next track"))
+            .count(),
         1,
         "one Next button for a listener"
     );
