@@ -113,20 +113,32 @@ function sendingWordsOf({
   if (startClaimPath === undefined)
     return words;
   /**
-   First three words of a POSIX `sh -c <script>` invocation.
+   Token this sending writes to the claim file.
+   */
+  const token = `sending-${String(sendingNumber,)}`;
+  /**
+   First words of a POSIX `sh` invocation.
    */
   const [shell, option, script, ...rest] = words;
-  if ((shell === undefined) || (option !== '-c')
-    || (script === undefined))
+  if ((shell === undefined)
+    || (!((shell === 'sh') || shell.endsWith('/sh',))))
     return words;
-  if (!((shell === 'sh') || shell.endsWith('/sh',)))
+  if (words.length === 2) {
+    return [
+      'env',
+      `MVM_RUN_COMMIT_CLAIM_TOKEN=${token}`,
+      shell,
+      option ?? '',
+    ];
+  }
+  if ((option !== '-c') || (script === undefined))
     return words;
   return [
     shell,
     '-c',
     commandPhaseWithClaimToken({
       script,
-      token: `sending-${String(sendingNumber,)}`,
+      token,
     },),
     ...rest,
   ];

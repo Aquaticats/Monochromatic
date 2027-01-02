@@ -274,28 +274,9 @@ pub(crate) use crate::files_and_records_of_this_computer::provider_record::{
     record_of_value,
 };
 
-/// Find the provider-record folder today's program reads.
-/// What:
-///     `pub(crate) fn provider_records_dir() -> Option<PathBuf>` answers the trimmed
-///     `MVM_PROVIDER_RECORDS_DIR` override,
-///     else `~/.local/share/mvm/provider-records`,
-///     and nothing when HOME is unset or empty.
-///     Its sibling is today's `providerRecordsDir`.
-/// Why:
-///     Every command reader starts from this same folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function providerRecordsDir(): string { const override = (process.env.MVM_PROVIDER_RECORDS_DIR ?? '').trim(); return override !== '' ? override : join(DATA_DIR, 'provider-records'); }
-/// ```
-pub(crate) fn provider_records_dir() -> Option<PathBuf> {
-    return provider_records_dir_for(&WhoAsked::of_this_process());
-}
-
 /// Find the provider-record folder of who asked.
 /// What:
 ///     `provider_records_dir_for` answers the trimmed override or the folder under the caller's home.
-///     Its sibling `provider_records_dir` keeps the process value for providers not moved yet.
 /// Why:
 ///     Two commands in one server read records from their own override and home.
 ///

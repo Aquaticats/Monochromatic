@@ -157,39 +157,13 @@ fn pad_name(
     return padded;
 }
 
-/// Print one listing's rows and side lines in today's words.
+/// Print one listing's rows for who asked in today's words.
 /// What:
-///     `fn show_rows` applies the prefix rule,
-///     pads names to today's column,
+///     `show_rows_for` applies the prefix rule,
+///     pads names to the terminal width of who asked,
 ///     prints one row per machine with its record's worktree when one names it,
 ///     and prints the left-out count when a prefix hid machines.
 ///     Its sibling is TypeScript's `showRows` for the fields Beam fills.
-/// Why:
-///     A listing with a prefix names only this round's machines and counts the rest.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function showRows({ vms, prefix, complete, worktrees }) { ... }
-/// ```
-pub(crate) fn show_rows(
-    machines: &[Machine],
-    prefix: Option<&str>,
-    complete: bool,
-    worktrees: &HashMap<String, String>,
-) -> Result<(String, String), String> {
-    return show_rows_for(
-        &WhoAsked::of_this_process(),
-        machines,
-        prefix,
-        complete,
-        worktrees,
-    );
-}
-
-/// Print one listing's rows for who asked in today's words.
-/// What:
-///     `show_rows_for` pads names to the terminal width of who asked and applies the prefix rule.
-///     Its sibling `show_rows` keeps the process value for providers not moved yet.
 /// Why:
 ///     Two commands in one server may write to outputs of different widths.
 ///

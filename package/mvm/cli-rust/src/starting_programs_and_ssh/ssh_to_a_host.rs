@@ -301,7 +301,9 @@ pub(crate) struct HostPlan {
 /// const l = tagged({ tag: 'mvm' });
 /// ```
 pub(crate) struct HostSsh {
-    /// The caller this host session serves.
+    /// Who asked for this command,
+    /// whose environment,
+    /// home and streams every host call uses.
     pub(crate) who: WhoAsked,
     /// Loaded SSH program and bounds.
     pub(crate) settings: SshSettings,
@@ -332,11 +334,6 @@ pub(crate) struct HostSsh {
 /// function newHostSsh(settings) { return { settings, warnings: [], noKept: new Set(), plans: new Map(), reaches: new Map() }; }
 /// ```
 impl HostSsh {
-    /// Start one host caller for this process.
-    pub(crate) fn new(settings: SshSettings) -> HostSsh {
-        return HostSsh::new_for(&WhoAsked::of_this_process(), settings);
-    }
-
     /// Start one host caller for who asked.
     pub(crate) fn new_for(
         who: &WhoAsked,

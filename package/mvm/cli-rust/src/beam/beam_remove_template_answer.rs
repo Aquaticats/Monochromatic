@@ -15,6 +15,20 @@
 //! // package/mvm/cli/src/backend/beam/remove-template.ts and run-commit-template.ts
 //! ```
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment and output streams.
+///     Its sibling is this process's own value for commands not moved yet.
+/// Why:
+///     The removal reads its logger setting,
+/// Beam command and limits from the caller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import clap's parsed option values of the `remove-template` command.
 /// What:
 ///     `ArgMatches` holds each option's value by its id.
@@ -142,7 +156,7 @@ use crate::reading_words_and_printing::machine_listing_record::{
 /// ```ts
 /// // process.env.MONOCHROMATIC_VERBOSE === 'true' || ['off', 'stderr'].includes(process.env.MONOCHROMATIC_LOG_CONSOLE ?? '');
 /// ```
-use crate::checking_and_wording_a_destroy::destroy_checks::logging_differs_from_plain;
+use crate::checking_and_wording_a_destroy::destroy_checks::logging_differs_from_plain_for;
 
 /// Import the lines and refusals today's program prints.
 /// What:
@@ -159,7 +173,7 @@ use crate::checking_and_wording_a_destroy::destroy_checks::logging_differs_from_
 /// ```
 use crate::checking_and_wording_a_destroy::destroy_text::{
     refused,
-    say_info_line,
+    say_info_line_for,
 };
 
 /// Import one Beam call's streams and status.
@@ -402,7 +416,7 @@ fn unprefixed_name(full_name: &str) -> String {
 /// Answer a `remove-template` call on the Beam backend,
 /// or ask for a hand-over.
 /// What:
-///     `pub(crate) fn answer(matches, raw_words)` reads the one name word,
+///     `pub(crate) fn answer(matches, raw_words, who)` reads the one name word,
 ///     hands over a verbose or unusual logger call before Beam is asked,
 ///     refuses an invalid template name in today's words,
 ///     asks Beam for its templates and machines,
@@ -423,6 +437,7 @@ fn unprefixed_name(full_name: &str) -> String {
 pub(crate) fn answer(
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> SizesAnswer {
     // What: the one name word clap parsed for remove-template.
     // Why:  a call without it is refused by clap before this module runs.
@@ -436,7 +451,7 @@ pub(crate) fn answer(
     }
     // What: whether today's logger would print debug lines or another destination.
     // Why:  this module prints only the plain stdout info lines.
-    if logging_differs_from_plain() {
+    if logging_differs_from_plain_for(who) {
         return SizesAnswer::HandOver;
     }
     // What: today's worded refusal for an invalid template name, or nothing when it is valid.
@@ -446,23 +461,27 @@ pub(crate) fn answer(
     }
     // What: the parsed Beam command words, or nothing when the variable is malformed.
     // Why:  a malformed variable is today's config refusal, printed after a hand-over before any output.
-    let Some(command) = parse_beam_command() else {
+    let Some(command) = parse_beam_command(who) else {
         return SizesAnswer::HandOver;
     };
     // What: Beam's machine listing answer.
     // Why:  a listed machine using the template or standing under the typed name stops the removal.
-    let machine_answer: ProgramAnswer = match run_with(&command, &["vm", "list"], list_timeout_ms())
-    {
-        Ok(found) => found,
-        Err(sentence) => return refused(sentence),
-    };
-    // What: Beam's template listing answer.
-    // Why:  only a name Beam lists is a template this account holds.
-    let template_answer: ProgramAnswer =
-        match run_with(&command, &["vm", "template", "list"], list_timeout_ms()) {
+    let machine_answer: ProgramAnswer =
+        match run_with(who, &command, &["vm", "list"], list_timeout_ms(who)) {
             Ok(found) => found,
             Err(sentence) => return refused(sentence),
         };
+    // What: Beam's template listing answer.
+    // Why:  only a name Beam lists is a template this account holds.
+    let template_answer: ProgramAnswer = match run_with(
+        who,
+        &command,
+        &["vm", "template", "list"],
+        list_timeout_ms(who),
+    ) {
+        Ok(found) => found,
+        Err(sentence) => return refused(sentence),
+    };
     // What: the readable owned machines, or today's listing failure.
     // Why:  a failed or incomplete listing never decides that a template is unused or free.
     let machines: Vec<Machine> = match machines_from_list_answer(&machine_answer) {
@@ -560,13 +579,15 @@ pub(crate) fn answer(
     }
     // What: today's info line saying which template is about to be removed.
     // Why:  today's `removeBeamTemplate` logs it before asking Beam to remove.
-    say_info_line(
+    say_info_line_for(
+        who,
         "removeBeamTemplate",
         format!("removing the Beam template {name}"),
     );
     // What: what `beam vm template rm` answered, or the missing-program sentence.
     // Why:  a refused or unanswered removal prints today's failure and keeps the template.
     let remove_answer: ProgramAnswer = match run_with(
+        who,
         &command,
         &["vm", "template", "rm", name.as_str()],
         TEMPLATE_TIMEOUT_MS,
@@ -579,11 +600,15 @@ pub(crate) fn answer(
     }
     // What: Beam's template listing answer after the removal.
     // Why:  today's program confirms the template left before saying it removed it.
-    let after_answer: ProgramAnswer =
-        match run_with(&command, &["vm", "template", "list"], list_timeout_ms()) {
-            Ok(found) => found,
-            Err(sentence) => return refused(sentence),
-        };
+    let after_answer: ProgramAnswer = match run_with(
+        who,
+        &command,
+        &["vm", "template", "list"],
+        list_timeout_ms(who),
+    ) {
+        Ok(found) => found,
+        Err(sentence) => return refused(sentence),
+    };
     // What: every template name Beam lists after the removal, or today's failure sentence.
     // Why:  a failed second listing must not be reported as a successful removal.
     let after: Vec<String> = match template_names_from_answer(&after_answer) {
@@ -606,7 +631,8 @@ pub(crate) fn answer(
     }
     // What: today's info line saying the template is removed.
     // Why:  today's `beamRemoveCommitTemplate` logs it after the confirming listing.
-    say_info_line(
+    say_info_line_for(
+        who,
         "beamRemoveCommitTemplate",
         format!("removed the Beam run-commit template {name}"),
     );

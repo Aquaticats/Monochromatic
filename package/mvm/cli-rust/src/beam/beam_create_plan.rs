@@ -10,6 +10,22 @@
 //! // package/mvm/cli/src/cli.ts create branch, backend/beam/create-setup.ts and create-stored-template.ts
 //! ```
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+/// working folder and output streams.
+///     Its sibling is this process's own value for commands not moved yet.
+/// Why:
+///     The plan reads the caller's logger setting,
+/// Beam environment,
+/// records and price list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import clap's parsed option values of the `create` command.
 /// What:
 ///     `ArgMatches` holds each option's value by its id.
@@ -69,7 +85,7 @@ use crate::reading_words_and_printing::command_argument_flags::{
 /// import { validateBeamName } from './backend/beam/config.ts';
 /// ```
 use crate::checking_and_wording_a_destroy::destroy_checks::{
-    logging_differs_from_plain,
+    logging_differs_from_plain_for,
     valid_beam_name,
 };
 
@@ -85,7 +101,7 @@ use crate::checking_and_wording_a_destroy::destroy_checks::{
 /// ```ts
 /// import { sweepMachinesOfEndedRuns } from './background-sweeps-for-a-command.ts';
 /// ```
-use crate::files_and_records_of_this_computer::reading_provider_records_for_a_listing::worktrees_for_listing;
+use crate::files_and_records_of_this_computer::reading_provider_records_for_a_listing::worktrees_for_listing_for;
 
 /// Import names this module uses below.
 /// What:
@@ -174,7 +190,7 @@ use crate::beam::beam_create_template_reading::parse_template_list;
 /// ```ts
 /// import { floorsInEffect } from './backend/size-request.ts';
 /// ```
-use crate::checking_and_wording_a_destroy::destroy_text::say_info_line;
+use crate::checking_and_wording_a_destroy::destroy_text::say_info_line_for;
 /// Import names this module uses below.
 /// What:
 ///     The line below brings the named items of one module into this file.
@@ -278,7 +294,7 @@ fn plain_image(image: Option<&String>) -> bool {
 
 /// Plan one Beam create call from the caller's words and local files.
 /// What:
-///     `pub(crate) fn plan` hands over every form outside the plain case,
+///     `pub(crate) fn plan(matches, raw_words, who)` hands over every form outside the plain case,
 ///     refuses a disk size or `--delete-after` in today's words,
 ///     and prepares the allocation,
 /// kept price list and stored template.
@@ -293,13 +309,14 @@ fn plain_image(image: Option<&String>) -> bool {
 pub(crate) fn plan(
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> CreatePlan {
     // What: the machine name clap validated as present.
     // Why:  every refusal and line names it.
     let Some(name) = matches.get_one::<String>("name") else {
         return CreatePlan::HandOver;
     };
-    if names_verbose(raw_words) || names_host(raw_words) || logging_differs_from_plain() {
+    if names_verbose(raw_words) || names_host(raw_words) || logging_differs_from_plain_for(who) {
         return CreatePlan::HandOver;
     }
     // What: options whose create path this step does not need, handed over whole.
@@ -322,12 +339,12 @@ pub(crate) fn plan(
     }
     // What: the provider-record checks today's program runs before create.
     // Why:  a pending sweep line or ended owned machine needs today's sweep worker.
-    if worktrees_for_listing("beam").is_none() {
+    if worktrees_for_listing_for(who, "beam").is_none() {
         return CreatePlan::HandOver;
     }
     // What: the configured Beam command, or nothing when the variable is malformed.
     // Why:  a malformed variable is today's precise configuration refusal.
-    let Some(command) = parse_beam_command() else {
+    let Some(command) = parse_beam_command(who) else {
         return CreatePlan::HandOver;
     };
     if !valid_beam_name(name.as_str()) {
@@ -371,7 +388,7 @@ pub(crate) fn plan(
     };
     // What: the kept Beam price list, or nothing when missing, damaged or old.
     // Why:  today's program refreshes it over the network, which this program hands over.
-    let Some(fresh): Option<FreshBeamPrices> = read_fresh_beam_prices() else {
+    let Some(fresh): Option<FreshBeamPrices> = read_fresh_beam_prices(who) else {
         return CreatePlan::HandOver;
     };
     // What: the template the first attempt boots, empty for Beam's plain image.
@@ -381,12 +398,13 @@ pub(crate) fn plan(
     if !plain_image_named {
         // What: whether a recipe lock stands at or above the search folder.
         // Why:  a computed digest and a possible kept template or bake are handed over whole.
-        if recipe_lock_is_found() {
+        if recipe_lock_is_found(who) {
             return CreatePlan::HandOver;
         }
         // What: Beam's stored template listing, or today's failure sentence.
         // Why:  the create sweeps expired templates and may boot a fresh one.
         let listing_result: Result<ProgramAnswer, String> = run_with(
+            who,
             &command,
             &["vm", "template", "list"],
             TEMPLATE_LIST_TIMEOUT_MS,
@@ -394,7 +412,8 @@ pub(crate) fn plan(
         let listing_answer: Option<ProgramAnswer> = match listing_result {
             Ok(answer) => Some(answer),
             Err(sentence) => {
-                say_info_line(
+                say_info_line_for(
+                    who,
                     "beamCreate",
                     format!(
                         "the Beam template listing could not be read ({sentence}), so this create boots Beam's plain Ubuntu image and starts no bake because no chromapm.lock.json was found"
@@ -410,6 +429,7 @@ pub(crate) fn plan(
                     // Why:  a failed removal is logged and the sweep goes on.
                     let remover = |template_name: &str| -> Result<(), String> {
                         let remove_answer: ProgramAnswer = run_with(
+                            who,
                             &command,
                             &["vm", "template", "rm", template_name],
                             TEMPLATE_TIMEOUT_MS,
@@ -422,12 +442,13 @@ pub(crate) fn plan(
                     let now: f64 = now_ms() as f64;
                     let (chosen, lines) = plan_templates(&records, now, &remover);
                     for line in lines {
-                        say_info_line("beamCreate", line);
+                        say_info_line_for(who, "beamCreate", line);
                     }
                     boot_template = chosen;
                 }
                 Err(reason) => {
-                    say_info_line(
+                    say_info_line_for(
+                        who,
                         "beamCreate",
                         format!(
                             "the Beam template listing could not be read ({reason}), so this create boots Beam's plain Ubuntu image and starts no bake because no chromapm.lock.json was found"

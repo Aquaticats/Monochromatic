@@ -158,32 +158,13 @@ pub(crate) struct SpotMachineEnd {
     pub(crate) taken_away: bool,
 }
 
-/// Answer the folder both log files live in.
+/// Answer the folder both log files live in for who asked.
 /// What:
-///     `fn spot_machine_log_dir() -> PathBuf` reads `MVM_SPOT_MACHINE_LOG_DIR` when it is non-empty,
-///     else `~/.local/share/mvm`,
+///     `spot_machine_log_dir_for` reads the override from who asked when it is non-empty,
+///     else `~/.local/share/mvm` under the caller's home,
 /// the folder `DATA_DIR` names in today's `config.ts`.
 ///     Its sibling is `read_ends_from`,
 /// which takes a file path inside that folder.
-/// Why:
-///     A test and a throwaway home move both files with one variable,
-/// as today.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function spotMachineLogDir(): string {
-///   const override = process.env.MVM_SPOT_MACHINE_LOG_DIR;
-///   return override === undefined || override === '' ? join(os.homedir(), '.local/share/mvm') : override;
-/// }
-/// ```
-pub(crate) fn spot_machine_log_dir() -> PathBuf {
-    return spot_machine_log_dir_for(&WhoAsked::of_this_process());
-}
-
-/// Answer the folder both log files live in for who asked.
-/// What:
-///     `spot_machine_log_dir_for` reads the override from who asked or joins the caller's home and `.local/share/mvm`.
-///     Its sibling `spot_machine_log_dir` keeps the process value for commands not moved yet.
 /// Why:
 ///     Two commands in one server read spot logs from their own override and home.
 ///
