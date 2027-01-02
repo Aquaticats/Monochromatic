@@ -512,6 +512,8 @@ class FileDetailsWiringTest {
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.onNodeWithTag("close-touch", useUnmergedTree = true)
             .performTouchInput { down(center) }
+        // The layer of a pressed control is composed only now, so Compose first has to notice the press; no time passes here.
+        composeTestRule.waitForIdle()
         composeTestRule.mainClock.advanceTimeByFrame()
         val button = composeTestRule.onNodeWithTag("close-button", useUnmergedTree = true)
         val immediate = button.captureToImage().toPixelMap().let { pixels -> pixels[8, pixels.height / 2].toArgb() }

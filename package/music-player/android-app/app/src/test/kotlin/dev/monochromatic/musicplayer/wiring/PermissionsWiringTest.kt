@@ -586,6 +586,8 @@ class PermissionsWiringTest {
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.onNodeWithTag("notifications-touch", useUnmergedTree = true)
             .performTouchInput { down(center) }
+        // The layer of a pressed control is composed only now, so Compose first has to notice the press; no time passes here.
+        composeTestRule.waitForIdle()
         composeTestRule.mainClock.advanceTimeByFrame()
         /** The pressed row's colour right after the touch. */
         val immediate = composeTestRule.pixelAt("notifications", 6, 6)
