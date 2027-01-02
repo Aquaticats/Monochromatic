@@ -302,6 +302,19 @@ and prints nothing unless the build fails.
 - On 2027-01-02 eleven checks of four packages took 34 seconds when they had to run,
   and 2.6 when nothing had changed.
 
+## Every check on one rented machine
+
+`src/rent-a-machine-that-runs-every-check.ts` is the one step of `.github/workflows/checks-through-pants-test.yml`.
+It fetches the results stored so far,
+rents one large machine at Google with `mvm run-commit`,
+hands it the results,
+stores what comes back,
+also after a red check,
+and ends with the status of the checks.
+
+On the machine `src/run-every-check-with-the-stored-results.ts` fetches the large files
+and lets Pants run every check whose files have changed since it last passed.
+
 ## Lint suppressions
 
 The runtime manifest helpers and their tests use scoped oxlint disable directives
