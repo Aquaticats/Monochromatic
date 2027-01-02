@@ -30,15 +30,15 @@ in `doc/handover/programs-that-write-the-checks-for-pants/`.
 
 On 2027-01-02 every check ran on one machine with 64 processors,
 on the commit abc432ff851 of the branch.
-Of 1,702 checks that were through after 47 minutes 190 were red,
-and nearly all for a few causes:
+After 54 minutes 1,517 were green and 194 red,
+nearly all for a few causes:
 
 - The rule on closures needs a program of Dylint's that is built for each day's compiler,
   and nobody had built it:
   about 110 checks.
   The branch has a task for it now (`driver` in `package/linter/monochromatic-lint-closure`).
 - The machine lacked what the jobs of today install for each package.
-  `src/give-the-machine-what-the-checks-need.ts` installs the sum of it in 31 seconds.
+  `give-a-machine-what-the-checks-of-all-packages-need.ts` in `core-exec` installs the sum of it in 31 seconds.
 - The checks saw the variable `CI`,
   which changes what our own tools do.
   Only the tasks that ask for it see it now.
@@ -84,10 +84,9 @@ Who moves what:
 - this work:
   `push-checks.yml`,
   the switch `PUSH_CHECKS_ON_GITHUB_MACHINES` and `namespace-machine-setup-cache.ts`
-- the Git session:
-  `ide-release.yml`.
-  Its two x64 jobs go to GitHub's machines for good:
-  a rented machine would need more code and one more right at Google for a rare release.
+- done on 2027-01-02:
+  `ide-release.yml`,
+  whose two x64 jobs run on GitHub's machines for good
 - the session of the music player and this work together:
   the player's tests and release
 
