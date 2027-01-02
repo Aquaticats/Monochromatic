@@ -73,11 +73,14 @@ class GeneratedReshownAppWindowTest {
         }
         rule.waitForIdle()
         rule.onNodeWithTag("header-actions", useUnmergedTree = true).assertExists()
+        println("PROBE before route=${state.route.value} visible=${state.headerActions.visible.value} w=${state.headerActions.assignedWidth.value} h=${state.headerActions.assignedHeight.value} headerH=${state.foldedHeader.height.value}")
         rule.runOnIdle { state.route.set(1) }
         rule.waitForIdle()
+        println("PROBE hidden route=${state.route.value} visible=${state.headerActions.visible.value} w=${state.headerActions.assignedWidth.value} h=${state.headerActions.assignedHeight.value} headerH=${state.foldedHeader.height.value}")
         rule.onNodeWithTag("header-actions", useUnmergedTree = true).assertDoesNotExist()
         rule.runOnIdle { state.route.set(0) }
         rule.waitForIdle()
+        println("PROBE back route=${state.route.value} visible=${state.headerActions.visible.value} w=${state.headerActions.assignedWidth.value} h=${state.headerActions.assignedHeight.value} headerH=${state.foldedHeader.height.value}")
         rule.onNodeWithTag("header-actions", useUnmergedTree = true).assertExists()
     }
 }
