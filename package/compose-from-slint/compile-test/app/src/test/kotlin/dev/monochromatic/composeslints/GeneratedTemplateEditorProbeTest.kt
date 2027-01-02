@@ -83,10 +83,10 @@ class GeneratedTemplateEditorProbeTest {
         val derived = map[bits] ?: map.values.first()
         val firstF = derived.javaClass.getDeclaredField("first")
         firstF.isAccessible = true
-        val rec = firstF.get(derived)
+        val rec = firstF.get(derived) ?: error("no record")
         val depF = rec.javaClass.getDeclaredField("dependencies")
         depF.isAccessible = true
-        val deps = depF.get(rec)
+        val deps = depF.get(rec) ?: error("no dependencies")
         // Print the keys array of the object-to-int map.
         val keysF = deps.javaClass.declaredFields.first { it.name == "keys" }
         keysF.isAccessible = true
