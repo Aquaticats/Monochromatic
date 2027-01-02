@@ -156,8 +156,8 @@ fn client_binary() -> PathBuf {
 
 /// Finds the `wayland-N` socket the compositor bound in `runtime`.
 fn wayland_socket(runtime: &Path) -> Option<PathBuf> {
-    for entry in fs::read_dir(runtime).ok()? {
-        let entry = entry.ok()?;
+    for listed in fs::read_dir(runtime).ok()? {
+        let entry = listed.ok()?;
         let name = entry.file_name();
         let text = name.to_string_lossy();
         if text.starts_with("wayland-") && !text.ends_with(".lock") {
@@ -258,10 +258,10 @@ fn connect_before(
 ) -> io::Result<UnixStream> {
     loop {
         let found = wayland_socket(runtime);
-        if let Some(path) = found {
-            if let Ok(stream) = UnixStream::connect(path) {
-                return Ok(stream);
-            }
+        if let Some(path) = found
+            && let Ok(stream) = UnixStream::connect(path)
+        {
+            return Ok(stream);
         }
         let now = Instant::now();
         if now >= deadline {
@@ -286,7 +286,7 @@ fn what_the_wayland_client_met(runtime: &Path) -> ServerAnswer {
         None => return ServerAnswer::SaidNothing,
     };
     let timeout_millis = CLIENT_TIMEOUT.as_millis().to_string();
-    let status = Command::new(client_binary())
+    let started = Command::new(client_binary())
         .arg(timeout_millis)
         .env("XDG_RUNTIME_DIR", runtime)
         .env("WAYLAND_DISPLAY", name)
@@ -296,8 +296,8 @@ fn what_the_wayland_client_met(runtime: &Path) -> ServerAnswer {
         .env_remove("DBUS_SESSION_BUS_ADDRESS")
         .stdin(Stdio::null())
         .status();
-    let status = match status {
-        Ok(status) => status,
+    let status = match started {
+        Ok(ended) => ended,
         Err(error) => panic!("running the real Wayland client failed: {error}"),
     };
     return match status.code() {
