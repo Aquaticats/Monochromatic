@@ -1,0 +1,15 @@
+import sys, subprocess, types, pathlib
+n = bad = 0; seen = []
+ns = {}
+def target(**k): pass
+def files(**k): pass
+def test_shell_command(**k): seen.append((cur, k['name'], k['command']))
+src = open('package/monorepo-task/pants-build/src/what-a-check-is.py').read()
+for f in subprocess.run(['git','ls-files',':(glob)package/*/*/BUILD'],capture_output=True,text=True).stdout.split():
+    t = open(f).read(); i = t.find('\npackage_reads(')
+    if i < 0: print('no lines', f); continue
+    cur = f; g = {'build_file_dir': (lambda d=pathlib.PurePath(f).parent: d), 'target': target, 'files': files, 'test_shell_command': test_shell_command}; exec(src, g); exec(t[i:], g)
+for f, name, c in seen:
+    r = subprocess.run(['bash','-n','-c',c],capture_output=True,text=True); n += 1
+    if r.returncode: bad += 1; print('BAD', f, name, r.stderr[:200])
+print('commands', n, 'that a shell cannot read', bad)

@@ -1,0 +1,6 @@
+
+p = 'package/monorepo-task/core-exec/BUILD'; b = open(p).read()
+m = '# What the checks of this package read, and the checks'
+src = open('@HOME@/temp/agent/waste-which-topic-first-2026-12-31/apply1.sh.txt').read(); i = src.index("b = b.replace(m, '''") + len("b = b.replace(m, '''"); block = src[i:src.index("''' + m, 1)")]
+assert m in b; open(p, 'w').write(b.replace(m, block + m, 1))
+print('the block is in')

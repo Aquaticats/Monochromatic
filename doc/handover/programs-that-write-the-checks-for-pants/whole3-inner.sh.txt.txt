@@ -1,0 +1,15 @@
+cd "$(git rev-parse --show-toplevel)"; say() { echo "RESULT $(cut -d. -f1 /proc/uptime) $*"; }
+say "processors $(nproc), memory $(free -g | awk '/Mem/{print $2}') GiB, disk $(df -h --output=avail . | tail -1)"
+for w in cmake fc-list dylint-link java qml6 qml git systemctl podman; do printf '%s=%s ' $w "$(command -v $w)"; done; echo
+go() { S=$SECONDS; C0=$(awk '/^cpu /{print $2+$3+$4}' /proc/stat); node package/monorepo-task/pants-build/src/run-every-check-with-the-stored-results.ts 2>&1 | sed 's/\x1b\[[0-9;]*m//g' > /tmp/$1.txt; E=${PIPESTATUS[0]}
+ say "$1 ended $E after $((SECONDS-S)) s, processor minutes $(( ($(awk '/^cpu /{print $2+$3+$4}' /proc/stat) - C0) / 6000 )), green $(grep -cE '^✓' /tmp/$1.txt), red $(grep -cE '^✕' /tmp/$1.txt), from store $(grep -cE '^✓.*cached' /tmp/$1.txt), packed $(stat --format=%s check-results.tar.zst) bytes, memory free $(free -g | awk '/Mem/{print $7}') GiB"; }
+go first; mv ~/check-results ~/check-results-of-first
+echo "== longest"; grep -E '^(✓|✕)' /tmp/first.txt | sed -E 's/^(.) (\S+) (\S+) in ([0-9.]+)s.*/\4 \1 \2/' | sort -nr | head -n 30
+echo "== red"; grep -E '^✕' /tmp/first.txt
+echo "== exception"; grep -n -A 30 'Exception encountered' /tmp/first.txt | cut -c 1-260 | head -n 50
+echo "== whole output of the red ones"
+awk '/Completed: Test with shell command/{p=(/failed/)} /^(✓|✕)/{p=0} p' /tmp/first.txt | grep -vE '^ *PASS |\[PASS\]|^\s*$' | cut -c 1-400 | head -c 9000000
+echo "== end of the red ones"; git status --short | head -n 20
+export PANTS_LOCAL_STORE_DIR=/tmp/second-store; go second
+grep -E '^(✓|✕)' /tmp/second.txt | grep -v cached | head -n 60
+echo ENDEDWHOLE3INNER

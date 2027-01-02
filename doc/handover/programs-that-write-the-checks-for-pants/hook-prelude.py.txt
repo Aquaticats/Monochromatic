@@ -1,0 +1,8 @@
+
+p = '@HOME@/Monochromatic/.claude/worktrees/checks-run-through-pants-test/package/monorepo-task/pants-build/BUILD'; t = open(p).read(); m = '\n# What the checks of this package read, and the checks'; assert t.count(m) == 1
+add = '''
+# The program the command of a check begins with when the check needs a build.
+files(name="program_that_builds_what_a_check_needs", sources=["src/build-what-a-check-needs.ts"])
+'''
+if 'program_that_builds_what_a_check_needs' not in t: open(p, 'w').write(t.replace(m, add + m))
+print('there')

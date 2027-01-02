@@ -1,0 +1,292 @@
+
+import sys, json, re, posixpath, pathlib, collections, subprocess
+files = subprocess.run(['git','ls-files','--',':(glob)package/**/package.json',':(glob)package/**/Cargo.toml',':(glob)package/*/*/BUILD'],capture_output=True,text=True).stdout.split()
+d = lambda p: '/'.join(p.split('/')[:3])
+name = {}; js = []
+for f in files:
+    if f.endswith('package.json') and f.count('/') == 3:
+        j = json.load(open(f)); name[j.get('name')] = d(f); js.append((d(f), j))
+uses = collections.defaultdict(set); dev = collections.defaultdict(set)
+for p, j in js:
+    for k in ('dependencies','devDependencies','peerDependencies','optionalDependencies'):
+        for n, v in (j.get(k) or {}).items():
+            if str(v).startswith('workspace:') and n in name and name[n] != p: (dev if k == 'devDependencies' else uses)[p].add(name[n])
+for f in files:
+    if f.endswith('Cargo.toml'):
+        import tomllib
+        def walk(t, isdev):
+            for k, v in t.items():
+                if isinstance(v, dict):
+                    if 'path' in v and isinstance(v['path'], str) and k not in ('lib', 'package'): yield v['path'], isdev
+                    else: yield from walk(v, isdev or k == 'dev-dependencies')
+        for m, isdev in walk({k: v for k, v in tomllib.load(open(f, 'rb')).items() if k not in ('lib', 'bin', 'test', 'bench', 'example', 'package')}, False):
+            q = posixpath.normpath(posixpath.join(posixpath.dirname(f), m))
+            if q.startswith('package/') and d(q) != d(f): (dev if isdev or f.count('/') > 3 else uses)[d(f)].add(d(q))
+def closure(p):
+    s = {p}; q = [p]
+    while q:
+        for u in uses[q.pop()]:
+            if u not in s: s.add(u); q.append(u)
+    return s
+
+import shlex
+APPLY = '--apply' in sys.argv
+SHARED = {'.gitignore','pants.toml','oxlint.config.ts','.browserslistrc','unit_test_exempt_packages.json','chromapm.lock.json','chromapm.plan.jsonc','browserslist-data.lock.json','pnpm-workspace.yaml','pnpm-lock.yaml','package.json','rustfmt.toml','clippy.toml','tsconfig.json','.cargo/config.toml'}
+STD = {"CARGO_BUILD_JOBS","CARGO_HOME","CI","CONTAINER_LIMIT_DISK_WEIGHT","HOME","PATH","RUSTUP_HOME","XDG_RUNTIME_DIR"}
+stats = collections.Counter(); odd = []; envs = collections.Counter(); timeouts = collections.Counter(); rootfiles = {}; out_all = {}
+def target_name(g): return 'file_' + re.sub(r'[^A-Za-z0-9]+', '_', g).strip('_') if '*' not in g else 'files_' + re.sub(r'[^A-Za-z0-9]+', '_', g).strip('_')
+builds = {d(f) for f in files if f.endswith('/BUILD')}
+# What today's jobs already write down: which tasks a package's tests need first, and which tasks no job runs, with the reason.
+CE = 'package/monorepo-task/core-exec/src/'; import fnmatch
+bare = lambda t: re.sub(r'^\s*//.*$', '', re.sub(r'/\*.*?\*/', '', t, flags=re.S), flags=re.M)
+TASKS_FIRST = collections.defaultdict(list)
+for nf in ('ci-push-checks-tested-package-runner-needs.data.ts', 'ci-push-checks-rust-tests-runner-needs.data.ts'):
+    for m in re.finditer(r"folder: '([^']+)',\s*needs: \[(.*?)\],\s*reason", bare(open(CE + nf).read()), re.S):
+        TASKS_FIRST[m.group(1)] += [x for x in re.findall(r"'task:([^']+)'", m.group(2)) if 'install-orca' not in x]
+        if re.search(r"'(crates|crates-without-lock|image):", m.group(2)): TASKS_FIRST[m.group(1)].append(f'//{m.group(1)}:fetch.for-tests')
+NOT_RUN = []; AGAIN = []
+for m in re.finditer(r"reason: '((?:[^'\\]|\\.)*)',\s*tasks: \[(.*?)\]", bare(open(CE + 'ci-push-checks-test-tasks-no-job-runs-groups.data.ts').read()), re.S):
+    again = m.group(1).startswith(('runs again what', 'a Rust task beside'))
+    for x in re.findall(r"'([^']+)'", m.group(2)):
+        todo = [x]
+        while todo:
+            y = todo.pop(); b = re.search(r'\{([^{}]*)\}', y)
+            if b: todo += [y[:b.start()] + z + y[b.end():] for z in b.group(1).split(',')]
+            else: (AGAIN if again else NOT_RUN).append(y)
+OWN_BUILD = {}
+for m in re.finditer(r"folder: '([^']+)',\s*build: '([^']+)'", bare(open(CE + 'ci-push-checks-tested-package-runner-needs.data.ts').read())): OWN_BUILD[m.group(1)] = m.group(2)
+READS_DIST = {d(x) for x in subprocess.run(['git', 'grep', '-l', '-e', 'dist/', '--', ':(glob)package/*/*/**/*.ts', ':(glob)package/*/*/**/*.tsx', ':(glob)package/*/*/**/*.mjs', ':(glob)package/*/*/package.json', ':(glob)package/*/*/tsconfig*.json'], capture_output=True, text=True).stdout.split('\n') if x.count('/') > 2}
+assert len(OWN_BUILD) == 3 and len(READS_DIST) > 100
+assert len(NOT_RUN) > 30 and TASKS_FIRST['package/file-enforcer/cli'], 'the lists of today were not read'
+def lst(xs): return '[' + ', '.join(json.dumps(x) for x in xs) + ']'
+out_today = []; heavy_left = []; covered = set(); further = []; weaker = collections.Counter(); RUN = set(json.load(open('@HOME@/temp/agent/waste-which-topic-first-2026-12-31/tasks-jobs-run.json')))
+for f in sorted(files):
+    if not f.endswith('/BUILD'): continue
+    p = d(f); T = {}
+    class D(dict):
+        def __missing__(s, k):
+            if k.startswith('__'): raise KeyError(k)
+            def rec(*a, **kw):
+                if 'name' in kw: T[kw['name']] = dict(kw, kind=k)
+            return rec
+    exec(compile(open(f).read(), f, 'exec'), D())
+    noop = lambda t: t['kind'] == 'adhoc_tool' and list(t.get('args', [])) == ['-e', '']
+    isbuild = lambda n: (n.startswith('build') and not n.startswith('buildAnd')) or n.startswith(('_build_', '_build.', 'dist_', '_dist')) or n.endswith('.build')
+    # A step that makes something the check needs: everything that is itself no check.
+    isprep = lambda n: isbuild(n) or n.endswith('.image') or not re.match(r'_?(lint|format|check|verify|test|inspect|buildAnd|fuzz|smoke|native)', n)
+    said_of = lambda t: json.dumps([t.get('runnable'), list(t.get('args', [])), t.get('command')])
+    left_out = {said_of(t) for n, t in T.items() if not noop(t) and any(fnmatch.fnmatchcase(f'//{p}:{n}', g) for g in NOT_RUN)}
+    def own_build():
+        if p in OWN_BUILD: return None if OWN_BUILD[p] == 'none' else ':' + OWN_BUILD[p]
+        if 'build' not in T: return None
+        if p not in READS_DIST and any(re.search(r'cargo|podman|gradlew|docker', said_of(T[n])) for n in reach('build', set())): heavy_left.append(p); return None
+        return ':build'
+    def reach(n, seen):
+        if n in seen or n not in T: return seen
+        seen.add(n); [reach(q[1:], seen) for q in T[n].get('execution_dependencies', []) if q.startswith(':')]; return seen
+    def leaves(n, seen):
+        if n in seen or n not in T or isbuild(n): return []
+        seen.add(n); t = T[n]
+        if noop(t): return [x for q in t.get('execution_dependencies', []) if q.startswith(':') for x in leaves(q[1:], seen)]
+        if said_of(t) in left_out and f'//{p}:{n}' not in RUN: stats['left out as today'] += 1; out_today.append(f'{p}:{n}'); return []
+        return [n] if t['kind'] in ('adhoc_tool', 'shell_command') else []
+    def needs(n, seen=None):
+        seen = seen if seen is not None else set(); r = []
+        for q in T[n].get('execution_dependencies', []):
+            if q in seen: continue
+            seen.add(q)
+            if q.startswith('//:workspace_sources') or q == '//:gitignore': continue
+            if q.startswith(':'):
+                m = T.get(q[1:])
+                if m is None or m['kind'] == 'files':
+                    if m is not None and q != ':sources': r.append(q)
+                    continue
+                if q.startswith(':_') and noop(m): r += needs(q[1:], seen); continue
+                if not isprep(q[1:]): r += needs(q[1:], seen); continue
+            r.append(q)
+        return r
+    c = closure(p).union(*[closure(q) for q in dev[p]]); far = set(); others = set(); lines = []; said = set(); names = collections.Counter()
+    for t in T.values():
+        for s in t.get('workspace_invalidation_sources') or []:
+            if s.startswith('!'): continue
+            g = posixpath.normpath(posixpath.join(p, s))
+            if g.startswith('package/'):
+                q = d(g)
+                if q in c or q in ('package/oxlint-plugin/*', 'package/config/oxlint'): continue
+                if '*' in q or q not in builds: others.add(g)
+                else: far.add(q)
+            elif not g.startswith('..') and g not in SHARED and not re.search(r'\.yml/', g): others.add(g)
+    kinds = [('types', ['buildAndLint.types', 'lint.types']), ('oxlint', ['lint.oxlint']), ('clippy', ['lint.clippy']), ('rustfmt', ['format.rust.check']), ('unit', ['buildAndTest', 'test.unit'])]
+    if p.rsplit('.', 1)[-1] not in ('fuzz', 'mutation', 'bench', 'container-tests'): kinds.append(('test', ['test']))
+    seen = set(); own = set(); used = set()
+    def free(n):
+        k = n; i = 1
+        while k in used: i += 1; k = f'{n}.{i}'
+        used.add(k); return k
+    for kind, cands in kinds:
+        w = next((n for n in cands if n in T), None)
+        if w is None: continue
+        for n in leaves(w, seen):
+            covered.add(said_of(T[n]))
+            t = T[n]; cmd = ' '.join(shlex.quote(x) for x in [t['runnable'].split(':')[-1], *t.get('args', [])]) if t['kind'] == 'adhoc_tool' else t['command']
+            cmd = cmd.replace('node ../../monorepo-task/pants-build/src/sandbox-setup.ts -- ', '')
+            for e in t.get('extra_env_vars') or []:
+                if e.split('=')[0] not in STD: envs[e] += 1
+            if (t.get('timeout') or 0) > 1200: timeouts[(t['timeout'])] += 1
+            nd = [x for x in dict.fromkeys(needs(n))]; ext = [x for x in nd if x.startswith('//:')]; nd = [x for x in nd if not x.startswith('//:')]
+            others |= set(ext); wd = t.get('workdir', '.')
+            if cmd in ('oxlint', 'tsrs --build') or 'root-unit-test-discovery' in cmd:
+                ob = own_build(); had = ':build' in nd; nd = [x for x in nd if x != ':build']
+                if ob and ob not in nd and (had or not any(x.startswith(':build') for x in nd)): nd = [ob, *nd]
+            if (cmd in ('oxlint', 'tsrs --build') or 'root-unit-test-discovery' in cmd) and ':build' in nd:
+                more_b = next((x for x in ('build.js', 'build.js.node') if x in T), None)
+                if more_b and more_b not in reach('build', set()): nd.append(':' + more_b); stats['second build'] += 1
+            if kind in ('unit', 'test'): nd += [x.replace('//' + p + ':', ':') for x in TASKS_FIRST[p] if x not in nd and x.replace('//' + p + ':', ':') not in nd]
+            a = (['needs=' + lst(nd)] if nd else [])
+            if cmd == 'tsrs --build': call = ('check_types', [])
+            elif cmd == 'oxlint': call = ('check_oxlint', [])
+            elif 'root-unit-test-discovery' in cmd and len(cmd) < 1400: call = ('check_unit', [])
+            elif cmd.startswith('cargo build') : stats['dropped release build'] += 1; continue
+            elif cmd.startswith('cargo fmt') or 'cargo-fmt-of-the-locked-toolchain' in cmd: call = ('check_rustfmt', []); a = []
+            elif cmd.startswith('cargo clippy') or cmd.startswith('cargo check'):
+                fl = [x for x in shlex.split(cmd.split(' -- ')[0])[2:] if x not in ('--all-targets', '--locked', '--offline', '--release')]
+                call = ('check_clippy', [json.dumps(shlex.join(fl))] if fl else [])
+            elif cmd.startswith('cargo nextest run') and ' -- ' not in cmd:
+                fl = [x for x in shlex.split(cmd)[3:] if x not in ('--locked', '--offline', '--success-output=final')]
+                call = ('check_nextest', [json.dumps(shlex.join(fl))] if fl else [])
+            else:
+                nm = 'check.' + kind
+                call = ('check', [json.dumps(nm), json.dumps(cmd, ensure_ascii=False)]); stats['literal'] += 1
+                ar = list(t.get('args', []))
+                if t['kind'] == 'adhoc_tool' and t['runnable'] == '//:node' and ar[:2] == ['--input-type=module-typescript', '-e'] and len(ar) == 3:
+                    js = ar[2].strip('\n'); assert '"""' not in js
+                    call = ('check_script', [json.dumps(nm), 'r"""\n' + js + '\n"""' if '\\' in js else '"""\n' + js + '\n"""']); stats['script'] += 1
+                if wd not in ('.', './'): a.append('workdir=' + json.dumps(wd))
+                odd.append((p, n, cmd[:150].replace('\n', ' '), wd))
+            more = [e for e in (t.get('extra_env_vars') or []) if e.split('=')[0] not in STD and not e.startswith(('GITHUB_', 'DBUS_STARTER'))]
+            if 'GITHUB_JOB' in (t.get('extra_env_vars') or []): more.append('RUN_WITHOUT_A_CONTAINER')
+            # Today's jobs run the twin of this task that uses the machine's own user manager.
+            more = [e for e in more if e != 'CARGO_SHADOW_TESTS_OWN_RUNTIME=1']
+            if more and call[0] not in ('check_rustfmt', 'check_types', 'check_oxlint'): a.append('sees=' + lst(more))
+            if (t.get('timeout') or 0) > 1200: a.append(f"timeout={t['timeout']}")
+            key = (call[0], tuple(call[1])) if call[0] not in ('check', 'check_script') else call[1][1]
+            if key in said: stats['dropped twin'] += 1; continue
+            said.add(key)
+            if call[0] in ('check', 'check_script'): call[1][0] = json.dumps(free(json.loads(call[1][0])))
+            else:
+                std = {'check_types': 'check.types', 'check_oxlint': 'check.oxlint', 'check_unit': 'check.unit', 'check_rustfmt': 'check.rustfmt', 'check_clippy': 'check.clippy', 'check_nextest': 'check.test'}[call[0]]
+                if std in used and call[1]: call = (call[0], call[1] + ['name=' + json.dumps(free(std + '.' + re.sub(r'[^a-z0-9]+', '-', json.loads(call[1][0]).lower()).strip('-')))])
+                elif std in used: call = (call[0], ['name=' + json.dumps(free(std + '.2'))])
+                else: free(std)
+            stats[call[0]] += 1; lines.append(f"{call[0]}({', '.join(call[1] + a)})")
+    rest = {}
+    for n, t in T.items():
+        if noop(t) or t['kind'] not in ('adhoc_tool', 'shell_command', 'run_shell_command', 'test_shell_command') or not re.match(r'_?(test|check|verify|lint|inspect|buildAndTest|buildAndLint|format\.rust\.check|fuzz|smoke|native)(?=[._]|$)', n) or isbuild(n): continue
+        a = f'//{p}:{n}'; w0 = re.sub(r'^_(.*)_step_\d+$', r'\1', n)
+        if said_of(t) in covered or not (a in RUN or f'//{p}:{w0}' in RUN): continue
+        c1 = ' '.join([t.get('runnable', '').split(':')[-1], *t.get('args', [])]).strip(); has = {x.split('(')[0] for x in lines}
+        # Clippy covers a `cargo check` only when it compiles the same features.
+        fe = [x for x in ('--all-features', *re.findall(r'--features[ =](\S+)', c1)) if x in c1]; cl = ' '.join(x for x in lines if 'clippy' in x and '--target' not in x)
+        if re.match(r'cargo (check|build)\b', c1) and '--target' not in c1 and '--manifest-path' not in c1 and 'check_clippy' in has and ('--all-features' in cl or all(x in cl for x in fe)): weaker['cargo check or build beside clippy'] += 1; continue
+        if re.match(r'cargo clippy\b', c1) and '--target' not in c1 and '--features' not in c1 and '--manifest-path' not in c1 and 'check_clippy' in has: weaker['clippy with other flags'] += 1; continue
+        if c1 in ('tsrs --build', 'oxlint') and has & {'check_types', 'check_oxlint'}: weaker['same type check or lint'] += 1; continue
+        if n.startswith(('test.speed', '_test.speed')): weaker['speed test, runs on builds handed out'] += 1; continue
+        if t['kind'] == 'run_shell_command' and 'requires at least one' in t.get('command', ''): weaker['wants a file name, so no job can give it one'] += 1; continue
+        rest.setdefault(w0, []).append(n)
+    for w0, ns in rest.items():
+        cmds = []; nd = []; more = []; wds = []; limit = 0
+        for n in ns:
+            t = T[n]; c = ' '.join(shlex.quote(x) for x in [t['runnable'].split(':')[-1], *t.get('args', [])]) if t['kind'] == 'adhoc_tool' else t['command'].strip()
+            cmds.append(c.replace('node ../../monorepo-task/pants-build/src/sandbox-setup.ts -- ', '').replace('exec ', '', 1 if c.startswith('exec ') else 0)); wds.append(t.get('workdir', '.')); limit = max(limit, t.get('timeout') or 0)
+            for x in needs(n):
+                if x.startswith('//:'): others.add(x)
+                elif x not in nd: nd.append(x)
+            more += [e for e in (t.get('extra_env_vars') or []) if e.split('=')[0] not in STD and not e.startswith(('GITHUB_', 'DBUS_STARTER')) and e not in more]
+        if any('GITHUB_JOB' in (T[n].get('extra_env_vars') or []) for n in ns): more.append('RUN_WITHOUT_A_CONTAINER')
+        if 'node' in cmds[0][:5] and p in READS_DIST and own_build() and not any(x.startswith(':build') for x in nd): nd = [own_build(), *nd]
+        if w0.startswith('test'): nd += [x for x in (y.replace('//' + p + ':', ':') for y in TASKS_FIRST[p]) if x not in nd]
+        a = (['needs=' + lst(nd)] if nd else []) + (['sees=' + lst(more)] if more else []) + ([f'timeout={limit}'] if limit > 1200 else [])
+        if any(x != wds[0] for x in wds): cmds = [f'(cd {shlex.quote(w)} && {c})' for w, c in zip(wds, cmds)]
+        elif wds[0] not in ('.', './'): a.append('workdir=' + json.dumps(wds[0]))
+        a = [x.replace('"//' + p + ':', '":') for x in a]; t = T[ns[0]]; ar = list(t.get('args', [])); nm = json.dumps(free('check.' + w0))
+        if len(ns) == 1 and t['kind'] == 'adhoc_tool' and t['runnable'] == '//:node' and ar[:2] == ['--input-type=module-typescript', '-e'] and len(ar) == 3:
+            js_ = ar[2].strip('\n'); assert '"""' not in js_; lines.append('check_script(' + ', '.join([nm, ('r' if '\\' in js_ else '') + '"""\n' + js_ + '\n"""', *a]) + ')')
+        else: lines.append('check(' + ', '.join([nm, json.dumps(' && '.join(cmds), ensure_ascii=False), *a]) + ')')
+        stats['further tasks'] += 1; further.append(f'{p[8:]}:{w0}')
+    # A package inside this one has a BUILD file of its own: its checks stand here, beside those of the package around it.
+    for g in sorted(subprocess.run(['git', 'ls-files', '--', f':(glob){p}/*/BUILD'], capture_output=True, text=True).stdout.split()):
+        if p.startswith('package/test-fixture/'): continue
+        sub = g.split('/')[3]; outer = T; T = {}; exec(compile(open(g).read(), g, 'exec'), D()); inner = T; T = outer
+        for n, t in inner.items():
+            if f'//{p}/{sub}:{n}' not in RUN or noop(t) or n.startswith('_') or isbuild(n) or not re.match(r'(test|check|verify|lint|format\.rust\.check)(?=[._]|$)', n): continue
+            c1 = ' '.join([t.get('runnable', '').split(':')[-1], *t.get('args', [])]).strip()
+            if re.match(r'cargo (check|build)\b', c1) and 'lint.clippy' in inner: weaker['cargo check or build beside clippy'] += 1; continue
+            if n == 'lint.clippy': w1, c1 = 'clippy', 'nice cargo clippy --locked --all-targets -- --deny warnings'
+            elif n == 'format.rust.check': w1, c1 = 'rustfmt', 'cargo fmt --check'
+            else: w1 = n
+            lines.append(f'check({json.dumps(free("check." + sub + "." + w1))}, {json.dumps(c1)}, workdir={json.dumps("./" + sub)})'); stats['inner package'] += 1
+    covered.clear()
+    us0 = sorted(q[len('package/'):] for q in (uses[p] | far) if q in builds)
+    missing = sorted(q for q in uses[p] if q not in builds)
+    if missing: stats['uses without BUILD'] += len(missing)
+    UJ = globals().setdefault('UJ', {}); UJ[p] = {'m': sorted(q for q in uses[p] if q in builds), 'd': sorted(q for q in dev[p] - uses[p] if q in builds), 'f': sorted(far)}
+    # The linter has a Rust package compiled, which needs the same preparation as its own checks.
+    own_first = list(dict.fromkeys(x for l in lines if l.startswith(('check_clippy(', 'check_nextest(')) for x in re.findall(r'"(:[^"]+)"', (re.search(r'needs=\[([^\]]*)\]', l) or [None, ''])[1]) if 'for-tests' not in x))
+    lines.append('check_repository_lint(' + ('needs=' + lst(own_first) if own_first else '') + ')'); stats['repository lint'] += 1
+    o2 = []
+    for g in sorted(others):
+        if g.startswith('//'): o2.append(g)
+        else: rootfiles[target_name(g)] = g; o2.append('//:' + target_name(g))
+    short = lambda qs: [q[len('package/'):] for q in sorted(qs)]
+    prod = {q for q in uses[p] if q in builds}; devs = {q for q in dev[p] - uses[p] if q in builds}
+    args = [f"{k}={lst(v)}" for k, v in (('packages', short(prod)), ('for_own_checks', short(devs)), ('files_of', short(far - prod - devs)), ('others', o2)) if v]
+    out_all[f] = ['', '# What the checks of this package read, and the checks \x60pants test\x60 runs. What each call means:', '# package/monorepo-task/pants-build/src/what-a-check-is.py', f"package_reads({', '.join(args)})", *lines, '']
+    stats['packages'] += 1
+if APPLY:
+    for f, l in out_all.items():
+        t = open(f).read().rstrip('\n') + '\n'; open(f, 'w').write(t + '\n'.join(l))
+    plug = sorted(q for q in builds if q.startswith('package/oxlint-plugin/'))
+    r = open('BUILD').read().rstrip('\n') + '\n\n# What every check of every package reads beside its own packages.\nfiles(\n    name="what_every_check_reads",\n    sources=[\n' + ''.join(f'        {json.dumps(x)},\n' for x in sorted(SHARED) if pathlib.Path(x).exists()) + '    ],\n)\n\n# The lint rules are packages of this repository, so a changed rule is a change for every lint.\ntarget(\n    name="what_oxlint_reads",\n    dependencies=[\n        "//package/config/oxlint:reads",\n' + ''.join(f'        "//{q}:reads",\n' for q in plug) + '    ],\n)\n\n# Files outside a package that only a few checks read.\n' + ''.join(f'files(name={json.dumps(n)}, sources=[{json.dumps(g)}])\n' for n, g in sorted(rootfiles.items()))
+    class R(dict):
+        def __missing__(s, k):
+            if k.startswith('__'): raise KeyError(k)
+            return lambda *a, **kw: ROOT.__setitem__(kw['name'], kw) if 'name' in kw else None
+    ROOT = {}; exec(compile(open('BUILD').read(), 'BUILD', 'exec'), R())
+    skills = ROOT['lint.skills']['command'].strip().removeprefix('exec ')
+    r += '''
+# Everything that belongs to no package.
+files(
+    name="files_outside_the_packages",
+    sources=["*", ".agents/**", ".github/**", "LICENSES/**", "doc/**", "playwright/**"],
+)
+target(name="own_checks_read", dependencies=[":files_outside_the_packages"])
+files(name="configuration_of_the_repository_linter", sources=["monochromatic-lint.config.jsonc"])
+check(
+    "check.repository-lint",
+    "git ls-files -z ':!package' ':!package-paused' ':!package-deprecated' | xargs --null monochromatic-lint --no-error-on-unmatched-pattern",
+)
+check("check.agents-rules", "true", needs=["//:lint.agents-rules"])
+check("check.pnpm-overrides", "true", needs=["//:lint.pnpm-overrides"])
+check("check.skills", ''' + json.dumps(skills) + ''')
+check(
+    "check.generated-files",
+    # The outputs Git ignores are written first, because a fresh checkout has none of them.
+    "file-enforcer check --outputs committed && file-enforcer write --outputs local && file-enforcer check",
+    reads=["//:files_package_Cargo_toml", "//:files_package_package_json"],
+)
+check("check.toolchain-lock", "chromapm install --lockfile-only --frozen-lockfile")
+check("check.cache-folder-names", "true", needs=["//:lint.chromapm-cache-folder-names"])
+check("check.forced-removal-records", "true", needs=["//:lint.forced-removal-record-amendments"])
+'''
+    for n, reads in (('test.browser', '"//:files_package_browser_test_ts"'), ('test.e2e', '"//:files_package_e2e_test_ts"')):
+        t = ROOT[n]; c = t['command'].strip().removeprefix('exec ') if 'command' in t else ' '.join(shlex.quote(x) for x in [t['runnable'].split(':')[-1], *t.get('args', [])])
+        r += f'check(\n    "check.{n[5:]}-tests",\n    {json.dumps(c)},\n    needs=["//:prepare.playwright"],\n    reads=[{reads}],\n    timeout=3600,\n)\n'
+    open('BUILD', 'w').write(r)
+json.dump(UJ, open('@HOME@/temp/agent/waste-which-topic-first-2026-12-31/uses.json', 'w')); print(dict(stats)); print('ENV', envs.most_common(30)); print('TIMEOUT', timeouts.most_common(10)); print('root file lists', len(rootfiles))
+print('lines', sum(len(l) for l in out_all.values())); print('ODD', len(odd)); [print('  ', *o) for o in odd[:70]]
+for q in ('package/figma/kiwi/BUILD', 'package/mvm/cli/BUILD', 'package/git-policy/cli/BUILD', 'package/linter/monochromatic-lint/BUILD', 'package/monorepo-task/core-exec/BUILD'): print('\n'.join(x[:600] for x in out_all[q]))
+print('LEFT OUT AS TODAY', out_today)
+print('HEAVY BUILD LEFT OUT', sorted(set(heavy_left)))
+
+json.dump(further, open('@HOME@/temp/agent/waste-which-topic-first-2026-12-31/further.json', 'w'))
+print('WEAKER', dict(weaker))

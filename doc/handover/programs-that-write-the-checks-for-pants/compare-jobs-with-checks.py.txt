@@ -1,0 +1,53 @@
+
+import builtins, json, re, shlex, subprocess, collections, pathlib, os
+os.chdir('@HOME@/Monochromatic/.claude/worktrees/checks-run-through-pants-test')
+runs = json.load(open('@HOME@/temp/agent/waste-which-topic-first-2026-12-31/tasks-jobs-run.json'))
+src = open('package/monorepo-task/pants-build/src/what-a-check-is.py').read()
+class R(dict):
+    def __missing__(s, k):
+        if k.startswith('__'): raise KeyError(k)
+        if hasattr(builtins, k): return getattr(builtins, k)
+        return lambda *a, **kw: TASK.__setitem__(kw['name'], kw) if 'name' in kw else None
+SETUP = '../../monorepo-task/pants-build/src/sandbox-setup.ts -- '
+norm = lambda c: re.sub(r'\s+', ' ', re.sub(r'\bexec ', '', c).replace(SETUP, '')).strip()
+# A standard kind runs with a command of its own: this task is done by that line of the BUILD file.
+KIND = {'lint.oxlint': 'check_oxlint(', 'lint.types': 'check_types(', 'test.unit': 'check_unit(', 'lint.clippy': 'check_clippy(', 'format.rust.check': 'check_rustfmt(', 'lint.monochromatic-lint': 'check.repository-lint'}
+EMPTY = ('', 'true', ':', "-e ''")
+byp = collections.defaultdict(list)
+for a in runs:
+    d, n = a[2:].rsplit(':', 1); byp[d].append(n)
+want = re.compile(r'^(test|check|verify|lint|inspect|buildAndTest|buildAndLint|format|fuzz|smoke|native)')
+seen = 0; miss = collections.defaultdict(list)
+for d, names in sorted(byp.items()):
+    f = (d + '/' if d else '') + 'BUILD'
+    if not os.path.exists(f): continue
+    TASK = {}; CH = []; INNER = d.split('/')[3] if d.count('/') == 3 else ''
+    g = R(); g['build_file_dir'] = lambda d=pathlib.PurePath(d or '.'): d
+    exec(src, g); g['test_shell_command'] = lambda **k: CH.append(k)
+    exec(compile(open(f).read(), f, 'exec'), g)
+    text = ' ;; '.join(norm(k['command']) for k in CH); cn = {k['name'] for k in CH}
+    full = open(f).read()
+    if INNER:
+        full = open('/'.join(d.split('/')[:3]) + '/BUILD').read(); CH = [x for x in full.split('\n') if x.startswith(f'check("check.{INNER}.')]; text = ' '.join(CH); full = '\npackage_reads(' + text.replace(f'"check.{INNER}.clippy"', 'check_clippy(').replace(f'"check.{INNER}.rustfmt"', 'check_rustfmt(')
+    LINES = full[full.find('\npackage_reads('):] if d else full
+    def cmd(t):
+        if 'command' in t: return norm(t['command'])
+        return norm(' '.join(shlex.quote(x) for x in t.get('args', [])))
+    def covered(n, deep=0):
+        t = TASK.get(n)
+        if t is None: return False
+        c = cmd(t)
+        if c not in EMPTY and c in text: return True
+        if n in KIND and KIND[n] in LINES: return True
+        if 'check.' + n in cn or (d + ':' + n) in text or ('"//' + d + ':' + n) in text: return True
+        k = [x.lstrip(':') for x in t.get('execution_dependencies', []) if x.startswith(':')]
+        k = [x for x in k if want.match(x.lstrip('_'))]
+        return deep < 6 and bool(k) and c in EMPTY and all(covered(x, deep + 1) for x in k)
+    for n in names:
+        if not want.match(n.lstrip('_')): continue
+        seen += 1
+        if not covered(n): miss[re.sub(r'_step_\d+$', '', n).lstrip('_')].append((d, cmd(TASK.get(n, {}))[:150]))
+print('tasks of jobs looked at', seen, '| without the same command among the checks', sum(map(len, miss.values())))
+for n, l in sorted(miss.items(), key=lambda x: -len(x[1])):
+    for d, c in l[:20]: print(n, '|', d, '|', c)
+json.dump(miss, open('@HOME@/temp/agent/waste-which-topic-first-2026-12-31/compare.json', 'w'))

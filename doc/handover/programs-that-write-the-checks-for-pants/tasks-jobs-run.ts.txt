@@ -1,0 +1,15 @@
+import { execFileSync } from 'node:child_process';
+import { readFile, writeFile } from 'node:fs/promises';
+const S = '@HOME@/Monochromatic/.claude/worktrees/a-cancelled-run-ends-the-machines-it-rented/package/monorepo-task/core-exec/src/';
+const { tasksJobsRun } = await import(S + 'ci-push-checks-test-tasks-jobs-run.ts');
+const { isListedTestTask } = await import(S + 'ci-push-checks-test-tasks-no-job-runs.ts');
+const { TEST_TASKS_NO_JOB_RUNS, TEST_TASKS_RUN_AS_A_PROGRAM } = await import(S + 'ci-push-checks-test-tasks-no-job-runs.data.ts');
+const paths = execFileSync('git', ['ls-files'], { cwd: '@HOME@/Monochromatic/.claude/worktrees/a-cancelled-run-ends-the-machines-it-rented', encoding: 'utf8', maxBuffer: 1 << 28 }).split('\n').filter(Boolean);
+const text = (p: string) => readFile('@HOME@/Monochromatic/.claude/worktrees/a-cancelled-run-ends-the-machines-it-rented/' + p, 'utf8');
+const folderOf = (p: string) => p.slice(0, Math.max(0, p.lastIndexOf('/')));
+const builds = paths.filter(p => p === 'BUILD' || (p.startsWith('package/') && p.endsWith('/BUILD')));
+const buildTexts = new Map(await Promise.all(builds.map(async p => [folderOf(p), await text(p)] as const)));
+const wf = paths.filter(p => (p.startsWith('.github/workflows/') || p.startsWith('.github/actions/')) && /\.ya?ml$/.test(p));
+const run = tasksJobsRun({ buildTexts, workflowTexts: await Promise.all(wf.map(text)), cargoFolders: new Set(paths.filter(p => p.endsWith('Cargo.toml')).map(folderOf)),
+  isListed: (address: string) => isListedTestTask({ address, groups: TEST_TASKS_NO_JOB_RUNS, programs: TEST_TASKS_RUN_AS_A_PROGRAM }) });
+await writeFile('@HOME@/temp/agent/waste-which-topic-first-2026-12-31/tasks-jobs-run.json', JSON.stringify([...run].sort())); console.log('jobs run', run.size, 'programs', JSON.stringify(TEST_TASKS_RUN_AS_A_PROGRAM.map((x: { task: string; file: string }) => x.task)).slice(0, 1500));

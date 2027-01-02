@@ -1,0 +1,18 @@
+cd @HOME@/Monochromatic/.claude/worktrees/checks-run-through-pants-test || exit 1
+git status --short | head -n 5; git fetch --quiet origin main
+B=$(git merge-base HEAD origin/main); echo "since the check lines: $(git diff --name-only 637492cb0a4 HEAD -- BUILD ':(glob)**/BUILD' | tr '\n' ' ')"
+git diff --name-only $B -- BUILD ':(glob)**/BUILD' | while read -r f; do git show $B:$f > $f; done
+git commit --quiet --message 'build(pants): take the check lines out before main is merged' -- BUILD package; echo "commit out $?"
+git merge --no-edit --quiet origin/main 2>&1 | tail -n 3; echo "merge $?"; git status --short | head -n 5; git log -1 --format=tformat:'%h %s'
+python3 -I @HOME@/temp/agent/waste-which-topic-first-2026-12-31/to-checks-final.py --apply | head -n 1
+python3 -I @HOME@/temp/agent/waste-which-topic-first-2026-12-31/after-apply.py
+git diff --stat HEAD | tail -n 1
+python3 -I @HOME@/temp/agent/waste-which-topic-first-2026-12-31/cmds.py | tail -n 5 | cut -c 1-200
+node package/monorepo-task/pants-build/src/a-package-names-what-it-uses.unit.test.ts > @HOME@/temp/agent/waste-which-topic-first-2026-12-31/reapply5-guard.txt 2>&1; echo "guard $?"; grep -vE 'PASS' @HOME@/temp/agent/waste-which-topic-first-2026-12-31/reapply5-guard.txt | head -n 20 | cut -c 1-240
+for p in package/copied-functions/core-rust package/monorepo-task/pants-build; do echo "== $p"; grep -nE '^(package_reads|check)' $p/BUILD; done
+grep -q . @HOME@/temp/agent/waste-which-topic-first-2026-12-31/reapply5-guard.txt; node package/monorepo-task/pants-build/src/a-package-names-what-it-uses.unit.test.ts > @HOME@/temp/agent/waste-which-topic-first-2026-12-31/reapply5-guard.txt 2>&1 || { echo "the guard is red, no machine"; echo ENDEDWHOLE5; exit 1; }
+git commit --quiet --message 'build(pants): the check lines for main as it stands now' -- BUILD package; echo "commit $?"; git status --short | head -n 4; C=$(git rev-parse HEAD); echo "commit $C"; echo ENDEDREAPPLY5
+for i in $(seq 1 90); do git ls-remote origin refs/heads/feat/pants-build-checks-run-through-pants-test | grep -q "$C" && { echo pushed; break; }; sleep 5; done
+export MVM_GCLOUD_ONE_COMMAND_DELETE_AFTER=90m
+mvm --backend gcloud run-commit --commit "$C" --as-normal-user --keep-no-disk --name whole-repository-through-pants-test-5 --vcpus 64 --memory 256 --disk-gib 400 --needs npm --needs rust --needs android --needs windows-target --needs qml --needs pinned-tools --quota-wait-seconds 300 "echo $(base64 --wrap=0 @HOME@/temp/agent/waste-which-topic-first-2026-12-31/whole3-inner.sh.txt) | base64 -d > /tmp/whole.sh; bash /tmp/whole.sh # node" > @HOME@/temp/agent/waste-which-topic-first-2026-12-31/whole5-machine.log 2>&1; echo "machine $?"
+echo ENDEDWHOLE5
