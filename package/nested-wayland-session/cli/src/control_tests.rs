@@ -12,6 +12,10 @@ use std::{
         UnixStream,
     },
     path::PathBuf,
+    sync::{
+        Arc,
+        atomic::AtomicBool,
+    },
     time::Duration,
 };
 
@@ -103,7 +107,7 @@ fn accept_error_does_not_end_the_control_thread() {
     drop(receiver);
     let _control_thread = std::thread::Builder::new()
         .name("nws-control-test".to_string())
-        .spawn(move || control_thread(listener, sender))
+        .spawn(move || control_thread(listener, sender, Arc::new(AtomicBool::new(false))))
         .expect("spawning the control thread");
 
     // Let the accept loop meet the WouldBlock error the nonblocking listener reports.
@@ -138,7 +142,7 @@ fn control_thread_without_event_loop(scratch: &Scratch) -> PathBuf {
     drop(receiver);
     let _control_thread = std::thread::Builder::new()
         .name("nws-control-test".to_string())
-        .spawn(move || control_thread(listener, sender))
+        .spawn(move || control_thread(listener, sender, Arc::new(AtomicBool::new(false))))
         .expect("spawning the control thread");
     return path;
 }
