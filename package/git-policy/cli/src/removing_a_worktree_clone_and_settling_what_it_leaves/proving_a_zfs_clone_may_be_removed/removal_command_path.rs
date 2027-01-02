@@ -111,9 +111,8 @@ pub struct TheRemovalAnswer {
 impl TheRemovalAnswer {
     /// One sentence and the status a removal that changed nothing ends in.
     fn stopped(said: String) -> TheRemovalAnswer {
-        let plain: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::plain_removal_words::plain_removal_words(said.as_str());
         return TheRemovalAnswer {
-            lines: plain,
+            lines: said.clone(),
             report: said,
             code: REFUSED_EXIT_CODE,
         };
@@ -358,14 +357,6 @@ pub(crate) fn remove_after_check(
 /// const answer = theAnswerOfAStop(stop);   // { lines, code }
 /// ```
 pub(crate) fn the_answer_of_a_stop(stop: RemovalStop) -> TheRemovalAnswer {
-    let plain = |said: String| -> TheRemovalAnswer {
-        let words: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::plain_removal_words::plain_removal_words(said.as_str());
-        return TheRemovalAnswer {
-            lines: words,
-            report: said,
-            code: REFUSED_EXIT_CODE,
-        };
-    };
     return match stop {
         // What: the act went to a child of the command's own session, whose line is the person's and whose work is
         //       still going.
@@ -380,18 +371,18 @@ pub(crate) fn the_answer_of_a_stop(stop: RemovalStop) -> TheRemovalAnswer {
         RemovalStop::TheActWentToAChildOfItsOwnSession {
             said,
         } => TheRemovalAnswer {
-            lines: crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::plain_removal_words::plain_removal_words(said.as_str()),
+            lines: said.clone(),
             report: said,
             code: REFUSED_EXIT_CODE,
         },
         just_removed @ RemovalStop::TheSlotWasJustRemoved {
             ..
         } => TheRemovalAnswer {
-            lines: crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::plain_removal_words::plain_removal_words(&just_removed.message()),
+            lines: just_removed.message(),
             report: just_removed.message(),
             code: REMOVED_EXIT_CODE,
         },
-        other => plain(other.message()),
+        other => TheRemovalAnswer::stopped(other.message()),
     };
 }
 

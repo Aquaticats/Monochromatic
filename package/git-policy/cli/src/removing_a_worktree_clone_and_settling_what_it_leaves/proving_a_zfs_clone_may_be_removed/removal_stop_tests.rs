@@ -313,7 +313,8 @@ fn a_claim_a_forced_acts_child_holds_is_refused_with_the_act_and_its_moment() {
     }
     .message();
     assert!(
-        in_flight.contains("another removal of the worktree") && in_flight.contains("is still running"),
+        in_flight.contains("another removal of the worktree")
+            && in_flight.contains("is still running"),
         "the sentence names the removal still running: {in_flight}"
     );
     assert!(

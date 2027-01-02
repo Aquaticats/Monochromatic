@@ -1,7 +1,7 @@
 //! What:
 //!  Where a worktree removal's old full report is written down,
 //!  the switch that shows it on the terminal again,
-//!  and the plain words a stop uses instead of the wrapper's record words.
+//!  and the one sentence a refusal prints.
 //! Why:
 //!  A person who removes a worktree needs one plain line,
 //!  and the proof,
@@ -13,7 +13,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! appendFile(join(commonDir, WORKTREE_REMOVAL_LOG), text);
-//! const plain = text.replace(/slot/g, 'worktree');
+//! return stderr;
 //! ```
 
 // What: `append_line` appends one block to a log without a lock and rotates a full file.
@@ -72,19 +72,6 @@ use std::path::{
 const TAG: &str = "plainRemovalAnswer";
 
 /// What:
-///  The path of the removal log inside the common Git directory.
-/// Why:
-///  a reader or a control names the same file the writer appends to.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const removalLogPath = (commonDir) => join(commonDir, WORKTREE_REMOVAL_LOG);
-/// ```
-pub(crate) fn the_removal_log_path(common_dir: &Path) -> PathBuf {
-    return common_dir.join(WORKTREE_REMOVAL_LOG);
-}
-
-/// What:
 ///  Append one block of text to the removal log,
 ///  best effort.
 /// Why:
@@ -93,13 +80,13 @@ pub(crate) fn the_removal_log_path(common_dir: &Path) -> PathBuf {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// try { appendLine(removalLogPath(commonDir), text); } catch (error) { debug(TAG, String(error)); }
+/// try { appendLine(join(commonDir, WORKTREE_REMOVAL_LOG), text); } catch (error) { debug(TAG, String(error)); }
 /// ```
 pub(crate) fn keep_the_full_removal_text(
     common_dir: &Path,
     text: &str,
 ) {
-    let target: PathBuf = the_removal_log_path(common_dir);
+    let target: PathBuf = common_dir.join(WORKTREE_REMOVAL_LOG);
     let mut block: String = String::from(text);
     if !block.ends_with('\n') {
         block.push('\n');
@@ -125,25 +112,15 @@ pub(crate) fn show_the_full_removal_text() -> bool {
     return verbose_enabled();
 }
 
-// What: `plain_removal_words` is the one replacement of record words by plain ones.
-// Why:  a refusal logged here and printed on the terminal shares that wording with the stop path.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { plainRemovalWords } from '../plain_removal_words';
-// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::plain_removal_words::plain_removal_words;
-
 /// What:
-///  Keep one refusal's own sentence in the removal log and hand its plain words back for the terminal.
+///  Keep one refusal's own sentence in the removal log and hand the same sentence back for the terminal.
 /// Why:
 ///  every refusal a bound removal makes is still written down,
-///  and its terminal line names the file,
-///  program or commit in the way without the wrapper's record words.
+///  and the terminal prints the sentence its source wrote.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const logged = (commonDir, stderr, code) => { keepTheFullRemovalText(commonDir, stderr); return { stderr: plainRemovalWords(stderr), code }; };
+/// const logged = (commonDir, stderr, code) => { keepTheFullRemovalText(commonDir, stderr); return { stderr, code }; };
 /// ```
 pub(super) fn logged_refusal(
     common_dir: &Path,
@@ -151,7 +128,7 @@ pub(super) fn logged_refusal(
     code: i32,
 ) -> (String, i32) {
     keep_the_full_removal_text(common_dir, stderr.as_str());
-    return (plain_removal_words(stderr.as_str()), code);
+    return (stderr, code);
 }
 // What: the bound removal's answer shape and request.
 // Why:  the terminal answer names the request and the slot it removes.
@@ -212,7 +189,7 @@ use crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
 ///  The answer one bound removal prints on the terminal and keeps in its log.
 /// Why:
 ///  a live removal prints one plain line before it runs and the old full report only in the log,
-///  a stop adds its plain sentence,
+///  a stop adds the sentence its source wrote,
 ///  and `MONOCHROMATIC_VERBOSE=true` returns the whole kept page and report.
 ///
 /// In TS you'd write (pseudocode):
@@ -284,10 +261,7 @@ pub(super) fn the_terminal_answer(
                 };
             }
             return BoundSlotRemovalAnswer {
-                stderr: format!(
-                    "Nothing was removed and Git did not run.\n{}\n",
-                    plain_removal_words(reading.as_str())
-                ),
+                stderr: format!("Nothing was removed and Git did not run.\n{reading}\n"),
                 code: REFUSED_EXIT_CODE,
             };
         }

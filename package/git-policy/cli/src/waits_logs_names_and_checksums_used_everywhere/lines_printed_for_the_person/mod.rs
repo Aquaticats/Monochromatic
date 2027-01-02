@@ -58,9 +58,6 @@
 //!   whether the stream a command says its words on can carry them to a reader at all,
 //!   which the null device cannot,
 //!   so a record a notice was taken from is not lost to a command whose words go nowhere.
-//! - `plain_removal_words.rs`:
-//!   one sentence with every record word replaced by plain words,
-//!   leaving backticked commands and paths as written.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -130,9 +127,6 @@ pub mod standard_error_off_the_calling_thread;
 /// which the null device cannot,
 /// so no record a notice was taken from is lost to it.
 pub mod standard_error_a_reader_can_read;
-
-/// One sentence with every record word replaced by plain words.
-pub(crate) mod plain_removal_words;
 
 /// The sinks a control reads a notice from.
 #[cfg(test)]

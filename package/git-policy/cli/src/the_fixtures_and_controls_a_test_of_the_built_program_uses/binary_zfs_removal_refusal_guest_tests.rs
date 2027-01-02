@@ -51,7 +51,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const unmounted = wrapperGit(checkout, ['worktree', 'remove', slot]);
-//! expect(unmounted).toContain('is unmounted from its slot');
+//! expect(unmounted).toContain('is not mounted');
 //! const promoted = wrapperGit(checkout, ['worktree', 'remove', '--force', slot]);
 //! expect(promoted).toContain('cannot be proved');
 //! ```
@@ -707,14 +707,12 @@ fn zfs_removal_refusal_guest() {
     );
     let unmounted: String = the_stopped_removal(checkout.as_path(), slot.as_path(), NO_FORCE);
     assert!(
-        unmounted.contains(&format!(
-            "the clone bound to the slot `{SLOT}` is unmounted from its slot"
-        )),
+        unmounted.contains(&format!("the worktree `{SLOT}` is not mounted")),
         "an unforced removal of an unmounted clone names the refusal it met: {unmounted}"
     );
     assert!(
         unmounted.contains(&format!(
-            "run `git worktree remove --force -- {SLOT}`, which destroys the clone"
+            "run `git worktree remove --force -- {SLOT}`, which deletes the worktree"
         )),
         "the refusal names the one force that passes it: {unmounted}"
     );

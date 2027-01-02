@@ -111,7 +111,7 @@ impl RemovalStop {
                 slot,
                 reason,
             } => format!(
-                "the binding the add wrote for the slot `{slot}` could not be read ({reason}), so nothing proves which clone, origin or registration this removal is about. Nothing was destroyed, and the registration stands. Ways forward: read the binding record filed under the slot's name in the wrapper's record folder, and run the removal again once it reads; a removal never repairs or removes one."
+                "the wrapper's record for the worktree `{slot}` could not be read ({reason}), so nothing proves which worktree copy, original checkout or Git registration this removal is about. Nothing was destroyed, and the Git registration stands. Ways forward: read the record filed under the worktree's name in the wrapper's record folder, and run the removal again once it reads; a removal never repairs or removes one."
             ),
             RemovalStop::BindingIncomplete {
                 slot,
@@ -123,7 +123,7 @@ impl RemovalStop {
                 slot,
                 said,
             } => format!(
-                "the claim on the slot `{slot}` cannot be taken ({said}), so this removal took no claim, read no record and destroyed nothing. Nothing was destroyed by this run. Ways forward: read what the message names, check whether a command of the wrapper is working on this slot, and run the removal again; a claim file is the object that decides who may work on the slot, so no automatic step removes one."
+                "this removal could not lock the worktree `{slot}` ({said}), so it read no record and destroyed nothing. Ways forward: read what the message names, check whether another command is working on this worktree, and run the removal again; no automatic step removes a lock file."
             ),
             RemovalStop::OriginCheckRefused {
                 refusal,
@@ -179,7 +179,7 @@ impl RemovalStop {
                 slot,
                 path,
             } => format!(
-                "a removal's destruction plan for the slot `{slot}` stands at {}, and this entry writes a plan only when none stands. Nothing was destroyed, every snapshot and bookmark stands, and the registration stands. Ways forward: the removal that wrote this plan continues from it, and a resumed removal reads its lines so a snapshot it already recorded is proved rather than requested again.",
+                "an earlier removal of the worktree `{slot}` was left unfinished: its record stands at {}. Nothing was destroyed, and its saved copies, bookmarks and Git registration stand. Ways forward: run the removal again; it continues from that record and proves what it already saved instead of requesting it again.",
                 path.display()
             ),
             RemovalStop::NoRunNonce {
@@ -327,7 +327,7 @@ impl RemovalStop {
                 step,
                 said,
             } => format!(
-                "the unmount step `{step}` did not prove the clone absent ({said}), so the removal stops before it records a destruction plan and before the forced act is asked. Nothing was destroyed, every snapshot and bookmark stands, and the clone either stays where the step left it or stands at its slot again. Ways forward: find what holds the clone, release it, and run the removal again. The commonest holder is a process of this command's own mount namespace whose working directory or open file is inside the clone, such as a shell standing in the slot: no read of this release names one, and no force count ends one, so leaving that folder or ending that job is what frees this unmount. Two forces end the holders a fresh all-namespace scan names in another mount namespace, and that act runs only after this step has proved the clone unmounted, so no force count reaches the holder that stopped this unmount."
+                "the removal could not unmount the worktree at step `{step}` ({said}), so it stops before it records what it would destroy and before the forced act is asked. Nothing was destroyed, every saved copy and bookmark stands, and the worktree is either where the step left it or mounted at its folder again. Ways forward: find what holds the worktree, release it, and run the removal again. The commonest holder is a program of this command's own mount namespace whose working folder or open file is inside the worktree, such as a shell standing in that folder: no force count ends the one that stopped this unmount, so leaving that folder or ending that program frees it. Two forces end the holders a fresh scan finds in another mount namespace, and that act runs only after this step has proved the worktree unmounted, so no force count reaches the holder that stopped this unmount."
             ),
             RemovalStop::TheIntentValuesCouldNotBeNamed {
                 said,

@@ -4349,7 +4349,8 @@ naming the worktree and saying its branch and commits stay in the repository,
 so a person waiting at a terminal can tell a removal that runs from one that hung,
 and a kill leaves a line saying a removal was running.
 A finished removal prints no second line;
-a refusal or a stop prints its plain sentence naming the file,
+a refusal or a stop prints the sentence its source writes,
+naming the file,
 program or commit in the way and every way on.
 The whole report and the slot's state are kept in
 `monochromatic-git-policy-cli-worktree-removal.log` in the common Git directory,

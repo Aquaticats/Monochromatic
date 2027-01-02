@@ -8674,7 +8674,8 @@ Before the order's first step,
 a removal that runs writes to standard error one plain line naming the worktree and saying its branch and commits stay in the repository.
 A finished removal prints no second line on the terminal,
 and its whole report and the slot's state go to `monochromatic-git-policy-cli-worktree-removal.log` in the common Git directory.
-A refusal or a stop prints its plain sentence naming the file,
+A refusal or a stop prints the sentence its source writes,
+naming the file,
 program or commit in the way and every way on,
 and the whole report goes to the same log.
 `MONOCHROMATIC_VERBOSE=true` prints the whole kept text on the terminal.
