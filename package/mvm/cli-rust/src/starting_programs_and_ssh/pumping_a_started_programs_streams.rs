@@ -55,6 +55,7 @@ pub(crate) fn stream_started_program(started: StartedProgram<'_>) -> StreamedPro
         deadline_ms,
         quiet_wait_ms,
         mut abort,
+        mut on_first_output,
         mut stdout,
         stderr,
     } = started;
@@ -81,6 +82,9 @@ pub(crate) fn stream_started_program(started: StartedProgram<'_>) -> StreamedPro
     let mut aborted: bool = false;
     let mut last_activity: Instant = Instant::now();
     let mut seen_activity: u64 = 0;
+    // What: whether the first-output place has been called.
+    // Why:  the place hears the first output once, not every poll.
+    let mut heard_first_output: bool = false;
     let mut pending_stdout: Vec<u8> = Vec::new();
     let mut received_stdout: bool = false;
     let mut stdout_forwarded: Option<StdoutStream> = Option::None;
@@ -112,6 +116,14 @@ pub(crate) fn stream_started_program(started: StartedProgram<'_>) -> StreamedPro
             let _ = child.kill();
             let _ = child.wait();
             break;
+        }
+        if !heard_first_output && (stdout_progress.saw_bytes() || stderr_progress.saw_bytes()) {
+            heard_first_output = true;
+            if let Some(place) = on_first_output.as_mut() {
+                // What: the caller's first-output place, called now.
+                // Why:  a watcher waiting for a first sign starts from this moment.
+                (**place)();
+            }
         }
         let activity_now: u64 = activity.load(Ordering::SeqCst);
         if activity_now != seen_activity {

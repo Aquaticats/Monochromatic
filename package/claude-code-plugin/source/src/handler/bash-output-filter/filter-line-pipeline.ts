@@ -8,6 +8,7 @@ import {
   tagged,
   type Logger,
 } from '@monochromatic-dev/logger-core/ts';
+import type { PathCollapseContext, } from './filter-patterns.ts';
 import {
   collapseCwdPaths,
   collapseHomePaths,
@@ -27,16 +28,27 @@ export const loggerForFilter: Logger = tagged({ tag: 'bash-output-filter', },);
  
  @param input - raw stdout/stderr text from the Bash tool
  
+ @param context - prefixes of the call's own folder and home
+ 
  @returns filtered text with boilerplate, long lines, duplicates, and trailing
    whitespace removed
  
  @example
  ```ts
- filterOutput('hello\nhello\nhello\nworld'); // 'hello (x3 repeated lines)\nworld'
+ filterOutput({ input: 'hello\nhello\nhello\nworld', context: await pathCollapseContextOf({ cwd: '/repo', home: '/home/me' }) }); // 'hello (x3 repeated lines)\nworld'
  ```
  */
-function filterOutput(input: string,): string {
-  return collapseLines(input.split('\n',),)
+function filterOutput({
+  input,
+  context,
+}: {
+  readonly input: string;
+  readonly context: PathCollapseContext;
+},): string {
+  return collapseLines({
+    lines: input.split('\n',),
+    context,
+  },)
     .join('\n',);
 }
 
@@ -50,14 +62,22 @@ function filterOutput(input: string,): string {
  
  @param lines - raw lines from the input, before transformations
  
+ @param context - prefixes of the call's own folder and home
+ 
  @returns processed lines with duplicates collapsed via {@link flushRepeated}
  
  @example
  ```ts
- const out = collapseLines(['hello', 'hello', 'world']);
+ const out = collapseLines({ lines: ['hello', 'hello', 'world'], context: await pathCollapseContextOf({ cwd: '/repo', home: '/home/me' }) });
  ```
  */
-function collapseLines(lines: readonly string[],): string[] {
+function collapseLines({
+  lines,
+  context,
+}: {
+  readonly lines: readonly string[];
+  readonly context: PathCollapseContext;
+},): string[] {
   /**
    Output buffer that receives each line (or `(xN)` marker) once duplicates are flushed.
    */
@@ -87,11 +107,17 @@ function collapseLines(lines: readonly string[],): string[] {
     /**
      Same line with absolute paths under the cwd rewritten as relative paths.
      */
-    const relative = collapseCwdPaths(collapsed,);
+    const relative = collapseCwdPaths({
+      line: collapsed,
+      context,
+    },);
     /**
      Same line with paths under the user's home rewritten as `~/...`.
      */
-    const shortened = collapseHomePaths(relative,);
+    const shortened = collapseHomePaths({
+      line: relative,
+      context,
+    },);
     /**
      Fully-processed line, possibly truncated when too long to display.
      */

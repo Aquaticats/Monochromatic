@@ -334,8 +334,9 @@ export async function checkPowerShellCommand({
    Real-Git comparison context when this host resolves one.
    */
   const gitContext = (realGitBasenames === undefined) && (realGitDirectories === undefined)
-    ? await realGitGuardContextOf({},)
+    ? await realGitGuardContextOf({ cwd, },)
     : await realGitGuardContextOf({
+      cwd,
       ...(realGitBasenames === undefined ? {} : { realGitBasenames, }),
       ...(realGitDirectories === undefined ? {} : { realGitDirectories, }),
     },);
@@ -396,6 +397,7 @@ export async function checkPowerShellCommand({
         .map(async function checkPayload(payload,): Promise<boolean> {
           return await invokesMutatingGitThroughRealGitPath({
             command: payload,
+            cwd,
             ...(realGitBasenames === undefined ? {} : { realGitBasenames, }),
             ...(realGitDirectories === undefined ? {} : { realGitDirectories, }),
           },);
