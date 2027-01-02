@@ -349,6 +349,10 @@ export async function prepareRunCommitPlan({
       javaDigest,
       pins,
     } = await readToolchainPins({ root: needs.lockRoot, },);
+    /**
+     What the command asked for in the repository's pinned tools.
+     */
+    const { pinnedTools, } = needs.reasons;
     return await runCommitPreparationScriptOf({
       androidDigest,
       ...(architecture === undefined ? {} : { architecture, }),
@@ -358,7 +362,7 @@ export async function prepareRunCommitPlan({
       needsJava: needs.needsJava,
       needsQmlRuntime: needs.needsQmlRuntime,
       needsWindowsTarget: needs.needsWindowsTarget,
-      needsPinnedTools: pinnedToolsAskedForByName(needs.reasons.pinnedTools,),
+      needsPinnedTools: pinnedToolsAskedForByName(pinnedTools,),
       needsWorkspace: needs.needsWorkspace,
       pins,
       root: needs.lockRoot,
@@ -368,15 +372,6 @@ export async function prepareRunCommitPlan({
    Whether the caller's command runs as the normal account instead of root.
    */
   const asNormalUser = args.asNormalUser === true;
-  /**
-   Guest script checking out that commit, preparing the toolchain and running the command line.
-   */
-  const script = runCommitScriptOf({
-    asNormalUser,
-    preparation: preparationLines,
-    source,
-    words: args.words,
-  },);
   return {
     asNormalUser,
     commandScript: runCommitCommandScriptOf({
@@ -391,7 +386,12 @@ export async function prepareRunCommitPlan({
     pushes,
     results,
     root,
-    script,
+    script: runCommitScriptOf({
+      asNormalUser,
+      preparation: preparationLines,
+      source,
+      words: args.words,
+    },),
     setupScript: runCommitSetupScriptOf({
       asNormalUser,
       preparation: preparationLines,

@@ -25,6 +25,7 @@ import {
 import { applyAddedNeeds, } from './run-commit-added-needs.ts';
 import {
   needsWithoutToolchainOf,
+  runCommitNeedsOfReasons,
   type RunCommitNeeds,
 } from './run-commit-needs-shape.ts';
 import {
@@ -464,34 +465,10 @@ export async function runCommitNeedsOf({
     lockRoot,
     reasons,
   },);
-  return {
+  return runCommitNeedsOfReasons({
     lockRoot,
-    needsAndroidSdk: reasons.android.size > 0,
-    needsCCompiler: reasons.rust.size > 0,
-    needsDesktop: reasons.desktop.size > 0,
-    needsJava: reasons.java.size > 0,
-    needsQmlRuntime: reasons.qml.size > 0,
-    needsToolchain: (reasons.android.size > 0)
-      || (reasons.desktop.size > 0)
-      || (reasons.java.size > 0)
-      || (reasons.npm.size > 0)
-      || (reasons.pinnedTools.size > 0)
-      || (reasons.qml.size > 0)
-      || (reasons.rust.size > 0)
-      || (reasons.windowsTarget.size > 0),
-    needsWindowsTarget: reasons.windowsTarget.size > 0,
-    needsWorkspace: reasons.npm.size > 0,
-    reasons: {
-      android: [...reasons.android,],
-      desktop: [...reasons.desktop,],
-      java: [...reasons.java,],
-      npm: [...reasons.npm,],
-      pinnedTools: [...reasons.pinnedTools,],
-      qml: [...reasons.qml,],
-      rust: [...reasons.rust,],
-      windowsTarget: [...reasons.windowsTarget,],
-    },
-  };
+    reasons,
+  },);
 }
 
 //endregion Reading
