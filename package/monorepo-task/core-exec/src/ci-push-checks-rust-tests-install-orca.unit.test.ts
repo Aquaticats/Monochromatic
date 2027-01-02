@@ -20,12 +20,6 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import {
-  ORCA_ARCHIVE_SHA256,
-  ORCA_ARCHIVE_URL,
-  ORCA_INSTALL_PREFIX,
-  ORCA_RELEASE,
-} from '../../../mvm/dev-tools-recipe/src/orca-release.ts';
 import { CURL_CALLS_FILE, FAKE_RECORD_DIRECTORY_VARIABLE, } from './github-actions-step-fixture-fake-tools.ts';
 import {
   createStepFixture,
@@ -37,6 +31,37 @@ import {
  The program under test, which the task runs as `node src/ci-push-checks-rust-tests-install-orca.ts`.
  */
 const PROGRAM = join(import.meta.dirname, 'ci-push-checks-rust-tests-install-orca.ts',);
+
+/**
+ The one pin the dev-tools recipe and the program both read: the release's version, address and digest.
+ */
+const orcaRelease: {
+  readonly release: string;
+  readonly sha256: string;
+  readonly url: string;
+} = JSON.parse(await readFile(
+  join(import.meta.dirname, '../../../mvm/dev-tools-recipe/src/orca-release.json',),
+  'utf8',
+),) as {
+  readonly release: string;
+  readonly sha256: string;
+  readonly url: string;
+};
+
+/**
+ Release the program builds.
+ */
+const ORCA_RELEASE: string = orcaRelease.release;
+
+/**
+ Address of that release's archive.
+ */
+const ORCA_ARCHIVE_URL: string = orcaRelease.url;
+
+/**
+ Its sha256 digest.
+ */
+const ORCA_ARCHIVE_SHA256: string = orcaRelease.sha256;
 
 /**
  Folder the release's archive holds.
@@ -340,7 +365,7 @@ await describe({
         const [setup, compile, install,] = await mesonCalls(fixture,);
         expect(setup?.[0],).toBe('setup',);
         expect(setup?.[2],).toContain(RELEASE_FOLDER,);
-        expect(setup?.slice(3,),).toEqual([`--prefix=${ORCA_INSTALL_PREFIX}`, '-Dmathcat=false',],);
+        expect(setup?.slice(3,),).toEqual(['--prefix=/usr/local', '-Dmathcat=false',],);
         /**
          The folder meson builds in, as the program named it.
          */

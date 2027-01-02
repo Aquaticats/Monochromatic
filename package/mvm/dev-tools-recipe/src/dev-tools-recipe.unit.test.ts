@@ -716,10 +716,14 @@ await describe({
         expect(withDesktop.script,).toContain(`dev_tools_has 'orca' '${ORCA_RELEASE}:`,);
         expect(withDesktop.script,).toContain(`'orca=${ORCA_RELEASE}:`,);
         /**
+         Version check standing before the download.
+         */
+        const guard = String.raw`if test "$(printf '%s\n%s\n' '${ORCA_RELEASE}' "$orca_version" | sort --version-sort | head --lines=1)" != '${ORCA_RELEASE}'; then`;
+        expect(withDesktop.script,).toContain(guard,);
+        /**
          Where the version check standing before the download begins.
          */
-        const guardAt = withDesktop.script.indexOf(`if test "$orca_major" -lt ${String(ORCA_MAJOR,)}; then`,);
-        expect(guardAt,).toBeGreaterThan(-1,);
+        const guardAt = withDesktop.script.indexOf(guard,);
         expect(guardAt,).toBeLessThan(withDesktop.script.indexOf(ORCA_ARCHIVE_URL,),);
       },
     },),

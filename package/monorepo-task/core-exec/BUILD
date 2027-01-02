@@ -126,7 +126,7 @@ core_exec_shared_reads = [
     "../../mvm/dev-tools-recipe/LICENSES/**",
     "../../mvm/dev-tools-recipe/README.md",
     "../../mvm/dev-tools-recipe/package.json",
-    "../../mvm/dev-tools-recipe/src/orca-release.ts",
+    "../../mvm/dev-tools-recipe/src/orca-release.json",
     "../../mvm/dev-tools-recipe/tsconfig.json",
     "../../numeric-format/core/LICENSES/**",
     "../../numeric-format/core/README.md",
