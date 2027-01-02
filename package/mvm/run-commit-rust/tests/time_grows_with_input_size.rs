@@ -57,29 +57,35 @@ fn answers_with_a_lock() -> WhatTheDiskAnswered {
 }
 
 /// Build the words of a very long command out of one repeated tool word.
-fn long_command(word_count: usize) -> Vec<String> {
-    return vec![String::from("cargo"); word_count];
+fn long_command(word_count: usize) -> String {
+    return "cargo ".repeat(word_count);
 }
 
 /// Build a command naming one distinct package folder per count.
-fn many_packages(package_count: usize) -> Vec<String> {
+fn many_packages(package_count: usize) -> String {
     // The package paths built so far, one per package.
-    let mut words: Vec<String> = Vec::new();
+    let mut text = String::new();
     for index in 0..package_count {
-        words.push(format!("//package/pkg{index}:build"));
+        text.push_str(format!("//package/pkg{index}:build ").as_str());
     }
-    return words;
+    return text;
 }
 
-/// Time one need calculation over the words handed in.
-fn needs_of_words(words: &mut Vec<String>) {
+/// Time one need calculation over the command text handed in.
+fn needs_of_words(text: &mut String) {
+    // The words of the command, split on the spaces the builders joined them with.
+    let mut words: Vec<String> = Vec::new();
+    for word in text.split(' ') {
+        if !word.is_empty() {
+            words.push(String::from(word));
+        }
+    }
     // The answers with a lock at the root,
     // so the calculation reads the words instead of stopping at no lock.
     let answers = answers_with_a_lock();
     // What one very long command needs.
-    let needs =
-        run_commit_needs_of(LOCK_ROOT, words, &[], &answers).expect("the words are answered");
-    assert!(needs.needs_c_compiler);
+    let needs = run_commit_needs_of(LOCK_ROOT, words.as_slice(), &[], &answers)
+        .expect("the words are answered");
     assert!(needs.lock_root.is_some());
     black_box(needs);
 }

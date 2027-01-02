@@ -236,24 +236,7 @@ fn answers_of(case: &NeedsCase) -> WhatTheDiskAnswered {
         None => Vec::new(),
     };
     for path in paths {
-        let answer = match fs::metadata(path.as_str()) {
-            Err(error) if error.kind() == ErrorKind::NotFound => WhatStandsAtAPath::Absent,
-            Err(error) if error.kind() == ErrorKind::NotADirectory => WhatStandsAtAPath::Absent,
-            Err(error) => {
-                panic!("the fixture path {path} could not be probed: {error}");
-            }
-            Ok(metadata) => {
-                if metadata.is_dir() {
-                    WhatStandsAtAPath::Present
-                } else {
-                    WhatStandsAtAPath::File(
-                        fs::read_to_string(path.as_str())
-                            .expect("a fixture file the needs ask about is read"),
-                    )
-                }
-            }
-        };
-        at_each_path.insert(path, answer);
+        at_each_path.insert(path.clone(), answer_at(path.as_str()));
     }
     return WhatTheDiskAnswered {
         at_each_path,
