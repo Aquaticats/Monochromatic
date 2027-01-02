@@ -35,10 +35,7 @@ use super::strace::{
 use super::support_observation_waiting_for_the_after_commit_work::settle_service_work;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
-use crate::support_observation::{
-    Observed,
-    observe,
-};
+use crate::support_observation::Observed;
 use crate::support_program_names_and_time_bound::REAL_GIT;
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
@@ -356,10 +353,10 @@ fn a_typescript_function_is_looked_up_and_named() {
 /// and with both missing two copies within one commit still count.
 #[test]
 fn either_index_file_alone_serves_and_missing_files_still_compare_one_commit() {
-    let fixture: Fixture = fixture("copied-function-worktree-only");
+    let worktree_fixture: Fixture = fixture("copied-function-worktree-only");
     let other_source: String = rust_function("seek", 3);
     let repo: PathBuf = repository_with_base(
-        &fixture,
+        &worktree_fixture,
         "worktree-only",
         &[("package/b/src/y.rs", other_source.as_str())],
     );
@@ -373,7 +370,7 @@ fn either_index_file_alone_serves_and_missing_files_still_compare_one_commit() {
     );
     write_index(worktree_index.as_path(), &[place], b"worktree");
     let observed: Observed = commit_new_file(
-        &fixture,
+        &worktree_fixture,
         repo.as_path(),
         "package/a/src/x.rs",
         rust_function("seek", 3).as_str(),
@@ -383,7 +380,7 @@ fn either_index_file_alone_serves_and_missing_files_still_compare_one_commit() {
     assert_eq!(observed.code, Some(0), "{said}");
     assert_eq!(copy_lines(said.as_str()).len(), 1, "{said}");
     assert!(said.contains("package/b/src/y.rs"), "{said}");
-    remove_settled(&fixture);
+    remove_settled(&worktree_fixture);
 
     let fixture_two: Fixture = fixture("copied-function-both-missing");
     let repo_two: PathBuf = repository_with_base(&fixture_two, "both-missing", &[]);
