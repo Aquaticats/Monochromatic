@@ -115,7 +115,18 @@ enum ListingState {
     ///     Its sibling `Running` holds no answer yet.
     /// Why:
     ///     Every waiter gets the bytes and status the first caller produced.
-    Done(SizesAnswer),
+    Done(
+        /// The answer the leader produced,
+        /// cloned for each waiter.
+        /// What:
+        ///     This `SizesAnswer` is an owned answer view,
+        /// not a borrow.
+        ///     Its sibling is the raw standard output text.
+        /// Why:
+        ///     Waiters outlive the leader's stack frame,
+        /// so the answer is owned.
+        SizesAnswer,
+    ),
     /// The first caller ended without an answer,
     /// so a waiter takes over.
     Abandoned,
