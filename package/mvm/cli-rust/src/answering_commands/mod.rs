@@ -7,6 +7,10 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `which_backend_answers_a_command.rs`:
+//!   Names,
+//!   for each command and each backend,
+//!   the module of this program that answers it,
 //! - `auto_exec_answer.rs`:
 //!   Answers mvm --backend auto exec <name> -- <command…> from this computer's provider...
 //! - `backend_refusal.rs`:
@@ -23,10 +27,6 @@
 //!   The scan needs the branch's added...
 //! - `spot_providers_answer.rs`:
 //!   Prints mvm spot-providers from the spot-machine log without starting Node.
-//! - `which_backend_answers_a_command.rs`:
-//!   Names,
-//!   for each command and each backend,
-//!   the module of this program that answers it,
 //! - `scan_a_branch_answer.rs`:
 //!   Answers mvm scan-a-branch from a listing the caller handed,
 //!   or hands the call over to today's Typ...
