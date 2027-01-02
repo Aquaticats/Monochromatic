@@ -445,7 +445,7 @@ fn rust_result(value: Result<String, String>) -> Value {
 /// in the Node script's result shape.
 fn rust_unit(value: Result<(), String>) -> Value {
     return match value {
-        Ok(()) => json!({ "ok": true }),
+        Ok(()) => json!({ "ok": true, "value": null }),
         Err(error) => json!({ "ok": false, "error": error }),
     };
 }
