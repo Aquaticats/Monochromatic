@@ -580,10 +580,14 @@ impl Writer {
                 } else {
                     format!("{attachments}\n{cells}")
                 };
+                // A component's root layout leaves its written place to the parent that placed the component, so its
+                // y or x is applied once instead of twice.
                 let layout_call = match builtin.name.as_str() {
-                    "HorizontalLayout" => "SlintHorizontalLayout(state, modifier)",
-                    "VerticalLayout" => "SlintVerticalLayout(state, modifier)",
-                    _ => "SlintFlexboxLayout(state, modifier)",
+                    "HorizontalLayout" => {
+                        "SlintHorizontalLayout(state, modifier, placeSelf = false)"
+                    }
+                    "VerticalLayout" => "SlintVerticalLayout(state, modifier, placeSelf = false)",
+                    _ => "SlintFlexboxLayout(state, modifier, placeSelf = false)",
                 };
                 let layout_view = format!("{layout_call} {{\n{body}\n    }}");
                 let call =
