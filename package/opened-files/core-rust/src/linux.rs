@@ -80,6 +80,7 @@ use std::sync::atomic::{
 /// ```
 use std::sync::{
     Mutex,
+    MutexGuard,
     mpsc::{
         self,
         Receiver,
@@ -398,6 +399,32 @@ async fn send_activate(
 }
 
 /// What:
+///     `lock_or_recover` takes a mutex's guard,
+///     also after a panic poisoned the lock.
+///     `T` is the guarded type.
+/// Why:
+///     A panicking callback must not make the holder lose the receiving end or stop delivering.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lockOrRecover<T>(mutex: Mutex<T>): T { try { return mutex.lock(); } catch (error) { return error.inner; } }
+/// ```
+fn lock_or_recover<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    // What:     `mutex.lock()` is `Ok(guard)` or `Err(poisoned)`;
+    //           `into_inner()` takes the state out of the poison error.
+    // Why:      The queue stays usable after a panic in the program's callback.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return mutex.lock(); // a JS lock has no poison state
+    // ```
+    match mutex.lock() {
+        Ok(guard) => return guard,
+        Err(poisoned) => return poisoned.into_inner(),
+    }
+}
+
+/// What:
 ///     `Callback` is the program's function that takes one `Opened`,
 ///     shared so the holder's delivery thread can call it and no other thread needs to own it.
 /// Why:
@@ -500,10 +527,7 @@ impl Holder {
                 // ```ts
                 // const receiver = threadReceiver.lock().take();
                 // ```
-                let taken: Option<Receiver<Opened>> = thread_receiver
-                    .lock()
-                    .unwrap_or_else(|poisoned| return poisoned.into_inner())
-                    .take();
+                let taken: Option<Receiver<Opened>> = lock_or_recover(&thread_receiver).take();
                 // What:     `Some(taken)` is the receiving end, or `None` if another call already took it.
                 // Why:      A second delivery thread would have nothing to read.
                 //
@@ -550,10 +574,7 @@ impl Holder {
                 // ```ts
                 // const receiver = this.receiver.lock();
                 // ```
-                let slot = self
-                    .receiver
-                    .lock()
-                    .unwrap_or_else(|poisoned| return poisoned.into_inner());
+                let slot = lock_or_recover(&self.receiver);
                 // What:     `as_ref` lends the receiving end, or yields nothing when already taken.
                 // Why:      A second `deliver_to` has nothing to drain.
                 //
