@@ -659,8 +659,7 @@ fn a_killed_typescript_holder_frees_the_name_for_the_rust_program_at_once() {
     assert_eq!(lock_entries(&sandbox), vec!["wt-cross.lock".to_owned()]);
 }
 
-/// A living Rust holder refuses today's TypeScript lock,
-/// and releasing it frees the name at once.
+/// A living Rust holder refuses today's TypeScript lock and its release frees the name.
 #[test]
 fn a_living_rust_holder_refuses_the_typescript_lock_until_released() {
     let sandbox: Sandbox = make_sandbox("mvm-lock-rust-holder-");
