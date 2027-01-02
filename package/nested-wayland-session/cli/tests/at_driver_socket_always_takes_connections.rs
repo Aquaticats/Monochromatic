@@ -680,8 +680,8 @@ fn a_silent_client_stays_connected_and_a_partial_request_hears_an_answer() {
     silent
         .set_read_timeout(Some(CONNECTION_IO_TIMEOUT))
         .expect("bounding the silent client read");
-    let rest = upgrade_request(&secret, port);
-    if silent.write_all(rest.as_bytes()).is_err() {
+    let request = format!("GET {}", upgrade_request(&secret, port));
+    if silent.write_all(request.as_bytes()).is_err() {
         panic!("the silent client was cut before it spoke");
     }
     let silent_head = read_http_head(&mut silent).expect("reading the silent client's handshake");

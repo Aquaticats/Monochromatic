@@ -166,54 +166,49 @@ pub(super) fn connection_loop(
             }
         }
         match websocket.read() {
-            Ok(Message::Text(text)) => {
+            Ok(message) => {
                 let _ = websocket.get_mut().take_received_bytes();
                 partial_message_deadline = None;
-                if events
-                    .send(AtDriverEvent::Text {
-                        connection,
-                        text: text.to_string(),
-                    })
-                    .is_err()
-                {
-                    return;
-                }
-            }
-            Ok(Message::Binary(_payload)) => {
-                let _ = websocket.get_mut().take_received_bytes();
-                partial_message_deadline = None;
-                if events
-                    .send(AtDriverEvent::Binary {
-                        connection,
-                    })
-                    .is_err()
-                {
-                    return;
-                }
-            }
-            Ok(Message::Ping(_payload)) => {
-                let _ = websocket.get_mut().take_received_bytes();
-                partial_message_deadline = None;
-                if let Err(flush_error) = websocket.flush() {
-                    if !matches!(flush_error, Error::ConnectionClosed | Error::AlreadyClosed) {
-                        error!("failed to flush an AT Driver pong: {flush_error}");
+                match message {
+                    Message::Text(text) => {
+                        if events
+                            .send(AtDriverEvent::Text {
+                                connection,
+                                text: text.to_string(),
+                            })
+                            .is_err()
+                        {
+                            return;
+                        }
                     }
-                    return;
+                    Message::Binary(_payload) => {
+                        if events
+                            .send(AtDriverEvent::Binary {
+                                connection,
+                            })
+                            .is_err()
+                        {
+                            return;
+                        }
+                    }
+                    Message::Ping(_payload) => {
+                        if let Err(flush_error) = websocket.flush() {
+                            if !matches!(
+                                flush_error,
+                                Error::ConnectionClosed | Error::AlreadyClosed
+                            ) {
+                                error!("failed to flush an AT Driver pong: {flush_error}");
+                            }
+                            return;
+                        }
+                    }
+                    Message::Pong(_payload) => {}
+                    Message::Close(_close) => {
+                        drive_close_handshake(websocket, Instant::now() + CONNECTION_IO_TIMEOUT);
+                        return;
+                    }
+                    Message::Frame(_frame) => {}
                 }
-            }
-            Ok(Message::Pong(_payload)) => {
-                let _ = websocket.get_mut().take_received_bytes();
-                partial_message_deadline = None;
-            }
-            Ok(Message::Close(_close)) => {
-                let _ = websocket.get_mut().take_received_bytes();
-                partial_message_deadline = None;
-                drive_close_handshake(websocket, Instant::now() + CONNECTION_IO_TIMEOUT);
-                return;
-            }
-            Ok(Message::Frame(_frame)) => {
-                let _ = websocket.get_mut().take_received_bytes();
-                partial_message_deadline = None;
             }
             Err(Error::Io(io_error)) if is_poll_timeout(&io_error) => {
                 let received = websocket.get_mut().take_received_bytes();

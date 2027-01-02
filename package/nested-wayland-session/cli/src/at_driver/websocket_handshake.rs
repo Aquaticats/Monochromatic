@@ -12,13 +12,11 @@ use std::io::Write;
 /// Logging for refusal writes that fail.
 use tracing::warn;
 /// The handshake request,
-/// response,
 /// refusal,
 /// and response writer types.
 use tungstenite::handshake::server::{
     ErrorResponse,
     Request,
-    Response,
     write_response,
 };
 /// The generic HTTP response type used to build an `ErrorResponse`.
