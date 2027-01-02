@@ -851,6 +851,7 @@ files(
         "package/fs-path/tool-folders/**",
         "package/git-executable/core/**",
         "package/hyperscript/core/**",
+        "package/installing-a-user-unit/core-ts/**",
         "package/logger/core/**",
         "package/mvm/cli/**",
         "package/mvm/guest-name/**",
@@ -872,6 +873,9 @@ files(
         "package/type-guard/core/**",
         "package/claude-code-plugin/bash-output-filter/**",
         "package/claude-code-plugin/guardrail/**",
+        # Their builds write these.
+        "!package/claude-code-plugin/bash-output-filter/bundle/**",
+        "!package/claude-code-plugin/guardrail/bundle/**",
     ],
 )
 
@@ -5953,6 +5957,11 @@ files(
 files(
     name="external_inputs_package_chromapm_cli",
     sources=[".github/workflows/cargo-publish.yml"],
+)
+
+files(
+    name="external_inputs_package_claude-code-plugin_hooks-answered-by-one-service",
+    sources=["package/desktop-notification/core/src/bin/post-notification.ts"],
 )
 
 files(

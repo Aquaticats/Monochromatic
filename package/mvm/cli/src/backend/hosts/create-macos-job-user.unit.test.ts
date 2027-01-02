@@ -5,12 +5,14 @@
  throwaway folder; no Mac is reached.
  */
 
+import { spawnSync, } from 'node:child_process';
 import {
   lstat,
   mkdir,
   mkdtempDisposable,
   readFile,
   stat,
+  symlink,
   writeFile,
   type DisposableTempDir,
 } from 'node:fs/promises';
@@ -1944,6 +1946,50 @@ await describe({
         expect(await pathStands(internal,),).toBe(false,);
         expect(await pathStands(markerPath,),).toBe(false,);
         expect(await readFile(sibling, 'utf8',),).toBe('kept',);
+      },
+      timeout: 30_000,
+    },),
+    it({
+      // On a Mac `/var` is a link to `/private/var`, and both scripts live below it there.
+      // A script that compares its own path with the typed one does nothing and says nothing when it is started so:
+      // on 2027-01-02 the first create on the real Mac ended with status 0 and made no user.
+      name: 'both scripts run when they are started through a link to their folder',
+      fn: async () => {
+        await using folder = await newJobUserTestFolder();
+        /**
+         Link that stands for the folder of the scripts.
+         */
+        const link = join(
+          folder.path,
+          'linked',
+        );
+        await symlink(
+          new URL(
+            '.',
+            import.meta.url,
+          ).pathname,
+          link,
+        );
+        for (
+          const script of [
+            'create-macos-job-user.ts',
+            'remove-macos-job-user.ts',
+          ]
+        ) {
+          /**
+           Answer of the script without the name it needs.
+           */
+          const answer = spawnSync(
+            process.execPath,
+            [join(
+              link,
+              script,
+            ),],
+            { encoding: 'utf8', },
+          );
+          expect(answer.stderr,).toContain(`usage: ${script} <name>`,);
+          expect(answer.status,).toBe(1,);
+        }
       },
       timeout: 30_000,
     },),

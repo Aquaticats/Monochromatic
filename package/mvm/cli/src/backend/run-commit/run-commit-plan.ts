@@ -45,12 +45,12 @@ import {
   type RunCommitPushTarget,
 } from './run-commit-pushes.ts';
 import { runCommitPreparationScriptOf, } from './run-commit-toolchain.ts';
-import type { DevToolsArchitecture, } from '../../dev-tools-recipe-systems.ts';
+import type { DevToolsArchitecture, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
 import { folderGitReadsRunIn, } from '../../folder-git-reads-run-in.ts';
 import { pinnedToolsAskedForByName, } from './run-commit-need-reasons.ts';
 import { runCommitNeedsOf, } from './run-commit-work-needs.ts';
 import { linesOfMachineCarries, } from './what-a-run-commit-machine-carries.ts';
-import { readToolchainPins, } from './toolchain-pins.ts';
+import { readToolchainPins, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/toolchain-pins.ts';
 import type { VirtualMachineNeed, } from '../machine-kind.ts';
 import type { RentalKind, } from '../rental-kind.ts';
 

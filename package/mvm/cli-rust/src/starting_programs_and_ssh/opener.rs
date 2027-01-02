@@ -130,6 +130,24 @@ use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{
     run_program_for,
 };
 
+/// Import the host caller and its reach outcome.
+/// What:
+///     `HostSsh` holds settings and caches,
+/// and `HostReach` holds the reach answer the opener measures.
+///     Their sibling is today's module-level host code.
+/// Why:
+///     The opener uses the reach outcome and the kept options.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { hostReach } from './host-address-that-answers.ts';
+/// ```
+use super::host_ssh_caller::{
+    HostReach,
+    HostSsh,
+};
+/// Import the reach probe.
+use super::reach::host_reach;
 /// Import the OpenSSH kept options builder.
 /// What:
 ///     `kept_options` builds `ControlMaster=auto` and `ControlPersist`.
@@ -142,24 +160,6 @@ use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{
 /// import { hostKeptOptions } from './ssh-command.ts';
 /// ```
 use super::settings::kept_options;
-/// Import the host caller,
-/// its reach probe and its settings.
-/// What:
-///     `HostSsh` holds settings and caches,
-/// and `host_reach` asks the address.
-///     Their sibling is today's module-level host code.
-/// Why:
-///     The opener uses the reach options and the kept options.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { hostReach } from './host-address-that-answers.ts';
-/// ```
-use super::{
-    HostReach,
-    HostSsh,
-    host_reach,
-};
 
 /// Options of the scope question and every opener scope,
 /// copied from `SCOPE_OPTIONS` in `package/mvm/cli/src/backend/kept-ssh-connection-scope.ts:39`.
@@ -279,6 +279,37 @@ fn own_scope_words(
 /// ```
 pub(crate) fn host_connection_stands(socket: &Path) -> bool {
     return fs::metadata(socket).is_ok();
+}
+
+/// Open the kept connection when its socket does not stand.
+/// What:
+///     `pub(crate) fn open_when_absent` answers `None` when a socket already stands and the opener's answer otherwise.
+///     Its sibling is today's `openWhenAbsent`.
+/// Why:
+///     An existing socket needs no second opener.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function openWhenAbsent() { if (await hostConnectionStands(socket)) return NO_OPEN_NEEDED; return await openHostConnection({ alias, deadlineMs, folder, socket }); }
+/// ```
+pub(crate) fn open_when_absent(
+    host: &mut HostSsh,
+    alias: &str,
+    folder: &Path,
+    socket: &str,
+    socket_file: &Path,
+    deadline_ms: u64,
+) -> Option<HostSshAnswer> {
+    if host_connection_stands(socket_file) {
+        return Option::None;
+    }
+    return Some(open_host_connection(
+        host,
+        alias,
+        folder,
+        socket,
+        deadline_ms,
+    ));
 }
 
 /// End every process of one process group.

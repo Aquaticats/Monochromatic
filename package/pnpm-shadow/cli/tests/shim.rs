@@ -167,10 +167,13 @@ fn a_violation_warns_on_stderr_and_pnpm_runs_with_its_own_output_and_status() {
         stdout.trim_end(),
         format!("{FAKE_MARKER} install --frozen-lockfile")
     );
-    assert!(stderr.contains("warning:"));
+    assert!(stderr.contains("warning:"), "{stderr}");
     // The wrapper names itself only after `--version` and `--help`, never in a warning.
-    assert!(!stderr.contains("pnpm-shadow"));
-    assert!(!stderr.to_lowercase().contains("shadow"));
+    // A warning does name the file it is about, and the world can lie in a folder named after this package.
+    let words: String = stderr
+        .replace(&world.workspace.display().to_string(), "")
+        .to_lowercase();
+    assert!(!words.contains("shadow"), "{stderr}");
     assert!(stderr.contains("left-pad"));
     assert_eq!(output.status.code(), Some(DISTINCT_EXIT_CODE));
 }

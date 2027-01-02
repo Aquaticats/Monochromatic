@@ -66,6 +66,11 @@ pub mod elevation_pipe_io;
 ///     The raised part reads and checks data and waits for the next confirmed change.
 pub mod elevation_raised;
 /// What:
+///     `mod elevation_raised_work` declares the worker loop that sends heartbeats during long raised work.
+/// Why:
+///     A long rule change or removal stays visibly alive to the console without blocking its pipe.
+mod elevation_raised_work;
+/// What:
 ///     `mod elevation_setup_session` declares reading the raised setup frames and progress.
 /// Why:
 ///     The setup session reading lives in a sibling file under the line limit.
