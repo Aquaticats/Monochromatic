@@ -30,8 +30,8 @@ import {
   type ContainerTaskOutcome,
   type FailingLinesReader,
 } from './ci-push-checks-container-tests-summary.ts';
+import { redReasonOf, } from './ci-push-checks-package-tests-judge.ts';
 import {
-  redReasonOf,
   runNeededStep,
   runStreamed,
   type PackageTestRun,
