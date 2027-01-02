@@ -2,8 +2,17 @@
 // Skipped unless MUSIC_PLAYER_FILE_DETAILS_CAPTURE_SHOTS names the folder the pictures go to.
 package dev.monochromatic.musicplayer.wiring
 
+import android.content.ContentProvider
+import android.content.ContentValues
 import android.content.Context
+import android.database.Cursor
+import android.database.MatrixCursor
 import android.graphics.Bitmap
+import android.net.Uri
+import android.os.ParcelFileDescriptor
+import android.provider.DocumentsContract
+import android.provider.OpenableColumns
+
 import android.graphics.Canvas
 import android.view.View
 import android.view.ViewConfiguration
@@ -57,6 +66,12 @@ private const val CAPTURE_FILE: String = "Bright Tide.flac"
 /** Displayed title of the invented song, the title the file's own comments name. */
 private const val CAPTURE_TITLE: String = "Bright Tide"
 
+/** Modification time the provider reports, in milliseconds. */
+private const val CAPTURE_MODIFIED_MS: Long = 1_710_690_000_000L
+
+/** Zero bytes of padding block that give the invented file a plain size. */
+private const val CAPTURE_PADDING_BYTES: Int = 130_000
+
 /** Other invented file names in the same folder, standing in the dimmed list. */
 private val OTHER_FILES: List<String> = listOf(
     "Cold Water.flac",
@@ -66,6 +81,47 @@ private val OTHER_FILES: List<String> = listOf(
     "Low Tide.flac",
     "North Pier.flac",
 )
+
+/** Provider that answers size and modification queries in the projection's own column order, and opens the file. */
+internal class CaptureProvider : ContentProvider() {
+    /** File the open returns a descriptor of, when set. */
+    var targetFile: File? = null
+
+    override fun onCreate(): Boolean = true
+
+    override fun query(
+        uri: Uri,
+        projection: Array<out String>?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+        sortOrder: String?,
+    ): Cursor {
+        val columns: List<String> = projection?.toList()
+            ?: listOf(OpenableColumns.SIZE, DocumentsContract.Document.COLUMN_LAST_MODIFIED)
+        val cursor = MatrixCursor(columns.toTypedArray())
+        cursor.addRow(columns.map { column ->
+            when (column) {
+                OpenableColumns.SIZE -> targetFile?.length()
+                DocumentsContract.Document.COLUMN_LAST_MODIFIED -> CAPTURE_MODIFIED_MS
+                else -> null
+            }
+        })
+        return cursor
+    }
+
+    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {
+        val file: File = targetFile ?: return null
+        return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+    }
+
+    override fun getType(uri: Uri): String? = null
+
+    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+
+    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
+
+    override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int = 0
+}
 
 /** Writes one full-window picture of the song list with the File details card open over it. */
 @RunWith(RobolectricTestRunner::class)
@@ -82,14 +138,18 @@ class FileDetailsCaptureTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     /** Provider that opens the invented FLAC file for the inspected song. */
-    private val provider: FileDetailsTestProvider = Robolectric.setupContentProvider(
-        FileDetailsTestProvider::class.java,
+    private val provider: CaptureProvider = Robolectric.setupContentProvider(
+        CaptureProvider::class.java,
         CAPTURE_AUTHORITY,
     )
 
     /** Invented songs of the one folder, the inspected song first. */
     private val songs: List<Track> = (listOf(CAPTURE_FILE) + OTHER_FILES).mapIndexed { index, name ->
-        Track(uri = "content://$CAPTURE_AUTHORITY/document/$index-$name", displayPath = "$CAPTURE_FOLDER/$name")
+        val encoded: String = name.replace(" ", "%20")
+        Track(
+            uri = "content://$CAPTURE_AUTHORITY/tree/Lantern%20Harbour/document/$index-$encoded",
+            displayPath = "$CAPTURE_FOLDER/$name",
+        )
     }
 
     /** Sets up the library loader and serves the invented FLAC bytes. */
@@ -99,11 +159,10 @@ class FileDetailsCaptureTest {
         SweepProgress.reset()
         RuntimeEnvironment.setFontScale(1f)
         NotificationQuestion.answered()
-        SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(ext)\$")
+        SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$tf(mi(len), m:ss)\$ \$mi(peak)\$")
         val file = File(context.cacheDir, "file-details-capture.bin")
         writeInventedFlac(file)
         provider.targetFile = file
-        provider.openGate = null
         LimitedProviderCalls.limitMs = 30_000L
         PrivateCacheCalls.peekOne = { _, _ -> null }
         PrivateCacheCalls.peekPage = { _, request -> FloatArray(request.names.size * 3 + 1) { Float.NaN } }
@@ -115,8 +174,6 @@ class FileDetailsCaptureTest {
     /** Releases the provider gate and the borrowed library loader. */
     @After
     fun tearDown() {
-        provider.openGate?.countDown()
-        provider.openGate = null
         provider.targetFile = null
         LimitedProviderCalls.resetForTests()
         PrivateCacheCalls.resetForTests()
@@ -144,7 +201,6 @@ class FileDetailsCaptureTest {
             "COMPOSER=Quiet Harbour Singers",
             "ENCODER=Invented encoder for this picture",
         )
-        out.write(byteArrayOf(0x00, 0x00, 0x00, 34))
         val payload = ByteArrayOutputStream()
         val vendor = "invented".toByteArray(Charsets.UTF_8)
         payload.writeLittleEndianInt(vendor.size)
@@ -155,7 +211,11 @@ class FileDetailsCaptureTest {
             payload.writeLittleEndianInt(bytes.size)
             payload.write(bytes)
         }
-        out.write(payload.toByteArray())
+        val payloadBytes: ByteArray = payload.toByteArray()
+        out.writeBlockHeader(kind = 4, last = false, length = payloadBytes.size)
+        out.write(payloadBytes)
+        out.writeBlockHeader(kind = 1, last = true, length = CAPTURE_PADDING_BYTES)
+        out.write(ByteArray(CAPTURE_PADDING_BYTES))
         val frame = byteArrayOf(0xFF.toByte(), 0xF8.toByte(), 0xCA.toByte(), 0x18, 0x00)
         var crc: Int = 0
         for (byte in frame) {
@@ -168,6 +228,14 @@ class FileDetailsCaptureTest {
         out.write(crc)
         out.write(ByteArray(6))
         target.writeBytes(out.toByteArray())
+    }
+
+    /** Writes one metadata block header: kind with the last-block flag, then the 24-bit big-endian length. */
+    private fun ByteArrayOutputStream.writeBlockHeader(kind: Int, last: Boolean, length: Int) {
+        write(if (last) kind or 0x80 else kind)
+        write((length ushr 16) and 0xFF)
+        write((length ushr 8) and 0xFF)
+        write(length and 0xFF)
     }
 
     /** Writes [value] as the little-endian length a Vorbis comment header carries. */
@@ -255,7 +323,9 @@ class FileDetailsCaptureTest {
         detailsRow.performClick()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
             composeTestRule.onAllNodes(hasText("Close") or hasContentDescription("Close file details"))
-                .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+                .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() &&
+                composeTestRule.onAllNodes(hasText("Quiet Harbour Singers", substring = true))
+                    .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
         }
         repeat(times = 5) {
             composeTestRule.mainClock.advanceTimeByFrame()
