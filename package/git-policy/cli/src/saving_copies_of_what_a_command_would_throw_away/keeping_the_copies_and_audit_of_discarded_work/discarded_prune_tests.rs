@@ -413,10 +413,19 @@ fn the_copy_just_saved_survives_a_pass_that_would_otherwise_remove_it() {
 /// so every save of four is met by hundreds of passes.
 const SAVES: usize = 4;
 
+/// How long the writer and the passes wait for each other's signal:
+/// a wait the control states for itself,
+/// never a bound the program owes,
+/// so it only has to outlast a loaded host waking a thread.
+const WRITER_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
+
 /// A writer that saves copies while a pass runs loses nothing:
 /// every save is a young directory,
 /// which neither cut reaches,
 /// so a pass never meets a save still being made and removes it.
+/// Here the writer finishes every save before the pass loop begins,
+/// the order run 53217003543 met by chance,
+/// so the control shows what the polling loop then does.
 #[test]
 fn a_writer_saving_during_a_pass_loses_no_copy() {
     let root: PathBuf = fixture("prune-concurrent");
@@ -440,6 +449,18 @@ fn a_writer_saving_during_a_pass_loses_no_copy() {
             return i64::try_from(elapsed.as_millis()).unwrap_or(0);
         });
     let mut places: Vec<PathBuf> = Vec::new();
+    let mut passes: usize = 0;
+    let mut problems: Vec<crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discarded_prune_problems::Problem> =
+        Vec::new();
+    // What: the signal that every save has landed.
+    // Why:  the control waits for it so the writer is finished before the pass loop's first look,
+    //       the order that makes the loop poll zero times.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const finished = channel<void>();
+    // ```
+    let (finished_tx, finished_rx) = std::sync::mpsc::channel::<()>();
     std::thread::scope(|scope| {
         let writer = scope.spawn(|| {
             let mut made: Vec<PathBuf> = Vec::new();
@@ -457,11 +478,22 @@ fn a_writer_saving_during_a_pass_loses_no_copy() {
                 .expect("moved");
                 made.push(place);
             }
+            finished_tx.send(()).expect("the control is listening");
             return made;
         });
-        // The pass runs over and over until the writer is done, with the tightest limits there are.
+        finished_rx
+            .recv_timeout(WRITER_WAIT)
+            .expect("the writer landed every save");
+        // Wait until the thread's own record says it has finished, before the pass loop looks.
+        assert!(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until(&|| {
+                return writer.is_finished();
+            }),
+            "the writer's thread finishes"
+        );
+        // The pass loop as the control had it, with the writer already finished.
         while !writer.is_finished() {
-            let _removed = prune(
+            let outcome = prune(
                 common.as_path(),
                 now,
                 Limits {
@@ -470,6 +502,8 @@ fn a_writer_saving_during_a_pass_loses_no_copy() {
                 },
                 None,
             );
+            passes += 1;
+            problems.extend(outcome.problems);
         }
         places = writer.join().expect("the writer finished");
     });
@@ -488,7 +522,8 @@ fn a_writer_saving_during_a_pass_loses_no_copy() {
     // The passes did run and did remove what is within reach, so the saves above survived them and not an idle pass.
     assert!(
         !ancient.exists(),
-        "the positive control: the old directory went"
+        "the positive control: the old directory went (passes: {passes}, problems: {problems:?}, ancient: {})",
+        ancient.display()
     );
     remove(root.as_path());
 }
