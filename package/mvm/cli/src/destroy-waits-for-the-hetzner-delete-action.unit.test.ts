@@ -501,7 +501,7 @@ await describe({
         }
 
         const destroyed = await runCli({
-          args: ['destroy', '--all',],
+          args: ['destroy', '--all', '--no-enforce-one-round',],
           backendWords: ['--backend', 'hetzner',],
           env: {
             ...fakeVirshEnv(sandbox,),

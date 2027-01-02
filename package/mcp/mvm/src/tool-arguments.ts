@@ -72,6 +72,27 @@ export function optionalPositiveInteger(
 }
 
 /**
+ Builds an optional Boolean argument.
+
+ @param description - Text clients read for this argument
+
+ @returns Schema accepting absence, rejecting a present non-Boolean value
+
+ @example
+ ```ts
+ optionalBoolean('End every managed VM even though no prefix names one round');
+ ```
+ */
+export function optionalBoolean(
+  description: string,
+): v.OptionalSchema<v.GenericSchema<boolean>, undefined> {
+  return v.optional(v.pipe(
+    v.boolean(),
+    v.description(description,),
+  ),);
+}
+
+/**
  Builds an optional string argument.
  
  @param description - Text clients read for this argument

@@ -39,10 +39,10 @@ export type LostMachine = {
 export const LOSSES_BEFORE_NO_SPOT = 2;
 
 /**
- Whether the provider ended the machine without the command having a part in
- it. A provider that gives no reason counts, because Google names none when it
- takes a spot machine back; a machine that shut itself down, or that somebody
- ended, does not.
+ Whether the provider may have ended the machine without the command having a
+ part in it. An unknown reason counts, because the caller asked not to lose the
+ work and the question to the provider can fail; a machine that shut itself
+ down, or that somebody ended, does not.
 
  @param reason - provider's reason for the end, or nothing when the machine was not reported gone
 

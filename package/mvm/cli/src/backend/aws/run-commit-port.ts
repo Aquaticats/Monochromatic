@@ -62,6 +62,8 @@ const l = tagged({ tag: 'mvm', },);
 export function createAwsRunCommitPort(): RunCommitPort {
   return {
     kind: 'aws',
+    keepsNoNewTemplate: true,
+    noKeptTemplateReason: 'it keeps no template between runs',
     runsCommandsAsRoot: true,
     async createMachine(request,): Promise<CreatedMachine> {
       return await awsCreate({
