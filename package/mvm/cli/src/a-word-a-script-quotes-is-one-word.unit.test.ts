@@ -7,10 +7,7 @@
  */
 
 import { spawnSync, } from 'node:child_process';
-import {
-  mkdtemp,
-  rm,
-} from 'node:fs/promises';
+import { mkdtempDisposable, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
@@ -95,40 +92,35 @@ await describe({
             /**
              Disposable home PowerShell runs in.
              */
-            const home = await mkdtemp(join(scratchRoot(), 'mvm-quoting-',),);
-            try {
-              /**
-               What the real PowerShell wrote.
-               */
-              const ran = spawnSync(
-                'pwsh',
-                [
-                  '-NoLogo',
-                  '-NoProfile',
-                  '-NonInteractive',
-                  '-Command',
-                  script,
-                ],
-                {
-                  encoding: 'utf8',
-                  env: {
-                    ...process.env,
-                    HOME: home,
-                    XDG_CACHE_HOME: join(home, 'cache',),
-                    XDG_CONFIG_HOME: join(home, 'config',),
-                    XDG_DATA_HOME: join(home, 'data',),
-                    XDG_STATE_HOME: join(home, 'state',),
-                  },
-                  cwd: home,
-                  timeout: 30_000,
+            await using home = await mkdtempDisposable(join(scratchRoot(), 'mvm-quoting-',),);
+            /**
+             What the real PowerShell wrote.
+             */
+            const ran = spawnSync(
+              'pwsh',
+              [
+                '-NoLogo',
+                '-NoProfile',
+                '-NonInteractive',
+                '-Command',
+                script,
+              ],
+              {
+                encoding: 'utf8',
+                env: {
+                  ...process.env,
+                  HOME: home.path,
+                  XDG_CACHE_HOME: join(home.path, 'cache',),
+                  XDG_CONFIG_HOME: join(home.path, 'config',),
+                  XDG_DATA_HOME: join(home.path, 'data',),
+                  XDG_STATE_HOME: join(home.path, 'state',),
                 },
-              );
-              expect(ran.status,).toBe(0,);
-              expect(ran.stdout,).toBe(`${HOSTILE_WORD}\n`,);
-            }
-            finally {
-              await rm(home, { recursive: true, force: true, },);
-            }
+                cwd: home.path,
+                timeout: 30_000,
+              },
+            );
+            expect(ran.status,).toBe(0,);
+            expect(ran.stdout,).toBe(`${HOSTILE_WORD}\n`,);
           },
         },),
         it({

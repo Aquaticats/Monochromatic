@@ -3,6 +3,9 @@
  removing text files, and waiting for the temporary bake machine to power off.
  */
 
+import {
+  powerShellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { MS_PER_HOUR, } from '@monochromatic-dev/const-core/ts';
 
@@ -11,7 +14,6 @@ import {
   runPowerShell,
 } from './base-image-host.ts';
 import { bakeMachineStateScript, } from './base-image-dev-tools-scripts.ts';
-import { powerShellSingleQuoted, } from './maker-identity.ts';
 
 /**
  Hours a base bake may run.
@@ -86,7 +88,7 @@ export async function removeHostText({
 },): Promise<void> {
   await runPowerShell({
     alias,
-    script: `if (Test-Path -LiteralPath ${powerShellSingleQuoted(path,)}) { Remove-Item -LiteralPath ${powerShellSingleQuoted(path,)} -Force }`,
+    script: `if (Test-Path -LiteralPath ${powerShellQuote(path,)}) { Remove-Item -LiteralPath ${powerShellQuote(path,)} -Force }`,
   },);
 }
 

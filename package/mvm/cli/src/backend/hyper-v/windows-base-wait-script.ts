@@ -6,7 +6,9 @@
  @module
  */
 
-import { powerShellSingleQuoted, } from './maker-identity.ts';
+import {
+  powerShellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { HYPERV_WINDOWS_GUEST_USER, } from './windows-base-facts.ts';
 
 /**
@@ -58,9 +60,9 @@ export function waitWindowsDirectScript({
     '$ErrorActionPreference = \'Stop\'',
     '$mvmPw = [Console]::In.ReadLine()',
     '$mvmSec = ConvertTo-SecureString $mvmPw -AsPlainText -Force',
-    `$mvmCred = New-Object System.Management.Automation.PSCredential(${powerShellSingleQuoted(HYPERV_WINDOWS_GUEST_USER,)}, $mvmSec)`,
-    `$mvmId = ${powerShellSingleQuoted(machineId,)}`,
-    `$mvmPicture = ${powerShellSingleQuoted(picturePath,)}`,
+    `$mvmCred = New-Object System.Management.Automation.PSCredential(${powerShellQuote(HYPERV_WINDOWS_GUEST_USER,)}, $mvmSec)`,
+    `$mvmId = ${powerShellQuote(machineId,)}`,
+    `$mvmPicture = ${powerShellQuote(picturePath,)}`,
     `$mvmStallSeconds = ${String(stallSeconds,)}`,
     `$mvmDeadline = (Get-Date).AddSeconds(${String(waitSeconds,)})`,
     '$mvmStart = Get-Date',

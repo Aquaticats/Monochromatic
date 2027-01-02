@@ -10,6 +10,9 @@
 
 import { setTimeout as delay, } from 'node:timers/promises';
 
+import {
+  powerShellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
@@ -19,7 +22,6 @@ import { runMacGuestSsh, } from './mac-guest-ssh-transport.ts';
 import { describeWindowsGuestSshFailure, } from './windows-guest-ssh-failure.ts';
 import { captureWindowsGuestScreen, } from './windows-guest-screendump.ts';
 import {
-  windowsPowerShellQuoted,
   windowsPowerShellRemoteCommand,
   windowsPowerShellScriptFromWords,
 } from './windows-guest-ssh-script.ts';
@@ -204,7 +206,7 @@ export async function installWindowsMachineKey({
   /**
    Public key line as a PowerShell single-quoted literal.
    */
-  const line = windowsPowerShellQuoted(publicKey,);
+  const line = powerShellQuote(publicKey,);
   /**
    PowerShell script that adds the key to whichever authorized-keys file the
    guest's OpenSSH server uses: the Administrators file when it stands, and the
@@ -451,7 +453,7 @@ export async function windowsGuestPushFile({
    PowerShell script decoding the standard input's base64 into the file.
    */
   const script = `$encoded = [Console]::In.ReadLine()
-$target = ${windowsPowerShellQuoted(guestPath,)}
+$target = ${powerShellQuote(guestPath,)}
 $parent = Split-Path -Parent $target
 if ($parent) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }
 [System.IO.File]::WriteAllBytes($target, [Convert]::FromBase64String($encoded))
@@ -513,7 +515,7 @@ export async function windowsGuestPullFile({
    PowerShell script writing the file's bytes as base64 text, without a line
    ending.
    */
-  const script = `[Console]::Out.Write([Convert]::ToBase64String([System.IO.File]::ReadAllBytes(${windowsPowerShellQuoted(guestPath,)})))`;
+  const script = `[Console]::Out.Write([Convert]::ToBase64String([System.IO.File]::ReadAllBytes(${powerShellQuote(guestPath,)})))`;
   /**
    Answer of the guest command.
    */

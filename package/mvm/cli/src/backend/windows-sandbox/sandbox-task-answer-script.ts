@@ -5,10 +5,12 @@
  @module
  */
 
+import {
+  powerShellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import type {
   TaskOutputPaths,
 } from './sandbox-operation.ts';
-import { powerShellSingleQuoted, } from './power-shell.ts';
 
 //region Constants
 
@@ -81,15 +83,15 @@ export function taskAnswerScript({
   /**
    Quoted status file path.
    */
-  const status = powerShellSingleQuoted(paths.statusPath,);
+  const status = powerShellQuote(paths.statusPath,);
   /**
    Quoted standard output file path.
    */
-  const stdout = powerShellSingleQuoted(paths.stdoutPath,);
+  const stdout = powerShellQuote(paths.stdoutPath,);
   /**
    Quoted standard error file path.
    */
-  const stderr = powerShellSingleQuoted(paths.stderrPath,);
+  const stderr = powerShellQuote(paths.stderrPath,);
   /**
    Quoted paths this script removes after printing the answer.
    */
@@ -101,7 +103,7 @@ export function taskAnswerScript({
     scriptPath,
   ]
     .map(function quoted(path,) {
-      return powerShellSingleQuoted(path,);
+      return powerShellQuote(path,);
     },);
   return [
     `$mvmStatus = ''`,

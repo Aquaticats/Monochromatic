@@ -5,7 +5,10 @@
  @module
  */
 
-import { powerShellSingleQuoted, } from './maker-identity.ts';
+
+import {
+  powerShellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 
 //region Constants
 
@@ -58,8 +61,8 @@ export function inspectBaseScript({
 },): string {
   return [
     '# mvm-base-inspect',
-    `$mvmBaseFile = ${powerShellSingleQuoted(file,)}`,
-    `$mvmBaseMeta = ${powerShellSingleQuoted(recordPath,)}`,
+    `$mvmBaseFile = ${powerShellQuote(file,)}`,
+    `$mvmBaseMeta = ${powerShellQuote(recordPath,)}`,
     'if ((Test-Path -LiteralPath $mvmBaseFile) -and (Test-Path -LiteralPath $mvmBaseMeta)) {',
     `  Write-Output ("${BASE_LENGTH_PREFIX}" + (Get-Item -LiteralPath $mvmBaseFile).Length)`,
     '  [Console]::Out.Write([IO.File]::ReadAllText($mvmBaseMeta))',
@@ -87,7 +90,7 @@ export function inspectBaseScript({
 export function hashBaseScript({ file, }: { readonly file: string; },): string {
   return [
     '# mvm-base-hash',
-    `$mvmBaseFile = ${powerShellSingleQuoted(file,)}`,
+    `$mvmBaseFile = ${powerShellQuote(file,)}`,
     'Write-Output ((Get-FileHash -LiteralPath $mvmBaseFile -Algorithm SHA256).Hash)',
   ]
     .join('\n',);
@@ -108,7 +111,7 @@ export function hashBaseScript({ file, }: { readonly file: string; },): string {
 export function markBaseReadOnlyScript({ file, }: { readonly file: string; },): string {
   return [
     '# mvm-base-readonly',
-    `$mvmBaseFile = ${powerShellSingleQuoted(file,)}`,
+    `$mvmBaseFile = ${powerShellQuote(file,)}`,
     '$mvmBaseItem = Get-Item -LiteralPath $mvmBaseFile',
     '$mvmBaseItem.IsReadOnly = $true',
   ]
@@ -139,8 +142,8 @@ export function removeBaseScript({
 },): string {
   return [
     '# mvm-base-remove',
-    `$mvmBaseFile = ${powerShellSingleQuoted(file,)}`,
-    `$mvmBaseMeta = ${powerShellSingleQuoted(recordPath,)}`,
+    `$mvmBaseFile = ${powerShellQuote(file,)}`,
+    `$mvmBaseMeta = ${powerShellQuote(recordPath,)}`,
     '$mvmItem = Get-Item -LiteralPath $mvmBaseFile -ErrorAction SilentlyContinue',
     'if ($null -ne $mvmItem) { $mvmItem.IsReadOnly = $false }',
     'Remove-Item -LiteralPath $mvmBaseFile -Force -ErrorAction SilentlyContinue',
@@ -166,7 +169,7 @@ export function removeBaseScript({
 export function childParentPathsScript({ root, }: { readonly root: string; },): string {
   return [
     '# mvm-base-child-parents',
-    `$mvmBaseRoot = ${powerShellSingleQuoted(root,)}`,
+    `$mvmBaseRoot = ${powerShellQuote(root,)}`,
     'Get-ChildItem -LiteralPath $mvmBaseRoot -Recurse -Filter *.vhdx -ErrorAction SilentlyContinue | ForEach-Object {',
     '  $mvmDisk = Get-VHD -Path $_.FullName -ErrorAction SilentlyContinue',
     `  if (($null -ne $mvmDisk) -and $mvmDisk.ParentPath) { Write-Output ("${CHILD_PARENT_PREFIX}" + $mvmDisk.ParentPath) }`,

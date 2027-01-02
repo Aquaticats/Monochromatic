@@ -12,8 +12,10 @@ import { createHash, } from 'node:crypto';
 
 import { setTimeout as delay, } from 'node:timers/promises';
 
+import {
+  shellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { runOnHost, } from '../hosts/index.ts';
-import { posixQuote, } from './utmctl.ts';
 
 //region Constants
 
@@ -104,9 +106,9 @@ export async function macosGuestAddressFromLease({
    Script reading the lease file and printing the address of the entry whose
    hardware address matches, or nothing.
    */
-  const script = `lease=${posixQuote(leasePath,)}
+  const script = `lease=${shellQuote(leasePath,)}
 if [ ! -r "$lease" ]; then exit 0; fi
-awk -v mac=${posixQuote(shortMac,)} '
+awk -v mac=${shellQuote(shortMac,)} '
   /^\\{$/ { found="" }
   /ip_address=/ { sub(/^.*ip_address=/, ""); ip=$0 }
   /hw_address=/ {
@@ -126,7 +128,7 @@ awk -v mac=${posixQuote(shortMac,)} '
     words: [
       'sh',
       '-c',
-      posixQuote(script,),
+      shellQuote(script,),
     ],
   },);
   if (answer.status !== 0)

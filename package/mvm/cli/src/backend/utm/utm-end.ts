@@ -10,6 +10,9 @@
  */
 
 import {
+  shellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import {
   NO_MAKER_PROCESS,
   readMakerProcess,
   runOnHost,
@@ -21,7 +24,6 @@ import { utmBaseFolder, } from './config.ts';
 import { utmList, } from './utm-list.ts';
 import { removeMachineKeyFolder, } from './utm-ssh-keys.ts';
 import {
-  posixQuote,
   runUtmctl,
 } from './utmctl.ts';
 
@@ -84,7 +86,7 @@ async function runMacScript({
     words: [
       'sh',
       '-c',
-      posixQuote(script,),
+      shellQuote(script,),
     ],
   },);
   if (answer.status !== 0) {
@@ -115,7 +117,7 @@ async function folderStands({
 },): Promise<boolean> {
   return (await runMacScript({
     alias,
-    script: `if [ -e ${posixQuote(folder,)} ]; then printf YES; else printf NO; fi`,
+    script: `if [ -e ${shellQuote(folder,)} ]; then printf YES; else printf NO; fi`,
   },)).trim()
     === 'YES';
 }
@@ -144,7 +146,7 @@ async function endMakerProcess({
    Script that checks the start time, sends TERM, waits bounded, then KILL.
    */
   const script = `pid=${String(maker.pid,)};
-started=${posixQuote(maker.startedAt,)};
+started=${shellQuote(maker.startedAt,)};
 current="$(ps -p "$pid" -o lstart= 2>/dev/null | sed 's/^ *//;s/ *$//')";
 if [ "$current" != "$started" ]; then printf GONE; exit 0; fi;
 kill -TERM "$pid" 2>/dev/null || true;
@@ -289,7 +291,7 @@ export async function endUtmMachine({
   },)) {
     await runMacScript({
       alias,
-      script: `rm -rf -- ${posixQuote(folder,)}`,
+      script: `rm -rf -- ${shellQuote(folder,)}`,
     },);
   }
   if (uuid !== undefined) {

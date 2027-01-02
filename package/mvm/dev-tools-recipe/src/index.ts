@@ -102,7 +102,6 @@ export {
   gitLfsLinesOf,
   linksLinesOf,
   opensshBuildLinesOf,
-  quotedWord,
   releaseFolderOf,
   rustLinesOf,
   systemGitCleanupLinesOf,
@@ -169,7 +168,6 @@ export {
 } from './windows-dev-tools-pins.ts';
 export {
   doneStepLineOf,
-  psQuoted,
   publishedChecksumDownloadLinesOf,
   publishedGitHubAssetDigestDownloadLinesOf,
   startStepLineOf,

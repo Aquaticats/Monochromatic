@@ -5,7 +5,9 @@
  @module
  */
 
-import { posixQuote, } from './utmctl.ts';
+import {
+  shellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import {
   guestSshArgs,
 } from './utm-ssh-keys.ts';
@@ -60,7 +62,7 @@ export async function utmPushFile({
     args: guestSshArgs({
       address,
       alias,
-      command: `sh -c ${posixQuote(`base64 -d > ${posixQuote(guestPath,)}`,)}`,
+      command: `sh -c ${shellQuote(`base64 -d > ${shellQuote(guestPath,)}`,)}`,
       keyPath,
     },),
     input: encoded,
@@ -116,8 +118,8 @@ export async function utmPullFile({
       address,
       alias,
       command: asRoot
-        ? `sudo --non-interactive -- base64 ${posixQuote(guestPath,)}`
-        : `sh -c ${posixQuote(`base64 < ${posixQuote(guestPath,)}`,)}`,
+        ? `sudo --non-interactive -- base64 ${shellQuote(guestPath,)}`
+        : `sh -c ${shellQuote(`base64 < ${shellQuote(guestPath,)}`,)}`,
       keyPath,
     },),
   },);

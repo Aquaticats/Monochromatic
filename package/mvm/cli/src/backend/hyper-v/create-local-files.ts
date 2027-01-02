@@ -13,13 +13,15 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import {
+  powerShellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { createIso, } from '../../iso9660.ts';
 import { spawn, } from '../../spawn.ts';
 import { uploadBaseFile, } from './base-image-host.ts';
-import { powerShellSingleQuoted, } from './maker-identity.ts';
 import { runHostPowerShell, } from './operations.ts';
 import {
   hyperVDataDir,
@@ -283,7 +285,7 @@ export async function writeHostBinary({
   const made = await runHostPowerShell({
     alias,
     deadlineMs: 60_000,
-    script: `New-Item -ItemType Directory -Force -Path ${powerShellSingleQuoted(folder,)} | Out-Null`,
+    script: `New-Item -ItemType Directory -Force -Path ${powerShellQuote(folder,)} | Out-Null`,
   },);
   if (made.status !== 0) {
     throw new Error(`making ${folder} on host ${alias} failed with status ${String(made.status,)}: ${made.stderr

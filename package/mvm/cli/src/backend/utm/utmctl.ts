@@ -9,6 +9,9 @@
  */
 
 import {
+  shellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import {
   HostNoAnswerError,
   runOnHost,
 } from '../hosts/index.ts';
@@ -75,26 +78,6 @@ export class UtmCommandFailedError extends Error {
 //endregion Errors
 
 //region Quoting
-
-/**
- Quotes text as one single-quoted POSIX shell word.
-
- @param text - text to quote
-
- @returns the quoted word
-
- @example
- ```ts
- posixQuote("a b"); // "'a b'"
- ```
- */
-export function posixQuote(text: string,): string {
-  return `'${text.replaceAll(
-    "'",
-    String.raw`'\''`,
-  )}'`;
-}
-
 //endregion Quoting
 
 //region One call
@@ -144,7 +127,7 @@ export async function runUtmctl({
     ...utmctlCommand(),
     ...args,
   ].map(function quote(word,) {
-    return posixQuote(word,);
+    return shellQuote(word,);
   },)
     .join(' ',);
   try {
@@ -157,7 +140,7 @@ export async function runUtmctl({
       words: [
         'sh',
         '-c',
-        posixQuote(script,),
+        shellQuote(script,),
       ],
     },);
     return {

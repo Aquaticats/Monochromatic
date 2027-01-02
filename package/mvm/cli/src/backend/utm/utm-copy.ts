@@ -18,7 +18,6 @@ import {
 } from './utm-bundle.ts';
 import { utmIpAddress, } from './utm-list.ts';
 import {
-  posixQuote,
   runUtmctl,
 } from './utmctl.ts';
 import {
@@ -32,6 +31,9 @@ import {
 import { runOnHost, } from '../hosts/index.ts';
 import { setTimeout as delay, } from 'node:timers/promises';
 
+import {
+  shellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 //region Constants
 
 /**
@@ -118,23 +120,23 @@ export function utmCopyMakerScript({
   readonly name: string;
 },): string {
   return `set -e
-folder=${posixQuote(folder,)}
+folder=${shellQuote(folder,)}
 mkdir -p "$folder"
 printf '%s\\t%s\\n' "$$" "$(ps -p $$ -o lstart= | sed 's/^ *//;s/ *$//')" > "$folder/maker-process"
-cp -c -R ${posixQuote(baseBundle,)} ${posixQuote(bundle,)}
-disk=${posixQuote(`${bundle}/Data/disk.raw`,)}
+cp -c -R ${shellQuote(baseBundle,)} ${shellQuote(bundle,)}
+disk=${shellQuote(`${bundle}/Data/disk.raw`,)}
 wanted_bytes=${String(diskGiB * BYTES_PER_GIBIBYTE,)}
 current_bytes="$(stat -f %z "$disk")"
 if [ "$current_bytes" -lt "$wanted_bytes" ]; then
   truncate -s "$wanted_bytes" "$disk"
 fi
-printf %s ${posixQuote(encodedPlist,)} | base64 -d > ${posixQuote(`${bundle}/config.plist`,)}
+printf %s ${shellQuote(encodedPlist,)} | base64 -d > ${shellQuote(`${bundle}/config.plist`,)}
 mkdir -p "$folder/seed"
-printf %s ${posixQuote(encodedUserData,)} | base64 -d > "$folder/seed/user-data"
+printf %s ${shellQuote(encodedUserData,)} | base64 -d > "$folder/seed/user-data"
 printf 'instance-id: ${utmDisplayName(name,)}\nlocal-hostname: ${utmDisplayName(name,)}\n' > "$folder/seed/meta-data"
-rm -f -- ${posixQuote(`${bundle}/Data/seed.iso`,)}
-hdiutil makehybrid -iso -joliet -default-volume-name cidata -o ${posixQuote(`${bundle}/Data/seed.iso`,)} "$folder/seed"
-open -g -a /Applications/UTM.app ${posixQuote(bundle,)}
+rm -f -- ${shellQuote(`${bundle}/Data/seed.iso`,)}
+hdiutil makehybrid -iso -joliet -default-volume-name cidata -o ${shellQuote(`${bundle}/Data/seed.iso`,)} "$folder/seed"
+open -g -a /Applications/UTM.app ${shellQuote(bundle,)}
 `;
 }
 
@@ -274,7 +276,7 @@ ssh_pwauth: false
     words: [
       'sh',
       '-c',
-      posixQuote(script,),
+      shellQuote(script,),
     ],
   },);
   if (made.status !== 0) {

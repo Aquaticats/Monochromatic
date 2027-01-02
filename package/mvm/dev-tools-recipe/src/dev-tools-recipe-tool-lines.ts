@@ -8,6 +8,9 @@
  */
 
 import {
+  shellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import {
   gitCompiledLinesOf,
   opensshCompiledLinesOf,
 } from './dev-tools-recipe-compiled-lines.ts';
@@ -41,26 +44,6 @@ import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
 import type { DevToolsSystem, } from './dev-tools-recipe-systems.ts';
 
 //region Helpers
-
-/**
- One shell word quoted so the shell reads it back as itself alone.
-
- @param word - shell word
-
- @returns shell word in single quotes
-
- @example
- ```ts
- quotedWord(`it's`); // `'it'\\''s'`
- ```
- */
-export function quotedWord(word: string,): string {
-  return `'${word.replaceAll(
-    "'",
-    `'\\''`,
-  )}'`;
-}
-
 /**
  The folder a release archive unpacks into at `/root`, named so a rebuild
  replaces it.
@@ -128,7 +111,7 @@ export function gitBuildLinesOf({
    */
   const makeWords = `make --jobs="$(nproc)" prefix=${DEV_TOOLS_GIT_PREFIX} sysconfdir=/etc NO_TCLTK=1 NO_GETTEXT=1 NO_PERL=1 NO_PYTHON=1 NO_RUST=1`;
   return [
-    `echo ${quotedWord(`mvm dev tools: building git ${pins.git
+    `echo ${shellQuote(`mvm dev tools: building git ${pins.git
       .release}`,)}`,
     `rm --recursive --force ${sourceFolder}`,
     `curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_DOWNLOAD_PATH} ${pins.git
@@ -171,7 +154,7 @@ export function gitLfsLinesOf(pins: DevToolsRecipePins,): readonly string[] {
       .release,
   },);
   return [
-    `echo ${quotedWord(`mvm dev tools: installing git-lfs ${pins.gitLfs
+    `echo ${shellQuote(`mvm dev tools: installing git-lfs ${pins.gitLfs
       .release}`,)}`,
     `rm --recursive --force ${sourceFolder}`,
     `curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_DOWNLOAD_PATH} ${pins.gitLfs
@@ -225,7 +208,7 @@ export function opensshBuildLinesOf({
    */
   const privsep = `${DEV_TOOLS_OPENSSH_PREFIX}/var/empty`;
   return [
-    `echo ${quotedWord(`mvm dev tools: building OpenSSH ${pins.openssh
+    `echo ${shellQuote(`mvm dev tools: building OpenSSH ${pins.openssh
       .release}`,)}`,
     `rm --recursive --force ${sourceFolder}`,
     `curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_DOWNLOAD_PATH} ${pins.openssh
@@ -259,25 +242,25 @@ export function rustLinesOf(pins: DevToolsRecipePins,): readonly string[] {
   const componentFlags = pins.rust
     .components
     .map(function componentFlag(component: string,): string {
-      return ` --component ${quotedWord(component,)}`;
+      return ` --component ${shellQuote(component,)}`;
     },)
     .join('',);
   return [
-    `echo ${quotedWord(`mvm dev tools: installing rustup ${pins.rustupInit
+    `echo ${shellQuote(`mvm dev tools: installing rustup ${pins.rustupInit
       .release}`,)}`,
     `curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_RUSTUP_INIT_PATH} ${pins.rustupInit
       .url}`,
     String.raw`printf '%s  %s\n' ${pins.rustupInit
       .sha256} ${DEV_TOOLS_RUSTUP_INIT_PATH} | sha256sum --check --strict -`,
     `chmod 0755 ${DEV_TOOLS_RUSTUP_INIT_PATH}`,
-    `RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME} CARGO_HOME=${DEV_TOOLS_RUSTUP_CARGO_HOME} ${DEV_TOOLS_RUSTUP_INIT_PATH} --yes --profile minimal --default-toolchain ${quotedWord(pins.rust
+    `RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME} CARGO_HOME=${DEV_TOOLS_RUSTUP_CARGO_HOME} ${DEV_TOOLS_RUSTUP_INIT_PATH} --yes --profile minimal --default-toolchain ${shellQuote(pins.rust
       .release,)} --no-modify-path`,
     `rm --force ${DEV_TOOLS_RUSTUP_INIT_PATH}`,
-    `echo ${quotedWord(`mvm dev tools: installing Rust ${pins.rust
+    `echo ${shellQuote(`mvm dev tools: installing Rust ${pins.rust
       .release}`,)}`,
-    `RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME} CARGO_HOME=${DEV_TOOLS_RUSTUP_CARGO_HOME} ${DEV_TOOLS_RUSTUP_CARGO_HOME}/bin/rustup toolchain install ${quotedWord(pins.rust
+    `RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME} CARGO_HOME=${DEV_TOOLS_RUSTUP_CARGO_HOME} ${DEV_TOOLS_RUSTUP_CARGO_HOME}/bin/rustup toolchain install ${shellQuote(pins.rust
       .release,)} --profile minimal${componentFlags} --no-self-update`,
-    `RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME} CARGO_HOME=${DEV_TOOLS_RUSTUP_CARGO_HOME} ${DEV_TOOLS_RUSTUP_CARGO_HOME}/bin/rustup default ${quotedWord(pins.rust
+    `RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME} CARGO_HOME=${DEV_TOOLS_RUSTUP_CARGO_HOME} ${DEV_TOOLS_RUSTUP_CARGO_HOME}/bin/rustup default ${shellQuote(pins.rust
       .release,)} >/dev/null`,
   ];
 }

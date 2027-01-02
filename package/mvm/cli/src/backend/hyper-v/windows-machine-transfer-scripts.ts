@@ -6,7 +6,9 @@
  @module
  */
 
-import { powerShellSingleQuoted, } from './maker-identity.ts';
+import {
+  powerShellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { HYPERV_WINDOWS_GUEST_USER, } from './windows-base-facts.ts';
 
 /**
@@ -26,8 +28,8 @@ function sessionOpen({ machineId, }: { readonly machineId: string; },): readonly
   return [
     '$mvmPw = [Console]::In.ReadLine()',
     '$mvmSec = ConvertTo-SecureString $mvmPw -AsPlainText -Force',
-    `$mvmCred = New-Object System.Management.Automation.PSCredential(${powerShellSingleQuoted(HYPERV_WINDOWS_GUEST_USER,)}, $mvmSec)`,
-    `$mvmId = ${powerShellSingleQuoted(machineId,)}`,
+    `$mvmCred = New-Object System.Management.Automation.PSCredential(${powerShellQuote(HYPERV_WINDOWS_GUEST_USER,)}, $mvmSec)`,
+    `$mvmId = ${powerShellQuote(machineId,)}`,
     '$mvmSession = New-PSSession -VMId $mvmId -Credential $mvmCred -ErrorAction Stop',
   ];
 }
@@ -63,8 +65,8 @@ export function windowsMachinePushScript({
     '# mvm-windows-push',
     '$ErrorActionPreference = \'Stop\'',
     ...sessionOpen({ machineId, },),
-    `$mvmPath = ${powerShellSingleQuoted(guestPath,)}`,
-    `$mvmHost = ${powerShellSingleQuoted(hostPath,)}`,
+    `$mvmPath = ${powerShellQuote(guestPath,)}`,
+    `$mvmHost = ${powerShellQuote(hostPath,)}`,
     'try {',
     '  Invoke-Command -Session $mvmSession -ArgumentList $mvmPath -ScriptBlock {',
     '    param($Path)',
@@ -119,8 +121,8 @@ export function windowsMachinePullScript({
     '# mvm-windows-pull',
     '$ErrorActionPreference = \'Stop\'',
     ...sessionOpen({ machineId, },),
-    `$mvmPath = ${powerShellSingleQuoted(guestPath,)}`,
-    `$mvmHost = ${powerShellSingleQuoted(hostPath,)}`,
+    `$mvmPath = ${powerShellQuote(guestPath,)}`,
+    `$mvmHost = ${powerShellQuote(hostPath,)}`,
     'try {',
     '  $mvmInfo = Invoke-Command -Session $mvmSession -ArgumentList $mvmPath -ScriptBlock {',
     '    param($Path)',

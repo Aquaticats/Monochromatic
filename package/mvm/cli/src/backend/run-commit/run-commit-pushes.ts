@@ -14,12 +14,14 @@ import {
 } from 'node:path';
 
 import {
+  shellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import {
   caughtValueText,
 } from '@monochromatic-dev/caught-value-core/ts';
 
 import { RUN_COMMIT_REPOSITORY_DIR, } from './commit-checkout.ts';
 import { RUN_COMMIT_NORMAL_ACCOUNT, } from './normal-user.ts';
-import { phaseQuotedWord, } from './run-commit-phase-scripts.ts';
 import type { RunCommitPort, } from './port.ts';
 import { resolvedGuestPathOf, } from './run-commit-results.ts';
 
@@ -296,13 +298,11 @@ export async function pushTargetsOf({
  ```
  */
 function quotedWordListOf(words: readonly string[],): string {
-  /**
-   One quoted word per input word.
-   */
-  const quoted: string[] = [];
-  for (const word of words)
-    quoted.push(phaseQuotedWord(word,),);
-  return quoted.join(' ',);
+  return words
+    .map(function quotedWord(word: string,): string {
+      return shellQuote(word,);
+    },)
+    .join(' ',);
 }
 
 /**

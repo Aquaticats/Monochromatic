@@ -6,8 +6,10 @@
  @module
  */
 
+import {
+  shellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { runOnHost, } from '../hosts/index.ts';
-import { posixQuote, } from './utmctl.ts';
 
 //region Picture
 
@@ -49,8 +51,8 @@ export async function captureWindowsGuestScreen({
    Script that asks the monitor for the picture only when the socket stands,
    waiting a bounded moment for the file to appear.
    */
-  const script = `sock=${posixQuote(socket,)}
-picture=${posixQuote(path,)}
+  const script = `sock=${shellQuote(socket,)}
+picture=${shellQuote(path,)}
 if [ -S "$sock" ]; then
   printf 'screendump %s\\n' "$picture" | nc -U "$sock" >/dev/null 2>&1 || true
   i=0
@@ -61,7 +63,7 @@ fi`;
     words: [
       'sh',
       '-c',
-      posixQuote(script,),
+      shellQuote(script,),
     ],
   },);
   return path;

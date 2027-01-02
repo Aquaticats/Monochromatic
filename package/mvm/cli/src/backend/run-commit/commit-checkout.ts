@@ -12,6 +12,9 @@
 
 import { dirname, } from 'node:path';
 
+import {
+  shellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { DEV_TOOLS_RUSTUP_HOME, } from '../../dev-tools-recipe-paths.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import { startFileLinesOf, } from './start-file.ts';
@@ -40,26 +43,6 @@ export const RUN_COMMIT_REPOSITORY_DIR = '/root/mvm-run-commit/repository';
 //endregion Constants
 
 //region Script
-
-/**
- One word quoted so a POSIX shell reads it back as that word alone.
- 
- @param word - one shell word
- 
- @returns the quoted word
-
- @example
- ```ts
- posixQuotedWord(`it's`); // => `'it'\\''s'`
- ```
- */
-function posixQuotedWord(word: string,): string {
-  return `'${word.replaceAll(
-    "'",
-    `'\\''`,
-  )}'`;
-}
-
 /**
  The guest script that checks out the commit and runs the command line.
  
@@ -107,23 +90,23 @@ export function runCommitScriptOf({
   /**
    Quoted repository folder.
    */
-  const dir = posixQuotedWord(repositoryDir,);
+  const dir = shellQuote(repositoryDir,);
   /**
    Quoted lock file path beside the repository, held with flock while the checkout and command run.
    */
-  const lockPath = posixQuotedWord(`${repositoryDir}.lock`,);
+  const lockPath = shellQuote(`${repositoryDir}.lock`,);
   /**
    Quoted parent folder of the checkout, which exists before the lock file is opened.
    */
-  const lockDirectory = posixQuotedWord(dirname(repositoryDir,),);
+  const lockDirectory = shellQuote(dirname(repositoryDir,),);
   /**
    Quoted full commit hash.
    */
-  const commit = posixQuotedWord(source.commit,);
+  const commit = shellQuote(source.commit,);
   /**
    Quoted anonymous remote URL.
    */
-  const url = posixQuotedWord(source.remoteUrl,);
+  const url = shellQuote(source.remoteUrl,);
   /**
    The command line the guest's shell reads.
    */
@@ -134,11 +117,11 @@ export function runCommitScriptOf({
   /**
    Folder holding the command status file beside the marker folder.
    */
-  const markerDirectory = posixQuotedWord(`${home}/.mvm`,);
+  const markerDirectory = shellQuote(`${home}/.mvm`,);
   /**
    Path the command's own exit status is left at for a short second connection.
    */
-  const statusPath = posixQuotedWord(`${home}/.mvm/command-status`,);
+  const statusPath = shellQuote(`${home}/.mvm/command-status`,);
   return [
     'set -eu',
     'command_started=0',
@@ -149,8 +132,8 @@ export function runCommitScriptOf({
     `  printf '%s\\n' 'mvm run-commit: another command is running in this checkout; wait for it to finish, or run this command with another --name' >&2`,
     '  exit 75',
     'fi',
-    `export GIT_ASKPASS=${posixQuotedWord('',)}`,
-    `export HOME=${posixQuotedWord(home,)}`,
+    `export GIT_ASKPASS=${shellQuote('',)}`,
+    `export HOME=${shellQuote(home,)}`,
     'export GIT_TERMINAL_PROMPT=0',
     'export GIT_CONFIG_GLOBAL=/dev/null',
     'export GIT_CONFIG_NOSYSTEM=1',
@@ -259,19 +242,19 @@ export function runCommitRefreshScriptOf({
   /**
    Quoted repository folder.
    */
-  const dir = posixQuotedWord(repositoryDir,);
+  const dir = shellQuote(repositoryDir,);
   /**
    Quoted full commit hash.
    */
-  const commit = posixQuotedWord(source.commit,);
+  const commit = shellQuote(source.commit,);
   /**
    Quoted anonymous remote URL.
    */
-  const url = posixQuotedWord(source.remoteUrl,);
+  const url = shellQuote(source.remoteUrl,);
   return [
     'set -eu',
-    `export GIT_ASKPASS=${posixQuotedWord('',)}`,
-    `export HOME=${posixQuotedWord(home,)}`,
+    `export GIT_ASKPASS=${shellQuote('',)}`,
+    `export HOME=${shellQuote(home,)}`,
     'export GIT_TERMINAL_PROMPT=0',
     'export GIT_CONFIG_GLOBAL=/dev/null',
     'export GIT_CONFIG_NOSYSTEM=1',

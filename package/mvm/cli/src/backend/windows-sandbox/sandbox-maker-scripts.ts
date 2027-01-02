@@ -6,9 +6,11 @@
  */
 
 import {
+  powerShellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import {
   hostPathJoin,
   MAKER_FILE,
-  powerShellSingleQuoted,
   SANDBOX_END_MAKER_MARKER,
   SANDBOX_REMOVE_FOLDER_MARKER,
 } from './power-shell.ts';
@@ -53,7 +55,7 @@ export function endMakerScript({
   /**
    Quoted task name.
    */
-  const name = powerShellSingleQuoted(taskName,);
+  const name = powerShellQuote(taskName,);
   /**
    Payload line the stand-in connection reads.
    */
@@ -67,7 +69,7 @@ export function endMakerScript({
     "$ProgressPreference = 'SilentlyContinue'",
     `Stop-ScheduledTask -TaskName ${name} -ErrorAction SilentlyContinue`,
     `Unregister-ScheduledTask -TaskName ${name} -Confirm:$false -ErrorAction SilentlyContinue | Out-Null`,
-    `$mvmMakerFile = ${powerShellSingleQuoted(hostPathJoin({
+    `$mvmMakerFile = ${powerShellQuote(hostPathJoin({
       child: MAKER_FILE,
       folder,
     },),)}`,
@@ -114,7 +116,7 @@ export function removeFolderScript(folder: string,): string {
   /**
    Quoted folder.
    */
-  const quoted = powerShellSingleQuoted(folder,);
+  const quoted = powerShellQuote(folder,);
   return [
     `${SANDBOX_REMOVE_FOLDER_MARKER}${payload}`,
     "$ProgressPreference = 'SilentlyContinue'",

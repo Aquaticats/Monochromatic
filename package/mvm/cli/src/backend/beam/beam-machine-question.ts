@@ -6,6 +6,9 @@
  @module
  */
 
+import {
+  shellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import type { ExecResult, } from '../../exec.ts';
@@ -16,7 +19,6 @@ import {
   commandStatusFromText,
   RUN_COMMIT_COMMAND_STATUS_PATH,
 } from '../run-commit/run-commit-command-status.ts';
-import { posixQuotedWord, } from '../run-report/guest-metrics-shell.ts';
 import { beamExec, } from './exec.ts';
 
 //region Constants
@@ -156,7 +158,7 @@ export async function claimTokenOf({
   const answer = await askBeamMachine({
     deadlineMs,
     name,
-    words: [`cat -- ${posixQuotedWord(path,)}`,],
+    words: [`cat -- ${shellQuote(path,)}`,],
   },);
   if (answer.kind === 'no-answer')
     return answer;

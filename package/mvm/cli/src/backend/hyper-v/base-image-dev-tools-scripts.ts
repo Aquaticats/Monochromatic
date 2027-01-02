@@ -5,10 +5,12 @@
  wrote on it.
  */
 
+import {
+  powerShellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { DEFAULT_LINUX_DISK_GIB, } from '../size-request.ts';
 import {
   makerIdentityFirstActScript,
-  powerShellSingleQuoted,
 } from './maker-identity.ts';
 
 //region Constants
@@ -73,14 +75,14 @@ export function bakeMachineCreateScript({
     '# mvm-hyper-v-bake-create',
     makerIdentityFirstActScript({ folder, },),
     '$ErrorActionPreference = \'Stop\'',
-    `Copy-Item -LiteralPath ${powerShellSingleQuoted(sourceBase,)} -Destination ${powerShellSingleQuoted(basePath,)} -Force`,
-    `$mvmDisk = Get-Item -LiteralPath ${powerShellSingleQuoted(basePath,)}`,
+    `Copy-Item -LiteralPath ${powerShellQuote(sourceBase,)} -Destination ${powerShellQuote(basePath,)} -Force`,
+    `$mvmDisk = Get-Item -LiteralPath ${powerShellQuote(basePath,)}`,
     '$mvmDisk.IsReadOnly = $false',
-    `Resize-VHD -Path ${powerShellSingleQuoted(basePath,)} -SizeBytes ${diskSize}`,
-    `$mvmVm = New-VM -Name ${powerShellSingleQuoted(machineName,)} -MemoryStartupBytes ${memory} -Generation 2 -Path ${powerShellSingleQuoted(folder,)} -VHDPath ${powerShellSingleQuoted(basePath,)} -SwitchName 'Default Switch'`,
+    `Resize-VHD -Path ${powerShellQuote(basePath,)} -SizeBytes ${diskSize}`,
+    `$mvmVm = New-VM -Name ${powerShellQuote(machineName,)} -MemoryStartupBytes ${memory} -Generation 2 -Path ${powerShellQuote(folder,)} -VHDPath ${powerShellQuote(basePath,)} -SwitchName 'Default Switch'`,
     `Set-VMProcessor -VMName $mvmVm.Name -Count ${String(BASE_BAKE_VCPUS,)}`,
     'Set-VMFirmware -VMName $mvmVm.Name -EnableSecureBoot Off',
-    `Add-VMDvdDrive -VMName $mvmVm.Name -Path ${powerShellSingleQuoted(seedPath,)}`,
+    `Add-VMDvdDrive -VMName $mvmVm.Name -Path ${powerShellQuote(seedPath,)}`,
     'Set-VMFirmware -VMName $mvmVm.Name -BootOrder (Get-VMHardDiskDrive -VMName $mvmVm.Name)',
     'Set-VM -VMName $mvmVm.Name -AutomaticCheckpointsEnabled $false',
     `Set-VMMemory -VMName $mvmVm.Name -DynamicMemoryEnabled $false -StartupBytes ${memory}`,
@@ -105,7 +107,7 @@ export function bakeMachineCreateScript({
 export function bakeMachineStateScript({ machineId, }: { readonly machineId: string; },): string {
   return [
     '# mvm-hyper-v-bake-state',
-    `$mvmVm = Get-VM -Id ${powerShellSingleQuoted(machineId,)} -ErrorAction SilentlyContinue`,
+    `$mvmVm = Get-VM -Id ${powerShellQuote(machineId,)} -ErrorAction SilentlyContinue`,
     'if ($null -eq $mvmVm) { Write-Output \'GONE\' } elseif ($mvmVm.State -eq \'Off\') { Write-Output \'OFF\' } else { Write-Output ("STATE " + $mvmVm.State) }',
   ]
     .join('\n',);
@@ -126,7 +128,7 @@ export function bakeMachineStateScript({ machineId, }: { readonly machineId: str
 export function baseLengthScript({ file, }: { readonly file: string; },): string {
   return [
     '# mvm-base-length',
-    `$mvmBaseFile = ${powerShellSingleQuoted(file,)}`,
+    `$mvmBaseFile = ${powerShellQuote(file,)}`,
     'Write-Output ((Get-Item -LiteralPath $mvmBaseFile).Length)',
   ]
     .join('\n',);
@@ -157,10 +159,10 @@ export function bakeStatusScript({
   return [
     '# mvm-hyper-v-bake-result',
     "$ErrorActionPreference = 'Stop'",
-    `$mvmDisk = Mount-VHD -Path ${powerShellSingleQuoted(file,)} -PassThru`,
+    `$mvmDisk = Mount-VHD -Path ${powerShellQuote(file,)} -PassThru`,
     'try {',
     "  $mvmPart = Get-Partition -DiskNumber $mvmDisk.DiskNumber | Where-Object { $_.Type -eq 'System' } | Select-Object -First 1",
-    `  $mvmAccess = ${powerShellSingleQuoted(accessFolder,)}`,
+    `  $mvmAccess = ${powerShellQuote(accessFolder,)}`,
     '  New-Item -ItemType Directory -Force -Path $mvmAccess | Out-Null',
     '  Add-PartitionAccessPath -DiskNumber $mvmDisk.DiskNumber -PartitionNumber $mvmPart.PartitionNumber -AccessPath $mvmAccess',
     '  try {',

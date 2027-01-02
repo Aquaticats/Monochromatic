@@ -11,7 +11,9 @@
 
 import { createHash, } from 'node:crypto';
 
-import { quotedWord, } from './dev-tools-recipe-tool-lines.ts';
+import {
+  shellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 
 //region Archives
 
@@ -54,7 +56,7 @@ export function archiveInstallLinesOf({
   readonly stripComponents: number;
 },): readonly string[] {
   return [
-    `  echo ${quotedWord(`mvm dev tools: installing ${release.release}`,)}`,
+    `  echo ${shellQuote(`mvm dev tools: installing ${release.release}`,)}`,
     `  mkdir --parents ${destination}`,
     `  curl --fail --location --retry 2 --max-time 600 --output ${archivePath} ${release.url}`,
     String.raw`  printf '%s  %s\n' ${release.sha256} ${archivePath} | sha256sum --check --strict -`,
@@ -94,7 +96,7 @@ export function binaryInstallLinesOf({
   };
 },): readonly string[] {
   return [
-    `  echo ${quotedWord(`mvm dev tools: installing ${release.release}`,)}`,
+    `  echo ${shellQuote(`mvm dev tools: installing ${release.release}`,)}`,
     `  mkdir --parents ${destination.slice(
       0,
       destination.lastIndexOf('/',),
@@ -194,8 +196,8 @@ export function componentLinesOf({
    */
   const condition = keys
     .map(function hasEntry(key: string,): string {
-      return `dev_tools_has ${quotedWord(key,)} ${
-        quotedWord(`${entries[key] ?? ''}:${digest}`,)
+      return `dev_tools_has ${shellQuote(key,)} ${
+        shellQuote(`${entries[key] ?? ''}:${digest}`,)
       }`;
     },)
     .join(' && ',);

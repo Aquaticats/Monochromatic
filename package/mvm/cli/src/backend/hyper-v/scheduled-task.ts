@@ -24,7 +24,10 @@
  @module
  */
 
-import { powerShellSingleQuoted, } from './maker-identity.ts';
+
+import {
+  powerShellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 
 //region Constants
 
@@ -198,11 +201,11 @@ export function registerDeadlineTaskScript({
   const taskName = deadlineTaskName(machineId,);
   return [
     '$ErrorActionPreference = \'Stop\'',
-    `$mvmAction = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ${powerShellSingleQuoted(`-NoProfile -NonInteractive -ExecutionPolicy Bypass -File ${destroyScriptPath} -MachineId ${machineId}`,)} -WorkingDirectory ${powerShellSingleQuoted(workingFolder,)}`,
-    `$mvmTrigger = New-ScheduledTaskTrigger -Once -At ([DateTime]::Parse(${powerShellSingleQuoted(deadlineIso,)}, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind).ToLocalTime())`,
+    `$mvmAction = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ${powerShellQuote(`-NoProfile -NonInteractive -ExecutionPolicy Bypass -File ${destroyScriptPath} -MachineId ${machineId}`,)} -WorkingDirectory ${powerShellQuote(workingFolder,)}`,
+    `$mvmTrigger = New-ScheduledTaskTrigger -Once -At ([DateTime]::Parse(${powerShellQuote(deadlineIso,)}, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind).ToLocalTime())`,
     `$mvmTrigger.EndBoundary = [DateTime]::Parse($mvmTrigger.StartBoundary, [Globalization.CultureInfo]::InvariantCulture).AddDays(${String(DEADLINE_TASK_KEPT_DAYS,)}).ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'")`,
     `$mvmSettings = New-ScheduledTaskSettingsSet ${DEADLINE_TASK_SETTINGS_SWITCHES}`,
-    `Register-ScheduledTask -TaskName ${powerShellSingleQuoted(taskName,)} -Action $mvmAction -Trigger $mvmTrigger -Settings $mvmSettings -User 'SYSTEM' -RunLevel Highest -Force | Out-Null`,
+    `Register-ScheduledTask -TaskName ${powerShellQuote(taskName,)} -Action $mvmAction -Trigger $mvmTrigger -Settings $mvmSettings -User 'SYSTEM' -RunLevel Highest -Force | Out-Null`,
     `Write-Output 'REGISTERED'`,
   ]
     .join('\n',);
@@ -225,7 +228,7 @@ export function readDeadlineTaskSettingsScript({ machineId, }: { readonly machin
   /**
    Task name built from the machine's own identifier.
    */
-  const taskName = powerShellSingleQuoted(deadlineTaskName(machineId,),);
+  const taskName = powerShellQuote(deadlineTaskName(machineId,),);
   return [
     `$mvmSettings = (Get-ScheduledTask -TaskName ${taskName}).Settings`,
     'Write-Output ("DisallowStartIfOnBatteries : " + $mvmSettings.DisallowStartIfOnBatteries)',
@@ -252,7 +255,7 @@ export function removeDeadlineTaskScript({ machineId, }: { readonly machineId: s
   /**
    Task name built from the machine's own identifier.
    */
-  const taskName = powerShellSingleQuoted(deadlineTaskName(machineId,),);
+  const taskName = powerShellQuote(deadlineTaskName(machineId,),);
   return `Unregister-ScheduledTask -TaskName ${taskName} -Confirm:$false -ErrorAction SilentlyContinue | Out-Null`;
 }
 

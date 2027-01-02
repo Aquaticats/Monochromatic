@@ -8,6 +8,9 @@
  @module
  */
 
+import {
+  shellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { validateName, } from '../../config.ts';
@@ -59,7 +62,6 @@ import { endMacMachine, } from './utm-mac-end.ts';
 import {
   macGuestAttemptFolder,
 } from './mac-guest-note-kind.ts';
-import { posixQuote, } from './utmctl.ts';
 import { windowsGuestFirmwareCopyScript, } from './mac-guest-firmware-copy.ts';
 import {
   MACOS_MAX_MEMORY_GIB,
@@ -183,7 +185,7 @@ export async function createMacMachine({
     words: [
       'sh',
       '-c',
-      posixQuote(`if [ -d ${posixQuote(baseBundle,)} ]; then printf YES; else printf NO; fi`,),
+      shellQuote(`if [ -d ${shellQuote(baseBundle,)} ]; then printf YES; else printf NO; fi`,),
     ],
   },);
   if ((baseCheck.status !== 0) || (baseCheck.stdout
@@ -281,7 +283,7 @@ export async function createMacMachine({
         ...((kind === 'windows') ? [diskSerial,] : []),
       ]
         .map(function q(word,) {
-          return posixQuote(word,);
+          return shellQuote(word,);
         },)
         .join(' ',);
       /**
@@ -294,7 +296,7 @@ export async function createMacMachine({
         ...((deadlineEpoch === undefined) ? [] : [String(deadlineEpoch,),]),
       ]
         .map(function q(word,) {
-          return posixQuote(word,);
+          return shellQuote(word,);
         },)
         .join(' ',);
       /**
@@ -302,15 +304,15 @@ export async function createMacMachine({
        copy's identity, starts the starter and waits for STARTED.
        */
       const script = `set -e
-folder=${posixQuote(folder,)}
+folder=${shellQuote(folder,)}
 mkdir -p "$folder"
 started="$(ps -p $$ -o lstart= | sed 's/^ *//;s/ *$//')"
 if [ -z "$started" ]; then started=UNKNOWN; fi
 printf '%s\\t%s\\n' "$$" "$started" > "$folder/maker-process"
 ${(kind === 'windows') ? windowsGuestFirmwareCopyScript() : ''}
-cp -c -R ${posixQuote(baseBundle,)} ${posixQuote(bundle,)}
-${posixQuote(helper,)} ${reidWords} > "$folder/identity"
-nohup ${posixQuote(helper,)} ${runWords} > "$folder/helper.log" 2>&1 < /dev/null &
+cp -c -R ${shellQuote(baseBundle,)} ${shellQuote(bundle,)}
+${shellQuote(helper,)} ${reidWords} > "$folder/identity"
+nohup ${shellQuote(helper,)} ${runWords} > "$folder/helper.log" 2>&1 < /dev/null &
 hpid=$!
 hstarted="$(ps -p "$hpid" -o lstart= | sed 's/^ *//;s/ *$//')"
 if [ -z "$hstarted" ]; then hstarted=UNKNOWN; fi
@@ -334,7 +336,7 @@ exit 1`;
         words: [
           'sh',
           '-c',
-          posixQuote(script,),
+          shellQuote(script,),
         ],
       },);
       if (madeAnswer.status !== 0) {

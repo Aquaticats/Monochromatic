@@ -3506,6 +3506,7 @@ files(
         "package/mvm/machine-traces/**",
         "package/numeric-format/core/**",
         "package/or-throw/core/**",
+        "package/shell-argument/core/**",
         "package/test-harness/core-diagnostic/**",
         "package/test-harness/core-expect/**",
         "package/test-harness/core-sandbox/**",

@@ -10,6 +10,9 @@
  @module
  */
 
+import {
+  shellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { gradleMirrorLinesOf, } from './run-commit-gradle-mirror.ts';
 import type { ToolchainPins, } from './toolchain-pins.ts';
 
@@ -28,26 +31,6 @@ export const RUN_COMMIT_MARKER_DIRECTORY = '/root/.mvm';
 //endregion Constants
 
 //region Helpers
-
-/**
- One shell word quoted so the machine's shell reads it back as itself alone.
-
- @param word - shell word
-
- @returns the single-quoted word
-
- @example
- ```ts
- quotedWord(`it's`); // `'it'\\''s'`
- ```
- */
-export function quotedWord(word: string,): string {
-  return `'${word.replaceAll(
-    "'",
-    `'\\''`,
-  )}'`;
-}
-
 /**
  The build-tools directory version the lock's Android packages name.
 
@@ -201,7 +184,9 @@ export async function androidSdkInstallLinesOf({
    */
   const packages = pins.androidSdk
     .packages
-    .map(quotedWord,)
+    .map(function quotedWord(word: string,): string {
+      return shellQuote(word,);
+    },)
     .join(' ',);
   /**
    Directory holding the build-tools programs.
@@ -211,17 +196,17 @@ export async function androidSdkInstallLinesOf({
    Lines that install the JDK and export its path.
    */
   const javaLines: string[] = [
-    `android_sdk_digest=${quotedWord(markerDigest,)}`,
+    `android_sdk_digest=${shellQuote(markerDigest,)}`,
     `if test "$(cat ${androidMarker} 2>/dev/null || true)" != "$android_sdk_digest"; then`,
     `  echo "mvm run-commit: installing Java ${pins.java
       .release}"`,
-    `  rm --recursive --force ${quotedWord(javaPrefix,)}`,
-    `  mkdir --parents ${quotedWord(javaPrefix,)}`,
+    `  rm --recursive --force ${shellQuote(javaPrefix,)}`,
+    `  mkdir --parents ${shellQuote(javaPrefix,)}`,
     `  curl --fail --location --retry 2 --max-time 600 --output ${javaArchive} ${pins.java
       .url}`,
     `  printf '%s  %s\\n' ${pins.java
       .sha256} ${javaArchive} | sha256sum --check --strict -`,
-    `  tar --extract --gzip --file ${javaArchive} --directory ${quotedWord(javaPrefix,)}`,
+    `  tar --extract --gzip --file ${javaArchive} --directory ${shellQuote(javaPrefix,)}`,
     `  rm --force ${javaArchive}`,
     ...(javaOnly
       ? [
@@ -229,8 +214,8 @@ export async function androidSdkInstallLinesOf({
       ]
       : []),
     'fi',
-    `java_home=${quotedWord(javaPrefix,)}`,
-    `for candidate in ${quotedWord(javaPrefix,)}/*; do`,
+    `java_home=${shellQuote(javaPrefix,)}`,
+    `for candidate in ${shellQuote(javaPrefix,)}/*; do`,
     '  if test -x "$candidate/bin/java"; then java_home="$candidate"; fi',
     'done',
     'export JAVA_HOME="$java_home"',
@@ -247,27 +232,27 @@ export async function androidSdkInstallLinesOf({
     `if test "$(cat ${androidMarker} 2>/dev/null || true)" != "$android_sdk_digest"; then`,
     `  echo "mvm run-commit: installing the Android SDK ${pins.androidSdk
       .release}"`,
-    `  rm --recursive --force ${quotedWord(androidHome,)}`,
-    `  mkdir --parents ${quotedWord(androidHome,)}`,
-    `  rm --recursive --force ${quotedWord(staging,)}`,
-    `  mkdir --parents ${quotedWord(staging,)}`,
+    `  rm --recursive --force ${shellQuote(androidHome,)}`,
+    `  mkdir --parents ${shellQuote(androidHome,)}`,
+    `  rm --recursive --force ${shellQuote(staging,)}`,
+    `  mkdir --parents ${shellQuote(staging,)}`,
     `  curl --fail --location --retry 2 --max-time 600 --output ${androidArchive} ${pins.androidSdk
       .url}`,
     `  printf '%s  %s\\n' ${pins.androidSdk
       .sha256} ${androidArchive} | sha256sum --check --strict -`,
-    `  ( cd ${quotedWord(staging,)} && jar --extract --file ${androidArchive} )`,
+    `  ( cd ${shellQuote(staging,)} && jar --extract --file ${androidArchive} )`,
     `  rm --force ${androidArchive}`,
-    `  rm --recursive --force ${quotedWord(destination,)}`,
-    `  mkdir --parents ${quotedWord(`${androidHome}/cmdline-tools`,)}`,
-    `  mv ${quotedWord(`${staging}/cmdline-tools`,)} ${quotedWord(destination,)}`,
-    `  chmod 0755 ${quotedWord(`${destination}/bin`,)}/*`,
-    `  rm --recursive --force ${quotedWord(staging,)}`,
-    `  yes | ANDROID_HOME=${quotedWord(androidHome,)} ANDROID_SDK_ROOT=${quotedWord(androidSdkRoot,)} ${quotedWord(`${destination}/bin/android`,)} sdk install${(packages === '') ? '' : ` ${packages}`}`,
+    `  rm --recursive --force ${shellQuote(destination,)}`,
+    `  mkdir --parents ${shellQuote(`${androidHome}/cmdline-tools`,)}`,
+    `  mv ${shellQuote(`${staging}/cmdline-tools`,)} ${shellQuote(destination,)}`,
+    `  chmod 0755 ${shellQuote(`${destination}/bin`,)}/*`,
+    `  rm --recursive --force ${shellQuote(staging,)}`,
+    `  yes | ANDROID_HOME=${shellQuote(androidHome,)} ANDROID_SDK_ROOT=${shellQuote(androidSdkRoot,)} ${shellQuote(`${destination}/bin/android`,)} sdk install${(packages === '') ? '' : ` ${packages}`}`,
     `  printf '%s\\n' "$android_sdk_digest" > ${androidMarker}`,
     'fi',
-    `export ANDROID_HOME=${quotedWord(androidHome,)}`,
-    `export ANDROID_SDK_ROOT=${quotedWord(androidSdkRoot,)}`,
-    `export PATH=${quotedWord(`${destination}/bin`,)}:${quotedWord(`${androidHome}/platform-tools`,)}:${quotedWord(buildTools,)}:$PATH`,
+    `export ANDROID_HOME=${shellQuote(androidHome,)}`,
+    `export ANDROID_SDK_ROOT=${shellQuote(androidSdkRoot,)}`,
+    `export PATH=${shellQuote(`${destination}/bin`,)}:${shellQuote(`${androidHome}/platform-tools`,)}:${shellQuote(buildTools,)}:$PATH`,
     ...(await gradleMirrorLinesOf()),
   ];
 }

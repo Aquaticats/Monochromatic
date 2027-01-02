@@ -7,8 +7,10 @@
  */
 
 import {
+  powerShellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import {
   hostPathJoin,
-  powerShellSingleQuoted,
   SANDBOX_ID_FILE,
   SANDBOX_WORK_AREA,
 } from './power-shell.ts';
@@ -154,7 +156,7 @@ function runMinimizedScript({
   const inner = `${programToken} ${argumentString(programArguments,)} > "${paths.stdoutPath}" 2> "${paths.stderrPath}"`;
   return [
     'Add-Type -TypeDefinition \'using System; using System.Runtime.InteropServices; public class MvmSandboxWindow { [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow); }\' -ErrorAction SilentlyContinue',
-    `$mvmProcess = Start-Process -FilePath 'cmd.exe' -ArgumentList ${powerShellSingleQuoted(`/d /s /c "${inner}"`,)} -PassThru -WindowStyle Hidden`,
+    `$mvmProcess = Start-Process -FilePath 'cmd.exe' -ArgumentList ${powerShellQuote(`/d /s /c "${inner}"`,)} -PassThru -WindowStyle Hidden`,
     '$null = $mvmProcess.Handle',
     'while (-not $mvmProcess.HasExited) {',
     "  Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like 'Windows Sandbox*' -and $_.MainWindowHandle -ne 0 } | ForEach-Object { [MvmSandboxWindow]::ShowWindow($_.MainWindowHandle, 6) | Out-Null }",
@@ -162,7 +164,7 @@ function runMinimizedScript({
     '}',
     '$mvmProcess.WaitForExit()',
     'if ($null -eq $mvmProcess.ExitCode) { throw \'Windows gave no exit code for the sandbox program\' }',
-    `[System.IO.File]::WriteAllText(${powerShellSingleQuoted(paths.statusPath,)}, [string]$mvmProcess.ExitCode)`,
+    `[System.IO.File]::WriteAllText(${powerShellQuote(paths.statusPath,)}, [string]$mvmProcess.ExitCode)`,
   ]
     .join('\n',);
 }
@@ -209,10 +211,10 @@ export function sandboxTaskScript({
   const body = (function bodyOf(): string[] {
     if (operation.kind === 'start') {
       return [
-        `[System.IO.File]::WriteAllText(${powerShellSingleQuoted(hostPathJoin({
+        `[System.IO.File]::WriteAllText(${powerShellQuote(hostPathJoin({
           child: SANDBOX_ID_FILE,
           folder: operation.folder,
-        },),)}, ${powerShellSingleQuoted(operation.sandboxId,)})`,
+        },),)}, ${powerShellQuote(operation.sandboxId,)})`,
         runMinimizedScript({
           paths,
           programArguments: [
@@ -344,7 +346,7 @@ export function sandboxTaskScript({
   })();
   return [
     "$ProgressPreference = 'SilentlyContinue'",
-    `$mvmTask = [ordered]@{ pid = $PID; startTime = (Get-Process -Id $PID).StartTime.ToUniversalTime().ToString('o') }; [System.IO.File]::WriteAllText(${powerShellSingleQuoted(paths.identityPath,)}, ($mvmTask | ConvertTo-Json -Compress))`,
+    `$mvmTask = [ordered]@{ pid = $PID; startTime = (Get-Process -Id $PID).StartTime.ToUniversalTime().ToString('o') }; [System.IO.File]::WriteAllText(${powerShellQuote(paths.identityPath,)}, ($mvmTask | ConvertTo-Json -Compress))`,
     ...body,
   ]
     .join('\n',);

@@ -5,6 +5,9 @@
  @module
  */
 
+import {
+  shellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
 import {
   DEV_TOOLS_GIT_PREFIX,
@@ -17,7 +20,6 @@ import {
 import {
   gitBuildLinesOf,
   opensshBuildLinesOf,
-  quotedWord,
 } from './dev-tools-recipe-tool-lines.ts';
 import { PACMAN_HOOKS_IN_A_CONTAINER_COMMAND, } from './pacman-hooks-in-a-container.ts';
 
@@ -76,7 +78,7 @@ export function compiledProgramBuildLinesOf({
     ...((program === 'git')
       ? [
         `export PATH=${DEV_TOOLS_GIT_PREFIX}/bin:$PATH`,
-        `${DEV_TOOLS_GIT_PREFIX}/bin/git --version | grep --fixed-strings --quiet ${quotedWord(`git version ${gitRelease}`,)}`,
+        `${DEV_TOOLS_GIT_PREFIX}/bin/git --version | grep --fixed-strings --quiet ${shellQuote(`git version ${gitRelease}`,)}`,
         `test -x ${DEV_TOOLS_GIT_PREFIX}/libexec/git-core/git-remote-https`,
         ...libraryChecksLinesOf([
           `${DEV_TOOLS_GIT_PREFIX}/bin/git`,
@@ -85,9 +87,9 @@ export function compiledProgramBuildLinesOf({
       ]
       : [
         `openssh_ssh_version=$(${DEV_TOOLS_OPENSSH_PREFIX}/bin/ssh -V 2>&1 || true)`,
-        `printf '%s\\n' "$openssh_ssh_version" | grep --fixed-strings --quiet ${quotedWord(`OpenSSH_${opensshRelease}`,)}`,
+        `printf '%s\\n' "$openssh_ssh_version" | grep --fixed-strings --quiet ${shellQuote(`OpenSSH_${opensshRelease}`,)}`,
         `openssh_sshd_version=$(${DEV_TOOLS_OPENSSH_PREFIX}/sbin/sshd -V 2>&1 || true)`,
-        `printf '%s\\n' "$openssh_sshd_version" | grep --fixed-strings --quiet ${quotedWord(`OpenSSH_${opensshRelease}`,)}`,
+        `printf '%s\\n' "$openssh_sshd_version" | grep --fixed-strings --quiet ${shellQuote(`OpenSSH_${opensshRelease}`,)}`,
         ...libraryChecksLinesOf([
           `${DEV_TOOLS_OPENSSH_PREFIX}/bin/ssh`,
           `${DEV_TOOLS_OPENSSH_PREFIX}/sbin/sshd`,

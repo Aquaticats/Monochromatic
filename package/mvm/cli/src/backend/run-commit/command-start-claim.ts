@@ -7,8 +7,10 @@
  @module
  */
 
+import {
+  shellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
-import { posixQuotedWord, } from '../run-report/guest-metrics-shell.ts';
 
 //region Constants
 
@@ -52,7 +54,7 @@ export function commandStartClaimLines({ claimPath, }: { readonly claimPath: str
   /**
    Quoted claim file path.
    */
-  const path = posixQuotedWord(claimPath,);
+  const path = shellQuote(claimPath,);
   return [
     `mvm_run_commit_claim_file=${path}`,
     `mvm_run_commit_claim_token="\${MVM_RUN_COMMIT_CLAIM_TOKEN:-claimed}"`,
@@ -89,7 +91,7 @@ export function commandPhaseWithClaimToken({
   readonly script: string;
   readonly token: string;
 },): string {
-  return `export ${RUN_COMMIT_CLAIM_TOKEN_ENV}=${posixQuotedWord(token,)}\n${script}`;
+  return `export ${RUN_COMMIT_CLAIM_TOKEN_ENV}=${shellQuote(token,)}\n${script}`;
 }
 
 //endregion Shell

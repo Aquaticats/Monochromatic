@@ -9,8 +9,10 @@
  */
 
 import {
+  powerShellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import {
   makerIdentityFirstActScript,
-  powerShellSingleQuoted,
 } from './maker-identity.ts';
 import { HYPERV_WINDOWS_GUEST_USER, } from './windows-base-facts.ts';
 
@@ -54,11 +56,11 @@ export function windowsGuestHostScript({
   return [
     '# mvm-windows-guest-host',
     '$ErrorActionPreference = \'Stop\'',
-    `$mvmCredentials = Get-Content -LiteralPath ${powerShellSingleQuoted(credentialsPath,)} -Raw | ConvertFrom-Json`,
+    `$mvmCredentials = Get-Content -LiteralPath ${powerShellQuote(credentialsPath,)} -Raw | ConvertFrom-Json`,
     '$mvmPassword = [string]$mvmCredentials.password',
     'if ($mvmPassword -eq \'\') { throw \'the Windows base credentials file holds no password\' }',
     '$mvmForwarded = [Console]::In.ReadLine()',
-    `$mvmInner = ${powerShellSingleQuoted(inner,)}`,
+    `$mvmInner = ${powerShellQuote(inner,)}`,
     '($mvmPassword + "`n" + $mvmForwarded) | & powershell.exe -NoProfile -NonInteractive -EncodedCommand $mvmInner',
     'if ($null -ne $LASTEXITCODE) { exit $LASTEXITCODE }',
     '',
@@ -82,8 +84,8 @@ export function windowsCredentialStatements({ machineId, }: { readonly machineId
   return [
     '$mvmPw = [Console]::In.ReadLine()',
     '$mvmSec = ConvertTo-SecureString $mvmPw -AsPlainText -Force',
-    `$mvmCred = New-Object System.Management.Automation.PSCredential(${powerShellSingleQuoted(HYPERV_WINDOWS_GUEST_USER,)}, $mvmSec)`,
-    `$mvmId = ${powerShellSingleQuoted(machineId,)}`,
+    `$mvmCred = New-Object System.Management.Automation.PSCredential(${powerShellQuote(HYPERV_WINDOWS_GUEST_USER,)}, $mvmSec)`,
+    `$mvmId = ${powerShellQuote(machineId,)}`,
   ];
 }
 
@@ -195,10 +197,10 @@ export function windowsMachineCreateScript({
     '# mvm-windows-machine-create',
     makerIdentityFirstActScript({ folder, },),
     '$ErrorActionPreference = \'Stop\'',
-    `$mvmFolder = ${powerShellSingleQuoted(folder,)}`,
-    `$mvmComputer = ${powerShellSingleQuoted(computerName,)}`,
-    `New-VHD -Path ${powerShellSingleQuoted(diskPath,)} -Differencing -ParentPath ${powerShellSingleQuoted(baseDiskPath,)}${(diskSizeGb === undefined) ? '' : ` -SizeBytes ${String(diskSizeGb,)}GB`} | Out-Null`,
-    `$mvmVm = New-VM -Name ${powerShellSingleQuoted(machineName,)} -MemoryStartupBytes ${memory} -Generation 2 -Path $mvmFolder -VHDPath ${powerShellSingleQuoted(diskPath,)}${switchArgument}`,
+    `$mvmFolder = ${powerShellQuote(folder,)}`,
+    `$mvmComputer = ${powerShellQuote(computerName,)}`,
+    `New-VHD -Path ${powerShellQuote(diskPath,)} -Differencing -ParentPath ${powerShellQuote(baseDiskPath,)}${(diskSizeGb === undefined) ? '' : ` -SizeBytes ${String(diskSizeGb,)}GB`} | Out-Null`,
+    `$mvmVm = New-VM -Name ${powerShellQuote(machineName,)} -MemoryStartupBytes ${memory} -Generation 2 -Path $mvmFolder -VHDPath ${powerShellQuote(diskPath,)}${switchArgument}`,
     ...((network === 'none') ? ['Remove-VMNetworkAdapter -VMName $mvmVm.Name'] : []),
     `Set-VMProcessor -VMName $mvmVm.Name -Count ${String(vcpus,)}`,
     'Set-VMFirmware -VMName $mvmVm.Name -EnableSecureBoot Off',
@@ -227,7 +229,7 @@ export function windowsMachineStartScript({ machineId, }: { readonly machineId: 
   return [
     '# mvm-windows-machine-start',
     '$ErrorActionPreference = \'Stop\'',
-    `$mvmVm = Get-VM -Id ${powerShellSingleQuoted(machineId,)}`,
+    `$mvmVm = Get-VM -Id ${powerShellQuote(machineId,)}`,
     'Start-VM -VM $mvmVm',
     'Write-Output \'STARTED\'',
     '',
@@ -331,13 +333,13 @@ export function windowsMachineCommandBody({ words, }: { readonly words: readonly
   const body = (rest.length === 0)
     ? only
     : [
-      `$mvmCommandName = ${powerShellSingleQuoted(only,)}`,
+      `$mvmCommandName = ${powerShellQuote(only,)}`,
       `$mvmArguments = @(${rest.map(function quoted(word,) {
-        return powerShellSingleQuoted(word,);
+        return powerShellQuote(word,);
       },)
         .join(', ')})`,
       `$mvmNativeArguments = @(${rest.map(function nativeQuoted(word,) {
-        return powerShellSingleQuoted(windowsNativeArgumentText(word,),);
+        return powerShellQuote(windowsNativeArgumentText(word,),);
       },)
         .join(', ')})`,
       '$mvmCommand = Get-Command -Name $mvmCommandName -ErrorAction Stop',

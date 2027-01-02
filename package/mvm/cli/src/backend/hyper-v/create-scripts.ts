@@ -3,10 +3,12 @@
  and end a machine at its deadline.
  */
 
+import {
+  powerShellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { DEFAULT_LINUX_DISK_GIB, } from '../size-request.ts';
 import {
   makerIdentityFirstActScript,
-  powerShellSingleQuoted,
 } from './maker-identity.ts';
 import { removeDeadlineTaskScript, } from './scheduled-task.ts';
 
@@ -70,7 +72,7 @@ export function createMachineScript({
   /**
    Quoted machine name Hyper-V shows, never used to find or end it.
    */
-  const quotedName = powerShellSingleQuoted(machineName,);
+  const quotedName = powerShellQuote(machineName,);
   /**
    Memory size word PowerShell's Hyper-V cmdlets take.
    */
@@ -84,11 +86,11 @@ export function createMachineScript({
     '# mvm-hyper-v-create',
     makerIdentityFirstActScript({ folder, },),
     '$ErrorActionPreference = \'Stop\'',
-    `New-VHD -Path ${powerShellSingleQuoted(diskPath,)} -Differencing -ParentPath ${powerShellSingleQuoted(baseDiskPath,)} -SizeBytes ${diskSize} | Out-Null`,
-    `$mvmVm = New-VM -Name ${quotedName} -MemoryStartupBytes ${memory} -Generation 2 -Path ${powerShellSingleQuoted(folder,)} -VHDPath ${powerShellSingleQuoted(diskPath,)} -SwitchName 'Default Switch'`,
+    `New-VHD -Path ${powerShellQuote(diskPath,)} -Differencing -ParentPath ${powerShellQuote(baseDiskPath,)} -SizeBytes ${diskSize} | Out-Null`,
+    `$mvmVm = New-VM -Name ${quotedName} -MemoryStartupBytes ${memory} -Generation 2 -Path ${powerShellQuote(folder,)} -VHDPath ${powerShellQuote(diskPath,)} -SwitchName 'Default Switch'`,
     `Set-VMProcessor -VMName $mvmVm.Name -Count ${  String(vcpus,)}`,
     'Set-VMFirmware -VMName $mvmVm.Name -EnableSecureBoot Off',
-    `Add-VMDvdDrive -VMName $mvmVm.Name -Path ${powerShellSingleQuoted(seedPath,)}`,
+    `Add-VMDvdDrive -VMName $mvmVm.Name -Path ${powerShellQuote(seedPath,)}`,
     'Set-VMFirmware -VMName $mvmVm.Name -BootOrder (Get-VMHardDiskDrive -VMName $mvmVm.Name)',
     'Set-VM -VMName $mvmVm.Name -AutomaticCheckpointsEnabled $false',
     `Set-VMMemory -VMName $mvmVm.Name -DynamicMemoryEnabled $false -StartupBytes ${memory}`,
@@ -147,7 +149,7 @@ export function parseCreatedMachineId(stdout: string,): string {
 export function startMachineScript({ machineId, }: { readonly machineId: string; },): string {
   return [
     '# mvm-hyper-v-start',
-    `$mvmVm = Get-VM -Id ${powerShellSingleQuoted(machineId,)}`,
+    `$mvmVm = Get-VM -Id ${powerShellQuote(machineId,)}`,
     'Start-VM -VM $mvmVm',
     '$mvmMac = \'\'',
     'for ($mvmTry = 0; $mvmTry -lt 50; $mvmTry += 1) {',
@@ -219,8 +221,8 @@ export function deadlineDestroyScript({
   readonly machineId: string;
 },): string {
   return [
-    `param([string]$MachineId = ${powerShellSingleQuoted(machineId,)})`,
-    `$mvmFolder = ${powerShellSingleQuoted(folder,)}`,
+    `param([string]$MachineId = ${powerShellQuote(machineId,)})`,
+    `$mvmFolder = ${powerShellQuote(folder,)}`,
     'Set-Location -LiteralPath (Split-Path -Parent $mvmFolder)',
     '$ErrorActionPreference = \'SilentlyContinue\'',
     'for ($mvmTry = 0; $mvmTry -lt 40; $mvmTry += 1) {',

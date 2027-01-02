@@ -15,8 +15,10 @@
  */
 
 import {
+  powerShellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import {
   endMakerProcessScript,
-  powerShellSingleQuoted,
 } from './maker-identity.ts';
 import { removeDeadlineTaskScript, } from './scheduled-task.ts';
 
@@ -107,7 +109,7 @@ export function cutOffCreateCleanUpScript({
   /**
    Quoted attempt folder.
    */
-  const quotedFolder = powerShellSingleQuoted(folder,);
+  const quotedFolder = powerShellQuote(folder,);
   /**
    Lines looking for machines in the attempt folder and, when the note is
    ready, under the machine's own identifier.
@@ -116,7 +118,7 @@ export function cutOffCreateCleanUpScript({
     `  $mvmRound += Get-VM | Where-Object { ($_.Path -eq ${quotedFolder}) -or $_.Path.StartsWith(${quotedFolder} + "\\", [StringComparison]::OrdinalIgnoreCase) }`,
     ...(machineId === undefined
       ? []
-      : [`  $mvmRound += Get-VM | Where-Object { $_.Id.ToString() -eq ${powerShellSingleQuoted(machineId,)} }`,]),
+      : [`  $mvmRound += Get-VM | Where-Object { $_.Id.ToString() -eq ${powerShellQuote(machineId,)} }`,]),
   ];
   if (leaveFoundMachines) {
     return [

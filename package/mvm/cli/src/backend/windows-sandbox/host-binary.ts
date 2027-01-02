@@ -6,12 +6,14 @@
  */
 
 import {
+  powerShellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import {
   hostCommandFailureDetail,
   hostFileReadFailureDetail,
 } from '../hosts/host-command-failure-detail.ts';
 import { runHostPowerShell, } from '../hosts/host-powershell.ts';
 import {
-  powerShellSingleQuoted,
   SANDBOX_READ_BINARY_MARKER,
   SANDBOX_WRITE_BINARY_MARKER,
 } from './power-shell.ts';
@@ -62,9 +64,9 @@ export async function writeHostBinary({
    */
   const script = [
     `${SANDBOX_WRITE_BINARY_MARKER}${payload}`,
-    `New-Item -ItemType Directory -Force -Path ${powerShellSingleQuoted(folder,)} | Out-Null`,
+    `New-Item -ItemType Directory -Force -Path ${powerShellQuote(folder,)} | Out-Null`,
     `$mvmBytes = [Console]::In.ReadLine()`,
-    `[System.IO.File]::WriteAllBytes(${powerShellSingleQuoted(path,)}, [Convert]::FromBase64String($mvmBytes))`,
+    `[System.IO.File]::WriteAllBytes(${powerShellQuote(path,)}, [Convert]::FromBase64String($mvmBytes))`,
   ]
     .join('\n',);
   /**
@@ -112,7 +114,7 @@ export async function readHostBinary({
    */
   const script = [
     `${SANDBOX_READ_BINARY_MARKER}${payload}`,
-    `if (Test-Path -LiteralPath ${powerShellSingleQuoted(path,)}) { [Console]::Out.Write([Convert]::ToBase64String([System.IO.File]::ReadAllBytes(${powerShellSingleQuoted(path,)}))) }`,
+    `if (Test-Path -LiteralPath ${powerShellQuote(path,)}) { [Console]::Out.Write([Convert]::ToBase64String([System.IO.File]::ReadAllBytes(${powerShellQuote(path,)}))) }`,
   ]
     .join('\n',);
   /**

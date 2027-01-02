@@ -7,34 +7,12 @@
 
 import { randomBytes, } from 'node:crypto';
 
+import {
+  shellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import type { OsFamily, } from './registry.ts';
 
 //region The line the guest's shell reads
-
-/**
- One word quoted so a POSIX shell reads it back as that word alone.
-
- A single quote cannot stand inside a single-quoted word, so each of the word's
- own quotes is closed, escaped and reopened: `it's` becomes `'it'\''s'`.
- Everything else is literal inside the quotes, so no other character of a word
- reaches the shell's parser.
-
- @param word - one word as the caller typed it
-
- @returns the word as one POSIX shell word
-
- @example
- ```ts
- posixQuotedWord(`it's`); // => `'it'\''s'`
- ```
- */
-function posixQuotedWord(word: string,): string {
-  return `'${word.replaceAll(
-    "'",
-    `'\\''`,
-  )}'`;
-}
-
 /**
  Path in a POSIX guest of the file a `run-commit` setup writes there: it
  starts a typed `exec` as the account and in the checkout the run worked in.
@@ -102,12 +80,12 @@ export function shellLineFromWords({
     ? only
     : words
       .map(function quoteWord(word: string,): string {
-        return posixQuotedWord(word,);
+        return shellQuote(word,);
       },)
       .join(' ',);
   if (startWhereRunWorked !== true)
     return line;
-  return `f=${START_WHERE_THE_RUN_WORKED_PATH}; [ -x "$f" ] && exec "$f" ${posixQuotedWord(line,)}; ${line}`;
+  return `f=${START_WHERE_THE_RUN_WORKED_PATH}; [ -x "$f" ] && exec "$f" ${shellQuote(line,)}; ${line}`;
 }
 
 //endregion The line the guest's shell reads

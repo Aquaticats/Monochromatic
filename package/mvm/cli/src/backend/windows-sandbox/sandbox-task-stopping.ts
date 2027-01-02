@@ -5,9 +5,11 @@
  @module
  */
 
+import {
+  powerShellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { runHostPowerShell, } from '../hosts/host-powershell.ts';
 import {
-  powerShellSingleQuoted,
   SANDBOX_LIST_TASKS_MARKER,
   SANDBOX_STOP_TASK_MARKER,
 } from './power-shell.ts';
@@ -37,7 +39,7 @@ function stopTaskScript(identityPath: string,): string {
   /**
    Quoted identity file path.
    */
-  const file = powerShellSingleQuoted(identityPath,);
+  const file = powerShellQuote(identityPath,);
   return [
     SANDBOX_STOP_TASK_MARKER,
     `$mvmTaskFile = ${file}`,
@@ -73,7 +75,7 @@ function listTaskIdentitiesScript(folder: string,): string {
     .toString('base64',);
   return [
     `${SANDBOX_LIST_TASKS_MARKER}${payload}`,
-    `if (Test-Path -LiteralPath ${powerShellSingleQuoted(folder,)}) { Get-ChildItem -LiteralPath ${powerShellSingleQuoted(folder,)} -Filter 'task-*.json' -File -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName } }`,
+    `if (Test-Path -LiteralPath ${powerShellQuote(folder,)}) { Get-ChildItem -LiteralPath ${powerShellQuote(folder,)} -Filter 'task-*.json' -File -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName } }`,
   ].join('\n',);
 }
 

@@ -6,6 +6,10 @@
  @module
  */
 
+import {
+  powerShellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+
 //region Constants
 
 /**
@@ -17,26 +21,6 @@ const POWERSHELL_REMOTE_PREFIX = 'powershell.exe -NoProfile -NonInteractive -Enc
 //endregion Constants
 
 //region Scripts
-
-/**
- Quotes text as one PowerShell single-quoted literal.
-
- @param text - text to quote
-
- @returns the quoted literal
-
- @example
- ```ts
- windowsPowerShellQuoted("it's"); // "'it''s'"
- ```
- */
-export function windowsPowerShellQuoted(text: string,): string {
-  return `'${text.replaceAll(
-    "'",
-    "''",
-  )}'`;
-}
-
 /**
  Encodes one PowerShell script for `powershell -EncodedCommand`.
 
@@ -101,7 +85,7 @@ export function windowsPowerShellScriptFromWords({
         only,
         ...rest,
       ].map(function quoted(word,) {
-        return windowsPowerShellQuoted(word,);
+        return powerShellQuote(word,);
       },)
         .join(' ',)
     }`;

@@ -2,7 +2,9 @@
  Reading a Hyper-V guest's address on the host by the machine's hardware address.
  */
 
-import { powerShellSingleQuoted, } from './maker-identity.ts';
+import {
+  powerShellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { runHostPowerShell, } from './operations.ts';
 
 /**
@@ -39,12 +41,12 @@ export function guestAddressLookupScript({
   return [
     '$ErrorActionPreference = \'SilentlyContinue\'',
     '# mvm-guest-address',
-    `$mvmVm = Get-VM -Id ${powerShellSingleQuoted(machineId,)} -ErrorAction SilentlyContinue`,
+    `$mvmVm = Get-VM -Id ${powerShellQuote(machineId,)} -ErrorAction SilentlyContinue`,
     'if ($null -eq $mvmVm) {',
-    `  if (Test-Path -LiteralPath ${powerShellSingleQuoted(folder,)}) { Write-Output 'WAITING'; exit 0 }`,
+    `  if (Test-Path -LiteralPath ${powerShellQuote(folder,)}) { Write-Output 'WAITING'; exit 0 }`,
     '  Write-Output \'MACHINE_GONE\'; exit 0',
     '}',
-    `$mvmRawMac = (${powerShellSingleQuoted(machineMac,)} -replace '[^0-9A-Fa-f]', '')`,
+    `$mvmRawMac = (${powerShellQuote(machineMac,)} -replace '[^0-9A-Fa-f]', '')`,
     '$mvmParts = @()',
     'for ($mvmIndex = 0; $mvmIndex -lt $mvmRawMac.Length; $mvmIndex += 2) {',
     '  if ($mvmIndex + 1 -lt $mvmRawMac.Length) { $mvmParts += $mvmRawMac.Substring($mvmIndex, 2) }',
@@ -53,7 +55,7 @@ export function guestAddressLookupScript({
     "$mvmNeighbor = Get-NetNeighbor -InterfaceAlias 'vEthernet (Default Switch)' -AddressFamily IPv4 | Where-Object { $_.LinkLayerAddress -eq $mvmMac -and $_.State -ne 'Unreachable' } | Select-Object -First 1",
     'if ($null -ne $mvmNeighbor) {',
     '  $mvmIp = [string]$mvmNeighbor.IPAddress',
-    `  $mvmDir = ${powerShellSingleQuoted(folder,)}`,
+    `  $mvmDir = ${powerShellQuote(folder,)}`,
     String.raw`  if (Test-Path -LiteralPath $mvmDir) { [System.IO.File]::WriteAllText(($mvmDir + '\guest-ip.txt'), $mvmIp) }`,
     '  Write-Output ("ADDRESS " + $mvmIp)',
     '} else {',

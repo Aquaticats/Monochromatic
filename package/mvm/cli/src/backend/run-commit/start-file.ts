@@ -7,29 +7,12 @@
  @module
  */
 
+import {
+  shellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { START_WHERE_THE_RUN_WORKED_PATH, } from '../../exec-shell.ts';
 
 //region Helpers
-
-/**
- One word quoted so a POSIX shell reads it back as that word alone.
-
- @param word - one shell word
-
- @returns the quoted word
-
- @example
- ```ts
- quotedWord(`it's`); // `'it'\''s'`
- ```
- */
-function quotedWord(word: string,): string {
-  return `'${word.replaceAll(
-    "'",
-    `'\\''`,
-  )}'`;
-}
-
 //endregion Helpers
 
 //region Script
@@ -69,10 +52,10 @@ export function startFileScriptOf({
     ...((account === 'root')
       ? ['[ "$(id -u)" = 0 ] || exec sudo --non-interactive -- "$0" "$1"',]
       : [
-        `[ "$(id -u)" = 0 ] && exec runuser --user ${quotedWord(account,)} -- "$0" "$1"`,
-        `[ "$(id -un)" = ${quotedWord(account,)} ] || exec sudo --non-interactive --user ${quotedWord(account,)} -- "$0" "$1"`,
+        `[ "$(id -u)" = 0 ] && exec runuser --user ${shellQuote(account,)} -- "$0" "$1"`,
+        `[ "$(id -un)" = ${shellQuote(account,)} ] || exec sudo --non-interactive --user ${shellQuote(account,)} -- "$0" "$1"`,
       ]),
-    `cd -- ${quotedWord(directory,)} || exit 1`,
+    `cd -- ${shellQuote(directory,)} || exit 1`,
     'exec sh -c "$1"',
   ];
   return lines.join('\n',);
@@ -110,7 +93,7 @@ export function startFileLinesOf({
   /**
    The file beside its path, which the rename puts over any earlier file.
    */
-  const beside = quotedWord(`${path}.new`,);
+  const beside = shellQuote(`${path}.new`,);
   return [
     'if [ "$(id -u)" = 0 ]; then',
     `cat > ${beside} <<'MVM_START_FILE_EOF'`,
@@ -121,7 +104,7 @@ export function startFileLinesOf({
       .split('\n',),
     'MVM_START_FILE_EOF',
     `chmod 0755 ${beside}`,
-    `mv -- ${beside} ${quotedWord(path,)}`,
+    `mv -- ${beside} ${shellQuote(path,)}`,
     'fi',
   ];
 }

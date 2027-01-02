@@ -5,6 +5,9 @@
  */
 
 import {
+  shellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import {
   DEV_TOOLS_DIGEST_PLACEHOLDER,
   DEV_TOOLS_MANIFEST_PATH,
   DEV_TOOLS_ROOT,
@@ -15,7 +18,6 @@ import {
   type DevToolsRecipeNeed,
   type DevToolsSystem,
 } from './dev-tools-recipe-systems.ts';
-import { quotedWord, } from './dev-tools-recipe-tool-lines.ts';
 
 //region Helpers
 
@@ -136,7 +138,7 @@ export function manifestLinesOf({
       ],) {
         // The value the recipe recorded names the release and a digest of the install lines. Without one the release
         // alone stands here, as in an older image, and the next preparation installs that component once more.
-        return String.raw`  printf '%s\n' ${quotedWord(`${key}=${componentValues[key] ?? release}`,)}`;
+        return String.raw`  printf '%s\n' ${shellQuote(`${key}=${componentValues[key] ?? release}`,)}`;
       },),
     `} > ${DEV_TOOLS_MANIFEST_PATH}`,
     `chmod 0644 ${DEV_TOOLS_MANIFEST_PATH}`,

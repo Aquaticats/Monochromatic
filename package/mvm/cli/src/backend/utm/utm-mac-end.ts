@@ -13,6 +13,9 @@
 import { readFile, } from 'node:fs/promises';
 import { setTimeout as delay, } from 'node:timers/promises';
 
+import {
+  shellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
@@ -45,7 +48,6 @@ import {
 } from './mac-starter-process.ts';
 import { assertAttemptFolder, } from './utm-end.ts';
 import { removeMachineKeyFolder, } from './utm-ssh-keys.ts';
-import { posixQuote, } from './utmctl.ts';
 import {
   endRecordedProcess,
   folderStands,
@@ -332,7 +334,7 @@ export async function endMacMachine({
       words: [
         'sh',
         '-c',
-        posixQuote(`rm -rf -- ${posixQuote(folder,)}`,),
+        shellQuote(`rm -rf -- ${shellQuote(folder,)}`,),
       ],
     },);
   }

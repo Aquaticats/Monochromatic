@@ -12,6 +12,9 @@
 import { writeFile, } from 'node:fs/promises';
 import { resolve, } from 'node:path';
 
+import {
+  shellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import type { Backend, } from '../types.ts';
@@ -28,7 +31,6 @@ import {
   notedMachine,
 } from './utm-host-lookup.ts';
 import { utmIpAddress, } from './utm-list.ts';
-import { posixQuote, } from './utmctl.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -88,28 +90,28 @@ async function capturePngOnMac({
    Script that empties the old picture, sends screendump, waits a bounded
    moment for the file, runs sips, and prints the PNG or what failed.
    */
-  const script = `if [ ! -e ${posixQuote(socket,)} ]; then printf 'NOSOCK\\n'; exit 0; fi
-: > ${posixQuote(picture,)}
-printf 'screendump %s\\n' ${posixQuote(picture,)} | nc -U -w 1 ${posixQuote(socket,)} > ${posixQuote(monitorReply,)} 2>&1 || true
+  const script = `if [ ! -e ${shellQuote(socket,)} ]; then printf 'NOSOCK\\n'; exit 0; fi
+: > ${shellQuote(picture,)}
+printf 'screendump %s\\n' ${shellQuote(picture,)} | nc -U -w 1 ${shellQuote(socket,)} > ${shellQuote(monitorReply,)} 2>&1 || true
 i=0
-while [ ! -s ${posixQuote(picture,)} ] && [ "$i" -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
-if [ ! -s ${posixQuote(picture,)} ]; then
+while [ ! -s ${shellQuote(picture,)} ] && [ "$i" -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
+if [ ! -s ${shellQuote(picture,)} ]; then
   printf 'NOPICTURE\\n'
-  head -c ${String(REPLY_EXCERPT_CHARS,)} ${posixQuote(monitorReply,)} 2>/dev/null
-  rm -f -- ${posixQuote(picture,)} ${posixQuote(monitorReply,)}
+  head -c ${String(REPLY_EXCERPT_CHARS,)} ${shellQuote(monitorReply,)} 2>/dev/null
+  rm -f -- ${shellQuote(picture,)} ${shellQuote(monitorReply,)}
   exit 0
 fi
-sips -s format png ${posixQuote(picture,)} --out ${posixQuote(png,)} > ${posixQuote(sipsReply,)} 2>&1
+sips -s format png ${shellQuote(picture,)} --out ${shellQuote(png,)} > ${shellQuote(sipsReply,)} 2>&1
 status=$?
-if [ "$status" -ne 0 ] || [ ! -s ${posixQuote(png,)} ]; then
+if [ "$status" -ne 0 ] || [ ! -s ${shellQuote(png,)} ]; then
   printf 'SIPSFAILED\\n'
-  head -c ${String(REPLY_EXCERPT_CHARS,)} ${posixQuote(sipsReply,)} 2>/dev/null
-  rm -f -- ${posixQuote(picture,)} ${posixQuote(png,)} ${posixQuote(monitorReply,)} ${posixQuote(sipsReply,)}
+  head -c ${String(REPLY_EXCERPT_CHARS,)} ${shellQuote(sipsReply,)} 2>/dev/null
+  rm -f -- ${shellQuote(picture,)} ${shellQuote(png,)} ${shellQuote(monitorReply,)} ${shellQuote(sipsReply,)}
   exit 0
 fi
 printf 'PICTURE\\n'
-base64 < ${posixQuote(png,)} | tr -d '\\n\\r'
-rm -f -- ${posixQuote(picture,)} ${posixQuote(png,)} ${posixQuote(monitorReply,)} ${posixQuote(sipsReply,)}`;
+base64 < ${shellQuote(png,)} | tr -d '\\n\\r'
+rm -f -- ${shellQuote(picture,)} ${shellQuote(png,)} ${shellQuote(monitorReply,)} ${shellQuote(sipsReply,)}`;
   /**
    What the Mac answered.
    */
@@ -119,7 +121,7 @@ rm -f -- ${posixQuote(picture,)} ${posixQuote(png,)} ${posixQuote(monitorReply,)
     words: [
       'sh',
       '-c',
-      posixQuote(script,),
+      shellQuote(script,),
     ],
   },);
   return answer.stdout;

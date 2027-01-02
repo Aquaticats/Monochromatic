@@ -14,7 +14,9 @@
  @module
  */
 
-import { posixQuote, } from './utmctl.ts';
+import {
+  shellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import {
   runOnHost,
   splitWhitespace,
@@ -262,7 +264,7 @@ export async function readMacClockSeconds({
     words: [
       'sh',
       '-c',
-      posixQuote('date +%s',),
+      shellQuote('date +%s',),
     ],
   },);
   if (answer.status !== 0) {
@@ -311,7 +313,7 @@ export async function readMacCalendar({
   /**
    `date` line the Mac runs.
    */
-  const script = `date -r ${String(epochSeconds,)} ${posixQuote('+%m %d %H %M',)}`;
+  const script = `date -r ${String(epochSeconds,)} ${shellQuote('+%m %d %H %M',)}`;
   /**
    What the Mac's `date` answered.
    */
@@ -320,7 +322,7 @@ export async function readMacCalendar({
     words: [
       'sh',
       '-c',
-      posixQuote(script,),
+      shellQuote(script,),
     ],
   },);
   if (answer.status !== 0) {
@@ -370,7 +372,7 @@ async function loadAgent({
   const script = `set -e
 plist="$HOME/Library/LaunchAgents/${label}.plist"
 mkdir -p "$HOME/Library/LaunchAgents"
-printf %s ${posixQuote(encoded,)} | base64 -d > "$plist"
+printf %s ${shellQuote(encoded,)} | base64 -d > "$plist"
 uid="$(id -u)"
 launchctl bootstrap "gui/$uid" "$plist"`;
   /**
@@ -381,7 +383,7 @@ launchctl bootstrap "gui/$uid" "$plist"`;
     words: [
       'sh',
       '-c',
-      posixQuote(script,),
+      shellQuote(script,),
     ],
   },);
   if (answer.status !== 0) {
