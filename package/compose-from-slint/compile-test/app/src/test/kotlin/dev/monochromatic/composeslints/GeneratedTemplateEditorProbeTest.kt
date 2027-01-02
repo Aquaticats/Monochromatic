@@ -141,6 +141,7 @@ class GeneratedTemplateEditorProbeTest {
                 "so the help sentence's last line sits below the old height of the room under the field.",
         )
         state.hasHelp.set(false)
+        SlintMeasurement.reset()
         composeTestRule.setContent {
             MaterialTheme {
                 Box(Modifier.requiredSize(360.dp, 800.dp)) {
@@ -150,6 +151,7 @@ class GeneratedTemplateEditorProbeTest {
         }
         composeTestRule.waitForIdle()
         composeTestRule.runOnIdle {
+            SlintMeasurement.stop()
             println("PROBE before: body infoV(360)=${state.body.intrinsicInfoV(360f).preferred} body kept infoV(360)=${state.body.infoV(360f).preferred} flick contentHeight=${state.flick.contentHeight.value} contentWidth=${state.flick.contentWidth.value}")
             println("PROBE ids: body=${System.identityHashCode(state.body)} flick=${System.identityHashCode(state.flick)} row2=${System.identityHashCode(state.rowClearOfLyingFold2)} fieldFold=${System.identityHashCode(state.fieldFold)} pageBodyPadding=${System.identityHashCode(state.pageBodyPadding)} fieldBox=${System.identityHashCode(state.fieldBox)} supportArea=${System.identityHashCode(state.supportArea)} helpBlock=${System.identityHashCode(state.helpBlock)} helpDesc=${System.identityHashCode(state.helpDescription1)} helpSig=${System.identityHashCode(state.helpSignature1)} helpSigParts=${System.identityHashCode(state.helpSignatureParts)} headingFold=${System.identityHashCode(state.fieldsHeadingFold)} headingContent=${System.identityHashCode(state.fieldsHeadingContent)} headingText=${System.identityHashCode(state.headingText)} row3=${System.identityHashCode(state.rowClearOfLyingFold3)} mist=newline")
             SlintMeasurement.reset()
