@@ -429,11 +429,17 @@ export component SeekRow inherits HorizontalLayout {
                     return true;
                 }
                 if (event.text == Key.LeftArrow) {
-                    root.seek-to(max(0, root.position-seconds - 5));
+                    // In right-to-left reading Left moves along the reading direction, toward the song's end.
+                    root.seek-to(root.right-to-left
+                        ? min(root.duration-seconds, root.position-seconds + 5)
+                        : max(0, root.position-seconds - 5));
                     return true;
                 }
                 if (event.text == Key.RightArrow) {
-                    root.seek-to(min(root.duration-seconds, root.position-seconds + 5));
+                    // In right-to-left reading Right moves against the reading direction, toward the song's start.
+                    root.seek-to(root.right-to-left
+                        ? max(0, root.position-seconds - 5)
+                        : min(root.duration-seconds, root.position-seconds + 5));
                     return true;
                 }
                 // Page Up and Page Down go a tenth of the song on and back (D217).
