@@ -283,6 +283,14 @@ class SearchPageInTheAppWiringTest {
         return composeTestRule.onAllNodes(resultRowMatcher(title))[0]
     }
 
+    /** Waits until no result row's title or spoken label holds [title] any more. */
+    private fun awaitNoResultRow(title: String) {
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            composeTestRule.onAllNodes(resultRowMatcher(title)).fetchSemanticsNodes().isEmpty()
+        }
+        composeTestRule.waitForIdle()
+    }
+
     /** Row label from the words TalkBack receives for [node]. */
     private fun spokenWordsOf(node: SemanticsNode): String {
         val texts = node.config.getOrNull(SemanticsProperties.Text)?.joinToString(separator = " ").orEmpty()
@@ -570,14 +578,13 @@ class SearchPageInTheAppWiringTest {
         controller.openLibrary(songs)
         showHost()
         openSearch()
-        for (letter in listOf("j", "u", "n")) {
-            typeQuery(letter)
-            awaitResultRow("Juniper")
-            composeTestRule.waitForIdle()
-        }
-        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodes(resultRowMatcher("Jubilee")).fetchSemanticsNodes().isEmpty()
-        }
+        typeQuery("j")
+        awaitResultRow("Jasmine")
+        typeQuery("u")
+        awaitNoResultRow("Jasmine")
+        typeQuery("n")
+        awaitNoResultRow("Jubilee")
+        awaitResultRow("Juniper")
         composeTestRule.waitForIdle()
         /** The rows after three single letters. */
         val letterByLetter = picturesOfResults("Juniper")
