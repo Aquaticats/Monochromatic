@@ -105,8 +105,9 @@ pub(super) fn send_the_remaining(
     )?;
     for chunk in requested.chunks() {
         *residual = (*residual).max(
-            crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_holder_scan::refuse_the_holders(
-                input, plan,
+            crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_holder_scan::refuse_the_holders_before_a_snapshot(
+                input,
+                plan,
             )?,
         );
         refuse_a_marked_or_replaced_origin(input.check, planned, plan)?;

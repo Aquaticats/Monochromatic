@@ -35,6 +35,7 @@ import {
   endOfASuiteGuest,
   failureResultOf,
   failureWordsOfAttempt,
+  machineStandsAfterEndedShare,
 } from './the-add-suite-guest-share-helpers.ts';
 import type {
   Options,
@@ -81,7 +82,7 @@ import {
  How many times one guest's share is tried when its guest disappears or its transport fails.
  The first try plus two replacements covers a provider taking a guest back during create, prepare or the suite.
  */
-const GUEST_SHARE_ATTEMPTS = 3;
+export const GUEST_SHARE_ATTEMPTS = 3;
 
 //endregion Constants
 
@@ -292,18 +293,15 @@ export async function tryingOneGuestShare({
     }
     catch (destroyFailure: unknown) {
       /**
-       What this guest's destroy failed with, after its tests were done and its log was here.
+       Whether a machine that stands was left.
        */
-      const destroyWords = String(destroyFailure,);
-      /**
-       The backend kind the standing machine was made on.
-       */
-      const { kind: backendKind, } = guestOptions.backend;
-      standingMachines.push({
-        name: share.name,
-        backendKind,
+      const stands = await machineStandsAfterEndedShare({
+        guestOptions,
+        standingMachines,
+        destroyFailure,
       },);
-      console.error(`zfs add suite: destroying '${share.name}' after its share ended did not confirm it gone: ${destroyWords}`,);
+      if (!stands)
+        timings.push(`${share.name} attempt ${attempt} destroy ${String(secondsSince(destroyStart,),)} s`,);
     }
     return {
       log: {
