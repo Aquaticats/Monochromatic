@@ -206,7 +206,7 @@ class SettingsPaneTabWiringTest {
 
     // What: `tabEntersAndLeavesThePermissionsPage` checks the generated Permissions page in the right pane.
     // Why: its two permission rows must be reachable from the list and Tab must leave them again.
-    @Test
+    @Test(timeout = CASE_LIMIT_MS)
     fun tabEntersAndLeavesThePermissionsPage() {
         assertTabEntersThePageAndLeavesIt {
             composeTestRule.onNode(
@@ -217,7 +217,7 @@ class SettingsPaneTabWiringTest {
 
     // What: `tabEntersAndLeavesTheTextSizePage` checks the generated Text size page in the right pane.
     // Why: its steppers must be reachable from the list and Tab must leave them again.
-    @Test
+    @Test(timeout = CASE_LIMIT_MS)
     fun tabEntersAndLeavesTheTextSizePage() {
         assertTabEntersThePageAndLeavesIt {
             composeTestRule.onNode(
@@ -228,7 +228,7 @@ class SettingsPaneTabWiringTest {
 
     // What: `tabEntersAndLeavesTheLicensesPage` checks the generated Licenses page in the right pane.
     // Why: its notice list must be reachable from the list and Tab must leave it again.
-    @Test
+    @Test(timeout = CASE_LIMIT_MS)
     fun tabEntersAndLeavesTheLicensesPage() {
         assertTabEntersThePageAndLeavesIt {
             composeTestRule.onNode(
