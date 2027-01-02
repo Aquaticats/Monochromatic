@@ -527,7 +527,7 @@ pub(super) fn commit_ceiling() -> Duration {
 /// with the index held,
 /// until the control releases it:
 ///  it creates `entered` when the move starts and goes on once `release` exists.
-fn stalling_git(fixture: &Fixture) -> (PathBuf, PathBuf, PathBuf) {
+pub(super) fn stalling_git(fixture: &Fixture) -> (PathBuf, PathBuf, PathBuf) {
     let entered: PathBuf = fixture.root.join("landing-entered");
     let release: PathBuf = fixture.root.join("landing-release");
     let program: PathBuf = fixture.root.join("stalling-git");

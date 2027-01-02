@@ -1,0 +1,709 @@
+//! What:
+//!  The real commit service under the two states the decision record names:
+//!  no open file left,
+//!  and ending while it still waits for work it began.
+//! Why:
+//!  The decision says a server takes a connection and says something to it within a short time,
+//!  whatever else it is doing,
+//!  and a client never sits in front of a door nobody opens.
+//!  A service with no descriptor in reserve only sleeps on its failed accept,
+//!  and a commit that arrives after the stop was recorded is queued and never answered,
+//!  so both states leave the client silent until the process ends.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // const service = startBuiltService(); fillItsDescriptors(); expect(await probe(service)).toSayUnavailable();
+//! ```
+
+/// Import the fixture helper that makes a disposable directory.
+/// What:
+///  `fixture` builds a throwaway fixture root and its wrapper link.
+///  Its sibling `Fixture` is the type it returns.
+/// Why:
+///  Every control here runs against a fixture of its own and removes it at the end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { fixture } from './support_fixture_directories.ts';
+/// ```
+use crate::support_fixture_directories::fixture;
+/// Import the fixture type.
+/// What:
+///  `Fixture` holds the disposable directory,
+/// its wrapper link and its service state.
+///  Its sibling `&Fixture` borrows it.
+/// Why:
+///  The controls pass the fixture to the helper that starts a service and to the one that removes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Fixture } from './support_fixture_service.ts';
+/// ```
+use crate::support_fixture_service::Fixture;
+/// Import the open-file limit setter.
+/// What:
+///  `LimitKind` names a resource limit and its `lift_for` changes a running process's soft and hard limits.
+///  Its sibling `apply` sets a limit before a child starts.
+/// Why:
+///  The service raises its soft open-file limit to its hard one at start,
+///  so the control lowers the running service's limit after it serves to reach no open file left.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LimitKind } from './binary_support_resource_limits.ts';
+/// ```
+use crate::support_resource_limits::LimitKind;
+/// Import the process starter that owns the child's process group.
+/// What:
+///  `spawn_owned` starts a child in a group of its own and records the group with this test process.
+///  Its sibling `Command::spawn` leaves the child in the test process's group.
+/// Why:
+///  The service process must end with its control and must not outlive a panicking assertion.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnOwned } from '@monochromatic-dev/test-process-owner';
+/// ```
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+/// Import the bounded child wait.
+/// What:
+///  `wait_within` waits for a child under a deadline and kills it at the bound.
+///  Its sibling `Child::wait` waits with no end.
+/// Why:
+///  A service or client that fails to end must fail the control at its bound instead of holding the run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { waitWithin } from '@monochromatic-dev/starting-and-watching-programs';
+/// ```
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
+/// Import the service message decoder.
+/// What:
+///  `decode_service` turns one line of the service's protocol into a `ServiceMessage`.
+///  Its sibling `encode_service` writes one.
+/// Why:
+///  The controls read the real service's greeting and its refusal by the protocol's own shapes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { decodeService } from './service_protocol_decode_service_answers.ts';
+/// ```
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_decode_service_answers::decode_service;
+/// Import the client message encoder.
+/// What:
+///  `encode_client` writes one client message as a protocol line.
+///  Its sibling `encode_service` writes the other direction.
+/// Why:
+///  The probes send the same commit line a command sends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { encodeClient } from './service_protocol_encode_client_messages.ts';
+/// ```
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_client_messages::encode_client;
+/// Import the protocol's message shapes and failure codes.
+/// What:
+///  `ClientMessage`,
+/// `CommitRequest`,
+/// `FailureCode`,
+/// `Change`,
+/// `ALLOWED_MODES` and `ServiceMessage`
+///  are the structs the protocol carries.
+///  Their sibling `PROTOCOL_VERSION` is the number this build announces.
+/// Why:
+///  The controls build a commit line and compare the answer with `Failed` and `Unavailable`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ALLOWED_MODES, ClientMessage, CommitRequest, FailureCode, ServiceMessage } from './service_protocol_messages_and_name_checks.ts';
+/// ```
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+    ALLOWED_MODES,
+    Change,
+    ClientMessage,
+    CommitRequest,
+    FailureCode,
+    ServiceMessage,
+};
+/// Import the reference name constructor.
+/// What:
+///  `RefName::from_text` wraps a branch name the protocol checks.
+///  Its sibling `RefName` is the wrapper itself.
+/// Why:
+///  A commit request names its branch `refs/heads/main`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RefName } from './ref_name.ts';
+/// ```
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName;
+/// Import a socket address for an abstract name.
+/// What:
+///  `SocketAddrExt::from_abstract_name` builds the Linux abstract address of a Unix socket.
+///  Its sibling is a socket bound to a path.
+/// Why:
+///  The service of the first control listens on an abstract name,
+/// so it leaves no socket file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: `new net.Server().listen('\\0name')`.
+/// ```
+use std::os::linux::net::SocketAddrExt;
+/// Import buffered reading of a socket.
+/// What:
+///  `BufRead` and `BufReader` read one protocol line at a time.
+///  Their sibling `Read` reads raw bytes.
+/// Why:
+///  Both the service's greeting and its answer are newline-terminated lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: `readline.createInterface({ input: socket })`.
+/// ```
+use std::io::{
+    BufRead,
+    BufReader,
+    Write,
+};
+/// Import Unix socket types.
+/// What:
+///  `SocketAddr` is an abstract or path address and `UnixStream` is a connected client socket.
+///  Their sibling `UnixListener` is the server's door.
+/// Why:
+///  The controls connect to the real service as a client.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import net from 'node:net';
+/// ```
+use std::os::unix::net::{
+    SocketAddr,
+    UnixStream,
+};
+/// Import path types.
+/// What:
+///  `Path` borrows a filesystem path and `PathBuf` owns one.
+///  Their sibling `str` is path text without filesystem methods.
+/// Why:
+///  The helper builds a commit request naming a repository and a branch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: `string`.
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
+/// Import child process types.
+/// What:
+///  `Command` describes a program start and `Child` is a started program;
+/// `Stdio` sets its streams.
+///  Their sibling is a bare process number.
+/// Why:
+///  The controls start the built service and the stalling client as children they own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn, type ChildProcess } from 'node:child_process';
+/// ```
+use std::process::{
+    Child,
+    Command,
+    Stdio,
+};
+/// Import time types.
+/// What:
+///  `Duration` is a span and `Instant` is a clock reading.
+///  Their sibling `SystemTime` is the wall clock that can step.
+/// Why:
+///  Every wait is bounded and every "within a second" is measured with them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: `Date.now()` and milliseconds.
+/// ```
+use std::time::{
+    Duration,
+    Instant,
+};
+/// Import the stalling Git helper,
+/// the edited repository helper,
+/// the served command builder and the service launcher with a log.
+/// What:
+///  `stalling_git` makes a Git that pauses at the branch write,
+///  `edited_repository` makes a repository with one edited file,
+///  `served` builds a wrapped command against a named runtime directory,
+///  and `service_with_git_and_variables_in_log` starts the service with that Git and a log file.
+///  Their sibling `Held` owns the service process until the control ends.
+/// Why:
+///  The ending control needs a landing still in flight so the service stays alive after the stop was recorded.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { editedRepository, served, serviceWithGitInLog, stallingGit } from './binary_client_service_tests.ts';
+/// ```
+use super::client_service::{
+    edited_repository,
+    served,
+    service_with_git_and_variables_in_log,
+    stalling_git,
+};
+/// Import the fixture removal that waits for a landing's last write.
+/// What:
+///  `remove_settled` retries removing a fixture root until no child writes there.
+///  Its sibling `std::fs::remove_dir_all` fails at once when an entry is still arriving.
+/// Why:
+///  A service stopped while landing may leave a Git child finishing for a moment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { removeSettled } from './commit.ts';
+/// ```
+use super::commit::remove_settled;
+
+/// The longest a control waits for a state it started,
+/// far beyond what a healthy run needs,
+/// so only a hang reaches it.
+const PATIENCE: Duration = Duration::from_secs(60);
+
+/// How long the service must keep its open descriptor count unchanged before the control takes that count as its fully started set.
+/// Why:
+///  The service starts its acceptor before it finishes reading its journal and starting its work loops,
+///  so a count taken at the first greeting still grows;
+///  a steady count over this window is the state the control lowers the limit from.
+const STARTUP_SETTLED_FOR: Duration = Duration::from_millis(500);
+
+/// The longest a new client waits for the service's word in the states the decision names.
+/// It is the second the task's result gives the command to hear a word.
+const A_WORD_INSIDE: Duration = Duration::from_secs(1);
+
+/// How many connections the control holds open above the service's settled descriptor count.
+/// It is more than one so the service is already serving other clients when the probe arrives.
+const CLIENTS_UNTIL_FULL: usize = 4;
+
+/// A service process this control owns and kills when the control ends.
+/// Its sibling is a bare `Child`,
+/// which leaves its process running when an assertion unwinds.
+struct Held {
+    /// The process,
+    /// taken by `Drop` so the wait that reaps it can own it.
+    child: Option<Child>,
+}
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        // What: `take` moves the child out of the hold, since `wait_within` needs the child itself.
+        // Why:  the hold must end the service on every path, including a panic.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const child = this.child; this.child = undefined; if (child) { child.kill(); waitWithin(child, PATIENCE); }
+        // ```
+        let Some(mut child) = self.child.take() else {
+            return;
+        };
+        let _killed = child.kill();
+        let _waited: std::io::Result<std::process::ExitStatus> = wait_within(child, PATIENCE);
+    }
+}
+
+/// A connection to the abstract socket named `name`.
+fn connect(name: &str) -> std::io::Result<UnixStream> {
+    let socket: SocketAddr = SocketAddr::from_abstract_name(name.as_bytes())?;
+    return UnixStream::connect_addr(&socket);
+}
+
+/// The number of open descriptors of the process `pid`.
+fn open_descriptors_of(pid: u32) -> usize {
+    return std::fs::read_dir(format!("/proc/{pid}/fd"))
+        .expect("the service's descriptors")
+        .count();
+}
+
+/// Waits until the service's open descriptor count stays one number for `STARTUP_SETTLED_FOR`,
+/// and answers that number.
+fn settled_open_descriptors(pid: u32) -> usize {
+    let began: Instant = Instant::now();
+    let mut last: usize = open_descriptors_of(pid);
+    let mut unchanged_since: Instant = Instant::now();
+    loop {
+        assert!(
+            began.elapsed() < PATIENCE,
+            "the service's open descriptor count never settled"
+        );
+        std::thread::sleep(Duration::from_millis(50));
+        let now: usize = open_descriptors_of(pid);
+        if now != last {
+            last = now;
+            unchanged_since = Instant::now();
+            continue;
+        }
+        if unchanged_since.elapsed() >= STARTUP_SETTLED_FOR {
+            return last;
+        }
+    }
+}
+
+/// Starts the built service on an abstract socket named `name` and waits for its first greeting.
+fn start_built_service(
+    fixture: &Fixture,
+    name: &str,
+) -> Held {
+    let journal: PathBuf = fixture.root.join("journal");
+    let mut command: Command = crate::support_fixture_service_start::service_command();
+    command.args(["--journal"]).arg(journal).args(["--abstract", name]);
+    let child: Child = spawn_owned(&mut command).expect("the service starts");
+    let held: Held = Held {
+        child: Some(child),
+    };
+    let began: Instant = Instant::now();
+    let stream: UnixStream = loop {
+        match connect(name) {
+            Ok(stream) => break stream,
+            Err(_) => {
+                assert!(
+                    began.elapsed() < PATIENCE,
+                    "the service never listened"
+                );
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        }
+    };
+    let _timeout = stream.set_read_timeout(Some(PATIENCE));
+    let mut line: String = String::new();
+    let read: std::io::Result<usize> = BufReader::new(stream).read_line(&mut line);
+    assert!(
+        read.is_ok_and(|read| read > 0)
+            && matches!(
+                decode_service(line.trim_end_matches('\n')),
+                Ok(ServiceMessage::Welcome { .. })
+            ),
+        "the service greets the control: {line}"
+    );
+    return held;
+}
+
+/// Reads one protocol line from `reader` within `bound`,
+/// and answers it or says that no line arrived.
+fn line_within(
+    reader: &mut BufReader<UnixStream>,
+    bound: Duration,
+) -> Option<ServiceMessage> {
+    let _timeout = reader.get_ref().set_read_timeout(Some(bound));
+    let mut line: String = String::new();
+    let read: std::io::Result<usize> = reader.read_line(&mut line);
+    if !read.is_ok_and(|read| read > 0) {
+        return None;
+    }
+    return decode_service(line.trim_end_matches('\n')).ok();
+}
+
+/// A commit request of the protocol's shape naming `repository`.
+/// Why a stand-in body:
+///  the controls need a commit line the protocol reads,
+/// and the service refuses it before reading its objects.
+fn a_commit_request(
+    id: &str,
+    repository: &Path,
+) -> CommitRequest {
+    let git_dir: PathBuf = repository.join(".git");
+    return CommitRequest {
+        id: id.to_string(),
+        repository: repository.to_path_buf(),
+        common_dir: git_dir.clone(),
+        git_dir: git_dir.clone(),
+        reference: RefName::from_text("refs/heads/main"),
+        base: "a".repeat(40),
+        changes: vec![Change {
+            path: PathBuf::from("a.txt"),
+            mode: ALLOWED_MODES[0],
+            blob: Some("b".repeat(40)),
+        }],
+        message: format!("message of {id}\n"),
+        author: None,
+        committer: String::from("T <t@example.invalid> 1793535889 +0000"),
+        amend: false,
+        tree: None,
+        commit: None,
+        cleanup: None,
+        index: git_dir.join("index"),
+        scratch: git_dir
+            .join("monochromatic-git-policy-cli-scratch")
+            .join(format!("monochromatic-git-policy-cli-service-{id}-0")),
+        shadow: None,
+        captured: 0,
+        holder: String::new(),
+        programs: None,
+        staging: None,
+        named_paths: Vec::new(),
+    };
+}
+
+/// Sends a commit and waits at most `bound` for the service's answer.
+fn answer_to_a_commit(
+    stream: &UnixStream,
+    reader: &mut BufReader<UnixStream>,
+    id: &str,
+    repository: &Path,
+    bound: Duration,
+) -> (Option<ServiceMessage>, Duration) {
+    let mut line: String = encode_client(&ClientMessage::Commit(Box::new(a_commit_request(
+        id, repository,
+    ))));
+    line.push('\n');
+    let began: Instant = Instant::now();
+    (&*stream)
+        .write_all(line.as_bytes())
+        .expect("the commit line reaches the service");
+    let answer: Option<ServiceMessage> = line_within(reader, bound);
+    return (answer, began.elapsed());
+}
+
+/// What:
+///  A client that arrives when the service has no open file left hears its greeting and its `Unavailable` refusal inside a second,
+///  and the service keeps that answer for the next client too.
+/// Why:
+///  Without a descriptor in reserve the failed accept only logs and sleeps,
+///  so the client in the queue hears nothing until the pressure passes.
+///  The control fills the real service to its own open-file limit,
+///  probes it twice with a commit,
+///  and expects `Failed` `Unavailable` both times after the greeting.
+///  Its descriptor is filled by clients accepted before the limit,
+///  so the probe meets the failed accept of the state itself.
+#[test]
+fn a_client_hears_the_service_when_it_has_no_open_file_left() {
+    let fixture: Fixture = fixture("service-no-open-file");
+    let name: String = format!("cs-serve-open-{}", std::process::id());
+    let service: Held = start_built_service(&fixture, name.as_str());
+    let pid: u32 = service.child.as_ref().expect("the service is held").id();
+    let base: usize = settled_open_descriptors(pid);
+    let limit: u64 = u64::try_from(base + CLIENTS_UNTIL_FULL).expect("a small descriptor count");
+    LimitKind::OpenFiles
+        .lift_for(pid, limit, limit)
+        .expect("the control lowers the service's open-file limit to what it holds and a few more");
+    let mut held: Vec<UnixStream> = Vec::new();
+    for _ in 0..CLIENTS_UNTIL_FULL {
+        let stream: UnixStream = connect(name.as_str()).expect("a client before the limit");
+        let _timeout = stream.set_read_timeout(Some(PATIENCE));
+        assert!(
+            matches!(
+                line_within(
+                    &mut BufReader::new(stream.try_clone().expect("a second handle")),
+                    PATIENCE,
+                ),
+                Some(ServiceMessage::Welcome { .. })
+            ),
+            "the service greets a client that fills its descriptor room"
+        );
+        held.push(stream);
+    }
+    let filled: Instant = Instant::now();
+    while open_descriptors_of(pid) != usize::try_from(limit).expect("a descriptor count") {
+        assert!(
+            filled.elapsed() < PATIENCE,
+            "the service reached its descriptor limit (holds {} of {limit})",
+            open_descriptors_of(pid)
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let first: Instant = Instant::now();
+    let first_stream: UnixStream = connect(name.as_str()).expect("the first probe connects");
+    let mut first_reader: BufReader<UnixStream> = BufReader::new(
+        first_stream
+            .try_clone()
+            .expect("a second handle on the first probe"),
+    );
+    let first_greeting: Option<ServiceMessage> =
+        line_within(&mut first_reader, A_WORD_INSIDE);
+    let first_greeting_waited: Duration = first.elapsed();
+    let (first_answer, first_waited): (Option<ServiceMessage>, Duration) = answer_to_a_commit(
+        &first_stream,
+        &mut first_reader,
+        "no-open-file-first",
+        Path::new("/nowhere"),
+        A_WORD_INSIDE,
+    );
+    drop(first_stream);
+    let second: Instant = Instant::now();
+    let second_stream: UnixStream = connect(name.as_str()).expect("the second probe connects");
+    let mut second_reader: BufReader<UnixStream> = BufReader::new(
+        second_stream
+            .try_clone()
+            .expect("a second handle on the second probe"),
+    );
+    let second_greeting: Option<ServiceMessage> =
+        line_within(&mut second_reader, A_WORD_INSIDE);
+    let second_greeting_waited: Duration = second.elapsed();
+    let (second_answer, second_waited): (Option<ServiceMessage>, Duration) = answer_to_a_commit(
+        &second_stream,
+        &mut second_reader,
+        "no-open-file-second",
+        Path::new("/nowhere"),
+        A_WORD_INSIDE,
+    );
+    drop(second_stream);
+    drop(held);
+    drop(service);
+    remove_settled(&fixture);
+    let refused: ServiceMessage = ServiceMessage::Failed {
+        id: String::new(),
+        code: FailureCode::Unavailable,
+        cause: None,
+    };
+    assert!(
+        matches!(first_greeting, Some(ServiceMessage::Welcome { .. }))
+            && first_greeting_waited < A_WORD_INSIDE,
+        "the first probe hears the greeting within {A_WORD_INSIDE:?}: {first_greeting:?} after {first_greeting_waited:?}"
+    );
+    assert!(
+        first_waited < A_WORD_INSIDE,
+        "the first probe hears its refusal within {A_WORD_INSIDE:?} after {first_waited:?}"
+    );
+    assert_eq!(
+        first_answer,
+        Some(refused.clone()),
+        "the first probe is told unavailable after {first_waited:?}"
+    );
+    assert!(
+        matches!(second_greeting, Some(ServiceMessage::Welcome { .. }))
+            && second_greeting_waited < A_WORD_INSIDE,
+        "the second probe hears the greeting within {A_WORD_INSIDE:?}: {second_greeting:?} after {second_greeting_waited:?}"
+    );
+    assert!(
+        second_waited < A_WORD_INSIDE,
+        "the second probe hears its refusal within {A_WORD_INSIDE:?} after {second_waited:?}"
+    );
+    assert_eq!(
+        second_answer,
+        Some(refused),
+        "the reserve was opened again before the next accept, so the second probe is told unavailable after {second_waited:?}"
+    );
+}
+
+/// What:
+///  A commit that arrives after the service recorded a stop is told `Unavailable` at once,
+///  while the service still waits for the branch write it began.
+/// Why:
+///  The loop skips every queued job once a stop is recorded,
+///  so a commit queued after the stop is never answered and its client waits until the process ends.
+///  The control keeps a real landing in its branch write,
+///  stops the service,
+///  waits for the handler's own line that the stop was recorded,
+///  and then sends a commit on a raw connection.
+///  The answer must be `Failed` `Unavailable` inside a second,
+///  not a beat and not silence.
+#[test]
+fn a_commit_arriving_while_the_service_is_ending_is_told_unavailable_at_once() {
+    let fixture: Fixture = fixture("cs-serve-ending");
+    let repo: PathBuf = edited_repository(&fixture);
+    let (program, entered, release): (PathBuf, PathBuf, PathBuf) = stalling_git(&fixture);
+    let name: String = format!("cs-serve-ending-{}", std::process::id());
+    let log: PathBuf = fixture.root.join("service.log");
+    let mut service = service_with_git_and_variables_in_log(
+        &fixture,
+        name.as_str(),
+        repo.join(".git").as_path(),
+        program.as_path(),
+        &[],
+        log.as_path(),
+    );
+    let mut landing_command: Command = served(
+        &fixture,
+        &repo,
+        name.as_str(),
+        &["commit", "--quiet", "-m", "slow landing", "--", "a.txt"],
+    );
+    landing_command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let mut landing: Child = spawn_owned(&mut landing_command).expect("the landing starts");
+    let began: Instant = Instant::now();
+    while !entered.exists() {
+        assert!(
+            began.elapsed() < PATIENCE,
+            "the landing never reached the branch write"
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let pid: libc::pid_t = libc::pid_t::try_from(
+        service
+            .child
+            .as_ref()
+            .expect("the service is held")
+            .id(),
+    )
+    .expect("a process number");
+    // SAFETY: `kill` takes a process number and a signal number and touches no memory of this process.
+    assert_eq!(unsafe { libc::kill(pid, libc::SIGTERM) }, 0);
+    let stopped: Instant = Instant::now();
+    while !std::fs::read_to_string(log.as_path())
+        .is_ok_and(|text| return text.contains("exiting reason=signal-"))
+    {
+        assert!(
+            stopped.elapsed() < PATIENCE,
+            "the service never recorded the stop"
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let socket: PathBuf =
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_for(
+            super::service_commit::runtime_for(name.as_str()).as_path(),
+            repo.join(".git").as_path(),
+        );
+    let stream: UnixStream = UnixStream::connect(socket.as_path()).expect("the ending service listens");
+    let mut reader: BufReader<UnixStream> = BufReader::new(
+        stream
+            .try_clone()
+            .expect("a second handle on the ending probe"),
+    );
+    let greeting: Option<ServiceMessage> = line_within(&mut reader, A_WORD_INSIDE);
+    let (answer, waited): (Option<ServiceMessage>, Duration) = answer_to_a_commit(
+        &stream,
+        &mut reader,
+        "after-stop",
+        repo.as_path(),
+        A_WORD_INSIDE,
+    );
+    drop(stream);
+    let _released: std::io::Result<()> = std::fs::write(&release, b"");
+    let ended: Instant = Instant::now();
+    loop {
+        let looked: std::io::Result<Option<std::process::ExitStatus>> = service
+            .child
+            .as_mut()
+            .expect("the service is held")
+            .try_wait();
+        if matches!(looked, Ok(Some(_))) {
+            break;
+        }
+        assert!(
+            ended.elapsed() < PATIENCE,
+            "the stopped service never ended after the branch write was released"
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let _killed = landing.kill();
+    let _waited: std::io::Result<std::process::ExitStatus> = wait_within(landing, PATIENCE);
+    drop(service);
+    remove_settled(&fixture);
+    assert!(
+        matches!(greeting, Some(ServiceMessage::Welcome { .. })),
+        "the ending service greets the probe: {greeting:?}"
+    );
+    assert_eq!(
+        answer,
+        Some(ServiceMessage::Failed {
+            id: String::new(),
+            code: FailureCode::Unavailable,
+            cause: None,
+        }),
+        "the commit that arrived while the service was ending was told unavailable in {waited:?}"
+    );
+    assert!(
+        waited < A_WORD_INSIDE,
+        "the answer came at once, within {A_WORD_INSIDE:?}: {waited:?}"
+    );
+}
