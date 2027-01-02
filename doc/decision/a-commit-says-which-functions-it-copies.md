@@ -33,9 +33,16 @@ All 3,613 changes that reached `main` from 2026-12-19 to 2027-01-02 were replaye
 - 292 of them,
   8 percent,
   brought at least one such copy.
-- Together they brought 2,177 copies with 26,731 lines,
+- Together they brought 2,177 functions whose body stands elsewhere too,
+  with 26,731 lines,
   1,573 of them in tests.
-- 550 came from another package.
+  When both places came with the same change,
+  each of them was counted.
+- 550 of them stand in another package too.
+- Up to 721,
+  a third,
+  arose between two commits of the same branch,
+  before either place was on `main`.
 - The code of 25 samples of eight lines or more,
   outside tests and `doc/`,
   was read.
@@ -64,8 +71,12 @@ So there is an index of the functions on `main`.
 It is brought up to date after a landing,
 where nobody waits,
 and reads only the files that changed.
+Each worktree also has a short list of the functions committed there,
+because `main` does not know those yet.
 A commit looks up only the functions it brings,
+in both,
 and checks each hit in its own tree before it says anything.
+So nobody is told of a place that exists only on somebody else's branch.
 
 ## What it does not find
 
