@@ -7,6 +7,15 @@ and the owner declares completion.
 Two machines a round of this repository made on `main`'s `91382461be`
 plus that round's own branch answered no SSH after their preparation built OpenSSH 10.6p2 under `/root`.
 
+The build is gone:
+the rented preparation and the dev-tools recipe no longer download,
+compile or install OpenSSH,
+and no `CLI_GIT_OPENSSH_DIRECTORY` variable or `/opt/openssh` prefix exists.
+The four terminal controls ask their throwaway `sshd` whether it accepts `PerSourcePenalties`
+and leave the keyword out where it refuses it (commit `63efae2df80`),
+so they pass with the machine's own `sshd`.
+The record keeps the lesson below.
+
 ## Symptom
 
 Every connection ends the same way from the moment the preparation's OpenSSH step reaches its last line,
@@ -211,22 +220,13 @@ Three things make it a mend rather than a move:
   (`prepare_script_covers_the_machine_unit_terms` in
   `package/git-policy/cli.container-tests/tests/remote_prepare_script_terms_tests.rs`).
 
-The controls are told where the release is,
-rather than the machine being told to start it.
-The action exports `CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh`
-(`action_script_of` in `package/git-policy/cli.container-tests/src/remote_machine_script.rs`),
-and `program()` looks in that prefix's `bin` and `sbin` before the directories a distribution uses
-(`src/native/binary/binary_ssh_terminal_tests.rs`).
-
-A workaround stays,
-and it is labelled as one:
-a rented machine still builds an OpenSSH for these controls at preparation time,
-which costs one download of 2.3 MB and about a minute of compilation on a fresh machine.
-What removes it is an image whose own `sshd` reads `PerSourcePenalties`,
-which arrived in OpenSSH 9.8.
-The guide's list of facts the image lacks says so
-(`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
-"What a rented machine is prepared with").
+The build is gone now:
+the preparation builds no OpenSSH and names no prefix or variable,
+and the four controls ask the machine's own `sshd` whether it reads `PerSourcePenalties`,
+leaving the keyword out where it refuses it (commit `63efae2df80`)
+(`package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_ssh_terminal_tests.rs`).
+The guide's "What a rented machine is prepared with" section says so
+(`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`).
 
 ## Verification
 

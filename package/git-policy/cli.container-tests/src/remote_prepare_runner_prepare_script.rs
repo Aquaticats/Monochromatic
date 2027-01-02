@@ -21,7 +21,6 @@ use crate::remote_prepare_downloaded_release_constants::{
 use crate::remote_prepare_downloaded_release_lines::{
     git_lfs_lines_of,
     git_manual_pages_lines_of,
-    openssh_lines_of,
     pants_lines_of,
     pnpm_lines_of,
     pwsh_lines_of,
@@ -166,7 +165,6 @@ pub fn runner_prepare_script_of(
     lines.extend(pnpm_lines_of(&pins.pnpm));
     lines.extend(pants_lines_of(&pins.pants));
     lines.extend(pwsh_lines_of(&pins.pwsh));
-    lines.extend(openssh_lines_of());
     lines.extend(rust_toolchain_lines_of(pins, false));
     lines.extend(end_lines_of());
     let gate_preparation: String = gate_preparation_script_of(pins);

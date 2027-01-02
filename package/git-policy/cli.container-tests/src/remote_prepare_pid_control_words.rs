@@ -15,14 +15,12 @@
 
 /// What:
 /// imports RENTED_ACCOUNT_HOME,
-/// RENTED_MACHINE_ACCOUNT,
-/// RENTED_OPENSSH_PREFIX.
+/// RENTED_MACHINE_ACCOUNT.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
 use crate::remote_prepare_downloaded_release_constants::{
     RENTED_ACCOUNT_HOME,
     RENTED_MACHINE_ACCOUNT,
-    RENTED_OPENSSH_PREFIX,
 };
 /// What:
 /// imports RENTED_BTRFS_ROOT,
@@ -235,7 +233,7 @@ pub fn machine_home_from_environment() -> String {
 ///  `step_environment_words` returns the environment variables every control runs with.
 /// Why:
 ///  The controls need the account home,
-///  built Git and OpenSSH,
+///  built Git,
 ///  btrfs fixture root and build folder.
 ///
 /// In TS you'd write (pseudocode):
@@ -251,7 +249,6 @@ pub fn step_environment_words() -> Vec<String> {
         format!(
             "PATH={RENTED_GIT_PREFIX}/bin:{machine_home}/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
         ),
-        format!("CLI_GIT_OPENSSH_DIRECTORY={RENTED_OPENSSH_PREFIX}"),
         // A folder below the btrfs root: the suite's container mounts the root itself and makes `process-<number>`
         // folders directly in it, numbered by the container's own processes, while the controls run beside it.
         format!("CLI_GIT_TEST_ROOT={RENTED_BTRFS_ROOT}/{PID_CONTROL_FIXTURE_FOLDER}"),

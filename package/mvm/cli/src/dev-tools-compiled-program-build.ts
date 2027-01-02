@@ -3,8 +3,8 @@
  target image's own base: Beam's container sandbox first, and a Google Cloud
  machine running Podman when Beam refuses.
 
- The build steps are the recipe's own package install and Git or OpenSSH build
- lines, then an archive of the installed prefix. The machine or container is
+ The build steps are the recipe's own package install and Git build lines, then
+ an archive of the installed prefix. The machine or container is
  removed on success, on failure and on SIGINT or SIGTERM.
 
  @module

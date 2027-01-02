@@ -47,7 +47,6 @@ use monochromatic_mvm_run_commit::lines_that_install_the_dev_tools::{
     DEV_TOOLS_MANIFEST_PATH,
     DEV_TOOLS_NEXTEST_DIR,
     DEV_TOOLS_NODE_DIR,
-    DEV_TOOLS_OPENSSH_PREFIX,
     DEV_TOOLS_PACKAGES,
     DEV_TOOLS_PANTS_DIR,
     DEV_TOOLS_PNPM_DIR,
@@ -355,7 +354,6 @@ fn rust_lines(
             "DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR",
             DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR,
         ),
-        ("DEV_TOOLS_OPENSSH_PREFIX", DEV_TOOLS_OPENSSH_PREFIX),
         ("DEV_TOOLS_RUSTUP_HOME", DEV_TOOLS_RUSTUP_HOME),
         ("DEV_TOOLS_RUSTUP_CARGO_HOME", DEV_TOOLS_RUSTUP_CARGO_HOME),
         ("DEV_TOOLS_NEXTEST_DIR", DEV_TOOLS_NEXTEST_DIR),
@@ -457,7 +455,7 @@ fn typescript_lines(
         "putList(`in.${index}.clean`, systems.devToolsPackageCleanLinesOf(word));",
         "});\n",
         "input.architectures.forEach(function perArch(word, index) { put(`archIn.${index}`, paths.devToolsPodmanArchiveOf(word)); });\n",
-        "const pathNames = ['DEV_TOOLS_DIGEST_PLACEHOLDER', 'DEV_TOOLS_ROOT', 'DEV_TOOLS_MANIFEST_PATH', 'DEV_TOOLS_GUEST_SCRIPT_PATH', 'DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH', 'DEV_TOOLS_DOWNLOAD_PATH', 'DEV_TOOLS_RUSTUP_INIT_PATH', 'DEV_TOOLS_NODE_DIR', 'DEV_TOOLS_PNPM_DIR', 'DEV_TOOLS_PANTS_DIR', 'DEV_TOOLS_LINTER_DIR', 'DEV_TOOLS_PODMAN_DIR', 'DEV_TOOLS_PODMAN_ARCHIVE', 'DEV_TOOLS_GIT_PREFIX', 'DEV_TOOLS_GIT_LFS_PREFIX', 'DEV_TOOLS_PWSH_DIR', 'DEV_TOOLS_AGE_DIR', 'DEV_TOOLS_FILE_ENFORCER_DIR', 'DEV_TOOLS_SLINT_VIEWER_DIR', 'DEV_TOOLS_DYLINT_LINK_DIR', 'DEV_TOOLS_RIPGREP_DIR', 'DEV_TOOLS_SOPS_DIR', 'DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR', 'DEV_TOOLS_OPENSSH_PREFIX', 'DEV_TOOLS_RUSTUP_HOME', 'DEV_TOOLS_RUSTUP_CARGO_HOME', 'DEV_TOOLS_NEXTEST_DIR', 'DEV_TOOLS_CARGO_SHADOW_DIR', 'DEV_TOOLS_CARGO_SHADOW_BINARY', 'DEV_TOOLS_CARGO_SHADOW_BIN_DIR', 'DEV_TOOLS_BIN_DIR'];\n",
+        "const pathNames = ['DEV_TOOLS_DIGEST_PLACEHOLDER', 'DEV_TOOLS_ROOT', 'DEV_TOOLS_MANIFEST_PATH', 'DEV_TOOLS_GUEST_SCRIPT_PATH', 'DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH', 'DEV_TOOLS_DOWNLOAD_PATH', 'DEV_TOOLS_RUSTUP_INIT_PATH', 'DEV_TOOLS_NODE_DIR', 'DEV_TOOLS_PNPM_DIR', 'DEV_TOOLS_PANTS_DIR', 'DEV_TOOLS_LINTER_DIR', 'DEV_TOOLS_PODMAN_DIR', 'DEV_TOOLS_PODMAN_ARCHIVE', 'DEV_TOOLS_GIT_PREFIX', 'DEV_TOOLS_GIT_LFS_PREFIX', 'DEV_TOOLS_PWSH_DIR', 'DEV_TOOLS_AGE_DIR', 'DEV_TOOLS_FILE_ENFORCER_DIR', 'DEV_TOOLS_SLINT_VIEWER_DIR', 'DEV_TOOLS_DYLINT_LINK_DIR', 'DEV_TOOLS_RIPGREP_DIR', 'DEV_TOOLS_SOPS_DIR', 'DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR', 'DEV_TOOLS_RUSTUP_HOME', 'DEV_TOOLS_RUSTUP_CARGO_HOME', 'DEV_TOOLS_NEXTEST_DIR', 'DEV_TOOLS_CARGO_SHADOW_DIR', 'DEV_TOOLS_CARGO_SHADOW_BINARY', 'DEV_TOOLS_CARGO_SHADOW_BIN_DIR', 'DEV_TOOLS_BIN_DIR'];\n",
         "for (const name of pathNames) { put(`path.${name}`, paths[name]); }\n",
         "put('shell.count', String(shellHistory.SHELL_HISTORY_LOCATIONS.length));\n",
         "shellHistory.SHELL_HISTORY_LOCATIONS.forEach(function perLocation(location, index) { put(`shell.${index}.path`, location.accountRelativePath); putList(`shell.${index}.shells`, location.shells); });\n",
@@ -517,6 +515,21 @@ fn typescript_lines(
         lines.push((String::from(key), json_text_back(rest)));
     }
     return lines;
+}
+
+/// What:
+///     The Ubuntu package list names `zstd`,
+///     which the images carry for the CachyOS image write script's decompression.
+/// Why:
+///     A rented machine's test of that script failed where the Ubuntu image held no `zstd`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(DEV_TOOLS_PACKAGES).toContain('zstd');
+/// ```
+#[test]
+fn ubuntu_package_list_carries_zstd() {
+    assert!(DEV_TOOLS_PACKAGES.contains(&"zstd"));
 }
 
 /// What:

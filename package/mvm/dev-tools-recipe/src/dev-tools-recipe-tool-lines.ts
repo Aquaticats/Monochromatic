@@ -1,17 +1,14 @@
 /**
  The POSIX shell lines that install the tools built from source or linked into
- the system path: Git, git-lfs, OpenSSH and their manual pages, rustup and the
- Rust toolchain, the links in `/usr/local/bin`, the guest account setup, the
+ the system path: Git, git-lfs and their manual pages, rustup and the Rust
+ toolchain, the links in `/usr/local/bin`, the guest account setup, the
  machine-traces removal script run at the end of a bake, and the marker file.
 
  @module
  */
 
 import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
-import {
-  gitCompiledLinesOf,
-  opensshCompiledLinesOf,
-} from './dev-tools-recipe-compiled-lines.ts';
+import { gitCompiledLinesOf, } from './dev-tools-recipe-compiled-lines.ts';
 import {
   DEV_TOOLS_AGE_DIR,
   DEV_TOOLS_BIN_DIR,
@@ -25,7 +22,6 @@ import {
   DEV_TOOLS_LINTER_DIR,
   DEV_TOOLS_NEXTEST_DIR,
   DEV_TOOLS_NODE_DIR,
-  DEV_TOOLS_OPENSSH_PREFIX,
   DEV_TOOLS_PANTS_DIR,
   DEV_TOOLS_PNPM_DIR,
   DEV_TOOLS_PWSH_DIR,
@@ -168,60 +164,6 @@ export function gitLfsLinesOf(pins: DevToolsRecipePins,): readonly string[] {
 }
 
 /**
- Lines that build and install OpenSSH from its pinned source release.
-
- @param pins - recipe pins
-
- @param compiledSha256 - sha256 of a finished archive to install instead of building, absent to build
-
- @returns shell lines
-
- @example
- ```ts
- opensshBuildLinesOf({ pins });
- ```
- */
-export function opensshBuildLinesOf({
-  compiledSha256,
-  pins,
-}: {
-  readonly compiledSha256?: string;
-  readonly pins: DevToolsRecipePins;
-},): readonly string[] {
-  if (compiledSha256 !== undefined)
-    return opensshCompiledLinesOf({
-      pins,
-      sha256: compiledSha256,
-    },);
-  /**
-   Folder the source unpacks into.
-   */
-  const sourceFolder = releaseFolderOf({
-    base: '/root/openssh',
-    release: pins.openssh
-      .release,
-  },);
-  /**
-   Privilege separation directory inside the prefix.
-   */
-  const privsep = `${DEV_TOOLS_OPENSSH_PREFIX}/var/empty`;
-  return [
-    `echo ${shellQuote(`mvm dev tools: building OpenSSH ${pins.openssh
-      .release}`,)}`,
-    `rm --recursive --force ${sourceFolder}`,
-    `curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_DOWNLOAD_PATH} ${pins.openssh
-      .url}`,
-    `printf '%s  %s\\n' ${pins.openssh
-      .sha256} ${DEV_TOOLS_DOWNLOAD_PATH} | sha256sum --check --strict -`,
-    `tar --extract --gzip --file ${DEV_TOOLS_DOWNLOAD_PATH} --directory /root`,
-    `rm --force ${DEV_TOOLS_DOWNLOAD_PATH}`,
-    `( cd ${sourceFolder} && ./configure --prefix=${DEV_TOOLS_OPENSSH_PREFIX} --with-privsep-path=${privsep} --with-ssl-dir=/usr --with-zlib=/usr --without-pam --without-xauth && make --jobs="$(nproc)" && make install-nokeys )`,
-    `rm --recursive --force ${sourceFolder}`,
-    `install --directory --mode=0755 ${privsep}`,
-  ];
-}
-
-/**
  Lines that install rustup, the shared toolchain and its locked components.
 
  @param pins - recipe pins
@@ -345,16 +287,6 @@ export function linksLinesOf(pins: DevToolsRecipePins,): readonly string[] {
     `for helper in ${podmanArchive}/usr/local/lib/podman/*; do`,
     '  if test -f "$helper"; then',
     '    link_tool "$helper" "/usr/local/lib/podman/$(basename "$helper")"',
-    '  fi',
-    'done',
-    `for tool in ${DEV_TOOLS_OPENSSH_PREFIX}/bin/*; do`,
-    '  if test -x "$tool"; then',
-    '    link_tool "$tool" "/usr/local/bin/$(basename "$tool")"',
-    '  fi',
-    'done',
-    `for tool in ${DEV_TOOLS_OPENSSH_PREFIX}/sbin/*; do`,
-    '  if test -x "$tool"; then',
-    '    link_tool "$tool" "/usr/local/sbin/$(basename "$tool")"',
     '  fi',
     'done',
     'mkdir --parents /usr/share/containers /etc/containers',

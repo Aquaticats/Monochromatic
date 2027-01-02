@@ -104,8 +104,6 @@ export function manifestLinesOf({
       .release,
     'git-lfs': pins.gitLfs
       .release,
-    'openssh': pins.openssh
-      .release,
     'pwsh': pins.pwsh
       .release,
     'age': pins.age
