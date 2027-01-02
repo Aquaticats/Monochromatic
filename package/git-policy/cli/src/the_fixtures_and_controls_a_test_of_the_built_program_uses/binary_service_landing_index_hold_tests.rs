@@ -312,7 +312,11 @@ fn tracked_files_asked_in(trace: &str) -> usize {
             let tail: &str = &rest[at + "many/".len()..];
             let end: usize = tail
                 .find(|c: char| {
-                    return !(c.is_ascii_alphanumeric() || c == '/' || c == '.' || c == '-' || c == '_');
+                    return !(c.is_ascii_alphanumeric()
+                        || c == '/'
+                        || c == '.'
+                        || c == '-'
+                        || c == '_');
                 })
                 .unwrap_or(tail.len());
             let path: &str = &tail[..end];
