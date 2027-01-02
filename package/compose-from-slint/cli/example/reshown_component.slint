@@ -99,4 +99,12 @@ export component ReshownComponent inherits Window {
         show-search: true;
         search => { root.presses += 1; }
     }
+
+    if !root.show-actions : Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        background: #0000FF;
+    }
 }
