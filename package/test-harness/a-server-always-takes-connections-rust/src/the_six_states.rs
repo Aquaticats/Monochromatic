@@ -79,7 +79,7 @@ use crate::limits_of_the_running_server::forbid_further_threads;
 /// ```ts
 /// // limitOpenFilesToAFewAboveTheHighestOpen(running.pid());
 /// ```
-use crate::limits_of_the_running_server::limit_open_files_to_a_few_above_the_highest_open;
+use crate::limits_of_the_running_server::limit_open_files_to_a_few_free_places;
 /// What:
 ///  Counting the descriptors below the running server's open-file limit and reading that limit.
 ///  Its sibling is the open-file limit setter above.
@@ -493,7 +493,7 @@ fn bring_into_no_open_file(
     probe_new_client(server, bound, false)?;
     let pid: u32 = running.pid();
     let wanted_limit: libc::rlim_t =
-        limit_open_files_to_a_few_above_the_highest_open(pid).map_err(setup_error)?;
+        limit_open_files_to_a_few_free_places(pid).map_err(setup_error)?;
     let deadline: Instant = Instant::now() + bound;
     let mut held: Vec<Box<dyn ServerConnection>> = Vec::new();
     loop {

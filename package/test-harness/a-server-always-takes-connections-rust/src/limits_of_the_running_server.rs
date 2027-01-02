@@ -23,16 +23,27 @@
 use std::io;
 
 /// What:
-///  How many free descriptor numbers the server gets above its highest open one.
+///  A set of numbers kept in order.
+/// Why:
+///  The free descriptor numbers are the gaps between the open ones.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `Set`.
+/// ```
+use std::collections::BTreeSet;
+
+/// What:
+///  How many free descriptor numbers the server gets below its limit.
 ///  Its siblings are the server's own file count and the system hard limit.
 /// Why:
 ///  A few spare descriptors leave room for the server to accept the probe or answer that it is full.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const OPEN_FILES_ABOVE_THE_HIGHEST_OPEN = 4;
+/// const FREE_OPEN_FILE_PLACES = 4;
 /// ```
-const OPEN_FILES_ABOVE_THE_HIGHEST_OPEN: usize = 4;
+const FREE_OPEN_FILE_PLACES: usize = 4;
 /// What:
 ///  The kernel capability that exempts a process from the thread limit.
 ///  Its sibling is `CAPABILITY_SYS_RESOURCE` below.
@@ -125,67 +136,87 @@ pub(crate) fn open_files_below_the_limit(pid: u32) -> io::Result<(usize, libc::r
 }
 
 /// What:
-///  Lowers the running server's soft open-file limit to a few descriptor numbers above its highest open one,
+///  Lowers the running server's soft open-file limit so that exactly a few free descriptor numbers lie below it,
 ///  and answers the limit it set.
-///  Its sibling is `forbid_further_threads` below.
 /// Why:
 ///  The limit bounds descriptor numbers rather than the count,
-///  and setting it above the highest leaves exactly the named room free on any inherited table.
+///  and the kernel gives a new descriptor the lowest free
+///  number.
+///  A server can inherit one descriptor with a high number:
+///  a limit above that one would leave every number
+///  below it free,
+///  far more than the check can fill within its bound.
+///  An open descriptor above the limit stays open.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function limitOpenFilesAboveTheHighestOpenAndAFew(pid: number): bigint {
-///   return setSoftLimit(pid, 'nofile', highestOpenDescriptor(pid) + 1 + OPEN_FILES_ABOVE_THE_HIGHEST_OPEN);
+/// function limitOpenFilesToAFewFreePlaces(pid: number): bigint {
+///   return setSoftLimit(pid, 'nofile', limitLeavingFreePlaces(openDescriptors(pid), FREE_OPEN_FILE_PLACES));
 /// }
 /// ```
-pub(crate) fn limit_open_files_to_a_few_above_the_highest_open(
-    pid: u32
-) -> io::Result<libc::rlim_t> {
-    let highest: Option<u32> = highest_open_descriptor(pid)?;
-    let above_highest: u64 = match highest {
-        Some(number) => u64::from(number) + 1,
-        None => 0,
-    };
-    let wanted: u64 = above_highest + OPEN_FILES_ABOVE_THE_HIGHEST_OPEN as u64;
-    return set_soft_limit(pid, libc::RLIMIT_NOFILE, wanted);
+pub(crate) fn limit_open_files_to_a_few_free_places(pid: u32) -> io::Result<libc::rlim_t> {
+    let open: BTreeSet<u64> = open_descriptors(pid)?;
+    return set_soft_limit(
+        pid,
+        libc::RLIMIT_NOFILE,
+        limit_leaving_free_places(&open, FREE_OPEN_FILE_PLACES),
+    );
 }
 
 /// What:
-///  The highest descriptor number the server holds open right now.
-///  Its sibling is `open_files_below_the_limit` above,
-///  which counts descriptor numbers below the limit.
+///  The open-file limit below which exactly `places` descriptor numbers are free.
 /// Why:
-///  The open-file limit is set above this number so every descriptor number below the limit can be filled.
+///  Kept apart from the running server,
+///  so a table with a gap can be judged without one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function highestOpenDescriptor(pid: number): number | undefined {
-///   return Math.max(...readdirSync(`/proc/${pid}/fd`).map(Number));
+/// function limitLeavingFreePlaces(open: Set<bigint>, places: number): bigint
+/// ```
+pub(crate) fn limit_leaving_free_places(
+    open: &BTreeSet<u64>,
+    places: usize,
+) -> u64 {
+    let mut free: usize = 0;
+    let mut limit: u64 = 0;
+    while free < places {
+        if !open.contains(&limit) {
+            free += 1;
+        }
+        limit += 1;
+    }
+    return limit;
+}
+
+/// What:
+///  The descriptor numbers the server holds open right now.
+/// Why:
+///  The open-file limit is set by the numbers that are free between them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openDescriptors(pid: number): Set<number> {
+///   return new Set(readdirSync(`/proc/${pid}/fd`).map(Number));
 /// }
 /// ```
-fn highest_open_descriptor(pid: u32) -> io::Result<Option<u32>> {
+fn open_descriptors(pid: u32) -> io::Result<BTreeSet<u64>> {
     let path = format!("/proc/{pid}/fd");
-    let mut highest: Option<u32> = None;
+    let mut open: BTreeSet<u64> = BTreeSet::new();
     for entry in std::fs::read_dir(path)? {
-        let _entry = entry?;
-        let name = _entry.file_name();
-        let Some(text) = name.to_str() else {
-            continue;
-        };
-        let Ok(number) = text.parse::<u32>() else {
-            continue;
-        };
-        highest = Some(match highest {
-            Some(seen) => seen.max(number),
-            None => number,
-        });
+        let name = entry?.file_name();
+        if let Some(number) = name
+            .to_str()
+            .and_then(|text| return text.parse::<u64>().ok())
+        {
+            open.insert(number);
+        }
     }
-    return Ok(highest);
+    return Ok(open);
 }
 
 /// What:
 ///  Lowers the running server's soft thread limit so it can start no further thread.
-///  Its sibling is `limit_open_files_to_a_few_above_the_highest_open` above.
+///  Its sibling is `limit_open_files_to_a_few_free_places` above.
 /// Why:
 ///  A server run by an administrator is not bound by this limit,
 ///  so the check fails saying it cannot bring that server into this state.
