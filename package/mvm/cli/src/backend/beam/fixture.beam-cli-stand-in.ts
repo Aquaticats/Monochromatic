@@ -276,6 +276,11 @@ type StandInWorld = {
    */
   readonly templateListFails?: string;
   /**
+   Text `beam vm template rm <name>` writes on standard error for one named
+   template before exiting 1, keeping every other removal working.
+   */
+  readonly templateRmFailsFor?: Readonly<Record<string, string>>;
+  /**
    Text `beam vm template rm` writes on standard error before exiting 1.
    */
   readonly templateRmFails?: string;
@@ -283,6 +288,11 @@ type StandInWorld = {
    Whether `beam vm template rm` answers success without removing the template.
    */
   readonly templateRmLeaves?: boolean;
+  /**
+   Whether `beam vm template rm` waits until the case releases the stand-ins
+   before it removes anything.
+   */
+  readonly templateRmHeld?: boolean;
   /**
    Templates `beam vm new --template` refuses as not found.
    */
@@ -1223,12 +1233,24 @@ async function vmTemplate({
      Template name to remove.
      */
     const name = args[1] ?? '';
+    /**
+     Stand-in refusal only this named template's removal answers.
+     */
+    const namedFailure = world.templateRmFailsFor?.[name];
+    if (namedFailure !== undefined) {
+      process.stderr
+        .write(`Error: ${namedFailure}\n`,);
+      process.exitCode = 1;
+      return;
+    }
     if (world.templateRmFails !== undefined) {
       process.stderr
         .write(`Error: ${world.templateRmFails}\n`,);
       process.exitCode = 1;
       return;
     }
+    if (world.templateRmHeld === true)
+      await heldUntilReleased(stateDirectory,);
     if (world.templateRmLeaves === true) {
       answerJson({ value: { name, }, },);
       return;
