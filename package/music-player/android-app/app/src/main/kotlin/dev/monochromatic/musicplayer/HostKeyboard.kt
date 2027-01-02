@@ -315,5 +315,5 @@ internal class SearchButtonFocusHolder {
 // const HostKeyLocalSearchButtonFocus = createContext<SearchButtonFocusHolder | null>(null);
 // ```
 /** Holder of the header Search button's focus stop on the part of the host that leaves Search (D79). */
-val HostKeyLocalSearchButtonFocus: ProvidableCompositionLocal<SearchButtonFocusHolder?> =
+internal val HostKeyLocalSearchButtonFocus: ProvidableCompositionLocal<SearchButtonFocusHolder?> =
     compositionLocalOf { null }
