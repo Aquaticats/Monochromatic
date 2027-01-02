@@ -260,6 +260,7 @@ pub(crate) fn run_commit_command() -> Command {
         .arg(ranged_integer_option("vcpus", "COUNT", "Fewest virtual CPUs a fresh machine may have", MINIMUM_COUNT))
         .arg(ranged_integer_option("memory", "GIB", "Least memory a fresh machine may have, in gibibytes", MINIMUM_COUNT))
         .arg(ranged_integer_option("disk-gib", "GIB", "Least disk a fresh machine may have, in gibibytes", MINIMUM_COUNT))
+        .arg(value_option("write-machine-name", "FILE", "Write the ephemeral machine's name, as mvm exec takes it and nothing else, to this file: a file left from an earlier run is removed before anything is rented, the file's folder must already exist and be writable, the file appears by a rename once mvm exec can reach the machine, follows a replacement machine, and is removed when the machine is destroyed or stays when the machine is kept"))
         .arg(value_option("pull", "PATH", "Copy this guest file to the caller's working folder before the machine is destroyed; repeat for more files, and a relative path starts at the checkout root").action(Append))
         .arg(value_option("push", "PATH", "Copy this local file to the machine after the checkout and before the command starts; a bare path goes to that path below the top of the checkout, local=target writes it at the target (write = or \\ in a name as \\= or \\\\), repeat for more files, and a target outside the checkout must lie below /tmp, /var/tmp or /home/ubuntu").action(Append))
         .arg(no_run_report_option())
