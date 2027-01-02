@@ -10,6 +10,10 @@
 //! // src/index.ts
 //! ```
 
+// What: `#![cfg(unix)]` leaves this crate's modules out on Windows.
+// Why:  its processes, signals and descriptors are Unix calls, and no Windows program uses it.
+#![cfg(unix)]
+
 /// Gives this test binary an empty home before main.
 #[cfg(test)]
 use monochromatic_empty_home as _;
