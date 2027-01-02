@@ -87,6 +87,21 @@ pub const WAITING_LIMIT: Duration = Duration::from_secs(10);
 pub(super) const ACCEPT_ERROR_PAUSE: Duration = Duration::from_millis(50);
 
 /// What:
+/// How long the door waits for the request of a program it is about to refuse.
+/// Why:
+/// A program sends its request as soon as it is connected,
+/// and both are on this computer,
+/// so it is there within milliseconds.
+/// Meanwhile the door takes nobody else,
+/// so a program that says nothing must not hold it for long.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REFUSED_REQUEST_LIMIT = 100;
+/// ```
+pub(super) const REFUSED_REQUEST_LIMIT: Duration = Duration::from_millis(100);
+
+/// What:
 /// How many open files one connection needs at most.
 /// Why:
 /// The program side and its far side are each copied in both directions,

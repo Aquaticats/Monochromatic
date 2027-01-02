@@ -126,6 +126,7 @@ use std::time::{
 /// ```
 use crate::starting_programs::limits_of_the_door::{
     ACCEPT_ERROR_PAUSE,
+    REFUSED_REQUEST_LIMIT,
     WAITING_LIMIT,
     most_connections_at_once,
 };
@@ -139,7 +140,7 @@ use crate::starting_programs::limits_of_the_door::{
 /// ```ts
 /// import { writeTheRefusal } from './a_request_at_the_door.ts';
 /// ```
-use crate::starting_programs::a_request_at_the_door::write_the_refusal;
+use crate::starting_programs::a_request_at_the_door::take_the_request_and_refuse;
 
 /// What:
 /// Answering one connection taken at the door.
@@ -389,7 +390,8 @@ pub(super) fn serve_the_door(
                 match listener.accept() {
                     Ok((mut refused_client, _)) => {
                         let _ = refused_client.set_nodelay(true);
-                        let _ = write_the_refusal(&mut refused_client);
+                        let _ =
+                            take_the_request_and_refuse(&mut refused_client, REFUSED_REQUEST_LIMIT);
                     }
                     Err(second) => {
                         remark(&format!("the door did not accept a connection: {second}"));
@@ -451,7 +453,7 @@ pub(super) fn serve_the_door(
         // ```
         let full: bool = active.load(Ordering::SeqCst) >= most_connections;
         if full {
-            let _ = write_the_refusal(&mut program);
+            let _ = take_the_request_and_refuse(&mut program, REFUSED_REQUEST_LIMIT);
             continue;
         }
         // What:
@@ -467,7 +469,7 @@ pub(super) fn serve_the_door(
         let watching: TcpStream = match program.try_clone() {
             Ok(clone) => clone,
             Err(_problem) => {
-                let _ = write_the_refusal(&mut program);
+                let _ = take_the_request_and_refuse(&mut program, REFUSED_REQUEST_LIMIT);
                 continue;
             }
         };
@@ -577,7 +579,7 @@ pub(super) fn serve_the_door(
                 position.map(|index| return entries.swap_remove(index).1)
             };
             if let Some(mut stream) = refused {
-                let _ = write_the_refusal(&mut stream);
+                let _ = take_the_request_and_refuse(&mut stream, REFUSED_REQUEST_LIMIT);
             }
         }
     }

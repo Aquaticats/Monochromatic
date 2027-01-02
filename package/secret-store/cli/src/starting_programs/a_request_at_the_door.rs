@@ -59,7 +59,21 @@ use std::net::Shutdown;
 /// ```ts
 /// // A number of milliseconds.
 /// ```
-use std::time::Duration;
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// What:
+/// The longest request the door reads.
+/// Why:
+/// A request that is refused is read to the same bound as one that is answered.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LONGEST_REQUEST } from './limits_of_the_door.ts';
+/// ```
+use crate::starting_programs::limits_of_the_door::LONGEST_REQUEST;
 
 /// What:
 /// The checked site and port.
@@ -398,6 +412,40 @@ pub const REFUSAL_SENTENCE: &str = "the door cannot take this connection";
 /// ```
 pub fn write_the_refusal(program: &mut TcpStream) -> io::Result<()> {
     return write_an_answer(program, 503, "Service Unavailable", Some(REFUSAL_SENTENCE));
+}
+
+/// What:
+/// Takes the request a program has sent,
+/// and answers it with the refusal.
+/// Why:
+/// A connection closed while a request lies in it unread is reset,
+/// and the program loses the answer that was on its way.
+/// The wait for the request has one bound for all of it,
+/// so a program that sends byte after byte holds the door no longer than a silent one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function takeTheRequestAndRefuse(program: Socket, waiting: number): Promise<void>
+/// ```
+pub fn take_the_request_and_refuse(
+    program: &mut TcpStream,
+    waiting: Duration,
+) -> io::Result<()> {
+    let until: Instant = Instant::now() + waiting;
+    let mut taken: Vec<u8> = Vec::new();
+    let mut part = [0u8; 1024];
+    while !taken.ends_with(b"\r\n\r\n") && taken.len() <= LONGEST_REQUEST {
+        let left: Duration = until.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            break;
+        }
+        program.set_read_timeout(Some(left))?;
+        match program.read(&mut part) {
+            Ok(0) | Err(_) => break,
+            Ok(count) => taken.extend_from_slice(&part[..count]),
+        }
+    }
+    return write_the_refusal(program);
 }
 
 /// What:
