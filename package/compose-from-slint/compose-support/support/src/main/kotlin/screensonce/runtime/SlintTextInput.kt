@@ -981,7 +981,6 @@ class SlintTextInputState(
     // handleFieldSnapshot(snapshot) { if (snapshot === this.lastSnapshot) return; const old = this.committedText; this.applyObserved(snapshot); if (this.committedText !== old) this.edited?.(); }
     // ```
     internal fun handleFieldSnapshot(snapshot: FieldSnapshot) {
-        println("FieldProbe SEEN text=" + snapshot.fullText + " sel=" + snapshot.selection + " same=" + (snapshot == lastSnapshot))
         if (snapshot == lastSnapshot) return
         val previousCommitted = committedText
         applyObservedSnapshot(snapshot)
@@ -1121,7 +1120,6 @@ class SlintTextInputState(
     // ```
     private fun setExternalText(value: String) {
         val snapshot = readSnapshot()
-        println("FieldProbe SET value=" + value + " held=" + snapshot.fullText + " cursor=" + cursorByte + " anchor=" + anchorByte + " composing=" + snapshot.composition)
         val composition = snapshot.composition
         if (composition != null && composition.min < composition.max) {
             val start = composition.min.coerceIn(0, snapshot.fullText.length)
@@ -1163,7 +1161,6 @@ class SlintTextInputState(
             selection = TextRange(rangeStart, rangeEnd)
         }
         val snapshot = readSnapshot()
-        println("FieldProbe REPLACED now=" + snapshot.fullText + " sel=" + snapshot.selection)
         lastSnapshot = snapshot
         lastCursorIndexFull = cursorIndex
         lastAnchorIndexFull = anchorIndex
@@ -1206,7 +1203,6 @@ class SlintTextInputState(
             selection = TextRange(min(anchorFull, focusFull), max(anchorFull, focusFull))
         }
         val newSnapshot = readSnapshot()
-        println("FieldProbe SEL anchor=" + anchor + " focus=" + focus + " now=" + newSnapshot.selection)
         lastSnapshot = newSnapshot
         lastCursorIndexFull = focusFull
         lastAnchorIndexFull = anchorFull
@@ -1433,7 +1429,6 @@ fun SlintTextInput(
     val density = LocalDensity.current
     val viewportChangeCount = LocalSlintFlickableViewportChangeCount.current
     val focusedNow = state.hasFocus
-    println("FieldProbe COMPOSE state=" + System.identityHashCode(state) + " text=" + state.text + " focus=" + focusedNow)
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     var fieldHeightPx by remember { mutableStateOf(0) }
     val resolvedFontFamily = rememberSlintFontFamily(state.fontFamily, state.fontVariations)
@@ -1580,14 +1575,25 @@ fun SlintTextInput(
     } else if (roleNone) {
         Modifier.clearAndSetSemantics { }
     } else {
+        // What: `semanticsText` reads the committed text when this field composes.
+        // Why: tying the semantics modifier to the text makes Compose re-apply its semantics after an external write,
+        // so TalkBack and the editable node carry the new text even while another control holds focus.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const semanticsText = state.text;
+        // ```
+        val semanticsText = state.text
         Modifier.semantics(mergeDescendants = true) {
-            println("FieldProbe SEMANTICS text=" + state.text)
             if (label != null) {
                 contentDescription = label
             }
             val spokenValue = value ?: description
             if (spokenValue != null) {
                 stateDescription = spokenValue
+            }
+            if (semanticsText.isEmpty() && spokenValue == null) {
+                // The field's own editable text speaks for itself.
             }
         }
     }

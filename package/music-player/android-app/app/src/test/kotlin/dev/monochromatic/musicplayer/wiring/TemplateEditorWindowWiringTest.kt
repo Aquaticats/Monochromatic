@@ -47,7 +47,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.requestFocus
@@ -205,24 +204,6 @@ class TemplateEditorWindowWiringTest {
             ?: error("the template field exposes no text")
     }
 
-    /** Prints the field's semantics and layout at one step of a case. */
-    private fun probeStep(label: String) {
-        /** Semantics node of the editable field. */
-        val node = fieldNode().fetchSemanticsNode()
-        /** Layout the field hands out now. */
-        val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-        node.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
-        /** The same field when the unmerged tree is read. */
-        val raw = composeTestRule.onNodeWithTag("field-input", useUnmergedTree = true).fetchSemanticsNode()
-        println(
-            "PROBE[$label] editable=${node.config.getOrNull(SemanticsProperties.EditableText)?.text} " +
-                "rawEditable=${raw.config.getOrNull(SemanticsProperties.EditableText)?.text} " +
-                "selection=${node.config.getOrNull(SemanticsProperties.TextSelectionRange)} " +
-                "focused=${node.config.getOrNull(SemanticsProperties.Focused)} " +
-                "layout=${layouts.firstOrNull()?.layoutInput?.text?.text}",
-        )
-    }
-
     /** The narrow Settings list opens the template page and its Back target returns to Settings. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theNarrowSettingsListOpensTheTemplatePageAndBackReturns() {
@@ -252,47 +233,21 @@ class TemplateEditorWindowWiringTest {
         assertEquals("the pane opens on Track rows", TemplateKind.TRACK_ROWS.defaultTemplate, fieldText())
         composeTestRule.onNode(selectedTemplateRow("Track rows")).assertExists()
         composeTestRule.onNode(unselectedTemplateRow("Playing track")).assertExists()
-        probeStep("start")
         composeTestRule.onNode(templateRow("Playing track")).performClick()
         composeTestRule.waitForIdle()
-        probeStep("after choosing Playing track")
         composeTestRule.onNode(selectedTemplateRow("Playing track")).assertExists()
         assertEquals("the pane edits Playing track", TemplateKind.PLAYING_TRACK.defaultTemplate, fieldText())
         fieldNode().requestFocus()
         composeTestRule.waitForIdle()
-        probeStep("after focus request")
         fieldNode().performTextReplacement(EDITED_TEMPLATE)
         composeTestRule.waitForIdle()
-        probeStep("after typing")
         assertEquals("the typed text is drawn", EDITED_TEMPLATE, fieldText())
         composeTestRule.onNode(templateRow("Track rows")).performClick()
         composeTestRule.waitForIdle()
-        probeStep("after choosing Track rows")
         assertEquals("Track rows keeps its own text", TemplateKind.TRACK_ROWS.defaultTemplate, fieldText())
         composeTestRule.onNode(templateRow("Playing track")).performClick()
         composeTestRule.waitForIdle()
-        probeStep("after Playing track chosen again")
         composeTestRule.onNode(selectedTemplateRow("Playing track")).assertExists()
-        /** Full semantics config of the field node at the final check. */
-        val finalNode = fieldNode().fetchSemanticsNode()
-        /** The layout the field hands out at the final check. */
-        val finalLayouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-        finalNode.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)?.action?.invoke(finalLayouts)
-        /** The text of that layout, which is what is drawn. */
-        val finalLayoutText = finalLayouts.firstOrNull()?.layoutInput?.text?.text
-        /** The field node when the unmerged tree is read. */
-        val unmergedNode = composeTestRule.onNode(hasSetTextAction(), useUnmergedTree = true).fetchSemanticsNode()
-        /** The text that unmerged node holds. */
-        val unmergedText = unmergedNode.config.getOrNull(SemanticsProperties.EditableText)?.text
-        /** The field text before sending pending snapshot notifications. */
-        val beforeNotify = fieldText()
-        composeTestRule.runOnIdle { androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }
-        composeTestRule.waitForIdle()
-        /** The field text after sending pending snapshot notifications. */
-        val afterNotify = fieldText()
-        assertEquals("PROBE before=$beforeNotify after=$afterNotify editable=${fieldText()} unmerged=$unmergedText layout=$finalLayoutText nodes=${composeTestRule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size}", EDITED_TEMPLATE, afterNotify)
-        fieldNode().requestFocus()
-        composeTestRule.waitForIdle()
-        probeStep("after refocus")
+        assertEquals("Playing track keeps its draft", EDITED_TEMPLATE, fieldText())
     }
 }
