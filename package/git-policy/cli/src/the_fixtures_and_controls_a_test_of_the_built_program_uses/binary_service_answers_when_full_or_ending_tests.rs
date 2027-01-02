@@ -228,27 +228,24 @@ use std::time::{
     Duration,
     Instant,
 };
-/// Import the stalling Git helper,
-/// the edited repository helper,
+/// Import the edited repository helper,
 /// the served command builder and the service launcher with a log.
 /// What:
-///  `stalling_git` makes a Git that pauses at the branch write,
 ///  `edited_repository` makes a repository with one edited file,
 ///  `served` builds a wrapped command against a named runtime directory,
-///  and `service_with_git_and_variables_in_log` starts the service with that Git and a log file.
-///  Their sibling `Held` owns the service process until the control ends.
+///  and `service_with_git_and_variables_in_log` starts the service with a named Git and a log file.
+///  Their sibling `stalling_git` below makes the Git that pauses at the branch write.
 /// Why:
 ///  The ending control needs a landing still in flight so the service stays alive after the stop was recorded.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { editedRepository, served, serviceWithGitInLog, stallingGit } from './binary_client_service_tests.ts';
+/// import { editedRepository, served, serviceWithGitInLog } from './binary_client_service_tests.ts';
 /// ```
 use super::client_service::{
     edited_repository,
     served,
     service_with_git_and_variables_in_log,
-    stalling_git,
 };
 /// Import the fixture removal that waits for a landing's last write.
 /// What:
@@ -580,6 +577,25 @@ fn a_client_hears_the_service_when_it_has_no_open_file_left() {
         Some(refused),
         "the reserve was opened again before the next accept, so the second probe is told unavailable after {second_waited:?}"
     );
+}
+
+/// A Git for the service that pauses at its branch write until the release file exists,
+/// and writes its own process number to the entered file when the pause begins.
+fn stalling_git(fixture: &Fixture) -> (PathBuf, PathBuf, PathBuf) {
+    let entered: PathBuf = fixture.root.join("landing-entered");
+    let release: PathBuf = fixture.root.join("landing-release");
+    let program: PathBuf = fixture.root.join("stalling-git");
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
+        program.as_path(),
+        format!(
+            "#!/bin/sh\nfor argument in \"$@\"; do\n  if [ \"$argument\" = update-ref ]; then\n    : > '{}'\n    while [ ! -e '{}' ] && {}; do sleep 0.02; done\n    break\n  fi\ndone\nexec /usr/bin/git \"$@\"\n",
+            entered.display(),
+            release.display(),
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_alive::while_test_lives(fixture.root.as_path())
+        )
+        .as_bytes(),
+    );
+    return (program, entered, release);
 }
 
 /// What:
