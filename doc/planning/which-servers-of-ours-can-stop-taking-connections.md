@@ -1089,7 +1089,7 @@ Package:
 `package/mvm/cli` and `package/mvm/cli-rust`.
 Both Hyper-V backends run the same small PowerShell-hosted C# program,
 one text in `package/mvm/cli-rust/src/hyper_v/relay_program.cs`,
-included by `package/mvm/cli-rust/src/hyper_v/linux_relay.rs:217`
+included by `package/mvm/cli-rust/src/hyper_v/linux_relay.rs:229`
 and bundled into `package/mvm/cli/src/backend/hyper-v/relay-script.ts:6`.
 It listens on a loopback port picked by the system (`package/mvm/cli-rust/src/hyper_v/relay_program.cs:14-18`),
 and forwards to the guest's SSH port.
@@ -1148,6 +1148,10 @@ active (`package/mvm/cli/README.md:1-10`).
   (`:35-47`,
   `:55-69`,
   `:93-105`).
+  mvm forwards the relay's standard error once it has read the listening line
+  (`package/mvm/cli/src/backend/hyper-v/relay-session.ts:212-250`;
+  `package/mvm/cli-rust/src/hyper_v/linux_relay.rs:282-304`),
+  so that line reaches mvm's standard error.
   A failure in one connection is swallowed by `HandleAsync`'s catch and its client is closed
   (`:150-157`).
 - No further thread:
@@ -1171,7 +1175,7 @@ active (`package/mvm/cli/README.md:1-10`).
   A silent connection ends at its 30 s bound,
   so it no longer keeps the relay alive for ever.
   mvm's own stop kills the process without draining
-  (`package/mvm/cli-rust/src/hyper_v/linux_relay.rs:343-356`;
+  (`package/mvm/cli-rust/src/hyper_v/linux_relay.rs:361-373`;
   `package/mvm/cli/src/backend/hyper-v/relay-session.ts:250-263`).
 - Smallest change:
   handle a refused `Task.Run` and its queued clients with a refusal line,
