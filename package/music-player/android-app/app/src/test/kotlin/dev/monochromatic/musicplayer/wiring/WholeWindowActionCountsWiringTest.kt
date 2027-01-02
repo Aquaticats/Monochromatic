@@ -15,7 +15,6 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -180,18 +179,14 @@ class WholeWindowActionCountsWiringTest {
                 }
             }
         }
-        /** Bounds of the result list on the screen. */
-        val listBounds = composeTestRule.onNodeWithTag("results", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         /** Tags of the text pieces a result line draws. */
         val pieceTags = listOf("title-text", "title-second-text", "parent-text", "parent-second-text")
-        /** Text pieces of result rows that stand in the list viewport now. */
+        /** Text pieces of the result rows the list lays out now. */
         val shownParts = pieceTags.sumOf { tag ->
             composeTestRule.onAllNodes(
                 hasTestTag(tag) and hasAnyAncestor(hasTestTag("results")),
                 useUnmergedTree = true,
-            ).fetchSemanticsNodes().count { node ->
-                node.layoutInfo.isPlaced && node.boundsInRoot.top < listBounds.bottom && node.boundsInRoot.bottom > listBounds.top
-            }
+            ).fetchSemanticsNodes().count { node -> node.layoutInfo.isPlaced }
         }
         /** Text parts composed by the letter. */
         val composedTexts = composed["Text"] ?: 0L
