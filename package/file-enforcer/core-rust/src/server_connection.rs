@@ -51,6 +51,8 @@ use crate::run::{
 use crate::server::Shared;
 /// Imports `watch_connection` from `crate::watch`.
 use crate::watch::watch_connection;
+/// Imports the shared connection the listener hands each handler.
+use connection_between_a_client_and_its_server::connection::Connection as SharedConnection;
 /// Imports `Value` from `serde_json`.
 use serde_json::Value;
 /// Imports `BufRead`,
@@ -61,8 +63,6 @@ use std::io::{
     BufReader,
     Write,
 };
-/// Imports `UnixStream` from `std::os::unix::net`.
-use std::os::unix::net::UnixStream;
 /// Imports `PathBuf` from `std::path`.
 use std::path::PathBuf;
 /// Imports `Ordering` from `std::sync::atomic`.
@@ -78,9 +78,9 @@ use std::sync::atomic::Ordering;
 /// class RpcSink implements EventSink { socket: Socket }
 /// ```
 pub struct RpcSink {
-    /// The client's socket;
+    /// The client's connection;
     /// events are written to a clone of it.
-    stream: UnixStream,
+    stream: Box<dyn Write + Send>,
 }
 
 /// What:
@@ -102,9 +102,9 @@ impl RpcSink {
     /// ```ts
     /// new RpcSink(socket)
     /// ```
-    pub fn new(stream: UnixStream) -> RpcSink {
+    pub fn new<W: Write + Send + 'static>(stream: W) -> RpcSink {
         return RpcSink {
-            stream,
+            stream: Box::new(stream),
         };
     }
 
@@ -262,7 +262,7 @@ fn run_request_of(
 /// ```
 pub fn handle_connection(
     shared: &Shared,
-    stream: UnixStream,
+    stream: SharedConnection,
 ) {
     let Ok(reader_stream) = stream.try_clone() else {
         return;

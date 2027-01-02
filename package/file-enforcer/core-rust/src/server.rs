@@ -43,14 +43,14 @@ use crate::server_connection::handle_connection;
 /// import { WatchCache } from './watchCache';
 /// ```
 use crate::watch_cache::WatchCache;
+/// Imports the shared listening door and the address of a socket file.
+use connection_between_a_client_and_its_server::connection;
 /// Imports `Value` from `serde_json`.
 use serde_json::Value;
 /// Imports `fs` from `std`.
 use std::fs;
 /// Imports `PermissionsExt` from `std::os::unix::fs`.
 use std::os::unix::fs::PermissionsExt;
-/// Imports `UnixListener` from `std::os::unix::net`.
-use std::os::unix::net::UnixListener;
 /// Imports `PathBuf` from `std::path`.
 use std::path::PathBuf;
 /// Imports `AtomicBool`,
@@ -173,9 +173,9 @@ impl Shared {
 }
 
 /// What:
-///  How often the accept loop asks whether its worktree root is still the directory it serves.
+///  How often the thread that stops the server asks whether its worktree root is still the directory it serves.
 /// Why:
-///  The accept loop wakes every 20 ms,
+///  That thread wakes every 20 ms,
 /// and asking on every wake made one idle check stat the root 58 times and its work folder 114 times.
 /// Asking once a second ends the server well within the five seconds the root-removal test waits,
 /// so the root cannot outlive its worktree unnoticed.
@@ -227,10 +227,11 @@ fn should_stop(
 
 /// What:
 ///  Bind the socket and serve until `should_stop`;
-/// remove the socket on the way out.
+/// the shared listener removes the socket on the way out.
 /// Why:
-///  The accept loop is non-blocking so the idle check runs every few milliseconds,
-/// and the worktree check runs once per `WORKTREE_CHECK_INTERVAL`.
+///  The shared listener takes every connection and greets or refuses it while a monitor thread checks the idle time
+///  and the worktree every few milliseconds,
+///  and the worktree check runs once per `WORKTREE_CHECK_INTERVAL`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -241,8 +242,16 @@ pub fn serve(
     registry: RuleRegistry,
 ) -> Result<(), Diagnostic> {
     let worktree = worktree_identity(&options.root)?;
-    let listener = match UnixListener::bind(&options.socket) {
-        Ok(listener) => listener,
+    let address = connection::address_at_path(&options.socket);
+    let listener = match connection::listen(&address) {
+        Ok(Some(listener)) => listener,
+        Ok(None) => {
+            let message = format!(
+                "cannot bind the socket {}: address already in use",
+                options.socket.display()
+            );
+            return Err(Diagnostic::new("socket-bind-failed", &message));
+        }
         Err(error) => {
             let message = format!(
                 "cannot bind the socket {}: {error}",
@@ -252,16 +261,12 @@ pub fn serve(
         }
     };
     if let Err(error) = fs::set_permissions(&options.socket, fs::Permissions::from_mode(0o600)) {
+        drop(listener);
         let _ = fs::remove_file(&options.socket);
         let message = format!(
             "cannot restrict the socket {}: {error}",
             options.socket.display()
         );
-        return Err(Diagnostic::new("socket-bind-failed", &message));
-    }
-    if let Err(error) = listener.set_nonblocking(true) {
-        let _ = fs::remove_file(&options.socket);
-        let message = format!("cannot make the socket non-blocking: {error}");
         return Err(Diagnostic::new("socket-bind-failed", &message));
     }
     let shared = Arc::new(Shared {
@@ -275,35 +280,51 @@ pub fn serve(
         build: build_identity(),
         watch_cache: Mutex::new(None),
     });
-    // What:     The last time the loop asked for the worktree identity is remembered in a mutable local.
-    // Why:      Startup already asked once, so the first periodic ask waits one interval.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let worktreeCheckedAt = Date.now();
-    // ```
-    let mut worktree_checked_at = Instant::now();
-    while !should_stop(&shared, &mut worktree_checked_at) {
-        match listener.accept() {
-            Ok((stream, _)) => {
-                let _ = stream.set_nonblocking(false);
-                shared.connections.fetch_add(1, Ordering::SeqCst);
-                shared.touch();
-                let connection_state = Arc::clone(&shared);
-                std::thread::spawn(move || {
-                    handle_connection(&connection_state, stream);
-                    connection_state.connections.fetch_sub(1, Ordering::SeqCst);
-                    connection_state.touch();
-                });
+    let stop = listener.stop_handle();
+    let server_done = Arc::new(AtomicBool::new(false));
+    let done_for_monitor = Arc::clone(&server_done);
+    let shared_for_monitor = Arc::clone(&shared);
+    let spawned_monitor = std::thread::Builder::new()
+        .name("stop-when-done".to_owned())
+        .spawn(move || {
+            let mut worktree_checked_at = Instant::now();
+            while !done_for_monitor.load(Ordering::SeqCst) {
+                if should_stop(&shared_for_monitor, &mut worktree_checked_at) {
+                    stop.stop_and_wait();
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(20));
             }
-            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
-                std::thread::sleep(Duration::from_millis(20))
-            }
-            Err(_) => std::thread::sleep(Duration::from_millis(100)),
+        });
+    let monitor = match spawned_monitor {
+        Ok(handle) => handle,
+        Err(error) => {
+            drop(listener);
+            let _ = fs::remove_file(&options.socket);
+            let message = format!("cannot start the thread that stops the server: {error}");
+            return Err(Diagnostic::new("socket-serve-failed", &message));
         }
+    };
+    let shared_for_connection = Arc::clone(&shared);
+    let served = listener.serve(usize::MAX, move |client_connection| {
+        shared_for_connection
+            .connections
+            .fetch_add(1, Ordering::SeqCst);
+        shared_for_connection.touch();
+        handle_connection(&shared_for_connection, client_connection);
+        shared_for_connection
+            .connections
+            .fetch_sub(1, Ordering::SeqCst);
+        shared_for_connection.touch();
+    });
+    server_done.store(true, Ordering::SeqCst);
+    let _ = monitor.join();
+    if let Err(error) = served {
+        let message = format!(
+            "serving the socket {} failed: {error}",
+            options.socket.display()
+        );
+        return Err(Diagnostic::new("socket-serve-failed", &message));
     }
-    let _ = fs::remove_file(&options.socket);
-    // Let an in-flight run finish before the process ends: it holds the run lock.
-    let _guard = shared.run_lock.lock();
     return Ok(());
 }

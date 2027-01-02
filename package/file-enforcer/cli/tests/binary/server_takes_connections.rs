@@ -342,8 +342,7 @@ fn read_one_line(reader: &mut dyn Read) -> io::Result<Vec<u8>> {
 /// const isTimeout = (error: Error) => error.code === 'ETIMEDOUT' || error.code === 'EAGAIN';
 /// ```
 fn is_timeout(error: &io::Error) -> bool {
-    return error.kind() == io::ErrorKind::WouldBlock
-        || error.kind() == io::ErrorKind::TimedOut;
+    return error.kind() == io::ErrorKind::WouldBlock || error.kind() == io::ErrorKind::TimedOut;
 }
 
 /// What:
@@ -505,9 +504,7 @@ fn open_fifo_writer(
             return Ok(unsafe { File::from_raw_fd(descriptor) });
         }
         let error = io::Error::last_os_error();
-        if error.raw_os_error() != Some(libc::ENXIO)
-            && error.raw_os_error() != Some(libc::ENOENT)
-        {
+        if error.raw_os_error() != Some(libc::ENXIO) && error.raw_os_error() != Some(libc::ENOENT) {
             return Err(error);
         }
         std::thread::sleep(RETRY_PAUSE.min(left));

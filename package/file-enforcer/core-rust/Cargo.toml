@@ -57,6 +57,8 @@ directories = { workspace = true }
 notify = { workspace = true }
 # Owner checks (`geteuid`) and the startup lock (`flock`), which the standard library does not expose.
 libc = { workspace = true }
+# The listening door, client connect and bounded messages every server of ours uses.
+connection-between-a-client-and-its-server = { path = "../../connection-between-a-client-and-its-server/core-rust", version = "=0.1.0" }
 
 [dev-dependencies]
 # Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.

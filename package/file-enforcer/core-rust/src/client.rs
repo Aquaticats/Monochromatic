@@ -47,6 +47,10 @@ use crate::rpc_protocol::{
     PROTOCOL_VERSION,
     request_line,
 };
+/// Imports the shared connection library,
+/// its address for a socket file and its connection type.
+use connection_between_a_client_and_its_server::connection as shared_connection;
+use connection_between_a_client_and_its_server::connection::Connection as SharedConnection;
 /// Imports `Value` from `serde_json`.
 use serde_json::Value;
 /// Imports `BufRead`,
@@ -57,8 +61,6 @@ use std::io::{
     BufReader,
     Write,
 };
-/// Imports `UnixStream` from `std::os::unix::net`.
-use std::os::unix::net::UnixStream;
 /// Imports `Path`,
 /// `PathBuf` from `std::path`.
 use std::path::{
@@ -104,12 +106,12 @@ pub struct ClientOptions {
 /// type Connection = { reader: LineReader; writer: Socket };
 /// ```
 pub struct Connection {
-    /// Buffered reading half of the socket;
+    /// Buffered reading half of the connection;
     /// responses and event notifications arrive line by line.
-    reader: BufReader<UnixStream>,
-    /// Writing half of the socket;
+    reader: BufReader<SharedConnection>,
+    /// Writing half of the connection;
     /// requests are sent on it.
-    writer: UnixStream,
+    writer: SharedConnection,
 }
 
 /// What:
@@ -143,7 +145,7 @@ enum HandshakeFailure {
 /// async function handshake(stream: Socket, root: string): Promise<Connection>
 /// ```
 fn handshake(
-    stream: UnixStream,
+    stream: SharedConnection,
     root: &Path,
 ) -> Result<Connection, HandshakeFailure> {
     let Ok(worktree) = worktree_identity(root) else {
@@ -217,13 +219,21 @@ fn wait_for_socket_gone(
 /// ```
 pub fn connect(options: &ClientOptions) -> Result<Connection, Diagnostic> {
     let deadline = Instant::now() + options.deadline;
+    let address = shared_connection::address_at_path(&options.socket);
     while Instant::now() < deadline {
-        match UnixStream::connect(&options.socket) {
+        let left = deadline.saturating_duration_since(Instant::now());
+        match shared_connection::connect(&address, left) {
             Ok(stream) => match handshake(stream, &options.root) {
                 Ok(connection) => return Ok(connection),
                 Err(HandshakeFailure::Mismatch) => wait_for_socket_gone(&options.socket, deadline),
                 Err(HandshakeFailure::Other) => std::thread::sleep(Duration::from_millis(25)),
             },
+            Err(error)
+                if error.kind() == std::io::ErrorKind::WouldBlock
+                    || error.kind() == std::io::ErrorKind::TimedOut =>
+            {
+                std::thread::sleep(Duration::from_millis(25));
+            }
             Err(_) => match start_server_if_needed(&options.socket, &options.launch, deadline)? {
                 StartOutcome::Waiting => std::thread::sleep(Duration::from_millis(25)),
                 StartOutcome::Started | StartOutcome::AlreadyRunning => {}

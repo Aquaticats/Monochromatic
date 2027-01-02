@@ -47,6 +47,7 @@ use crate::test_support::{
     write_files,
 };
 use crate::view::View;
+use connection_between_a_client_and_its_server::messages::write_message;
 use serde_json::Value;
 use std::io::{
     BufRead,
@@ -1193,6 +1194,9 @@ fn fake_server(
         };
         let mut reader = BufReader::new(stream.try_clone().expect("clone"));
         let mut writer = stream;
+        // The shared listener sends `served` when it takes a connection
+        // (`package/connection-between-a-client-and-its-server/core-rust/src/connection_on_unix.rs`).
+        write_message(&mut writer, &[b"served"]).expect("the shared greeting");
         let mut line = String::new();
         reader.read_line(&mut line).expect("the handshake request");
         let reply = result_line(

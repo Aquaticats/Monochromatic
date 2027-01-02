@@ -47,6 +47,7 @@ use crate::test_support::{
     scratch_dir,
     write_files,
 };
+use connection_between_a_client_and_its_server::messages::read_message;
 use serde_json::Value;
 use std::io::{
     BufRead,
@@ -266,12 +267,22 @@ fn a_client_handshakes_runs_write_and_check_and_shuts_the_server_down() {
     );
 }
 
+/// Connects to a server and consumes the shared listener's served greeting.
+fn connect_with_greeting(socket: &Path) -> UnixStream {
+    let mut stream = UnixStream::connect(socket).expect("connect");
+    let greeting = read_message(&mut stream)
+        .expect("the greeting is readable")
+        .expect("the greeting message is present");
+    assert_eq!(greeting, vec![b"served".to_vec()]);
+    return stream;
+}
+
 #[test]
 fn a_handshake_with_another_build_is_refused_and_the_server_drains() {
     let runtime = short_runtime_dir();
     let dir = scratch_dir();
     let mut server = TestServer::start(dir.path(), runtime.path(), Duration::from_secs(30));
-    let mut stream = UnixStream::connect(&server.socket).expect("connect");
+    let mut stream = connect_with_greeting(&server.socket);
     let worktree = crate::identity::worktree_identity(dir.path()).expect("identity");
     let pairs = [
         ("protocolVersion", Value::from(PROTOCOL_VERSION)),
@@ -302,7 +313,7 @@ fn a_request_before_the_handshake_is_refused() {
     let runtime = short_runtime_dir();
     let dir = scratch_dir();
     let server = TestServer::start(dir.path(), runtime.path(), Duration::from_secs(30));
-    let mut stream = UnixStream::connect(&server.socket).expect("connect");
+    let mut stream = connect_with_greeting(&server.socket);
     stream
         .write_all(request_line(1, "run", Value::Null).as_bytes())
         .expect("send");
