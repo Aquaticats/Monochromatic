@@ -1,6 +1,6 @@
 # Music player: current state and open work
 
-State of 2027-01-02T01:17:00-05:00.
+State of 2027-01-02T01:21:00-05:00.
 Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
@@ -189,11 +189,10 @@ on the shared branch or on branches based on it:
     Settings and Memory kept the same room twice,
     and Text size kept none for the keyboard;
   - the two lines of a switch in Settings stood closer together than in the other rows.
-  Not settled:
-  song rows in the whole window are 89 dp tall at 1.3 where the old app has 77.5,
-  and 130 dp at 2.0 where it has 100.
-  The list's text measurer is made inside its own host now;
-  the next tour of the tablet shows whether that was the cause.
+  - song rows in the whole window were 130 dp tall at 2.0 where the old app has 100:
+    the list made its text measurer outside its own host,
+    so the system text size counted twice.
+    They are 100 dp again on the tablet.
   Search results at 2.0 have no room between the rows,
   as Android's rows were decided (D126,
     D207).
