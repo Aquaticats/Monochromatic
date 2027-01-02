@@ -591,10 +591,7 @@ fn removes_a_leftover_disk_an_old_foreign_namespace_lock_does_not_hold() {
     assert!(!has_disk(&compared.rust_server, ZONE, "mvm-wt-foreign"));
     assert_eq!(
         lock_entries(&compared.sandbox),
-        vec![
-            "wt-foreign.held".to_owned(),
-            "wt-foreign.lock".to_owned()
-        ]
+        vec!["wt-foreign.held".to_owned(), "wt-foreign.lock".to_owned()]
     );
     let stdout: String =
         String::from_utf8_lossy(compared.rust_output.stdout.as_slice()).into_owned();
