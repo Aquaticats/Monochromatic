@@ -291,11 +291,11 @@ await describe({
     },),
 
     ...([
-      { account: 'root', expectedUser: 'root', uid: 1000, user: 'other' },
+      { account: 'root', expectedUser: 'root', uid: 1_000, user: 'other' },
       { account: 'root', expectedUser: 'root', uid: 0, user: 'root' },
       { account: 'ubuntu', expectedUser: 'ubuntu', uid: 0, user: 'root' },
-      { account: 'ubuntu', expectedUser: 'ubuntu', uid: 1000, user: 'other' },
-      { account: 'ubuntu', expectedUser: 'ubuntu', uid: 1001, user: 'ubuntu' },
+      { account: 'ubuntu', expectedUser: 'ubuntu', uid: 1_000, user: 'other' },
+      { account: 'ubuntu', expectedUser: 'ubuntu', uid: 1_001, user: 'ubuntu' },
     ] as const).map(function mapAccountCase(testCase,) {
       return it({
         name: `starts as ${testCase.expectedUser} in the checkout from ${testCase.user}`,
@@ -363,7 +363,7 @@ await describe({
             bin: folder.bin,
             cwd: folder.work,
             line: typedLine({ startFile, words: testCase.words, },),
-            uid: 1000,
+            uid: 1_000,
             user: 'other',
           },);
           expect(ran.status,).toBe(0,);
@@ -410,7 +410,7 @@ await describe({
             bin: folder.bin,
             cwd: folder.work,
             line: typedLine({ startFile, words, },),
-            uid: 1000,
+            uid: 1_000,
             user: 'other',
           },);
           expect(ran.status,).toBe(7,);
@@ -427,7 +427,7 @@ await describe({
           bin: folder.bin,
           cwd: folder.work,
           line: typedLine({ startFile: absent, words: ['id -un; pwd -P',], },),
-          uid: 1000,
+          uid: 1_000,
           user: 'other',
         },);
         expect(identity.status,).toBe(0,);
@@ -444,7 +444,7 @@ await describe({
             bin: folder.bin,
             cwd: folder.work,
             line: typedLine({ startFile: absent, words, },),
-            uid: 1000,
+            uid: 1_000,
             user: 'other',
           },);
           expect(ran.stdout,).toBe(expected,);

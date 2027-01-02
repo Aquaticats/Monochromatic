@@ -145,7 +145,7 @@ export async function beamExec({
    */
   const command = shellLineFromWords({
     osFamily: 'linux',
-    ...(startWhereRunWorked ? { startWhereRunWorked: true, } : {}),
+    ...(startWhereRunWorked === true ? { startWhereRunWorked: true, } : {}),
     words,
   },);
   return await runShellLine({

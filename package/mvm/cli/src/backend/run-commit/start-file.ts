@@ -61,6 +61,9 @@ export function startFileScriptOf({
   readonly account: string;
   readonly directory: string;
 }): string {
+  /**
+   The file's lines: its shebang, the account switch, the folder, the line.
+   */
   const lines = [
     '#!/bin/sh',
     ...((account === 'root')
@@ -104,11 +107,18 @@ export function startFileLinesOf({
   readonly directory: string;
   readonly path?: string;
 }): readonly string[] {
+  /**
+   The file beside its path, which the rename puts over any earlier file.
+   */
   const beside = quotedWord(`${path}.new`,);
   return [
     'if [ "$(id -u)" = 0 ]; then',
     `cat > ${beside} <<'MVM_START_FILE_EOF'`,
-    ...startFileScriptOf({ account, directory, },).split('\n',),
+    ...startFileScriptOf({
+      account,
+      directory,
+    },)
+      .split('\n',),
     'MVM_START_FILE_EOF',
     `chmod 0755 ${beside}`,
     `mv -- ${beside} ${quotedWord(path,)}`,

@@ -112,7 +112,7 @@ export async function podmanExec({
    */
   const line = shellLineFromWords({
     osFamily: 'linux',
-    ...(startWhereRunWorked ? { startWhereRunWorked: true, } : {}),
+    ...(startWhereRunWorked === true ? { startWhereRunWorked: true, } : {}),
     words,
   },);
   /**

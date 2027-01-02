@@ -130,7 +130,7 @@ export async function beamContainerExec({
    */
   const line = shellLineFromWords({
     osFamily: 'linux',
-    ...(startWhereRunWorked ? { startWhereRunWorked: true, } : {}),
+    ...(startWhereRunWorked === true ? { startWhereRunWorked: true, } : {}),
     words,
   },);
   /**

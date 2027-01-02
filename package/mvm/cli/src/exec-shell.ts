@@ -95,6 +95,9 @@ export function shellLineFromWords({
   }
   if ((osFamily === 'windows') || (osFamily === 'reactos'))
     return words.join(' ',);
+  /**
+   The caller's line, before any start prefix.
+   */
   const line = (rest.length === 0)
     ? only
     : words

@@ -293,7 +293,7 @@ export async function awsExec({
    */
   const command = shellLineFromWords({
     osFamily: 'linux',
-    ...(startWhereRunWorked ? { startWhereRunWorked: true, } : {}),
+    ...(startWhereRunWorked === true ? { startWhereRunWorked: true, } : {}),
     words,
   },);
   await requireSessionPlugin();
