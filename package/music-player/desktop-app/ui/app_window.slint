@@ -177,6 +177,9 @@ export component AppWindow inherits Window {
     in property <string> folded-title: "";
     in-out property <bool> picker-open: false;
     in property <bool> library-available: true;
+    // True while there is a folder to pick; false switches the folded folder title trigger off, as Android's does
+    // while the library has no folders. The desktop has no such state and leaves it true.
+    in property <bool> folder-trigger-enabled: true;
     in property <[FolderRailCell]> rail-cells: [];
     in property <string> current-folder: "";
     in property <string> current-cell: "";
@@ -711,6 +714,7 @@ export component AppWindow inherits Window {
             folder-title: root.folded-title;
             picker-open: root.picker-open;
             show-search: root.library-available;
+            trigger-enabled: root.folder-trigger-enabled;
             band-top: Fold.band-top(root.width, root.height);
             band-bottom: Fold.band-bottom(root.width, root.height);
             toggle-picker(by-key) => { root.toggle-picker(by-key); }

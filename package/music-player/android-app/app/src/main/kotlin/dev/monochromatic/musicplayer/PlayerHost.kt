@@ -2510,7 +2510,7 @@ fun playerHost(
                 )
                 wholeWindowFirstStart(window = window, message = firstRunMessage.takeIf { state.queueSize == 0 })
                 wholeWindowFolders(window = window, model = model, pickerOpen = pickerOpen, actions = playerActions)
-                wholeWindowHeaders(window = window, actions = playerActions)
+                wholeWindowHeaders(window = window, actions = playerActions, hasFolders = model.sections.isNotEmpty())
                 wholeWindowFrame(
                     window = window,
                     route = route,
