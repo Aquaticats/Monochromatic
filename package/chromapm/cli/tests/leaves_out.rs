@@ -968,6 +968,44 @@ fn whole_build_folders_names_a_whole_target_but_never_one_holding_a_tracked_file
 }
 
 /// What:
+/// The folders opened below an output folder stop at that folder and its direct children.
+/// Why:
+/// A deep build tree costs one open per folder on every worktree add,
+/// while the caches a copy may leave out stand at most two levels below the output folder;
+/// a cache deeper than that is copied along,
+/// which costs only time.
+#[test]
+fn the_walk_opens_an_output_folder_and_its_direct_children_and_nothing_deeper() {
+    let fixture: Fixture = Fixture::new();
+    fixture.write("build.gradle.kts", b"\n");
+    fixture.mkdir("build/consumer/.gradle");
+    let mut deep: String = String::from("build");
+    for index in 0..1000 {
+        deep = format!("{deep}/level_{index}");
+        fixture.mkdir(deep.as_str());
+    }
+    fixture.track(&["build.gradle.kts"]);
+
+    let (output, opened): (Output, usize) = fixture.leave_out_counting_opened_folders(true);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let named: Vec<String> = named_paths(&output);
+    assert!(
+        named.contains(&String::from("build/consumer/.gradle")),
+        "{named:?}"
+    );
+    // `build` and its direct children are opened; the thousand folders below them are not.
+    assert!(
+        opened <= 4,
+        "opened {opened} folders for a tree of a thousand folders: {named:?}"
+    );
+}
+
+/// What:
 /// The folders opened follow the tracked packages and not the folders of the checkout.
 /// Why:
 /// Many untracked folders cost no open,
