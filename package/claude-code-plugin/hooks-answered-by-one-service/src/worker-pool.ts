@@ -3,20 +3,30 @@
  @module
  */
 
-import { Worker, } from 'node:worker_threads';
-
 import { errorNameOf, } from './hook-types.ts';
-import { terminateWorker, } from './worker-pool-terminate.ts';
+import {
+  armQueueTimer,
+  clearQueueTimer,
+  failSlot,
+  NO_QUEUE_TIMER,
+  retireExtraSlot,
+  timeOutQuestion,
+  type PoolLifecycle,
+  type PoolState,
+} from './worker-pool-lifecycle.ts';
+import {
+  assignTask,
+  spawnWorkerSlot,
+} from './worker-pool-slot.ts';
 import type {
   WorkerMessage,
-  WorkerTask,
 } from './worker-protocol.ts';
 import {
-  type ActiveTask,
   DEFAULT_WORKER_COUNT,
   type HookWorkerPool,
   type JudgeOutcome,
   type JudgeTask,
+  MAX_WORKER_COUNT,
   NO_ACTIVE_TASK,
   type PoolEvents,
   type PoolSlot,
@@ -51,11 +61,19 @@ export async function createHookWorkerPool({
   if ((!Number.isInteger(workerCount,)) || (workerCount <= 0))
     throw new TypeError(`worker count must be a positive integer, got ${String(workerCount,)}`,);
   /**
+   Most workers this pool may hold at once.
+   */
+  const workerLimit = Math.max(
+    workerCount,
+    MAX_WORKER_COUNT,
+  );
+  /**
    Mutable state shared by the pool's handlers.
    */
-  const state = {
+  const state: PoolState = {
     closing: false,
     nextTaskId: 1,
+    queueTimer: NO_QUEUE_TIMER,
   };
   /**
    Every live worker slot.
@@ -69,143 +87,26 @@ export async function createHookWorkerPool({
    Resolvers waiting for a slot's first ready message.
    */
   const readyWaiters = new Map<PoolSlot, () => void>();
-
   /**
-   Removes one slot and spawns its replacement unless the pool is closing.
-
-   @param slot - slot to remove
+   State the slot lifecycle steps share with this pool.
    */
-  function discardSlot(slot: PoolSlot,): void {
-    if (!slots.has(slot,))
-      return;
-    slots.delete(slot,);
-    readyWaiters.delete(slot,);
-    if (!state.closing)
-      spawnSlot();
-  }
-
-  /**
-   Fails the task a departing worker held and replaces the worker.
-   */
-  function failSlot({
-    slot,
-    errorName,
-  }: {
-    readonly slot: PoolSlot;
-    readonly errorName: string;
-  },): void {
-    if (!slots.has(slot,))
-      return;
-    /**
-     Task the failed worker held, when one was running.
-     */
-    const active = slot.task;
-    if (active !== NO_ACTIVE_TASK) {
-      clearTimeout(active.timer,);
-      slot.task = NO_ACTIVE_TASK;
-      active.resolve({
-        kind: 'failed',
-        errorName,
-      },);
-      events.onWorkerFailed({
-        endpoint: active.task
-          .endpoint,
-        errorName,
-      },);
-    }
-    discardSlot(slot,);
-    dispatch();
-  }
-
-  /**
-   Ends a worker that met its bound and answers with the entry's deadline answer.
-
-   @param slot - slot whose worker met its bound
-   */
-  function timeOutSlot(slot: PoolSlot,): void {
-    if ((!slots.has(slot,)) || (slot.task === NO_ACTIVE_TASK))
-      return;
-    /**
-     Task the timed-out worker held.
-     */
-    const active = slot.task;
-    clearTimeout(active.timer,);
-    slot.task = NO_ACTIVE_TASK;
-    active.resolve({
-      kind: 'answered',
-      body: active.task
-        .deadlineBody,
-    },);
-    events.onTimeout({
-      endpoint: active.task
-        .endpoint,
-      deadlineMs: active.task
-        .deadlineMs,
-    },);
-    discardSlot(slot,);
-    void terminateWorker({
-      slot,
-      endpoint: active.task
-        .endpoint,
-      events,
-    },);
-    dispatch();
-  }
-
-  /**
-   Sends one queued task to a ready idle worker.
-   */
-  function assign({
-    slot,
-    queued,
-  }: {
-    readonly slot: PoolSlot;
-    readonly queued: QueuedTask;
-  },): void {
-    /**
-     Id matching this task's answer to its slot.
-     */
-    const id = state.nextTaskId;
-    state.nextTaskId += 1;
-    /**
-     Timer that ends this worker when its bound is met.
-     */
-    const timer = setTimeout(
-      function boundReached(): void {
-        timeOutSlot(slot,);
-      },
-      queued.task
-        .deadlineMs,
-    );
-    slot.task = {
-      id,
-      task: queued.task,
-      resolve: queued.resolve,
-      timer,
-    };
-    /**
-     Message carrying the task to the worker.
-     */
-    const message: WorkerTask = {
-      type: 'task',
-      id,
-      endpoint: queued.task
-        .endpoint,
-      ...(queued.task
-        .entryModuleUrl
-        === undefined ? {} : { entryModuleUrl: queued.task
-          .entryModuleUrl, }),
-      ...(queued.task
-        .settings
-        === undefined ? {} : { settings: queued.task
-          .settings, }),
-      raw: queued.task
-        .raw,
-    };
-    slot.worker
-      // oxlint-disable-next-line unicorn/require-post-message-target-origin -- node:worker_threads Worker.postMessage takes no targetOrigin
-      .postMessage(message,);
-  }
+  const lifecycle: PoolLifecycle = {
+    state,
+    slots,
+    readyWaiters,
+    queue,
+    workerLimit,
+    events,
+    spawnExtraSlot: function spawnExtraSlotInPool(): void {
+      spawnSlot({ kept: false, },);
+    },
+    spawnKeptSlot: function spawnKeptSlotInPool(): void {
+      spawnSlot({ kept: true, },);
+    },
+    dispatch: function dispatchFromLifecycle(): void {
+      dispatch();
+    },
+  };
 
   /**
    Gives queued tasks to ready workers, one per worker.
@@ -215,19 +116,23 @@ export async function createHookWorkerPool({
       return;
     for (const slot of slots) {
       if (queue.length === 0)
-        return;
+        break;
       if (slot.ready && (slot.task === NO_ACTIVE_TASK)) {
         /**
          Next task waiting for a worker.
          */
         const queued = queue.shift();
         if (queued !== undefined)
-          assign({
+          assignTask({
             slot,
             queued,
           },);
       }
     }
+    if (queue.length === 0)
+      clearQueueTimer({ lifecycle, },);
+    else
+      armQueueTimer({ lifecycle, },);
   }
 
   /**
@@ -252,6 +157,15 @@ export async function createHookWorkerPool({
         readyWaiters.delete(slot,);
         waiter();
       }
+      if ((!slot.kept)
+        && (queue.length === 0)
+        && (slot.task === NO_ACTIVE_TASK)) {
+        retireExtraSlot({
+          lifecycle,
+          slot,
+        },);
+        return;
+      }
       dispatch();
       return;
     }
@@ -273,57 +187,103 @@ export async function createHookWorkerPool({
         kind: 'failed',
         errorName: message.errorName,
       },);
+    if ((!slot.kept)
+      && (queue.length === 0)) {
+      retireExtraSlot({
+        lifecycle,
+        slot,
+      },);
+      return;
+    }
     dispatch();
   }
 
   /**
-   Spawns one slot and wires its events.
+   Spawns one slot, wires its events and records it.
+
+   @param kept - whether this slot is one of the kept workers that stays
 
    @returns the spawned slot, not yet ready
    */
-  function spawnSlot(): PoolSlot {
+  function spawnSlot({ kept, }: { readonly kept: boolean; },): PoolSlot {
     /**
      Newly spawned worker slot.
      */
-    const slot: PoolSlot = {
-      worker: new Worker(moduleUrl,),
-      ready: false,
-      task: NO_ACTIVE_TASK,
-    };
+    const slot = spawnWorkerSlot({
+      moduleUrl,
+      kept,
+      handlers: {
+        onMessage: onSlotMessage,
+        onError: onSlotError,
+        onExit: onSlotExit,
+      },
+    },);
     slots.add(slot,);
-    slot.worker
-      .on(
-      'message',
-      function handleMessage(message: WorkerMessage,): void {
-        onMessage({
-          slot,
-          message,
-        },);
-      },
-      );
-    slot.worker
-      .on(
-      'error',
-      function handleError(error: unknown,): void {
-        failSlot({
-          slot,
-          errorName: errorNameOf(error,),
-        },);
-      },
-      );
-    slot.worker
-      .on(
-      'exit',
-      function handleExit(code: number,): void {
-        if (state.closing)
-          return;
-        failSlot({
-          slot,
-          errorName: `WorkerExit${String(code,)}`,
-        },);
-      },
-      );
     return slot;
+  }
+
+  /**
+   Passes one worker message to the pool.
+
+   @param slot - slot that sent it
+
+   @param message - message the worker sent
+   */
+  function onSlotMessage({
+    slot: eventSlot,
+    message,
+  }: {
+    readonly slot: PoolSlot;
+    readonly message: WorkerMessage;
+  },): void {
+    onMessage({
+      slot: eventSlot,
+      message,
+    },);
+  }
+
+  /**
+   Reports one worker failure to the pool.
+
+   @param slot - slot whose worker failed
+
+   @param error - error the worker reported
+   */
+  function onSlotError({
+    slot: eventSlot,
+    error,
+  }: {
+    readonly slot: PoolSlot;
+    readonly error: unknown;
+  },): void {
+    failSlot({
+      lifecycle,
+      slot: eventSlot,
+      errorName: errorNameOf(error,),
+    },);
+  }
+
+  /**
+   Reports one worker exit to the pool unless it is closing.
+
+   @param slot - slot whose worker exited
+
+   @param code - exit status the worker reported
+   */
+  function onSlotExit({
+    slot: eventSlot,
+    code,
+  }: {
+    readonly slot: PoolSlot;
+    readonly code: number;
+  },): void {
+    if (state.closing)
+      return;
+    failSlot({
+      lifecycle,
+      slot: eventSlot,
+      errorName: `WorkerExit${String(code,)}`,
+    },);
   }
 
   /**
@@ -331,7 +291,7 @@ export async function createHookWorkerPool({
    */
   const startSlots: PoolSlot[] = [];
   for (let index = 0; index < workerCount; index += 1)
-    startSlots.push(spawnSlot(),);
+    startSlots.push(spawnSlot({ kept: true, },),);
   await Promise.all(
     startSlots.map(async function waitReady(slot: PoolSlot,): Promise<void> {
       if (slot.ready)
@@ -362,10 +322,29 @@ export async function createHookWorkerPool({
        Deferred answer to this task.
        */
       const result = Promise.withResolvers<JudgeOutcome>();
-      queue.push({
+      /**
+       Id matching this task's answer to its worker.
+       */
+      const id = state.nextTaskId;
+      state.nextTaskId += 1;
+      /**
+       Task waiting for a worker, with its bound started at arrival.
+       */
+      const queued: QueuedTask = {
+        id,
         task,
         resolve: result.resolve,
-      },);
+        timer: setTimeout(
+          function boundReached(): void {
+            timeOutQuestion({
+              lifecycle,
+              id,
+            },);
+          },
+          task.deadlineMs,
+        ),
+      };
+      queue.push(queued,);
       dispatch();
       return result.promise;
     },
@@ -373,7 +352,9 @@ export async function createHookWorkerPool({
       if (state.closing)
         return;
       state.closing = true;
+      clearQueueTimer({ lifecycle, },);
       for (const queued of queue.splice(0,)) {
+        clearTimeout(queued.timer,);
         queued.resolve({
           kind: 'failed',
           errorName: 'ServiceClosing',
