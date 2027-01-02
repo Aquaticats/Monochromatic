@@ -107,7 +107,7 @@ fn drop_a_set_aside_clones_binding(
         Ok(()) => Ok(()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(error) => Err(format!(
-            "the binding record {} names the clone `{}` that was set aside for the commit service, and the record could not be dropped ({error}), so the removal did not run. Ways forward: fix what the error names and run `git worktree remove` again",
+            "the wrapper's record {} names the worktree copy `{}` that was set aside for the commit service, and the record could not be removed ({error}), so the removal did not run. Ways forward: fix what the error names and run `git worktree remove` again",
             path.display(),
             record.clone_dataset
         )),
@@ -245,7 +245,7 @@ pub(super) fn set_aside_unmounted_slots_entries(
         Err(said) => {
             return SetAsideStep::Refused(BoundSlotRemovalAnswer {
                 stderr: format!(
-                    "Nothing was moved in the bare slot folder below the unmounted clone `{slot}`: {said} Nothing was removed. Ways forward: fix what refused the read or rename, then run `git worktree remove -- {slot}` or `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` again.\n"
+                    "Nothing was moved in the worktree folder below the unmounted worktree `{slot}`: {said} Nothing was removed. Ways forward: fix what refused the read or rename, then run `git worktree remove -- {slot}` or `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` again.\n"
                 ),
                 code: REFUSED_EXIT_CODE,
             });
@@ -260,7 +260,7 @@ pub(super) fn set_aside_unmounted_slots_entries(
         Err(stop) => {
             return SetAsideStep::Refused(BoundSlotRemovalAnswer {
                 stderr: format!(
-                    "The bare slot folder below the unmounted clone `{slot}` was not touched, because this removal could not take the slot's claim: {}\n",
+                    "The worktree folder below the unmounted worktree `{slot}` was not touched, because this removal could not lock it: {}\n",
                     stop.message()
                 ),
                 code: REFUSED_EXIT_CODE,
@@ -278,7 +278,7 @@ pub(super) fn set_aside_unmounted_slots_entries(
             folder,
         }) => {
             let set_aside_line: String = format!(
-                "The entries that lay in the bare slot folder below the unmounted clone `{slot}` were moved to {}, where every one of them is kept until you remove that folder.\n",
+                "The entries that lay in the worktree folder below the unmounted worktree `{slot}` were moved to {}, where every one of them is kept until you remove that folder.\n",
                 folder.display()
             );
             if !known_unmounted {
@@ -296,7 +296,7 @@ pub(super) fn set_aside_unmounted_slots_entries(
             ) {
                 return SetAsideStep::Refused(BoundSlotRemovalAnswer {
                     stderr: format!(
-                        "The entries that lay in the bare slot folder below the unmounted clone `{slot}` were moved to {}, where every one of them is kept until you remove that folder. The clone could not be mounted: {said} Nothing was removed. Ways forward: run `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` to try the mount again, then inspect your files under that folder before trying removal again.\n",
+                        "The entries that lay in the worktree folder below the unmounted worktree `{slot}` were moved to {}, where every one of them is kept until you remove that folder. The worktree could not be mounted: {said} Nothing was removed. Ways forward: run `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` to try the mount again, then inspect your files under that folder before trying removal again.\n",
                         folder.display()
                     ),
                     code: REFUSED_EXIT_CODE,
@@ -314,7 +314,7 @@ pub(super) fn set_aside_unmounted_slots_entries(
             if !matches!(&at_after.state, SlotRouteState::MountedManagedClone { .. }) {
                 return SetAsideStep::Refused(BoundSlotRemovalAnswer {
                     stderr: format!(
-                        "{}The clone `{slot}` still does not read as mounted at its slot after the mount request answered, so nothing was removed. Ways forward: run `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` from the main checkout, and inspect your files under the folder named above.\n",
+                        "{}The worktree `{slot}` still is not mounted at its folder after the mount request answered, so nothing was removed. Ways forward: run `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` from the main checkout, and inspect your files under the folder named above.\n",
                         set_aside_line.as_str()
                     ),
                     code: REFUSED_EXIT_CODE,
@@ -331,12 +331,12 @@ pub(super) fn set_aside_unmounted_slots_entries(
                 SetAsideRefusal::InUse {
                     why,
                 } => format!(
-                    "Nothing was moved in the bare slot folder below the unmounted clone `{slot}`, because a process still works there: {why} Nothing was removed. Ways forward: end those processes, then run `git worktree remove -- {slot}` or `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` again."
+                    "Nothing was moved in the worktree folder below the unmounted worktree `{slot}`, because a process still works there: {why} Nothing was removed. Ways forward: end those processes, then run `git worktree remove -- {slot}` or `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` again."
                 ),
                 SetAsideRefusal::Refused {
                     said,
                 } => format!(
-                    "Nothing was moved in the bare slot folder below the unmounted clone `{slot}`: {said} Nothing was removed. Ways forward: fix what refused the read or rename, then run `git worktree remove -- {slot}` or `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` again."
+                    "Nothing was moved in the worktree folder below the unmounted worktree `{slot}`: {said} Nothing was removed. Ways forward: fix what refused the read or rename, then run `git worktree remove -- {slot}` or `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` again."
                 ),
             };
             return SetAsideStep::Refused(BoundSlotRemovalAnswer {

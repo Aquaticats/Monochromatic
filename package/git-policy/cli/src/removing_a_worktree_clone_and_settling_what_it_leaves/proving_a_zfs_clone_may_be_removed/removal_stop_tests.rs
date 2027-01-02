@@ -313,8 +313,9 @@ fn a_claim_a_forced_acts_child_holds_is_refused_with_the_act_and_its_moment() {
     }
     .message();
     assert!(
-        in_flight.contains("a forced act is in flight"),
-        "the sentence names the forced act: {in_flight}"
+        in_flight.contains("another removal of the worktree")
+            && in_flight.contains("is still running"),
+        "the sentence names the removal still running: {in_flight}"
     );
     assert!(
         in_flight.contains(moment),
@@ -340,7 +341,7 @@ fn a_claim_a_forced_acts_child_holds_is_refused_with_the_act_and_its_moment() {
         "another command's own claim is not a forced act: {commands}"
     );
     assert!(
-        commands.contains("another command holds the claim"),
+        commands.contains("another command holds the lock on the worktree"),
         "and it is said as that: {commands}"
     );
 }
@@ -401,9 +402,9 @@ fn the_unmounts_stop_says_no_force_count_ends_the_holder_that_stopped_it() {
     let said: String = stop.message();
     for expected in [
         "before the forced act is asked",
-        "working directory or open file is inside the clone",
-        "no read of this release names one, and no force count ends one",
-        "that act runs only after this step has proved the clone unmounted",
+        "working folder or open file is inside the worktree",
+        "no force count ends the one that stopped this unmount",
+        "that act runs only after this step has proved the worktree unmounted",
     ] {
         assert!(
             said.contains(expected),
@@ -881,8 +882,8 @@ fn the_stop_a_handler_s_holder_word_names_says_what_ends_the_holder() {
     };
     let said: String = stop.message();
     for expected in [
-        "another mount of the clone",
-        "the clone stays at its slot",
+        "another mount of the worktree",
+        "the worktree stays where it is",
         "the handler answered `cancelled` with errno 0",
         "run the removal again",
         "two forces",
