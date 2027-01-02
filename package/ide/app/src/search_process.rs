@@ -50,9 +50,9 @@ use tokio::{
 ///  The search and the language servers' folder watching list the project with the same ignore rules
 ///      (`.gitignore`,
 ///  `.ignore`,
-///  `.rgignore`,
-///  hidden names),
-///  so both agree on what belongs to it.
+///  `.rgignore`),
+///  so both agree on what belongs to it;
+///  the search adds hidden files separately while folder watching keeps skipping them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -67,6 +67,22 @@ pub(crate) const RIPGREP_SETTINGS: [&str; 6] = [
     "--line-buffered",
 ];
 
+/// What:
+///  The three ripgrep arguments that let search follow hidden files the tree shows
+///  while excluding the version-control metadata folder `.git`.
+///  `--hidden` includes names whose first byte is a dot;
+///  `--glob !.git` removes the `.git` folder and everything below it.
+/// Why:
+///  The tree shows hidden files that git tracks,
+///  such as `.github/workflows/ide-release.yml`,
+///  while `.git` holds version-control data that is never source to open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SEARCH_HIDDEN_ARGS = ['--hidden', '--glob', '!.git'] as const;
+/// ```
+const SEARCH_HIDDEN_ARGS: [&str; 3] = ["--hidden", "--glob", "!.git"];
+
 /// Construct only the required search operation,
 ///  excluding inherited preprocessing or decompression commands.
 fn command(
@@ -78,6 +94,7 @@ fn command(
     command.current_dir(root);
     command.env_remove("RIPGREP_CONFIG_PATH");
     command.args(RIPGREP_SETTINGS);
+    command.args(SEARCH_HIDDEN_ARGS);
     match stream {
         Stream::Paths => {
             command.args(["--files", "--null", "--"]);
