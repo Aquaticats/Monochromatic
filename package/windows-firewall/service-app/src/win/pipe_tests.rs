@@ -246,7 +246,7 @@ fn forty_silent_clients_do_not_lock_others_out() {
     }
     assert!(!opened.is_empty());
     let started: PipeInstant = PipeInstant::now();
-    let reply = wfwc_service_messages::client::call_read(Request::ReadState);
+    let reply = honest_call_on_pipe(pipe_name);
     assert!(
         reply.is_ok() || started.elapsed() < std::time::Duration::from_secs(12),
         "another client must get an answer or the silent clients must time out"
@@ -425,7 +425,7 @@ fn a_client_at_the_read_pipe_cap_hears_the_service_is_busy() {
     let (sender, _receiver) = std::sync::mpsc::channel::<crate::win::runtime::RuntimeEvent>();
     start_pipe_server(pipe_name, false, sender).expect("read pipe server starts");
     let held = hold_silent_clients(pipe_name, MAX_ACTIVE_CLIENTS_PER_USER);
-    let reply = wfwc_service_messages::client::call_read(Request::ReadState);
+    let reply = honest_call_on_pipe(pipe_name);
     assert!(
         matches!(
             &reply,
@@ -444,7 +444,7 @@ fn a_client_at_the_change_pipe_cap_hears_the_service_is_busy() {
     let (sender, _receiver) = std::sync::mpsc::channel::<crate::win::runtime::RuntimeEvent>();
     start_pipe_server(pipe_name, true, sender).expect("change pipe server starts");
     let held = hold_silent_clients(pipe_name, MAX_ACTIVE_CLIENTS_PER_USER);
-    let reply = wfwc_service_messages::client::call_change(Request::SwitchRecordingOn);
+    let reply = honest_call_on_pipe(pipe_name);
     assert!(
         matches!(
             &reply,
@@ -470,7 +470,7 @@ fn a_refused_client_that_does_not_read_does_not_hold_the_listener() {
         .expect("refused client opens");
     std::thread::sleep(std::time::Duration::from_millis(100));
     let started: PipeInstant = PipeInstant::now();
-    let reply = wfwc_service_messages::client::call_read(Request::ReadState);
+    let reply = honest_call_on_pipe(pipe_name);
     let elapsed = started.elapsed();
     assert!(
         matches!(
