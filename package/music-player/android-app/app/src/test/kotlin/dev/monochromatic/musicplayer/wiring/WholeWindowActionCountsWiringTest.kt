@@ -186,6 +186,7 @@ class WholeWindowActionCountsWiringTest {
         SlintMeasurement.reset()
         ShadowLog.clear()
         press("Birch Tide")
+        composeTestRule.waitForIdle()
         waitForMeasures(settled = ACTION_SONGS_IN_A_FOLDER * 2)
         CompositionTestHook.stop()
         SlintMeasurement.stop()
