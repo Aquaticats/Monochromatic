@@ -1194,7 +1194,7 @@ fn two_clients_while_no_open_file_is_left_both_hear_full() -> std::io::Result<()
 #[cfg(target_os = "linux")]
 #[test]
 fn a_server_without_its_reserve_keeps_serving_after_no_open_file_is_left() -> std::io::Result<()> {
-    let server = start_test_server("emfile-no-reserve", true)?;
+    let mut server = start_test_server("emfile-no-reserve", true)?;
     let saved = lower_open_file_limit_to_open_count(&server)?;
     let address = server.address.clone();
     let connecting = std::thread::spawn(move || return connect(&address, PATIENCE));
