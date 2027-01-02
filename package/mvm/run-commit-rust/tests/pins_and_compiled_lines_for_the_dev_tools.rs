@@ -19,7 +19,7 @@
 use monochromatic_empty_home as _;
 
 /// Import the pins and compiled lines under test.
-use monochromatic_mvm_run_commit::lines_that_install_the_dev_tools::{
+use monochromatic_run_commit::lines_that_install_the_dev_tools::{
     DevToolsArchitecture,
     DevToolsRecipePins,
     dev_tools_pins_of,
@@ -90,7 +90,7 @@ enum Answer {
 
 /// Prints one download row as the comparable row.
 fn row_of(
-    release: &monochromatic_mvm_run_commit::tool_releases_from_the_lock::DownloadedRelease
+    release: &monochromatic_run_commit::tool_releases_from_the_lock::DownloadedRelease
 ) -> Row {
     return Row {
         release: release.release.clone(),

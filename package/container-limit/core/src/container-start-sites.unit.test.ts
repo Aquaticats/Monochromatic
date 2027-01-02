@@ -409,7 +409,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     // The refusal of an unknown backend lists every name; `podman` is one of them.
     'package/mvm/cli-rust/src/answering_commands/backend_refusal.rs',
     // The words that ask for the pinned build tools; `podman` is one of them.
-    'package/mvm/run-commit-rust/src/what_a_command_needs/tool_words.rs',
+    'package/run-commit/core-rust/src/what_a_command_needs/tool_words.rs',
     // The dispatcher names the podman backend word and its list and destroy answers; it starts no container.
     'package/mvm/cli-rust/src/answering_commands/which_backend_answers_a_command.rs',
     // One row for each provider with what it offers; `podman` is one of them, and it starts no container.

@@ -23,7 +23,7 @@
 use monochromatic_empty_home as _;
 
 /// Import the crate's functions and constants under test.
-use monochromatic_mvm_run_commit::lines_that_install_the_dev_tools::{
+use monochromatic_run_commit::lines_that_install_the_dev_tools::{
     CARGO_SHADOW_ROW,
     CARGO_SHADOW_SOURCE_FOLDERS,
     COMPILED_PROGRAM_BUILD_VERSION,
@@ -47,7 +47,7 @@ use monochromatic_mvm_run_commit::lines_that_install_the_dev_tools::{
     dev_tools_compiled_base_of,
 };
 /// Import the release shape the lock reading returns.
-use monochromatic_mvm_run_commit::tool_releases_from_the_lock::DownloadedRelease;
+use monochromatic_run_commit::tool_releases_from_the_lock::DownloadedRelease;
 /// Import the pipe writer used to send the JSON input to Node.
 use std::io::Write as _;
 /// Import the process builder and the pipe kinds.
@@ -638,8 +638,8 @@ fn system_of(word: &str) -> DevToolsSystem {
 /// The recipe architecture one word means.
 fn dev_tools_architecture_of(
     word: &str
-) -> monochromatic_mvm_run_commit::lines_that_install_the_dev_tools::DevToolsArchitecture {
-    use monochromatic_mvm_run_commit::lines_that_install_the_dev_tools::DevToolsArchitecture;
+) -> monochromatic_run_commit::lines_that_install_the_dev_tools::DevToolsArchitecture {
+    use monochromatic_run_commit::lines_that_install_the_dev_tools::DevToolsArchitecture;
     return match word {
         "arm64" => DevToolsArchitecture::Arm64,
         _other => DevToolsArchitecture::X64,
