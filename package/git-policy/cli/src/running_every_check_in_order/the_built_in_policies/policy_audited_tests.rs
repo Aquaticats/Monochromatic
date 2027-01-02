@@ -222,10 +222,7 @@ fn a_bound_clone_worktree_leaves_the_count_out_and_starts_no_status() {
         slot_of(linked.as_path()).expect("the slot name").as_str(),
     );
     let proof: bool = a_proof_of_its_own_reads_its_files(common.as_path(), linked.as_path());
-    assert!(
-        proof,
-        "a filled binding record is the worktree's own proof"
-    );
+    assert!(proof, "a filled binding record is the worktree's own proof");
     let shim: PathBuf = root.join("counting-git");
     let starts: PathBuf = root.join("starts.log");
     let script: String = format!("#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nexec {} \"$@\"\n", starts.display(), monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT);
