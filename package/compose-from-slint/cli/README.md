@@ -79,6 +79,8 @@ single-pixel scroll steps 1.57 times and opening 1.07 times,
 while requested memory fell by half;
 two equal versions differed by 1 to 2 percent there.
 Bindings are therefore left to recompute on read,
+except an element's bound `visible`,
+which is kept in one `derivedStateOf` so a scope that reads it observes that state rather than the inputs its binding reads and keeps its wake-up when another component's groups move,
 while a written constant is stored with `.init` and
 an element's layout info is cached in a `derivedStateOf` only because walking the nested layout tree is expensive,
 returning at once when no input it read changed.

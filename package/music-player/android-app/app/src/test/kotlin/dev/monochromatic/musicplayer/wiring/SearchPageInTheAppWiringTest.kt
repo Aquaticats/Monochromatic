@@ -69,6 +69,7 @@ import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SearchHost
 import dev.monochromatic.musicplayer.SessionStore
 import dev.monochromatic.musicplayer.SweepProgress
+import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.core.SEARCH_BACK_LABEL
 import dev.monochromatic.musicplayer.core.SEARCH_CLEAR_LABEL
@@ -528,6 +529,11 @@ class SearchPageInTheAppWiringTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNode(hasSetTextAction() and hasContentDescription(SEARCH_FIELD_LABEL))
             .assertDoesNotExist()
+        composeTestRule.onNodeWithTag(TRACK_LIST_TAG, useUnmergedTree = true).assertExists()
+        composeTestRule.onNode(hasText("Track 01", substring = true) and inTrackList(), useUnmergedTree = true)
+            .assertExists()
+        composeTestRule.onNodeWithContentDescription(SEARCH_BUTTON_LABEL).assertExists()
+        composeTestRule.onNodeWithContentDescription(SETTINGS_BUTTON_LABEL).assertExists()
         composeTestRule.onNodeWithContentDescription(SEARCH_BUTTON_LABEL).assertIsFocused()
     }
 
