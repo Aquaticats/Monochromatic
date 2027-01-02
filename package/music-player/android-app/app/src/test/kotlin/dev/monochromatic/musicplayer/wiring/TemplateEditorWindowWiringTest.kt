@@ -44,7 +44,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -125,19 +124,19 @@ private fun selectedTemplateRow(label: String): SemanticsMatcher =
     templateRow(label) and (isSelected() or hasContentDescription("Current page"))
 
 // What:     `fun unselectedTemplateRow(label)` matches that row while another template is the choice.
-// Why:      The hand-written list leaves the selected property unset; the generated window leaves the description empty.
+// Why:      The hand-written list marks the choice with the selected property; the generated window says
+//           "Current page" in the row's description instead, so neither mark means the other template is chosen.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const unselectedTemplateRow = (label) => templateRow(label).and(isNotSelected.and(description !== "Current page"));
+// const unselectedTemplateRow = (label) => templateRow(label).and(node => node.selected !== true && !node.description?.includes("Current page"));
 // ```
 /** Matches a template row named [label] that is not the wide list's choice, in either frame. */
 private fun unselectedTemplateRow(label: String): SemanticsMatcher =
-    templateRow(label) and isNotSelected() and
-        SemanticsMatcher("without the Current page description") { node ->
-            node.config.getOrNull(SemanticsProperties.ContentDescription)
-                ?.contains("Current page") != true
-        }
+    templateRow(label) and SemanticsMatcher("not the chosen template") { node ->
+        node.config.getOrNull(SemanticsProperties.Selected) != true &&
+            node.config.getOrNull(SemanticsProperties.ContentDescription)?.any { line -> line.contains("Current page") } != true
+    }
 
 // What:     `class TemplateEditorWindowWiringTest` renders the real host at a narrow and a wide window.
 // Why:      The template page and the wide Settings list stand in the generated window when its switch is on and in

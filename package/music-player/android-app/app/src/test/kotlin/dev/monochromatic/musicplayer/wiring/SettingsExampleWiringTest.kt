@@ -28,6 +28,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
@@ -281,15 +282,11 @@ class SettingsExampleWiringTest {
         composeTestRule.waitForIdle()
     }
 
-    /**
-     * Counts drawn nodes whose text is exactly [text] or holds it when [substring] is set, or whose spoken description
-     * holds it, as a screen reader hears a row named label and line together.
-     */
+    /** Counts drawn nodes whose text is exactly [text] or holds it when [substring] is set. */
     private fun shown(text: String, substring: Boolean = false): Int =
-        composeTestRule.onAllNodes(
-            hasText(text, substring = substring) or hasContentDescription(text, substring = true),
-            useUnmergedTree = true,
-        ).fetchSemanticsNodes().count { node -> node.layoutInfo.isPlaced }
+        composeTestRule.onAllNodesWithText(text, substring = substring, useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .count { node -> node.layoutInfo.isPlaced }
 
     /**
      * The clickable Settings row of one template, as either frame gives it to a listener.
