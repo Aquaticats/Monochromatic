@@ -23,22 +23,22 @@ fn calm() -> Game {
     }
     w.resource_mut::<works::Works>().list.clear();
     w.insert_resource(Bot::new());
-    g
+    return g
 }
 
 #[test]
 fn cruising_costs_least_and_hanging_still_or_flying_backwards_most() {
-    let all: Vec<f32> = (t::SPEED_MIN as i32..=t::SPEED_MAX as i32).map(|v| v as f32).collect();
-    let least = all.iter().copied().min_by(|a, b| thirst(*a).total_cmp(&thirst(*b))).unwrap();
+    let all: Vec<f32> = (t::SPEED_MIN as i32..=t::SPEED_MAX as i32).map(|v| return v as f32).collect();
+    let least = all.iter().copied().min_by(|a, b| return thirst(*a).total_cmp(&thirst(*b))).unwrap();
     println!("cheapest at {least}: {:.2} a second, still {:.2}, tail first {:.2}, as fast as it goes {:.2}", thirst(least), thirst(0.0), thirst(t::SPEED_MIN), thirst(t::SPEED_MAX));
     assert!((36.0..50.0).contains(&least), "{least}");
     // It takes more to hold a plane up than to push it as hard as it goes.
     assert!(thirst(0.0) > thirst(least) * 1.8 && thirst(0.0) > thirst(t::SPEED_MAX) * 1.5);
     // Backwards is a hover with a push, so nothing is dearer.
-    assert!(all.iter().all(|v| thirst(*v) <= thirst(t::SPEED_MIN)));
-    assert!((-30..0).all(|v| thirst(v as f32) > thirst(v as f32 + 1.0)));
+    assert!(all.iter().all(|v| return thirst(*v) <= thirst(t::SPEED_MIN)));
+    assert!((-30..0).all(|v| return thirst(v as f32) > thirst(v as f32 + 1.0)));
     // The slower it gets below a cruise, the more the engine has to carry.
-    assert!((11..least as i32).all(|v| thirst(v as f32) > thirst(v as f32 + 1.0)));
+    assert!((11..least as i32).all(|v| return thirst(v as f32) > thirst(v as f32 + 1.0)));
 }
 
 #[test]
@@ -49,7 +49,7 @@ fn every_plane_pays_for_the_speed_it_flies_at_whoever_holds_the_stick() {
         let b = g.second(Kind::Tempest);
         // Both of them long enough at that speed: the other one keeps up with you.
         g.run(3.0);
-        let was = [a, b].map(|e| (g.plane(e).fuel, 0.0f32));
+        let was = [a, b].map(|e| return (g.plane(e).fuel, 0.0f32));
         let mut sums = was;
         for _ in 0..120 {
             for (e, s) in [a, b].into_iter().zip(&mut sums) {

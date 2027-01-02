@@ -124,7 +124,7 @@ or when you are in the air and no pad is open any more.
 Losing planes on the way is part of the game:
 a win counts however many it took.
 
-- **Pads:**
+- Pads:
   slow down over a pad and sink onto it.
   The first landing on an enemy pad pays gold.
   Every pad takes one landing.
@@ -139,7 +139,7 @@ a win counts however many it took.
   so six are left.
   Two planes at the end need two.
   The top of the screen says how many are open.
-- **Gold:**
+- Gold:
   breaking what stood in the valley when the game began pays:
   buildings,
   factories,
@@ -159,7 +159,7 @@ a win counts however many it took.
   better gear and planes cost gold,
   and nothing is free.
   Unloading pays nothing back.
-- **What a plane costs:**
+- What a plane costs:
   600,
   more than any factory in the valley,
   and more than the enemy's copies,
@@ -168,7 +168,7 @@ a win counts however many it took.
   Mending a plane that is nearly gone costs at most 84,
   whatever its kind,
   so bring it down in time.
-- **Factories:**
+- Factories:
   five kinds of building keep making tanks,
   planes,
   gunboats,
@@ -182,7 +182,7 @@ a win counts however many it took.
   land stops boats,
   and nothing fires before you can see it.
   Flyers deep in the valley set out later.
-- **Planes:**
+- Planes:
   eight kinds,
   each with a weapon and a way of fighting of its own,
   all as strong as each other and at the same price.
@@ -191,48 +191,48 @@ a win counts however many it took.
   and a plane that is lost is gone
   for good,
   with everything bought for its weapon.
-  - **Kestrel:**
+  - Kestrel:
     twin guns,
     and their bullets bounce.
     You start in it.
-  - **Tempest:**
+  - Tempest:
     lightning that jumps from enemy to enemy.
-  - **Cinder:**
+  - Cinder:
     a flamethrower,
     short but lasting.
-  - **Anvil:**
+  - Anvil:
     a heavy bomber with no gun at all and 60 bombs.
     Slow when full,
     quick when empty.
     Its bombs steer a little to where you point.
     It can't hurt what flies,
     so give it company.
-  - **Longbow:**
+  - Longbow:
     one big shell at a time.
     It goes through everything in line and loses force each time.
     The kick takes speed off the plane.
     It hardly turns its gun,
     so point the plane.
-  - **Scythe:**
+  - Scythe:
     a long blade on a jointed arm that swings around the plane.
     It needs no shots,
     only targets
     that are close and about as high.
     It does not stop shots.
-  - **Broadside:**
+  - Broadside:
     rows of guns on both sides that point sideways and a little down,
     for what you fly along.
-  - **Falcon:**
+  - Falcon:
     a few heavy,
     costly missiles that follow their target for as long as you keep it in front.
-- **Aiming:**
+- Aiming:
   the guns point where your mouse points,
   heights included,
   but every kind of plane can turn them only so far.
   The dashed line on the land shows what they reach,
   and past it they stop at the edge.
   The computer's planes and the enemy's have such limits too.
-- **Upgrades:**
+- Upgrades:
   every kind of plane has three upgrades of its own for its weapon,
   with three steps each,
   and you see and feel each step.
@@ -265,7 +265,7 @@ a win counts however many it took.
   hull,
   wings and tanks get better for all planes at once,
   and each hull step adds a quarter of the plane's own hull.
-- **Fire:**
+- Fire:
   Cinder is a flamethrower.
   It has no shots to load:
   it burns fuel from the tank that also feeds its engine,
@@ -275,7 +275,7 @@ a win counts however many it took.
   Trees and meadows burn down once and carry the fire along,
   buildings and machines near it catch it too,
   and flying low over a fire burns you.
-- **Enemy copies:**
+- Enemy copies:
   late in the valley,
   and late from the hangar,
   black and red copies of your own planes come for you.
@@ -287,7 +287,7 @@ a win counts however many it took.
   and none of Anvil:
   a bomber would have to fly right above your plane,
   and hide it.
-- **Fuel:**
+- Fuel:
   fast enough,
   a plane is carried by its wings,
   and that costs nothing.
@@ -305,25 +305,25 @@ a win counts however many it took.
   So come in fast,
   stay in front of a building only until it falls,
   and wreck what you can on the way forward.
-- **Leaks:**
+- Leaks:
   damage lets fuel out,
   a little at first and much more as the hull gets worse.
   A pale trail shows it,
   and only repairs on a pad stop it.
-- **Loading:**
+- Loading:
   on a pad you choose which planes fly and how much each one carries.
   Every plane keeps its own fuel,
   shots and bombs.
   The price of everything stands beside "Take off",
   and you pay when you leave.
-- **Two planes:**
+- Two planes:
   at most two are in the air.
   The one you do not fly flies,
   dodges,
   shoots and bombs by itself,
   but only you can land it.
   A landed plane stays parked and safe.
-- **Marks of the fight:**
+- Marks of the fight:
   every plane,
   yours and theirs,
   shows how much of its hull is gone:
@@ -344,7 +344,7 @@ a win counts however many it took.
   then soot and smoke,
   in the end fire.
   They are looks only.
-- **Gold paint:**
+- Gold paint:
   on a pad,
   each plane that stands there can be painted gold,
   inside and out,
@@ -358,19 +358,19 @@ a win counts however many it took.
   With both golden,
   or none,
   nothing changes.
-- **Pairs:**
+- Pairs:
   alone all planes are as strong as each other,
   but which two fly together makes a real difference.
   One
   that is quick with buildings wants another beside it that clears the sky.
-- **Spares:**
+- Spares:
   other planes that you bought wait on the ground.
   When you lose the plane you fly and no other is in the air,
   a spare takes off from the last pad you took.
   The valley stays as it is.
   Planes
   that are still in the shop don't keep you in the game.
-- **Momentum:**
+- Momentum:
   speed builds up and wears off.
   Diving gains speed and climbing costs it.
   Without fuel you glide:
@@ -379,13 +379,13 @@ a win counts however many it took.
   a slow,
   low one does not.
   Shots and bombs take the movement of the plane that lets them go.
-- **Weight:**
+- Weight:
   fuel,
   shots and bombs make a plane heavy,
   in the proportions of a real P-51D Mustang.
   A heavy plane gains speed later and answers later.
   The loading screen says how much.
-- **Day and night:**
+- Day and night:
   a new game starts at eight in the morning,
   and a whole day takes six minutes.
   It only changes how things look.
@@ -400,7 +400,7 @@ a win counts however many it took.
   headlights and neon go on at dusk,
   one after the other,
   and off at dawn.
-- **Computer flies:**
+- Computer flies:
   with this setting,
   or the key C at any time,
   the computer does all that you do,
@@ -410,76 +410,76 @@ a win counts however many it took.
 
 ## Keys
 
-- **Steer:**
+- Steer:
   A and D.
   Gamepad:
   left stick.
-- **Faster,
-  slower:**
+- Faster,
+  slower:
   W and S.
   Hold S at a standstill and you fly tail first.
   Gamepad:
   right and left trigger.
-- **Climb,
-  dive:**
+- Climb,
+  dive:
   Space and Shift.
   Gamepad:
   left stick up and down.
-- **Aim:**
+- Aim:
   point with the mouse.
   Gamepad:
   right stick.
-- **Guns:**
+- Guns:
   left mouse button.
   Gamepad:
   right bumper or A.
-- **Bombs:**
+- Bombs:
   right mouse button.
   Gamepad:
   left bumper or B.
-- **Swap planes:**
+- Swap planes:
   Tab.
   Gamepad:
   Y.
-- **Computer flies,
-  on and off:**
+- Computer flies,
+  on and off:
   C.
   Gamepad:
   Select.
-- **Pause:**
+- Pause:
   Esc.
   Gamepad:
   Start.
-- **Full screen:**
+- Full screen:
   F11.
 
 On a phone,
 held sideways:
 
-- **Steer,
+- Steer,
   climb,
-  dive:**
+  dive:
   the stick under your left thumb.
-- **Speed:**
+- Speed:
   the lever under your right thumb.
   The plane keeps the speed you leave it at.
   The line on it is a standstill,
   and below that you fly tail first.
-- **Guns:**
+- Guns:
   touch what you want to hit.
   They fire at it for exactly as long as your finger is down,
   and the quickest tap is one shot.
   A finger that rests on an enemy follows it.
   There is no fire button,
   and nothing fires by itself.
-- **Bombs:**
+- Bombs:
   the red button.
-- **Swap plane,
+- Swap plane,
   Computer,
-  Pause:**
+  Pause:
   the buttons at the top.
   The phone's back gesture pauses too.
-- **On pages:**
+- On pages:
   tap a row,
   drag a bar sideways,
   and drag up or down to see the rest of a long list.

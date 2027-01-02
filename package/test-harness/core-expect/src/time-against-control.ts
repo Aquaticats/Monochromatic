@@ -23,6 +23,11 @@ import {
 
  The side takes its own time, so what is timed is the caller's choice:
  a whole process from its start to its end, a server from its start to one answer, or one call in this process.
+
+ A call that only computes in this thread answers processor time (`process.threadCpuUsage()`), never clock time:
+ the clock also counts the pauses in which a busy or capped computer lets the thread do nothing.
+ With a cap of a tenth of a processor, four times the text took 57 times as long by the clock and 5 times by the processor.
+ Linux counts a running thread in steps of one millisecond, so a turn repeats its call until the control takes about 20.
  */
 export type TurnOfASide = () => Promise<number>;
 
