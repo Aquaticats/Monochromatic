@@ -305,6 +305,9 @@
       "reason": "its cost is the caller's: the speed test of package/advisor/claude-code-mcp runs through it."
     }
   },
+  "package/machine-image-recipe/core-rust": {
+    "test-still-to-be-written": "it reads each recipe file once and hashes it, so its cost grows with the recipe bytes; a speed test of the linear growth is still to be written."
+  },
   "package/media-controls/core-rust": {
     "covered-by": {
       "package": "package/music-player/desktop-app",
