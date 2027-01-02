@@ -7,30 +7,6 @@
 //!     while one answer read stops at its deadline.
 
 /// What:
-///     `wfwc_service_messages::pipe_io::PipeStream` is the shared overlapped local pipe stream.
-/// Why:
-///     The console and its raised copy read and write frames through the same stream code.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { PipeStream } from 'wfwc-service-messages';
-/// ```
-pub use wfwc_service_messages::pipe_io::PipeStream;
-/// What:
-///     `wfwc_service_messages::pipe_io::{ ConnectWait, connect_overlapped_or_event }`
-///     wait for the raised copy or notice it ending.
-/// Why:
-///     A cancelled permission window or a crashed raised copy must not hang the console.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ConnectWait, connectOverlappedOrEvent } from 'wfwc-service-messages';
-/// ```
-use wfwc_service_messages::pipe_io::{
-    ConnectWait,
-    connect_overlapped_or_event,
-};
-/// What:
 ///     `std::io::Read` is Rust's byte-stream reading trait,
 ///     the sibling of `Write` and of a byte slice.
 /// Why:
@@ -52,6 +28,16 @@ use std::io::Read;
 /// ```
 use std::time::Instant;
 /// What:
+///     `wfwc_service_messages::pipe_io::PipeStream` is the shared overlapped local pipe stream.
+/// Why:
+///     The console and its raised copy read and write frames through the same stream code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { PipeStream } from 'wfwc-service-messages';
+/// ```
+pub use wfwc_service_messages::pipe_io::PipeStream;
+/// What:
 ///     `wfwc_service_messages::pipe_io::read_pipe` reads bytes with an optional deadline.
 /// Why:
 ///     The bounded reader reuses the shared overlapped read that already handles timeouts.
@@ -61,6 +47,20 @@ use std::time::Instant;
 /// import { readPipe } from 'wfwc-service-messages';
 /// ```
 use wfwc_service_messages::pipe_io::read_pipe;
+/// What:
+///     `wfwc_service_messages::pipe_io::{ ConnectWait, connect_overlapped_or_event }`
+///     wait for the raised copy or notice it ending.
+/// Why:
+///     A cancelled permission window or a crashed raised copy must not hang the console.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ConnectWait, connectOverlappedOrEvent } from 'wfwc-service-messages';
+/// ```
+use wfwc_service_messages::pipe_io::{
+    ConnectWait,
+    connect_overlapped_or_event,
+};
 /// What:
 ///     `windows::Win32::Foundation::HANDLE` is one live pipe,
 ///     event or process handle.

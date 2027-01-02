@@ -300,9 +300,7 @@ fn run_setup_worker(
         "wfwc-setup",
         &cannot_start,
         &disconnected,
-        move |progress: &mut dyn FnMut(SetupProgressEvent)| {
-            setup_result(&owned_steps, progress)
-        },
+        move |progress: &mut dyn FnMut(SetupProgressEvent)| setup_result(&owned_steps, progress),
     ) else {
         return false;
     };

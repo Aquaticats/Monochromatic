@@ -27,6 +27,21 @@ use crate::environment::{
     SetupOutcome,
 };
 /// What:
+///     `crate::raised_copy_answer_wait::{ change_answer_from_raised_error, raised_copy_silent_message }`
+///     map one raised ending to the command's change answer and write the silent-copy sentence.
+/// Why:
+///     Windows and the Linux tests share one mapping of raised endings to screens,
+///     and removal shows the same plain sentence when its raised copy stays silent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { changeAnswerFromRaisedError, raisedCopySilentMessage } from '../raised_copy_answer_wait.ts';
+/// ```
+use crate::raised_copy_answer_wait::{
+    change_answer_from_raised_error,
+    raised_copy_silent_message,
+};
+/// What:
 ///     `crate::setup_plan::{ has_takeover_step, takeover_putting_back_in_steps }` name take-over and put-back setups.
 /// Why:
 ///     Only a take-over setup turns a missing raised answer into an interrupted take-over screen,
@@ -80,21 +95,6 @@ use crate::win::elevation::{
 /// import { SetupStep } from 'wfwc_rule_core::screen';
 /// ```
 use wfwc_rule_core::screen::SetupStep;
-/// What:
-///     `crate::raised_copy_answer_wait::{ change_answer_from_raised_error, raised_copy_silent_message }`
-///     map one raised ending to the command's change answer and write the silent-copy sentence.
-/// Why:
-///     Windows and the Linux tests share one mapping of raised endings to screens,
-///     and removal shows the same plain sentence when its raised copy stays silent.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { changeAnswerFromRaisedError, raisedCopySilentMessage } from '../raised_copy_answer_wait.ts';
-/// ```
-use crate::raised_copy_answer_wait::{
-    change_answer_from_raised_error,
-    raised_copy_silent_message,
-};
 
 /// What:
 ///     `perform_raised_change` sends one confirmed change through the waiting raised part or a new one.

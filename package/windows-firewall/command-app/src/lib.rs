@@ -222,12 +222,6 @@ pub mod confirmed_check;
 ///     The raised data file shapes stay under the line limit with one sibling file.
 pub mod confirmed_check_setup;
 /// What:
-///     `mod raised_copy_answer_wait` declares the raised answer bound,
-///     its silent words and its outcome mapping.
-/// Why:
-///     These plain decisions are tested on Linux without the Windows host.
-pub mod raised_copy_answer_wait;
-/// What:
 ///     `mod deletion_facts` declares facts for deletion,
 ///     opening and undo confirmations.
 /// Why:
@@ -300,6 +294,12 @@ pub mod own_window;
 /// Why:
 ///     Every command screen calls one path-case function that is plain on Linux.
 mod path_case;
+/// What:
+///     `mod raised_copy_answer_wait` declares the raised answer bound,
+///     its silent words and its outcome mapping.
+/// Why:
+///     These plain decisions are tested on Linux without the Windows host.
+pub mod raised_copy_answer_wait;
 /// What:
 ///     `mod rule_left_after_an_allow` declares the file `src/rule_left_after_an_allow.rs`,
 ///     which finds a rule of Windows or another program that still blocks an allowed program.

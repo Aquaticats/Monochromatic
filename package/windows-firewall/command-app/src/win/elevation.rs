@@ -47,76 +47,6 @@ use crate::environment::{
     ConfirmedChange,
 };
 /// What:
-///     `crate::win::elevation_apply::apply_confirmed_change` turns a change into service requests.
-/// Why:
-///     The raised part and an already raised prompt share one request sender.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { applyConfirmedChange } from './elevation_apply.ts';
-/// ```
-pub use crate::win::elevation_apply::apply_confirmed_change;
-/// What:
-///     `LaunchProcessFailure` is why opening the raised copy stopped.
-/// Why:
-///     The typed cancellation and failure travel to the caller without message text checks.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { LaunchProcessFailure } from './elevation_launch.ts';
-/// ```
-use crate::win::elevation_launch::LaunchProcessFailure;
-/// What:
-///     `ConnectFailure` is why waiting for the raised copy stopped.
-/// Why:
-///     Opening the raised part maps a lost raised process to no answer without reading error words.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ConnectFailure } from './elevation_pipe_io.ts';
-/// ```
-use crate::win::elevation_pipe_io::ConnectFailure;
-/// What:
-///     `crate::win::elevation_pipe::{ accept_client, create_server_pipe, random_pipe_name, wait_for_process_exit }`
-///     create the private pipe and accept only the raised process.
-/// Why:
-///     One pipe replaces every writable data file in the pending folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { acceptClient, createServerPipe, randomPipeName, waitForProcessExit } from './elevation_pipe.ts';
-/// ```
-use crate::win::elevation_pipe::{
-    accept_client,
-    create_server_pipe,
-    random_pipe_name,
-    wait_for_process_exit,
-};
-/// What:
-///     `crate::win::elevation_pipe_io::{ DeadlineReader, PipeStream }` are the connected stream
-///     and its bounded answer reader.
-/// Why:
-///     Frames are written over the stream and each answer waits through the deadline reader.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { DeadlineReader, PipeStream } from './elevation_pipe_io.ts';
-/// ```
-use crate::win::elevation_pipe_io::{
-    DeadlineReader,
-    PipeStream,
-};
-/// What:
-///     `std::time::Instant` is one point on the monotonic clock.
-/// Why:
-///     Each answer frame sets its deadline from the current instant.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: a `performance.now()` timestamp.
-/// ```
-use std::time::Instant;
-/// What:
 ///     `crate::raised_copy_answer_wait::ANSWER_WAIT_LIMIT` is how long one answer frame may take.
 /// Why:
 ///     The answer read and the wait for the raised process to end use one bound.
@@ -148,6 +78,66 @@ pub use crate::raised_copy_answer_wait::RaisedError;
 /// ```
 use crate::raised_copy_answer_wait::change_answer_from_raised_error;
 /// What:
+///     `crate::win::elevation_apply::apply_confirmed_change` turns a change into service requests.
+/// Why:
+///     The raised part and an already raised prompt share one request sender.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { applyConfirmedChange } from './elevation_apply.ts';
+/// ```
+pub use crate::win::elevation_apply::apply_confirmed_change;
+/// What:
+///     `LaunchProcessFailure` is why opening the raised copy stopped.
+/// Why:
+///     The typed cancellation and failure travel to the caller without message text checks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LaunchProcessFailure } from './elevation_launch.ts';
+/// ```
+use crate::win::elevation_launch::LaunchProcessFailure;
+/// What:
+///     `crate::win::elevation_pipe::{ accept_client, create_server_pipe, random_pipe_name, wait_for_process_exit }`
+///     create the private pipe and accept only the raised process.
+/// Why:
+///     One pipe replaces every writable data file in the pending folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { acceptClient, createServerPipe, randomPipeName, waitForProcessExit } from './elevation_pipe.ts';
+/// ```
+use crate::win::elevation_pipe::{
+    accept_client,
+    create_server_pipe,
+    random_pipe_name,
+    wait_for_process_exit,
+};
+/// What:
+///     `ConnectFailure` is why waiting for the raised copy stopped.
+/// Why:
+///     Opening the raised part maps a lost raised process to no answer without reading error words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ConnectFailure } from './elevation_pipe_io.ts';
+/// ```
+use crate::win::elevation_pipe_io::ConnectFailure;
+/// What:
+///     `crate::win::elevation_pipe_io::{ DeadlineReader, PipeStream }` are the connected stream
+///     and its bounded answer reader.
+/// Why:
+///     Frames are written over the stream and each answer waits through the deadline reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DeadlineReader, PipeStream } from './elevation_pipe_io.ts';
+/// ```
+use crate::win::elevation_pipe_io::{
+    DeadlineReader,
+    PipeStream,
+};
+/// What:
 ///     `crate::win::elevation_setup_session::{ SetupSessionStart, launch_setup_session }`
 ///     start setup and read its progress frames.
 /// Why:
@@ -161,6 +151,16 @@ pub use crate::win::elevation_setup_session::{
     SetupSessionStart,
     launch_setup_session,
 };
+/// What:
+///     `std::time::Instant` is one point on the monotonic clock.
+/// Why:
+///     Each answer frame sets its deadline from the current instant.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a `performance.now()` timestamp.
+/// ```
+use std::time::Instant;
 /// What:
 ///     `wfwc_service_messages::write_frame` is the shared frame writer.
 /// Why:

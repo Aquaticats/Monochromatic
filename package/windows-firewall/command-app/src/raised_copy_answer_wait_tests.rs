@@ -26,11 +26,11 @@ use crate::raised_copy_answer_wait::{
     change_answer_from_raised_error,
     read_message,
 };
+use wfwc_rule_core::ResolvedWord;
 use wfwc_service_messages::{
     MAX_MESSAGE_BYTES,
     write_frame,
 };
-use wfwc_rule_core::ResolvedWord;
 
 /// A reader that returns no bytes and reports the pipe deadline passing.
 struct StalledReader {
@@ -155,9 +155,7 @@ fn a_silent_raised_copy_ends_the_command_with_what_may_have_changed_and_where_to
     );
 
     let answer: ChangeAnswer = change_answer_from_raised_error(RaisedError::Silent);
-    let mut env = FakeEnvironment::new()
-        .with_input("y")
-        .with_change(answer);
+    let mut env = FakeEnvironment::new().with_input("y").with_change(answer);
     env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
         program: FakeEnvironment::program(r"C:\Games\cargo.exe", None, None, 0),
     });
@@ -173,12 +171,6 @@ fn a_silent_raised_copy_ends_the_command_with_what_may_have_changed_and_where_to
         output.contains("may have changed something"),
         "output: {output}"
     );
-    assert!(
-        output.contains("wfwc rules"),
-        "output: {output}"
-    );
-    assert!(
-        !output.contains("Nothing was changed"),
-        "output: {output}"
-    );
+    assert!(output.contains("wfwc rules"), "output: {output}");
+    assert!(!output.contains("Nothing was changed"), "output: {output}");
 }
