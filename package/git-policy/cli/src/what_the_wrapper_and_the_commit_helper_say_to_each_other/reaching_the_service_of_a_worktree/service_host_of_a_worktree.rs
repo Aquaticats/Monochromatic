@@ -150,7 +150,7 @@ impl ServiceHost {
             git: self.git.clone(),
             program: self.service_binary.clone(),
             manager:
-                monochromatic_starting_and_watching_programs::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_through_the_service_manager::manager_of_this_session(
+                monochromatic_server_life::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_through_the_service_manager::manager_of_this_session(
                     self.named_runtime_dir.as_deref(),
                     self.runtime_dir.as_path(),
                     self.bus_address.as_deref(),

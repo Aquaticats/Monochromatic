@@ -49,7 +49,7 @@ use monochromatic_javascript_text::trim_javascript;
 /// ```
 use crate::starting_programs_and_ssh::notes_on_a_host::{
     HostOs,
-    note_file_path,
+    note_file_path_for,
     power_shell_quote,
     remove_host_file,
 };
@@ -406,7 +406,7 @@ pub(super) fn clear_gone_notes(
         if !gone {
             continue;
         }
-        let path: String = note_file_path(HostOs::Windows, note.attempt.as_str());
+        let path: String = note_file_path_for(&host.who, HostOs::Windows, note.attempt.as_str());
         remove_host_file(host, alias, HostOs::Windows, path.as_str())?;
         removed.push(note.attempt.clone());
     }

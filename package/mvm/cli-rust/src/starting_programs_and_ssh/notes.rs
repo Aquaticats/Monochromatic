@@ -81,7 +81,7 @@ use super::host_files::{
     HostOs,
     create_host_file_exclusively,
     host_file_read_failure_detail,
-    host_root_folder,
+    host_root_folder_for,
     legacy_notes_path,
     note_path,
     notes_folder_path,
@@ -333,7 +333,7 @@ pub(crate) fn read_host_notes(
     alias: &str,
     os: HostOs,
 ) -> Result<Vec<HostNote>, String> {
-    let root: String = host_root_folder(os);
+    let root: String = host_root_folder_for(&host.who, os);
     let folder: String = notes_folder_path(root.as_str());
     let legacy_path: String = legacy_notes_path(root.as_str());
     let sources: NoteSources =

@@ -12,6 +12,19 @@
 //! // package/mvm/cli/src/backend/beam/beam-stream-stderr.ts
 //! ```
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's standard output and standard error destinations.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     A streamed command forwards bytes to the streams of the caller it serves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the stream reader and writer traits,
 /// and the error kind that names a closed output reader.
 /// What:
@@ -30,7 +43,6 @@
 use std::io::{
     ErrorKind,
     Read,
-    Write,
 };
 
 /// Import the started program's two output pipe handles.
@@ -204,6 +216,8 @@ struct ReaderProgressState {
     waiting: bool,
     /// When the current read call began.
     since: Option<Instant>,
+    /// Whether the reader has read any byte so far.
+    read_bytes: bool,
 }
 
 /// Shared record of one reader's wait on its pipe.
@@ -245,6 +259,46 @@ impl ReaderProgress {
         // What: `Some(Instant::now())` records the moment the read began.
         // Why:  the bound counts from this moment.
         state.since = Some(Instant::now());
+    }
+
+    /// Mark that this reader has read bytes from its pipe.
+    /// What:
+    ///     `pub(crate) fn note_bytes` sets the reader's read-bytes mark.
+    ///     Its sibling is `end_read`,
+    ///     which only clears the wait.
+    /// Why:
+    ///     The pump hears the first output of a streaming call while it runs,
+    ///     not only at its end.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// progress.sawOutput = true;
+    /// ```
+    pub(crate) fn note_bytes(&self) {
+        // What: the locked wait record.
+        // Why:  the pump reads the same record while the reader runs.
+        let mut state = self.state();
+        state.read_bytes = true;
+    }
+
+    /// Whether this reader has read any byte so far.
+    /// What:
+    ///     `pub(crate) fn saw_bytes` answers the reader's read-bytes mark.
+    ///     Its sibling is `stalled_for`,
+    ///     which reads the wait half of the same record.
+    /// Why:
+    ///     The pump calls a caller's first-output place once,
+    /// when output first stands.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// progress.sawOutput
+    /// ```
+    pub(crate) fn saw_bytes(&self) -> bool {
+        // What: the locked wait record.
+        // Why:  the mark stands beside the wait the pump already reads.
+        let state = self.state();
+        return state.read_bytes;
     }
 
     /// Mark that this reader's read call has answered.
@@ -303,9 +357,25 @@ pub(crate) fn append_and_keep_tail(
 /// function writeStderrBytes(bytes: Buffer): void { target.write(bytes); }
 /// ```
 pub(crate) fn write_stderr_bytes(bytes: &[u8]) {
-    let mut error_stream = std::io::stderr().lock();
-    let _ = error_stream.write_all(bytes);
-    let _ = error_stream.flush();
+    return write_stderr_bytes_for(&WhoAsked::of_this_process(), bytes);
+}
+
+/// Write one run of bytes to standard error of who asked and flush it.
+/// What:
+///     `write_stderr_bytes_for` writes the bytes to the caller's error stream and ignores a failure.
+///     Its sibling `write_stderr_bytes` keeps the process value for providers not moved yet.
+/// Why:
+///     Two commands in one server forward errors to their own rooms.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeStderrBytesFor(who, bytes) { who.error.write(bytes); }
+/// ```
+pub(crate) fn write_stderr_bytes_for(
+    who: &WhoAsked,
+    bytes: &[u8],
+) {
+    let _ = who.write_error(bytes);
 }
 
 /// Build today's one-line refusal for a standard-output write that failed.
@@ -350,19 +420,30 @@ pub(crate) fn read_pipe_chunk<R: Read>(
     progress.end_read();
     return match read_result {
         Ok(0) => 0,
-        Ok(found) => found,
+        Ok(found) => {
+            // What: the reader's read-bytes mark, set for this chunk.
+            // Why:  a first chunk wakes the pump's first-output place at once.
+            progress.note_bytes();
+            return found;
+        }
         Err(_error) => 0,
     };
 }
 
 /// Read standard output to its end,
-/// forwarding every byte and keeping only a bounded tail.
+/// forwarding every byte to the caller's output and keeping only a bounded tail.
+/// What:
+///     `stream_stdout_for` writes every chunk to who asked's output and answers the failed write.
+///     Its sibling is the line sink that hands completed lines to a callback.
+/// Why:
+///     Two commands in one server forward their output to their own rooms.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// stream.on('data', (chunk) => target.write(chunk));
+/// function streamStdoutFor(who, pipe, progress) { ... }
 /// ```
-pub(crate) fn stream_stdout(
+pub(crate) fn stream_stdout_for(
+    who: &WhoAsked,
     mut pipe: ChildStdout,
     progress: &ReaderProgress,
 ) -> StdoutStream {
@@ -378,21 +459,12 @@ pub(crate) fn stream_stdout(
         let chunk: &[u8] = &buffer[..count];
         let text: String = String::from_utf8_lossy(chunk).into_owned();
         append_and_keep_tail(&mut result.tail, text.as_str(), STREAMED_STDERR_TAIL_CHARS);
-        // What: standard output's locked handle,
-        //       written and flushed now.
+        // What: the write's result, including the flush after every chunk.
         // Why:  a first line must reach the person before later lines exist.
-        let mut output_stream = std::io::stdout().lock();
-        let write_result = output_stream.write_all(chunk);
-        let flush_result = output_stream.flush();
-        // What: the first write failure of this chunk, when one failed.
-        // Why:  a full disk and a closed reader are told apart from it.
-        let write_failure: Option<std::io::Error> = match write_result {
-            Ok(()) => flush_result.err(),
-            Err(error) => Some(error),
-        };
+        let write_result = who.write_output(chunk);
         // What: the failed write, when this chunk failed to reach the caller.
         // Why:  the caller stops the program and words the failure.
-        if let Some(error) = write_failure {
+        if let Err(error) = write_result {
             if error.kind() == ErrorKind::BrokenPipe {
                 result.broken = true;
             } else {
@@ -405,21 +477,18 @@ pub(crate) fn stream_stdout(
 }
 
 /// Read standard error to its end,
-/// forwarding every byte and keeping only a bounded tail.
+/// forwarding every byte to the error stream of who asked and keeping only a bounded tail.
 /// What:
-///     `pub(crate) fn stream_stderr_plain` is the reader a program without its own end marker uses,
-///     so every byte it writes reaches standard error as it arrives.
-///     Its sibling is Beam's `stream_stderr`,
-///     which also strips its guest script's end marker.
+///     `stream_stderr_plain_for` writes every chunk to the caller's error stream.
 /// Why:
-///     Podman's client lines are the command's own standard error,
-///     and the tail words a deadline message.
+///     Two commands in one server forward their errors to their own rooms.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// stream.on('data', (chunk) => target.write(chunk));
+/// function streamStderrPlainFor(who, pipe, progress) { ... }
 /// ```
-pub(crate) fn stream_stderr_plain(
+pub(crate) fn stream_stderr_plain_for(
+    who: &WhoAsked,
     mut pipe: ChildStderr,
     progress: &ReaderProgress,
 ) -> StreamedStderr {
@@ -435,7 +504,7 @@ pub(crate) fn stream_stderr_plain(
         let chunk: &[u8] = &buffer[..count];
         let text: String = String::from_utf8_lossy(chunk).into_owned();
         append_and_keep_tail(&mut result.tail, text.as_str(), STREAMED_STDERR_TAIL_CHARS);
-        write_stderr_bytes(chunk);
+        write_stderr_bytes_for(who, chunk);
     }
     return result;
 }

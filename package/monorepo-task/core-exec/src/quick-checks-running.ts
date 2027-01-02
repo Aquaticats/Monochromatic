@@ -404,7 +404,7 @@ export async function runQuickChecks({
         if ((!isRedOutcome(outcome,)) || (outcome.status === check.notJudgedStatus)) continue;
         reasons.push(`$ ${outcome.commandLine}`,);
         if (outcome.startErrorCode !== undefined) {
-          reasons.push(`could not start: ${outcome.startErrorCode}`,);
+          reasons.push(`could not start: ${outcome.startErrorCode === 'EAGAIN' ? 'the computer refused to start another program (EAGAIN)' : outcome.startErrorCode}`,);
           continue;
         }
         /**

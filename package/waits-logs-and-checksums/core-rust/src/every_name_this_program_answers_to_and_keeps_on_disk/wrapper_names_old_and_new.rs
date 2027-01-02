@@ -101,6 +101,12 @@ pub const WORKTREE_ADD_TIMING_LOG: RenamedName = RenamedName {
     earlier: "cli-git-worktree-add-timing.jsonl",
 };
 
+/// The log of what each worktree removal printed in full,
+/// inside the common Git directory.
+/// This release is the first to keep one,
+/// so it has no earlier spelling.
+pub(crate) const WORKTREE_REMOVAL_LOG: &str = "monochromatic-git-policy-cli-worktree-removal.log";
+
 /// The log of what triggered each automatic push,
 ///  inside the common Git directory.
 pub const PUSH_TRIGGER_LOG: RenamedName = RenamedName {

@@ -3,8 +3,7 @@
 Starts another program with its output kept in files,
 passes signals to it,
 tells which programs are running and since when and which hold a file open,
-ends a program that shows no sign of work,
-and starts a server that keeps running after the command that needed it has ended.
+and ends a program that shows no sign of work.
 
 EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE.
 This crate stands at `0.1.0-alpha.1` and no release is registered for it:
@@ -63,32 +62,6 @@ One folder for each thing a caller asks this library:
 - `src/naming_a_signal_from_its_number/`:
   names a signal from its number,
   the way Node's child process reports `signalCode`.
-- `src/starting_a_background_server_apart_from_the_command_that_needs_it/`:
-  starts a server that keeps running after the command that needed it has ended.
-  A caller fills in the program,
-  its arguments,
-  the file its output goes to
-  and,
-  when it knows of one,
-  the client program of a service manager.
-  `start_as_a_process_of_its_own` starts the server as a process of its own.
-  `manager_that_answers` hands back the named manager only when it answers within `PROBE_WAIT`,
-  and `start_through_the_manager` then starts the server as something that manager looks after.
-  Neither of these waits for the server to be ready.
-  `start_and_wait_until_it_answers` puts the two starts in order and waits:
-  through the manager where one answers,
-  and plainly in every other case,
-  with no message.
-  A caller hands it the wait
-  and a value of its own with the two methods of `ServerTheCallerKnows`:
-  one says whether the server answers,
-  and one ends a server started through the manager that never did.
-  The server must refuse to be a second one,
-  as binding one address does,
-  because a start through the manager can come up after the plain start was made.
-  [Its controls](src/starting_a_background_server_apart_from_the_command_that_needs_it/server_start_that_waits_until_the_server_answers_tests.rs)
-  hold a caller with no manager and nothing to end,
-  whose server answers once a connection is accepted.
 
 ## What it does not do
 

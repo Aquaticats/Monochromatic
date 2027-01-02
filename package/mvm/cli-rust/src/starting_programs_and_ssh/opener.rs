@@ -125,7 +125,10 @@ use super::client::{
 /// ```ts
 /// import { spawn } from 'node:child_process';
 /// ```
-use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::run_program;
+use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{
+    configure_command_for,
+    run_program_for,
+};
 
 /// Import the OpenSSH kept options builder.
 /// What:
@@ -233,7 +236,8 @@ fn own_scope_words(
             words.push(String::from("--"));
             words.push(String::from("true"));
             let word_texts: Vec<&str> = words.iter().map(|word| return word.as_str()).collect();
-            let question = run_program(
+            let question = run_program_for(
+                &host.who,
                 "systemd-run",
                 &[],
                 word_texts.as_slice(),
@@ -415,6 +419,7 @@ pub(crate) fn open_host_connection(
     words.push(String::from("echo"));
     let mut command: Command = Command::new(starter.as_str());
     command.args(words.as_slice());
+    configure_command_for(&host.who, &mut command);
     command.stdin(Stdio::null());
     command.stdout(Stdio::null());
     command.stderr(Stdio::from(child_stderr));

@@ -65,7 +65,21 @@ use crate::reading_words_and_printing::command_argument_flags::names_verbose;
 /// ```ts
 /// function loggingDiffersFromPlain() { return process.env.MONOCHROMATIC_VERBOSE === 'true' || ['off', 'stderr'].includes(process.env.MONOCHROMATIC_LOG_CONSOLE ?? ''); }
 /// ```
-use crate::checking_and_wording_a_destroy::destroy_checks::logging_differs_from_plain;
+use crate::checking_and_wording_a_destroy::destroy_checks::logging_differs_from_plain_for;
+
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+/// home and working folder.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     The shared destroy preflight reads its logger and hosts settings for its caller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the shared refusal builder.
 /// What:
@@ -96,7 +110,7 @@ use crate::answering_host_commands::host_list_answering::refusal;
 use crate::files_and_records_of_this_computer::hosts_file_reading::{
     HostEntry,
     HostsSelection,
-    select_hosts,
+    select_hosts_for,
 };
 
 /// Import the mark of this computer.
@@ -128,7 +142,7 @@ use crate::files_and_records_of_this_computer::reading_provider_records::compute
 use crate::starting_programs_and_ssh::ssh_to_a_host::{
     SocketFolder,
     SshSettings,
-    socket_folder,
+    socket_folder_for,
 };
 
 /// What the opening of a host destroy call settled.
@@ -184,24 +198,15 @@ pub(crate) enum DestroyBeginning {
     },
 }
 
-/// Run every guard a host destroy call shares before it asks a host.
+/// Run every guard a host destroy call shares before it asks a host for who asked.
 /// What:
-///     `pub(crate) fn begin_destroy` reads the name word,
-///     hands over `--all`,
-///     `--verbose`,
-///     another logger,
-///     another `--by` reading and malformed settings or hand-over cases,
-///     selects the hosts offering the backend and refuses several when `single_host` is set,
-///     and reads this computer's mark.
-///     Its sibling is today's option and host-selection checks in each destroy command.
+///     `begin_destroy_for` reads every preflight fact from who asked.
 /// Why:
-///     Both host destroys refuse and hand over the same cases in the same order.
+///     Two commands in one server keep their logger,
+/// hosts file and runtime folder apart.
 ///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function beginDestroy(matches, rawWords, provider, singleHost): DestroyBeginning { ... }
-/// ```
-pub(crate) fn begin_destroy(
+pub(crate) fn begin_destroy_for(
+    who: &WhoAsked,
     matches: &ArgMatches,
     raw_words: &[String],
     provider: &str,
@@ -223,7 +228,7 @@ pub(crate) fn begin_destroy(
     }
     // What: whether today's logger would print debug lines or route lines elsewhere.
     // Why:  these modules print only the plain stdout info line.
-    if logging_differs_from_plain() {
+    if logging_differs_from_plain_for(who) {
         return DestroyBeginning::Answered {
             answer: SizesAnswer::HandOver,
         };
@@ -239,7 +244,7 @@ pub(crate) fn begin_destroy(
     }
     // What: the hosts offering this backend, or why none can be asked.
     // Why:  a host problem is refused or handed over before any host is asked.
-    let hosts: Vec<HostEntry> = match select_hosts(provider, Option::None) {
+    let hosts: Vec<HostEntry> = match select_hosts_for(who, provider, Option::None) {
         HostsSelection::Ready {
             hosts,
         } => hosts,
@@ -273,14 +278,14 @@ pub(crate) fn begin_destroy(
     }
     // What: the loaded SSH settings.
     // Why:  today's program refuses a malformed variable before its host call, and this program hands that over.
-    let Some(settings) = SshSettings::load() else {
+    let Some(settings) = SshSettings::load_for(who) else {
         return DestroyBeginning::Answered {
             answer: SizesAnswer::HandOver,
         };
     };
     // What: the socket folder check before any ssh starts.
     // Why:  an unusable runtime folder fails or warns before a host is asked.
-    match socket_folder() {
+    match socket_folder_for(who) {
         SocketFolder::Ready {
             folder: _folder,
         } => {}

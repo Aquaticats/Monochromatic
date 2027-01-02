@@ -7938,10 +7938,7 @@ fn an_unmounted_settling_clone_keeps_its_registration_until_explicit_removal() {
         !refused.status.success(),
         "an ordinary removal lost the registration: {diagnostic}"
     );
-    assert!(
-        diagnostic.contains("is unmounted from its slot"),
-        "{diagnostic}"
-    );
+    assert!(diagnostic.contains("is not mounted"), "{diagnostic}");
     assert_eq!(
         std::fs::read(slot.join(".git")).expect("the slot pointer"),
         pointer

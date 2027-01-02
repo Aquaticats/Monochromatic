@@ -83,7 +83,11 @@ pub mod scan;
 /// the identity every shadow carries,
 /// the check of a candidate,
 /// and the arrival marker.
-pub mod shadow_identity;
+pub use monochromatic_no_shadow_starts_a_shadow as shadow_identity;
+
+// Declares this program's own identity text in its ELF section,
+// so another shadow skips it and its marker names this program.
+monochromatic_no_shadow_starts_a_shadow::declare_shadow_identity!();
 
 /// The line and the section the shadow adds after pnpm's `--version` and `--help`,
 /// the only places it names itself.
@@ -104,11 +108,6 @@ pub mod verb;
 /// placed beside the build output.
 #[cfg(test)]
 mod test_scratch;
-
-/// The unit tests of the identity,
-/// the launcher-record follow and the arrival marker.
-#[cfg(test)]
-mod shadow_identity_tests;
 
 /// The unit tests of the loop guard.
 #[cfg(test)]

@@ -103,7 +103,25 @@ use crate::libvirt::libvirt_list_reading::libvirt_list;
 /// ```ts
 /// import { createProviderRecordStore } from './backend/provider-records.ts';
 /// ```
-use crate::files_and_records_of_this_computer::reading_provider_records_for_a_listing::worktrees_for_listing;
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's words,
+///environment,
+///working folder,
+///home and output streams.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     Each listing reads its records,
+///runs virsh and prints rows for who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
+/// Import the provider-record read for who asked.
+use crate::files_and_records_of_this_computer::reading_provider_records_for_a_listing::worktrees_for_listing_for;
 
 /// Import the row printer.
 /// What:
@@ -116,7 +134,7 @@ use crate::files_and_records_of_this_computer::reading_provider_records_for_a_li
 /// ```ts
 /// import { showRows } from './list-command.ts';
 /// ```
-use crate::reading_words_and_printing::printing_machine_listing_rows::show_rows;
+use crate::reading_words_and_printing::printing_machine_listing_rows::show_rows_for;
 
 /// Provider word this listing's sweep belongs to,
 /// the backend kind word `libvirt` in `package/mvm/cli/src/background-sweeps-for-a-command.ts:117`.
@@ -165,6 +183,7 @@ fn refusal(message: String) -> SizesAnswer {
 pub(crate) fn answer(
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> SizesAnswer {
     // What: the optional prefix clap validated.
     // Why:  a listing with it names only one round's machines.
@@ -174,12 +193,12 @@ pub(crate) fn answer(
     }
     // What: the worktree words by machine name, or a hand-over when the records need today's program.
     // Why:  all listings share these record checks and differ only in the provider word.
-    let Some(worktrees) = worktrees_for_listing(LIBVIRT_PROVIDER) else {
+    let Some(worktrees) = worktrees_for_listing_for(who, LIBVIRT_PROVIDER) else {
         return SizesAnswer::HandOver;
     };
     // What: the listing's answer, failure message or hand-over.
     // Why:  a hand-over must happen before anything is printed or libvirt is listed twice.
-    let listing = run_listing();
+    let listing = run_listing(who);
     let table: String = match listing {
         ListingAnswer::HandOver => return SizesAnswer::HandOver,
         ListingAnswer::Failed {
@@ -189,8 +208,14 @@ pub(crate) fn answer(
             table,
         } => table,
     };
-    let machines = libvirt_list(table.as_str());
-    return match show_rows(machines.as_slice(), prefix.as_deref(), true, &worktrees) {
+    let machines = libvirt_list(who, table.as_str());
+    return match show_rows_for(
+        who,
+        machines.as_slice(),
+        prefix.as_deref(),
+        true,
+        &worktrees,
+    ) {
         Ok((stdout, stderr)) => SizesAnswer::Answered {
             stdout,
             stderr,
