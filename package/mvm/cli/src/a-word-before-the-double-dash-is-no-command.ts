@@ -35,7 +35,11 @@ export function refuseAWordBeforeTheDoubleDash({
    First word the parser took for the command.
    */
   const [first,] = words;
-  if ((at === (-1)) || (first === undefined) || (first === rawArgs[at + 1]))
+  if (
+    (at === (-1))
+    || (first === undefined)
+    || (first === rawArgs[at + 1])
+  )
     return;
   throw new Error(
     `nothing was rented: the word ${first} stands before -- and belongs to no option, so it would have become the command; write the command after --, and give --needs once for each need, such as --needs rust --needs npm`,
