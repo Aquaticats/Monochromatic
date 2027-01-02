@@ -605,6 +605,9 @@ The desktop renderer needs Vulkan.
 - `pants --no-pantsd export-codegen //package/game/gold-inside-out:build` builds the playable desktop binary
   at `package/game/gold-inside-out/target/debug/gold-inside-out`.
 - `pants --no-pantsd export-codegen //package/game/gold-inside-out:lint` checks every desktop and generator target.
+- `pants --no-pantsd export-codegen //package/game/gold-inside-out:lint.clippy` runs the clippy rules of `Cargo.toml` on both.
+- `pants --no-pantsd export-codegen //package/game/gold-inside-out:lint.clippy.phone` runs them on the Android library,
+  for which it needs the Android NDK.
 - `pants --no-pantsd export-codegen //package/game/gold-inside-out:test` runs the generator and game tests with nextest.
 - `pants --no-pantsd export-codegen //package/game/gold-inside-out:test.speed` measures image loading and close-ups.
 - `pants --no-pantsd run //package/game/gold-inside-out:test.graphics` compares frames in different window shapes.

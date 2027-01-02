@@ -27,7 +27,6 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import orcaRelease from '../../../mvm/dev-tools-recipe/src/orca-release.json' with { type: 'json', };
 
 import {
   failWith,
@@ -37,6 +36,7 @@ import {
   runStep,
   say,
 } from './github-actions-step-support.ts';
+import { orcaRelease, } from './orca-release-of-the-dev-tools-recipe.ts';
 import {
   checkSha256,
   download,

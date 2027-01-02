@@ -53,8 +53,8 @@ pub fn meet(from: Vec3, speed: f32, at: Vec3, vel: Vec3) -> Option<(f32, Vec3)> 
         if q < 0.0 {
             return None;
         }
-        let q = q.sqrt();
-        let (one, two) = ((-b - q) / a, (-b + q) / a);
+        let root = q.sqrt();
+        let (one, two) = ((-b - root) / a, (-b + root) / a);
         let (lo, hi) = (one.min(two), one.max(two));
         if lo > 0.0 { lo } else { hi }
     };
@@ -134,7 +134,7 @@ pub fn risk(at: Vec3, vel: Vec3, list: &[Danger], ahead: f32) -> f32 {
         if d.body {
             // Being close already is no reason to cross its way: what counts is where this leads.
             let soon = (p + v * (ahead * 0.55)).length();
-            let bad = |near: f32| if near < 1.0 { return 1.0 + 2.0 * (1.0 - near) } else { return ((1.7 - near) / 0.7).max(0.0) * d.shy };
+            let bad = |distance: f32| if distance < 1.0 { return 1.0 + 2.0 * (1.0 - distance) } else { return ((1.7 - distance) / 0.7).max(0.0) * d.shy };
             sum += d.harm * (0.45 * bad(near) + 0.55 * bad(soon));
             continue;
         }
@@ -154,7 +154,7 @@ pub fn dangers<'a>(shots: impl Iterator<Item = (&'a Shot, &'a Body)>, own: bool,
     let mut v: Vec<(u32, Danger)> = shots
         .filter(|(s, _)| return s.foe != own)
         .map(|(s, b)| {
-            let room = match s.sort {
+            let shot_room = match s.sort {
                 Sort::Shell { blast, .. } => Vec3::splat(blast) + room * 0.4,
                 Sort::Bomb { blast, .. } => Vec3::splat(blast * 0.6) + room,
                 // It follows, so it takes more room to get away from it.
@@ -162,7 +162,7 @@ pub fn dangers<'a>(shots: impl Iterator<Item = (&'a Shot, &'a Body)>, own: bool,
                 Sort::Flame { .. } => Vec3::splat(t::FLAME_SIZE.1 * 0.7) + room,
                 _ => room,
             };
-            return (b.id, Danger { at: b.pos, vel: s.vel - Vec3::Z * s.drop * 0.3, room, harm: s.damage, body: false, shy: 0.5 })
+            return (b.id, Danger { at: b.pos, vel: s.vel - Vec3::Z * s.drop * 0.3, room: shot_room, harm: s.damage, body: false, shy: 0.5 })
         })
         .collect();
     v.sort_unstable_by_key(|x| return x.0);

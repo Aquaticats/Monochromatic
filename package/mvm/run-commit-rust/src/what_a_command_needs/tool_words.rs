@@ -103,6 +103,20 @@ pub(crate) const ANDROID_TOOL_WORDS: [&str; 17] = [
 ];
 
 /// What:
+///     Tool names whose commands need the Android NDK as well as the Android SDK.
+///     The sibling would be the Android tool list alone,
+///     which also holds words that need only the SDK;
+///     these two names start cross-compiles with the NDK.
+/// Why:
+///     A command naming one of these tools needs the NDK installed beside the SDK.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ANDROID_NDK_TOOL_WORDS = ['cargo-ndk', 'ndk-build'];
+/// ```
+pub(crate) const ANDROID_NDK_TOOL_WORDS: [&str; 2] = ["cargo-ndk", "ndk-build"];
+
+/// What:
 ///     Words that select a repository task.
 ///     The sibling would be any task runner word;
 ///     only `pants` selects a repository task here.

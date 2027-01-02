@@ -47,6 +47,12 @@ export function beamContainerName(name: string,): string {
 //region Limits
 
 /**
+ Ubuntu release Beam's default container sandbox runs, read from the probe in
+ `doc/what-a-beam-container-run-commit-starts-from.md`.
+ */
+export const BEAM_CONTAINER_DEFAULT_UBUNTU_RELEASE = '22.04';
+
+/**
  Seconds a Beam sandbox stays warm before Beam ends it when the creator died:
  fifteen minutes*, the same idle limit a Beam machine has.
  */

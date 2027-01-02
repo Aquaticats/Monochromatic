@@ -58,11 +58,11 @@ pub fn muster(world: &mut World) {
         };
         world.spawn((Foe::new(kind), Body::at(perch(s, kind))));
     }
-    let place = |world: &mut World, p: Vec2, kind: FoeKind| {
-        let z = world.resource::<Terrain>().surface(p) + foot(kind);
+    let place = |ecs: &mut World, p: Vec2, kind: FoeKind| {
+        let z = ecs.resource::<Terrain>().surface(p) + foot(kind);
         let mut f = Foe::new(kind);
         f.goal = p;
-        world.spawn((f, Body::at(p.extend(z))));
+        ecs.spawn((f, Body::at(p.extend(z))));
     };
     for r in roads {
         place(world, r.a, FoeKind::Tank);
@@ -85,8 +85,8 @@ pub fn muster(world: &mut World) {
         world.spawn((f, Body::at(at)));
     }
     for m in mines {
-        let m = mine_spot(world.resource::<Terrain>(), m);
-        world.spawn((Foe::new(FoeKind::Mine), Body::at(m)));
+        let spot = mine_spot(world.resource::<Terrain>(), m);
+        world.spawn((Foe::new(FoeKind::Mine), Body::at(spot)));
     }
 }
 
@@ -110,7 +110,7 @@ pub fn touch(mut commands: Commands, foes: Query<(Entity, &Foe, &Body)>, planes:
         if f.hull < 0.0 {
             // A mine that felt a plane.
             for &who in &mine {
-                let d = planes.get(who).unwrap().2.pos.distance(b.pos);
+                let d = planes.get(who).expect("every plane in this touch came from the planes query, so it is still there").2.pos.distance(b.pos);
                 if d < t::MINE_BLAST {
                     hits.write(Hit::Plane { who, amount: t::MINE.shot_damage * (1.0 - 0.5 * d / t::MINE_BLAST), cause: Cause::Shots });
                 }
@@ -120,7 +120,7 @@ pub fn touch(mut commands: Commands, foes: Query<(Entity, &Foe, &Body)>, planes:
         }
         let st = f.stats();
         for &who in &mine {
-            let (_, p, pb) = planes.get(who).unwrap();
+            let (_, p, pb) = planes.get(who).expect("every plane in this touch came from the planes query, so it is still there");
             if p.safe > 0.0 {
                 continue;
             }

@@ -1,6 +1,7 @@
 # Which servers of ours can stop taking connections
 
 Written 2027-01-01T23:29:11-05:00 by Claude.
+Mended 2027-01-02T01:40:00-05:00 by Claude.
 Unapproved and non-final;
 the owner has accepted none of it.
 What is done:
@@ -13,8 +14,7 @@ no server was started,
 no test was run,
 and nothing outside this page was changed.
 What is open:
-the shared check does not exist yet,
-the D-Bus services need a form of it,
+the D-Bus services need a form of the shared check,
 and Windows and macOS were read from source and not run.
 
 The owner said on 2027-01-01:
@@ -77,29 +77,33 @@ and the listeners inside test files themselves.
 
 The shared library the decision names,
 `package/connection-between-a-client-and-its-server`,
-holds part of these states today.
-It answers each accepted client before any read,
-`served`,
-`full` at its handler limit,
-or `ending` from a stopping server,
+now holds these states.
+Its `serve` takes the number of handlers first,
+greets every accepted client `served` or refuses it `full` or `ending`,
+retries a failed accept with a reserved descriptor for `EMFILE` and `ENFILE`,
 and runs each handler on a thread of its own
-(`core-rust/src/connection_listener_on_unix.rs:535-699`).
-With no open file left it keeps one open file in reserve through `package/open-file-kept-in-reserve/core-rust`
-(`core-rust/src/connection_listener_on_unix.rs:467-499`):
-on `EMFILE` or `ENFILE` it gives the reserved file up,
-accepts one client,
-answers it `full` and turns its own number into the next reserve
-(`:579-613`).
-When another open took the freed number before that accept,
-it asks again after 50 ms,
-and the next accept that succeeds refuses that waiting client in words and keeps its number as the reserve
-(`:559-573`,
-`:581-592`).
-Any other accept error still ends the loop with its error (`:614-617`).
-A client that says nothing is given no bound by the library,
-and its README says Windows has nothing yet (`core-rust/README.md:24-25`).
-So "move onto the shared library" below is one change once the library's loop and its check hold these states;
-for the Windows listeners a Windows side of the library is needed first.
+(`core-rust/src/connection_listener_on_unix.rs:521-683`).
+Its `connect` reads that greeting within the caller's bound
+(`core-rust/src/connection_on_unix.rs:531-615`).
+Its README still says Windows has nothing yet (`core-rust/README.md:24-25`).
+The shared check is `package/test-harness/a-server-always-takes-connections-rust`,
+and the tests of `package/server-life/core-rust` run it against a small server built on
+`serve_until_end` in `tests/a_server_built_on_serve_until_end_takes_connections.rs`.
+Both halves of `package/server-life/core-rust` share one `Build` and its codecs in
+`src/the_build_a_client_and_a_server_compare/`,
+and a server built on `serve_until_end` runs the caller's handler on each connection's own thread,
+so a long handler holds up no other client.
+The controls with both halves together are in `tests/how_connect_or_start_and_serve_until_end_work_together.rs`.
+For the Windows listeners a Windows side of the library is still needed.
+The repository linter's `rust/only-the-library-takes-connections` rule
+reports every listener outside tests that bypasses this library.
+The root `monochromatic-lint.config.jsonc` does not name it yet,
+because the installed linter refuses a rule it does not know.
+Once it does,
+its `allow` list holds the servers that still listen by themselves,
+one reason each,
+and an entry is a finding when the run read every Rust file below its path and matched no listener,
+or when its path does not exist.
 
 ## Package states
 
@@ -1255,60 +1259,77 @@ active (`package/nested-wayland-session/cli/README.md:1-6`).
 ## `monochromatic-nested-wayland-session` AT Driver WebSocket
 
 Package:
-`package/nested-wayland-session/cli`.
-When `--at-driver-port` is given,
+`package/nested-wayland-session/cli`,
+binary `monochromatic-nested-wayland-session`.
+When `--at-driver PORT` is given,
 it binds `127.0.0.1:PORT`
-(`src/at_driver.rs:168-187`;
-`src/at_driver/loopback_listener_and_connections.rs:237-242`)
-and accepts on a thread of its own (`src/at_driver/loopback_listener_and_connections.rs:157-220`).
+(`AtDriver::start`,
+`bind_loopback`).
+It accepts on a thread of its own
+(`spawn_listener`,
+`accept_loop`).
 Users:
 an AT Driver client that connects to the printed URL
-(`package/nested-wayland-session/cli/src/at_driver.rs:171-188`).
+(`package/nested-wayland-session/cli/src/at_driver.rs`).
 Package state:
 active (`package/nested-wayland-session/cli/README.md:1-6`).
 
 - All work stuck:
-  the listener thread still accepts and each connection handles its own WebSocket
-  (`src/at_driver/loopback_listener_and_connections.rs:194-208`;
-  `src/at_driver/websocket_connection.rs:184-244`).
-  The opening handshake is answered on that connection thread
-  (`src/at_driver/websocket_connection.rs:199`),
-  but every complete message is sent to the compositor loop
-  (`src/at_driver/websocket_connection.rs:288-298`),
-  so with the loop stuck the handshake completes and later commands get no reply.
+  the listener thread keeps accepting and each connection runs its own `serve_connection` thread.
+  The handshake callback sends `AtDriverEvent::Connected` with a one-shot acknowledgement;
+  it is `Opening::on_request` in `src/at_driver/websocket_connection.rs`.
+  It waits at most `EVENT_LOOP_WAIT_BOUND` for `on_event` to record the connection,
+  and refuses the opening with `503 Service Unavailable` through `http_refusal` when the loop does not take it.
 - Silent or partial clients:
-  each accepted connection gets a thread (`src/at_driver/loopback_listener_and_connections.rs:201-208`),
-  whose handshake read and write are bounded by 5 s
-  (`src/at_driver/websocket_connection.rs:190-197`;
-  `src/at_driver/websocket_close.rs:54`).
-  A client that says nothing is dropped at that bound with no byte from us;
-  a client that stops in the middle of a message is closed by the WebSocket error path
-  (`src/at_driver/websocket_connection.rs:324-334`).
+  each accepted connection gets a thread (`accept_loop`).
+  `TcpConnectionStream` leaves the read before the first byte unbounded
+  and starts `CONNECTION_IO_TIMEOUT` with the first byte of a message,
+  so a silent client stays connected until it speaks.
+  A partial opening request ends as `HandshakeError::Interrupted` and hears an HTTP `408 Request Timeout`
+  through `write_http_refusal`.
+  The WebSocket message loop starts `CONNECTION_IO_TIMEOUT` at the first byte of a frame,
+  and closes an incomplete message with code `1002`;
+  it is `connection_loop` in `src/at_driver/connection_message_loop.rs`.
 - No open file left:
-  an accept error logs and sleeps 10 ms before asking again
-  (`src/at_driver/loopback_listener_and_connections.rs:210-217`).
-  A client in the queue hears nothing.
+  `accept_loop` keeps one descriptor from `open_reserve`.
+  On `EMFILE` or `ENFILE`,
+  `refuse_when_no_file_is_left` closes the reserve,
+  accepts one waiting client,
+  has `refuse_connection` (`src/at_driver/websocket_connection.rs`) read its request through the shared
+  `opening_handshake` and answer `503 Service Unavailable`,
+  and keeps that client's descriptor as the next reserve,
+  so another thread cannot take the freed slot before the reserve is kept again.
+  A `WouldBlock` accept pauses ten milliseconds,
+  `Interrupted` retries at once,
+  and any other accept error logs and pauses ten milliseconds before retrying.
 - No further thread:
-  a refused connection thread is logged and its stream is dropped with no message
-  (`src/at_driver/loopback_listener_and_connections.rs:201-208`);
-  a refused listener thread fails the session start (`:166-169`;
-  `src/at_driver.rs:181-187`).
+  `spawn_listener` starts the accepting thread,
+  and its refusal fails the session start.
+  When a connection thread cannot be started,
+  `accept_loop` calls `refuse_connection` itself,
+  which reads the request and answers `503 Service Unavailable`.
+  Both refusal paths share `opening_handshake`;
+  its `Opening::on_request` calls `guard_request` first,
+  so the secret path and origin policy hold while the door is under pressure.
 - Just started:
-  the listener binds and the thread starts at `src/at_driver.rs:168-187`,
-  before the event loop runs (`package/nested-wayland-session/cli/src/app.rs:379-380`,
-  `:442`).
-  A client that connects before that can complete its HTTP handshake on its thread,
-  and its first message then waits for the loop;
-  nothing is sent before the client's HTTP request.
+  the listener binds in `AtDriver::start` before the event loop runs
+  (`package/nested-wayland-session/cli/src/app.rs`).
+  A client that connects before the loop runs waits in the handshake callback up to `EVENT_LOOP_WAIT_BOUND` for
+  the compositor's acknowledgement,
+  and is served when the loop runs or hears `503 Service Unavailable` past that bound.
+  Nothing is sent before the client's HTTP request.
 - Ending while waiting:
-  `AtDriver::drop` sets the stop flag
-  (`src/at_driver.rs:198-212`),
-  which the accept loop sees within 10 ms;
+  `AtDriver::start` receives the session's shared ending flag from `app.rs`,
+  and the handshake callback refuses a new client with `503 Service Unavailable` and
+  "the AT Driver session is ending" after reading its request.
+  `AtDriver::drop` sets the stop flag that ends `accept_loop`;
   connection threads are not joined and die with the process.
-  A client connected during that ending receives no close line from our code.
-- Smallest change:
-  move this listener and its connection loop onto the shared library's check,
-  including a bound on the wait for the compositor's answer.
+- Checked by:
+  `tests/at_driver_socket_always_takes_connections.rs`
+  runs the shared six-state check against the built program through
+  `package/test-harness/a-server-always-takes-connections-rust`,
+  and checks that a silent client stays connected and a partial request hears an HTTP refusal;
+  `src/at_driver/websocket_connection_tests.rs` checks the refusal when no compositor event loop takes the connection.
 
 ## `monochromatic-nested-wayland-session` private-bus services
 
@@ -1411,6 +1432,150 @@ the functions and behavior below are that change's.
   for every connection start and bounded step and the launcher listener.
   What remains:
   the shared check still needs a bus form that holds these states for every bus server.
+
+## `claude-code-plugin-hooks-answered-by-one-service` hooks service
+
+Package:
+`package/claude-code-plugin/hooks-answered-by-one-service`,
+the committed program `bundle/node/index.mjs`.
+It listens on loopback TCP port 27411 through the user socket
+(`systemd/claude-code-hooks.socket:10`,
+`src/service-units.ts:91`),
+or on the socket systemd passes as file descriptor 3.
+Users:
+Claude Code's `PreToolUse` guardrail HTTP hook
+and Bash output filter HTTP hook
+(`README.md:1-20`,
+`README.md:131-155`).
+Package state:
+active (`README.md:1-6`).
+
+- Checked by:
+  `package/test-harness/a-server-always-takes-connections-rust/tests/the_hooks_service_always_takes_connections.rs`
+  runs the shared six-state check against the real bundle.
+  The test is ignored by default because the shared check has no expected-red declaration
+  and the no-open-file state is a known fault.
+  Start the six-state run with:
+
+  ```sh
+  # package/test-harness/a-server-always-takes-connections-rust/tests/the_hooks_service_always_takes_connections.rs
+  cargo test --manifest-path package/test-harness/a-server-always-takes-connections-rust/Cargo.toml \
+    --test the_hooks_service_always_takes_connections -- --ignored --nocapture --exact \
+    the_hooks_service_takes_a_new_hook_in_every_state
+  ```
+
+  Start only the no-open-file state with:
+
+  ```sh
+  # package/test-harness/a-server-always-takes-connections-rust/tests/the_hooks_service_always_takes_connections.rs
+  HOOKS_SERVICE_ONLY_STATE=no-open-file cargo test \
+    --manifest-path package/test-harness/a-server-always-takes-connections-rust/Cargo.toml \
+    --test the_hooks_service_always_takes_connections -- --ignored --nocapture --exact \
+    the_hooks_service_takes_a_new_hook_in_every_state
+  ```
+
+  Its run on 2027-01-02T06:37:18-05:00 on a rented machine recorded:
+  - all work stuck:
+    heard `HTTP/1.1 200 OK`,
+    body `{}`,
+    after 44.05 s;
+  - silent and partial clients:
+    heard `HTTP/1.1 200 OK`,
+    body `{}`,
+    after 7.57 ms;
+  - no open file left:
+    connection closed without a word,
+    failed after the check retried to 50 s;
+  - no further thread:
+    heard `HTTP/1.1 200 OK`,
+    body `{}`,
+    after 1.02 ms;
+  - just started:
+    heard `HTTP/1.1 200 OK`,
+    body `{}`,
+    after 67.16 ms;
+  - ending and waiting:
+    connection refused;
+    the door closed 10.16 ms after the runner file was replaced.
+- All work stuck:
+  `worker-pool.ts:365-369` puts a task in the queue without a timer,
+  and `worker-pool.ts:173-179` starts its timer only when a ready worker takes it.
+  Both stuck workers meet their 45 s bound,
+  end and are replaced (`worker-pool.ts:125-153`,
+  `:78-85`,
+  `:284-292`),
+  and the queued new hook is answered after 44 s.
+  With four FIFOs across two workers,
+  four blocking opens occupy all four file threads of the Node process,
+  so the replacement worker cannot become ready and a local probe heard nothing within 60 s.
+  The same four file threads are held by `readWithinTheBound`'s `open(path, "r")`
+  (`package/agent-harness-shared/shell-command-analyzer/src/guard-file-read.ts:141`).
+- Silent or partial clients:
+  each HTTP connection is read on the Node event loop and only a complete request enters a worker
+  (`src/service.ts:306-314`),
+  so two silent clients,
+  two partial bodies and three more clients do not fill the worker pool;
+  the measured new hook was answered in 7.57 ms.
+- No open file left:
+  the service keeps no descriptor in reserve
+  and removes its only `server` error listener after listening
+  (`src/service.ts:306-314`,
+  `:320-323`,
+  `:328-331`,
+  `:348-351`),
+  so a connection arriving with every descriptor below the limit held is closed without a word
+  (measured 1 ms in a probe of the same state).
+  The shared check makes this state by lowering the running server's soft open-file limit
+  to leave four free descriptor numbers
+  (`package/test-harness/a-server-always-takes-connections-rust/src/limits_of_the_running_server.rs:46`,
+  `:157-164`) and opening clients until every number below it is held
+  (`the_six_states.rs:488-541`);
+  its single-state entry is `package/test-harness/a-server-always-takes-connections-rust/src/lib.rs:532`.
+- No further thread:
+  the two workers started before listening
+  (`worker-pool.ts:332-349`,
+  `src/service.ts:361`) answer the new hook in 1.02 ms;
+  a refused replacement `Worker` start is not handled by `spawnSlot` (`worker-pool.ts:284-292`).
+- Just started:
+  the server waits for both workers to report ready before it listens
+  (`worker-pool.ts:332-349`,
+  `src/service.ts:361`),
+  so a hook arriving during process start waits 67.16 ms for the answer.
+- Ending while waiting:
+  replacing the runner file starts retirement (`src/service.ts:234-244`),
+  which closes the listener while the stuck request stays open (`src/service.ts:180-194`,
+  `:225-229`);
+  the door was closed 10.16 ms after the replacement,
+  and the shared check accepts the refused connection for this state.
+- What a tool call of a session sees in the two bad states:
+  measured with installed Claude Code 2.1.358 and both hooks configured as HTTP hooks with `timeout: 10`:
+  - no open file left:
+    the session reports a warning `hook_no_verdict`,
+    `A hook gave no usable answer, so it didn't check this action.`,
+    about 9 ms after the tool call,
+    and runs the Bash call unchecked;
+  - all work stuck:
+    the session reports a warning `hook_no_verdict`,
+    `A hook didn't answer in time, so it didn't check this action.`
+    after the 10 s hook timeout,
+    and runs the Bash call unchecked.
+  Claude Code does not fall back to a command hook in either state;
+  the guardrail command entry's own 45 s refusal
+  (`package/claude-code-plugin/source/src/runtime/handler-runtime.ts:29`,
+  `package/claude-code-plugin/source/src/hook-entry/hook-entry-metadata.ts:75-86`)
+  is not run when the HTTP hook fails.
+  The other unbounded file opens found in this guard are
+  `package/claude-code-plugin/source/src/handler/guardrail-poll-transcript-delta.ts:276`
+  for a FIFO at `transcript_path`,
+  and `package/claude-code-plugin/source/src/handler/guardrail-poll-record.ts:300`
+  for a FIFO record file.
+- Smallest change:
+  keep one descriptor in reserve,
+  answer the next client with the service's busy refusal when `EMFILE` or `ENFILE` occurs,
+  attach a persistent `error` handler to `server` (`src/service.ts:320-323`),
+  start a queued task's deadline timer when it enters the queue (`worker-pool.ts:365-369`),
+  and open script files without waiting on a FIFO
+  (`package/agent-harness-shared/shell-command-analyzer/src/guard-file-read.ts:141`).
 
 ## Pi ask-user-question answer channel
 
@@ -1641,9 +1806,12 @@ Pi helper and relay are reached only on their own platforms or rare events.
     the server passes no handler cap below the thread limit,
     and the socket file is created before its 0600 mode is set.
 3.  `monochromatic-browser-selector-server`:
-    fix the shared library's accept loop to greet,
-    retry an accept error and handle a silent client in its own bound,
-    and add the check that starts the real server into these states.
+    done on the shared library's side:
+    the library now greets,
+    retries an accept error,
+    reserves a descriptor for a full file table,
+    and handles a silent client in its own bounded handler;
+    the picker still needs its own test that starts the real server into the six states.
 4.  `wfwc-svc` service pipes:
     give both pipe listeners the shared check's refusal line at the client cap and on a stuck runtime,
     and replace `thread::spawn` with a handled start.

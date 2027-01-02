@@ -126,13 +126,13 @@ export function androidComponentsDigest(packages: readonly string[],): string {
 }
 
 /**
- The build-tools version the lock's SDK packages name.
+ The newest build-tools version the lock's SDK packages name.
 
  @param lock - Parsed `chromapm.lock.json`
 
  @returns The version, such as `37.0.0`
 
- @throws {@link StepExitError} With status 1 when the row names no build-tools package, or more than one
+ @throws {@link StepExitError} With status 1 when the row names no build-tools package
 
  @example
  ```ts
@@ -141,7 +141,7 @@ export function androidComponentsDigest(packages: readonly string[],): string {
  */
 export function buildToolsVersionOf(lock: unknown,): string {
   /**
-   The versions of every build-tools package of the list.
+   The versions of every build-tools package of the list, oldest first.
    */
   const versions = androidPackagesOf(lock,)
     .filter(function isBuildTools(entry: string,): boolean {
@@ -149,13 +149,25 @@ export function buildToolsVersionOf(lock: unknown,): string {
     },)
     .map(function versionOf(entry: string,): string {
       return entry.slice(BUILD_TOOLS_PREFIX.length,);
+    },)
+    .filter(function hasVersion(version: string,): boolean {
+      return version !== '';
+    },)
+    .toSorted(function byNumbers(
+      left: string,
+      right: string,
+    ): number {
+      return left.localeCompare(
+        right,
+        'en',
+        { numeric: true, },
+      );
     },);
   /**
-   The only version, when there is exactly one.
+   The newest version, when any names one.
    */
-  const [version,] = versions;
-  if ((version === undefined) || (version === '')
-    || (versions.length !== 1))
+  const version = versions.at(-1,);
+  if (version === undefined)
     refuseOnStandardOutput('::error::Could not read the build-tools package from chromapm.lock.json.',);
   return version;
 }

@@ -141,19 +141,19 @@ pub(super) fn sheet_of(page: Page, hand: Hand, q: &Quality, full: &Full, auto: &
             let shut = goals.last.is_some_and(|x| return x.1 == Cause::NoPad);
             s.title = if broke { "Out of fuel, out of gold" } else if shut { "No pad left" } else { "Every plane is lost" }.into();
             s.line = goals.last.map_or(String::new(), |(k, c)| {
-                let k = k.name();
+                let kind = k.name();
                 match c {
-                    Cause::Shots => return format!("Your last plane, the {k}, was shot down."),
-                    Cause::Fire => return format!("Your last plane, the {k}, burnt up."),
-                    Cause::Land => return format!("Your last plane, the {k}, flew into the land."),
-                    Cause::Tower => return format!("Your last plane, the {k}, flew into a building."),
-                    Cause::Water => return format!("Your last plane, the {k}, fell into the water."),
-                    Cause::Ram => return format!("Your last plane, the {k}, flew into an enemy."),
-                    Cause::Fuel => return format!("Your last plane, the {k}, ran out of fuel."),
-                    Cause::Skid => return format!("Your last plane, the {k}, landed too fast."),
-                    Cause::NoPad if goals.met() => return format!("The {k} needs a pad to land on, and every one is used up."),
-                    Cause::NoPad => return format!("Every pad is used up, so the {k} could never land again."),
-                    Cause::Broke => return format!("The {k} stands on a pad with an empty tank, you have no gold for fuel, and no other plane can fly on."),
+                    Cause::Shots => return format!("Your last plane, the {kind}, was shot down."),
+                    Cause::Fire => return format!("Your last plane, the {kind}, burnt up."),
+                    Cause::Land => return format!("Your last plane, the {kind}, flew into the land."),
+                    Cause::Tower => return format!("Your last plane, the {kind}, flew into a building."),
+                    Cause::Water => return format!("Your last plane, the {kind}, fell into the water."),
+                    Cause::Ram => return format!("Your last plane, the {kind}, flew into an enemy."),
+                    Cause::Fuel => return format!("Your last plane, the {kind}, ran out of fuel."),
+                    Cause::Skid => return format!("Your last plane, the {kind}, landed too fast."),
+                    Cause::NoPad if goals.met() => return format!("The {kind} needs a pad to land on, and every one is used up."),
+                    Cause::NoPad => return format!("Every pad is used up, so the {kind} could never land again."),
+                    Cause::Broke => return format!("The {kind} stands on a pad with an empty tank, you have no gold for fuel, and no other plane can fly on."),
                 }
             });
             let f = |a: &str, b: String| return [a.to_string(), b, String::new()];
@@ -266,7 +266,7 @@ pub(super) fn sheet_of(page: Page, hand: Hand, q: &Quality, full: &Full, auto: &
                 let role = if first { "You fly it" } else if second { "Flies along" } else { "Stays here" };
                 let mut r = Row::new(Act::Role(i), if p.gold { format!("Golden {}", p.kind.name()) } else { p.kind.name().to_string() }).right(role);
                 r.pic = Some(plane_pic(p.kind));
-                r.gap = i > 0 && (first || second || !tight || s.rows.last().is_some_and(|r| return r.bar.is_some()));
+                r.gap = i > 0 && (first || second || !tight || s.rows.last().is_some_and(|last_row| return last_row.bar.is_some()));
                 r.note = if (first || second) && slow < 1.0 {
                     "Empty".into()
                 } else if first || second {
@@ -301,11 +301,11 @@ pub(super) fn sheet_of(page: Page, hand: Hand, q: &Quality, full: &Full, auto: &
                     let mut only = p.load();
                     *part(&mut only, k) = want;
                     let gold = p.cost(&only);
-                    let mut r = Row::new(Act::Part(i, k), if k == 3 { "Repairs" } else { name }).right(if gold > 0 { gold.to_string() } else { String::new() });
-                    r.coin = gold > 0;
-                    r.note = want.to_string();
-                    r.bar = Some((have as f32 / most as f32, want as f32 / most as f32));
-                    s.rows.push(r);
+                    let mut part_row = Row::new(Act::Part(i, k), if k == 3 { "Repairs" } else { name }).right(if gold > 0 { gold.to_string() } else { String::new() });
+                    part_row.coin = gold > 0;
+                    part_row.note = want.to_string();
+                    part_row.bar = Some((have as f32 / most as f32, want as f32 / most as f32));
+                    s.rows.push(part_row);
                 }
             }
             s.rows.push(Row::new(Act::Open(Page::Gear), "Better gear").gap());
@@ -313,7 +313,7 @@ pub(super) fn sheet_of(page: Page, hand: Hand, q: &Quality, full: &Full, auto: &
             s.rows.push(Row::new(Act::Open(Page::Gold), "Gold paint"));
             let dry = plan.loads.get(plan.first).is_none_or(|l| return l.fuel == 0);
             let pay = |r: Row| if cost > 0 { return Row { coin: true, ..r.right(cost.to_string()) } } else { return r.right(hand.word("Space", "A", "")) };
-            let fly = other.filter(|p| return p.flying() || p.fuel > 0.0).map(|p| return Row::new(Act::Leave(true), format!("Fly the {}", p.kind.name())).note(format!("The {} stays parked here, safe", list.first().map_or("plane", |p| return p.kind.name()))));
+            let fly = other.filter(|other_plane| return other_plane.flying() || other_plane.fuel > 0.0).map(|other_plane| return Row::new(Act::Leave(true), format!("Fly the {}", other_plane.kind.name())).note(format!("The {} stays parked here, safe", list.first().map_or("plane", |first_plane| return first_plane.kind.name()))));
             // This pad shuts behind whoever leaves it. How many are left for those in the air then?
             let air = 1 + plan.second.is_some() as usize + other.is_some_and(|p| return p.flying()) as usize;
             let mut off = Row::new(Act::Leave(false), "Take off").note(if dry {

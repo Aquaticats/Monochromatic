@@ -442,17 +442,33 @@ async function buildOf({
       .write(`Error: the stand-in refuses to build ${reference}\n`,);
     return 125;
   }
-  if ((reference !== '') && (imageIndex({
-    reference,
-    state,
-  },) < 0)) {
-    state.images
-      .push({
-        Created: state.images
-          .length
-          + 1,
-        RepoTags: [reference,],
-      },);
+  if (reference !== '') {
+    /**
+     Seconds since the epoch a built image reports, as Podman reports it.
+     */
+    const created = Math.floor(Date.now() / 1_000,);
+    /**
+     Index of the image row this build replaces, or -1 when new.
+     */
+    const index = imageIndex({
+      reference,
+      state,
+    },);
+    if (index < 0) {
+      state.images
+        .push({
+          Created: created,
+          RepoTags: [reference,],
+        },);
+    }
+    else {
+      /**
+       Row of the image this build replaces.
+       */
+      const held = state.images[index];
+      if (held !== undefined)
+        held.Created = created;
+    }
   }
   await writeState(state,);
   print(`built ${reference}`,);
