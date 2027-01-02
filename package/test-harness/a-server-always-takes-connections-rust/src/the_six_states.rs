@@ -483,7 +483,8 @@ fn bring_into_silent_clients(
 
 /// Waits for a first word,
 /// limits the running server's open files,
-/// and opens clients until every descriptor number below the limit is held.
+/// and opens clients until every descriptor number below the limit is held,
+/// or all but one is held and the next client found no room to make a second descriptor.
 fn bring_into_no_open_file(
     server: &ServerUnderCheck<'_>,
     running: &RunningServer,
@@ -506,6 +507,7 @@ fn bring_into_no_open_file(
         if below >= limit as usize {
             return Ok(Box::new(held) as Box<dyn Any>);
         }
+        let only_one_place_left: bool = below + 1 == limit as usize;
         let client: Box<dyn ServerConnection> = match connect_before(server, deadline) {
             Ok(client) => client,
             Err(error) => return Err(cannot_bring_into_no_open_file(pid, bound, &error)),
@@ -523,7 +525,14 @@ fn bring_into_no_open_file(
             if now_below >= now_limit as usize {
                 return Ok(Box::new(held) as Box<dyn Any>);
             }
-            if now_below > below || Instant::now() >= settle_until {
+            if only_one_place_left {
+                if now_below + 1 < now_limit as usize {
+                    break;
+                }
+                if Instant::now() >= settle_until {
+                    return Ok(Box::new(held) as Box<dyn Any>);
+                }
+            } else if now_below > below || Instant::now() >= settle_until {
                 break;
             }
             std::thread::sleep(Duration::from_millis(10));

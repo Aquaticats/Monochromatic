@@ -51,7 +51,9 @@ This package exists on Linux only.
 The open-file and thread states set those limits on the running server process with `prlimit` on its process id,
 after a first client got a word.
 The open-file limit becomes a few descriptor numbers above the highest the server holds then,
-and clients are opened until every descriptor number below that limit is held.
+and clients are opened until every descriptor number below that limit is held,
+or all but one is held and a further client is already waiting,
+which covers a server that needs a second descriptor to serve a new client.
 The check reads the server's soft open-file limit and counts its descriptors below that limit,
 and judges the state only once it proved the state was reached.
 When the bound runs out before then,
