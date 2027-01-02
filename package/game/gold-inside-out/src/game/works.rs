@@ -195,8 +195,8 @@ pub fn plug(app: &mut App) {
 /// }
 /// ```
 pub fn open(sites: &[Site]) -> Works {
-    let list = sites.iter().enumerate().filter(|(_, s)| s.kind.factory()).map(|(site, s)| Work { site, cool: every(s.kind, 0) * t::FIRST_BUILT, made: 0 }).collect();
-    Works { list, rising: Vec::new(), count: 0 }
+    let list = sites.iter().enumerate().filter(|(_, s)| return s.kind.factory()).map(|(site, s)| return Work { site, cool: every(s.kind, 0) * t::FIRST_BUILT, made: 0 }).collect();
+    return Works { list, rising: Vec::new(), count: 0 }
 }
 
 /// Seconds a factory takes for a load,
@@ -222,8 +222,8 @@ pub fn open(sites: &[Site]) -> Works {
 /// }
 /// ```
 pub fn every(k: Built, made: u32) -> f32 {
-    let quick = (0..made.min(20)).fold(1.0, |q, _| q * t::FASTER).max(t::FASTEST);
-    quick * match k {
+    let quick = (0..made.min(20)).fold(1.0, |q, _| return q * t::FASTER).max(t::FASTEST);
+    return quick * match k {
         Built::TankWorks => t::BUILD_TANK,
         Built::Hangar => t::BUILD_FLYER,
         Built::Shipyard => t::BUILD_BOAT,
@@ -263,26 +263,26 @@ pub fn next(k: Built, seconds: f32, made: u32) -> &'static [FoeKind] {
     use FoeKind::*;
     let late = seconds >= t::STRONG_FROM;
     match k {
-        Built::TankWorks if late && made % 2 == 1 => &[Golem],
-        Built::TankWorks => &[Tank],
-        Built::Shipyard => &[Boat],
-        Built::MineWorks => &[Mine],
+        Built::TankWorks if late && made % 2 == 1 => return &[Golem],
+        Built::TankWorks => return &[Tank],
+        Built::Shipyard => return &[Boat],
+        Built::MineWorks => return &[Mine],
         Built::Hangar if seconds >= t::RIVALS_FROM && made % 2 == 1 => match made / 2 % 6 {
-            0 => &[Rival(Kind::Tempest)],
-            1 => &[Rival(Kind::Scythe)],
-            2 => &[Rival(Kind::Longbow)],
-            3 => &[Rival(Kind::Cinder)],
-            4 => &[Rival(Kind::Falcon)],
-            _ => &[Rival(Kind::Broadside)],
+            0 => return &[Rival(Kind::Tempest)],
+            1 => return &[Rival(Kind::Scythe)],
+            2 => return &[Rival(Kind::Longbow)],
+            3 => return &[Rival(Kind::Cinder)],
+            4 => return &[Rival(Kind::Falcon)],
+            _ => return &[Rival(Kind::Broadside)],
         },
         Built::Hangar => match (seconds >= t::STRONGEST_FROM, late, made % 3) {
-            (true, _, 0) => &[Manta],
-            (true, _, _) => &[Scarab, Wraith],
-            (false, true, 1) => &[Scarab],
-            (false, true, _) => &[Wraith, Wraith],
-            _ => &[Wraith],
+            (true, _, 0) => return &[Manta],
+            (true, _, _) => return &[Scarab, Wraith],
+            (false, true, 1) => return &[Scarab],
+            (false, true, _) => return &[Wraith, Wraith],
+            _ => return &[Wraith],
         },
-        _ => &[],
+        _ => return &[],
     }
 }
 
@@ -342,14 +342,14 @@ fn build(
         let s = terrain.sites[w.site];
         if s.kind == Built::Yard {
             // The next free place around it, the nearest first.
-            let free = (0..terrain.sites.len()).filter(|&k| terrain.sites[k].kind == Built::Turret && sites.list[k].built == 0.0 && terrain.sites[k].pos.distance(s.pos) < 60.0).min_by(|&a, &b| terrain.sites[a].pos.distance(s.pos).total_cmp(&terrain.sites[b].pos.distance(s.pos)));
+            let free = (0..terrain.sites.len()).filter(|&k| return terrain.sites[k].kind == Built::Turret && sites.list[k].built == 0.0 && terrain.sites[k].pos.distance(s.pos) < 60.0).min_by(|&a, &b| return terrain.sites[a].pos.distance(s.pos).total_cmp(&terrain.sites[b].pos.distance(s.pos)));
             let Some(k) = free else { continue };
             sites.list[k].built = 0.001;
             terrain.start_rise(k);
             works.rising.push((k, goals.seconds >= t::STRONG_FROM));
             fx.write(Fx::Dust { at: terrain.sites[k].pos.extend(terrain.sites[k].base) });
         } else {
-            if foes.iter().filter(|f| f.maker == Some(w.site)).count() >= t::MOST_BUILT {
+            if foes.iter().filter(|f| return f.maker == Some(w.site)).count() >= t::MOST_BUILT {
                 // The yard is full: it waits until one of its machines is gone.
                 continue;
             }
@@ -364,13 +364,13 @@ fn build(
                 // Out of the front of the building, towards you.
                 let front = |x: f32, y: f32| {
                     let (sn, cs) = (crate::maths::Same::sine(s.rot), crate::maths::Same::cosine(s.rot));
-                    s.pos + Vec2::new(x * cs - y * sn, x * sn + y * cs)
+                    return s.pos + Vec2::new(x * cs - y * sn, x * sn + y * cs)
                 };
                 let at = match kind {
                     FoeKind::Boat => {
                         // Into the nearest open water.
-                        let wet = |y: f32| [-3.0, 0.0, 3.0].iter().all(|x| [-6.0, 0.0, 6.0].iter().all(|d| terrain.surface(Vec2::new(river_x(y + d) + x, y + d)) <= super::nav::SHORE));
-                        let y = (0..60).map(|k| s.pos.y + if k % 2 == 0 { -1.0 } else { 1.0 } * k as f32).find(|&y| wet(y)).unwrap_or(s.pos.y);
+                        let wet = |y: f32| return [-3.0, 0.0, 3.0].iter().all(|x| return [-6.0, 0.0, 6.0].iter().all(|d| return terrain.surface(Vec2::new(river_x(y + d) + x, y + d)) <= super::nav::SHORE));
+                        let y = (0..60).map(|k| return s.pos.y + if k % 2 == 0 { -1.0 } else { 1.0 } * k as f32).find(|&y| return wet(y)).unwrap_or(s.pos.y);
                         Vec2::new(river_x(y), y).extend(crate::world::terrain::WATER + 1.25)
                     }
                     FoeKind::Mine => s.pos.extend(s.base + s.tall + 5.0),

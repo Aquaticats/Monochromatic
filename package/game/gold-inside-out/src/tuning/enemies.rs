@@ -230,13 +230,13 @@ pub fn rival(k: crate::game::planes::Kind) -> &'static FoeStats {
     /// ```
     use crate::game::planes::Kind::*;
     match k {
-        Cinder => &RIVAL_CINDER,
-        Longbow => &RIVAL_LONGBOW,
-        Scythe => &RIVAL_SCYTHE,
-        Broadside => &RIVAL_BROADSIDE,
-        Falcon => &RIVAL_FALCON,
+        Cinder => return &RIVAL_CINDER,
+        Longbow => return &RIVAL_LONGBOW,
+        Scythe => return &RIVAL_SCYTHE,
+        Broadside => return &RIVAL_BROADSIDE,
+        Falcon => return &RIVAL_FALCON,
         // The enemy has no copies of the others.
-        Tempest | Kestrel | Anvil => &RIVAL_TEMPEST,
+        Tempest | Kestrel | Anvil => return &RIVAL_TEMPEST,
     }
 }
 /// What:

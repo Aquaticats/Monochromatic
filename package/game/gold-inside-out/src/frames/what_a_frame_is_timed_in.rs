@@ -98,7 +98,7 @@ pub struct Span(/** Which part of the processor's work is being timed. */Part, /
 /// }
 /// ```
 pub fn span(p: Part) -> Span {
-    Span(p, Instant::now())
+    return Span(p, Instant::now())
 }
 /// What:
 ///     `impl Drop for Span` runs when a `Span` goes out of scope and adds the time since it began,
@@ -129,7 +129,7 @@ impl Drop for Span {
 /// Milliseconds that went into a part since this was asked last.
 /// For measuring without a window.
 pub fn spent(p: Part) -> f32 {
-    SPENT[p as usize].swap(0, Relaxed) as f32 / 1e6
+    return SPENT[p as usize].swap(0, Relaxed) as f32 / 1e6
 }
 
 /// What the graphics card does for a frame,
@@ -286,7 +286,7 @@ impl Frame {
     /// return Math.max(this.game, this.orders);
     /// ```
     pub fn processor(&self) -> f32 {
-        self.game.max(self.orders)
+        return self.game.max(self.orders)
     }
     /// What:
     ///     `card` returns the sum of the graphics card's stage times for this frame,
@@ -299,7 +299,7 @@ impl Frame {
     /// return this.stages.slice(0, STAGES.length).reduce((a, b) => a + b, 0);
     /// ```
     pub fn card(&self) -> f32 {
-        self.stages[..STAGES.len()].iter().sum()
+        return self.stages[..STAGES.len()].iter().sum()
     }
     /// What:
     ///     `stage` returns the time the card spent in stage `s` of this frame.
@@ -311,7 +311,7 @@ impl Frame {
     /// return this.stages[s];
     /// ```
     pub fn stage(&self, s: Stage) -> f32 {
-        self.stages[s as usize]
+        return self.stages[s as usize]
     }
 }
 /// The value that this share of a list stays below.
@@ -320,5 +320,5 @@ pub fn below(list: &mut [f32], share: f32) -> f32 {
         return 0.0;
     }
     let i = ((list.len() - 1) as f32 * share).round() as usize;
-    *list.select_nth_unstable_by(i, f32::total_cmp).1
+    return *list.select_nth_unstable_by(i, f32::total_cmp).1
 }

@@ -80,7 +80,7 @@ pub(super) const MAP_TALL: f32 = 310.0;
 /// }
 /// ```
 pub(super) fn on_map(p: Vec2, level: &crate::world::level::Level) -> Vec2 {
-    Vec2::new((p.x / 62.0 * 0.5 + 0.5) * MAP_WIDE, (1.0 - (p.y - level.start) / (level.end - level.start)) * MAP_TALL)
+    return Vec2::new((p.x / 62.0 * 0.5 + 0.5) * MAP_WIDE, (1.0 - (p.y - level.start) / (level.end - level.start)) * MAP_TALL)
 }
 
 /// What:
@@ -125,7 +125,7 @@ pub(super) fn valley_picture(terrain: &Terrain, level: &crate::world::level::Lev
             px.push(255);
         }
     }
-    Image::new(Extent3d { width: w as u32, height: h as u32, depth_or_array_layers: 1 }, TextureDimension::D2, px, TextureFormat::Rgba8UnormSrgb, RenderAssetUsages::RENDER_WORLD)
+    return Image::new(Extent3d { width: w as u32, height: h as u32, depth_or_array_layers: 1 }, TextureDimension::D2, px, TextureFormat::Rgba8UnormSrgb, RenderAssetUsages::RENDER_WORLD)
 }
 
 /// What:
@@ -211,7 +211,7 @@ pub(super) fn foe_marks(stage: Res<Stage>, foes: Query<(&Foe, &Body)>, mut marks
     if frame.0 % 6 != 0 {
         return;
     }
-    let list: Vec<Vec2> = foes.iter().filter(|(f, _)| f.kind.moves()).map(|(_, b)| on_map(b.pos.truncate(), &stage.0)).collect();
+    let list: Vec<Vec2> = foes.iter().filter(|(f, _)| return f.kind.moves()).map(|(_, b)| return on_map(b.pos.truncate(), &stage.0)).collect();
     for (m, mut n) in &mut marks {
         let at = list.get(m.0);
         n.display = if at.is_some() { Display::Flex } else { Display::None };

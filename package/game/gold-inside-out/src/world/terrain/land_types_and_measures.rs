@@ -288,7 +288,7 @@ impl Low {
         let hh = self.h.len() / self.w;
         let xi = (x + LM as i32).clamp(0, self.w as i32 - 1) as usize;
         let yi = (y + LM as i32).clamp(0, hh as i32 - 1) as usize;
-        yi * self.w + xi
+        return yi * self.w + xi
     }
     /// What:
     ///     `Low::at` samples the coarse land height at point `p` on the valley
@@ -306,7 +306,7 @@ impl Low {
         let (tx, ty) = (x - ix as f32, y - iy as f32);
         let a = lerp(self.h[self.idx(ix, iy)], self.h[self.idx(ix + 1, iy)], tx);
         let b = lerp(self.h[self.idx(ix, iy + 1)], self.h[self.idx(ix + 1, iy + 1)], tx);
-        lerp(a, b, ty)
+        return lerp(a, b, ty)
     }
 }
 
@@ -955,23 +955,23 @@ impl Tree {
     /// static new(p, z, r, tall, shape, col, glow) { return { p, z, r, tall, shape, col, glow, state: 'Whole' }; }
     /// ```
     pub(super) fn new(p: Vec2, z: f32, r: f32, tall: f32, shape: u8, col: [f32; 3], glow: f32) -> Self {
-        Tree { p, z, r, tall, shape, col, glow, state: TreeState::Whole }
+        return Tree { p, z, r, tall, shape, col, glow, state: TreeState::Whole }
     }
     /// What stands there now,
     /// if anything.
     /// A burnt tree is a thin black spike.
     pub fn shown(&self) -> Option<Tree> {
         match self.state {
-            TreeState::Whole => Some(*self),
-            TreeState::Burnt => Some(Tree { r: (self.r * 0.36).max(0.55), tall: self.tall * 0.62, shape: 2, ..*self }),
-            TreeState::Gone => None,
+            TreeState::Whole => return Some(*self),
+            TreeState::Burnt => return Some(Tree { r: (self.r * 0.36).max(0.55), tall: self.tall * 0.62, shape: 2, ..*self }),
+            TreeState::Gone => return None,
         }
     }
     /// Height at a spot where the ground alone is `z` high.
     pub fn over(&self, q: Vec2, z: f32) -> f32 {
         let d = q.distance(self.p);
         let k = (0.5 - (d - self.r) / 0.30).clamp(0.0, 1.0);
-        if k <= 0.0 { z } else { z.max(lerp(z, self.z + tree_height(self, d.min(self.r * 0.999)), k)) }
+        if k <= 0.0 { return z } else { return z.max(lerp(z, self.z + tree_height(self, d.min(self.r * 0.999)), k)) }
     }
 }
 
@@ -989,7 +989,7 @@ impl Tree {
 /// function hex(s: number): [number, number, number] { return [(s >> 16) & 255, (s >> 8) & 255, s & 255].map(v => v / 255); }
 /// ```
 pub(crate) fn hex(s: u32) -> [f32; 3] {
-    [((s >> 16) & 255) as f32 / 255.0, ((s >> 8) & 255) as f32 / 255.0, (s & 255) as f32 / 255.0]
+    return [((s >> 16) & 255) as f32 / 255.0, ((s >> 8) & 255) as f32 / 255.0, (s & 255) as f32 / 255.0]
 }
 /// What:
 ///     `mix3` blends two colours `a` and `b` by share `t`,
@@ -1004,7 +1004,7 @@ pub(crate) fn hex(s: u32) -> [f32; 3] {
 /// ```
 pub(crate) fn mix3(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] {
     let t = t.clamp(0.0, 1.0);
-    [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]
+    return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]
 }
 /// What:
 ///     `tree_height` gives the height of tree `t` at distance `d` from its centre:
@@ -1025,14 +1025,14 @@ pub(super) fn tree_height(t: &Tree, d: f32) -> f32 {
         return 0.0;
     }
     match t.shape {
-        0 => t.tall * (0.42 + 0.58 * (1.0 - q * q).sqrt()),
+        0 => return t.tall * (0.42 + 0.58 * (1.0 - q * q).sqrt()),
         1 => {
             // Three skirts, one above the other.
             let k = (1.0 - q) * 3.0;
             let st = (k.floor() + smoothstep(0.0, 0.8, k.fract()).max(0.0)) / 3.0;
-            t.tall * (0.16 + 0.84 * lerp(1.0 - q, st, 0.55))
+            return t.tall * (0.16 + 0.84 * lerp(1.0 - q, st, 0.55))
         }
-        2 => t.tall * (1.0 - q).power(0.75).min(1.0),
-        _ => t.tall * (1.0 - q * q).power(0.7),
+        2 => return t.tall * (1.0 - q).power(0.75).min(1.0),
+        _ => return t.tall * (1.0 - q * q).power(0.7),
     }
 }

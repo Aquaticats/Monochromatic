@@ -70,12 +70,12 @@ const FINER: [Pic; 2] = [Pic::Mine, Pic::Crystal];
 /// Columns and rows of the large pictures of a thing.
 pub fn grid(model: usize) -> UVec2 {
     let n = UVec2::new(PICTURES[model].5, PICTURES[model].6);
-    if FINER.iter().any(|p| *p as usize == model) { n * 2 - 1 } else { n }
+    if FINER.iter().any(|p| return *p as usize == model) { return n * 2 - 1 } else { return n }
 }
 /// The number of each picture among all of them,
 /// from this one of its kind on.
 pub fn first(model: usize) -> usize {
-    (0..model).map(|m| grid(m).element_product() as usize).sum()
+    return (0..model).map(|m| return grid(m).element_product() as usize).sum()
 }
 /// What:
 ///     `fn views` reads the view layout number stored in the picture table's fifth slot
@@ -96,9 +96,9 @@ pub fn first(model: usize) -> usize {
 pub(super) fn views(model: usize) -> Views {
     let n = grid(model);
     match PICTURES[model].4 {
-        0 => Views::Chase { cols: n.x, rows: n.y },
-        1 => Views::Above { n: n.x },
-        _ => Views::Half { cols: n.x, rows: n.y },
+        0 => return Views::Chase { cols: n.x, rows: n.y },
+        1 => return Views::Above { n: n.x },
+        _ => return Views::Half { cols: n.x, rows: n.y },
     }
 }
 
@@ -120,8 +120,8 @@ pub(super) fn seen(model: usize, mut eye: Vec3) -> [(UVec2, f32); 3] {
     let b = b.as_uvec2();
     let near = if t.x + t.y < 1.0 { (b, 1.0 - t.x - t.y, t.x, t.y) } else { (b + 1, t.x + t.y - 1.0, 1.0 - t.y, 1.0 - t.x) };
     let list = [(near.0, near.1), (b + UVec2::X, near.2), (b + UVec2::Y, near.3)];
-    let sum: f32 = list.iter().map(|l| l.1 * l.1).sum();
-    list.map(|(at, w)| (at, w * w / sum))
+    let sum: f32 = list.iter().map(|l| return l.1 * l.1).sum();
+    return list.map(|(at, w)| return (at, w * w / sum))
 }
 /// What:
 ///     `fn which` turns one picture number into the model it belongs to,
@@ -141,7 +141,7 @@ pub(super) fn seen(model: usize, mut eye: Vec3) -> [(UVec2, f32); 3] {
 /// }
 /// ```
 pub(super) fn which(view: usize) -> (usize, u32, u32) {
-    let model = (0..PICTURES.len()).rev().find(|&m| first(m) <= view).unwrap();
+    let model = (0..PICTURES.len()).rev().find(|&m| return first(m) <= view).unwrap();
     let (at, cols) = ((view - first(model)) as u32, grid(model).x);
-    (model, at % cols, at / cols)
+    return (model, at % cols, at / cols)
 }

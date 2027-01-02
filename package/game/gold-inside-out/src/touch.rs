@@ -283,8 +283,8 @@ impl Layout {
     /// }
     /// ```
     pub fn of(size: Vec2) -> Self {
-        let button = |i: f32| Rect::from_corners(Vec2::new(size.x - 262.0 - 122.0 * i - 112.0, 16.0), Vec2::new(size.x - 262.0 - 122.0 * i, 68.0));
-        Layout {
+        let button = |i: f32| return Rect::from_corners(Vec2::new(size.x - 262.0 - 122.0 * i - 112.0, 16.0), Vec2::new(size.x - 262.0 - 122.0 * i, 68.0));
+        return Layout {
             stick: Vec2::new(168.0, size.y - 128.0),
             stick_r: 88.0,
             lever: Rect::from_corners(Vec2::new(size.x - 132.0, size.y - 300.0), Vec2::new(size.x - 84.0, size.y - 40.0)),
@@ -299,12 +299,12 @@ impl Layout {
     fn speed_at(&self, y: f32) -> f32 {
         let k = ((self.lever.max.y - y) / self.lever.height()).clamp(0.0, 1.0);
         let v = if k < STOP { (1.0 - k / STOP) * t::SPEED_MIN } else { (k - STOP) / (1.0 - STOP) * t::SPEED_MAX };
-        if (k - STOP).abs() < 0.05 { 0.0 } else { v }
+        if (k - STOP).abs() < 0.05 { return 0.0 } else { return v }
     }
     /// How far up the lever a speed is,
     /// from 0 to 1.
     pub fn share_of(speed: f32) -> f32 {
-        if speed < 0.0 { STOP * (1.0 - speed / t::SPEED_MIN) } else { STOP + (1.0 - STOP) * speed / t::SPEED_MAX }.clamp(0.0, 1.0)
+        return if speed < 0.0 { STOP * (1.0 - speed / t::SPEED_MIN) } else { STOP + (1.0 - STOP) * speed / t::SPEED_MAX }.clamp(0.0, 1.0)
     }
 }
 
@@ -450,11 +450,11 @@ pub struct Fingers {
 impl Fingers {
     /// How the throttle has to stand for the lever.
     pub fn throttle(&self, p: &Plane) -> f32 {
-        self.want.map_or(0.0, |v| throttle_to(&p.air, v))
+        return self.want.map_or(0.0, |v| return throttle_to(&p.air, v))
     }
     /// Whether any finger is on the speed lever right now.
     pub fn holds_lever(&self) -> bool {
-        self.down.iter().any(|f| f.job == Job::Lever)
+        return self.down.iter().any(|f| return f.job == Job::Lever)
     }
 }
 
@@ -515,7 +515,7 @@ fn mouse_finger(mut out: MessageWriter<TouchInput>, mut buttons: MessageReader<M
         out.write(TouchInput { phase, position, window, force: None, id: 0 });
     };
     let stirred = moved.read().count() > 0;
-    for b in buttons.read().filter(|b| b.button == MouseButton::Left) {
+    for b in buttons.read().filter(|b| return b.button == MouseButton::Left) {
         *held = b.state == ButtonState::Pressed;
         send(if *held { TouchPhase::Started } else { TouchPhase::Ended });
     }
@@ -544,28 +544,28 @@ pub fn feel(
         return;
     }
     let (Some(terrain), Ok(w), Ok(cam)) = (terrain, window.single(), cam.single()) else { return };
-    let (from, size) = cam.viewport.as_ref().map_or((Vec2::ZERO, Vec2::new(w.physical_width() as f32, w.physical_height() as f32)), |v| (v.physical_position.as_vec2(), v.physical_size.as_vec2()));
+    let (from, size) = cam.viewport.as_ref().map_or((Vec2::ZERO, Vec2::new(w.physical_width() as f32, w.physical_height() as f32)), |v| return (v.physical_position.as_vec2(), v.physical_size.as_vec2()));
     let unit = w.scale_factor() * scale.0;
     let lay = Layout::of(size / unit);
     let fly = *mode.get() == Mode::Fly;
-    let lead = planes.iter().find(|(_, p)| p.lead);
-    if !fly || mode.is_changed() || lead.map(|l| l.0) != f.who {
+    let lead = planes.iter().find(|(_, p)| return p.lead);
+    if !fly || mode.is_changed() || lead.map(|l| return l.0) != f.who {
         // Whatever was held belongs to what is over now.
         f.want = None;
-        f.who = lead.map(|l| l.0);
+        f.who = lead.map(|l| return l.0);
         f.mark = Mark::default();
         if !fly || mode.is_changed() {
             f.down.iter_mut().for_each(|d| d.job = Job::Done);
         }
     }
-    let two = planes.iter().filter(|(_, p)| p.status != Status::Lost).count() > 1;
+    let two = planes.iter().filter(|(_, p)| return p.status != Status::Lost).count() > 1;
     for e in touches.read() {
         let at = (e.position * w.scale_factor() - from) / unit;
         match e.phase {
             TouchPhase::Started => {
                 let job = if !fly {
                     Job::Done
-                } else if let Some(i) = lay.top.iter().position(|b| b.inflate(8.0).contains(at)).filter(|&i| i > 0 || two) {
+                } else if let Some(i) = lay.top.iter().position(|b| return b.inflate(8.0).contains(at)).filter(|&i| return i > 0 || two) {
                     match i {
                         0 => f.swap = !auto.0,
                         1 => auto.0 = !auto.0,
@@ -587,33 +587,33 @@ pub fn feel(
                     f.mark = Mark::default();
                     Job::Gun
                 };
-                f.down.retain(|d| d.id != e.id);
+                f.down.retain(|d| return d.id != e.id);
                 f.down.push(Finger { id: e.id, job, at });
             }
-            TouchPhase::Moved => f.down.iter_mut().filter(|d| d.id == e.id).for_each(|d| d.at = at),
+            TouchPhase::Moved => f.down.iter_mut().filter(|d| return d.id == e.id).for_each(|d| d.at = at),
             TouchPhase::Ended | TouchPhase::Canceled => {}
         }
         // The lever goes where the finger is, also in its last moment.
-        if let Some(d) = f.down.iter().find(|d| d.id == e.id && d.job == Job::Lever) {
+        if let Some(d) = f.down.iter().find(|d| return d.id == e.id && d.job == Job::Lever) {
             f.want = Some(lay.speed_at(d.at.y));
         }
-        if f.down.iter().any(|d| d.id == e.id && d.job == Job::Gun) {
+        if f.down.iter().any(|d| return d.id == e.id && d.job == Job::Gun) {
             find(&mut f.mark, at * unit / size, &view, &terrain, &foes);
         }
         if matches!(e.phase, TouchPhase::Ended | TouchPhase::Canceled) {
-            f.down.retain(|d| d.id != e.id);
+            f.down.retain(|d| return d.id != e.id);
         }
     }
     if auto.0 {
         f.down.iter_mut().for_each(|d| d.job = Job::Done);
         f.want = None;
     }
-    f.stick = f.down.iter().find_map(|d| if let Job::Stick(from) = d.job { Some((d.at - from) / lay.stick_r * Vec2::new(1.0, -1.0)) } else { None }).map_or(Vec2::ZERO, |s| {
+    f.stick = f.down.iter().find_map(|d| if let Job::Stick(from) = d.job { return Some((d.at - from) / lay.stick_r * Vec2::new(1.0, -1.0)) } else { return None }).map_or(Vec2::ZERO, |s| {
         // A little room in the middle where the thumb can rest.
         let far = s.length();
-        if far < 0.12 { Vec2::ZERO } else { s / far * ((far - 0.12) / 0.80).min(1.0) }
+        if far < 0.12 { return Vec2::ZERO } else { return s / far * ((far - 0.12) / 0.80).min(1.0) }
     });
-    f.bombs = f.down.iter().any(|d| d.job == Job::Bombs);
+    f.bombs = f.down.iter().any(|d| return d.job == Job::Bombs);
     if !f.holds_lever()
         && let (Some(v), Some((_, p))) = (f.want, lead)
         && p.flying()
@@ -624,7 +624,7 @@ pub fn feel(
         f.want = None;
     }
     // The finger that came last does the aiming.
-    let gun = f.down.iter().rev().find(|d| d.job == Job::Gun).map(|d| d.at);
+    let gun = f.down.iter().rev().find(|d| return d.job == Job::Gun).map(|d| return d.at);
     f.guns = gun.is_some();
     if let Some(at) = gun {
         find(&mut f.mark, at * unit / size, &view, &terrain, &foes);
@@ -632,11 +632,11 @@ pub fn feel(
         f.mark.rest -= time.delta_secs();
         if f.mark.rest <= 0.0 && !f.tapped[0] {
             f.mark = Mark::default();
-        } else if let Some((_, _, b)) = f.mark.foe.and_then(|e| foes.get(e).ok()) {
+        } else if let Some((_, _, b)) = f.mark.foe.and_then(|e| return foes.get(e).ok()) {
             f.mark.at = Some(b.pos);
         }
     }
-    pointer.at = f.mark.at.filter(|_| fly && !auto.0);
+    pointer.at = f.mark.at.filter(|_| return fly && !auto.0);
 }
 
 /// What is under a finger at `share` of the picture:
@@ -646,7 +646,7 @@ pub fn feel(
 fn find(m: &mut Mark, share: Vec2, view: &View, terrain: &Terrain, foes: &Query<(Entity, &Foe, &Body)>) {
     let ndc = (share * 2.0 - 1.0).clamp(Vec2::NEG_ONE, Vec2::ONE) * Vec2::new(1.0, -1.0);
     m.rest = 0.35;
-    if let Some((e, f, b)) = m.foe.and_then(|e| foes.get(e).ok())
+    if let Some((e, f, b)) = m.foe.and_then(|e| return foes.get(e).ok())
         && f.hull > 0.0
         && ndc.distance(m.from) < ROOM * 1.2
         && let (q, z) = view.project(b.pos)

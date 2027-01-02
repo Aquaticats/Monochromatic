@@ -21,7 +21,7 @@ fn shop(gold: u32) -> Game {
     g.land_on(pad);
     g.w().resource_mut::<Hangar>().0.push(Plane::full(Kind::Tempest, &Upgrades::default()));
     g.w().resource_mut::<Wallet>().gold = gold;
-    g
+    return g
 }
 
 #[test]
@@ -45,7 +45,7 @@ fn gold_paint_is_sold_for_one_plane_at_a_time_and_goes_with_it() {
     g.run(0.2);
     let who = g.lead();
     assert_eq!((g.plane(who).kind, g.plane(who).gold), (Kind::Tempest, true));
-    assert_eq!(g.w().resource::<Hangar>().0.iter().map(|p| (p.kind, p.gold)).collect::<Vec<_>>(), [(Kind::Kestrel, true), (Kind::Scythe, false)]);
+    assert_eq!(g.w().resource::<Hangar>().0.iter().map(|p| return (p.kind, p.gold)).collect::<Vec<_>>(), [(Kind::Kestrel, true), (Kind::Scythe, false)]);
     // Lost with the plane.
     g.lose(who);
     g.run(planes::GONE_TIME + 0.2);
@@ -76,7 +76,7 @@ fn fight(kind: FoeKind, gold: [bool; 2], seconds: f32) -> ([u32; 2], u64) {
     let mut g = Game::new();
     let a = g.put(-16.0, 1690.0, HIGH, 0.0);
     let b = g.second(Kind::Kestrel);
-    let id = |g: &mut Game, e: Entity| g.w().get::<Body>(e).unwrap().id;
+    let id = |g: &mut Game, e: Entity| return g.w().get::<Body>(e).unwrap().id;
     let ids = [id(&mut g, a), id(&mut g, b)];
     let from = if kind.flies() { vec3(0.0, 1760.0, HIGH) } else { vec3(0.0, 1745.0, 0.0) };
     let at = if kind.flies() { from } else { from.with_z(common::land().surface(from.truncate())) };
@@ -102,7 +102,7 @@ fn fight(kind: FoeKind, gold: [bool; 2], seconds: f32) -> ([u32; 2], u64) {
             }
         }
     }
-    (n, out)
+    return (n, out)
 }
 
 #[test]
@@ -112,7 +112,7 @@ fn enemies_go_for_the_golden_plane_first() {
         for kind in kinds {
             s.spawn(move || {
                 let ((left, _), (right, _)) = (fight(kind, [true, false], 8.0), fight(kind, [false, true], 8.0));
-                let share = |n: [u32; 2], i: usize| n[i] as f32 / (n[0] + n[1]).max(1) as f32;
+                let share = |n: [u32; 2], i: usize| return n[i] as f32 / (n[0] + n[1]).max(1) as f32;
                 println!("{kind:?}: {left:?} with gold on the left, {right:?} with gold on the right");
                 assert!(left[0] + left[1] > 60, "{kind:?} went for nobody: {left:?}");
                 assert!(share(left, 0) > 0.7 && share(right, 1) > 0.7, "{kind:?}: {left:?} {right:?}");

@@ -165,7 +165,7 @@ pub(super) fn hold(mut commands: Commands, shots: Query<Entity, With<weapons::Sh
     if p.now < p.from {
         return;
     }
-    for e in shots.iter().filter(|_| p.fire.is_none()) {
+    for e in shots.iter().filter(|_| return p.fire.is_none()) {
         commands.entity(e).despawn();
     }
     for (mut q, mut b) in &mut planes {
@@ -192,7 +192,7 @@ pub(super) fn hold(mut commands: Commands, shots: Query<Entity, With<weapons::Sh
 /// }
 /// ```
 pub(super) fn trigger(p: Res<Pose>, mut pilot: ResMut<gold_inside_out::game::Pilot>) {
-    if let Some(up) = p.fire.filter(|_| p.now >= p.from) {
+    if let Some(up) = p.fire.filter(|_| return p.now >= p.from) {
         *pilot = gold_inside_out::game::Pilot { guns: true, aim: Some(Vec2::new(0.0, up)), ..default() };
     }
 }

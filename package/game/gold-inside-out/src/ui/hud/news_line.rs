@@ -199,7 +199,7 @@ pub(super) fn hear(
         *was_met = false;
         return;
     }
-    let part = stage.0.parts.iter().rposition(|p| scroll.y >= p.0).map_or(0, |i| i + 1);
+    let part = stage.0.parts.iter().rposition(|p| return scroll.y >= p.0).map_or(0, |i| return i + 1);
     if part > news.part {
         news.part = part;
         news.queue.push(stage.0.parts[part - 1].1.to_string());

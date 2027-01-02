@@ -43,19 +43,19 @@ pub const CAM_FOV: f32 = 74.0;
 pub const CAM_BEHIND: [f32; 2] = [63.0, 46.0];
 /// Distance along the ground from the viewpoint to a plane at some height.
 pub fn behind(z: f32) -> f32 {
-    CAM_BEHIND[0] + (CAM_BEHIND[1] - CAM_BEHIND[0]) * (z / CEILING).clamp(0.0, 1.0)
+    return CAM_BEHIND[0] + (CAM_BEHIND[1] - CAM_BEHIND[0]) * (z / CEILING).clamp(0.0, 1.0)
 }
 /// How far ahead of your plane a thing at height `z` comes into view,
 /// on a 16:9 screen.
 pub fn sight(z: f32, plane: f32) -> f32 {
     let half = ((CAM_FOV.to_radians() * 0.5).tangent() * 9.0 / 16.0).arctan();
-    (CAM_HEIGHT - z).max(1.0) / (CAM_PITCH.to_radians() - half).tangent() - behind(plane)
+    return (CAM_HEIGHT - z).max(1.0) / (CAM_PITCH.to_radians() - half).tangent() - behind(plane)
 }
 /// From how far behind your plane to how far ahead of it a thing at height `z` can be seen.
 /// Nothing fires from off the screen.
 pub fn seen(z: f32, plane: f32) -> (f32, f32) {
     let half = ((CAM_FOV.to_radians() * 0.5).tangent() * 9.0 / 16.0).arctan();
-    ((CAM_HEIGHT - z).max(1.0) / (CAM_PITCH.to_radians() + half).tangent() - behind(plane), sight(z, plane))
+    return ((CAM_HEIGHT - z).max(1.0) / (CAM_PITCH.to_radians() + half).tangent() - behind(plane), sight(z, plane))
 }
 /// Widest and tallest picture shape,
 /// as width / height.
@@ -235,7 +235,7 @@ pub fn edge(z: f32) -> f32 {
     let p = CAM_PITCH.to_radians();
     let depth = behind(z) * p.cosine() + (CAM_HEIGHT - z) * p.sine();
     let half = depth * (CAM_FOV.to_radians() * 0.5).tangent();
-    (half * 0.95 - PLANE_SIZE * 0.94).min(EDGE)
+    return (half * 0.95 - PLANE_SIZE * 0.94).min(EDGE)
 }
 /// Highest a plane goes.
 pub const CEILING: f32 = 56.0;

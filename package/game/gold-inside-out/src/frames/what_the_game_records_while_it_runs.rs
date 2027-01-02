@@ -173,7 +173,7 @@ static LOG: Mutex<Log> = Mutex::new(Log { list: Vec::new(), next: 0 });
 /// }
 /// ```
 pub(super) fn log() -> std::sync::MutexGuard<'static, Log> {
-    LOG.lock().unwrap_or_else(|e| e.into_inner())
+    return LOG.lock().unwrap_or_else(|e| return e.into_inner())
 }
 /// What:
 ///     `impl Log` adds frames to the list,
@@ -222,7 +222,7 @@ impl Log {
     /// The newest first.
     pub(super) fn back(&self) -> impl Iterator<Item = &Frame> {
         let (new, old) = self.list.split_at(if self.list.len() < MOST { self.list.len() } else { self.next % MOST });
-        new.iter().rev().chain(old.iter().rev())
+        return new.iter().rev().chain(old.iter().rev())
     }
     /// What:
     ///     `card` finds the frame numbered `n` among the last eight and writes the card's begin time and stage times into it.
@@ -240,7 +240,7 @@ impl Log {
     pub(super) fn card(&mut self, n: u32, began: f64, stages: [f32; STAGES.len() + 1]) {
         // It is one of the last few.
         for k in 1..=8 {
-            let Some(i) = self.next.checked_sub(k).map(|i| i % MOST) else { return };
+            let Some(i) = self.next.checked_sub(k).map(|i| return i % MOST) else { return };
             if self.list[i].n == n {
                 (self.list[i].stages, self.list[i].began, self.list[i].known) = (stages, began, true);
                 return;
@@ -251,7 +251,7 @@ impl Log {
     pub(super) fn all(&self) -> Vec<Frame> {
         let mut v: Vec<Frame> = self.back().copied().collect();
         v.reverse();
-        v
+        return v
     }
 }
 
@@ -269,7 +269,7 @@ pub(super) fn test_seconds() -> Option<f32> {
     /// let S: number | null | undefined;
     /// ```
     static S: std::sync::OnceLock<Option<f32>> = std::sync::OnceLock::new();
-    *S.get_or_init(|| std::env::var("PLANE_FRAMES").ok()?.parse().ok())
+    return *S.get_or_init(|| return std::env::var("PLANE_FRAMES").ok()?.parse().ok())
 }
 /// What:
 ///     `close_after` asks the game to exit with success once the fixed test time has passed.
@@ -281,7 +281,7 @@ pub(super) fn test_seconds() -> Option<f32> {
 /// if (testSeconds() !== undefined && time.elapsed > testSeconds()!) app.exit(AppExit.Success);
 /// ```
 pub(super) fn close_after(time: Res<Time<bevy::time::Real>>, mut exit: MessageWriter<AppExit>) {
-    if test_seconds().is_some_and(|s| time.elapsed_secs() > s) {
+    if test_seconds().is_some_and(|s| return time.elapsed_secs() > s) {
         exit.write(AppExit::Success);
     }
 }
@@ -299,7 +299,7 @@ pub(super) fn micros() -> u64 {
     /// let START: number | undefined;
     /// ```
     static START: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
-    START.get_or_init(Instant::now).elapsed().as_micros() as u64
+    return START.get_or_init(Instant::now).elapsed().as_micros() as u64
 }
 
 /// Things that happened,
@@ -348,7 +348,7 @@ pub const WAYS: [&str; 5] = ["", "full picture, with real time", "light picture,
 /// }
 /// ```
 pub fn note(what: &'static str) {
-    let mut n = NOTES.lock().unwrap_or_else(|e| e.into_inner());
+    let mut n = NOTES.lock().unwrap_or_else(|e| return e.into_inner());
     if n.len() < 20_000 {
         n.push((AT.load(Relaxed), what));
     }
@@ -406,7 +406,7 @@ pub(super) static QUEUES: Mutex<Vec<[u64; 3]>> = Mutex::new(Vec::new());
 /// }
 /// ```
 pub(super) fn watch_the_computer() {
-    let waited = |what: &str| -> Option<u64> { std::fs::read_to_string(format!("/proc/pressure/{what}")).ok()?.lines().next()?.rsplit_once("total=")?.1.parse().ok() };
+    let waited = |what: &str| -> Option<u64> { return std::fs::read_to_string(format!("/proc/pressure/{what}")).ok()?.lines().next()?.rsplit_once("total=")?.1.parse().ok() };
     let (mut looks, mut k) = (true, 0u32);
     loop {
         let from = micros();
@@ -418,7 +418,7 @@ pub(super) fn watch_the_computer() {
         if looks && k.is_multiple_of(250) {
             match (waited("cpu"), waited("io")) {
                 (Some(cpu), Some(io)) => {
-                    let mut q = QUEUES.lock().unwrap_or_else(|e| e.into_inner());
+                    let mut q = QUEUES.lock().unwrap_or_else(|e| return e.into_inner());
                     if q.len() < 7200 {
                         q.push([to, cpu, io]);
                     }
@@ -478,10 +478,10 @@ pub(super) fn begin(mut now: ResMut<Now>) {
 /// ```
 pub(super) fn end(mut now: ResMut<Now>, mode: Option<Res<State<Mode>>>, windows: Query<&Window, With<PrimaryWindow>>) {
     now.0.game = now.1.elapsed().as_secs_f32() * 1000.0;
-    let front = windows.iter().any(|w| w.focused) || test_seconds().is_some();
+    let front = windows.iter().any(|w| return w.focused) || test_seconds().is_some();
     now.0.moves = front && mode.as_ref().is_some_and(|m| matches!(m.get(), Mode::Fly | Mode::Title));
     now.0.way = WAY.load(Relaxed) as u8;
-    now.0.flies = front && mode.is_some_and(|m| *m.get() == Mode::Fly);
+    now.0.flies = front && mode.is_some_and(|m| return *m.get() == Mode::Fly);
     for (to, p) in now.0.parts.iter_mut().zip(&SPENT) {
         *to = p.load(Relaxed) as f32 / 1e6;
     }
@@ -489,9 +489,9 @@ pub(super) fn end(mut now: ResMut<Now>, mode: Option<Res<State<Mode>>>, windows:
 
 /// Writes down what happens in the game.
 pub(super) fn look_around(mode: Option<Res<State<Mode>>>, planes: Query<&Plane>, sites: Option<Res<Sites>>, mut had: Local<(Option<Mode>, usize, usize)>) {
-    let Some(mode) = mode.map(|m| *m.get()) else { return };
-    let up = planes.iter().filter(|p| p.status == Status::Flying).count();
-    let pads = sites.map_or(0, |s| s.list.iter().filter(|s| s.mine).count());
+    let Some(mode) = mode.map(|m| return *m.get()) else { return };
+    let up = planes.iter().filter(|p| return p.status == Status::Flying).count();
+    let pads = sites.map_or(0, |s| return s.list.iter().filter(|s| return s.mine).count());
     let flew = had.0 == Some(Mode::Fly) && mode == Mode::Fly;
     if had.0 != Some(mode) {
         note(match mode {

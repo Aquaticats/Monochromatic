@@ -72,13 +72,13 @@ pub struct Mark {
 /// in order of arrival.
 pub fn marks<'a>(planes: impl Iterator<Item = (Entity, &'a Plane, &'a Body)>, up: &Upgrades) -> Vec<Mark> {
     let mut v: Vec<Mark> =
-        planes.filter(|(_, p, _)| p.flying()).map(|(who, p, b)| Mark { who, id: b.id, at: b.pos, vel: p.air.vel, hull: p.hull, kind: p.kind, cone: p.kind.arm().cone(up), level: up.of(p.kind), lag: Frame::of(p, up).lag(), busy: 0, gold: p.gold }).collect();
-    v.sort_unstable_by_key(|m| m.id);
+        planes.filter(|(_, p, _)| return p.flying()).map(|(who, p, b)| return Mark { who, id: b.id, at: b.pos, vel: p.air.vel, hull: p.hull, kind: p.kind, cone: p.kind.arm().cone(up), level: up.of(p.kind), lag: Frame::of(p, up).lag(), busy: 0, gold: p.gold }).collect();
+    v.sort_unstable_by_key(|m| return m.id);
     // Gold only draws the eye next to something that is not.
-    if v.iter().all(|m| m.gold) {
+    if v.iter().all(|m| return m.gold) {
         v.iter_mut().for_each(|m| m.gold = false);
     }
-    v
+    return v
 }
 
 /// Shots per hull of a mark that a machine could take,
@@ -87,5 +87,5 @@ pub fn marks<'a>(planes: impl Iterator<Item = (Entity, &'a Plane, &'a Body)>, up
 pub fn prefer(m: &Mark, time: f32, harm: f32, now: bool) -> f32 {
     let bite = (harm / m.hull.max(1.0)).min(1.0);
     // Close targets have less time to get away; a target under fire from others has less room.
-    (0.35 + bite) / (0.45 + time) * (1.0 + 0.12 * m.busy.min(3) as f32) * if now { 1.12 } else { 1.0 } * if m.gold && time < t::GOLD_SOON { t::GOLD_LURE } else { 1.0 }
+    return (0.35 + bite) / (0.45 + time) * (1.0 + 0.12 * m.busy.min(3) as f32) * if now { 1.12 } else { 1.0 } * if m.gold && time < t::GOLD_SOON { t::GOLD_LURE } else { 1.0 }
 }

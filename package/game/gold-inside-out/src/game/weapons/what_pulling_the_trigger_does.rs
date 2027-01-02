@@ -61,7 +61,7 @@ pub(super) fn fire(
 ) {
     let dt = time.delta_secs();
     let list: Vec<Aimed> = seen(foes.iter(), scroll.y).iter().map(Aimed::from).collect();
-    for e in in_order(planes.iter().map(|(e, _, b)| (e, b))) {
+    for e in in_order(planes.iter().map(|(e, _, b)| return (e, b))) {
         let Ok((_, mut p, b)) = planes.get_mut(e) else { continue };
         // What a step has over goes to the next shot, so that guns fire as fast as their numbers say.
         p.cool = (p.cool - dt).max(-dt);

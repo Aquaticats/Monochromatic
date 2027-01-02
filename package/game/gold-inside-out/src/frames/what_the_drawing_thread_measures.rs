@@ -408,11 +408,11 @@ impl Watch {
             return None;
         }
         let d = device.wgpu_device();
-        let buffer = |usage| d.create_buffer(&wgpu::BufferDescriptor { label: Some("frame times"), size: STAMPS as u64 * 8, usage, mapped_at_creation: false });
-        Some(Watch {
+        let buffer = |usage| return d.create_buffer(&wgpu::BufferDescriptor { label: Some("frame times"), size: STAMPS as u64 * 8, usage, mapped_at_creation: false });
+        return Some(Watch {
             set: d.create_query_set(&wgpu::QuerySetDescriptor { label: Some("frame times"), ty: wgpu::QueryType::Timestamp, count: STAMPS }),
             buffer: buffer(wgpu::BufferUsages::QUERY_RESOLVE | wgpu::BufferUsages::COPY_SRC),
-            back: (0..6).map(|_| (buffer(wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ), Arc::default())).collect(),
+            back: (0..6).map(|_| return (buffer(wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ), Arc::default())).collect(),
             now: None,
             stamps: Vec::new(),
             tick: queue.get_timestamp_period() / 1e6,
@@ -441,14 +441,14 @@ impl Watch {
     /// ```
     fn read(&mut self, n: u32) {
         let stamps = std::mem::take(&mut self.stamps);
-        let Some(i) = self.now.take().filter(|_| !stamps.is_empty()) else { return };
+        let Some(i) = self.now.take().filter(|_| return !stamps.is_empty()) else { return };
         let (buffer, busy) = &self.back[i];
         busy.store(1, Relaxed);
         let (from, busy, tick) = (buffer.clone(), busy.clone(), self.tick);
         buffer.slice(..).map_async(wgpu::MapMode::Read, move |r| {
             if r.is_ok() {
                 if let Ok(bytes) = from.slice(..).get_mapped_range() {
-                    let at = |i: usize| u64::from_le_bytes(bytes[i * 8..i * 8 + 8].try_into().unwrap());
+                    let at = |i: usize| return u64::from_le_bytes(bytes[i * 8..i * 8 + 8].try_into().unwrap());
                     let mut sum = [0.0; STAGES.len() + 1];
                     for (k, s) in stamps.iter().enumerate() {
                         sum[*s as usize] += at(k + 1).saturating_sub(at(k)) as f32 * tick;
@@ -476,7 +476,7 @@ impl Watch {
 pub(super) fn watch_begins(watch: Option<ResMut<Watch>>) {
     if let Some(mut w) = watch {
         w.stamps.clear();
-        w.now = w.back.iter().position(|b| b.1.load(Relaxed) == 0);
+        w.now = w.back.iter().position(|b| return b.1.load(Relaxed) == 0);
     }
 }
 /// What:
@@ -495,7 +495,7 @@ pub(super) fn watch_begins(watch: Option<ResMut<Watch>>) {
 /// ```
 pub(super) fn watch_ends(watch: Option<Res<Watch>>, device: Res<RenderDevice>, mut all: ResMut<PendingCommandBuffers>) {
     let Some(w) = watch else { return };
-    if let Some(i) = w.now.filter(|_| !w.stamps.is_empty()) {
+    if let Some(i) = w.now.filter(|_| return !w.stamps.is_empty()) {
         let n = w.stamps.len() as u32;
         let mut e = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         e.write_timestamp(&w.set, n);

@@ -97,8 +97,8 @@ pub(super) fn fly(
         let near = scroll.y;
         let other = planes
             .iter()
-            .find(|(_, p, b)| !p.lead && (p.flying() || matches!(p.status, Status::Parked(_)) && p.fuel > 0.0 && (-70.0..150.0).contains(&(b.pos.y - near))))
-            .map(|(e, ..)| e);
+            .find(|(_, p, b)| return !p.lead && (p.flying() || matches!(p.status, Status::Parked(_)) && p.fuel > 0.0 && (-70.0..150.0).contains(&(b.pos.y - near))))
+            .map(|(e, ..)| return e);
         if let Some(other) = other {
             for (e, mut p, b) in &mut planes {
                 p.lead = e == other;
@@ -129,9 +129,9 @@ pub(super) fn fly(
     let mut landed = None;
     let closed = sites.closed();
     // Pads where a plane without fuel waits to be set down.
-    let held: Vec<(Entity, usize)> = planes.iter().filter_map(|(e, p, b)| resting(&terrain, p, b).map(|s| (e, s))).collect();
+    let held: Vec<(Entity, usize)> = planes.iter().filter_map(|(e, p, b)| return resting(&terrain, p, b).map(|s| return (e, s))).collect();
     let mut led = false;
-    for who in in_order(planes.iter().map(|(e, _, b)| (e, b))) {
+    for who in in_order(planes.iter().map(|(e, _, b)| return (e, b))) {
         let Ok((_, mut p, mut b)) = planes.get_mut(who) else { continue };
         b.prev = b.pos;
         p.safe = (p.safe - dt).max(0.0);
@@ -188,7 +188,7 @@ pub(super) fn fly(
         // Over a pad: touch down instead of crashing.
         let pad = pad_below(&terrain, pos.truncate());
         if let Some((s, top)) = pad
-            && (closed.contains(&s) || held.iter().any(|h| h.1 == s && h.0 != who))
+            && (closed.contains(&s) || held.iter().any(|h| return h.1 == s && h.0 != who))
         {
             // One landing to a pad: a cushion of air keeps every other plane off, as long as its engine
             // runs. One that has just started may still roll.
@@ -238,7 +238,7 @@ pub(super) fn fly(
             } else {
                 let cause = if p.fuel <= 0.0 {
                     Cause::Fuel
-                } else if terrain.site_at(pos.truncate() + Vec2::Y * 6.0 * p.air.vel.y.signum()).or(terrain.site_at(pos.truncate())).is_some_and(|i| sites.standing(i) && terrain.sites[i].kind != Built::Pad) {
+                } else if terrain.site_at(pos.truncate() + Vec2::Y * 6.0 * p.air.vel.y.signum()).or(terrain.site_at(pos.truncate())).is_some_and(|i| return sites.standing(i) && terrain.sites[i].kind != Built::Pad) {
                     Cause::Tower
                 } else if terrain.surface(pos.truncate()) <= WATER {
                     Cause::Water
@@ -266,22 +266,22 @@ pub(super) fn fly(
             fx.write(Fx::Coins { at, gold: t::pad_gold() });
         }
         check.0 = s;
-        let all_down = planes.iter().all(|(_, p, _)| !p.flying());
+        let all_down = planes.iter().all(|(_, p, _)| return !p.flying());
         next.set(if goals.met() && all_down {
             Mode::Won
         } else if sites.open_pads(&terrain) == 0 {
             // Whoever still flies, or takes off from here, could never land again.
-            goals.last = planes.get(who).ok().map(|x| (x.1.kind, Cause::NoPad));
+            goals.last = planes.get(who).ok().map(|x| return (x.1.kind, Cause::NoPad));
             Mode::Lost
-        } else if stranded(planes.iter().map(|x| x.1), &hangar, &wallet) {
-            goals.last = planes.get(who).ok().map(|x| (x.1.kind, Cause::Broke));
+        } else if stranded(planes.iter().map(|x| return x.1), &hangar, &wallet) {
+            goals.last = planes.get(who).ok().map(|x| return (x.1.kind, Cause::Broke));
             Mode::Lost
         } else {
             Mode::Shop
         });
         halt.0 = true;
     } else if sites.open_pads(&terrain) == 0
-        && let Some((_, p, _)) = planes.iter().find(|(_, p, _)| p.flying())
+        && let Some((_, p, _)) = planes.iter().find(|(_, p, _)| return p.flying())
     {
         goals.last = Some((p.kind, Cause::NoPad));
         next.set(Mode::Lost);

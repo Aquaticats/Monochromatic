@@ -228,7 +228,7 @@ pub enum Views {
 /// ```
 pub fn hex(s: u32) -> Vec3 {
     // Colours are written as screen colours; the sheets are stored the same way.
-    vec3(((s >> 16) & 255) as f32, ((s >> 8) & 255) as f32, (s & 255) as f32) / 255.0
+    return vec3(((s >> 16) & 255) as f32, ((s >> 8) & 255) as f32, (s & 255) as f32) / 255.0
 }
 /// What:
 ///     `p` builds a plain `Paint` from a 24-bit colour `c`,
@@ -242,7 +242,7 @@ pub fn hex(s: u32) -> Vec3 {
 /// function p(c: number): Paint { return { alb: hex(c), glow: 0 }; }
 /// ```
 pub fn p(c: u32) -> Paint {
-    Paint { alb: hex(c), glow: 0.0 }
+    return Paint { alb: hex(c), glow: 0.0 }
 }
 /// What:
 ///     `g` builds a glowing `Paint` from a 24-bit colour `c` and a glow strength `glow`.
@@ -256,7 +256,7 @@ pub fn p(c: u32) -> Paint {
 /// function g(c: number, glow: number): Paint { return { alb: hex(c), glow }; }
 /// ```
 pub fn g(c: u32, glow: f32) -> Paint {
-    Paint { alb: hex(c), glow }
+    return Paint { alb: hex(c), glow }
 }
 /// What:
 ///     `best` picks the nearest shape from a list of `(distance, material)` pairs,
@@ -270,7 +270,7 @@ pub fn g(c: u32, glow: f32) -> Paint {
 /// function best(list: [number, number][]): [number, number] { return list.reduce((a, b) => b[0] < a[0] ? b : a, [9e9, 0]); }
 /// ```
 pub fn best(list: &[(f32, u8)]) -> (f32, u8) {
-    list.iter().copied().fold((9e9, 0), |a, b| if b.0 < a.0 { b } else { a })
+    return list.iter().copied().fold((9e9, 0), |a, b| if b.0 < a.0 { return b } else { return a })
 }
 /// What:
 ///     `line` is true when coordinate `x` lies within `w` of zero,
@@ -285,5 +285,5 @@ pub fn best(list: &[(f32, u8)]) -> (f32, u8) {
 /// function line(x: number, w: number): boolean { return Math.abs(x) < w; }
 /// ```
 pub fn line(x: f32, w: f32) -> bool {
-    x.abs() < w
+    return x.abs() < w
 }

@@ -248,9 +248,9 @@ fn shift(n: u32, grow: f32) -> Vec2 {
             r += f * (n % base) as f32;
             n /= base;
         }
-        r - 0.5
+        return r - 0.5
     };
-    Vec2::new(part(2), part(3))
+    return Vec2::new(part(2), part(3))
 }
 
 /// The last frame's camera.
@@ -324,7 +324,7 @@ pub fn compose(
         *o = *c;
     }
     // The frame before counts only when it shows nearly the same place.
-    let past = before.seen.filter(|v| quality.steady && v.pos.distance_squared(view.pos) < 900.0);
+    let past = before.seen.filter(|v| return quality.steady && v.pos.distance_squared(view.pos) < 900.0);
     // A small land knows less about each pixel of the window, so it needs a few more frames to agree on one.
         let share = if past.is_some() { (1.0 - (-time.delta_secs() * 6.3 / grow.max(1.0).sqrt()).exp()).clamp(0.03, 0.25) } else { 1.0 };
     let was = past.unwrap_or(*view);

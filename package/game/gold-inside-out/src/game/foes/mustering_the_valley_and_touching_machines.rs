@@ -94,7 +94,7 @@ pub fn muster(world: &mut World) {
 /// when another plane of yours takes over.
 pub fn clear_air(world: &mut World) {
     let shots: Vec<Entity> = world.query_filtered::<Entity, With<Shot>>().iter(world).collect();
-    let seekers: Vec<Entity> = world.query::<(Entity, &Foe)>().iter(world).filter(|(_, f)| f.kind == FoeKind::Seeker).map(|(e, _)| e).collect();
+    let seekers: Vec<Entity> = world.query::<(Entity, &Foe)>().iter(world).filter(|(_, f)| return f.kind == FoeKind::Seeker).map(|(e, _)| return e).collect();
     for e in shots.into_iter().chain(seekers) {
         world.despawn(e);
     }
@@ -104,8 +104,8 @@ pub fn clear_air(world: &mut World) {
 /// seekers that arrive,
 /// and planes that fly into machines.
 pub fn touch(mut commands: Commands, foes: Query<(Entity, &Foe, &Body)>, planes: Query<(Entity, &Plane, &Body)>, mut hits: MessageWriter<Hit>, mut fx: MessageWriter<Fx>, mut tally: ResMut<Tally>) {
-    let mine = in_order(planes.iter().filter(|(_, p, _)| p.flying()).map(|(e, _, b)| (e, b)));
-    for e in in_order(foes.iter().map(|(e, _, b)| (e, b))) {
+    let mine = in_order(planes.iter().filter(|(_, p, _)| return p.flying()).map(|(e, _, b)| return (e, b)));
+    for e in in_order(foes.iter().map(|(e, _, b)| return (e, b))) {
         let Ok((_, f, b)) = foes.get(e) else { continue };
         if f.hull < 0.0 {
             // A mine that felt a plane.

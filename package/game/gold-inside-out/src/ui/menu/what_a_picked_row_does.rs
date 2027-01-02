@@ -89,7 +89,7 @@ pub(super) fn act(world: &mut World) {
                 let list = here(world);
                 let n = list.len();
                 let (up, gold) = (*world.resource::<Upgrades>(), world.resource::<Wallet>().gold);
-                let out = world.query::<&Plane>().iter(world).filter(|p| p.status != Status::Lost).count() > 1;
+                let out = world.query::<&Plane>().iter(world).filter(|p| return p.status != Status::Lost).count() > 1;
                 let plan = &mut world.resource_mut::<Desk>().plan;
                 let (first, second) = (plan.first, plan.second);
                 let role = if plan.first == i { 0 } else if plan.second == Some(i) { 1 } else { 2 };
@@ -99,20 +99,20 @@ pub(super) fn act(world: &mut World) {
                 match next {
                     0 => {
                         if plan.second == Some(i) {
-                            plan.second = Some(plan.first).filter(|_| !out);
+                            plan.second = Some(plan.first).filter(|_| return !out);
                         }
                         plan.first = i;
                     }
                     1 => {
                         if plan.first == i {
                             // Somebody has to be the one you fly.
-                            plan.first = plan.second.or((0..n).find(|&k| k != i)).unwrap_or(i);
+                            plan.first = plan.second.or((0..n).find(|&k| return k != i)).unwrap_or(i);
                         }
-                        plan.second = Some(i).filter(|&i| i != plan.first);
+                        plan.second = Some(i).filter(|&i| return i != plan.first);
                     }
                     _ => {
                         if plan.first == i {
-                            plan.first = plan.second.or((0..n).find(|&k| k != i)).unwrap_or(i);
+                            plan.first = plan.second.or((0..n).find(|&k| return k != i)).unwrap_or(i);
                         }
                         if plan.second == Some(i) || plan.second == Some(plan.first) {
                             plan.second = None;
@@ -120,14 +120,14 @@ pub(super) fn act(world: &mut World) {
                     }
                 }
                 // What stays here is not bought anything. What flies now gets what the gold is good for.
-                let flew = |k: usize| first == k || second == Some(k);
-                let flies = |k: usize| plan.first == k || plan.second == Some(k);
+                let flew = |k: usize| return first == k || second == Some(k);
+                let flies = |k: usize| return plan.first == k || plan.second == Some(k);
                 for (k, p) in list.iter().enumerate() {
                     if !flies(k) {
                         plan.loads[k] = p.load();
                     }
                 }
-                for k in (0..n).filter(|&k| flies(k) && !flew(k)).collect::<Vec<_>>() {
+                for k in (0..n).filter(|&k| return flies(k) && !flew(k)).collect::<Vec<_>>() {
                     let rest = gold.saturating_sub(plan.cost(&list));
                     plan.loads[k] = fill(&list, &[k], &up, rest, 1.0)[k];
                 }
@@ -153,12 +153,12 @@ pub(super) fn act(world: &mut World) {
             Act::Leave(other) => {
                 let list = here(world);
                 let plan = world.resource::<Desk>().plan.clone();
-                let mut orders: Vec<Order> = list.iter().zip(&plan.loads).enumerate().filter(|(_, (p, l))| p.load() != **l).map(|(i, (_, l))| Order::Load { slot: i as u8, load: *l }).collect();
-                let fuel = |i: usize| plan.loads.get(i).is_some_and(|l| l.fuel > 0);
+                let mut orders: Vec<Order> = list.iter().zip(&plan.loads).enumerate().filter(|(_, (p, l))| return p.load() != **l).map(|(i, (_, l))| return Order::Load { slot: i as u8, load: *l }).collect();
+                let fuel = |i: usize| return plan.loads.get(i).is_some_and(|l| return l.fuel > 0);
                 if !other && !fuel(plan.first) {
                     continue;
                 }
-                orders.push(if other { Order::FlyOther } else { Order::TakeOff { first: plan.first as u8, second: plan.second.filter(|&i| fuel(i)).map(|i| i as u8) } });
+                orders.push(if other { Order::FlyOther } else { Order::TakeOff { first: plan.first as u8, second: plan.second.filter(|&i| return fuel(i)).map(|i| return i as u8) } });
                 for o in orders {
                     world.write_message(o);
                 }
@@ -166,7 +166,7 @@ pub(super) fn act(world: &mut World) {
             Act::Size => {
                 let mut q = world.resource_mut::<Quality>();
                 // Automatic comes before the fixed sizes.
-                let now = if q.auto { 0 } else { 1 + SIZES.iter().enumerate().min_by(|a, b| (a.1 - q.scale).abs().total_cmp(&(b.1 - q.scale).abs())).unwrap().0 as i32 };
+                let now = if q.auto { 0 } else { 1 + SIZES.iter().enumerate().min_by(|a, b| return (a.1 - q.scale).abs().total_cmp(&(b.1 - q.scale).abs())).unwrap().0 as i32 };
                 let next = (now + dir).rem_euclid(SIZES.len() as i32 + 1) as usize;
                 q.auto = next == 0;
                 q.scale = if next == 0 { Quality::default().scale } else { SIZES[next - 1] };

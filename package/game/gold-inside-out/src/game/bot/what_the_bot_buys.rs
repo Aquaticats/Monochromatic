@@ -66,7 +66,7 @@ const PAIRS: [[u8; MOST_KINDS]; MOST_KINDS] = [
 ];
 /// How well a kind goes with those you have already.
 pub(super) fn goes_with(k: Kind, mates: &[Kind]) -> u32 {
-    mates.iter().map(|m| PAIRS[k.number()][m.number()] as u32).sum()
+    return mates.iter().map(|m| return PAIRS[k.number()][m.number()] as u32).sum()
 }
 /// How much each thing in the shop does for its price:
 /// the less,
@@ -80,7 +80,7 @@ pub(super) fn goes_with(k: Kind, mates: &[Kind]) -> u32 {
 /// which help every plane there is or will be;
 /// then a spare.
 pub(super) fn seems(o: Offer, price: u32, more: usize, flies: Kind, styles: &Styles) -> f32 {
-    price as f32
+    return price as f32
         * match o {
             Offer::Plane(_) => [0.05, 0.6][more.min(1)],
             Offer::Hull => 0.4,

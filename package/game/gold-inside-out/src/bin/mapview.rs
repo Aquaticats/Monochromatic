@@ -75,7 +75,7 @@ fn main() {
     for y in 0..h {
         for x in 0..w {
             let (mx, my) = (h - 1 - y, x);
-            let hh = |a: usize, b: usize| t.h[(b * 4).min(t.rows - 1) * MAP_W + (a * 4).min(MAP_W - 1)] as f32 / 256.0;
+            let hh = |a: usize, b: usize| return t.h[(b * 4).min(t.rows - 1) * MAP_W + (a * 4).min(MAP_W - 1)] as f32 / 256.0;
             let z = hh(mx, my);
             let c = t.col[my * 2 * 1024 + mx * 2];
             let lit = 1.0 + (hh(mx + 1, my) - z) * 0.35;

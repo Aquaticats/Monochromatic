@@ -218,7 +218,7 @@ impl Default for Closeups {
     /// ```
     fn default() -> Self {
         let views = vec![One::default(); first(PICTURES.len())];
-        Closeups { colour: default(), faces: default(), glow: default(), depth: default(), table: default(), views, layers: Vec::new(), asked: 0, threads: 0, bench: default() }
+        return Closeups { colour: default(), faces: default(), glow: default(), depth: default(), table: default(), views, layers: Vec::new(), asked: 0, threads: 0, bench: default() }
     }
 }
 /// What:
@@ -243,14 +243,14 @@ impl Closeups {
     /// or one whose picture shows much less.
     pub(super) fn spot(&self, side: usize, want: f32) -> Option<Spot> {
         let free = |v: Option<usize>| match v {
-            None => Some(-1.0),
-            Some(v) => (!self.views[v].seen && self.views[v].want < want * 0.5).then_some(self.views[v].want),
+            None => return Some(-1.0),
+            Some(v) => return (!self.views[v].seen && self.views[v].want < want * 0.5).then_some(self.views[v].want),
         };
-        let whole = |layer: usize| Spot { layer, quarter: None };
+        let whole = |layer: usize| return Spot { layer, quarter: None };
         let mut best: Option<(f32, Spot)> = None;
         let mut offer = |least: Option<f32>, at: Spot| {
             if let Some(w) = least
-                && best.is_none_or(|b| w < b.0)
+                && best.is_none_or(|b| return w < b.0)
             {
                 best = Some((w, at));
             }
@@ -259,16 +259,16 @@ impl Closeups {
             match *sheet {
                 Sheet::Whole(v) => offer(free(v), whole(l)),
                 // All four have to go for a large one.
-                Sheet::Four(four) if side == SIDE => offer(four.into_iter().map(free).try_fold(-1.0f32, |a, b| Some(a.max(b?))), whole(l)),
+                Sheet::Four(four) if side == SIDE => offer(four.into_iter().map(free).try_fold(-1.0f32, |a, b| return Some(a.max(b?))), whole(l)),
                 Sheet::Four(four) => {
                     for (q, v) in four.into_iter().enumerate() {
                         // Rather a gap here than an empty layer.
-                        offer(free(v).map(|w| if v.is_none() { -2.0 } else { w }), Spot { layer: l, quarter: Some(q) });
+                        offer(free(v).map(|w| if v.is_none() { return -2.0 } else { return w }), Spot { layer: l, quarter: Some(q) });
                     }
                 }
             }
         }
-        best.map(|(_, at)| if side == SIDE || at.quarter.is_some() { at } else { Spot { quarter: Some(0), ..at } })
+        return best.map(|(_, at)| if side == SIDE || at.quarter.is_some() { return at } else { return Spot { quarter: Some(0), ..at } })
     }
     /// What:
     ///     `fn clear` takes picture `v` off its layer and resets its shown amount and side,
@@ -327,8 +327,8 @@ impl Closeups {
     /// and how much shows from bit 16 on.
     /// Then its back and front.
     pub(super) fn code(v: &One) -> UVec2 {
-        let deep = |z: f32| ((z.clamp(-1.0, 1.0) * 0.5 + 0.5) * 65535.0) as u32;
-        v.at.map_or(UVec2::ZERO, |s| UVec2::new((s.layer as u32 + 1) | s.quarter.map_or(0, |q| q as u32 + 1) << 9 | ((v.shows * 255.0) as u32) << 16, deep(v.slab.x) | deep(v.slab.y) << 16))
+        let deep = |z: f32| return ((z.clamp(-1.0, 1.0) * 0.5 + 0.5) * 65535.0) as u32;
+        return v.at.map_or(UVec2::ZERO, |s| return UVec2::new((s.layer as u32 + 1) | s.quarter.map_or(0, |q| return q as u32 + 1) << 9 | ((v.shows * 255.0) as u32) << 16, deep(v.slab.x) | deep(v.slab.y) << 16))
     }
     /// What:
     ///     `fn missing` returns true when picture `v` needs a larger side than the one it has
@@ -343,7 +343,7 @@ impl Closeups {
     /// }
     /// ```
     pub(super) fn missing(v: &One) -> bool {
-        v.need > v.side && !v.making
+        return v.need > v.side && !v.making
     }
 }
 /// What:
@@ -394,6 +394,6 @@ pub(super) static COUNT: [AtomicUsize; 2] = [AtomicUsize::new(0), AtomicUsize::n
 /// }
 /// ```
 pub fn say() -> String {
-    let [room, made] = [0, 1].map(|i| COUNT[i].load(Relaxed));
-    if room == 0 { "no larger pictures up close".into() } else { format!("{made} larger pictures drawn for up close ({} MB)", room * bytes() / 1_000_000) }
+    let [room, made] = [0, 1].map(|i| return COUNT[i].load(Relaxed));
+    if room == 0 { return "no larger pictures up close".into() } else { return format!("{made} larger pictures drawn for up close ({} MB)", room * bytes() / 1_000_000) }
 }

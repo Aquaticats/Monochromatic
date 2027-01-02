@@ -97,7 +97,7 @@ fn the_ring_holds_what_is_in_view() {
             for s in lo..=hi {
                 let mut out = Vec::new();
                 land.pack(0, MAP_W, s * STRIP, (s + 1) * STRIP, &mut out);
-                let p = out.iter().find(|p| p.tex == Tex::Normal && p.mip == 0).unwrap();
+                let p = out.iter().find(|p| return p.tex == Tex::Normal && p.mip == 0).unwrap();
                 assert!(card[p.y as usize * MAP_W * 4..][..p.data.len()] == p.data[..], "frame {i}, strip {s} of {lo} to {hi}");
             }
         }
@@ -129,9 +129,9 @@ fn shadows_fill_the_ring_and_are_quick_enough() {
         println!("heights {:?}, shadows {:?}", t1 - t0, t1.elapsed());
         // Every size covers the whole ring once.
         for mip in 0..MAP_MIPS {
-            let area: usize = list.iter().filter(|p| p.mip as usize == mip).map(|p| (p.w * p.h) as usize).sum();
+            let area: usize = list.iter().filter(|p| return p.mip as usize == mip).map(|p| return (p.w * p.h) as usize).sum();
             assert_eq!(area, (MAP_W / 2 >> mip) * (RING / 2 >> mip));
-            assert!(list.iter().filter(|p| p.mip as usize == mip).all(|p| (p.y + p.h) as usize <= RING / 2 >> mip && p.data.len() == (p.w * p.h * 2) as usize));
+            assert!(list.iter().filter(|p| return p.mip as usize == mip).all(|p| return (p.y + p.h) as usize <= RING / 2 >> mip && p.data.len() == (p.w * p.h * 2) as usize));
         }
     }
 }

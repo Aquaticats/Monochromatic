@@ -229,7 +229,7 @@ impl Row {
     /// function newRow(act: Act, name: string): Row;
     /// ```
     pub(super) fn new(act: Act, name: impl Into<String>) -> Self {
-        Row { act, name: name.into(), note: String::new(), right: String::new(), coin: false, steps: None, pic: None, bar: None, open: true, gap: false }
+        return Row { act, name: name.into(), note: String::new(), right: String::new(), coin: false, steps: None, pic: None, bar: None, open: true, gap: false }
     }
     /// What:
     ///     `fn note(mut self, s: impl Into<String>) -> Self` sets the note line under the name and returns the row.
@@ -242,7 +242,7 @@ impl Row {
     /// ```
     pub(super) fn note(mut self, s: impl Into<String>) -> Self {
         self.note = s.into();
-        self
+        return self
     }
     /// What:
     ///     `fn right(mut self, s: impl Into<String>) -> Self` sets the right-hand price or setting text and returns the row.
@@ -255,7 +255,7 @@ impl Row {
     /// ```
     pub(super) fn right(mut self, s: impl Into<String>) -> Self {
         self.right = s.into();
-        self
+        return self
     }
     /// What:
     ///     `fn gap(mut self) -> Self` sets `gap` so the row starts a group with room above it,
@@ -270,7 +270,7 @@ impl Row {
     /// ```
     pub(super) fn gap(mut self) -> Self {
         self.gap = true;
-        self
+        return self
     }
 }
 
@@ -324,7 +324,7 @@ pub(super) struct Sheet {
 }
 /// How many pads.
 pub(super) fn pads(n: usize) -> String {
-    if n == 1 { "1 pad is".into() } else { format!("{n} pads are") }
+    if n == 1 { return "1 pad is".into() } else { return format!("{n} pads are") }
 }
 /// What:
 ///     `fn clock(s: f32) -> String` turns a number of seconds into minutes and two-digit seconds,
@@ -339,14 +339,14 @@ pub(super) fn pads(n: usize) -> String {
 /// function clock(seconds: number): string; // `${Math.floor(seconds / 60)}:${pad2(seconds % 60)}`
 /// ```
 pub(super) fn clock(s: f32) -> String {
-    format!("{}:{:02}", s as u32 / 60, s as u32 % 60)
+    return format!("{}:{:02}", s as u32 / 60, s as u32 % 60)
 }
 /// On a touched page these stay below the list,
 /// always in reach.
 pub(super) fn pinned(r: &Row) -> bool {
-    matches!(r.act, Act::Back | Act::Leave(_))
+    return matches!(r.act, Act::Back | Act::Leave(_))
 }
 /// Panels stand where the pad is not.
 pub(super) fn side_of(planes: &[(Entity, Plane, Vec3)]) -> Side {
-    if planes.iter().any(|x| x.1.lead && x.2.x > 0.0) { Side::Left } else { Side::Right }
+    if planes.iter().any(|x| return x.1.lead && x.2.x > 0.0) { return Side::Left } else { return Side::Right }
 }

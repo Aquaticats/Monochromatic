@@ -110,7 +110,7 @@ impl Field<'_> {
     /// ```
     pub(super) fn on_screen(&self, p: Vec3) -> bool {
         let (lo, hi) = t::seen(p.z, self.eye.y);
-        (lo + 2.0..hi + 2.0).contains(&(p.y - self.eye.x))
+        return (lo + 2.0..hi + 2.0).contains(&(p.y - self.eye.x))
     }
     /// The plane to shoot at,
     /// when the shot would meet it and which way to aim,
@@ -126,13 +126,13 @@ impl Field<'_> {
             }
             // A shot keeps the movement of the gun it came from.
             let ways = moves.ways(gun, st.shot_speed, f.vel, m, fan);
-            let Some((share, time, _, way)) = ways.into_iter().take(4).find(|(_, _, spot, way)| (st.cone >= 180.0 || between(*way, nose) <= st.cone) && gun.distance(*spot) <= st.range && clear(self.terrain, gun, *spot, 4.5)) else { continue };
+            let Some((share, time, _, way)) = ways.into_iter().take(4).find(|(_, _, spot, way)| return (st.cone >= 180.0 || between(*way, nose) <= st.cone) && gun.distance(*spot) <= st.range && clear(self.terrain, gun, *spot, 4.5)) else { continue };
             let score = prefer(m, time, st.shot_damage * st.burst as f32, f.mark == m.id) * (0.3 + share);
-            if best.as_ref().is_none_or(|b| score > b.0) {
+            if best.as_ref().is_none_or(|b| return score > b.0) {
                 best = Some((score, *m, time, way));
             }
         }
-        best.map(|b| (b.1, b.2, b.3))
+        return best.map(|b| return (b.1, b.2, b.3))
     }
     /// The plane that a rival's weapon can hit from here,
     /// and which way to point it.
@@ -148,7 +148,7 @@ impl Field<'_> {
                 let d = m.at + m.vel * 0.12 - at - f.vel * 0.12;
                 let up = d.z.arctan2(d.truncate().length()).to_degrees();
                 let round = between(d.with_z(0.0), nose) <= half * 0.92;
-                return (round && up.abs() <= st.cone && d.length() < long + t::PLANE_SIZE * 0.4).then(|| (prefer(m, 0.0, st.shot_damage, f.mark == m.id), *m, (m.at - at).normalize_or(nose)));
+                return (round && up.abs() <= st.cone && d.length() < long + t::PLANE_SIZE * 0.4).then(|| return (prefer(m, 0.0, st.shot_damage, f.mark == m.id), *m, (m.at - at).normalize_or(nose)));
             }
             let (way, time) = match arm.sight(&new) {
                 Some((speed, drop, range)) => {
@@ -158,19 +158,19 @@ impl Field<'_> {
                 }
                 None => ((m.at - at).normalize_or(nose), if m.at.distance(at) < st.range - t::PLANE_SIZE { 0.0 } else { f32::INFINITY }),
             };
-            (time.is_finite() && between(way, nose) <= st.cone && clear(self.terrain, at, m.at, 4.5)).then(|| (prefer(m, time, st.shot_damage * st.burst as f32, f.mark == m.id), *m, way))
+            return (time.is_finite() && between(way, nose) <= st.cone && clear(self.terrain, at, m.at, 4.5)).then(|| return (prefer(m, time, st.shot_damage * st.burst as f32, f.mark == m.id), *m, way))
         };
-        self.marks.iter().filter_map(look).max_by(|a, b| a.0.total_cmp(&b.0)).map(|b| (b.1, b.2))
+        return self.marks.iter().filter_map(look).max_by(|a, b| return a.0.total_cmp(&b.0)).map(|b| return (b.1, b.2))
     }
     /// Could a gun there reach a plane that keeps its course?
     pub(super) fn reaches(&self, f: &Foe, gun: Vec3) -> bool {
         let st = f.stats();
-        self.marks.iter().any(|m| meet_turning(gun, st.shot_speed, Vec3::ZERO, m, m.vel).is_some_and(|(_, spot, _)| gun.distance(spot) <= st.range && clear(self.terrain, gun, spot, 4.5)))
+        return self.marks.iter().any(|m| return meet_turning(gun, st.shot_speed, Vec3::ZERO, m, m.vel).is_some_and(|(_, spot, _)| return gun.distance(spot) <= st.range && clear(self.terrain, gun, spot, 4.5)))
     }
     /// The nearest plane,
     /// clear or not.
     pub(super) fn near(&self, at: Vec3) -> Option<&Mark> {
-        self.marks.iter().min_by(|a, b| a.at.distance_squared(at).total_cmp(&b.at.distance_squared(at)))
+        return self.marks.iter().min_by(|a, b| return a.at.distance_squared(at).total_cmp(&b.at.distance_squared(at)))
     }
     /// What:
     ///     `hidden` returns the share of your planes whose land blocks the view of a place.
@@ -185,7 +185,7 @@ impl Field<'_> {
         if self.marks.is_empty() {
             return 0.0;
         }
-        self.marks.iter().filter(|m| !clear(self.terrain, m.at, at, 0.0)).count() as f32 / self.marks.len() as f32
+        return self.marks.iter().filter(|m| return !clear(self.terrain, m.at, at, 0.0)).count() as f32 / self.marks.len() as f32
     }
     /// What a ground machine thinks of a spot,
     /// apart from its own weapon.
@@ -207,7 +207,7 @@ impl Field<'_> {
                 w -= 0.8 * (1.0 - o.at.truncate().distance(q) / (size + o.kind.stats().size + 3.0)).max(0.0);
             }
         }
-        w
+        return w
     }
     /// Can a machine drive from here to there?
     /// Not up walls,
@@ -226,6 +226,6 @@ impl Field<'_> {
             }
             last = h;
         }
-        !self.terrain.sites.iter().enumerate().any(|(i, s)| (self.sites.standing(i) || s.kind == Built::Pad) && s.kind != Built::Wall && s.pos.distance(b) < s.r + wide)
+        return !self.terrain.sites.iter().enumerate().any(|(i, s)| return (self.sites.standing(i) || s.kind == Built::Pad) && s.kind != Built::Wall && s.pos.distance(b) < s.r + wide)
     }
 }

@@ -47,47 +47,47 @@ pub(super) fn shop(mut bot: ResMut<Bot>, wallet: Res<Wallet>, up: Res<Upgrades>,
         orders.write(o);
         return;
     }
-    let all: Vec<Plane> = in_order(planes.iter().map(|(e, _, b)| (e, b))).into_iter().map(|e| planes.get(e).unwrap().1.clone()).filter(|p| p.status != Status::Lost).collect();
-    let other = all.iter().find(|p| !p.lead);
-    let mut here: Vec<Plane> = all.iter().filter(|p| p.lead).cloned().collect();
+    let all: Vec<Plane> = in_order(planes.iter().map(|(e, _, b)| return (e, b))).into_iter().map(|e| return planes.get(e).unwrap().1.clone()).filter(|p| return p.status != Status::Lost).collect();
+    let other = all.iter().find(|p| return !p.lead);
+    let mut here: Vec<Plane> = all.iter().filter(|p| return p.lead).cloned().collect();
     here.extend(hangar.0.iter().cloned());
     let gold = wallet.gold;
     // The plane on the pad flies on, unless it is nearly gone and a better one waits.
-    let hurt = |p: &Plane| p.hull / full_hull(p.kind, &up);
-    let first = if here.len() > 1 && hurt(&here[0]) < 0.5 && gold < 60 { (0..here.len()).filter(|&i| here[i].fuel > 0.0 || gold > 30).max_by(|&a, &b| hurt(&here[a]).total_cmp(&hurt(&here[b]))).unwrap_or(0) } else { 0 };
+    let hurt = |p: &Plane| return p.hull / full_hull(p.kind, &up);
+    let first = if here.len() > 1 && hurt(&here[0]) < 0.5 && gold < 60 { (0..here.len()).filter(|&i| return here[i].fuel > 0.0 || gold > 30).max_by(|&a, &b| return hurt(&here[a]).total_cmp(&hurt(&here[b]))).unwrap_or(0) } else { 0 };
     // Two only when there is a pad for each of them to end on.
-    let second = if other.is_none() && sites.open_pads(&terrain) >= 2 { (0..here.len()).find(|&i| i != first) } else { None };
+    let second = if other.is_none() && sites.open_pads(&terrain) >= 2 { (0..here.len()).find(|&i| return i != first) } else { None };
     let fly: Vec<usize> = std::iter::once(first).chain(second).collect();
-    let cost = |l: &[Load]| here.iter().zip(l).map(|(p, l)| p.cost(l)).sum::<u32>();
+    let cost = |l: &[Load]| return here.iter().zip(l).map(|(p, l)| return p.cost(l)).sum::<u32>();
     // The next plane, if there are pads for two of them to end on.
-    let mine: Vec<Kind> = here.iter().chain(other).map(|p| p.kind).collect();
-    let wanted = bot.wants(&mine, &up).filter(|_| sites.open_pads(&terrain) >= 2);
+    let mine: Vec<Kind> = here.iter().chain(other).map(|p| return p.kind).collect();
+    let wanted = bot.wants(&mine, &up).filter(|_| return sites.open_pads(&terrain) >= 2);
     // What it wants, the most useful for its price first: also gear for the weapons of those that fly.
     let list: Vec<Offer> = {
         let mut kinds = vec![here[first].kind];
-        kinds.extend(second.map(|i| here[i].kind).or(other.map(|p| p.kind)).filter(|&k| k != here[first].kind));
-        let mut v: Vec<Offer> = kinds.iter().flat_map(|&k| k.arm().order().map(|i| Offer::Arm(k, i))).collect();
+        kinds.extend(second.map(|i| return here[i].kind).or(other.map(|p| return p.kind)).filter(|&k| return k != here[first].kind));
+        let mut v: Vec<Offer> = kinds.iter().flat_map(|&k| return k.arm().order().map(|i| return Offer::Arm(k, i))).collect();
         v.extend([Offer::Hull, Offer::Bombs, Offer::Stores, Offer::Wings]);
         v.extend(wanted.map(Offer::Plane));
-        let worth = |o: Offer| price_of(&up, o).map_or(f32::MAX, |c| seems(o, c, mine.len() - 1, here[first].kind, &styles));
-        v.sort_by(|&a, &b| worth(a).total_cmp(&worth(b)));
+        let worth = |o: Offer| return price_of(&up, o).map_or(f32::MAX, |c| return seems(o, c, mine.len() - 1, here[first].kind, &styles));
+        v.sort_by(|&a, &b| return worth(a).total_cmp(&worth(b)));
         v
     };
     let saving = bot.spend == Spend::Sensible && matches!(list.first(), Some(Offer::Plane(_)));
     // A new plane is no use to one that goes down itself: first what this one needs.
-    let most = |share: f32| fill(&here, &fly, &up, gold, share);
+    let most = |share: f32| return fill(&here, &fly, &up, gold, share);
     let base = most(if saving { FULL } else { 0.75 });
     // The other plane lands next if it needs that and a pad is near: it wants its share of the gold.
-    let next = other.filter(|p| p.flying() && !goals.met() && worn(p, &up)).filter(|_| {
-        let y = planes.iter().find(|(_, p, _)| !p.lead && p.flying()).map_or(0.0, |x| x.2.pos.y);
-        sites.open_pads(&terrain) > 2 && (0..terrain.sites.len()).any(|i| terrain.sites[i].kind == Built::Pad && !sites.list[i].mine && (-60.0..300.0).contains(&(terrain.sites[i].pos.y - y)))
+    let next = other.filter(|p| return p.flying() && !goals.met() && worn(p, &up)).filter(|_| {
+        let y = planes.iter().find(|(_, p, _)| return !p.lead && p.flying()).map_or(0.0, |x| return x.2.pos.y);
+        return sites.open_pads(&terrain) > 2 && (0..terrain.sites.len()).any(|i| return terrain.sites[i].kind == Built::Pad && !sites.list[i].mine && (-60.0..300.0).contains(&(terrain.sites[i].pos.y - y)))
     });
-    let share = next.map_or(0, |p| p.cost(&Load::most(p.kind, &up)));
+    let share = next.map_or(0, |p| return p.cost(&Load::most(p.kind, &up)));
     // A spare without fuel is no spare: they get a good part of a load as soon as there is gold for it.
-    let wait: Vec<usize> = (0..here.len()).filter(|i| !fly.contains(i)).collect();
+    let wait: Vec<usize> = (0..here.len()).filter(|i| return !fly.contains(i)).collect();
     let stock = |loads: Vec<Load>| -> Vec<Load> {
         let more = fill(&here, &wait, &up, gold.saturating_sub(cost(&loads)), 0.6);
-        loads.iter().zip(more).enumerate().map(|(i, (a, b))| if wait.contains(&i) { b } else { *a }).collect()
+        return loads.iter().zip(more).enumerate().map(|(i, (a, b))| if wait.contains(&i) { return b } else { return *a }).collect()
     };
     let base = stock(base);
     let spare = (gold - cost(&base)).saturating_sub(share);
@@ -118,8 +118,8 @@ pub(super) fn shop(mut bot: ResMut<Bot>, wallet: Res<Wallet>, up: Res<Upgrades>,
             }
         }
     }
-    let dry = here.first().is_none_or(|p| p.fuel <= 0.0 && loads[0].fuel == 0);
+    let dry = here.first().is_none_or(|p| return p.fuel <= 0.0 && loads[0].fuel == 0);
     // Without a pad for each to end on, this one stays here, and the other one goes on.
     let stay = !goals.met() && sites.open_pads(&terrain) < 2;
-    bot.todo.push_back(if other.is_some_and(|p| p.flying() && (goals.met() || next.is_some() || stay) || dry && p.fuel > 0.0) { Order::FlyOther } else { Order::TakeOff { first: first as u8, second: second.filter(|&s| here[s].fuel > 0.0 || loads[s].fuel > 0).map(|s| s as u8) } });
+    bot.todo.push_back(if other.is_some_and(|p| return p.flying() && (goals.met() || next.is_some() || stay) || dry && p.fuel > 0.0) { Order::FlyOther } else { Order::TakeOff { first: first as u8, second: second.filter(|&s| return here[s].fuel > 0.0 || loads[s].fuel > 0).map(|s| return s as u8) } });
 }

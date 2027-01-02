@@ -78,7 +78,7 @@ pub(super) fn choose(
     mut pics: ResMut<Assets<SpriteMaterial>>,
 ) {
     let c = &mut *c;
-    if never.is_some() || packs.is_none_or(|p| !p.0.contains(CompressedImageFormats::BC)) {
+    if never.is_some() || packs.is_none_or(|p| return !p.0.contains(CompressedImageFormats::BC)) {
         return;
     }
     if c.layers.is_empty() {
@@ -98,7 +98,7 @@ pub(super) fn choose(
         let mut blank = |w: usize, mips: usize, format: TextureFormat| {
             let mut i = array_image(Vec::new(), room as u32, w as u32, mips, format);
             i.data = None;
-            images.add(i)
+            return images.add(i)
         };
         c.colour = blank(SIDE, MIPS, Packing::Computer.format());
         c.faces = blank(SIDE / 2, SURFACE_MIPS, TextureFormat::Bc5RgUnorm);
@@ -109,7 +109,7 @@ pub(super) fn choose(
             (m.big, m.big_faces, m.big_glow, m.big_depth, m.closeups) = (c.colour.clone(), c.faces.clone(), c.glow.clone(), c.depth.clone(), c.table.clone());
         }
         if at_once.is_none() {
-            c.threads = (std::thread::available_parallelism().map_or(4, |n| n.get()) / 8).clamp(1, 3);
+            c.threads = (std::thread::available_parallelism().map_or(4, |n| return n.get()) / 8).clamp(1, 3);
             for i in 0..c.threads {
                 let bench = c.bench.clone();
                 let _ = std::thread::Builder::new().name(format!("close-ups {i}")).spawn(move || work(&bench));
@@ -126,7 +126,7 @@ pub(super) fn choose(
             v.need = 0;
         }
     }
-    for q in sprites.list.iter().filter(|q| q.par.x == 0.0) {
+    for q in sprites.list.iter().filter(|q| return q.par.x == 0.0) {
         let at = q.pos.truncate();
         let (s, z) = view.project(at);
         if !(4.0..560.0).contains(&z) || s.x.abs() > 1.1 || s.y.abs() > 1.2 {
@@ -181,10 +181,10 @@ pub(super) fn choose(
         }
     };
     if at_once.is_some() {
-        let need: Vec<(usize, usize)> = c.views.iter().enumerate().filter(|(_, v)| v.seen && Closeups::missing(v)).map(|(i, v)| (i, v.need)).collect();
+        let need: Vec<(usize, usize)> = c.views.iter().enumerate().filter(|(_, v)| return v.seen && Closeups::missing(v)).map(|(i, v)| return (i, v.need)).collect();
         let (jobs, done) = (Mutex::new(need), Mutex::new(Vec::new()));
         std::thread::scope(|s| {
-            for _ in 0..std::thread::available_parallelism().map_or(4, |n| n.get()) {
+            for _ in 0..std::thread::available_parallelism().map_or(4, |n| return n.get()) {
                 s.spawn(|| {
                     let all = bake::models::all();
                     loop {
@@ -206,9 +206,9 @@ pub(super) fn choose(
         if let Some(m) = done {
             arrive(c, m);
         }
-        let busy = c.views.iter().filter(|v| v.making).count();
+        let busy = c.views.iter().filter(|v| return v.making).count();
         if busy < c.threads
-            && let Some(next) = (0..c.views.len()).filter(|&v| c.views[v].want > 0.003 && Closeups::missing(&c.views[v])).max_by(|&a, &b| c.views[a].want.total_cmp(&c.views[b].want))
+            && let Some(next) = (0..c.views.len()).filter(|&v| return c.views[v].want > 0.003 && Closeups::missing(&c.views[v])).max_by(|&a, &b| return c.views[a].want.total_cmp(&c.views[b].want))
             && c.spot(c.views[next].need, c.views[next].want).is_some()
         {
             c.views[next].making = true;
@@ -216,7 +216,7 @@ pub(super) fn choose(
             c.bench.more.notify_one();
         }
     }
-    for v in c.views.iter_mut().filter(|v| v.at.is_some() && v.shows < 1.0) {
+    for v in c.views.iter_mut().filter(|v| return v.at.is_some() && v.shows < 1.0) {
         v.shows = (v.shows + dt * 2.5).min(1.0);
         changed = true;
     }

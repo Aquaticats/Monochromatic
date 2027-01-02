@@ -49,24 +49,24 @@ use super::*;
 /// function fAt(y: number): Vec3;
 /// ```
 pub(super) fn f_at(y: f32) -> Vec3 {
-    Vec3::new(river_x(y), y, WATER + 1.25)
+    return Vec3::new(river_x(y), y, WATER + 1.25)
 }
 
 /// Height of the middle of a ground machine above its feet.
 pub fn foot(kind: FoeKind) -> f32 {
-    if matches!(kind, FoeKind::Golem) { t::GOLEM.size * 0.80 } else { 1.5 }
+    if matches!(kind, FoeKind::Golem) { return t::GOLEM.size * 0.80 } else { return 1.5 }
 }
 
 /// Where a machine sits on top of its building.
 pub fn perch(s: &crate::world::buildings::Site, kind: FoeKind) -> Vec3 {
     let up = if matches!(kind, FoeKind::Prism { .. }) { 5.4 } else { 3.6 };
-    s.pos.extend(s.base + s.tall + up)
+    return s.pos.extend(s.base + s.tall + up)
 }
 
 /// A mine floats where the level says,
 /// but always clear of the land.
 pub fn mine_spot(terrain: &Terrain, m: Vec3) -> Vec3 {
-    m.with_z(m.z.max(around(terrain, m.truncate()) + 10.0))
+    return m.with_z(m.z.max(around(terrain, m.truncate()) + 10.0))
 }
 
 /// What:
@@ -84,12 +84,12 @@ pub(super) fn around(terrain: &Terrain, p: Vec2) -> f32 {
     /// Two rings of places,
     /// worked out once.
     static RING: std::sync::LazyLock<[Vec2; 16]> = std::sync::LazyLock::new(|| {
-        std::array::from_fn(|k| {
+        return std::array::from_fn(|k| {
             let a = k as f32 * 0.7854;
-            Vec2::new(a.cosine(), a.sine()) * if k < 8 { 3.0 } else { 6.0 }
+            return Vec2::new(a.cosine(), a.sine()) * if k < 8 { 3.0 } else { 6.0 }
         })
     });
-    RING.iter().fold(0.0f32, |top, d| top.max(terrain.surface(p + *d)))
+    return RING.iter().fold(0.0f32, |top, d| return top.max(terrain.surface(p + *d)))
 }
 
 /// What:
@@ -103,7 +103,7 @@ pub(super) fn around(terrain: &Terrain, p: Vec2) -> f32 {
 /// function ease(now: number, want: number, lag: number, dt: number): number;
 /// ```
 pub(super) fn ease(now: f32, want: f32, lag: f32, dt: f32) -> f32 {
-    want + (now - want) * (-dt / lag).expo()
+    return want + (now - want) * (-dt / lag).expo()
 }
 
 /// What:
@@ -117,7 +117,7 @@ pub(super) fn ease(now: f32, want: f32, lag: f32, dt: f32) -> f32 {
 /// ```
 pub(super) fn ease_angle(now: f32, want: f32, lag: f32, dt: f32) -> f32 {
     let d = (want - now + PI).rem_euclid(TAU) - PI;
-    now + d * (1.0 - (-dt / lag).expo())
+    return now + d * (1.0 - (-dt / lag).expo())
 }
 
 /// Turn one direction towards another,
@@ -129,15 +129,15 @@ pub fn turn_to(now: Vec3, want: Vec3, most: f32) -> (Vec3, f32) {
         return (want, 0.0);
     }
     let side = (want - now * now.dot(want)).normalize_or(now.any_orthonormal_vector());
-    ((now * most.cosine() + side * most.sine()).normalize(), angle - most)
+    return ((now * most.cosine() + side * most.sine()).normalize(), angle - most)
 }
 
 /// Where the gun sits above the middle of the machine.
 pub fn gun_height(f: &Foe) -> Vec3 {
     match f.kind {
-        FoeKind::Tank => Vec3::Z * 2.6,
-        FoeKind::Boat => Vec3::Z * 2.4,
-        FoeKind::Golem => Vec3::Z * t::GOLEM.size * 0.62,
-        _ => Vec3::ZERO,
+        FoeKind::Tank => return Vec3::Z * 2.6,
+        FoeKind::Boat => return Vec3::Z * 2.4,
+        FoeKind::Golem => return Vec3::Z * t::GOLEM.size * 0.62,
+        _ => return Vec3::ZERO,
     }
 }

@@ -75,10 +75,10 @@ pub(super) const PARTS: [&str; 4] = ["Fuel", "Shots", "Bombs", "Hull"];
 /// ```
 pub(super) fn part(l: &mut Load, i: usize) -> &mut u32 {
     match i {
-        0 => &mut l.fuel,
-        1 => &mut l.ammo,
-        2 => &mut l.bombs,
-        _ => &mut l.hull,
+        0 => return &mut l.fuel,
+        1 => return &mut l.ammo,
+        2 => return &mut l.bombs,
+        _ => return &mut l.hull,
     }
 }
 /// What:
@@ -105,7 +105,7 @@ impl Plan {
     /// function cost(plan: Plan, planes: Plane[]): number;
     /// ```
     pub(super) fn cost(&self, planes: &[Plane]) -> u32 {
-        planes.iter().zip(&self.loads).map(|(p, l)| p.cost(l)).sum()
+        return planes.iter().zip(&self.loads).map(|(p, l)| return p.cost(l)).sum()
     }
     /// Change one part,
     /// as far as the gold goes.

@@ -133,11 +133,11 @@ pub(super) fn side_view(
 ) {
     let list = sorted(planes.iter());
     let Some((_, p, b)) = list.first() else { return };
-    let tall = |z: f32| (z / SIDE_TOP * SIDE_H).clamp(0.0, SIDE_H - 2.0);
+    let tall = |z: f32| return (z / SIDE_TOP * SIDE_H).clamp(0.0, SIDE_H - 2.0);
     for (c, mut n, mut col) in &mut columns {
         let y = b.pos.y + SIDE_FROM + (SIDE_TO - SIDE_FROM) * (c.0 as f32 + 0.5) / COLUMNS as f32;
         // What the whole wing would meet.
-        let z = [-6.0, -3.0, 0.0, 3.0, 6.0].iter().map(|dx| terrain.surface(Vec2::new(b.pos.x + dx, y))).fold(0.0, f32::max);
+        let z = [-6.0, -3.0, 0.0, 3.0, 6.0].iter().map(|dx| return terrain.surface(Vec2::new(b.pos.x + dx, y))).fold(0.0, f32::max);
         n.height = px(tall(z).max(3.0));
         col.0 = if z + 1.0 > b.pos.z && y > b.pos.y + 4.0 && p.flying() {
             ROSE

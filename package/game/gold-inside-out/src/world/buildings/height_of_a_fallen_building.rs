@@ -65,7 +65,7 @@ pub fn rubble(s: &Site, p: Vec2) -> f32 {
     let left = if n > 0.12 && line < 1.0 { s.tall * (0.10 + 0.30 * (n - 0.12)).min(0.24) * (1.0 - line.max(0.0)) } else { 0.0 };
     // The outline crumbles away.
     let worn = d + 0.30 * noise(p.x * 0.55 + s.pos.y, p.y * 0.55, 11) + 0.16 * noise(p.x * 1.9, p.y * 1.9 + s.pos.x, 12);
-    full.min((h * (1.0 - smoothstep(0.86, 1.02, worn))).max(left))
+    return full.min((h * (1.0 - smoothstep(0.86, 1.02, worn))).max(left))
 }
 
 /// Height of a field of tumbled slabs,
@@ -91,5 +91,5 @@ fn slabs(p: Vec2, size: f32, seed: Vec2) -> f32 {
             }
         }
     }
-    top.max(0.0) * smoothstep(0.03, 0.22, b - a)
+    return top.max(0.0) * smoothstep(0.03, 0.22, b - a)
 }
