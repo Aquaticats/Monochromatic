@@ -86,28 +86,44 @@ class GeneratedTemplateEditorProbeTest {
     fun probeSlintChain() {
         val leaf = mutableStateOf(20f)
         val rect = RectangleState().apply { height.bind { leaf.value } }
-        val inner = VerticalLayoutState().apply {
+        val level2 = VerticalLayoutState().apply {
             cells = { listOf(SlintBoxCell(source = rect)) }
         }
-        val outer = VerticalLayoutState().apply {
-            cells = { listOf(SlintBoxCell(source = inner)) }
+        val level3 = VerticalLayoutState().apply {
+            cells = { listOf(SlintBoxCell(source = level2)) }
+        }
+        val level4 = VerticalLayoutState().apply {
+            cells = { listOf(SlintBoxCell(source = level3)) }
+        }
+        val level5 = VerticalLayoutState().apply {
+            cells = { listOf(SlintBoxCell(source = level4)) }
         }
         composeTestRule.setContent {
             Box(Modifier.requiredSize(360.dp, 800.dp)) {
-                SlintVerticalLayout(state = outer) {
-                    Cell(source = inner) {
-                        SlintVerticalLayout(state = inner) {
-                            Cell(source = rect) {}
+                Box(Modifier.fillMaxWidth().wrapContentHeight(unbounded = true)) {
+                    SlintVerticalLayout(state = level5) {
+                        Cell(source = level4) {
+                            SlintVerticalLayout(state = level4) {
+                                Cell(source = level3) {
+                                    SlintVerticalLayout(state = level3) {
+                                        Cell(source = level2) {
+                                            SlintVerticalLayout(state = level2) {
+                                                Cell(source = rect) {}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
         }
         composeTestRule.waitForIdle()
-        println("PROBE chain before: outer=${outer.assignedHeight} inner=${inner.assignedHeight} rect=${rect.assignedHeight}")
+        println("PROBE chain before: l5=${level5.assignedHeight} l4=${level4.assignedHeight} l3=${level3.assignedHeight} l2=${level2.assignedHeight} rect=${rect.assignedHeight}")
         composeTestRule.runOnIdle { leaf.value = 80f }
         composeTestRule.waitForIdle()
-        println("PROBE chain after: outer=${outer.assignedHeight} inner=${inner.assignedHeight} rect=${rect.assignedHeight}")
+        println("PROBE chain after: l5=${level5.assignedHeight} l4=${level4.assignedHeight} l3=${level3.assignedHeight} l2=${level2.assignedHeight} rect=${rect.assignedHeight}")
     }
 
     /** Prints kept sizes. */
