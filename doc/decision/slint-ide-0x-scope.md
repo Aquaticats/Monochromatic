@@ -180,6 +180,19 @@ quotations are the user's words.
     the component `rust-analyzer`,
     `ty` for Python,
     and `yaml-language-server` from its `next` tag.
+  - Kotlin files keep having no server.
+    The server of JetBrains (`kotlin-server` 271.6135.0) answered `initialize` after 28 s in the sandbox of the servers,
+    and no hover and no definition within four minutes
+    on `package/music-player/android-app`.
+    A guess,
+    not measured:
+    it imports the Gradle project,
+    which needs the network and a writable project,
+    and the servers have neither.
+    `kotlin-language-server`,
+    which Helix names,
+    calls itself deprecated in favour of that one.
+  - A request that runs out of time while its server reports work in progress is called waiting and not failed.
   The owner has not commented on these.
 - Language servers are confined with bubblewrap as measured,
   without a formal vetting run,

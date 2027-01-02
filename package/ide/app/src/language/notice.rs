@@ -45,7 +45,7 @@ mod trouble;
 /// The failures kept for one server process.
 pub(super) use trouble::Trouble;
 /// The wording of a kept failure.
-use trouble::failure_text;
+use trouble::request_line;
 
 /// What:
 ///  The line that explains one server that is not usable for the displayed file,
@@ -208,18 +208,20 @@ pub(super) fn lines(
             continue;
         };
         if let Some(failure) = &trouble.hints {
-            lines.push(sentence(&format!(
-                "The inlay hint request to {} failed: {}",
-                row.server.name,
-                failure_text(failure)
-            )));
+            lines.push(request_line(
+                &row.server.name,
+                "inlay hint",
+                failure,
+                row.progress.as_deref(),
+            ));
         }
         if let Some(failure) = &trouble.hover {
-            lines.push(sentence(&format!(
-                "The hover request to {} failed: {}",
-                row.server.name,
-                failure_text(failure)
-            )));
+            lines.push(request_line(
+                &row.server.name,
+                "hover",
+                failure,
+                row.progress.as_deref(),
+            ));
         }
     }
     // The servers that are not usable explain what the running ones do not cover.

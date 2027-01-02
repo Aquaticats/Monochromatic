@@ -1529,6 +1529,9 @@ and the remedy:
   `The inlay hint request to typescript-native failed: the server answered with error -32603: ...`,
   or `the server did not answer in time` after the retries the worker makes on its own.
   The failure is kept for that server process until a later answer clears it.
+  While the server reports work in progress a request that ran out of time is not called failed:
+  `rust-analyzer is still working on the project (Indexing) and has not answered the hover request yet.`
+  It is forgotten when that work ends.
 
 Nothing is drawn while a server is still starting,
 for a file without a recognized language or without a configured server,
