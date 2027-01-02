@@ -363,19 +363,35 @@ pub(super) fn live_in_the_container_network(
         };
         let mut request: UnixStream = UnixStream::from(request_descriptor);
         // What:
-        // A thread for this request alone.
+        // One request answered on a thread of its own.
         // Why:
         // A lookup or connection that waits must not hold up another request.
         // Its number is bounded by the connections of the other helper.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // void answerRequest(request, waiting);
+        // void answerTheRequestOnItsOwnThread(request, waiting);
         // ```
-        std::thread::spawn(move || {
-            let _ = answer_request_from_inside(&mut request, waiting);
-        });
+        answer_the_request_on_its_own_thread(request, waiting);
     }
+}
+
+/// What:
+/// Starts a thread for one request from the other helper.
+/// Why:
+/// The helper inside reads its site and connects to it while other requests go on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function answerTheRequestOnItsOwnThread(request: Socket, waiting: Duration): void;
+/// ```
+fn answer_the_request_on_its_own_thread(
+    mut request: UnixStream,
+    waiting: Duration,
+) {
+    std::thread::spawn(move || {
+        let _ = answer_request_from_inside(&mut request, waiting);
+    });
 }
 
 /// What:

@@ -370,6 +370,37 @@ pub fn write_an_answer(
 }
 
 /// What:
+/// The one plain line that a refused connection at the door gets.
+/// Why:
+/// A full door,
+/// a door without a free thread,
+/// a door without a free file
+/// and a door that is ending all answer the same words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REFUSAL_SENTENCE = 'the door cannot take this connection';
+/// ```
+pub const REFUSAL_SENTENCE: &str = "the door cannot take this connection";
+
+/// What:
+/// Writes the door's refusal to a program:
+/// `503 Service Unavailable` with the one plain line.
+/// Why:
+/// A connection the door cannot serve is told so and closed,
+/// never left without a word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function writeTheRefusal(program: Socket): Promise<void> {
+///   await writeAnswer(program, 503, 'Service Unavailable', REFUSAL_SENTENCE);
+/// }
+/// ```
+pub fn write_the_refusal(program: &mut TcpStream) -> io::Result<()> {
+    return write_an_answer(program, 503, "Service Unavailable", Some(REFUSAL_SENTENCE));
+}
+
+/// What:
 /// Asks the service whether a site is in the rules.
 /// Why:
 /// The service holds the rules and never reaches a site outside them for us.
