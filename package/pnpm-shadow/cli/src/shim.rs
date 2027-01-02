@@ -211,7 +211,10 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
     if let Some(arrival) = arrival_at_this_process()
         && let Some(stop) = arrival_stop(&arrival, SHADOWED_NAME)
     {
-        eprintln!("{}", arrival_line(SHADOWED_NAME, &arrival, stop));
+        eprintln!(
+            "{}",
+            arrival_line(SHADOWED_NAME, &arrival, stop, crate::own_identity())
+        );
         return ARRIVAL_EXIT_CODE;
     }
     // The same marker, handed on through a program this shadow's chain started: a `pnpm` script that runs this shadow as a
@@ -222,7 +225,8 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
             arrival_line(
                 SHADOWED_NAME,
                 &arrival,
-                ArrivalStop::TooManyHopsThroughAnotherProcess
+                ArrivalStop::TooManyHopsThroughAnotherProcess,
+                crate::own_identity(),
             )
         );
         return ARRIVAL_EXIT_CODE;
@@ -456,7 +460,12 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         if let Some(directory) = &store_directory {
             command.env(STORE_DIRECTORY_VARIABLE, directory.as_os_str());
         }
-        mark_start(&mut command, StartMode::Exec, SHADOWED_NAME);
+        mark_start(
+            &mut command,
+            StartMode::Exec,
+            SHADOWED_NAME,
+            crate::own_identity(),
+        );
         let error: std::io::Error = exec_through_the_kernel(&vetted, &arguments, &command);
         // What: `describe_start_refusal` builds the three parts from the shape the failure carries, which here is the
         //       system's own answer.

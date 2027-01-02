@@ -69,6 +69,23 @@ use std::path::{
 /// ```
 use serde_json::Value;
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+/// working folder,
+/// home,
+/// streams and ending request.
+///     Its sibling is this process's own value,
+/// which a server builds once for each caller.
+/// Why:
+///     The shared-folder notice is written to who asked's standard output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import today's provider-record path check.
 /// What:
 ///     `gcloud_name_error` words the name rule `providerRecordPath` checks before it builds a path.
@@ -427,6 +444,7 @@ fn count_shared_files(shared: &Path) -> Result<usize, String> {
 /// async function removeCloudMachineFolder({ kind, name, rl }) { const state = await folderState({ name }); if (state === 'absent') return false; if (state === 'local-machine') throw new Error(...); await removeMachineFolder({ name, rl }); return true; }
 /// ```
 pub(crate) fn remove_cloud_machine_folder(
+    who: &WhoAsked,
     folder: &Path,
     name: &str,
 ) -> Result<bool, String> {
@@ -458,9 +476,12 @@ pub(crate) fn remove_cloud_machine_folder(
         // What: the word for one or several files.
         // Why:  today's sentence says `file` for one and `files` for more.
         let word: &str = if shared_files == 1 { "file" } else { "files" };
-        say_info(format!(
-            "the shared folder of {name} held {shared_files} {word}, which a destroy takes with the machine; pull a file you want to keep before destroying"
-        ));
+        say_info(
+            who,
+            format!(
+                "the shared folder of {name} held {shared_files} {word}, which a destroy takes with the machine; pull a file you want to keep before destroying"
+            ),
+        );
     }
     // What: the folder's own kind before removal.
     // Why:  a folder is removed recursively and another path is removed as one file.

@@ -112,6 +112,10 @@ function toolchainFolderOf({
 
  @param androidDigest - digest of the JDK and Android SDK pins
 
+ @param javaDigest - digest of only the JDK pins, used when `javaOnly` is set
+
+ @param javaOnly - install only the JDK, not the Android SDK
+
  @param pins - releases, digests, packages and folders from the lock
 
  @param home - home folder the toolchain lives under, `/root` when omitted
@@ -126,10 +130,14 @@ function toolchainFolderOf({
 export async function androidSdkInstallLinesOf({
   androidDigest,
   home = '/root',
+  javaDigest = androidDigest,
+  javaOnly = false,
   pins,
 }: {
   readonly androidDigest: string;
   readonly home?: string;
+  readonly javaDigest?: string;
+  readonly javaOnly?: boolean;
   readonly pins: ToolchainPins;
 },): Promise<readonly string[]> {
   /**
@@ -139,7 +147,11 @@ export async function androidSdkInstallLinesOf({
   /**
    Marker recording which Android SDK and JDK pins the template was prepared for.
    */
-  const androidMarker = `${home}/.mvm/prepared-android-sdk`;
+  const androidMarker = javaOnly ? `${home}/.mvm/prepared-java` : `${home}/.mvm/prepared-android-sdk`;
+  /**
+   Digest the marker compares against.
+   */
+  const markerDigest = javaOnly ? javaDigest : androidDigest;
   /**
    Archive path for the JDK download.
    */
@@ -195,8 +207,11 @@ export async function androidSdkInstallLinesOf({
    Directory holding the build-tools programs.
    */
   const buildTools = `${androidHome}/build-tools/${buildToolsVersionOf(pins,)}`;
-  return [
-    `android_sdk_digest=${quotedWord(androidDigest,)}`,
+  /**
+   Lines that install the JDK and export its path.
+   */
+  const javaLines: string[] = [
+    `android_sdk_digest=${quotedWord(markerDigest,)}`,
     `if test "$(cat ${androidMarker} 2>/dev/null || true)" != "$android_sdk_digest"; then`,
     `  echo "mvm run-commit: installing Java ${pins.java
       .release}"`,
@@ -208,6 +223,11 @@ export async function androidSdkInstallLinesOf({
       .sha256} ${javaArchive} | sha256sum --check --strict -`,
     `  tar --extract --gzip --file ${javaArchive} --directory ${quotedWord(javaPrefix,)}`,
     `  rm --force ${javaArchive}`,
+    ...(javaOnly
+      ? [
+        `  printf '%s\\n' "$android_sdk_digest" > ${androidMarker}`,
+      ]
+      : []),
     'fi',
     `java_home=${quotedWord(javaPrefix,)}`,
     `for candidate in ${quotedWord(javaPrefix,)}/*; do`,
@@ -215,6 +235,15 @@ export async function androidSdkInstallLinesOf({
     'done',
     'export JAVA_HOME="$java_home"',
     'export PATH="$java_home/bin:$PATH"',
+  ];
+  if (javaOnly) {
+    return [
+      ...javaLines,
+      ...await gradleMirrorLinesOf(),
+    ];
+  }
+  return [
+    ...javaLines,
     `if test "$(cat ${androidMarker} 2>/dev/null || true)" != "$android_sdk_digest"; then`,
     `  echo "mvm run-commit: installing the Android SDK ${pins.androidSdk
       .release}"`,

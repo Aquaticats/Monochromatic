@@ -23,9 +23,6 @@ mod linux_relay;
 /// Declare the PowerShell script builders.
 #[path = "powershell_scripts.rs"]
 mod powershell_scripts;
-/// Declare the ending-signal handler a Hyper-V exec and a stopped create install.
-#[path = "signals_asking_a_hyper_v_exec_to_end.rs"]
-pub(crate) mod signals_asking_a_hyper_v_exec_to_end;
 /// Declare one Windows exec script attempt.
 #[path = "windows_exec_attempt.rs"]
 mod windows_exec_attempt;
@@ -38,6 +35,20 @@ mod windows_machine_exec;
 /// Declare the Windows marker reader and guest stop helper.
 #[path = "windows_machine_stop.rs"]
 mod windows_machine_stop;
+
+/// Import who asked for this command and its ending request.
+/// What:
+///     `WhoAsked` holds this process's ending request and installs its signal handlers.
+///     Its sibling is the library's `AskedToEnd`,
+/// which holds the ending request alone.
+/// Why:
+///     The Hyper-V provider still reads this process's value until it takes the caller's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import clap's parsed option values of the `exec` command.
 /// What:
@@ -97,7 +108,7 @@ use crate::reading_words_and_printing::command_argument_flags::names_verbose;
 /// ```
 use crate::files_and_records_of_this_computer::hosts_file_reading::{
     HostsSelection,
-    select_hosts,
+    select_hosts_for,
 };
 
 /// Import the shared note reader and note types.
@@ -134,7 +145,7 @@ use crate::starting_programs_and_ssh::notes_on_a_host::{
 /// ```ts
 /// import { sweepEndedRunMachines } from './backend/run-owned-machines.ts';
 /// ```
-use crate::files_and_records_of_this_computer::reading_provider_records_for_a_listing::worktrees_for_listing;
+use crate::files_and_records_of_this_computer::reading_provider_records_for_a_listing::worktrees_for_listing_for;
 
 /// Import the SSH host caller,
 /// its settings and the socket folder check.
@@ -154,7 +165,7 @@ use crate::starting_programs_and_ssh::ssh_to_a_host::{
     HostSsh,
     SocketFolder,
     SshSettings,
-    socket_folder,
+    socket_folder_for,
 };
 
 /// Import the upload and Linux command helpers.
@@ -311,11 +322,12 @@ fn run_hyper_v_command(
 pub(crate) fn answer(
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> SizesAnswer {
     let Some(name) = matches.get_one::<String>("name") else {
         return SizesAnswer::HandOver;
     };
-    if let Err(message) = signals_asking_a_hyper_v_exec_to_end::watch_ending_signals() {
+    if let Err(message) = WhoAsked::of_this_process().watch_for_ending() {
         return refusal("", message.as_str());
     }
     if names_verbose(raw_words) {
@@ -328,22 +340,22 @@ pub(crate) fn answer(
     if words.is_empty() {
         return SizesAnswer::HandOver;
     }
-    let Some(scp_command) = host_scp_command() else {
+    let Some(scp_command) = host_scp_command(who) else {
         return SizesAnswer::HandOver;
     };
-    let Some(guest_tool) = guest_ssh_command() else {
+    let Some(guest_tool) = guest_ssh_command(who) else {
         return SizesAnswer::HandOver;
     };
-    let Some(settings) = SshSettings::load() else {
+    let Some(settings) = SshSettings::load_for(who) else {
         return SizesAnswer::HandOver;
     };
-    if hyper_v_data_dir().is_none() {
+    if hyper_v_data_dir(who).is_none() {
         return SizesAnswer::HandOver;
     }
-    if worktrees_for_listing(HYPER_V_PROVIDER).is_none() {
+    if worktrees_for_listing_for(who, HYPER_V_PROVIDER).is_none() {
         return SizesAnswer::HandOver;
     }
-    let hosts = match select_hosts(HYPER_V_PROVIDER, None) {
+    let hosts = match select_hosts_for(who, HYPER_V_PROVIDER, None) {
         HostsSelection::Ready {
             hosts,
         } => hosts,
@@ -369,7 +381,7 @@ pub(crate) fn answer(
     let Some(entry) = hosts.first() else {
         return SizesAnswer::HandOver;
     };
-    match socket_folder() {
+    match socket_folder_for(who) {
         SocketFolder::Ready {
             folder: _folder,
         } => {}
@@ -378,7 +390,7 @@ pub(crate) fn answer(
         }
         | SocketFolder::HandOver => return SizesAnswer::HandOver,
     }
-    let mut host: HostSsh = HostSsh::new(settings);
+    let mut host: HostSsh = HostSsh::new_for(who, settings);
     let result: Result<i32, String> = run_hyper_v_command(
         &mut host,
         entry.alias.as_str(),

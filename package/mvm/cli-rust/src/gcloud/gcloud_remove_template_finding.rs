@@ -12,18 +12,18 @@
 //! // package/mvm/cli/src/backend/gcloud/{remove-template,run-commit-kept-disk-expiry}.ts
 //! ```
 
-/// Import the environment reader for the kept-disk lifetime variable.
+/// Import who asked for a command.
 /// What:
-///     `std::env::var` reads one variable's text value.
-///     Its sibling `var_os` reads a value that need not be UTF-8 text.
+///     `WhoAsked` holds the caller's environment.
+///     Its sibling is this process's own value for commands not moved yet.
 /// Why:
-///     The kept-disk lifetime override comes from `MVM_GCLOUD_KEPT_DISK_LIFETIME_MS`.
+///     The kept-disk lifetime override comes from who asked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.env.
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::env;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the borrowed path type of the lock folder.
 /// What:
@@ -172,9 +172,11 @@ pub(crate) fn includes(
 /// ```ts
 /// function keptDiskLifetimeMs(): number { const raw = (process.env.MVM_GCLOUD_KEPT_DISK_LIFETIME_MS ?? '').trim(); const parsed = Number(raw); if (raw !== '' && Number.isFinite(parsed) && parsed > 0) return parsed; return MS_PER_DAY; }
 /// ```
-pub(crate) fn kept_disk_lifetime_ms() -> f64 {
-    let raw: String = env::var(KEPT_DISK_LIFETIME_ENV).unwrap_or_default();
-    let trimmed: &str = trim_javascript(raw.as_str());
+pub(crate) fn kept_disk_lifetime_ms(who: &WhoAsked) -> f64 {
+    let raw: &str = who
+        .environment_text(KEPT_DISK_LIFETIME_ENV)
+        .unwrap_or_default();
+    let trimmed: &str = trim_javascript(raw);
     if trimmed.is_empty() {
         return MS_PER_DAY;
     }
@@ -203,6 +205,7 @@ pub(crate) fn kept_disk_lifetime_ms() -> f64 {
 /// async function isExpiredUnusedKeptTemplateDisk(disk, nowMs): Promise<boolean> { ... }
 /// ```
 pub(crate) fn is_expired_unused_template_disk(
+    who: &WhoAsked,
     disk: &GcloudDisk,
     now_ms: i64,
     home: &Path,
@@ -213,7 +216,7 @@ pub(crate) fn is_expired_unused_template_disk(
     let Some(created_at) = disk.created_at_ms else {
         return false;
     };
-    if ((now_ms - created_at) as f64) < kept_disk_lifetime_ms() {
+    if ((now_ms - created_at) as f64) < kept_disk_lifetime_ms(who) {
         return false;
     }
     let template_name: &str = disk

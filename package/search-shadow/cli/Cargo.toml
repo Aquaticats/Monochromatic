@@ -58,7 +58,13 @@ libc = { workspace = true }
 # program it leads to (src/shadow_identity.rs).
 serde_json = { workspace = true }
 
+# The one rule "a shadow never starts a shadow": the identity every shadow carries,
+# the check of a candidate and the arrival marker, shared by the shadow programs.
+monochromatic-no-shadow-starts-a-shadow = { path = "../../no-shadow-starts-a-shadow/core-rust", version = "=0.1.0-alpha.1" }
+
 [dev-dependencies]
+# The shared rule, with the fixture helpers its tests state a start folder with.
+monochromatic-no-shadow-starts-a-shadow = { path = "../../no-shadow-starts-a-shadow/core-rust", version = "=0.1.0-alpha.1", features = ["test-only-switches"] }
 # Disposable directories for the PATH, symlink and policy fixtures.
 tempfile = { workspace = true }
 # Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.

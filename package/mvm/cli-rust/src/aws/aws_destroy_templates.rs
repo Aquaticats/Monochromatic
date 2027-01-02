@@ -14,6 +14,23 @@
 /// Import the JSON value type for fallback answers.
 use serde_json::Value;
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+/// working folder,
+/// home,
+/// streams and ending request.
+///     Its sibling is this process's own value,
+/// which a server builds once for each caller.
+/// Why:
+///     Template fallbacks run `aws` and warn for who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the machine reads' shared change and warning calls.
 use crate::aws::aws_destroy_answer::aws_destroy_machine_reads::{
     ec2_change,
@@ -70,6 +87,7 @@ fn template_is_left(
 /// async function awsLaunchTemplates(region) { const answer = await readAws({ args: ['ec2','describe-launch-templates','--filters','Name=tag:mvm,Values=true'], region }); return listAt({ key: 'LaunchTemplates', value: answer, what: 'ec2 describe-launch-templates' }).flatMap((entry) => { const id = at({ path: ['LaunchTemplateId'], value: entry }); const name = at({ path: ['LaunchTemplateName'], value: entry }); return typeof id === 'string' && id !== '' && typeof name === 'string' && name !== '' ? [{ id, name }] : []; }); }
 /// ```
 fn launch_templates(
+    who: &WhoAsked,
     context: &AwsHttpContext,
     profile: &str,
     region: &str,
@@ -83,7 +101,7 @@ fn launch_templates(
             if !failure.fallback {
                 return Err(failure.message);
             }
-            warn_fallback(what.as_str(), failure.message.as_str());
+            warn_fallback(who, what.as_str(), failure.message.as_str());
             // What: the fallback answer through the `aws` command,
             // or its failure sentence.
             // Why:  today's read joins it after the fallback.
@@ -93,7 +111,7 @@ fn launch_templates(
                 String::from("--filters"),
                 String::from("Name=tag:mvm,Values=true"),
             ];
-            let value: Value = run_aws_json(args.as_slice(), profile, region, what.as_str())?;
+            let value: Value = run_aws_json(who, args.as_slice(), profile, region, what.as_str())?;
             let found: Option<Vec<(String, String)>> = value
                 .get("LaunchTemplates")
                 .and_then(Value::as_array)
@@ -222,12 +240,13 @@ fn launch_templates_direct(
 /// async function removeLeftTemplates({ name, region }) { const left = (await awsLaunchTemplates(region)).filter((t) => t.name.slice(0, t.name.lastIndexOf('-')) === `mvm-${name}`); await Promise.all(left.map((t) => deleteLaunchTemplate({ region, templateId: t.id }))); return left.length; }
 /// ```
 pub(crate) fn remove_left_templates(
+    who: &WhoAsked,
     context: &AwsHttpContext,
     profile: &str,
     name: &str,
     region: &str,
 ) -> Result<usize, String> {
-    let templates: Vec<(String, String)> = launch_templates(context, profile, region)?;
+    let templates: Vec<(String, String)> = launch_templates(who, context, profile, region)?;
     // What: the full name a left template's prefix must equal.
     // Why:  another machine's template, and one named only with the same start, stays.
     let full_name: String = full_machine_name(name);

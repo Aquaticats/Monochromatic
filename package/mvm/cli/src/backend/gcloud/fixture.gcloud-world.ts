@@ -87,6 +87,13 @@ export type WorldMachineType = {
   readonly guestCpus: number;
   readonly memoryMb: number;
   readonly architecture?: string;
+  /**
+   Graphics cards built into the type, as Google Cloud's record names them.
+   */
+  readonly accelerators?: readonly {
+    readonly guestAcceleratorType: string;
+    readonly guestAcceleratorCount: number
+  }[];
 };
 
 /**

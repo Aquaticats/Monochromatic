@@ -25,8 +25,19 @@
 /// ```
 use monochromatic_javascript_text::trim_javascript;
 
-/// Import the environment reader for the poll override.
-use std::env;
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment.
+///     Its sibling is this process's own value for commands not moved yet.
+/// Why:
+///     The poll wait,
+/// warnings and socket folder come from who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the thread sleep and span the wait between reads uses.
 /// What:
@@ -55,8 +66,8 @@ use crate::gcloud::gcloud_https_token::GcloudReadContext;
 
 /// Import the warning line formatter for unreadable records beside readable ones.
 /// What:
-///     `warning_line` formats today's logger warning line or nothing when warnings are suppressed.
-///     Its sibling is `say_mvm_info_line`,
+///     `warning_line_for` formats today's logger warning line or nothing when warnings are suppressed.
+///     Its sibling is `say_mvm_info_line_for`,
 /// which writes info lines.
 /// Why:
 ///     An incomplete instance listing prints its problems before its summary refusal.
@@ -65,7 +76,7 @@ use crate::gcloud::gcloud_https_token::GcloudReadContext;
 /// ```ts
 /// import { warningLine } from './gcloud-logger-warning.ts';
 /// ```
-use crate::reading_words_and_printing::warning_line_of_logger::warning_line;
+use crate::reading_words_and_printing::warning_line_of_logger::warning_line_for;
 
 /// Import the clock that reads the current moment.
 use crate::files_and_records_of_this_computer::clock_and_cache_folders::system_clock_ms;
@@ -106,9 +117,9 @@ pub(crate) const RUN_COMMIT_RUN_LABEL: &str = "mvm-run-commit";
 /// ```ts
 /// function destroyPollMs(): number { const configured = Math.trunc(Number(process.env.MVM_GCLOUD_DESTROY_POLL_MS ?? '')); return Number.isFinite(configured) && configured > 0 ? configured : 1_000; }
 /// ```
-pub(crate) fn destroy_poll_ms() -> u64 {
-    let raw: String = env::var(DESTROY_POLL_ENV).unwrap_or_default();
-    let trimmed: &str = trim_javascript(raw.as_str());
+pub(crate) fn destroy_poll_ms(who: &WhoAsked) -> u64 {
+    let raw: &str = who.environment_text(DESTROY_POLL_ENV).unwrap_or_default();
+    let trimmed: &str = trim_javascript(raw);
     let parsed: f64 = if trimmed.is_empty() {
         0.0
     } else {
@@ -165,14 +176,15 @@ enum GoneRead {
 /// async function readGone({ fullName, project, zones }): Promise<GoneRead> { ... }
 /// ```
 fn read_gone(
+    who: &WhoAsked,
     full_name: &str,
     project: &str,
     zones: &[String],
     base: &GcloudReadContext,
     warnings: &mut Vec<String>,
 ) -> GoneRead {
-    let machines_result = read_instances(project, zones, base);
-    let disks_result = read_disks(project, zones, base);
+    let machines_result = read_instances(who, project, zones, base);
+    let disks_result = read_disks(who, project, zones, base);
     let machines = match machines_result {
         Ok(found) => found,
         Err(message) => {
@@ -196,7 +208,7 @@ fn read_gone(
             };
         }
         for problem in &machines.problems {
-            if let Some(line) = warning_line("[mvm]", problem.as_str()) {
+            if let Some(line) = warning_line_for(who, "[mvm]", problem.as_str()) {
                 warnings.push(line);
             }
         }
@@ -250,6 +262,7 @@ fn read_gone(
 /// async function waitUntilGcloudGone({ name, project, rl, zones }): Promise<void> { ... }
 /// ```
 pub(crate) fn wait_until_gone(
+    who: &WhoAsked,
     name: &str,
     project: &str,
     zones: &[String],
@@ -258,12 +271,12 @@ pub(crate) fn wait_until_gone(
 ) -> Result<(), String> {
     let full_name: String = format!("mvm-{name}");
     let deadline: i64 = system_clock_ms() + i64::try_from(DESTROY_TIMEOUT_MS).unwrap_or(i64::MAX);
-    let poll_ms: u64 = destroy_poll_ms();
+    let poll_ms: u64 = destroy_poll_ms(who);
     let mut gone_reads: u32 = 0;
     let mut last_status: String = String::new();
     let mut last_failure: String = String::new();
     while system_clock_ms() < deadline {
-        let read: GoneRead = read_gone(full_name.as_str(), project, zones, base, warnings);
+        let read: GoneRead = read_gone(who, full_name.as_str(), project, zones, base, warnings);
         match read {
             GoneRead::Failed {
                 detail,
@@ -399,12 +412,15 @@ fn short_hash(text: &str) -> String {
 /// ```ts
 /// async function endConnectionsOf(name: string): Promise<void> { const folder = await gcloudSocketFolder(); if (folder === NO_SOCKET_FOLDER) return; const prefix = gcloudSocketNamePrefix(name); for (const entry of await readdir(folder)) if (entry.startsWith(prefix)) await endKeptConnection({ socket: join(folder, entry), operation: 'exit' }); }
 /// ```
-pub(crate) fn no_kept_connection_for(name: &str) -> Option<bool> {
-    let runtime: String = match env::var("XDG_RUNTIME_DIR") {
-        Ok(value) => value,
-        Err(_) => return Some(true),
+pub(crate) fn no_kept_connection_for(
+    who: &WhoAsked,
+    name: &str,
+) -> Option<bool> {
+    let runtime: &str = match who.environment_text("XDG_RUNTIME_DIR") {
+        Some(value) => value,
+        None => return Some(true),
     };
-    let runtime_path: &Path = Path::new(runtime.as_str());
+    let runtime_path: &Path = Path::new(runtime);
     if !runtime_path.is_absolute() {
         return Some(true);
     }

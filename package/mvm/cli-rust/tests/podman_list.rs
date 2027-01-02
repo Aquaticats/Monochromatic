@@ -17,6 +17,27 @@
 // Why:  the trap script, the stand-in and `/bin/sh` are Unix calls.
 #![cfg(unix)]
 
+/// Import the shared helpers of this job.
+mod building_a_podman_stand_in_command;
+/// Import the shared helpers this file uses.
+use building_a_podman_stand_in_command::program_command;
+
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
+/// Import the shared helpers of this job.
+mod reading_this_computers_mark;
+/// Import the shared helpers this file uses.
+use reading_this_computers_mark::computer_mark_of_this_computer as computer_mark;
+
+/// Import the shared helpers of this job.
+mod the_provider_records_of_a_listing;
+/// Import the shared helpers this file uses.
+use the_provider_records_of_a_listing::ended_process_number;
+use the_provider_records_of_a_listing::process_namespace_of;
+use the_provider_records_of_a_listing::process_start_of;
+use the_provider_records_of_a_listing::write_test_record;
+
 /// Ends a program that outstays a case.
 mod waiting_for_a_program_no_longer_than_a_bound;
 /// Gives this test binary an empty home before main.
@@ -45,7 +66,6 @@ use std::path::{
 /// Why:
 ///     Both programs run as real child processes and the hanging case starts both at once.
 use std::process::{
-    Command,
     Output,
     Stdio,
 };
@@ -106,32 +126,6 @@ struct Sandbox {
     node_args: PathBuf,
     /// The `MVM_PODMAN_COMMAND` JSON array naming the Podman stand-in.
     podman_command: String,
-}
-
-/// Find Node on this test process's `PATH`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const nodeOnPath = () => process.env.PATH.split(':').map(f => join(f, 'node')).find(isExecutable);
-/// ```
-fn node_on_path() -> PathBuf {
-    // What: the PATH value this test process carries.
-    // Why:  Node and the stand-in's runtime are found there.
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        // What: this PATH folder's `node` candidate.
-        // Why:  an executable regular file is the Node to start.
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    // What: `panic!` stops the test when no Node exists.
-    // Why:  every case needs a real Node to run today's program.
-    panic!("no executable node on PATH");
 }
 
 /// Build one container row in the stand-in state.
@@ -271,46 +265,6 @@ fn make_sandbox(
         node_args,
         podman_command: encoded,
     };
-}
-
-/// Build the command that runs one of the two programs.
-/// What:
-///     `fn program_command` gives `program` and its leading `words` the call's
-///     arguments and the environment both programs read.
-///     Its sibling is the TypeScript `runCli` test helper.
-/// Why:
-///     Both programs must see the same HOME,
-///     PATH,
-///     stand-in command,
-///     state folder and extra variables.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const programCommand = (program, words, args, sandbox, extraEnv) => spawn(program, [...words, '--backend', 'podman', ...args], { env });
-/// ```
-fn program_command(
-    program: &Path,
-    words: &[&str],
-    args: &[&str],
-    sandbox: &Sandbox,
-    extra_env: &[(&str, &str)],
-) -> Command {
-    // What: the command builder for the chosen program.
-    // Why:  each caller adds its own leading words and shared environment.
-    let mut command = Command::new(program);
-    command.args(words);
-    command.args(["--backend", "podman"]);
-    command.args(args);
-    command.env_clear();
-    command.env("HOME", sandbox.home.as_os_str());
-    command.env("PATH", sandbox.bin.as_os_str());
-    command.env("MVM_PODMAN_COMMAND", sandbox.podman_command.as_str());
-    command.env("MVM_FAKE_PODMAN_DIR", sandbox.state.as_os_str());
-    command.env("MVM_PROVIDER_RECORDS_DIR", sandbox.records.as_os_str());
-    for (name, value) in extra_env {
-        command.env(name, value);
-    }
-    return file_sink_off::with_file_sink_off(command);
 }
 
 /// Run both programs over one sandbox and assert the Rust one prints the same bytes and status without starting Node.
@@ -735,140 +689,6 @@ struct TestRecord<'a> {
     process_start: &'a str,
     /// PID namespace link of the owner process.
     process_namespace: Option<&'a str>,
-}
-
-/// Write one made-up provider record into the sandbox's own records folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const writeTestRecord = (sandbox, record) => { mkdirSync(sandbox.records); writeFileSync(join(sandbox.records, `${record.name}.json`), JSON.stringify(plain)); };
-/// ```
-fn write_test_record(
-    sandbox: &Sandbox,
-    record: &TestRecord<'_>,
-) {
-    // What: create the case's own record folder before writing into it.
-    // Why:  no test touches the account's real provider-record folder.
-    fs::create_dir_all(sandbox.records.as_path())
-        .expect("the sandbox provider-record folder must be creatable");
-    // What: the JSON object with every required record field.
-    // Why:  today's `isProviderRecord` accepts only a record with these fields.
-    let mut object = serde_json::Map::new();
-    object.insert("version".to_owned(), Value::from(PROVIDER_RECORD_VERSION));
-    object.insert("name".to_owned(), Value::from(record.name));
-    object.insert("provider".to_owned(), Value::from(record.provider));
-    object.insert("state".to_owned(), Value::from("ready"));
-    object.insert("attempt".to_owned(), Value::from("attempt-1"));
-    object.insert(
-        "createdAt".to_owned(),
-        Value::from("2027-01-01T00:00:00+00:00"),
-    );
-    object.insert("pid".to_owned(), Value::from(record.pid));
-    object.insert("processStart".to_owned(), Value::from(record.process_start));
-    if let Some(owner) = record.owner {
-        object.insert("owner".to_owned(), Value::from(owner));
-    }
-    if let Some(computer) = record.computer {
-        object.insert("computer".to_owned(), Value::from(computer));
-    }
-    if let Some(worktree) = record.worktree {
-        object.insert("worktree".to_owned(), Value::from(worktree));
-    }
-    if let Some(process_namespace) = record.process_namespace {
-        object.insert(
-            "processNamespace".to_owned(),
-            Value::from(process_namespace),
-        );
-    }
-    // What: the record file's path, `<name>.json` inside the case's folder.
-    // Why:  today's record store reads every `.json` file in its folder.
-    let path: PathBuf = sandbox.records.join(format!("{}.json", record.name));
-    fs::write(path.as_path(), Value::Object(object).to_string())
-        .expect("the test record must be writable");
-}
-
-/// Read this computer's mark as `computerMark` reads it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const computerMark = () => trim(readFileSync('/etc/machine-id')) || trim(readFileSync('/proc/sys/kernel/hostname'));
-/// ```
-fn computer_mark() -> String {
-    // What: the trimmed text of `/etc/machine-id`, when readable and non-empty.
-    // Why:  today's `computerMark` prefers this file.
-    if let Ok(bytes) = fs::read("/etc/machine-id") {
-        let text: String = String::from_utf8_lossy(bytes.as_slice()).into_owned();
-        let trimmed: String = text.trim().to_owned();
-        if !trimmed.is_empty() {
-            return trimmed;
-        }
-    }
-    // What: the trimmed kernel host name, today's fallback when no machine id is read.
-    // Why:  a machine without `/etc/machine-id` gets its host name as the mark.
-    let bytes: Vec<u8> =
-        fs::read("/proc/sys/kernel/hostname").expect("this Unix host must name itself");
-    let text: String = String::from_utf8_lossy(bytes.as_slice()).into_owned();
-    return text.trim().to_owned();
-}
-
-/// Read one process's start field from `/proc/<pid>/stat` as `readProcessStart` reads it.
-/// What:
-///     The text after the last `)` is trimmed,
-/// split on single spaces,
-///     and its field at `PROCESS_START_FIELD_INDEX` is answered.
-/// Why:
-///     A living owner record must carry this exact field for today's liveness check.
-fn process_start_of(pid: u32) -> String {
-    // What: the whole stat line of the chosen process.
-    // Why:  the start field is one field inside it.
-    let text: String = fs::read_to_string(format!("/proc/{pid}/stat"))
-        .expect("the process stat line must be readable");
-    // What: byte position of the last `)`, the end of the parenthesized command name.
-    // Why:  the command name may hold spaces and parentheses.
-    let close: usize = text
-        .rfind(')')
-        .expect("a process stat line must close its command name");
-    // What: the fields after the command name, starting at field 3.
-    // Why:  the start field stands at index 19 among them.
-    let fields: Vec<&str> = text[close + 2..].trim().split(' ').collect();
-    return fields
-        .get(PROCESS_START_FIELD_INDEX)
-        .copied()
-        .expect("the stat line must hold its start field")
-        .to_owned();
-}
-
-/// Read one process's PID namespace link as `readProcessNamespace` reads it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const namespaceOf = (pid) => readlinkSync(`/proc/${pid}/ns/pid`);
-/// ```
-fn process_namespace_of(pid: u32) -> String {
-    return fs::read_link(format!("/proc/{pid}/ns/pid"))
-        .expect("the process PID namespace link must be readable")
-        .to_string_lossy()
-        .into_owned();
-}
-
-/// Start and reap one short process and answer its process number.
-/// What:
-///     The returned number named a process that ended before this function answered.
-/// Why:
-///     A record whose owner has ended starts a sweep worker in today's program.
-fn ended_process_number() -> u32 {
-    // What: the short shell process this helper starts and waits for.
-    // Why:  its number is a real process number that no live process holds now.
-    let mut child = Command::new("/bin/sh")
-        .args(["-c", "exit 0"])
-        .spawn()
-        .expect("the short helper process must start");
-    // What: the number the operating system gave that helper.
-    // Why:  the record names it as its owner.
-    let pid: u32 = child.id();
-    let status = child.wait().expect("the short helper process must end");
-    assert!(status.success(), "the short helper process must exit zero");
-    return pid;
 }
 
 /// Run the Rust program over a prepared sandbox and require a hand-over before Podman.

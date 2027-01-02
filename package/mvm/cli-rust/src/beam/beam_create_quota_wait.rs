@@ -112,7 +112,7 @@ use crate::beam::beam_create_quota::{
 
 /// Import the signal check and the quota holder reader.
 /// What:
-///     `interrupted_signal` answers whether an ending signal arrived,
+///     `asked_to_end` answers whether an ending signal arrived,
 ///     and `read_quota_holders` counts processors with the holder module.
 ///     Their sibling is the wait that checks and reads them.
 /// Why:
@@ -123,17 +123,19 @@ use crate::beam::beam_create_quota::{
 /// import { beamQuotaWaitHolders } from './backend/beam/quota-wait.ts';
 /// ```
 use crate::beam::beam_create_quota_holders::read_quota_holders;
-/// Import names this module uses below.
+/// Import who asked for this command and its ending request.
 /// What:
-///     The line below brings the named items of one module into this file.
+///     `WhoAsked` holds this process's ending request and answers whether a signal asked to end.
+///     Its sibling is the library's `AskedToEnd`,
+/// which holds the ending request alone.
 /// Why:
-///     The code below calls them under their own names.
+///     The quota wait checks this process's asker between lines and while it sleeps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: import { name } from './module.ts';
+/// heard.signal !== undefined;
 /// ```
-use crate::beam::beam_create_signals::interrupted_signal;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// What follows the quota refusal when its deadline has passed.
 ///
@@ -229,6 +231,7 @@ pub(crate) fn handle_account_quota_refusal(
     quota_retry_delay_ms: u64,
     state: &mut QuotaWaitState,
 ) -> Result<QuotaNext, String> {
+    let who: WhoAsked = WhoAsked::of_this_process();
     // What: the current moment of this refusal.
     // Why:  the wait's start, deadline and elapsed text read it.
     let mut now: i64 = wait_now_ms();
@@ -302,7 +305,7 @@ pub(crate) fn handle_account_quota_refusal(
             state,
         );
     }
-    if interrupted_signal().is_some() {
+    if who.asked_to_end() {
         return Ok(QuotaNext::Interrupted);
     }
     // What: milliseconds left before this wait's deadline, or one retry interval when none.
@@ -322,7 +325,7 @@ pub(crate) fn handle_account_quota_refusal(
         // Why:  the sleep ends early when an ending signal arrives.
         let started_sleep: i64 = wait_now_ms();
         loop {
-            if interrupted_signal().is_some() {
+            if who.asked_to_end() {
                 return Ok(QuotaNext::Interrupted);
             }
             let slept: i64 = wait_now_ms() - started_sleep;
@@ -333,7 +336,7 @@ pub(crate) fn handle_account_quota_refusal(
             std::thread::sleep(std::time::Duration::from_millis(left.min(5)));
         }
     }
-    if interrupted_signal().is_some() {
+    if who.asked_to_end() {
         return Ok(QuotaNext::Interrupted);
     }
     if let Some(deadline) = state.deadline_at_ms

@@ -18,8 +18,6 @@
 //!   Starts and stops the PowerShell TCP relay that carries a Linux Hyper-V machine's guest ssh.
 //! - `powershell_scripts.rs`:
 //!   The PowerShell scripts the Hyper-V exec command writes on the Windows computer:
-//! - `signals_asking_a_hyper_v_exec_to_end.rs`:
-//!   Records the first ending signal a person or a script sends to a Hyper-V exec,
 //! - `states.rs`:
 //!   Builds the one Hyper-V state question from a host's notes,
 //!   parses its STATE lines and maps Hyper-...
@@ -68,3 +66,8 @@ pub(crate) mod windows_exec_attempt_bounds;
 /// Answers the commands this folder names,
 /// and returns nothing for any other command.
 pub(crate) use answer_the_commands_it_names::answer;
+
+/// Controls for two Hyper-V commands at once in one process.
+#[cfg(test)]
+#[path = "who_asked_tests.rs"]
+mod who_asked_tests;

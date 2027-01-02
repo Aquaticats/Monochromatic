@@ -45,6 +45,36 @@ use clap::ArgMatches;
 /// ```ts
 /// export type { SizesAnswer } from './gcloud-sizes-settings.ts';
 /// ```
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's words,
+///environment,
+///working folder,
+///home and output streams.
+///     Its sibling is this process's own value for other providers not moved yet.
+/// Why:
+///     Each Hyper-V destroy reads its hosts,
+///settings,
+///sockets and info output from who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
+/// Import the answer type shared with the command line dispatcher.
+/// What:
+///     `SizesAnswer` says whether the call was answered or is handed over.
+///     Its sibling is the general answer type of every command,
+///which this one becomes when the destroy answers.
+/// Why:
+///     The dispatcher matches on these two variants without loading this module's details.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type { SizesAnswer } from './gcloud-sizes-settings.ts';
+/// ```
 use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 
 /// Import the shared destroy info line builder.
@@ -58,7 +88,7 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 /// ```ts
 /// function sayInfoLine(tag, message) { process.stdout.write(`[info] [${new Date().toISOString()}] [mvm] [${tag}] ${message}\n`); }
 /// ```
-use crate::checking_and_wording_a_destroy::destroy_text::say_info_line;
+use crate::checking_and_wording_a_destroy::destroy_text::say_info_line_for;
 
 /// Import the shared refusal builder.
 /// What:
@@ -87,7 +117,7 @@ use crate::answering_host_commands::host_list_answering::refusal;
 /// ```
 use crate::answering_host_commands::host_destroy_preflight::{
     DestroyBeginning,
-    begin_destroy,
+    begin_destroy_for,
 };
 
 /// Import the shared host notes and helpers.
@@ -108,7 +138,7 @@ use crate::starting_programs_and_ssh::notes_on_a_host::{
     HostNote,
     HostOs,
     NoteState,
-    note_file_path,
+    note_file_path_for,
     read_host_notes,
     remove_host_file,
 };
@@ -229,9 +259,10 @@ fn end_one_noted_machine(
             note.name, note.name
         ));
     }
-    let path: String = note_file_path(HostOs::Windows, note.attempt.as_str());
+    let path: String = note_file_path_for(&host.who, HostOs::Windows, note.attempt.as_str());
     remove_host_file(host, alias, HostOs::Windows, path.as_str())?;
-    say_info_line(
+    say_info_line_for(
+        &host.who,
         "endOneNotedMachine",
         format!("ended machine {} on host {alias}", note.name),
     );
@@ -262,11 +293,12 @@ fn end_one_noted_machine(
 pub(crate) fn answer(
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> SizesAnswer {
     // What: the settled name word, hosts, settings and computer mark,
     // or the answer a shared guard already decided.
     // Why:  today's destroy asks every offering host and ignores `--host`.
-    let start = match begin_destroy(matches, raw_words, HYPER_V_PROVIDER, false) {
+    let start = match begin_destroy_for(who, matches, raw_words, HYPER_V_PROVIDER, false) {
         DestroyBeginning::Ready {
             start,
         } => start,
@@ -288,7 +320,7 @@ pub(crate) fn answer(
     let mark: String = start.mark;
     // What: the host caller with this call's caches and warnings.
     // Why:  notes and the destroy script share one alias plan and reach.
-    let mut host_ssh: HostSsh = HostSsh::new(settings);
+    let mut host_ssh: HostSsh = HostSsh::new_for(who, settings);
     // What: the notes matching the word, each with its host alias.
     // Why:  every host is read before any machine is ended.
     let mut found: Vec<(String, HostNote)> = Vec::new();

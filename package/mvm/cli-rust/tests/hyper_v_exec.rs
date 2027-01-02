@@ -18,6 +18,14 @@
 // Why:  the trap script, the stand-in and `/bin/sh` are Unix calls.
 #![cfg(unix)]
 
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
+/// Import the shared helpers of this job.
+mod running_a_host_stand_in_program;
+/// Import the shared helpers this file uses.
+use running_a_host_stand_in_program::write_vm as write_vm_record;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 /// Import the real home folder helper for a short runtime folder.
@@ -107,21 +115,6 @@ struct Sandbox {
     guest_ssh_command: String,
     /// The log of scp copies the stand-in made.
     scp_log: PathBuf,
-}
-
-/// Find Node on this test process's `PATH`.
-fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
 }
 
 /// Parse one made-up JSON fixture text into a value.
@@ -301,38 +294,6 @@ fn write_ready_note(
         Value::Object(object).to_string(),
     )
     .expect("the note file must be writable");
-}
-
-/// Write one Windows machine record into the stand-in host.
-fn write_vm_record(
-    sandbox: &Sandbox,
-    id: &str,
-    folder: &str,
-    state: &str,
-) {
-    let alias_folder: PathBuf = sandbox.state.join(HOST_ALIAS);
-    fs::create_dir_all(alias_folder.as_path()).expect("the alias folder must be creatable");
-    let file: PathBuf = alias_folder.join("hyperv-vms.json");
-    let mut vms: Vec<Value> = match fs::read_to_string(file.as_path()) {
-        Ok(text) => serde_json::from_str::<Value>(text.as_str())
-            .ok()
-            .and_then(|value| return value.as_array().cloned())
-            .unwrap_or_default(),
-        Err(_error) => Vec::new(),
-    };
-    let mut object = serde_json::Map::new();
-    object.insert("id".to_owned(), Value::from(id));
-    object.insert("name".to_owned(), Value::from("made-up-vm"));
-    object.insert("folder".to_owned(), Value::from(folder));
-    object.insert("diskPath".to_owned(), Value::from("C:\\mvm\\disk.vhdx"));
-    object.insert("parentPath".to_owned(), Value::from("C:\\mvm\\base.vhdx"));
-    object.insert("state".to_owned(), Value::from(state));
-    object.insert("computerName".to_owned(), Value::from("made-up-computer"));
-    object.insert("mac".to_owned(), Value::from("00:00:00:00:00:01"));
-    object.insert("networkAdapter".to_owned(), Value::from(true));
-    vms.push(Value::Object(object));
-    fs::write(file.as_path(), Value::Array(vms).to_string())
-        .expect("the vm state file must be writable");
 }
 
 /// Write one ready Windows machine with its marker,

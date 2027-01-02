@@ -64,6 +64,7 @@ export async function utmRunCommit({
   needs,
   prefix,
   pull = [],
+  push = [],
   quietReport,
   vcpus,
   words,
@@ -78,6 +79,7 @@ export async function utmRunCommit({
   readonly needs?: readonly VirtualMachineNeed[];
   readonly prefix?: string;
   readonly pull?: readonly string[];
+  readonly push?: readonly string[];
   readonly quietReport?: boolean;
   readonly vcpus?: number;
   readonly words: readonly string[];
@@ -100,6 +102,7 @@ export async function utmRunCommit({
       ...(needs === undefined ? {} : { needs, }),
       ...(prefix === undefined ? {} : { prefix, }),
       pull,
+      push,
       ...(quietReport === undefined ? {} : { quietReport, }),
       ...(vcpus === undefined ? {} : { vcpus, }),
       words,
