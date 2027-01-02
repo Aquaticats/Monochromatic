@@ -99,6 +99,11 @@ const INTERNAL_ERROR_STATUS: u16 = 500;
 /// Operation name the HTTPS write path uses for an instance delete.
 const INSTANCE_DELETE_LABEL: &str = "compute.instances.delete";
 
+/// Operation name the HTTPS write path uses for a disk delete,
+/// copied from the translate of a `gcloud compute disks delete` in
+/// `package/mvm/cli/src/backend/gcloud/gcloud-https-write-translator.ts:180`.
+const DISK_DELETE_LABEL: &str = "compute.disks.delete";
+
 /// Lowercase hexadecimal digits of a request id.
 const HEX_DIGITS: [u8; 16] = *b"0123456789abcdef";
 
@@ -381,6 +386,64 @@ fn wait_for_operation(
     }
 }
 
+/// Send one delete of a zonal resource and wait for its operation.
+/// What:
+///     `fn delete_zoned_step(context, label, resource_word, project, zone, name, request_id) -> GcloudAnswer`
+///     sends the DELETE of one resource under `resource_word` with its request id,
+///     waits for the answered operation,
+///     and answers today's successful or refused answer.
+///     Its sibling is today's `sendDeleteOrPatch` for a plain delete.
+/// Why:
+///     Instance and disk deletes differ only in their resource word and operation label.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function deleteZonedStep({ context, label, resourceWord, project, zone, name, requestId }): Promise<GcloudAnswer> { ... }
+/// ```
+fn delete_zoned_step(
+    context: &GcloudReadContext,
+    label: &str,
+    resource_word: &str,
+    project: &str,
+    zone: &str,
+    name: &str,
+    request_id: &str,
+) -> GcloudAnswer {
+    let path: String = format!(
+        "/projects/{}/zones/{}/{resource_word}/{}",
+        encode_component(project),
+        encode_component(zone),
+        encode_component(name)
+    );
+    let sent: WriteReply = send_write(
+        context,
+        label,
+        HttpMethod::Delete,
+        path.as_str(),
+        &[("requestId", request_id)],
+    );
+    let operation: Value = match sent {
+        WriteReply::Answer {
+            answer,
+        } => return answer,
+        WriteReply::Json {
+            value,
+        } => value,
+    };
+    let finished: Value = match wait_for_operation(context, label, &operation, project, zone) {
+        Ok(done_value) => done_value,
+        Err(answer) => return answer,
+    };
+    return GcloudAnswer {
+        status: Some(0),
+        stdout: serde_json::to_string(&finished).unwrap_or_default(),
+        stderr: String::new(),
+        timed_out: false,
+        deadline_ms: None,
+        api_unanswered: false,
+    };
+}
+
 /// Send one instance delete step and wait for its operation.
 /// What:
 ///     `pub(crate) fn delete_instance_step(context, project, zone, full_name, request_id) -> GcloudAnswer`
@@ -402,38 +465,45 @@ pub(crate) fn delete_instance_step(
     full_name: &str,
     request_id: &str,
 ) -> GcloudAnswer {
-    let path: String = format!(
-        "/projects/{}/zones/{}/instances/{}",
-        encode_component(project),
-        encode_component(zone),
-        encode_component(full_name)
-    );
-    let sent: WriteReply = send_write(
+    return delete_zoned_step(
         context,
         INSTANCE_DELETE_LABEL,
-        HttpMethod::Delete,
-        path.as_str(),
-        &[("requestId", request_id)],
+        "instances",
+        project,
+        zone,
+        full_name,
+        request_id,
     );
-    let operation: Value = match sent {
-        WriteReply::Answer {
-            answer,
-        } => return answer,
-        WriteReply::Json {
-            value,
-        } => value,
-    };
-    let finished: Value =
-        match wait_for_operation(context, INSTANCE_DELETE_LABEL, &operation, project, zone) {
-            Ok(done_value) => done_value,
-            Err(answer) => return answer,
-        };
-    return GcloudAnswer {
-        status: Some(0),
-        stdout: serde_json::to_string(&finished).unwrap_or_default(),
-        stderr: String::new(),
-        timed_out: false,
-        deadline_ms: None,
-        api_unanswered: false,
-    };
+}
+
+/// Send one disk delete step and wait for its operation.
+/// What:
+///     `pub(crate) fn delete_disk_step(context, project, zone, disk_name, request_id) -> GcloudAnswer`
+///     sends the DELETE of one disk with its request id,
+///     waits for the answered operation,
+///     and answers today's successful or refused answer.
+///     Its sibling is today's `sendDeleteOrPatch` for a plain disk delete.
+/// Why:
+///     Removing a kept template disk sends this one changing request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function deleteDiskStep({ context, project, zone, diskName, requestId }): Promise<GcloudAnswer> { ... }
+/// ```
+pub(crate) fn delete_disk_step(
+    context: &GcloudReadContext,
+    project: &str,
+    zone: &str,
+    disk_name: &str,
+    request_id: &str,
+) -> GcloudAnswer {
+    return delete_zoned_step(
+        context,
+        DISK_DELETE_LABEL,
+        "disks",
+        project,
+        zone,
+        disk_name,
+        request_id,
+    );
 }
