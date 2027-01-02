@@ -252,13 +252,6 @@ class TabletopRowHopWiringTest {
     private val textColors: Set<Int>
         get() = setOf(scheme.onSurface.toArgb(), scheme.onSurfaceVariant.toArgb())
 
-    /** Colors the generated deck's text carries from the shared fallback palette. */
-    private val generatedTextColors: Set<Int>
-        get() = setOf(
-            FALLBACK_BASELINE_PALETTE.light.onSurface.toComposeColor().toArgb(),
-            FALLBACK_BASELINE_PALETTE.light.onSurfaceVariant.toComposeColor().toArgb(),
-        )
-
     // What:     `theRowTheBandCutsIsDrawnBelowItWithItsOwnTapTarget` is E3's own case.
     // Why:      The earlier rule moved only the drawn text, so a title sat inside its neighbour's row and a tap on the
     //           words hit the other row. The case pins what fixes it: the first row whose title the band would cut
