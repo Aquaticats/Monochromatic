@@ -450,6 +450,9 @@ export default _default_1;
  @param outputDir - Shared output directory; committed Claude Code plugin
    bundles override this to `bundle/node`.
 
+ @param outputOverrides - Shallow output-option overrides for consumers
+   needing e.g. `codeSplitting: false`.
+
  @returns One single-input rolldown config per entry.
 
  @example
@@ -463,9 +466,11 @@ export function perEntryNodeConfig(
   {
     entries,
     outputDir = 'dist/final/node',
+    outputOverrides = {},
   }: {
     readonly entries: readonly string[];
     readonly outputDir?: string;
+    readonly outputOverrides?: OutputOptions;
   },
 ): RolldownOptions[] {
   return defineConfig(entries.map(function toSingleEntryConfig(entry: string,): RolldownOptions {
@@ -479,6 +484,7 @@ export function perEntryNodeConfig(
         ...baseOutput,
         dir: outputDir,
         cleanDir: false,
+        ...outputOverrides,
       },
     },);
     return {

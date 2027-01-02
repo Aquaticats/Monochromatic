@@ -1486,6 +1486,9 @@ importers:
       '@monochromatic-dev/claude-code-plugin-source':
         specifier: workspace:*
         version: link:../source
+      '@monochromatic-dev/installing-a-user-unit-core-ts':
+        specifier: workspace:*
+        version: link:../../installing-a-user-unit/core-ts
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
