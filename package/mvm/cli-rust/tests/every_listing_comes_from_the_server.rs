@@ -74,7 +74,10 @@ use std::fs;
 /// ```ts
 /// // Built in: string.
 /// ```
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Import the process builder,
 /// child handle,
@@ -94,7 +97,6 @@ use std::path::PathBuf;
 use std::process::{
     Child,
     Command,
-    ExitStatus,
     Stdio,
 };
 
@@ -215,22 +217,19 @@ struct ServerArm {
 /// type WorkCount = { programs: number; connections: number };
 /// ```
 fn program_work(world: &ProviderWorld) -> (usize, usize) {
-    return match &world.proof {
-        Proof::ParentLog {
-            log,
-        } => {
-            let text: String = fs::read_to_string(log.as_path()).unwrap_or_default();
-            let programs: usize = text.lines().filter(|line| return !line.is_empty()).count();
-            return (programs, 0);
-        }
-        Proof::Http => {
-            let http = world
-                .http
-                .as_ref()
-                .expect("an HTTP world must hold its stand-in");
-            return (0, http.connections.load(Ordering::SeqCst));
-        }
-    };
+    if let Proof::ParentLog {
+        log,
+    } = &world.proof
+    {
+        let text: String = fs::read_to_string(log.as_path()).unwrap_or_default();
+        let programs: usize = text.lines().filter(|line| return !line.is_empty()).count();
+        return (programs, 0);
+    }
+    let http = world
+        .http
+        .as_ref()
+        .expect("an HTTP world must hold its stand-in");
+    return (0, http.connections.load(Ordering::SeqCst));
 }
 
 /// Build the command that runs the built program for one listing.
@@ -394,12 +393,12 @@ fn spawn_client(
 /// ```
 fn read_answer(
     status: Option<i32>,
-    out_path: &PathBuf,
-    err_path: &PathBuf,
+    out_path: &Path,
+    err_path: &Path,
 ) -> Result<ClientAnswer, String> {
-    let stdout: Vec<u8> = fs::read(out_path.as_path())
+    let stdout: Vec<u8> = fs::read(out_path)
         .map_err(|error| return format!("the client output file could not be read: {error}"))?;
-    let stderr: Vec<u8> = fs::read(err_path.as_path())
+    let stderr: Vec<u8> = fs::read(err_path)
         .map_err(|error| return format!("the client error file could not be read: {error}"))?;
     return Ok(ClientAnswer {
         status,
@@ -677,8 +676,8 @@ fn children_of(parent: u32) -> Vec<u32> {
 /// ```
 fn wait_until_nothing_left(
     server_pid: u32,
-    out_path: &PathBuf,
-    err_path: &PathBuf,
+    out_path: &Path,
+    err_path: &Path,
 ) -> Option<String> {
     let deadline: Instant = Instant::now() + CLOSE_DEADLINE;
     loop {
