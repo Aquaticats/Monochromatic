@@ -34,6 +34,8 @@ use crate::environment::{
 /// import { Reply, Request, callChangeWithProgress, callRead } from 'wfwc_service_messages';
 /// ```
 use wfwc_service_messages::{
+    ClientError,
+    FrameError,
     Reply,
     Request,
     call_change_with_progress,
@@ -55,6 +57,7 @@ pub fn send_read(request: &Request) -> ReadAnswer<Reply> {
         Ok(Reply::Refused {
             reason,
         }) => return ReadAnswer::Refused(reason),
+        Ok(Reply::StillWorking) => return ReadAnswer::StillWorking,
         Ok(other) => return ReadAnswer::Value(other),
         Err(_) => return ReadAnswer::NoAnswer,
     }
@@ -81,6 +84,7 @@ pub fn read_from_service<T>(
         // `map_or` gives the first value for `None` and otherwise wraps what was picked.
         ReadAnswer::Value(reply) => pick(reply).map_or(ReadAnswer::NoAnswer, ReadAnswer::Value),
         ReadAnswer::Refused(reason) => ReadAnswer::Refused(reason),
+        ReadAnswer::StillWorking => ReadAnswer::StillWorking,
         ReadAnswer::NoAnswer => ReadAnswer::NoAnswer,
     };
 }
@@ -121,6 +125,7 @@ pub fn change_answer_from_reply(reply: Reply) -> ChangeAnswer {
                 reason,
             };
         }
+        Reply::StillWorking => return ChangeAnswer::StillWorking,
         Reply::ServiceState {
             ..
         } => {
@@ -156,6 +161,16 @@ pub fn send_change_with_progress(
     // `match` maps a missing service or a refused change to its change answer.
     match call_change_with_progress(request.clone(), on_progress) {
         Ok(reply) => return change_answer_from_reply(reply),
+        Err(ClientError::TimedOut) => {
+            return ChangeAnswer::OutcomeUnknown {
+                message: "The service did not answer within the time limit. It may have changed something, so check with wfwc rules and wfwc.".to_string(),
+            };
+        }
+        Err(ClientError::Frame(FrameError::Io(_))) => {
+            return ChangeAnswer::OutcomeUnknown {
+                message: "The connection to the service ended before its answer arrived. It may have changed something, so check with wfwc rules and wfwc.".to_string(),
+            };
+        }
         Err(_) => return ChangeAnswer::NoAnswer,
     }
 }

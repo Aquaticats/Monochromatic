@@ -297,6 +297,9 @@ pub(super) fn answers_or_unknown(
     let answers: AnswersView = match env.service_answers() {
         ReadAnswer::Value(value) => value,
         ReadAnswer::Refused(reason) => return Err(reason),
+        ReadAnswer::StillWorking => {
+            return Err("the service is still working on it".to_string());
+        }
         ReadAnswer::NoAnswer => return Err("the service did not answer".to_string()),
     };
     // What:     The `?` after `env.all_other_rules()` returns the error early when it is `Err`,

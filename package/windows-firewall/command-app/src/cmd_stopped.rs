@@ -69,6 +69,7 @@ use wfwc_rule_core::screen::{
     change_failed_screen,
     service_not_answering_screen,
     service_not_running_screen,
+    service_still_working_screen,
     stopped_list_screen,
 };
 /// What:
@@ -110,6 +111,11 @@ pub fn run_stopped(env: &mut dyn Environment) -> i32 {
             show_screen(env, &screen);
             return 1;
         }
+        ReadAnswer::StillWorking => {
+            let screen: Screen = service_still_working_screen();
+            show_screen(env, &screen);
+            return 1;
+        }
         ReadAnswer::NoAnswer => {
             let screen: Screen = service_not_running_screen();
             show_screen(env, &screen);
@@ -121,6 +127,11 @@ pub fn run_stopped(env: &mut dyn Environment) -> i32 {
         ReadAnswer::Value(value) => value,
         ReadAnswer::Refused(reason) => {
             let screen: Screen = change_failed_screen(reason.as_str());
+            show_screen(env, &screen);
+            return 1;
+        }
+        ReadAnswer::StillWorking => {
+            let screen: Screen = service_still_working_screen();
             show_screen(env, &screen);
             return 1;
         }

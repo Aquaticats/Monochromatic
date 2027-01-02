@@ -180,7 +180,8 @@ use wfwc_service_messages::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ReadAnswer<T> = { kind: 'value'; value: T } | { kind: 'refused'; reason: string } | { kind: 'no_answer' };
+/// type ReadAnswer<T> = { kind: 'value'; value: T } | { kind: 'refused'; reason: string }
+///   | { kind: 'still_working' } | { kind: 'no_answer' };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ReadAnswer<T> {
@@ -194,6 +195,8 @@ pub enum ReadAnswer<T> {
         /// What the service said.
         String,
     ),
+    /// The service took the request and is still working on it.
+    StillWorking,
     /// The service could not be reached or did not answer.
     NoAnswer,
 }
@@ -211,7 +214,8 @@ pub enum ReadAnswer<T> {
 /// type ChangeAnswer =
 ///   | { kind: 'changed'; undo_remaining_seconds: number; conflicts: RuleConflictNotice[] }
 ///   | { kind: 'not_as_seen'; detail: string }
-///   | { kind: 'refused'; reason: string }
+///   | { kind: 'refused'; reason: string } | { kind: 'still_working' }
+///   | { kind: 'outcome_unknown'; message: string }
 ///   | { kind: 'undone' } | { kind: 'nothing_to_undo' } | { kind: 'undo_too_late' }
 ///   | { kind: 'no_answer' } | { kind: 'permission_denied' };
 /// ```
@@ -234,6 +238,13 @@ pub enum ChangeAnswer {
     Refused {
         /// What was refused.
         reason: String,
+    },
+    /// The service took the change and is still working on it.
+    StillWorking,
+    /// The change was sent and its outcome is not known.
+    OutcomeUnknown {
+        /// What may have happened and where to look.
+        message: String,
     },
     /// The last change was taken back.
     Undone,

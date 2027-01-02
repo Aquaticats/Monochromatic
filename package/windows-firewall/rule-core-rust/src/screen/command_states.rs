@@ -175,6 +175,58 @@ pub fn not_as_seen_screen() -> Screen {
 }
 
 /// What:
+///     `service_still_working_screen` says the service took a read request and is still working on it.
+/// Why:
+///     A taken request that takes long says it is still being worked on instead of being refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function serviceStillWorkingScreen(): Screen
+/// ```
+pub fn service_still_working_screen() -> Screen {
+    let lines: Vec<Line> = Vec::from([
+        Line::plain("  The background part of wfwc took your request and is still working on it."),
+        Line::plain("  Type wfwc, it offers to repair a stuck service."),
+    ]);
+    return Screen::new(lines, None);
+}
+
+/// What:
+///     `change_still_working_screen` says a taken change may still change something.
+/// Why:
+///     A taken change that takes long is never called refused and names how to look.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function changeStillWorkingScreen(): Screen
+/// ```
+pub fn change_still_working_screen() -> Screen {
+    let lines: Vec<Line> = Vec::from([
+        Line::plain("  The background part of wfwc took your change and is still working on it."),
+        Line::plain("  It may have changed something, so check with wfwc rules and wfwc."),
+    ]);
+    return Screen::new(lines, None);
+}
+
+/// What:
+///     `change_outcome_unknown_screen` quotes why a sent change's outcome is unknown.
+/// Why:
+///     A change that may have happened is never called refused and names how to look.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function changeOutcomeUnknownScreen(message: string): Screen
+/// ```
+pub fn change_outcome_unknown_screen(message: &str) -> Screen {
+    let safe_message: String = sanitize_external(message);
+    let lines: Vec<Line> = Vec::from([
+        Line::plain("  The change was sent, but its answer did not arrive."),
+        Line::plain(&format!("  {safe_message}")),
+    ]);
+    return Screen::new(lines, None);
+}
+
+/// What:
 ///     `service_not_answering_screen` says the background part did not answer and points to setup.
 /// Why:
 ///     A stopped or hung service must neither hang the command nor claim a change happened.

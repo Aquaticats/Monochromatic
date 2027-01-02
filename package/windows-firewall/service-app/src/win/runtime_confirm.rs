@@ -46,20 +46,17 @@ use crate::win::runtime::{
 /// ```
 use crate::win::runtime_files::observe_target_with_progress;
 /// What:
-///     `std::sync::{ Arc, atomic::{ AtomicBool, Ordering }, mpsc::Sender }` share cancellation and channel senders.
+///     `std::sync::{ atomic::AtomicBool, mpsc::Sender }` are the observation's unused cancellation flag
+///     and the channel sender.
 /// Why:
-///     The worker reports its observation back to the runtime and honours a client that left.
+///     The worker reports its observation back to the runtime after the request was taken.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Shared atomic flag and channel sender.
+/// // Cancellation flag and channel sender.
 /// ```
 use std::sync::{
-    Arc,
-    atomic::{
-        AtomicBool,
-        Ordering,
-    },
+    atomic::AtomicBool,
     mpsc::Sender,
 };
 /// What:
@@ -123,14 +120,14 @@ pub(crate) fn spawn_confirm_observation(
     let mut worker_core = runtime.core.clone();
     let sender: Sender<RuntimeEvent> = runtime.sender.clone();
     let reply_sender: Sender<JobReply> = job.reply.clone();
-    let cancelled: Arc<AtomicBool> = job.cancelled.clone();
-    let client_handle: Arc<std::sync::atomic::AtomicUsize> = job.client_handle.clone();
     let request: Request = job.request;
     let _worker = thread::spawn(move || {
-        let result = observe_target_with_progress(&mut worker_core, &seen, |_found| {}, &cancelled);
-        if cancelled.load(Ordering::SeqCst) {
-            return;
-        }
+        let result = observe_target_with_progress(
+            &mut worker_core,
+            &seen,
+            |_found| {},
+            &AtomicBool::new(false),
+        );
         match result {
             Ok((observed, _folder_scan)) => {
                 let change = PendingChange {
@@ -139,8 +136,6 @@ pub(crate) fn spawn_confirm_observation(
                     folder_scan: None,
                     signature_cache: worker_core.data.signature_cache,
                     reply: reply_sender,
-                    cancelled,
-                    client_handle,
                 };
                 let _ = sender.send(RuntimeEvent::ChangeReady {
                     change: Box::new(change),
