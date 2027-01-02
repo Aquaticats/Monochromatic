@@ -5,6 +5,9 @@
  @module
  */
 
+import { writeFile, } from 'node:fs/promises';
+import { join, } from 'node:path';
+
 import {
   describe,
   expect,
@@ -101,13 +104,74 @@ await describe({
           caught = error;
         }
         expect(caught,).toBeInstanceOf(Error,);
-        const message = (caught as Error).message;
+        const { message, } = caught as Error;
         expect(message,).toContain('Ubuntu 24.04',);
         expect(message,).toContain('Ubuntu 26.04',);
         expect(message,).toContain('--backend gcloud',);
         expect(message,).toContain('--backend libvirt',);
         expect(message,).toContain('--backend auto',);
       },
+    },),
+    it({
+      name: 'leaves out only a provider whose known image is older than the need, and asks podman for the image of this run',
+      fn: async () => {
+        expect(providersWithoutTheNeed({
+          needs: ['desktop',],
+          providers: ['hetzner', 'ovh', 'gcloud-run',],
+        },).size,).toBe(0,);
+        expect(providersWithoutTheNeed({
+          needs: ['pinned-tools',],
+          providers: ['beam', 'beam-container',],
+        },).has('beam',),).toBe(false,);
+        expect(providersWithoutTheNeed({
+          needs: ['qml',],
+          providers: ['beam-container',],
+        },).has('beam-container',),).toBe(true,);
+        expect(providersWithoutTheNeed({
+          image: 'docker.io/library/ubuntu:22.04',
+          needs: ['qml',],
+          providers: ['podman',],
+        },).get('podman',) ?? '',).toContain('Ubuntu 22.04',);
+        expect(providersWithoutTheNeed({
+          image: 'docker.io/library/ubuntu:26.04',
+          needs: ['qml',],
+          providers: ['podman',],
+        },).size,).toBe(0,);
+        expect(providersWithoutTheNeed({
+          image: 'a-custom-template',
+          needs: ['desktop',],
+          providers: ['libvirt',],
+        },).size,).toBe(0,);
+      },
+    },),
+    ...[{ provider: 'beam', system: 'Ubuntu 24.04', }, { provider: 'beam-container', system: 'Ubuntu 22.04', },].map(function refusedDesktopBackend({
+      provider,
+      system,
+    },) {
+      return it({
+        name: `refuses a named ${provider} run-commit that needs the desktop before asking any provider`,
+        fn: async () => {
+          await using sandbox = await createSandbox({},);
+          const state = await prepareBeamWorld({
+            machines: {},
+            sandbox,
+            scenario: {},
+          },);
+          await writeFile(join(sandbox.home, 'chromapm.lock.json',), '{}\n',);
+          const ran = await runCli({
+            args: ['--backend', provider, 'run-commit', '--needs', 'desktop', '--', 'true',],
+            backendWords: [],
+            cwd: sandbox.home,
+            env: beamEnv({ state, },),
+            sandbox,
+          },);
+          expect(ran.exitCode,).not.toBe(0,);
+          expect(ran.stderr,).toContain('nothing was rented',);
+          expect(ran.stderr,).toContain(system,);
+          expect(ran.stderr,).toContain('Ubuntu 26.04',);
+          expect(await beamCalls({ state, },),).toEqual([],);
+        },
+      },);
     },),
     ...[
       ['create', '--needs-vm', 'kvm', 'dev-01',],

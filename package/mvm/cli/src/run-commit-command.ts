@@ -16,6 +16,8 @@ import type {
   BackendKind,
 } from './backend/types.ts';
 import { MACHINE_MAY_STILL_STAND_EXIT_STATUS, } from './machine-may-still-stand.ts';
+import { providerNeedsOfRunCommit, } from './backend/run-commit/provider-needs-of-run-commit.ts';
+import { refuseANeedTheProviderLacks, } from './backend/which-providers-meet-a-need.ts';
 import type { MvmArgs, } from './index-parsers.ts';
 
 /**
@@ -70,6 +72,16 @@ export async function runCommitInAMachine({
       throw new Error(`mvm run-commit --image windows runs only on the hyper-v backend: select one with --backend hyper-v; the ${kind} backend has no Windows run-commit machine`,);
     }
   }
+  refuseANeedTheProviderLacks({
+    ...(args.image === undefined ? {} : { image: args.image, }),
+    needs: await providerNeedsOfRunCommit({
+      ...(args.addedNeeds === undefined ? {} : { addedNeeds: args.addedNeeds, }),
+      ...(args.needs === undefined ? {} : { needs: args.needs, }),
+      root: process.cwd(),
+      words: args.words,
+    },),
+    provider: kind,
+  },);
   if (backend.runCommit === undefined) {
     throw new Error(
       'mvm run-commit runs on the aws, beam, gcloud, hyper-v, libvirt, utm and auto backends: select one with --backend aws, --backend beam, --backend gcloud, --backend hyper-v, --backend libvirt, --backend utm, --backend auto or MVM_BACKEND naming one of them',

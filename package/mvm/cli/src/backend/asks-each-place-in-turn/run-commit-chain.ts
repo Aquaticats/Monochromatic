@@ -53,9 +53,7 @@ import {
 import { gatherCloudOffers, } from './gather-offers.ts';
 import { askOrder, } from './creation-order.ts';
 import { admitThisWorkstation, } from './run-commit-local-admission.ts';
-import { placesTooOldForTheBuildTools, } from './run-commit-places-too-old-for-the-build-tools.ts';
-import { providersWithoutTheNeed, } from '../which-providers-meet-a-need.ts';
-import { runCommitNeedsOf, } from '../run-commit/run-commit-work-needs.ts';
+import { runCommitSystemExclusions, } from './run-commit-system-exclusions.ts';
 import type { VirtualRunCommitArgs, } from './run-commit-chain-arguments.ts';
 import { attemptWithRoom, } from './run-commit-provider-with-room.ts';
 import { recordedRunCommitPort, } from './run-commit-record.ts';
@@ -269,36 +267,15 @@ async function buildRunCommitAttempts({
     ...(args.vcpus === undefined ? {} : { vcpus: args.vcpus, }),
   };
   /**
-   Places whose system cannot run the build tools this command needs. A
-   run-commit names no image, so no place is left out for one.
+   Places whose system cannot meet a need of this command.
    */
-  const exclusions = await placesTooOldForTheBuildTools({
-    ...(args.addedNeeds === undefined ? {} : { addedNeeds: args.addedNeeds, }),
+  const exclusions = await runCommitSystemExclusions({
+    args,
+    kind,
+    needs,
+    notePassover,
     root,
-    words: args.words,
   },);
-  const needsOfJob = await runCommitNeedsOf({
-    ...(args.addedNeeds === undefined ? {} : { addedNeeds: args.addedNeeds, }),
-    root,
-    words: args.words,
-  },);
-  const systemNeeds = [
-    ...(needsOfJob.needsDesktop ? ['desktop',] as const : []),
-    ...(needsOfJob.needsQmlRuntime ? ['qml',] as const : []),
-    ...(needsOfJob.reasons.pinnedTools.length > 0 ? ['pinned-tools',] as const : []),
-  ];
-  const systemExclusions = providersWithoutTheNeed({
-    needs: systemNeeds,
-    providers: ['libvirt', 'beam', 'gcloud', 'aws', 'podman', 'beam-container', 'gcloud-run',],
-  },);
-  for (const [provider, reason] of systemExclusions) {
-    if (!exclusions.has(provider,))
-      exclusions.set(provider, reason,);
-  }
-  if (kind === 'container') {
-    for (const reason of exclusions.values())
-      notePassover(reason,);
-  }
   /**
    Every cloud offer this job may run on, in the order they are worth trying.
    All are read before the first is asked, because a run that finds no room waits

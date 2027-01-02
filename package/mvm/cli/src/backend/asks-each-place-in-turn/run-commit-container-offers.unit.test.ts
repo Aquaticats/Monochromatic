@@ -1099,6 +1099,60 @@ await describe({
       },
     },),
     it({
+      name: 'gives a job that needs the desktop to a Google Cloud machine and to no older system',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const fixture = await gitFixture({ sandbox, withBuildTools: true, },);
+        /**
+         Stand-ins behind the ports of this case.
+         */
+        const asked = standIns();
+        const ports = portsOfStandIns(asked,);
+        const container = ports.get('beam-container',);
+        if (container === undefined)
+          throw new Error('the stand-ins have no Beam container port',);
+        /**
+         The Beam container port as a fully typed value for this case's ports.
+         */
+        const containerPort: RunCommitPort = container;
+        /**
+         One stand-in port for a named provider.
+         */
+        function standInPort(kind: 'beam' | 'gcloud',): RunCommitPort {
+          return {
+            ...containerPort,
+            createMachine: async function createFor(request,) {
+              return await asked[kind].backend.create({ name: request.name, },);
+            },
+            destroyMachine: async function destroyFor({ name, },) {
+              await asked[kind].backend.destroy({ word: name, },);
+            },
+            kind,
+          };
+        }
+        await using world = await buildWorld({
+          probe: OVER_THRESHOLD,
+          runCommitPorts: new Map<ProviderName, RunCommitPort>([
+            ...ports,
+            ['beam', standInPort('beam',),],
+            ['gcloud', standInPort('gcloud',),],
+          ],),
+        },);
+        const previous = process.cwd();
+        using _cwd = {
+          [Symbol.dispose](): void {
+            process.chdir(previous,);
+          },
+        };
+        process.chdir(fixture.work,);
+        const outcome = await world.backend.runCommit?.({ addedNeeds: ['desktop',], prefix: 'rq', words: ['true',], },);
+        expect(outcome?.exitCode,).toBe(0,);
+        expect(asked.gcloud.creates,).toHaveLength(1,);
+        for (const kind of ['aws', 'beam', 'beam-container', 'gcloud-run', 'libvirt', 'podman',] as const)
+          expect(asked[kind].creates,).toHaveLength(0,);
+      },
+    },),
+    it({
       name: 'asks no other place, this workstation included, once a signal interrupted the create at the cheapest',
       fn: async () => {
         await using sandbox = await createSandbox({},);
