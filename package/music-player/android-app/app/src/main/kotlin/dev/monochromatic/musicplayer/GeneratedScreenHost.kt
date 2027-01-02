@@ -83,6 +83,17 @@ import androidx.compose.ui.text.TextStyle
 // ```
 import androidx.compose.ui.graphics.Color
 
+// What:     `import androidx.compose.ui.input.InputMode` names keyboard input and `LocalInputModeManager` reads which
+//           input mode the window last saw.
+// Why:      the shared focus rings draw only while the last input was the keyboard, and Android reports that mode here.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { InputMode, useInputMode } from '@compose/ui';
+// ```
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
+
 // What:     `import androidx.compose.ui.platform.LocalDensity` reads pixels per dp and the system text scale.
 // Why:      text sizes, lengths and the optical size axes follow the device's own text curve.
 //
@@ -174,6 +185,15 @@ import dev.monochromatic.musicplayer.core.CreaseState
 // import { CREASE_FLOOR_WIDTH_PX } from './core/SettingsPaneSplit';
 // ```
 import dev.monochromatic.musicplayer.core.CREASE_FLOOR_WIDTH_PX
+
+// What:     `import dev.monochromatic.musicplayer.generated.Focus` is the generated `.slint` Focus global.
+// Why:      the host tells the shared focus rings whether the last input was a keyboard.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Focus } from './generated/Focus';
+// ```
+import dev.monochromatic.musicplayer.generated.Focus
 
 // What:     `import dev.monochromatic.musicplayer.generated.Fold` is the generated `.slint` Fold global.
 // Why:      a generated screen reads the fold rectangle through this object.
@@ -661,6 +681,8 @@ internal fun generatedScreenHost(
     val inversion = LocalThemeInversion.current
     /** Whether the system appearance is dark. */
     val systemDark: Boolean = isSystemInDarkTheme()
+    /** Whether the last input in this window was the keyboard, which shows the shared focus rings. */
+    val keyboardInput: Boolean = LocalInputModeManager.current.inputMode == InputMode.Keyboard
     /** Whether big movements move, as BigMotion.kt reads the three system scales. */
     val bigMotion: Boolean = rememberBigMotion().value
     /** Whether the animator animations are off, which is Slint's reduced-motion answer. */
@@ -692,6 +714,9 @@ internal fun generatedScreenHost(
         if (SlintPlatform.systemDark != systemDark) {
             SlintPlatform.systemDark = systemDark
         }
+        // The shared focus rings follow the window's input mode: keyboard focus shows them, a pointer hides them.
+        if (Focus.ringVisible.value != keyboardInput) Focus.ringVisible.value = keyboardInput
+
         // The generated Sp table is written by SlintTextScaleArea after composition, so each base size carries
         // what Android's own text curve makes of it at this scale.
         // The generated Theme global's dark roles from the shared palette or the Material scheme.
