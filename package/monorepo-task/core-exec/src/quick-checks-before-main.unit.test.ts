@@ -5,15 +5,17 @@
  @module
  */
 
+import { Buffer, } from 'node:buffer';
 import { spawnSync, } from 'node:child_process';
 import {
   chmod,
   mkdir,
   mkdtempDisposable,
   readFile,
+  unlink,
   writeFile,
 } from 'node:fs/promises';
-import { join, resolve as resolvePath, } from 'node:path';
+import { dirname, join, resolve as resolvePath, } from 'node:path';
 import { setImmediate, } from 'node:timers/promises';
 import { fileURLToPath, } from 'node:url';
 
@@ -77,6 +79,11 @@ const COUNT_TEST_CHANGED_FILES = 20;
 const QUICK_CHECKS_PROGRAM_TIMEOUT_MILLISECONDS = 60_000;
 
 /**
+ The picture's bytes: no UTF-8, with a NUL byte and a line feed among them.
+ */
+const PICTURE_BYTES = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff, 0x80, 0x0a],);
+
+/**
  Source of a Git program that logs every start and then runs the standing Git.
 
  @returns the program's source
@@ -112,6 +119,95 @@ function fixtureGit({ repo, args, environment }: {
   },);
   if (result.status !== 0) throw new Error(`git ${args.join(' ',)} failed: ${result.stderr}`,);
   return result.stdout.trim();
+}
+
+/**
+ The folders and environment of one throwaway checkout whose Git logs every start.
+
+ @param folder - the fixture's own folder
+
+ @returns the repository, the log of Git starts and the environment its programs get
+ */
+async function loggingCheckoutOf(folder: string,): Promise<{
+  readonly repo: string;
+  readonly log: string;
+  readonly environment: NodeJS.ProcessEnv;
+}> {
+  const home = join(folder, 'home',);
+  const runtime = join(folder, 'runtime',);
+  const temporary = join(folder, 'tmp',);
+  const programs = join(folder, 'programs',);
+  const repo = join(folder, 'repo',);
+  const log = join(folder, 'git-starts.log',);
+  await Promise.all([
+    mkdir(home, { recursive: true, },),
+    mkdir(runtime, { recursive: true, },),
+    mkdir(temporary, { recursive: true, },),
+    mkdir(programs, { recursive: true, },),
+    mkdir(repo, { recursive: true, },),
+  ],);
+  await writeFile(join(programs, 'git',), gitCountingProgramOf(),);
+  await chmod(join(programs, 'git',), 0o755,);
+  const environment: NodeJS.ProcessEnv = {
+    ...environmentACheckChildIsGiven({ folder, home, runtime, temporary, },),
+    ...fixtureGitEnvironment({ runtimeDirectory: runtime, leadingSearchDirectories: [programs,], },),
+    GIT_AUTHOR_NAME: 'Fixture',
+    GIT_AUTHOR_EMAIL: 'fixture@example.invalid',
+    GIT_COMMITTER_NAME: 'Fixture',
+    GIT_COMMITTER_EMAIL: 'fixture@example.invalid',
+    GIT_START_LOG: log,
+  };
+  return { repo, log, environment, };
+}
+
+/**
+ Runs the quick-checks command over one change holding a binary picture between two text files and checks that the
+ container ledger check, named by the text of the last one, passed.
+
+ @param binaryAtBase - whether the picture is in the base commit only, rather than added at the head
+
+ @throws Error when the command failed or did not select the ledger check
+ */
+async function expectLedgerCheckPassedOverPicture(binaryAtBase: boolean,): Promise<void> {
+  await using fixture = await mkdtempDisposable(join(scratchRoot(), 'quick-checks-binary-file-',),);
+  const { repo, environment, } = await loggingCheckoutOf(fixture.path,);
+  const ledger = QUICK_CHECKS.find(function isLedger(check,) {
+    return check.name.includes('podman or docker',);
+  },);
+  if (ledger === undefined) throw new Error('the quick checks have no container ledger check',);
+  fixtureGit({ repo, args: ['init', '--quiet', '--initial-branch=main', '.'], environment, },);
+  const discovery = join(repo, 'package', 'monorepo-task', 'core-exec', 'src', 'root-unit-test-discovery.ts',);
+  await mkdir(dirname(discovery,), { recursive: true, },);
+  // A stand-in for the discovery program: it ends green without running a test the fixture does not hold.
+  await writeFile(discovery, 'process.exit(0);\n',);
+  await writeFile(join(repo, 'a.txt',), 'first text\n',);
+  await writeFile(join(repo, 'c.txt',), 'last text\n',);
+  if (binaryAtBase) await writeFile(join(repo, 'b.png',), PICTURE_BYTES,);
+  fixtureGit({ repo, args: ['add', '--all',], environment, },);
+  fixtureGit({ repo, args: ['commit', '--quiet', '--message', 'base',], environment, },);
+  const base = fixtureGit({ repo, args: ['rev-parse', 'HEAD',], environment, },);
+  await writeFile(join(repo, 'a.txt',), 'first text changed\n',);
+  await writeFile(join(repo, 'c.txt',), 'docker run --rm\n',);
+  if (binaryAtBase) await unlink(join(repo, 'b.png',),);
+  else await writeFile(join(repo, 'b.png',), PICTURE_BYTES,);
+  fixtureGit({ repo, args: ['add', '--all',], environment, },);
+  fixtureGit({ repo, args: ['commit', '--quiet', '--message', 'head',], environment, },);
+  const result = spawnSync(process.execPath, [QUICK_CHECKS_PROGRAM, '--base', base, '--only', ledger.name,], {
+    cwd: repo,
+    env: environment,
+    encoding: 'utf8',
+    timeout: QUICK_CHECKS_PROGRAM_TIMEOUT_MILLISECONDS,
+  },);
+  if (result.status !== 0) {
+    throw new Error(`quick-checks-before-main exited ${String(result.status,)}: ${result.stderr}`,);
+  }
+  const resultLine = result.stdout
+    .split('\n',)
+    .find(function namesLedger(line: string,): boolean {
+      return line.endsWith(ledger.name,);
+    },);
+  expect(resultLine,).toBeDefined();
+  expect(resultLine?.startsWith('passed ',),).toBe(true,);
 }
 
 /**
@@ -396,30 +492,7 @@ await describe({
           name: 'starts a number of Git programs that does not grow with the changed files',
           fn: async () => {
             await using fixture = await mkdtempDisposable(join(scratchRoot(), 'quick-checks-git-start-count-',),);
-            const home = join(fixture.path, 'home',);
-            const runtime = join(fixture.path, 'runtime',);
-            const temporary = join(fixture.path, 'tmp',);
-            const programs = join(fixture.path, 'programs',);
-            const repo = join(fixture.path, 'repo',);
-            const log = join(fixture.path, 'git-starts.log',);
-            await Promise.all([
-              mkdir(home, { recursive: true, },),
-              mkdir(runtime, { recursive: true, },),
-              mkdir(temporary, { recursive: true, },),
-              mkdir(programs, { recursive: true, },),
-              mkdir(repo, { recursive: true, },),
-            ],);
-            await writeFile(join(programs, 'git',), gitCountingProgramOf(),);
-            await chmod(join(programs, 'git',), 0o755,);
-            const environment: NodeJS.ProcessEnv = {
-              ...environmentACheckChildIsGiven({ folder: fixture.path, home, runtime, temporary, },),
-              ...fixtureGitEnvironment({ runtimeDirectory: runtime, leadingSearchDirectories: [programs,], },),
-              GIT_AUTHOR_NAME: 'Fixture',
-              GIT_AUTHOR_EMAIL: 'fixture@example.invalid',
-              GIT_COMMITTER_NAME: 'Fixture',
-              GIT_COMMITTER_EMAIL: 'fixture@example.invalid',
-              GIT_START_LOG: log,
-            };
+            const { repo, log, environment, } = await loggingCheckoutOf(fixture.path,);
             fixtureGit({ repo, args: ['init', '--quiet', '--initial-branch=main', '.'], environment, },);
             await writeFile(join(repo, 'base.txt',), 'base\n',);
             fixtureGit({ repo, args: ['add', '--all',], environment, },);
@@ -438,6 +511,20 @@ await describe({
             const manyFiles = await gitStartsOfQuickChecks({ repo, base, log, environment, },);
             expect(oneFile,).toBeGreaterThan(0,);
             expect(manyFiles,).toBe(oneFile,);
+          },
+          timeout: QUICK_CHECKS_PROGRAM_TIMEOUT_MILLISECONDS + OVERLAP_DEADLINE_MILLISECONDS,
+        },),
+        it({
+          name: 'reads the text after a binary file the change adds',
+          fn: async () => {
+            await expectLedgerCheckPassedOverPicture(false,);
+          },
+          timeout: QUICK_CHECKS_PROGRAM_TIMEOUT_MILLISECONDS + OVERLAP_DEADLINE_MILLISECONDS,
+        },),
+        it({
+          name: 'reads the text after a binary file that exists at the base only',
+          fn: async () => {
+            await expectLedgerCheckPassedOverPicture(true,);
           },
           timeout: QUICK_CHECKS_PROGRAM_TIMEOUT_MILLISECONDS + OVERLAP_DEADLINE_MILLISECONDS,
         },),
