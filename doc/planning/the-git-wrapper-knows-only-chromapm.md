@@ -1268,6 +1268,50 @@ Remaining for this part:
 the wrapper's call to `chromapm install --background`,
 and the removal wait for chromapm's worker.
 
+Done by Claude unapproved and non-final on 2027-01-01T13:55:13-05:00:
+the new worktree half of part 8 is built.
+After the fill the add writes one relink record naming its folder and the source folder it may borrow from,
+and the commit service calls
+`chromapm install --frozen-lockfile --folder <folder> --same-allowance-as <source> --background`
+once there;
+the add runs no relink of its own and starts no library repair.
+A missing chromapm,
+a chromapm that exits 2 for the unknown `--background` option,
+and one that fails each leave the worktree made,
+write one notice in that worktree naming the wrapper's command
+`pants --no-pantsd run //:chromapm.install` and the chromapm folder command,
+and settle the record once without a retry.
+The wrapper adds no lock around the service call;
+chromapm's own lock covers its worker.
+The merge still uses the library in `worktree_packages_follow_the_lock_a_merge_brought.rs`
+(`RelinkTool::Pnpm`,
+`manual_command`,
+`is_inside_the_worktree`,
+`RepairEnvironment`,
+`hand_over_to_the_service`)
+and its old relink record runs the library's pnpm tool in `package_repair_relink_job.rs`.
+Controls changed because their subject moved to chromapm:
+`pnpm_runs_in_the_new_worktree_only` and `real_pnpm_relinks_a_global_virtual_store_install` were removed
+(the copied-folder relink now lives in `package/chromapm/cli/tests/background_package_relink.rs`);
+`pnpm_runs_after_the_snapshot_rung` became `an_add_after_the_snapshot_rung_calls_chromapm`;
+`a_failing_pnpm_never_fails_the_add` and `a_missing_pnpm_never_fails_the_add` became
+`a_failing_chromapm_never_fails_the_add`,
+`a_missing_chromapm_never_fails_the_add` and `an_old_chromapm_never_fails_the_add`;
+the common-directory controls became `no_add_asks_git_for_the_common_directory`;
+`quiet_runs_the_repair_and_says_nothing_about_success` became
+`quiet_hands_the_worktree_to_chromapm_and_says_nothing_about_success`;
+the two wake controls that checked the add relinking the worktree itself were removed
+because the add relinks nothing now.
+The new controls are `a_new_worktrees_record_calls_chromapm_once_with_the_folder_and_flags`,
+`a_new_worktrees_record_where_nothing_is_stale_settles_done`,
+the three failing-case controls in `package_repair_relink_job_tests.rs`,
+`an_add_calls_chromapm_once_with_the_folder_and_flags_after_the_fill`
+and `an_add_where_nothing_is_stale_still_calls_chromapm_once`.
+Left for part 8:
+the merge's call to the same install,
+the removal wait for chromapm's worker (another writer),
+and the paired timing runs of new and old wrapper add.
+
 ### Part 9: the guard asks chromapm for cache folders
 
 Result:
@@ -1806,6 +1850,41 @@ What is open:
 - The installed wrapper `0.6.1-alpha.154` was not run here with this chromapm;
   the flow it calls (`chromapm install --frozen-lockfile`) is unchanged
   and its tests passed in the suite above.
+
+##### Part 12 done
+
+**Written by Claude**,
+unapproved and non-final,
+on 2027-01-01T14:25:07-05:00:
+the wrapper's merge build folder now runs `chromapm package-links`
+with the build folder and the main checkout,
+from `materialize_build_folder` in `built_files_in_conflict_folder.rs`,
+under the same time,
+memory and process bounds as the built-file task,
+with the command output captured unless it failed.
+`copy_node_modules` and its `copy_dependencies`,
+`copy_one_link`,
+`link_destination` and `skipped_dependency_name` are gone.
+A missing,
+old or failing chromapm leaves the build folder as it is,
+so a task that needs no package still builds its file quietly,
+while a task that needs a package fails and its failure line names chromapm's reason beside the task's,
+which parks the merge on its ordinary conflict path.
+The controls that guarded the copy stand now in chromapm's own tests:
+links rewritten and kept and file modes in
+`package/chromapm/cli/tests/package_links/a_tree_of_links_and_files.rs`,
+and caches and the `node_modules/.monochromatic` leave-out in
+`package/chromapm/cli/tests/package_links/leave_outs_and_refusals.rs`.
+The new wrapper controls in
+`package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_built_files_in_conflict_tests.rs`
+were red on the tested base and green after the change on a rented machine,
+with `tests` over the touched modules and `checking_the_source_tree_against_the_rules`,
+`FMT 0` and `TESTS 0`.
+A test with the real built chromapm was added to
+`package/chromapm/cli/tests/package_links/a_tree_of_links_and_files.rs`;
+the compile,
+`siblings` and `container-tests` calls ran green on rented machines,
+and the chromapm package test was not run.
 
 ##### Does the choice need the owner
 

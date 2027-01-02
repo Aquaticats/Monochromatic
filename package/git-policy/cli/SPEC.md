@@ -1886,17 +1886,26 @@ stage holds now,
 under the source's own rules,
 each whole ignored directory as one name and each ignored file by itself,
 and whether the index equals `HEAD` and no tracked file differs from the index);
-then follow `git clean --force -d` (untracked files that no ignore rule covers,
+then follows `git clean --force -d -- :(top,literal)<path>` over exactly the untracked paths that listing named
+(untracked files that no ignore rule covers,
 and empty untracked directories,
 go;
 ignored files stay),
+one literal pathspec per path in as many starts as the wrapper's bound
+`IGNORED_PATHS_QUERY_BYTES` of 128 KiB of pathspec bytes needs
+(`package/git-policy/cli/src/rules_about_what_a_command_may_do/rules_about_where_a_command_may_run/does_this_worktree_hold_uncommitted_state.rs`,
+whose note says one argument stays under `MAX_ARG_STRLEN` and a Linux command line under `ARG_MAX`),
+and no clean starts at all when the listing named none,
 and `git read-tree --reset -u <new commit>` (the index and the tracked files become the new commit's tree,
 rewriting exactly the paths whose files or entries differ).
-`git clean` still runs and computes its own removal set;
-the listings above are not that set,
-because one collapses a wholly untracked folder,
-names no empty folder below one,
-and status drops a folder it could not read.
+The listing is not by itself the removal set below a collapsed folder,
+because it collapses a wholly untracked folder and names no empty folder below one;
+with that folder as the pathspec argument `git clean` walks the folder itself,
+removes its untracked files and its empty folders,
+and keeps an ignored file inside it and a repository inside it whole,
+so the tree it leaves is the same one a clean over everything leaves
+(control `a_restore_cleans_only_the_listed_paths_and_leaves_the_tree_a_whole_clean_leaves`
+beside a whole-tree clean on the same shapes).
 This does not promise a quicker add:
 over one worktree the file questions fell from 76,767 to 76,591 `newfstatat`;
 its gain is that a folder holding only ignored files is named by its file alone,
@@ -4213,6 +4222,23 @@ with the same force:
   with hundreds the sentence stays as short and only the comma-separated numbers grow),
   and says that nothing was removed and that `--force` takes the folder anyway
   (`process_working_inside` in `src/removing_a_worktree_clone_and_settling_what_it_leaves/processes_working_inside_a_folder/worktree_process_inside.rs`).
+  Before the process table is read,
+  an unforced removal asks `chromapm fetch status --folder <folder>`
+  whether the background worker chromapm started for the folder still holds its record
+  (`worktree_removal_own_service_work.rs` in `src/extra_working_folders_for_one_project/removing_a_linked_worktree/`);
+  while the status holds `chromapm fetch: worker is running`,
+  the removal waits the same `OWN_SERVICE_RELINK_WAIT` (15 s),
+  looks again at short intervals,
+  and goes on when the line is gone,
+  and at the bound it refuses in a report naming chromapm's worker,
+  saying nothing was removed and the same command can be typed again,
+  and naming `--force`.
+  A missing chromapm,
+  one too old to print that line (0.3.0-alpha.27 and before),
+  one that exits non-zero,
+  or one that cannot be started leaves the removal as today and writes no line.
+  A forced removal asks the chromapm question not at all,
+  as it asks nothing of processes.
   A program the reading finds in the worktree is asked whether it belongs to the wrapper's own commit service,
   never by its program name:
   by the service unit in its unified control-group line
@@ -4468,6 +4494,17 @@ What outlives the removal is read beside them:
 every reference outside those namespaces,
 and every object a reflog under the common `logs` directory names in an entry Git's own expiry keeps,
 so an object any surviving name reaches is not stranded.
+One `rev-list --objects` with the dying names as tips and the surviving references as exclusions answers first,
+its walk is bounded by the dying names,
+and a worktree whose own state names nothing costs two file looks and no Git start.
+An object any surviving reference reaches is not stranded;
+only a commit or tag no reference reaches stays for the second step,
+where the surviving log names are asked of Git and one more `rev-list --objects` takes those still-unreached dying
+names as tips and the surviving log names as exclusions.
+In the ordinary case,
+where every commit the worktree's own state names is reached by a reference,
+the reflog expiry is asked about no reference and takes no reference lock;
+only when a commit is reached by none of those references is the question asked then.
 Git's collection expires a reflog entry older than the repository's `gc.reflogExpire`,
 and one older than its `gc.reflogExpireUnreachable` whose commit nothing reaches,
 before it decides what to keep,
@@ -4484,10 +4521,6 @@ and a log whose reference Git does not name,
 each keep it too:
 neither can be paired with an answer of Git's,
 and no reflog entry then counts as a name that outlives the removal.
-One `rev-list --objects` with the dying names as tips and the surviving names as exclusions answers for all of them at
-once,
-its walk is bounded by the dying names,
-and a worktree whose own state names nothing costs two file looks and no Git start.
 An object that is no commit is kept as it stands:
 reachability answers for a commit alone.
 A log or a record that cannot be read,
@@ -5474,6 +5507,9 @@ it is removed entry by entry only after a record of the clean judgment is writte
 so a kill leaves either the whole worktree or a recorded removal the next one finishes when only deletions stand and nothing newer arrived,
 while an older half-removed worktree without a record is named as half removed and given the `git worktree remove --force` command that finishes it without finishing it unasked
 (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_of_a_plain_worktree.rs`).
+A mounted clone that has a record of its own is not asked whether it is half removed:
+its own proof of cleanliness walks its files once and refuses a missing tracked file in its own words,
+and for the same reason the audit line of its removal names no `changed` count.
 
 Every removal that took a worktree from Git ends after its answer by calling `chromapm forget <folder>`
 for the folder it removed,
@@ -6029,7 +6065,10 @@ Every wrapped command settles each snapshot once the command that took it has en
 a Git directory that is gone,
 and one that is still registered while its checkout is gone,
 promote the records to the notices every worktree shows,
-because a worktree without a directory can run no command that would show them;
+because a worktree without a directory can run no command that would show them,
+except a claimed push whose process the copied claim still names as running:
+that record stays in the snapshot and the snapshot is kept with it,
+and once that process has ended the push is reported as one that may not have finished;
 a checkout that is intact is a removal Git refused,
 and the snapshot is discarded;
 a command that may still be removing keeps the snapshot,
@@ -8553,6 +8592,10 @@ and the slot's per-slot claim is its first step and its last:
    An unreported name is `unknown` even when the error list fits the buffer.
    OpenZFS can destroy part of a batch before reporting another name's failure.
    A fresh all-namespace holder scan and the deferred-origin check run before each chunk.
+   The scan after the unmount decides whether destruction is owed,
+   and the scan before the first chunk is its own reading:
+   a copy that appears after the unmount scan is seen there,
+   and OpenZFS answers no `EBUSY` for a snapshot destroy while a copy stands.
 9. The clone's remaining names settled by the live inventory:
    a name no live snapshot carries by GUID is `destroyed`,
    a name a live snapshot carries with its own group is `intact`,
@@ -8562,7 +8605,11 @@ and the slot's per-slot claim is its first step and its last:
    A live snapshot at or below the clone's own group is inherited history and refuses.
 10. The head destroy,
    after that settlement and a fresh enumeration,
-   with the deferred-origin check and a fresh holder scan immediately before it:
+   with the deferred-origin check and the root scan check immediately before it,
+   and no fresh all-namespace holder scan:
+   `ZFS_IOC_DESTROY` itself answers `EBUSY` while anything holds the dataset,
+   and the removal asks again under its bound and then runs the who-keeps-it-busy search once,
+   so the kernel answer names a holder a scan between the chunks and the head would have named:
    the plan is rewritten `head=requested`,
    the clone is destroyed with no defer mark,
    and the word after it is `gone` when the clone's name is absent and no child of the pinned
@@ -8627,10 +8674,14 @@ and the slot's per-slot claim is its first step and its last:
    so no command meets a free slot whose removal's last witness still stands.
 
 Before the order's first step,
-a removal that runs writes to standard error the line
-[the `A managed clone's slot while it is unmounted, moved or pruned` section](README.md#a-managed-clones-slot-while-it-is-unmounted-moved-or-pruned) in `README.md` describes,
-naming the slot and saying that a whole managed clone is bound to it and that Git does not run,
-with the slot's own report beside it.
+a removal that runs writes to standard error one plain line naming the worktree and saying its branch and commits stay in the repository.
+A finished removal prints no second line on the terminal,
+and its whole report and the slot's state go to `monochromatic-git-policy-cli-worktree-removal.log` in the common Git directory.
+A refusal or a stop prints the sentence its source writes,
+naming the file,
+program or commit in the way and every way on,
+and the whole report goes to the same log.
+`MONOCHROMATIC_VERBOSE=true` prints the whole kept text on the terminal.
 The line is the wrapper's own notice,
 so the release hands the call the crate's own stream of standard error,
 which writes each line on a thread of its own,
@@ -9036,6 +9087,14 @@ so this budget is 2.3 times the 512-name request and under the largest accepted 
 A verified set that does not fit one request is sent as several,
 each preceded by its own fresh holder scan and its own deferred-origin check,
 and the plan records each request's per-name answer before the next one is sent.
+The head destroy is not preceded by a fresh holder scan:
+the pool answers `EBUSY` for a held dataset,
+and the request is asked again and searched once as step 10 states.
+With two forces the scan stays before the head,
+because only it hands the holders to the arm that ends them.
+A private copy that appears after the last snapshot request and before the head is left to that answer,
+and the clone's snapshots are already gone then,
+which is the residual step 10 accepts.
 
 The claim's own two refusals,
 a slot a live command holds and a claim that cannot be taken,
@@ -9129,7 +9188,7 @@ The removal cancels itself and puts the clone back at its slot when a holder blo
 "A removal that meets a holder cancels itself"):
 the mount handler's rollback of an unmount a holder kept busy,
 a missing or mismatched root scan for this unmount or one that identified another mount,
-the fresh all-namespace scan before a delete that saw a holder,
+the fresh all-namespace scan before a snapshot delete that saw a holder,
 and the head destroy the kernel refused `dataset is busy` after every one of the clone's own snapshots was gone.
 Each writes a `mount` request on the clone under a fresh nonce,
 waits for the handler's answer,
@@ -9760,7 +9819,7 @@ The plan's word is written once before the first ask and once after the last,
 and the answer carries how many asks the pool saw,
 how long they took and the pool's own words.
 A removal a person typed then asks again for as long as it waits for any passing holder,
-making the holder scan and the origin check again before each try,
+making the root scan check and the origin check again before each try,
 and says once that it is waiting;
 a removal the commit service carries out does not wait.
 When the pool still answers `EBUSY` the removal searches once for who keeps the dataset,
@@ -10164,11 +10223,13 @@ The act is `src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a
   under the claim's own rule that an owner gone with its birth identity holds nothing
   (`src/converting_the_main_checkout/single_owner_claim_liveness.rs`,
   `live_owner`).
-- The fresh scan before each destroy still refuses a holder it sees after the act ran,
+- The fresh scan before each snapshot chunk still refuses a holder it sees after the act ran,
   with its own sentence,
   because the act that ends is asked once,
   after the plan,
   and a holder that takes the clone afterwards is nobody's ending in this build.
+  Before the head the root scan check runs instead,
+  and a holder that takes the clone after the last chunk is answered by the destroy's `EBUSY` and its one search.
 
 The receipt's eight refusal words name what stopped the act.
 A locked holder is met by one refusal in this release,
@@ -10341,7 +10402,10 @@ A missing or mismatched report or one with another namespace stops that request 
 The service saw the ordinary slot before it unmounted it.
 The subsequent caller scan checks that the caller's own namespace is now clear.
 An incomplete read alone identifies no holder.
-The service report cannot replace the caller's fresh scan.
+The service report cannot replace the caller's fresh scan before a snapshot request;
+before the head destroy,
+the destroy's own `EBUSY` answer and its one who-keeps-it-busy search stand in for a second full scan,
+because the kernel refuses a held dataset there and the search then names the keeper.
 The decision those reads hand their findings to refuses a holder the never-end set's own half holds where a read hands it one,
 with `caller-protected-holds`
 (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/holder_preflight.rs`,
@@ -11323,12 +11387,17 @@ Users of real Cargo with a shared `build-dir` keyed by path and no `cargo-shadow
 The toolchain launchers copied into `.cache/chromapm-launchers` name the lock the source holds
 (`chromapm.lock.json`).
 After every rung has filled a new worktree and the ignored files are in place,
-the wrapper starts each such tool's own offline repair in the new worktree,
-or writes the record that has the commit service run it there after this command returns,
-with no lock around it (the repairs touch only the new worktree and read the source,
-so another add never waits for them),
+the add writes one `relink` record naming the new worktree and the source folder whose allowance it may borrow,
+and wakes the commit service;
+the service calls
+`chromapm install --frozen-lockfile --folder <worktree> --same-allowance-as <source> --background`
+once there,
+with no lock around it (the repair touches only the new worktree and reads the source),
 for exactly the destination whose registration the binding confirmed,
 and never edits the tool's files itself.
+A missing,
+old or failing chromapm leaves the worktree made and writes one notice in it naming the wrapper's chromapm command and the folder command,
+and the record settles once without a retry.
 The owner allowed this on 2026-11-03:
 "The wrapper may launch pnpm itself for worktree copying",
 widened to "all pkg managers".
@@ -11349,18 +11418,11 @@ and a repair of that worktree runs as for any other checkout
 (`package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_request.rs`,
 `RepairSwitch::from_arguments`).
 
-The repository's common Git directory is asked only where the repair reads it
-(`src/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/the_git_facts_a_package_repair_is_given.rs`):
-a `--no-checkout` add's repair answers before it reads it,
-so that add starts no Git process for it.
-The common directory travels as `CommonDirectoryAskedAtMostOnce`,
-which the repair asks the first time one of its readers uses the directory and answers every later reader from that
-one ask,
-so an ordinary add whose repair reads it starts one Git process
-(`RepairRequest::common_directory`).
+The repository's common Git directory comes from the add's own route,
+so neither a checked-out add nor a `--no-checkout` add starts Git for it.
 
 The repairs,
-which rewrite link layouts in place and are the service's work whenever a service answers:
+which rewrite link layouts in place and are chromapm's work through the commit service:
 
 - pnpm,
   when the worktree holds `pnpm-lock.yaml` and a copied `node_modules`:
@@ -11384,32 +11446,16 @@ which rewrite link layouts in place and are the service's work whenever a servic
   its text is captured and shown only inside a failure.
   Scripts are not suppressed:
   the repository's own `allowBuilds` decides.
-  The add writes this tool in the `relink` record it hands to the commit service,
-  which runs it after the add returns,
-  and runs it here when no service took the record,
+  The add writes one `relink` record naming the worktree,
+  the source folder whose allowance it may borrow and the add's search path,
+  and the commit service calls `chromapm install --frozen-lockfile --folder <worktree> --same-allowance-as <source> --background` once there;
+  chromapm's background worker runs pnpm's frozen offline install when the copied links leave the folder,
   because a worktree whose copied links were never relinked resolves the source's packages without an error.
-  A hand-over no service took,
-  or whose service read the wake and did not claim the record within `HAND_OVER_GREETING_WAIT`,
-  is the add's own work:
-  the add claims the record first,
-  by the queue's own rename out of `pending`,
-  keeps that claim fresh while the tools run with the service's own renewal,
-  and settles it `done` after them,
-  so a service cannot claim the same record and run a second installer beside the add.
-  A record another party already claimed is that party's work and the add starts nothing.
+  The add runs no relink itself.
+  A record written by the previous release names its tools,
+  and the service runs them with this release's library job with the retries and claim below.
   A claim a killed add left is requeued by its lease,
   and a service relinks the worktree then.
-  Before the tools run,
-  one line on standard error says the add is relinking the worktree itself unless `--quiet` is given,
-  because that wait can last a minute.
-  A wake line the service took no byte of,
-  one the service refused,
-  or one whose connection ended in a failed read is no take:
-  `wake` answers what became of the line (`Woken`),
-  and only a line the service read holds the work.
-  A service that reads the line must also claim the record to hold it;
-  a service that read the line and ended without claiming leaves the record pending,
-  and the add claims and relinks it here.
 - Cargo build folders:
   the copy leaves each Cargo build folder out whole unless a tracked file stands below it,
   and `cargo-shadow` fills a package's build folder from the main checkout at the package's first build,
@@ -11510,8 +11556,8 @@ which rewrite link layouts in place and are the service's work whenever a servic
   the diagnostic log names the file and what refused it,
   the next pass asks the record again,
   and the person sees no line of this repair unless another record asks for work.
-  The add writes this tool in the same `relink` record,
-  so the install is the service's work when a service answers and the add's own when none does.
+  The add writes the same one `relink` record for the worktree,
+  and the service's one chromapm install repairs the toolchain links too.
   A failed install,
   a timeout or a missing program never fails the add:
   the line names the reason and names the task the worktree's own layout has,
@@ -11541,9 +11587,8 @@ which rewrite link layouts in place and are the service's work whenever a servic
   A search path whose absolute spelling cannot be written back as one search path
   (a colon separates the entries of a search path and cannot be escaped in one,
   so an entry of a directory whose absolute name holds a colon has no such spelling) names no record:
-  the add relinks the worktree itself,
-  exactly as it does when no service answers,
-  and the line the add prints is that relink's own.
+  the add prints the one line that its package state was not handed to chromapm,
+  names the reason and the command to run.
   The program a repair starts is the file its own lookup found,
   named by its absolute path,
   so a relative entry of the add's own path starts the add's own file and never the worktree's.
@@ -11731,29 +11776,17 @@ finding 5 of the after-alpha.9 audit).
 The quiet window itself is the owner's number and is left as it was.
 A repair never fails the add:
 the exit status stays Git's.
-A single line on standard error names the worktree,
-each completed or queued step and its time,
-unless `--quiet` was given.
-When a tool handed work over,
-`has work queued` replaces the completion claim for the whole line.
-The queued time measures the hand-over.
-It says nothing about the duration or success of the later tool.
-A build is free to compile any missing dependency itself.
-The detail of work the add handed over names where its progress shows:
+A single line on standard error names the worktree and says its package-manager state has work queued,
+unless `--quiet` was given,
+and names the record that was written and where its progress shows:
 the queue's own states,
 `<git-common-dir>/monochromatic-git-policy-cli/work/{pending,claimed,done,failed}`,
-and the commit service's journal,
-so a person who reads that a relink happens after the add returns is told where to look for what became of it.
-The detail of a relink's hand-over a service took also names the record that hand-over wrote,
-which is the name the queue files under those states,
-so one look there answers whether the relinking has finished.
-An inline repair that failed,
-including a missing tool,
-prints one line per failure,
-also under `--quiet`,
-that names the reason
-and the command to run,
-for example `pnpm --dir <worktree> install --offline --frozen-lockfile`.
+so a person who reads that chromapm runs after the add returns is told where to look for what became of it.
+When a record could not be handed to chromapm,
+the add prints one line that names the worktree,
+the reason and the command to run,
+for example `pants --no-pantsd run //:chromapm.install`,
+also under `--quiet`.
 
 The two repairs are waits of one task of the runtime,
 and the read of the launcher records runs in a job of the process's blocking pool,
@@ -14055,8 +14088,10 @@ This section states the scan the ZFS worktree plan's step 9 builds
 "Step 9:
 Unmount from a fresh process,
 the staging folder and reattach"):
-step 16 consumes its result before each snapshot-destroy request and before the head destroy,
+step 16 consumes its result before each snapshot-destroy request,
 and step 18 reports its holders.
+Before the head destroy the root scan still answers,
+and the destroy's `EBUSY` is the holder check.
 The code is `package/git-policy/cli/src/the_parts_that_run_as_root_and_the_scans_they_make/scanning_for_holders_and_reading_the_answer_back/, src/the_parts_that_run_as_root_and_the_scans_they_make/the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam/`;
 the task grouping,
 the one mount table per namespace and the exact source match are
@@ -14162,7 +14197,9 @@ is refused by name before anything it holds is read.
 The GUID and the nonce are written in the file and never in its name.
 
 The nonce is the scan's own and never the clone's request nonce,
-so every destroy request's scan is a fresh answer that is told apart from the one before it.
+so every snapshot-destroy request's scan is a fresh answer that is told apart from the one before it;
+the head destroy has no scan of its own,
+and its busy answer is told apart by the asks the removal made.
 The `holder-scan` mode answers under `--nonce <32 hex digits>` when the caller
 names one and under a fresh nonce otherwise,
 and the wrapper's request before each destroy carries the nonce it will match
@@ -17432,9 +17469,9 @@ in `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_wait
   a removed worktree's subvolume,
   a push record,
   the work after a landing),
-  and the longest the relink hand-over waits for a service that read its wake to claim the record:
+  and the longest a relink hand-over waits for a service that read its wake to claim the record:
   a service that has not claimed it within this wait is treated as not having taken it,
-  so the add claims the record and relinks the worktree itself.
+  so the add's own run relinks the worktree itself for a record of the previous release's tools.
   The record is durable,
   a running service looks at it by itself every `LOOK_AGAIN_AFTER` (five seconds),
   and the next commit of the repository wakes the same service,
@@ -20879,7 +20916,12 @@ and the index file that is really there is the one the repository had before the
 It is the same for `HEAD.lock`,
 `shallow.lock`,
 `packed-refs.lock`,
-`refs/**/*.lock` and the reftable backend's `reftable/tables.list.lock`:
+`refs/**/*.lock`,
+the reftable backend's `reftable/tables.list.lock`,
+`info/sparse-checkout.lock`,
+the locks below `sequencer`,
+the locks below `rebase-merge`,
+and the locks below `rebase-apply`:
 the target keeps the content it had,
 and the next command reads it.
 A person who removes such a lock by hand does exactly what this removal does,
@@ -20907,15 +20949,29 @@ It walks no reference,
 linked worktree or other folder of the Git directory,
 so its cost does not grow with what the repository holds.
 The walk reads directory entries by their own file type.
-It skips object storage,
-logs,
-the rerere cache and holder records outside `refs`.
-At the root of each Git directory it also skips the private job queue,
+It reads only where Git writes a lock that can stand in the command's way:
+the Git directory's own top level (`index.lock`,
+`HEAD.lock`,
+`packed-refs.lock`,
+`config.lock`,
+`shallow.lock`,
+`MERGE_RR.lock`),
+every folder below `refs`,
+`reftable/tables.list.lock`,
+`info/sparse-checkout.lock`,
+the sequencer's `todo.lock` and `head.lock`,
+and the locks below `rebase-merge` and `rebase-apply`.
+It never descends the wrapper's own record folders,
+its hidden drawn copies,
+its job queue,
 the worktree copy records,
-the discarded file store and the folder that stores copies of displaced Cargo locks,
-and the common Git directory's whole `worktrees` folder (issue 7028).
-Both spellings of the data folder and worktree copy folder can be present together.
-Each spelling is private.
+the discarded file store,
+the folder of displaced Cargo locks,
+`lfs`,
+the logs,
+the object store,
+the rerere cache or the common Git directory's `worktrees` folder (issue 7028);
+no lock below any of them can refuse a person's command.
 A command in a linked worktree passes its own administrative directory as a root beside the common directory,
 so it meets its own locks there and no sibling's.
 A command in the main checkout opens no linked worktree's registration at all;
@@ -20923,9 +20979,8 @@ a lock another linked worktree's command would meet is cleared by a command in t
 A record of a dead holder that only such an unseen lock needed can go in the full pass's sweep,
 and that worktree's command then keeps the lock with the bounded wait and the report it always had,
 as it does for a record outside the bounded window.
-The exclusions match paths from a Git directory,
-so a path such as `refs/heads/monochromatic-git-policy-cli/discarded/topic.lock` still needs proof.
-A branch like `logs/example` can still hold a lock.
+A branch may carry any folder name below `refs`,
+so a path such as `refs/heads/monochromatic-git-policy-cli/discarded/topic.lock` and a branch like `logs/example` still need proof.
 `a_dead_holder_only_clears_the_reference_lock_beside_a_saved_pair` checks the executable.
 With a valid record of a dead holder it must preserve both stored files byte for byte
 and clear the matching reference lock and its PID file.
@@ -20975,7 +21030,16 @@ and a read-only subcommand that writes no index,
 reference,
 `HEAD`,
 `packed-refs`,
-shallow file or reftable list,
+shallow file or reftable list (`blame`,
+`cat-file`,
+`for-each-ref`,
+`grep`,
+`log`,
+`ls-tree`,
+`merge-base`,
+`rev-list`,
+`rev-parse`,
+`show` and `version`),
 beside the namespace's own help question,
 `git monochromatic-git-policy-cli --help` in either spelling of its word and flag.
 That question's whole answer is a constant that touches no lock and no repository,
@@ -20983,11 +21047,12 @@ and the walk cost it 1,158.2 ms of a 1,163.3 ms answer on 2026-11-29 while the s
 5.1 ms
 (`doc/troubleshooting/pi-run-starts-that-ended-without-a-run.md`,
 "A start refused because the wrapper answered slowly").
-Ordinary `status` with optional locks enabled is `OptionalIndexOnly`:
+Ordinary `status` or `diff` with optional locks enabled is `OptionalIndexOnly`:
 Git's `cmd_status` refreshes its in-memory index and asks for `index.lock` only when `use_optional_locks()` is true,
-and goes on without refreshing the index on disk when it cannot take that lock.
+and goes on without refreshing the index on disk when it cannot take that lock;
+Git's `builtin/diff.c` refreshes the index through `refresh_index_quietly` only as an optional write and writes no reference.
 Its start writes its own record,
-so a status killed while holding its optional index lock leaves a lock a later command can prove abandoned,
+so a command killed while holding its optional index lock leaves a lock a later command can prove abandoned,
 and judges only its worktree's `index.lock` when it stands.
 When no index lock stands it reads no record and lists no directory;
 when one stands it reads one bounded record window and judges that lock through the same proof as the full pass,
@@ -20996,8 +21061,15 @@ It never walks references,
 linked worktrees or the record folder for all of them.
 `Required` keeps the full walk,
 so no spelling of a command that writes or meets a lock is skipped,
-and an abandoned lock is still found and cleared by the command it would stop.
-For `status` a global `--no-optional-locks` option
+and an abandoned lock is still found and cleared by the command it would stop;
+the walk reads only the Git directory's top level,
+its `refs`,
+`reftable`,
+`info`,
+`sequencer`,
+`rebase-merge` and `rebase-apply` folders,
+where Git writes a lock that can stand in the command's way.
+For `status` or `diff` a global `--no-optional-locks` option
 or a single `GIT_OPTIONAL_LOCKS` value the wrapper recognizes as false under Git's boolean rules answers `None`.
 An absent,
 unrecognized or repeated setting leaves the decision to the option.
@@ -21146,10 +21218,14 @@ never as proof.
 
 #### The rule: a lock is removed only on a proof about its holder
 
-Candidates are reference locks of the Git directory and the common Git directory:
+Candidates are the locks of the Git directory and the common Git directory the walk reads:
 `packed-refs.lock`,
 `HEAD.lock`,
-`reftable/tables.list.lock` and every `*.lock` under `refs/`.
+`reftable/tables.list.lock`,
+`info/sparse-checkout.lock`,
+every `*.lock` under `refs/`,
+`sequencer/`,
+`rebase-merge/` and `rebase-apply/`.
 `index.lock`,
 `config.lock`,
 `shallow.lock`,
@@ -24528,8 +24604,13 @@ so a service that keeps a push waiting for a new try is asked too,
 and the pushes it kept for the gone repository end with it:
 one journal line names the branches no try will reach again,
 while a plan of a repository that is still there stays.
-It closes its own address and ends,
+While a push of the removed worktree is in flight the service keeps serving until that push ends,
+and it reports the worktree gone only once that work ended;
+then it closes its own address and ends,
 and its own files stay as the sweep finds them.
+A removal through the wrapper leaves the service alone while the removal snapshot holds a claimed push whose process still runs,
+and a sweep skips the same service;
+the next command keeps that snapshot instead of calling the push lost.
 It never removes its own journal,
 because it is still one of that journal's writers:
 its after-commit task writes the note of a repository to look at and the plan of a push to try again,
@@ -27502,6 +27583,17 @@ Options that select the whole index (`--all`,
 `--include`,
 `--interactive`,
 `--patch`) keep concluding it.
+An unmerged file the person deleted by hand is staged as its deletion,
+as `git add --all` stages it.
+A tracked file without a conflict that the person deleted by hand is not staged:
+the commit keeps the indexed file,
+and standard error says in one line that the deletion stays out and names the path.
+After a commit that concluded a merge,
+cherry-pick or revert lands,
+the index holds no unmerged entry and equals the commit for every path of that operation,
+including a path the operation resolved to the content the old branch held;
+a commit that concluded no operation leaves unmerged entries alone;
+an index update the landing still owes writes the same entries later.
 
 #### The commit's scratch directory
 

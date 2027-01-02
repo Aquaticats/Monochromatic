@@ -35,8 +35,17 @@ internal class LevelsOfPackedList(val list: PackedTracks) {
     /** The rows whose address no path gives, as hash and position. */
     private val byHash: LongArray = indexOfOtherAddresses(list)
 
+    // What:     `list.songLookedUp()` notes one lookup before either search runs.
+    // Why:      a lookup by address decodes the address and searches rows, so the scroll's test counts each one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // this.list.songLookedUp(); const byPath = this.list.positionOfPathUri(uri);
+    // return byPath >= 0 ? byPath : this.positionByHash(uri);
+    // ```
     /** The position of the track with the address [uri], or -1. */
     fun positionOf(uri: String): Int {
+        list.songLookedUp()
         /** Found by its path. */
         val byPath: Int = list.positionOfPathUri(uri)
         return if (byPath >= 0) byPath else positionByHash(uri)

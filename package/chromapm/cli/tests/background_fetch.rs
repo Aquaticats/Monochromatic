@@ -413,6 +413,8 @@ impl Fixture {
             lock_file: self.work().join("chromapm.lock.json"),
             real: self.installed_program(),
             scope: ScopeKind::Repo,
+            source: None,
+            placed: None,
         };
         fs::write(record_path(&launcher), render_record(&record)).expect("write launcher record");
         return launcher;
@@ -1073,6 +1075,48 @@ fn a_killed_worker_leaves_a_record_the_next_look_takes_up() {
     );
     server.respond(&second_request, &fixture.archive);
     fixture.wait_for_status("nothing is being fetched");
+    server.stop();
+}
+
+/// A worker that still holds its record and one that ended are told apart by `fetch status`.
+/// Why:
+/// A caller that waits for the work must know whether anything still runs,
+/// and a failed or killed record stays after its worker ended while a running one holds the lock.
+#[test]
+fn fetch_status_names_a_running_worker_and_one_that_ended() {
+    let port = free_port();
+    let fixture = Fixture::new(port);
+    let mut server = TlsServer::start(&fixture);
+    let result = fixture.run(
+        &["install", "--frozen-lockfile", "--background"],
+        Duration::from_secs(15),
+    );
+    assert_eq!(result.code, Some(0), "{}{}", result.stdout, result.stderr);
+    let _request = server.request(Duration::from_secs(10));
+    let running = fixture.wait_for_status("downloading");
+    assert!(
+        running
+            .lines()
+            .any(|line| return line == "chromapm fetch: worker is running"),
+        "the running worker is named: {running}"
+    );
+    let pid = fixture.wait_for_worker_pid();
+    kill_process(Pid::from_raw(pid as i32).expect("pid"), Signal::KILL).expect("kill the worker");
+    let ended_at = Instant::now();
+    while Path::new(format!("/proc/{pid}").as_str()).exists() {
+        assert!(
+            ended_at.elapsed() < Duration::from_secs(5),
+            "worker stayed alive"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let ended = fixture.fetch_status();
+    assert!(
+        ended
+            .lines()
+            .any(|line| return line == "chromapm fetch: no worker is running"),
+        "the ended worker is named as not running: {ended}"
+    );
     server.stop();
 }
 

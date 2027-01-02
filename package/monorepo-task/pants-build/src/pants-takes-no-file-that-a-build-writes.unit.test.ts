@@ -422,9 +422,9 @@ await describe({
             await using directory = await mkdtempDisposable(join(scratchRoot(), 'pants-hidden-',),);
             await writeFile(
               join(directory.path, 'pants.toml',),
-              '[GLOBAL]\npants_ignore = [".*/", "!.claude-plugin/", "dist/", "package/a/b/build/", "**/uses/"]\n',
+              '[GLOBAL]\npants_ignore = [".*/", "!.claude-plugin/", "dist", "package-paused/", "package/a/b/build", "**/uses/", ".*.building-*"]\n',
             );
-            expect([...await foldersHiddenFromPants(directory.path,),],).toStrictEqual(['dist',],);
+            expect([...await foldersHiddenFromPants(directory.path,),],).toStrictEqual(['dist', 'package-paused',],);
           },
         },),
         it({

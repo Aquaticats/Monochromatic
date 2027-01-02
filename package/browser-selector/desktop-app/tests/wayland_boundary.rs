@@ -1,3 +1,4 @@
+use browser_selector_shared_by_client_and_server::command_line_of_the_server_program::SERVER_PROGRAM_NAME;
 use monochromatic_empty_home as _;
 
 // End-user boundary tests: drive the browser selector, and the picker server, inside this repo's
@@ -75,40 +76,6 @@ use browser_selector::identity_of_this_build::BUILD_ID;
 /// import { PICKER_ON_ITS_OWN_ARGUMENT } from '@monochromatic-dev/browser-selector-shared/command-line';
 /// ```
 use browser_selector_shared_by_client_and_server::command_line_of_the_server_program::PICKER_ON_ITS_OWN_ARGUMENT;
-/// The connection between the client and the server.
-/// What:
-///     `browser_selector::` is this package's library,
-/// the code the server itself uses.
-/// Why:
-///     The server's test connects as a client does.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as connection from '@monochromatic-dev/browser-selector/connection';
-/// ```
-use browser_selector_shared_by_client_and_server::connection_between_client_and_server as connection;
-/// Read one message.
-/// What:
-///     `read_message` of the message format.
-/// Why:
-///     The server's answer is one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readMessage } from '@monochromatic-dev/browser-selector/messages';
-/// ```
-use browser_selector_shared_by_client_and_server::messages_between_client_and_server::read_message;
-/// Write one message.
-/// What:
-///     `write_message` of the message format.
-/// Why:
-///     The request is one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { writeMessage } from '@monochromatic-dev/browser-selector/messages';
-/// ```
-use browser_selector_shared_by_client_and_server::messages_between_client_and_server::write_message;
 /// The server's answers.
 /// What:
 ///     `Answer` of the shared module of names and fields.
@@ -131,6 +98,40 @@ use browser_selector_shared_by_client_and_server::requests_and_answers_of_client
 /// import type { Request } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
 use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Request;
+/// The connection between the client and the server.
+/// What:
+///     `browser_selector::` is this package's library,
+/// the code the server itself uses.
+/// Why:
+///     The server's test connects as a client does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as connection from '@monochromatic-dev/browser-selector/connection';
+/// ```
+use connection_between_a_client_and_its_server::connection;
+/// Read one message.
+/// What:
+///     `read_message` of the message format.
+/// Why:
+///     The server's answer is one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readMessage } from '@monochromatic-dev/browser-selector/messages';
+/// ```
+use connection_between_a_client_and_its_server::messages::read_message;
+/// Write one message.
+/// What:
+///     `write_message` of the message format.
+/// Why:
+///     The request is one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeMessage } from '@monochromatic-dev/browser-selector/messages';
+/// ```
+use connection_between_a_client_and_its_server::messages::write_message;
 
 const PORTAL_SERVICE: &str = "org.freedesktop.portal.Desktop";
 const PORTAL_OBJECT_PATH: &str = "/org/freedesktop/portal/desktop";
@@ -770,10 +771,12 @@ fn the_server_s_first_window_is_dark_and_it_follows_a_change_to_light() {
     // ```ts
     // const client = await waitFor(() => connect(addressForRuntimeFolder(runtime)));
     // ```
-    let address = connection::address_for_runtime_folder(socket_dir.path()).expect("an address");
+    let address =
+        connection::address_for(SERVER_PROGRAM_NAME, socket_dir.path()).expect("an address");
     let found = std::cell::RefCell::new(None);
     wait_until("the server to listen", || {
-        let Ok(connected) = connection::connect(&address) else {
+        let Ok(connected) = connection::connect(&address, std::time::Duration::from_secs(10))
+        else {
             return false;
         };
         found.replace(Some(connected));
@@ -847,7 +850,8 @@ fn the_server_s_first_window_is_dark_and_it_follows_a_change_to_light() {
 
     // A change made while no window is open reaches the next window.
     announce_color_scheme(&portal_connection, DARK_SCHEME_VALUE);
-    let mut second = connection::connect(&address).expect("connect again");
+    let mut second =
+        connection::connect(&address, std::time::Duration::from_secs(10)).expect("connect again");
     second.set_read_limit(DEADLINE).expect("limit each read");
     write_message(&mut second, &request.to_fields()).expect("send a second request");
     wait_until("a dark window", || {

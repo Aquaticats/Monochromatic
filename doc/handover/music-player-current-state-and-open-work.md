@@ -1,6 +1,6 @@
 # Music player: current state and open work
 
-State of 2027-01-01T13:29:59-05:00.
+State of 2027-01-02T00:47:00-05:00.
 Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
@@ -23,6 +23,24 @@ The issues 7340,
 One alpha comes when everything of this stretch is finished,
 by the owner's word
 ([D221](../../package/music-player/design/decisions.md) lists what that is).
+Offered an alpha without the whole window,
+or one at once and a second one later,
+the owner chose on 2027-01-01 "As planned,
+everything in one",
+and chose it again at 22:42,
+told that scrolling in the new window is slower and that its mend has no known end.
+This is settled:
+nobody asks it again.
+On the owner's order the session that leads this asks itself every two hours "Can we parallelize better?"
+(a cron of the session,
+`23 */2 * * *`:
+it is gone after a restart,
+so set it again then,
+and delete it when the alpha is out).
+What went wrong up to here is in [Claude's limitations](../limitation/claude.md).
+Each batch of repairs to the window is built for the tablet and looked at there as soon as it is merged:
+the whole window first ran on the device at 22:18 that day,
+and showed in minutes what thousands of tests had not.
 On `main` since 2027-01-01T02:38 (`86fcce58e64`),
 and in no release:
 Roboto Flex in both apps with bold titles by grade (D218;
@@ -79,62 +97,119 @@ that one was mended before the landing.
 What is still missing for the alpha,
 on the shared branch or on branches based on it:
 
-- **The other Android screens** ([plan](../planning/compose-screens-from-slint-files.md)).
-  All nineteen are drawn beside Slint's own by `package/compose-from-slint/cli.conformance`
-  ([record](../audit/compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01.md)).
-  Going into the app now,
-  each on a branch `feat/music-player-android-app-…`:
-  Memory (gives way to another row while a number is typed),
-  the first start (the old drawing goes),
-  the messages (six of their tests were red),
-  the song menu,
-  the template page and Settings.
-  Then Search,
-  the folder list,
-  the player panel,
-  the headers and the round button,
-  the whole window last.
-  The Tab key must get out of a generated area that stands beside hand-written ones
-  (`fix/compose-from-slint-the-tab-key-leaves-a-generated-area`).
-- **The song list with the desktop's rows** in Android's own list.
-  All tests were green,
-  and the test tablet showed two faults on 2027-01-01:
-  rows of the first drawing are about 49 dp tall where they need 72
-  (`fix/music-player-android-app-the-song-rows-hold-both-lines`),
-  and a slow swipe opens the song menu
-  (`fix/compose-from-slint-a-press-that-becomes-a-scroll-is-cancelled`).
-  When both are mended,
-  the profile for compiling ahead is recorded on the tablet
-  (`node bin/record-baseline-profile.ts --keep-app-data`),
-  and the list goes in when it scrolls as smoothly as today's.
-- **What the generated screens cost** on the shared branch,
-  not on `main`:
-  a swipe through Settings takes 135 ms instead of 499
-  and the whole window's first drawing 1.5 s instead of 17,
-  measured in turns on a rented machine.
-  The Licenses page opens on the tablet with a longest frame of about 60 ms before and after that;
-  the hand-written page had 25.
-  The time goes into what Compose records about each property
-  (`perf/compose-from-slint-opening-a-generated-page-does-less-bookkeeping`).
-  At the end the generated classes go into the profile for compiling ahead.
-- **Opacity** dims only an element's content in Compose,
-  not its background
-  (`fix/compose-from-slint-opacity-dims-an-elements-own-background-too`).
-- **A paused desktop player** lets its sound output rest too:
-  done on the shared branch.
-- The folder links `uses/` that the generator's crate needs are missing.
+- **The whole Android window from the desktop's files** ([plan](../planning/compose-screens-from-slint-files.md)).
+  Every page is drawn from the desktop's `.slint` files,
+  Settings too,
+  each in a hand-written frame,
+  and the old drawings are deleted.
+  The newest joined state is the branch `feat/music-player-android-app-the-screens-joined-and-under-test`.
+  The window itself,
+  `AppWindow` of `app_window.slint`,
+  stands behind a switch that is off (`wholeWindowFromSlintIsOn` in `WholeWindow.kt`):
+  `PlayerHost.kt` stays the only host and hands its state over in one file for each part (`WholeWindow…kt`).
+  The whole suite runs with the window on by `./gradlew :app:testDebugUnitTest -PwholeWindow=true`.
+  All of its parts are joined since 21:40:
+  insets,
+  headers,
+  folder names and letter strip,
+  song list,
+  panel and round button,
+  song menu and File details,
+  messages,
+  first start,
+  Search,
+  Settings and its pages,
+  the order for TalkBack and the Tab key.
+  At `9ecb24e303c` (2027-01-02T00:42) 13 of 2,912 tests failed with the window on:
+  seven for the missing buttons and the missing song list,
+  three of `ModeControlFirstFrameWiringTest`,
+  which the mend of those brings back,
+  one for the heading,
+  and two of the scroll count,
+  which are mended since.
+  The desktop suite is green there,
+  2,853 of 2,853,
+  and so are the Compose suites (294).
+  What is left has an agent each:
+  - a part that was hidden once does not come back:
+    after Search the narrow window has no Search and no Settings button,
+    and on the tablet the whole song list is gone in the wide one
+    (`fix/compose-from-slint-the-header-buttons-of-the-narrow-window-come-back-after-a-page`).
+    A first agent did not find the cause in two hours;
+    what it saw is in the brief of the second.
+    The wide half comes and goes with the order in which components are composed:
+    it was away after `81d85110406` and is back since `7b47a696a36`.
+    The branch without the old frame gets round it with an `if` in `app_window.slint`,
+    which goes again once the cause is mended.
+    The alpha waits for this;
+  - a heading that stays where it is when the text above it grows
+    (`fix/compose-from-slint-the-fields-heading-moves-down-when-the-template-help-grows`);
+  - the old frame is deleted,
+    9,198 lines fewer,
+    on `refactor/music-player-android-app-only-the-window-with-every-test-moved`.
+    Tests that still draw it do not compile there,
+    and two agents move them
+    (`test/music-player-android-app-the-folder-list-tests-look-at-the-window`,
+    `test/music-player-android-app-every-other-test-compiles-without-the-old-frame`).
+    Until both are merged,
+    `feat/music-player-android-app-the-screens-joined-and-under-test` keeps the switch.
+  Scrolling the songs took 19 ms a frame on the tablet against 8 to 14 in the old app,
+  and takes 13 to 14 since `315781ff674`.
+  Four things made the difference:
+  - the host asked which rows are seen while it was composed,
+    so every row that came into view composed the whole window twice (`066ed4306a3`);
+  - every generated component composed its children inside measuring,
+    six times for one row (`8c00edcc584`,
+    `7b47a696a36`);
+  - the graphics chip worked out every icon and outline anew in each frame,
+    although none of them changed:
+    a `Path` is kept as a picture now (`1d8ccaea71b`).
+    This was most of it,
+    12 ms of the chip's time against 2 in the old app;
+  - the canvas colour was painted up to five times over each other (`315781ff674`).
+  Still open there:
+  one frame in each of the first two swipes after the start takes 35 to 80 ms,
+  so 2.4 to 3.5 percent of the frames are late against 0.9.
+  It is the first new row of a swipe,
+  which costs about 6 ms against 2 in the old app while the processor still runs slowly
+  (`perf/compose-from-slint-a-new-song-row-costs-as-little-as-in-the-old-app`).
+  While the list scrolls,
+  both apps spend more than a third of their processor time on reading the levels of a whole folder again
+  for each row that comes into view
+  (`perf/music-player-android-app-scrolling-reads-the-levels-of-new-rows-only`).
+  Opening the song menu composes the player panel 19 times;
+  nobody has looked at that yet.
+  For measuring,
+  `dumpsys gfxinfo <package> framestats` names the stage that is slow,
+  `debug.hwui.skia_tracing_enabled` with `atrace` lists the chip's drawing commands,
+  and `debug.hwui.overdraw show` shows what is painted over and over.
+- Opening the app may take up to a second (D228).
+  The window takes about 540 ms,
+  and about a second right after an install without a profile of its own:
+  measure that again with the new profile.
+- **The profile for compiling ahead** has to be recorded again on the tablet before a release,
+  because `verifyReleaseBaselineProfile` stops the build while the profile names rows that are gone
+  (`node bin/record-baseline-profile.ts --keep-app-data`;
+  the build for it is `build.release.to.record.its.profile`).
+- After the last merge:
+  the whole suites again,
+  the tour on the tablet at text sizes 1.0,
+  1.3 and 2.0,
+  and the numbers of scrolling.
+- The folder links `uses/` that the generator's crate needs are missing;
+  they wait until the open branches of that crate are merged,
+  because they move code between folders.
 
-Questions for the owner,
-to be asked with pictures when the screens are ready:
-the line height of Android or the desktop's;
-the card of File details tinted as Android had it or plain with an outline as on the desktop;
-whether `monochromatic-nested-wayland-session` gets a release,
-which the keyboard checks at GitHub need to be green.
+The owner answered the
+[five questions about the looks](../../package/music-player/design/questions/what-the-two-apps-still-draw-differently.html)
+on 2027-01-01,
+the first form of each.
+The shared drawing does the first four already.
+`monochromatic-nested-wayland-session` 0.8.0 is released since 2027-01-01T23:23:43-05:00,
+on crates.io and on GitHub.
+No release needs a dry run before it.
 
-One gap stays:
-the player panel does not move below a lying fold,
-because it stands at the window's foot and grows upwards;
-Android's stands below the fold and scrolls.
+On the joined branch the player panel now keeps its rows clear of a lying fold in both apps.
 No desktop system reports a fold today.
 
 On `main` since the landing of 2027-01-01T02:38,
@@ -145,8 +220,7 @@ in the player and in the Browser Selector
 Undo on Android always lists the song again,
 and a folder that is being filled fills the list;
 the decoder's speed comparisons run on the builds that are handed out.
-The owner's computer has the player of 2027-01-01T02:38,
-without the fonts.
+The owner's computer has the player of 2027-01-01T13:29:59-05:00.
 
 ## The Rust decoder
 
@@ -340,6 +414,25 @@ it does not replace the run before landing.
 
 ## Rented machines
 
+Since 2027-01-01 a piece of work builds and tests on one rented machine that stays until the work is done,
+so only what changed is built again.
+Building the whole app from nothing for each test run is over,
+by the owner's word.
+Measured with the same tests of the Android app:
+153 s for the machine and 411 s for the first round,
+then 71 s after 19 changed files and 4 s without a change.
+The machine is a `run-commit` whose command waits,
+each round is an `mvm exec`,
+it is rented `--rental on-demand` so that nobody takes it away,
+it costs about 22 cents an hour,
+ends after 30 idle minutes and leaves no disk.
+The script stands in scratch
+(`~/temp/agent/warm-machines/run-on-a-machine-that-stays.sh.txt`);
+the `mvm` session knows of it and may build it into `mvm`.
+Two traps:
+`mvm` installs Java and the Android SDK only when the command line itself names `gradlew`,
+and `mvm exec` is a normal user at Google while the checkout belongs to root.
+
 A run on a rented machine takes one of the names `mp-android-1`,
 `mp-android-2`,
 `mp-apk`,
@@ -470,7 +563,7 @@ The phone's own volume still stands at 0,
 where the owner put it on 2026-12-27:
 the owner turns it up.
 0.2.1-alpha.6 is on the phone.
-The computer has the player built from `main` at `86fcce58e64` since 2027-01-01T02:54
+The computer has the player of `main` at `5928fb7e1a9` since 2027-01-01T13:46
 ([why](../decision/our-own-programs-are-installed-from-main-on-the-owners-computer.md)),
 in `~/.local/bin/music-player`,
 with the version number of the alpha.
@@ -483,8 +576,7 @@ with the version number of the alpha.
 ## The owner's tablet for tests
 
 A Samsung Galaxy Tab S4 with a Snapdragon 835 and Android 17,
-given on 2026-12-31 with
-"feel free to do whatever you want with it".
+given on 2026-12-31 with "feel free to do whatever you want with it".
 Nobody switches its screen off,
 and every volume stands at 0.
 It holds the reviewed player and the library of invented songs
@@ -499,16 +591,14 @@ and the song list while it scrolls
 ## To look at once
 
 - The nightly run of 2026-12-31
-  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/52962732618))
-  was red for the player:
+  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/52962732618)) was red for the player:
   `ANDROID_APP_RUST_INPUTS` missed the test sounds,
   a name was shadowed in `licenses_tests.rs`,
   and `decode.rs` held avoidable closures.
   All of it was green again in the push checks of the shared play queue
   ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/53076699148)).
   The nightly run of 2027-01-01
-  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/53140193602))
-  is red for the player in one job,
+  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/53140193602)) is red for the player in one job,
   the keyboard checks of the running desktop program:
   keys no longer reach the open song menu.
   Since Slint 1.20 the menu is a window of its own on Wayland,

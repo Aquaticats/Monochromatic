@@ -114,9 +114,20 @@ mod layout_cells_and_counted_children;
 mod states_that_record_their_window_place;
 
 /// What:
-/// `mod fields_and_bindings;` declares the sibling file that declares fields and installs bindings.
+/// `mod declared_fields;` declares the sibling file that writes one field per declared property and callback.
 /// Why:
-/// properties and callbacks become fields and each written binding becomes a Prop call or handler.
+/// every binding is installed on a field that stands already.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import './declared_fields';
+/// ```
+mod declared_fields;
+
+/// What:
+/// `mod fields_and_bindings;` declares the sibling file that installs the bindings on those fields.
+/// Why:
+/// each written binding becomes a Prop call or a handler.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -580,10 +591,14 @@ impl Writer {
                 } else {
                     format!("{attachments}\n{cells}")
                 };
+                // A component's root layout leaves its written place to the parent that placed the component, so its
+                // y or x is applied once instead of twice.
                 let layout_call = match builtin.name.as_str() {
-                    "HorizontalLayout" => "SlintHorizontalLayout(state, modifier)",
-                    "VerticalLayout" => "SlintVerticalLayout(state, modifier)",
-                    _ => "SlintFlexboxLayout(state, modifier)",
+                    "HorizontalLayout" => {
+                        "SlintHorizontalLayout(state, modifier, placeSelf = false)"
+                    }
+                    "VerticalLayout" => "SlintVerticalLayout(state, modifier, placeSelf = false)",
+                    _ => "SlintFlexboxLayout(state, modifier, placeSelf = false)",
                 };
                 let layout_view = format!("{layout_call} {{\n{body}\n    }}");
                 let call =

@@ -27,7 +27,7 @@ import {
   type Passover,
 } from './run-commit-plan.ts';
 import { runCommitNoOfferMessage, } from './run-commit-refusal-message.ts';
-import { attemptsThatCanRunAsNormalUser, } from './normal-user.ts';
+import { attemptsThatCanTakeJob, } from './run-commit-attempts.ts';
 import type { RunCommitOutcome, } from './run-commit-outcome.ts';
 import { runOnChosenPort, } from './run-commit-on-chosen-port.ts';
 import {
@@ -43,6 +43,7 @@ import {
   startsAgainAfterALoss,
 } from './starting-again-after-a-machine-was-lost.ts';
 import type { WhatARunCommitCallIsGiven, } from './what-a-run-commit-call-is-given.ts';
+import { runCommitStartLine, } from './run-commit-kept-template-line.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -195,14 +196,18 @@ export async function runCommitWithPorts({
       throw new Error(message,);
     }
     /**
-     Attempts that may run a command as the normal account, refusing the others.
+     Pushed files this run names.
      */
-    const allowedAttempts = attemptsThatCanRunAsNormalUser({
+    const { pushes, } = plan;
+    /**
+     Attempts that can receive the pushed files and run a command as the normal
+     account, refusing the others.
+     */
+    const allowedAttempts = attemptsThatCanTakeJob({
       asNormalUser: args.asNormalUser === true,
       attempts,
-      notePassover: function notePassoverForNormalUser(reason: string,): void {
-        passovers.push(reason,);
-      },
+      passovers,
+      pushesRequested: pushes.length > 0,
       rl,
     },);
     /**
@@ -270,6 +275,11 @@ export async function runCommitWithPorts({
       answerLine,
       provider,
     } = chosen.attempt;
+    rl.info(runCommitStartLine({
+      port,
+      templateName: chosen.templateName,
+      templatePresent: chosen.templatePresent,
+    },),);
     if (previousLoss !== undefined) {
       /**
        Zone the lost machine stood in, when the provider named it.
@@ -294,7 +304,7 @@ export async function runCommitWithPorts({
       );
     }
     if (answerLine !== undefined) rl.info(answerLine,);
-    rl.info(`mvm: ran ${fullName} on the ${provider} provider`,);
+    rl.info(`mvm: ran ${chosen.machineName} on the ${provider} provider`,);
     /**
      Scripts this port builds itself, when it does not use the shared POSIX ones.
      */
@@ -330,11 +340,13 @@ export async function runCommitWithPorts({
      */
     // oxlint-disable-next-line no-await-in-loop -- one machine runs a command at a time, the next starting only after it ends
     const outcome = await runOnChosenPort({
+      asNormalUser: plan.asNormalUser === true,
       chosen,
       ...(job === undefined ? {} : { job, }),
       commandScript,
       machineCreateMilliseconds: performance.now() - createStartedAt,
       machineName: chosen.machineName,
+      pushes: plan.pushes,
       quietReport: args.quietReport === true,
       results: plan.results,
       rl,

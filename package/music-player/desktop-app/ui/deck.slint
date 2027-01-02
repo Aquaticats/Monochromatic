@@ -258,6 +258,7 @@ export component TransportDeck inherits Rectangle {
         // Heading: the folder and title, the line under them and any state line, as a component of its own.
         deck-heading := DeckHeading {
             horizontal-stretch: 1;
+            min-width: 0px;
             folder: root.folder;
             title: root.title;
             subtitle: root.subtitle;
@@ -282,6 +283,7 @@ export component TransportDeck inherits Rectangle {
         // grows the row and the two fixed-width clocks keep the bar still (D214).
         seek-fold := RowClearOfLyingFold {
             horizontal-stretch: 1;
+            min-width: 0px;
             band-top: root.band-top;
             band-bottom: root.band-bottom;
             row-top: root.seek-row-top;
@@ -310,6 +312,7 @@ export component TransportDeck inherits Rectangle {
         // Transport buttons and the mode control: a wrapping flexbox places them on one shared line when they fit and
         // wraps the mode control onto its own row when they do not, so the row grows with its own content (D214).
         fold-controls := RowClearOfLyingFold {
+            min-width: 0px;
             band-top: root.band-top;
             band-bottom: root.band-bottom;
             row-top: root.controls-row-top;
@@ -320,6 +323,7 @@ export component TransportDeck inherits Rectangle {
             text-inset: 0px;
             text-height: controls.preferred-height;
             controls := FlexboxLayout {
+                min-width: 0px;
                 flex-direction: row;
                 flex-wrap: wrap;
                 alignment: center;
@@ -697,5 +701,7 @@ export component TransportDeck inherits Rectangle {
     // height here to give it none.
     out property <length> full-height: root.round-up-px(deck-layout.preferred-height);
     background: Theme.deck;
+    // A wrapping row may keep its min width from its children, so the deck never pushes a narrow window wider.
+    min-width: 0px;
     height: root.full-height;
 }

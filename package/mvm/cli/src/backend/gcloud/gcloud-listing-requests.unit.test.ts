@@ -511,6 +511,7 @@ await describe({
             const result = await made.run([
               'destroy',
               '--all',
+              '--no-enforce-one-round',
             ],);
             expect(result.exitCode,).not.toBe(0,);
             expect(await stands(folder,),).toBe(true,);
@@ -621,7 +622,7 @@ await describe({
           },
         },),
         it({
-          name: 'lists the machines, for a folder none accounts for, and the routers while the types are still being read',
+          name: 'on the route through Cloud NAT lists the machines, for a folder none accounts for, and the routers while the types are still being read',
           fn: async () => {
             await using made = await standInCase({
               instances: [],
@@ -638,10 +639,21 @@ await describe({
             /**
              What the create printed.
              */
-            const result = await made.run([
-              'create',
-              'probe',
-            ],);
+            const result = await runCli({
+              args: [
+                'create',
+                'probe',
+              ],
+              backendWords: [
+                '--backend',
+                'gcloud',
+              ],
+              env: {
+                ...made.env,
+                MVM_GCLOUD_NETWORK: 'iap-nat',
+              },
+              sandbox: made.sandbox,
+            },);
             expect(result.exitCode,).toBe(0,);
             expect(await stands(folder,),).toBe(false,);
           },

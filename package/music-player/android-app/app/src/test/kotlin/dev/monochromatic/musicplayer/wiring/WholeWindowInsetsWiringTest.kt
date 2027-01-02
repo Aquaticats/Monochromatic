@@ -152,6 +152,7 @@ import dev.monochromatic.musicplayer.wholeWindowFromSlintIsOn
 // import { afterEach, beforeEach, expect, test } from 'test';
 // ```
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -166,6 +167,12 @@ private const val TALL_PHONE: String = "w411dp-h891dp-mdpi"
 
 /** Qualifier of a lying wide phone at one physical pixel per dp. */
 private const val LYING_WIDE: String = "w851dp-h411dp-mdpi"
+
+/** Qualifier of a lying tablet at one physical pixel per dp, tall enough for both panes above the keyboard. */
+private const val LYING_TABLET: String = "w1280dp-h800dp-mdpi"
+
+/** Height of the lying tablet's window in dp, from LYING_TABLET. */
+private const val LYING_TABLET_HEIGHT_DP: Int = 800
 
 /** Invented status bar height in pixels. */
 private const val STATUS_BAR_PX: Int = 30
@@ -391,6 +398,30 @@ class WholeWindowInsetsWiringTest {
         assertTrue(
             "the canvas fills behind the keyboard: pixel=${pixel(4, TALL_PHONE_HEIGHT_DP - 4).toString(16)}",
             pixel(4, TALL_PHONE_HEIGHT_DP - 4) != Color.Red.toArgb(),
+        )
+    }
+
+    /** In the wide window Search reaches down to the keyboard. The keyboard covers the navigation bar, so the page keeps
+     * no second room for that bar; the room would cut the prompt and the last results. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = LYING_TABLET)
+    fun theWideSearchPageReachesTheKeyboard() {
+        showWindow()
+        composeTestRule.onNodeWithContentDescription("Search music", useUnmergedTree = true).performClick()
+        composeTestRule.waitForIdle()
+        dispatch(statusBarPx = STATUS_BAR_PX, navigationBarPx = NAV_BAR_PX, keyboardPx = KEYBOARD_PX)
+        assertEquals(
+            "foot of the page above the keyboard",
+            (LYING_TABLET_HEIGHT_DP - KEYBOARD_PX).toFloat(),
+            bottomOfTag("status-scroll"),
+            EDGE_SLACK_DP,
+        )
+        dispatch(statusBarPx = STATUS_BAR_PX, navigationBarPx = NAV_BAR_PX)
+        assertEquals(
+            "foot of the page above the navigation bar, without a keyboard",
+            (LYING_TABLET_HEIGHT_DP - NAV_BAR_PX).toFloat(),
+            bottomOfTag("status-scroll"),
+            EDGE_SLACK_DP,
         )
     }
 }

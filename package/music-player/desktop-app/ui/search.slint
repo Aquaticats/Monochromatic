@@ -942,10 +942,10 @@ export component SearchPage inherits Rectangle {
     Scrollbar {
         // The bar stands at the page's end edge.
         x: root.width - self.width;
-        // The bar starts below the header's divider.
-        y: root.body-top;
-        // The bar spans the rest of the page height.
-        height: root.height - root.body-top;
+        // The bar starts where the list does, below the header's divider.
+        y: root.top-inset + root.body-top;
+        // The bar is as tall as the list, so it ends above the bars at the window's foot and above the keyboard.
+        height: max(0px, root.height - root.top-inset - root.bottom-inset - root.body-top);
         content-y: results.content-y;
         content-height: results.content-height;
         scroll-to(y) => {

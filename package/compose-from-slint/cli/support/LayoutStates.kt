@@ -267,17 +267,21 @@ open class FlexboxLayoutState : ItemState() {
     )
 }
 
-// What: `@Composable private fun layoutModifier(modifier, state)` applies the layout element's written size and test tag.
-// Why: the layout's own width, height or percent binding sizes its Compose node, and an element id names it for tests.
+// What: `@Composable private fun layoutModifier(modifier, state, placeSelf)` applies the layout element's written size and
+//       test tag.
+// Why: the layout's own width, height or percent binding sizes its Compose node, and an element id names it for tests;
+//      a component's root layout leaves its written place to the parent that placed the component, so its y or x is
+//      applied once.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// @Composable function layoutModifier(modifier: Modifier, state: ItemState): Modifier { ... }
+// @Composable function layoutModifier(modifier: Modifier, state: ItemState, placeSelf: boolean): Modifier { ... }
 // ```
 @Composable
 private fun layoutModifier(
     modifier: Modifier,
     state: ItemState,
+    placeSelf: Boolean,
 ): Modifier {
     // Density turns the window place in raw pixels into the logical pixels Slint's absolute-position carries.
     val density = LocalDensity.current
@@ -310,8 +314,10 @@ private fun layoutModifier(
     val rawY = state.y.value
     val placedX = if (rawX.isFinite()) rawX else 0f
     val placedY = if (rawY.isFinite()) rawY else 0f
-    if (placedX != 0f || placedY != 0f) {
-        result = result.then(Modifier.absoluteOffset(placedX.dp, placedY.dp))
+    if (placeSelf) {
+        if (placedX != 0f || placedY != 0f) {
+            result = result.then(Modifier.absoluteOffset(placedX.dp, placedY.dp))
+        }
     }
     // Apply the layout's opacity outside its drawn cells, then record its place only when its written code reads it.
     val drawn = result.slintOpacity(state).slintAssignedSize(state).slintTestTag(state)
@@ -328,12 +334,14 @@ private fun layoutModifier(
     }
 }
 
-// What: `@Composable fun SlintHorizontalLayout(state, modifier, content)` calls the real row layout from one state.
-// Why: generated OpenPill and other screens call this form while keeping the written layout state and cell sources.
+// What: `@Composable fun SlintHorizontalLayout(state, modifier, placeSelf, content)` calls the real row layout from one
+//       state.
+// Why: generated OpenPill and other screens call this form while keeping the written layout state and cell sources;
+//      a component's root layout passes placeSelf false so the place around the component is applied once.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// @Composable function SlintHorizontalLayout(state: HorizontalLayoutState, modifier = Modifier, content) {
+// @Composable function SlintHorizontalLayout(state: HorizontalLayoutState, modifier = Modifier, placeSelf = true, content) {
 //   SlintHorizontalLayout(paddingLeft = state.paddingLeft.value, ..., rightToLeft = LocalLayoutDirection.current == Rtl, ...);
 // }
 // ```
@@ -341,6 +349,7 @@ private fun layoutModifier(
 fun SlintHorizontalLayout(
     state: HorizontalLayoutState,
     modifier: Modifier = Modifier,
+    placeSelf: Boolean = true,
     content: @Composable SlintBoxScope.() -> Unit,
 ) {
     // A hidden layout draws nothing and takes no presses, focus or screen-reader place.
@@ -356,22 +365,25 @@ fun SlintHorizontalLayout(
         alignment = state.alignment.value,
         crossAxisAlignment = state.crossAxisAlignment.value,
         rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl,
-        modifier = layoutModifier(modifier, state),
+        modifier = layoutModifier(modifier, state, placeSelf),
         content = content,
     )
 }
 
-// What: `@Composable fun SlintVerticalLayout(state, modifier, content)` calls the real column layout from one state.
-// Why: generated screens call this form for every written `VerticalLayout`.
+// What: `@Composable fun SlintVerticalLayout(state, modifier, placeSelf, content)` calls the real column layout from one
+//       state.
+// Why: generated screens call this form for every written `VerticalLayout`; a component's root layout passes placeSelf
+//      false so the place around the component is applied once.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// @Composable function SlintVerticalLayout(state: VerticalLayoutState, modifier = Modifier, content) { ... }
+// @Composable function SlintVerticalLayout(state: VerticalLayoutState, modifier = Modifier, placeSelf = true, content) { ... }
 // ```
 @Composable
 fun SlintVerticalLayout(
     state: VerticalLayoutState,
     modifier: Modifier = Modifier,
+    placeSelf: Boolean = true,
     content: @Composable SlintBoxScope.() -> Unit,
 ) {
     // A hidden layout draws nothing and takes no presses, focus or screen-reader place.
@@ -387,7 +399,7 @@ fun SlintVerticalLayout(
         alignment = state.alignment.value,
         crossAxisAlignment = state.crossAxisAlignment.value,
         rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl,
-        modifier = layoutModifier(modifier, state),
+        modifier = layoutModifier(modifier, state, placeSelf),
         content = content,
     )
 }
@@ -405,12 +417,15 @@ private fun flexLineAlignmentOf(alignment: BoxAlignment): FlexLineAlignment = wh
     BoxAlignment.Stretch -> FlexLineAlignment.Stretch
 }
 
-// What: `@Composable fun SlintFlexboxLayout(state, modifier, content)` calls the real flexbox layout from one state.
-// Why: generated screens call this form for every written `FlexboxLayout`.
+// What: `@Composable fun SlintFlexboxLayout(state, modifier, placeSelf, content)` calls the real flexbox layout from one
+//       state.
+// Why: generated screens call this form for every written `FlexboxLayout`; a component's root layout passes placeSelf
+//      false so the place around the component is applied once.
 @Composable
 fun SlintFlexboxLayout(
     state: FlexboxLayoutState,
     modifier: Modifier = Modifier,
+    placeSelf: Boolean = true,
     content: @Composable SlintBoxScope.() -> Unit,
 ) {
     // A hidden layout draws nothing and takes no presses, focus or screen-reader place.
@@ -431,7 +446,7 @@ fun SlintFlexboxLayout(
         crossAxisAlignment = state.crossAxisAlignment.value,
         crossAxisLineAlignment = flexLineAlignmentOf(state.crossAxisLineAlignment.value),
         rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl,
-        modifier = layoutModifier(modifier, state),
+        modifier = layoutModifier(modifier, state, placeSelf),
         content = content,
     )
 }

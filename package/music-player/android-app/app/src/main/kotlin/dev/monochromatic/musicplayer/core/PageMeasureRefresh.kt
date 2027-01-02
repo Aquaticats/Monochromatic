@@ -96,8 +96,9 @@ internal fun startPositionFor(tracks: List<Track>, firstVisibleUri: String?): In
  * @param tracks all tracks of the selected page in page order
  * @param known returns the measures already published
  * @param firstVisibleUri returns the URI of the first track on screen, or null
+ * @param firstVisiblePosition returns the page position of the first track on screen, or null to ask by URI
  * @param visibleCount returns how many track rows are visible on screen
- * @param read reads the page's measures, given the page, the first visible position and the visible row count
+ * @param read reads the page rows at the given positions
  * @param publish receives the measures read for the page
  * @param log receives one line when the pass ends
  */
@@ -105,28 +106,64 @@ private suspend fun readPageOnce(
     tracks: List<Track>,
     known: () -> Map<String, TrackMeasure>,
     firstVisibleUri: () -> String?,
+    firstVisiblePosition: (() -> Int)?,
     visibleCount: () -> Int,
-    read: suspend (List<Track>, Int, Int) -> Map<String, TrackMeasure>,
+    read: suspend (List<Track>, List<Int>) -> Map<String, TrackMeasure>,
     publish: (Map<String, TrackMeasure>) -> Unit,
     log: (String) -> Unit,
 ) {
     /** Position in [tracks] of the first track on screen, or a negative value before the list reports one. */
     val start: Int = withContext(Dispatchers.Default) {
-        startPositionFor(tracks, firstVisibleUri()).coerceAtLeast(0)
+        /** Page position the host reported, or null to look the visible URI up. */
+        val position: Int? = firstVisiblePosition?.invoke()
+        if (position != null) {
+            position.coerceAtLeast(0)
+        } else {
+            startPositionFor(tracks, firstVisibleUri()).coerceAtLeast(0)
+        }
     }
-    /** Whether any row the read would ask about still lacks a measure or its peak. */
-    val pending: Boolean = withContext(Dispatchers.Default) {
+    /** Page rows the read will ask about, visible rows first, skipping those already read with a peak. */
+    val needed: List<Int> = withContext(Dispatchers.Default) {
         /** The published measures, asked for once, as answering can cost a copy of them all. */
         val published: Map<String, TrackMeasure> = known()
         // One read asks about a run of the page around the screen, so only that run can be pending.
-        measureWindow(tracks.size, start).any { place -> measureNeedsRead(published[tracks[place].uri]) }
+        /** Places of the page around the screen that one read could ask about. */
+        val window: IntRange = measureWindow(tracks.size, start)
+        if (window.isEmpty()) {
+            return@withContext emptyList()
+        }
+        /** Past the end of the rows on screen, at least inside the page. */
+        val screenEnd: Int = (start + visibleCount()).coerceIn(start, tracks.size)
+        /** First place that may need reading. */
+        val from: Int = window.first
+        /** Place past the last that may need reading. */
+        val until: Int = maxOf(window.last + 1, screenEnd)
+        /** First place of the visible rows inside the run. */
+        val visibleFirst: Int = start.coerceIn(from, until)
+        /** Page rows that still lack a measure or its peak, visible rows first. */
+        val rows: MutableList<Int> = ArrayList<Int>()
+        for (place in visibleFirst until until) {
+            /** Address of the row at this place, built once to ask about its measure. */
+            val uri: String = uriAtPosition(tracks, place)
+            if (measureNeedsRead(published[uri])) {
+                rows.add(place)
+            }
+        }
+        for (place in from until visibleFirst) {
+            /** Address of the row at this place, built once to ask about its measure. */
+            val uri: String = uriAtPosition(tracks, place)
+            if (measureNeedsRead(published[uri])) {
+                rows.add(place)
+            }
+        }
+        rows
     }
-    if (!pending) {
+    if (needed.isEmpty()) {
         log("page measures are complete attempted=0")
         return
     }
-    publish(read(tracks, start, visibleCount()))
-    log("page measures are complete attempted=${tracks.size}")
+    publish(read(tracks, needed))
+    log("page measures are complete attempted=${needed.size}")
 }
 
 // What:     `internal suspend fun pageMeasurePasses(...)` reads the page's measures at once, and again after a step of
@@ -154,17 +191,18 @@ private suspend fun readPageOnce(
  * which [changed] names a song of the page or no song at all.
  *
  * A pass that started is never cancelled by a newer step; see [runPassPerStep]. Each read starts at the first track
- * on screen, which [firstVisibleUri] names at that moment, and tells the read how many rows are visible through
- * [visibleCount]. The call returns when [steps] completes and the last pass has finished, and it throws what [read]
- * or [publish] throws.
+ * on screen, which [firstVisibleUri] names at that moment, and reads only the rows of the run around the screen that
+ * still lack a measure. The call returns when [steps] completes and the last pass has finished, and it throws what
+ * [read] or [publish] throws.
  *
  * @param steps values whose every emission says that something was measured, such as [SweepProgress.steps]
  * @param tracks library tracks of the selected page, each keyed by the URI that its measure is stored under
  * @param known returns the measures already published, read again before each pass
  * @param firstVisibleUri returns the URI of the first track on screen, or null when the list has not reported one
+ * @param firstVisiblePosition returns the page position of the first track on screen, or null to ask by URI
  * @param visibleCount returns how many track rows are visible on screen
  * @param changed takes what was measured since it was asked last, or null when nothing was
- * @param read reads the page's measures, given the page, the first visible position and the visible row count
+ * @param read reads the page rows at the given positions
  * @param publish receives the measures of one page read
  * @param log receives one line at the end of each pass that concerned the page
  */
@@ -173,9 +211,10 @@ internal suspend fun pageMeasurePasses(
     tracks: List<Track>,
     known: () -> Map<String, TrackMeasure>,
     firstVisibleUri: () -> String?,
+    firstVisiblePosition: (() -> Int)? = null,
     visibleCount: () -> Int = { tracks.size },
     changed: () -> MeasureStep? = { MeasureStep() },
-    read: suspend (List<Track>, Int, Int) -> Map<String, TrackMeasure>,
+    read: suspend (List<Track>, List<Int>) -> Map<String, TrackMeasure>,
     publish: (Map<String, TrackMeasure>) -> Unit,
     log: (String) -> Unit,
 ) {
@@ -197,6 +236,7 @@ internal suspend fun pageMeasurePasses(
                 tracks = tracks,
                 known = known,
                 firstVisibleUri = firstVisibleUri,
+                firstVisiblePosition = firstVisiblePosition,
                 visibleCount = visibleCount,
                 read = read,
                 publish = publish,

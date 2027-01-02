@@ -70,7 +70,7 @@ use super::is_of_build;
 /// ```ts
 /// import { readMessage } from './messages_between_client_and_server.ts';
 /// ```
-use crate::messages_between_client_and_server::read_message;
+use connection_between_a_client_and_its_server::messages::read_message;
 /// Write one message.
 /// What:
 ///     `write_message` of the message format.
@@ -81,7 +81,7 @@ use crate::messages_between_client_and_server::read_message;
 /// ```ts
 /// import { writeMessage } from './messages_between_client_and_server.ts';
 /// ```
-use crate::messages_between_client_and_server::write_message;
+use connection_between_a_client_and_its_server::messages::write_message;
 /// Text of the operating system,
 /// owned.
 /// What:

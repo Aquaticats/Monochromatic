@@ -10,10 +10,11 @@
 // ```
 package dev.monochromatic.musicplayer.wiring
 
+import android.content.Context
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
-import androidx.compose.foundation.layout.width
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -21,13 +22,19 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.monochromatic.musicplayer.TransportDeckActions
-import dev.monochromatic.musicplayer.TransportDeckModel
-import dev.monochromatic.musicplayer.queue.PlaybackMode
+import androidx.test.core.app.ApplicationProvider
+import dev.monochromatic.musicplayer.FeedbackHostState
+import dev.monochromatic.musicplayer.PlayerController
+import dev.monochromatic.musicplayer.ReportingAudioEngine
+import dev.monochromatic.musicplayer.SessionStore
+import dev.monochromatic.musicplayer.SweepProgress
+import dev.monochromatic.musicplayer.Track
+import dev.monochromatic.musicplayer.core.TemplateKind
+import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
-import dev.monochromatic.musicplayer.transportDeck
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -58,8 +65,14 @@ private const val CHILD_ID_METHOD: String = "getChildId"
 /** Width of the rendered deck that leaves room for all four segments in one row. */
 private val ONE_ROW_WIDTH_DP: Dp = 600.dp
 
-/** Window qualifiers wide enough for a deck of [ONE_ROW_WIDTH_DP] in one column, at [PIXELS_PER_DP] pixels per dp. */
-private const val ONE_ROW_QUALIFIER: String = "w891dp-h891dp-xxhdpi"
+/** Window qualifiers wide enough for an unfolded pane whose deck is [ONE_ROW_WIDTH_DP] wide, at 1 px per dp. */
+private const val ONE_ROW_QUALIFIER: String = "w1200dp-h891dp-mdpi"
+
+/** Window qualifiers of a folded window whose deck is [FOUR_ROW_WIDTH_DP] wide, at 1 px per dp. */
+private const val FOUR_ROW_QUALIFIER: String = "w220dp-h891dp-mdpi"
+
+/** Window qualifiers of a folded reporting phone whose deck is [NARROW_PHONE_WIDTH_DP] wide, at 1 px per dp. */
+private const val NARROW_PHONE_QUALIFIER: String = "w320dp-h891dp-mdpi"
 
 /** Width of the rendered deck at the reporting phone's width, where the four segments stand in two rows of two. */
 private val TWO_ROW_WIDTH_DP: Dp = 411.dp
@@ -77,46 +90,40 @@ private val BROWSED_FOLDERS: List<String> = listOf(
     "ExtraordinarilyLongDirectory",
 )
 
-/** Vertical distance in pixels beyond which two segment centers are in different rows. */
-private const val ROW_CENTER_TOLERANCE_PX: Float = PIXELS_PER_DP * 24f
-
-/** A deck snapshot with an invented song, the folder named [folderLabel], and the play-in-order mode selected. */
-private fun deckModel(folderLabel: String = "Album One"): TransportDeckModel = TransportDeckModel(
-    title = "Title",
-    subtitle = "1 of 2",
-    positionSec = 0.0,
-    durationSec = 12.0,
-    playing = false,
-    mode = PlaybackMode.IN_ORDER,
-    shuffleFolderLabel = folderLabel,
-    folderLabel = folderLabel,
-)
-
-/** Deck actions that change nothing, since these cases read the accessibility tree alone. */
-private fun quietActions(): TransportDeckActions = TransportDeckActions(
-    onSeek = {},
-    onPrevious = {},
-    onTogglePlay = {},
-    onNext = {},
-    onSelectMode = {},
-)
-
-/** Shows the deck at [widthDp] and returns the Compose view Android gives accessibility nodes for. */
+/** Shows the real player host with a deck [deckWidthDp] wide and returns the Compose view Android gives nodes for. */
 private fun showDeck(
     rule: androidx.compose.ui.test.junit4.ComposeContentTestRule,
-    widthDp: Dp,
+    deckWidthDp: Dp,
 ): View {
+    /** Width of the window whose pane carries a deck of the asked width; 600 dp and wider unfold into two panes. */
+    val windowWidthDp: Dp = if (deckWidthDp >= ONE_ROW_WIDTH_DP) deckWidthDp * 2 else deckWidthDp
+    /** Engine double that reports the deck's song. */
+    val engine = ReportingAudioEngine()
+    /** Controller over the engine, with its song in the folder Album One. */
+    val controller = PlayerController(engine)
+    controller.openLibrary(
+        listOf(
+            Track(uri = "content://invented/play-order/0", displayPath = "Album One/Title.mp3"),
+            Track(uri = "content://invented/play-order/1", displayPath = "Album One/Other.mp3"),
+            Track(uri = "content://invented/play-order/elsewhere", displayPath = "Elsewhere/Dummy.mp3"),
+        ),
+    )
+    controller.selectIndex(0)
+    engine.durationSecValue = 12.0
+    engine.positionSecValue = 0.0
     rule.setContent {
         playerTheme {
-            transportDeck(
-                model = deckModel(),
-                actions = quietActions(),
-                modifier = Modifier.width(widthDp),
-            )
+            Box(modifier = Modifier.requiredSize(width = windowWidthDp, height = 891.dp)) {
+                playerHost(
+                    controller = controller,
+                    feedback = FeedbackHostState(),
+                    onChooseFolder = { },
+                )
+            }
         }
     }
     rule.waitForIdle()
-    /** Root semantics node of the rendered screen. */
+    /** Root semantics node of the rendered window. */
     val root = rule.onRoot().fetchSemanticsNode()
     return (root.root as ViewRootForTest).view
 }
@@ -137,12 +144,14 @@ private fun drawnRowCount(
         assertEquals("one drawn segment speaks $label", 1, placed.size)
         placed.single().boundsInRoot.center.y
     }.sorted()
-    /** Rows counted by a gap larger than [ROW_CENTER_TOLERANCE_PX] between neighbouring centers. */
+    /** Vertical distance in pixels beyond which two segment centers stand in different rows. */
+    val tolerancePx: Float = with(rule.density) { 24.dp.toPx() }
+    /** Rows counted by a gap larger than [tolerancePx] between neighbouring centers. */
     var countedRows: Int = 1
     /** Last center seen, to compare the next segment with. */
     var lastCenter: Float = centers.first()
     for (center in centers.drop(1)) {
-        if (center - lastCenter > ROW_CENTER_TOLERANCE_PX) {
+        if (center - lastCenter > tolerancePx) {
             countedRows++
         }
         lastCenter = center
@@ -221,9 +230,19 @@ private fun spokenPlaceOf(collectionRoot: TalkBackNode, node: TalkBackNode): Pai
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = COVER_LIGHT)
 class PlayOrderPlacesWiringTest {
-    /** Compose test rule that hosts each case's deck. */
+    /** Compose test rule that hosts each case's window. */
     @get:Rule
     val composeTestRule = createComposeRule()
+
+    /** Puts the process's saved settings into the shape every case expects. */
+    @Before
+    fun resetProcessState() {
+        /** Application context whose saved template the host reads. */
+        val context: Context = ApplicationProvider.getApplicationContext()
+        SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(ext)\$")
+        SessionStore.saveAutoPlayOnSelect(context, enabled = false)
+        SweepProgress.reset()
+    }
 
     /** Checks the four play orders' Android nodes at one deck width, where they stand in [rows] rows. */
     private fun checkPlaces(widthDp: Dp, rows: Int) {
@@ -233,11 +252,28 @@ class PlayOrderPlacesWiringTest {
         val countedRows: Int = drawnRowCount(composeTestRule, PLAY_ORDER_LABELS)
         assertEquals("the four play orders stand in $rows rows", rows, countedRows)
         /** All nodes Android gives TalkBack at this arrangement. */
-        val tree: List<TalkBackNode> = talkBackNodes(view)
+        val allTree: List<TalkBackNode> = talkBackNodes(view)
         /** Nodes by their Android virtual id, so child lists can be followed in Android's own order. */
-        val byId: Map<Int, TalkBackNode> = tree.associateBy { node -> node.id }
-        /** The collection Android gives TalkBack for the four play orders. */
-        val collectionRoot: TalkBackNode = collectionRootOf(tree)
+        val byId: Map<Int, TalkBackNode> = allTree.associateBy { node -> node.id }
+        /** Placed Compose bounds of each drawn play-order segment. */
+        val placedBounds: Map<String, androidx.compose.ui.geometry.Rect> = PLAY_ORDER_LABELS.associateWith { label ->
+            composeTestRule.onAllNodesWithContentDescription(label).fetchSemanticsNodes()
+                .single { node -> node.layoutInfo.isPlaced }.boundsInRoot
+        }
+        /** Collection roots whose four radio nodes stand where the placed Compose segments do. */
+        val collections: List<TalkBackNode> = allTree.filter { node -> node.info.collectionInfo != null }
+        /** The one collection drawn on the screen. */
+        val collectionRoot: TalkBackNode = collections.firstOrNull { root ->
+            val segments = descendantsOf(root, byId).filter { node -> node.info.contentDescription?.toString() in PLAY_ORDER_LABELS }
+            segments.size == PLAY_ORDER_LABELS.size && segments.all { segment ->
+                val rect = android.graphics.Rect()
+                segment.info.getBoundsInScreen(rect)
+                val placed = placedBounds.getValue(segment.info.contentDescription.toString())
+                kotlin.math.abs(rect.centerX() - placed.center.x) <= 8 && kotlin.math.abs(rect.centerY() - placed.center.y) <= 8
+            }
+        } ?: collectionRootOf(allTree)
+        /** Nodes of the one visible deck collection. */
+        val tree: List<TalkBackNode> = listOf(collectionRoot) + descendantsOf(collectionRoot, byId)
         /** The four play-order nodes under the collection, in the order Android lists them. */
         val orderedSegments: List<TalkBackNode> = descendantsOf(collectionRoot, byId).filter { node ->
             node.info.contentDescription?.toString() in PLAY_ORDER_LABELS
@@ -302,6 +338,7 @@ class PlayOrderPlacesWiringTest {
 
     /** All four play orders tell places 1 to 4 of 4 when they stand one per row. */
     @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = FOUR_ROW_QUALIFIER)
     fun theFourPlayOrdersTellTheirPlacesInFourRows() {
         checkPlaces(FOUR_ROW_WIDTH_DP, 4)
     }
@@ -314,21 +351,43 @@ class PlayOrderPlacesWiringTest {
      * and a wider name is cut inside its cell instead of moving the control to another arrangement.
      */
     @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = NARROW_PHONE_QUALIFIER)
     fun theNarrowPhoneKeepsFourRowsWhateverTheFolderIsCalled() {
-        /** Folder name the deck is browsing, changed between checked frames. */
-        val folder = mutableStateOf(BROWSED_FOLDERS.first())
+        /** Controller whose library the case reopens for each folder name. */
+        val engine = ReportingAudioEngine()
+        /** Controller over the fake engine. */
+        val controller = PlayerController(engine)
+        controller.openLibrary(
+            listOf(
+                Track(uri = "content://invented/play-order/narrow/play", displayPath = "${BROWSED_FOLDERS.first()}/Title.mp3"),
+                Track(uri = "content://invented/play-order/narrow/other", displayPath = "Elsewhere/Dummy.mp3"),
+            ),
+        )
+        controller.selectIndex(0)
+        engine.durationSecValue = 12.0
+        engine.positionSecValue = 0.0
         composeTestRule.setContent {
             playerTheme {
-                transportDeck(
-                    model = deckModel(folder.value),
-                    actions = quietActions(),
-                    modifier = Modifier.width(NARROW_PHONE_WIDTH_DP),
-                )
+                Box(modifier = Modifier.requiredSize(width = NARROW_PHONE_WIDTH_DP, height = 891.dp)) {
+                    playerHost(
+                        controller = controller,
+                        feedback = FeedbackHostState(),
+                        onChooseFolder = { },
+                    )
+                }
             }
         }
         composeTestRule.waitForIdle()
         for (name in BROWSED_FOLDERS) {
-            composeTestRule.runOnIdle { folder.value = name }
+            composeTestRule.runOnIdle {
+                controller.openLibrary(
+                    listOf(
+                        Track(uri = "content://invented/play-order/narrow/play", displayPath = "$name/Title.mp3"),
+                        Track(uri = "content://invented/play-order/narrow/other", displayPath = "Elsewhere/Dummy.mp3"),
+                    ),
+                )
+                controller.selectIndex(0)
+            }
             composeTestRule.waitForIdle()
             /** Spoken names of the four segments for this folder name, in control order. */
             val labels: List<String> = listOf(

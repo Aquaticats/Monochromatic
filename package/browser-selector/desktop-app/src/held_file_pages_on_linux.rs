@@ -192,7 +192,7 @@ use browser_selector_shared_by_client_and_server::file_pages_asked_of_a_helper::
 /// ```ts
 /// import { writeLine } from '@monochromatic-dev/browser-selector-shared/lines';
 /// ```
-use browser_selector_shared_by_client_and_server::lines_written_to_standard_error::write_line;
+use connection_between_a_client_and_its_server::lines_written_to_standard_error::write_line;
 
 /// What:
 ///     The most helpers the server starts in its life.

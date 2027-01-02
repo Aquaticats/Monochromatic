@@ -516,8 +516,12 @@ fun SlintComponent(
     // What: `state.width.value` and `state.height.value` are the written lengths of a component root.
     // Why: a root whose source or caller wrote a length knows that size before Compose measures it,
     // so a binding that reads the root's size during composition gets a number instead of NaN.
-    if (state.width.value > 0f) state.offerWidth(state.width.value)
-    if (state.height.value > 0f) state.offerHeight(state.height.value)
+    // The offer counts only until the size is measured, so it is read without observation: a component whose size comes
+    // with its parent's, as a shade in a list row, would otherwise be composed a second time when that size is known.
+    Snapshot.withoutReadObservation {
+        if (state.width.value > 0f) state.offerWidth(state.width.value)
+        if (state.height.value > 0f) state.offerHeight(state.height.value)
+    }
     // A hidden root draws nothing, but still records the size its caller gave it.
     // Why: a scroll bar's visible binding reads its own height, which only layout reports after measuring.
     if (!state.visible.value) {

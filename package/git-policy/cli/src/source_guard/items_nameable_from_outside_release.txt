@@ -5954,6 +5954,8 @@ the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::packa
 the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record field RelinkEntry::proof
 the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record field RelinkEntry::root
 the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record field RelinkEntry::search_path
+# The add's record names the source folder chromapm's install may borrow its allowance from (this branch).
+the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record field RelinkEntry::same_allowance_as
 the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record field RelinkEntry::tools
 the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record fn decode
 the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record fn encode
@@ -6849,6 +6851,10 @@ waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_g
 waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits const WARM_REQUEST_CONNECT_CEILING
 waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits const WARM_SCAN_CEILING
 waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits const WARNING_WRITE_CEILING
+# `SIGNAL_END_WRITE_CEILING` joined here in commit `2f92e550c1a`, which added the constant beside `WARNING_WRITE_CEILING`
+#       and the control that reads it: it is the bound a commit that ends by a signal waits for its stop line,
+#       published beside the other ceilings of this file for the binary controls that read it from outside the crate.
+waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits const SIGNAL_END_WRITE_CEILING
 waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits const WITHDRAW_CEILING
 waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits fn add_standing_notice_after
 waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits fn notice_after_from
@@ -13040,6 +13046,9 @@ reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and
 reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal field CorrectionDebt::after_oid
 what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse field Intent::corrections
 what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update field Owed::corrections
+
+# Whether a landed commit concluded an operation, read by controls that build an Owed record (8e81c3bebc3).
+what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update field Owed::cleanup
 
 running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types struct KeptStalePath
 running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types field KeptStalePath::path

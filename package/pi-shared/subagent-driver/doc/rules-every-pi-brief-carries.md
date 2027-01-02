@@ -477,6 +477,37 @@ template and teardown overhead
 (measured on 2026-12-17 for one TypeScript and one Rust package).
 Work that is faster locally stays local.
 
+A task that builds or tests more than twice keeps one machine for all its runs.
+Start it in the background,
+in its own shell:
+
+```sh
+mvm --backend gcloud run-commit --no-spot --name <words that say the work> --needs npm --as-normal-user -- 'echo ready; sleep 10800'
+```
+
+Once it prints `ready`,
+each run is an `exec` with the name from its line `mvm: ran <name> on the gcloud provider`.
+It starts in the checkout,
+with the run's account and tools:
+
+```sh
+mvm --backend gcloud exec <name> -- 'git fetch --quiet --depth 1 origin <pushed commit> && git checkout --quiet --force --detach <pushed commit> && <command>'
+```
+
+Keep `--depth 1`:
+without it the machine fetches the whole history.
+One command at a time in this checkout.
+As soon as the task needs it no more:
+`mvm --backend gcloud destroy <name>`;
+it ends by itself when the `sleep` does.
+`--needs` takes one word and is given once for each need.
+Measured on 2027-01-01 with the tests of `package/mvm/cli-rust` on 16 processors:
+120 s until the machine was ready,
+95 s for the first run,
+60 s for each further run,
+and about 40 s more for a newer commit.
+The check that decides whether something lands runs on a fresh machine.
+
 ## What another program prints
 
 - A constant,
@@ -634,6 +665,28 @@ Work that is faster locally stays local.
   Filter it when written,
   never afterwards,
   and say in the file's first line or its README what was left out.
+
+## Before the final report of a branch that is to land
+
+- Commit,
+  merge `origin/main` into the branch,
+  and run this once:
+
+  ```sh
+  # from the top of the worktree; it chooses the checks by the files the branch touches and takes one to two minutes
+  node package/monorepo-task/core-exec/src/quick-checks-before-main.ts
+  ```
+
+  A landing runs the same program and refuses a branch it finds red.
+- A new package has to be entered in several lists
+  (the package server's configuration,
+  speed tests,
+  files that name a container program,
+  and others).
+  The program names each list a branch forgot and how to write it.
+- Repair what your branch makes red.
+  What is red on `main` as well stays as it is;
+  name it in the report.
 
 ## The final report
 

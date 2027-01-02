@@ -319,10 +319,10 @@ impl Controller {
             if decoder_duration > 0.0 {
                 decoder_duration
             } else {
-                self.queue
-                    .current_path()
-                    .and_then(|path| return self.known_duration_secs(path))
-                    .unwrap_or(0.0)
+                match self.queue.current_path() {
+                    Some(path) => self.known_duration_secs(path).unwrap_or(0.0),
+                    None => 0.0,
+                }
             }
         } else {
             0.0

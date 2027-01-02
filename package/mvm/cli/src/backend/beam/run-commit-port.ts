@@ -32,7 +32,19 @@ import {
 } from './config.ts';
 import { beamCreate, } from './create.ts';
 import { beamDestroy, } from './destroy-and-list.ts';
-import { beamPull, } from './exec.ts';
+import {
+  beamPull,
+  beamPush,
+} from './exec.ts';
+import {
+  EXEC_TIMEOUT_MS,
+  execResultOf,
+} from './beam-exec-answer.ts';
+import { beamScriptWithEndMarker, } from './beam-client-end.ts';
+import {
+  maskBeamText,
+  runBeam,
+} from './runner.ts';
 import { kindOfBeamCreateFailure, } from './failure.ts';
 import { resolveBeamMachineAfterClientGone, } from './machine-after-client-gone.ts';
 import {
@@ -40,6 +52,10 @@ import {
   listBeamTemplates,
   removeBeamTemplate,
 } from './run-commit-template.ts';
+import {
+  BEAM_RUN_COMMIT_TEMPLATE_DESCRIPTION_PREFIX,
+  startBeamRunCommitTemplateSweep,
+} from './run-commit-template-sweep.ts';
 import { streamBeamCommand, } from './stream-beam-command.ts';
 
 export {
@@ -47,6 +63,65 @@ export {
   MACHINE_QUESTION_TIMEOUT_ENV,
   streamBeamCommand,
 } from './stream-beam-command.ts';
+
+//region Running one file's command
+
+/**
+ Runs one command on the machine through `beam vm exec`, with bytes on its
+ standard input when given, and throws when the command failed.
+
+ @param content - bytes written to the command's standard input, when any
+
+ @param name - machine name without mvm's prefix
+
+ @param words - guest command words
+ */
+async function runBeamFileCommand({
+  content,
+  name,
+  words,
+}: {
+  readonly content?: string;
+  readonly name: string;
+  readonly words: readonly string[];
+},): Promise<void> {
+  /**
+   What the guest command answered.
+   */
+  const answer = await runBeam({
+    args: [
+      'vm',
+      'exec',
+      '--cwd',
+      '/root',
+      fullBeamNameOf(name,),
+      '--',
+      ...words,
+    ],
+    deadlineMs: EXEC_TIMEOUT_MS,
+    ...(content === undefined ? {} : { input: Buffer.from(
+      content,
+      'utf8',
+    ), }),
+  },);
+  /**
+   The guest command's exit code.
+   */
+  const result = execResultOf({
+    answer,
+    command: words.join(' ',),
+  },);
+  if (result.exitCode !== 0) {
+    throw new Error(
+      `beam vm exec exited ${String(result.exitCode,)}: ${
+        maskBeamText(result.stderr
+          .trim(),)
+      }`,
+    );
+  }
+}
+
+//endregion Running one file's command
 
 //region Port
 
@@ -67,6 +142,8 @@ export const beamRunCommitPort: RunCommitPort = {
     return kindOfBeamCreateFailure(error,) === 'name-taken';
   },
   async createMachine(request: RunCommitCreateRequest,) {
+    // Every run at Beam makes a machine, also one that keeps nothing and so never asks for stored templates.
+    await startBeamRunCommitTemplateSweep();
     return await beamCreate({
       ...(request.cpuTier === undefined ? {} : { cpuTier: request.cpuTier, }),
       ...(request.memoryGiB === undefined ? {} : { memoryGiB: request.memoryGiB, }),
@@ -84,7 +161,9 @@ export const beamRunCommitPort: RunCommitPort = {
     worktree,
   },) {
     await createBeamTemplate({
-      ...((worktree === undefined) ? {} : { description: `mvm worktree ${worktree}`, }),
+      ...((worktree === undefined)
+        ? {}
+        : { description: `${BEAM_RUN_COMMIT_TEMPLATE_DESCRIPTION_PREFIX}${worktree}`, }),
       machineName,
       templateName,
     },);
@@ -107,6 +186,9 @@ export const beamRunCommitPort: RunCommitPort = {
       || (kind === 'outage')
       || (kind === 'shared-size');
   },
+  keptTemplateLifetimeOf(templateName: string,) {
+    return `the template expires 24 hours after it was made, or remove it sooner with \`mvm --backend beam remove-template ${templateName}\``;
+  },
   async listTemplates() {
     return await listBeamTemplates();
   },
@@ -124,6 +206,53 @@ export const beamRunCommitPort: RunCommitPort = {
       guestPath,
       name,
     },);
+  },
+  async pushFile({
+    guestPath,
+    hostPath,
+    name,
+  },) {
+    return await beamPush({
+      guestPath,
+      hostPath,
+      name,
+    },);
+  },
+  scriptFile: {
+    async write({
+      content,
+      guestPath,
+      name,
+    },) {
+      await runBeamFileCommand({
+        content,
+        name,
+        words: [
+          'sh',
+          '-c',
+          'umask 077; cat > "$1"',
+          'sh',
+          guestPath,
+        ],
+      },);
+    },
+    async remove({
+      guestPath,
+      name,
+    },) {
+      await runBeamFileCommand({
+        name,
+        words: [
+          'rm',
+          '--force',
+          '--',
+          guestPath,
+        ],
+      },);
+    },
+    textOf(script: string,) {
+      return beamScriptWithEndMarker({ script, },);
+    },
   },
   async machineGoneAfterPull(name,): Promise<RunCommitMachineGoneReason | typeof MACHINE_STILL_STANDS> {
     /**

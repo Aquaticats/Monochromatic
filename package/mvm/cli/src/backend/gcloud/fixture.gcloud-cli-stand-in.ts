@@ -16,10 +16,16 @@
 
 import {
   appendFile,
+  chmod,
+  mkdir,
   readFile,
+  rm,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 
 import { STAND_IN_INSTANCE_ID, } from './fixture.stand-in-values.ts';
@@ -78,6 +84,13 @@ const callsPath = join(
 const DEFAULT_PROJECT = 'stand-in-project';
 
 /**
+ First line the bake's clearing script prints, copied from
+ `stored-image-clearing-marker.ts`'s `CLEARING_STARTED_MARKER`: the guest's
+ standard output this stand-in answers, not a capture of a real guest.
+ */
+const CLEARING_STARTED_MARKER = 'mvm dev tools: clearing the bake machine';
+
+/**
  Base URL the schema's self links stand under.
  */
 const API_BASE = 'https://www.googleapis.com/compute/v1/projects';
@@ -98,6 +111,16 @@ type StandInInstance = {
   readonly terminationTimestamp?: string;
   readonly halted?: boolean;
   readonly accelerators?: readonly StandInAccelerator[];
+};
+
+/**
+ One operation record the stand-in answers for `compute operations list`.
+ */
+type StandInOperation = {
+  readonly operationType: string;
+  readonly targetLink: string;
+  readonly status?: string;
+  readonly zone?: string;
 };
 
 /**
@@ -152,6 +175,13 @@ type StandInMachineType = {
   readonly guestCpus: number;
   readonly memoryMb: number;
   readonly architecture?: string;
+  /**
+   Graphics cards built into the type, as Google Cloud's record names them.
+   */
+  readonly accelerators?: readonly {
+    readonly guestAcceleratorType: string;
+    readonly guestAcceleratorCount: number
+  }[];
 };
 
 /**
@@ -219,6 +249,18 @@ const NO_FAMILY_REFUSAL: unique symbol = Symbol('NO_FAMILY_REFUSAL: no family qu
 type StandInWorld = {
   readonly project?: string;
   readonly instances?: readonly StandInInstance[];
+  /**
+   Machines whose create operation Google accepted and whose instance listing does not carry yet; the operations list answers an insert operation for each and moves them into the listing.
+   */
+  readonly pendingCreates?: readonly StandInInstance[];
+  /**
+   How many more operation listings answer before a pending create's machine is listed; none when left out.
+   */
+  readonly operationListsBeforeListed?: number;
+  /**
+   Whether the operation of a pending create has ended by the time the operation listing that lists its machine answers.
+   */
+  readonly pendingCreatesEndUnseen?: boolean;
   readonly rawInstances?: readonly unknown[];
   readonly disks?: readonly StandInDisk[];
   readonly images?: readonly StandInImage[];
@@ -230,6 +272,7 @@ type StandInWorld = {
   readonly serialReadsBeforeHalted?: number;
   readonly guestNeverHalts?: boolean;
   readonly haltSshExitCode?: number;
+  readonly clearingConnectionFails?: string;
   readonly deleteFailsTimes?: number;
   readonly sshCommandFails?: string;
   readonly sshCommandHeldContains?: string;
@@ -381,6 +424,22 @@ type StandInWorld = {
    the pretend guest answers it, once, as Google taking it back before a pull.
    */
   readonly guestVanishesAfterCommand?: boolean;
+  /**
+   Operations the stand-in answers for `compute operations list`, in its own shape.
+   */
+  readonly operations?: readonly StandInOperation[];
+  /**
+   Failure words the stand-in answers for `compute operations list`, absent when it answers.
+   */
+  readonly operationsFails?: string;
+  /**
+   How many operation listings answer empty before the world's operations appear.
+   */
+  readonly operationListingsBeforeGoneOperation?: number;
+  /**
+   Which operation a vanished machine leaves: preempted by Google, delete by somebody, or none.
+   */
+  readonly vanishOperationType?: 'preempted' | 'delete' | 'none';
 };
 
 //endregion State
@@ -468,34 +527,118 @@ async function editWorld(change: (current: StandInWorld,) => StandInWorld,): Pro
 }
 
 /**
- A world without its instances, and without the disks their deletion removes with them, as a machine taken away loses its auto-deleted boot disk.
+ A world without its instances, without the disks their deletion removes with them, and with the operation Google records for each vanished machine.
 
  @param current - the world the machines vanish from
 
+ @param operationType - operation a vanished machine leaves, or none
+
+ @param project - project id the operation's targetLink carries
+
  @returns the world after the vanishing
  */
-function withoutAllInstances(current: StandInWorld,): StandInWorld {
+function withoutAllInstances({
+  current,
+  operationType,
+  project,
+}: {
+  readonly current: StandInWorld;
+  readonly operationType: 'preempted' | 'delete' | 'none';
+  readonly project: string;
+},): StandInWorld {
+  /**
+   Machines that vanish with this change.
+   */
+  const vanishing = current.instances ?? [];
   /**
    Disks attached with auto-delete to the machines that vanish.
    */
   const autoDeleted = new Set(
-    (current.instances ?? []).flatMap(function autoDisksOf(instance,) {
+    vanishing.flatMap(function autoDisksOf(instance,) {
       return instance.autoDeleteDisks ?? [];
     },),
   );
-  if (autoDeleted.size === 0) {
-    return {
-      ...current,
-      instances: [],
+  /**
+   Operations Google records for the vanished machines.
+   */
+  const operations = (operationType === 'none')
+    ? []
+    : vanishing.map(function operationOf(instance,) {
+      return {
+        operationType: (operationType === 'delete') ? 'delete' : 'compute.instances.preempted',
+        status: 'DONE',
+        targetLink: `${API_BASE}/${project}/zones/${instance.zone}/instances/${instance.name}`,
+        zone: `${API_BASE}/${project}/zones/${instance.zone}`,
+      };
+    },);
+  /**
+   Fields left after the vanishing's disks and operations are added.
+   */
+  const removedFields = (autoDeleted.size === 0)
+    ? {}
+    : {
+      disks: (current.disks ?? [])
+        .filter(function keepsDisk(disk,) {
+          return !autoDeleted.has(disk.name,);
+        },),
     };
-  }
+  /**
+   Operations fields after vanished machines add theirs.
+   */
+  const operationFields = (operations.length === 0)
+    ? {}
+    : {
+      operations: [
+        ...(current.operations ?? []),
+        ...operations,
+      ],
+    };
   return {
     ...current,
-    disks: (current.disks ?? []).filter(function keepsDisk(disk,) {
-      return !autoDeleted.has(disk.name,);
-    },),
+    ...removedFields,
+    ...operationFields,
     instances: [],
   };
+}
+
+/**
+ Recorded words of one invocation, with the script text a detached runner call
+ executes kept after its arguments.
+
+ @param args - argument vector, executable excluded
+
+ @returns words written to the call log
+ */
+async function recordedArgsOf(args: readonly string[],): Promise<readonly string[]> {
+  /**
+   Command text this invocation carries, empty when none was given.
+   */
+  const commandWord = args.find(function isCommand(arg,) {
+    return arg.startsWith('--command=',);
+  },);
+  /**
+   Guest command line, empty when the call carries none.
+   */
+  const command = (commandWord === undefined) ? '' : commandWord.slice('--command='.length,);
+  /**
+   Guest path of a script file this command runs, empty when it names none.
+   */
+  const guestScriptPath = guestScriptPathIn(command,);
+  if ((guestScriptPath === '') || (!command.includes('mvm-detached-runner',)))
+    return args;
+  /**
+   Script text the call runs.
+   */
+  const script = await guestScriptTextOf({
+    guestPath: guestScriptPath,
+    world: await readWorld(),
+  },);
+  if (script === '')
+    return args;
+  return [
+    ...args,
+    script,
+  ];
 }
 
 /**
@@ -504,10 +647,34 @@ function withoutAllInstances(current: StandInWorld,): StandInWorld {
  @param args - argument vector, executable excluded
  */
 async function record(args: readonly string[],): Promise<void> {
+  /**
+   Command text this invocation carries, empty when none was given.
+   */
+  const commandWord = args.find(function isCommand(arg,) {
+    return arg.startsWith('--command=',);
+  },);
+  /**
+   Guest command line, empty when the call carries none.
+   */
+  const command = (commandWord === undefined) ? '' : commandWord.slice('--command='.length,);
+  /**
+   Guest path of a script file this command names, empty when it names none.
+   */
+  const guestScriptPath = guestScriptPathIn(command,);
+  if ((guestScriptPath !== '')
+    && (!command.includes('mvm-detached-runner',))
+    && (command.includes('umask 077; cat > "$1"',)
+      || (command.includes("'rm'",) && command.includes('--force',)))) {
+    return;
+  }
+  /**
+   Recorded words, with the script text a detached runner call executes kept after its arguments.
+   */
+  const recorded = await recordedArgsOf(args,);
   await appendFile(
     callsPath,
     `${JSON.stringify({
-      args,
+      args: recorded,
     },)}\n`,
   );
 }
@@ -850,6 +1017,120 @@ async function listInstances({
 }
 
 /**
+ Answers `gcloud compute operations list`, with one pending insert operation for each machine whose create Google accepted and whose instance is not listed yet, and makes those machines listed. Like Google it leaves finished operations out when the filter asks for it.
+
+ @param argv - this invocation's words
+
+ @param project - project the command runs in
+
+ @param world - the scenario's world
+ */
+async function listOperations({
+  argv,
+  project,
+  world,
+}: {
+  readonly argv: readonly string[];
+  readonly project: string;
+  readonly world: StandInWorld;
+},): Promise<void> {
+  /**
+   Filter asking for one machine's operations by target link, when present.
+   */
+  const targetFilter = argv.find(function isTargetFilter(arg,) {
+    return arg.startsWith('--filter=',) && arg.includes('targetLink:instances/',);
+  },);
+  if (targetFilter !== undefined) {
+    if (world.operationsFails !== undefined) {
+      fail(world.operationsFails,);
+      return;
+    }
+    /**
+     Listings still to answer empty before the operations appear.
+     */
+    const before = world.operationListingsBeforeGoneOperation ?? 0;
+    if (before > 0) {
+      await editWorld(function takeOneEmptyListing(current,) {
+        return {
+          ...current,
+          operationListingsBeforeGoneOperation: before - 1,
+        };
+      },);
+      answerJson([],);
+      return;
+    }
+    /**
+     Machine name the filter asks operations for.
+     */
+    const targetName = targetFilter.slice(targetFilter.indexOf('instances/',) + 'instances/'.length,);
+    /**
+     Operations of this machine the world holds.
+     */
+    const matching = (world.operations ?? [])
+      .filter(function sameMachine(operation,) {
+        return operation.targetLink
+          .endsWith(`/instances/${targetName}`,);
+      },)
+      .map(function withKind(operation,) {
+        return {
+          kind: 'compute#operation',
+          name: 'operation-gone',
+          ...operation,
+        };
+      },);
+    answerJson(matching,);
+    return;
+  }
+  /**
+   Machines the listing did not carry yet.
+   */
+  const pending = world.pendingCreates ?? [];
+  await editWorld(function releasePendingCreates(current,) {
+    /**
+     Operation listings left before the machines are listed.
+     */
+    const before = current.operationListsBeforeListed ?? 0;
+    if (before > 0) {
+      return {
+        ...current,
+        operationListsBeforeListed: before - 1,
+      };
+    }
+    return {
+      ...current,
+      instances: [
+        ...(current.instances ?? []),
+        ...(current.pendingCreates ?? []),
+      ],
+      pendingCreates: [],
+    };
+  },);
+  /**
+   Whether the finished operations stay out of the answer.
+   */
+  const unfinishedOnly = argv.some(function asksForUnfinished(word,) {
+    return word.startsWith('--filter=',) && word.includes('status!=DONE',);
+  },);
+  if (unfinishedOnly && (world.pendingCreatesEndUnseen === true)) {
+    answerJson([],);
+    return;
+  }
+  answerJson(pending.map(function operationOf(
+    instance,
+    index,
+  ) {
+    return {
+      kind: 'compute#operation',
+      name: `operation-pending-${String(index,)}`,
+      operationType: 'insert',
+      status: (world.pendingCreatesEndUnseen === true) ? 'DONE' : 'RUNNING',
+      targetLink: `${API_BASE}/${project}/zones/${instance.zone}/instances/${instance.name}`,
+      zone: `${API_BASE}/${project}/zones/${instance.zone}`,
+    };
+  },),);
+}
+
+/**
  Answers `gcloud compute disks list`.
 
  @param project - project the command runs in
@@ -1093,6 +1374,7 @@ async function listMachineTypes({
     },)
     .map(function oneType(type,) {
       return {
+        ...((type.accelerators === undefined) ? {} : { accelerators: type.accelerators, }),
         ...((type.architecture === undefined) ? {} : { architecture: type.architecture, }),
         guestCpus: type.guestCpus,
         kind: 'compute#machineType',
@@ -3093,6 +3375,130 @@ function imageDescribe(world: StandInWorld,): void {
 }
 
 /**
+ Start of the guest path of a script file a command names.
+ */
+const GUEST_SCRIPT_PREFIX = '/root/.mvm-run-commit-script.';
+
+/**
+ Whether one character can stand in a script file's name after its prefix.
+
+ @param character - one character of the path
+
+ @returns whether it is a lowercase hexadecimal digit or a dash
+ */
+function isGuestScriptPathCharacter(character: string,): boolean {
+  return ((character >= '0') && (character <= '9'))
+    || ((character >= 'a') && (character <= 'f'))
+    || (character === '-');
+}
+
+/**
+ Guest script file path a command names, empty when it names none.
+
+ @param command - command text to scan
+
+ @returns the script path, or empty text
+ */
+function guestScriptPathIn(command: string,): string {
+  /**
+   Where the script path starts in the command text.
+   */
+  const start = command.indexOf(GUEST_SCRIPT_PREFIX,);
+  if (start === (-1))
+    return '';
+  /**
+   Characters of the path after its prefix.
+   */
+  const tail = command.slice(start + GUEST_SCRIPT_PREFIX.length,);
+  /**
+   Index of the first character that is no longer part of the path, or -1.
+   */
+  const endOffset = Array.from(tail,)
+    .findIndex(function notPathCharacter(character,) {
+      return !isGuestScriptPathCharacter(character,);
+    },);
+  /**
+   Number of characters the path holds after its prefix.
+   */
+  const pathLength = (endOffset === (-1)) ? tail.length : endOffset;
+  return command.slice(
+    start,
+    start
+      + GUEST_SCRIPT_PREFIX.length
+      + pathLength,
+  );
+}
+
+/**
+ Host file holding one stored guest script, keyed by its guest path.
+
+ @param guestPath - path of the script in the guest
+
+ @returns host path of its stored bytes
+ */
+function storedScriptPathOf(guestPath: string,): string {
+  return join(
+    stateDirectory,
+    'guest-script-files',
+    Buffer.from(
+      guestPath,
+      'utf8',
+    )
+      .toString('hex',),
+  );
+}
+
+/**
+ Reads the script a command names, from the stored file or the guest folder.
+
+ @param guestPath - path of the script in the guest
+
+ @param world - the scenario's world
+
+ @returns the script text, empty when no file stands
+ */
+async function guestScriptTextOf({
+  guestPath,
+  world,
+}: {
+  readonly guestPath: string;
+  readonly world: StandInWorld;
+},): Promise<string> {
+  if (guestPath === '')
+    return '';
+  try {
+    return await readFile(
+      storedScriptPathOf(guestPath,),
+      'utf8',
+    );
+  }
+  catch (error: unknown) {
+    if (!(Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT')))
+      throw error;
+  }
+  if (world.guestFolder !== undefined) {
+    /**
+     Guest file stand-in, loaded only when a guest folder stands.
+     */
+    const { readStandInGuestFile, } = await import('./fixture.gcloud-guest-files.ts');
+    try {
+      return (await readStandInGuestFile({
+        folder: world.guestFolder,
+        guestPath,
+      },)).toString('utf8',);
+    }
+    catch (error: unknown) {
+      if (Error.isError(error,) && ('code' in error)
+        && (error.code === 'ENOENT'))
+        return '';
+      throw error;
+    }
+  }
+  return '';
+}
+
+/**
  Answers `gcloud compute ssh` by printing the scenario's configured output.
 
  @param world - the scenario's world
@@ -3114,8 +3520,144 @@ async function computeSsh({
    Guest command line, empty when the call carries none.
    */
   const command = (commandWord === undefined) ? '' : commandWord.slice('--command='.length,);
+  /**
+   Guest path of a script file this command names, empty when it names none.
+   */
+  const guestScriptPath = guestScriptPathIn(command,);
+  if ((guestScriptPath !== '')
+    && command.includes('umask 077; cat > "$1"',)) {
+    /**
+     Chunks of script text on standard input.
+     */
+    const chunks: Buffer[] = [];
+    for await (const chunk of process.stdin) {
+      chunks.push(Buffer.isBuffer(chunk,) ? chunk : Buffer.from(String(chunk,),),);
+    }
+    /**
+     Script bytes the command carries.
+     */
+    const scriptBytes = Buffer.concat(chunks,);
+    /**
+     Host path the script bytes stand in, so a later command reads them.
+     */
+    const storedPath = storedScriptPathOf(guestScriptPath,);
+    await mkdir(
+      dirname(storedPath,),
+      { recursive: true, },
+    );
+    await writeFile(
+      storedPath,
+      scriptBytes,
+    );
+    if (world.guestFolder !== undefined) {
+      /**
+       Host path of the script in the guest folder.
+       */
+      const guestFilePath = join(
+        world.guestFolder,
+        guestScriptPath,
+      );
+      /**
+       Guest root folder whose paths the script's lines name on this host.
+       */
+      const guestRoot = join(
+        world.guestFolder,
+        'root',
+      );
+      await mkdir(
+        dirname(guestFilePath,),
+        { recursive: true, },
+      );
+      await chmod(
+        guestRoot,
+        0o700,
+      );
+      /**
+       Closes the guest root folder again when this scope ends.
+       */
+      await using _closedRoot = {
+        async [Symbol.asyncDispose](): Promise<void> {
+          await chmod(
+            guestRoot,
+            0o000,
+          );
+        },
+      };
+      /**
+       Script text the command carried.
+       */
+      const scriptText = scriptBytes.toString('utf8',);
+      /**
+       Script text with the guest root's paths written for this host.
+       */
+      const mapped = scriptText.replaceAll(
+        '/root/',
+        `${guestRoot}/`,
+      );
+      await writeFile(
+        guestFilePath,
+        Buffer.from(
+          mapped,
+          'utf8',
+        ),
+        { mode: 0o600, },
+      );
+    }
+    return;
+  }
+  if ((guestScriptPath !== '')
+    && command.includes("'rm'",)
+    && command.includes('--force',)) {
+    await rm(
+      storedScriptPathOf(guestScriptPath,),
+      { force: true, },
+    );
+    if (world.guestFolder !== undefined) {
+      /**
+       Guest root folder holding the script file.
+       */
+      const guestRoot = join(
+        world.guestFolder,
+        'root',
+      );
+      await chmod(
+        guestRoot,
+        0o700,
+      );
+      /**
+       Closes the guest root folder again when this scope ends.
+       */
+      await using _closedRoot = {
+        async [Symbol.asyncDispose](): Promise<void> {
+          await chmod(
+            guestRoot,
+            0o000,
+          );
+        },
+      };
+      await rm(
+        join(
+          world.guestFolder,
+          guestScriptPath,
+        ),
+        { force: true, },
+      );
+    }
+    return;
+  }
+  /**
+   Script text the command runs from its file, empty for another command.
+   */
+  const guestScript = await guestScriptTextOf({
+    guestPath: guestScriptPath,
+    world,
+  },);
+  /**
+   Command line and the script it runs, for matching configured replies.
+   */
+  const effectiveCommand = (guestScript === '') ? command : `${command}\n${guestScript}`;
   if ((world.sshCommandHeldContains !== undefined)
-    && command.includes(world.sshCommandHeldContains,)) {
+    && effectiveCommand.includes(world.sshCommandHeldContains,)) {
     await writeFile(
       join(
         stateDirectory,
@@ -3131,13 +3673,13 @@ async function computeSsh({
      */
     const reply = world.sshContainsReplies
       .find(function matches(entry,) {
-        return command.includes(entry.contains,);
+        return effectiveCommand.includes(entry.contains,);
       },);
     if (reply !== undefined) {
       process.stderr
         .write(reply.stderr,);
       // The detached runner frames what its command printed and how it ended, unless the connection itself is lost.
-      if (command.includes('mvm-detached-runner',) && (reply.exit_code !== SSH_FAILED)) {
+      if (effectiveCommand.includes('mvm-detached-runner',) && (reply.exit_code !== SSH_FAILED)) {
         if (reply.stdout !== '')
           process.stdout
             .write(`MVM1 OUT ${
@@ -3158,14 +3700,21 @@ async function computeSsh({
     }
   }
   if ((world.sshCommandFails !== undefined)
-    && command.includes(world.sshCommandFails,)) {
+    && effectiveCommand.includes(world.sshCommandFails,)) {
     process.stderr
       .write(`${world.sshCommandFails} failed in the stand-in guest\n`,);
     // The detached runner frames the failed command's status too.
-    if (command.includes('mvm-detached-runner',))
+    if (effectiveCommand.includes('mvm-detached-runner',))
       process.stdout
         .write('MVM1 END 1\n',);
     process.exitCode = 1;
+    return;
+  }
+  if ((world.clearingConnectionFails !== undefined)
+    && command.includes('systemctl halt',)) {
+    process.stderr
+      .write(`${world.clearingConnectionFails}\nERROR: (gcloud.compute.ssh) [/usr/bin/ssh] exited with return code [${String(SSH_FAILED,)}].\n`,);
+    process.exitCode = SSH_FAILED;
     return;
   }
   if (world.sshHeld === true)
@@ -3213,7 +3762,11 @@ async function computeSsh({
   if (readinessProbe) {
     if (world.machineVanishesAfterReadinessProbe === true) {
       await editWorld(function vanishAfterProbe(current,) {
-        return withoutAllInstances(current,);
+        return withoutAllInstances({
+          current,
+          operationType: world.vanishOperationType ?? 'preempted',
+          project: world.project ?? DEFAULT_PROJECT,
+        },);
       },);
     }
     return;
@@ -3221,9 +3774,9 @@ async function computeSsh({
   // The detached runner frames the guest command's output on its standard
   // output; a guest folder runs it for real, any other world answers the
   // frame with its configured streams and status.
-  if (command.includes('mvm-detached-runner',)) {
+  if (effectiveCommand.includes('mvm-detached-runner',)) {
     // The setup phase fetches a commit and installs tools, which no pretend guest can: it went well.
-    if (command.includes('mvm-run-commit-setup-phase',)) {
+    if (effectiveCommand.includes('mvm-run-commit-setup-phase',)) {
       process.stdout
         .write('MVM1 END 0\n',);
       return;
@@ -3235,7 +3788,11 @@ async function computeSsh({
       const { answerStandInGuestCommand, } = await import('./fixture.gcloud-guest-files.ts');
       if (world.guestVanishesWithTheCommand === true) {
         await editWorld(function vanishWithCommand(current,) {
-          return withoutAllInstances(current,);
+          return withoutAllInstances({
+            current,
+            operationType: world.vanishOperationType ?? 'preempted',
+            project: world.project ?? DEFAULT_PROJECT,
+          },);
         },);
       }
       await answerStandInGuestCommand({
@@ -3245,9 +3802,12 @@ async function computeSsh({
       if (world.guestVanishesAfterCommand === true) {
         await editWorld(function vanishAfterCommand(current,) {
           return {
-            ...current,
+            ...withoutAllInstances({
+              current,
+              operationType: world.vanishOperationType ?? 'preempted',
+              project: world.project ?? DEFAULT_PROJECT,
+            },),
             guestVanishesAfterCommand: false,
-            instances: [],
           };
         },);
       }
@@ -3302,18 +3862,25 @@ async function computeSsh({
     }
     if (world.guestVanishesWithTheCommand === true) {
       await editWorld(function vanishWithCommand(current,) {
-        return withoutAllInstances(current,);
+        return withoutAllInstances({
+          current,
+          operationType: world.vanishOperationType ?? 'preempted',
+          project: world.project ?? DEFAULT_PROJECT,
+        },);
       },);
     }
   }
   if (command.includes('systemctl halt',) && (world.guestNeverHalts !== true)) {
+    if (command.includes(CLEARING_STARTED_MARKER,))
+      process.stdout
+        .write(`${CLEARING_STARTED_MARKER}\n`,);
     await haltGuest({
       argv,
     },);
     process.exitCode = world.haltSshExitCode ?? 0;
     return;
   }
-  if (command.includes('mvm-run-commit-setup-phase',))
+  if (effectiveCommand.includes('mvm-run-commit-setup-phase',))
     return;
   if (world.sshStdout !== undefined)
     process.stdout
@@ -3468,6 +4035,15 @@ else if ((argv[0] === 'compute')
   && (argv[1] === 'zones')
   && (argv[2] === 'list')) {
   listZones({
+    project,
+    world,
+  },);
+}
+else if ((argv[0] === 'compute')
+  && (argv[1] === 'operations')
+  && (argv[2] === 'list')) {
+  await listOperations({
+    argv,
     project,
     world,
   },);

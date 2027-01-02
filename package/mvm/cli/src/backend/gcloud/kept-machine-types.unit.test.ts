@@ -64,6 +64,7 @@ const FIRST = new Date('2026-12-24T12:00:00Z',);
  */
 function typeIn(zone: string,) {
   return {
+    accelerators: [],
     memoryGiB: 8,
     name: 'n4-highcpu-4',
     region: zone.slice(

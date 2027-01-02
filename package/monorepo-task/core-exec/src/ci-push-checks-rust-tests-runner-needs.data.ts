@@ -216,7 +216,7 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'apt:libgbm1',
       'apt:libinput10',
     ],
-    reason: 'its window test starts the built player in a hidden KWin session at a 150 percent display scale, and its list tests draw Japanese names, which the font it brings does not hold',
+    reason: 'its window tests start the built player in a hidden KWin session, one at a 150 percent display scale and one that checks a copied song name through the session helper\'s ext data-control clipboard reader, and its list tests draw Japanese names, which the font it brings does not hold',
   },
   {
     folder: 'package/nested-wayland-session/cli',

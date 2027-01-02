@@ -176,6 +176,21 @@ export type RunCommitPort = {
    */
   readonly keepsNoNewTemplate?: boolean;
   /**
+   Why this port keeps no new template for this run, in plain words, or absent
+   when it keeps one.
+   */
+  readonly noKeptTemplateReason?: string;
+  /**
+   Plain words saying how long a kept template stands until it goes, and how a
+   person removes it sooner, or absent when this port keeps none.
+   */
+  readonly keptTemplateLifetimeOf?: (templateName: string,) => string;
+  /**
+   Why a template this run would keep was not kept, when the provider decided
+   that without an error, or undefined when it kept it.
+   */
+  readonly templateNotKeptReason?: (machineName: string,) => { readonly reason?: string };
+  /**
    Whether a machine made from the worktree template restores a snapshot of a
    running machine without booting, so its temporary folder is not emptied by
    boot and this run must give the command a fresh folder instead.
@@ -239,6 +254,14 @@ export type RunCommitPort = {
     readonly startClaimPath?: string;
     readonly words: readonly string[];
   },) => Promise<number>;
+  /**
+   Pushes one file into the machine, as `mvm push` does for this provider.
+   */
+  readonly pushFile?: (input: {
+    readonly name: string;
+    readonly hostPath: string;
+    readonly guestPath: string;
+  },) => Promise<string>;
   /**
    Pulls one file out of the machine.
    */
@@ -317,6 +340,31 @@ export type RunCommitPort = {
    Words that stream one guest script through this port's own interpreter.
    */
   readonly guestScriptWordsOf?: (script: string,) => readonly string[];
+  /**
+   Writes a guest script to a file of the machine, runs it from that file,
+   and removes it afterwards; absent for ports that hand the script to the shell.
+   */
+  readonly scriptFile?: {
+    /**
+     Writes one script's text to a file only its user may read.
+     */
+    readonly write: (input: {
+      readonly content: string;
+      readonly guestPath: string;
+      readonly name: string;
+    },) => Promise<void>;
+    /**
+     Removes the script file, also after the script failed.
+     */
+    readonly remove: (input: {
+      readonly guestPath: string;
+      readonly name: string;
+    },) => Promise<void>;
+    /**
+     Wraps the script text written to the file, when the port's stream needs it.
+     */
+    readonly textOf?: (script: string,) => string;
+  };
 };
 
 /**

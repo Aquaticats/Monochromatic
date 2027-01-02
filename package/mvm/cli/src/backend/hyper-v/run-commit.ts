@@ -71,10 +71,12 @@ export async function hyperVRunCommit({
   image,
   location,
   memoryGiB,
+  addedNeeds,
   name,
   needs,
   prefix,
   pull = [],
+  push = [],
   quietReport,
   quotaWaitSeconds,
   vcpus,
@@ -87,10 +89,12 @@ export async function hyperVRunCommit({
   readonly image?: string;
   readonly location?: string;
   readonly memoryGiB?: number;
+  readonly addedNeeds?: readonly string[];
   readonly name?: string;
   readonly needs?: readonly VirtualMachineNeed[];
   readonly prefix?: string;
   readonly pull?: readonly string[];
+  readonly push?: readonly string[];
   readonly quietReport?: boolean;
   readonly quotaWaitSeconds?: number;
   readonly vcpus?: number;
@@ -127,6 +131,7 @@ export async function hyperVRunCommit({
         ...(name === undefined ? {} : { name, }),
         ...(prefix === undefined ? {} : { prefix, }),
         pull,
+        push,
         ...(quietReport === undefined ? {} : { quietReport, }),
         ...(vcpus === undefined ? {} : { vcpus, }),
         words,
@@ -160,10 +165,12 @@ export async function hyperVRunCommit({
       ...(commit === undefined ? {} : { commit, }),
       ...(diskGiB === undefined ? {} : { diskGiB, }),
       ...(memoryGiB === undefined ? {} : { memoryGiB, }),
+      ...(addedNeeds === undefined ? {} : { addedNeeds, }),
       ...(name === undefined ? {} : { name, }),
       ...(needs === undefined ? {} : { needs, }),
       ...(prefix === undefined ? {} : { prefix, }),
       pull,
+      push,
       ...(quietReport === undefined ? {} : { quietReport, }),
       ...(vcpus === undefined ? {} : { vcpus, }),
       words,

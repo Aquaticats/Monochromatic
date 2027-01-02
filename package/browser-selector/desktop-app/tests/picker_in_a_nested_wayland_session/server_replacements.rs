@@ -104,28 +104,6 @@ use browser_selector_shared_by_client_and_server::command_line_of_the_server_pro
 /// import { SERVER_PROGRAM_NAME } from '@monochromatic-dev/browser-selector-shared/command-line';
 /// ```
 use browser_selector_shared_by_client_and_server::command_line_of_the_server_program::SERVER_PROGRAM_NAME;
-/// The socket between a client and a server.
-/// What:
-///     The shared crate's connection module.
-/// Why:
-///     A test talks to the older server itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as connection from '@monochromatic-dev/browser-selector-shared/connection';
-/// ```
-use browser_selector_shared_by_client_and_server::connection_between_client_and_server as connection;
-/// Send one message.
-/// What:
-///     `write_message` of the message format.
-/// Why:
-///     The test's own request is one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { writeMessage } from '@monochromatic-dev/browser-selector-shared/messages';
-/// ```
-use browser_selector_shared_by_client_and_server::messages_between_client_and_server::write_message;
 /// A request.
 /// What:
 ///     `Request` of the shared crate.
@@ -137,6 +115,28 @@ use browser_selector_shared_by_client_and_server::messages_between_client_and_se
 /// import type { Request } from '@monochromatic-dev/browser-selector-shared/requests-and-answers';
 /// ```
 use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Request;
+/// The socket between a client and a server.
+/// What:
+///     The shared crate's connection module.
+/// Why:
+///     A test talks to the older server itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as connection from '@monochromatic-dev/browser-selector-shared/connection';
+/// ```
+use connection_between_a_client_and_its_server::connection;
+/// Send one message.
+/// What:
+///     `write_message` of the message format.
+/// Why:
+///     The test's own request is one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeMessage } from '@monochromatic-dev/browser-selector-shared/messages';
+/// ```
+use connection_between_a_client_and_its_server::messages::write_message;
 /// The permission bits of a file.
 /// What:
 ///     `PermissionsExt` adds Unix permission bits to the standard permissions.
@@ -331,10 +331,10 @@ fn a_server_of_another_build_is_replaced_and_the_link_still_gets_its_window() {
     let command = desk.command(&program);
     let mut older = desk.start(command);
     let address =
-        connection::address_for_runtime_folder(&desk.hosting.runtime).expect("an address");
+        connection::address_for(SERVER_PROGRAM_NAME, &desk.hosting.runtime).expect("an address");
     let open = std::cell::RefCell::new(None);
     wait_without_a_session("the older server", || {
-        open.replace(connection::connect(&address).ok());
+        open.replace(connection::connect(&address, std::time::Duration::from_secs(10)).ok());
         return open.borrow().is_some();
     });
     let mut connected = open.into_inner().expect("a connection");

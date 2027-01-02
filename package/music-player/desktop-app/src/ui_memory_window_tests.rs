@@ -74,6 +74,11 @@ const NARROW_WIDTH: f32 = 443.0;
 /// the layout must hold at six digits at the narrowest window as well.
 const NARROWEST_WIDTH: f32 = 360.0;
 
+/// `STEPPER_WIDTH` is the memory page's stepper at the default text size:
+/// two buttons of 48 px and the number cell of 104 px between them.
+/// The cell holds six digits with their unit and 8 px on each side.
+const STEPPER_WIDTH: f32 = 200.0;
+
 /// What:
 /// `WINDOW_HEIGHT` is the height of the test window.
 /// Why:
@@ -776,7 +781,7 @@ fn the_memory_controls_keep_their_targets_and_fixed_geometry() {
         .expect("the page has one stepper");
     let (x, _y, width, height) = box_of(&stepper);
     assert!(x >= 0.0);
-    assert_eq!(width, 192.0, "two 48 px buttons and the 96 px number cell");
+    assert_eq!(width, STEPPER_WIDTH, "two buttons and the number cell");
     assert_eq!(height, 48.0);
     let reset = labelled(&app, "Reset to Automatic");
     let (_rx, _ry, _rw, reset_height) = box_of(&reset);
@@ -880,8 +885,8 @@ fn six_digits_fit_at_the_narrowest_window_and_both_text_size_ends() {
             );
             assert_eq!(
                 box_of(&controls).2,
-                192.0,
-                "the six-digit stepper keeps its fixed 192 px width"
+                STEPPER_WIDTH,
+                "the six-digit stepper keeps its fixed width"
             );
             let reset = labelled(&app, "Reset to Automatic");
             let (rsx, rsy, rsw, rsh) = box_of(&reset);

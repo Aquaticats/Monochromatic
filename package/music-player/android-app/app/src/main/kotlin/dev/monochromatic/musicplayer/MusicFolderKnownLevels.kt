@@ -916,6 +916,44 @@ internal class MusicFolderKnownLevels(
     /** What the file holds about [uri], or null. */
     fun trackOf(uri: String): KnownTrack? = synchronized(lock) { trackLocked(uri) }
 
+    // What:     `trackAt(list, position)` reads the known facts of a row of [list] by its place, not its address.
+    // Why:      a page read already holds the packed row and its place; looking an address up would decode and search
+    //           for every row the screen scrolls past.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // trackAt(list: PackedTracks, position: number): KnownTrack | undefined {
+    //   if (current?.list.rows !== list.rows) return this.trackLocked(list.uriAt(position));
+    //   if (local.size === 0 && reported.size === 0 && former === null) return list.knownAt(position);
+    //   const uri = list.uriAt(position);
+    //   return local.get(uri) ?? list.knownAt(position) ?? reported.get(uri) ?? formerLookup(uri);
+    // }
+    // ```
+    /**
+     * What the file holds about the row at [position] of [list], or null. [list] may be a slice of the app's list
+     * that shares its rows, whose place is the app's place.
+     */
+    fun trackAt(list: PackedTracks, position: Int): KnownTrack? = synchronized(lock) {
+        /** The list whose columns hold the app's levels, or null. */
+        val levels: LevelsOfPackedList? = current
+        if (levels == null || levels.list.rows !== list.rows) {
+            return trackLocked(list.uriAt(position))
+        }
+        if (local.isEmpty() && reported.isEmpty() && former == null) {
+            return list.knownAt(position)
+        }
+        /** Address of the row, needed only where a map by address overrides or reports for it. */
+        val uri: String = list.uriAt(position)
+        local[uri]?.let { known -> return known }
+        /** What the shared columns hold at the row's place. */
+        val fromColumns: KnownTrack? = list.knownAt(position)
+        if (fromColumns != null) {
+            return fromColumns
+        }
+        reported[uri]?.let { known -> return known }
+        return former?.let { older -> inColumns(older, uri) }
+    }
+
     /** Whether [uri] needs no whole measurement. */
     fun measuredWhole(uri: String): Boolean {
         /** Facts of the track, when there are any. */

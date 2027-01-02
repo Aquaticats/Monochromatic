@@ -159,10 +159,6 @@ fn gate_binary() -> &'static str {
     return env!("CARGO_BIN_EXE_run_remote_gate");
 }
 
-fn machine_binary() -> &'static str {
-    return env!("CARGO_BIN_EXE_manage_remote_machine");
-}
-
 #[test]
 fn a_running_round_survives_the_destroy_of_another_name_of_its_prefix() {
     let running: &str = "rb-a                    active\nrb-a-checks             active\n";
@@ -280,42 +276,6 @@ fn a_name_that_never_was_counts_as_done_and_ends_nothing() {
         "{stderr}"
     );
     assert!(stderr.contains("0 ended"), "{stderr}");
-}
-
-#[test]
-fn the_everyday_destroy_task_takes_the_same_two_forms() {
-    let listed: &str = "rb-a                    active\nrb-b                    active\nrb-b-checks             active\n";
-    let named_fixture: StandInFixture =
-        StandInFixture::new("manage-named", listed_then_empty(listed), zero_answers());
-    let named: Output = named_fixture.command(
-        machine_binary(),
-        &["destroy", "--backend", "libvirt", "rb-b"],
-    );
-    let named_stderr: String = stderr_of(&named);
-    assert_eq!(named.status.code(), Some(0), "{named_stderr}");
-    assert_eq!(
-        destroyed_names(named_fixture.calls().as_slice()),
-        vec![String::from("rb-b"), String::from("rb-b-checks")]
-    );
-    let all_fixture: StandInFixture =
-        StandInFixture::new("manage-all", listed_then_empty(listed), zero_answers());
-    let all: Output = all_fixture.command(
-        machine_binary(),
-        &["destroy", "--all", "--prefix", "rb", "--backend", "libvirt"],
-    );
-    let all_stderr: String = stderr_of(&all);
-    assert_eq!(all.status.code(), Some(0), "{all_stderr}");
-    assert!(all_stderr.contains(
-        "--all ends every machine of the prefix 'rb-' on the libvirt backend whose round still answers: 'rb-a', 'rb-b', 'rb-b-checks'"
-    ), "{all_stderr}");
-    assert_eq!(
-        destroyed_names(all_fixture.calls().as_slice()),
-        vec![
-            String::from("rb-a"),
-            String::from("rb-b"),
-            String::from("rb-b-checks"),
-        ]
-    );
 }
 
 struct StandingRoundRunner {

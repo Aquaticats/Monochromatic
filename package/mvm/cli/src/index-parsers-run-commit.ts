@@ -32,7 +32,10 @@ import {
 import {
   VIRTUAL_MACHINE_NEEDS,
 } from './backend/machine-kind.ts';
-import { isRentalKind, } from './backend/rental-kind.ts';
+import {
+  NO_RENTAL_KIND,
+  rentalOfCliOptions,
+} from './backend/rental-kind.ts';
 import {
   MINIMUM_MEMORY_GIB,
   MINIMUM_VCPUS,
@@ -43,6 +46,7 @@ import type {
 } from './index-parsers.ts';
 import {
   noRunReportOption,
+  noSpotOption,
   rentalOption,
 } from './index-parsers-run-options.ts';
 import { runCommitDiskOption, } from './index-parsers-disk.ts';
@@ -182,6 +186,22 @@ const quotaWaitSecondsOption = optional(
 
 /**
  TODO: deprecate Optique
+ Option parser for repeatable `--needs NEED`: what the machine must carry
+ beyond what the command's words show.
+ */
+const needsOption = multiple(
+  option(
+    '--needs',
+    string({ metavar: 'NEED', },),
+    {
+      description:
+        message`What the machine must carry beyond what the command's words show: rust (Rust and a C compiler), npm (the repository's npm packages), android (the Android SDK and Java), pinned-tools (the repository's pinned build tools), java (only the JDK), windows-target (the Windows Rust target and its linker), qml (the Qt QML runtime), or a package folder such as package/music-player/android-app; repeat for more, what is named is added to what the command's words ask for, and an unknown name is refused with the list`,
+    },
+  ),
+);
+
+/**
+ TODO: deprecate Optique
  Option parser for repeatable `--needs-vm NEED`: the needs only a virtual machine
  meets, which keep the job on virtual machines instead of containers.
  */
@@ -217,13 +237,30 @@ const pullOption = multiple(
 
 /**
  TODO: deprecate Optique
- Parser for `run-commit [--name NAME] [--location REGIONS] [--prefix WORDS] [--vcpus COUNT] [--memory GIB] [--needs-vm NEED]... [--pull PATH]... -- <words...>`:
+ Option parser for repeatable `--push PATH`: local files to put on the machine
+ after the checkout stands and before the command starts.
+ */
+const pushOption = multiple(
+  option(
+    '--push',
+    string({ metavar: 'PATH', },),
+    {
+      description:
+        message`Copy this local file to the machine after the checkout and before the command starts; a bare path goes to that path below the top of the checkout, local=target writes it at the target (write = or \\ in a name as \\= or \\\\), repeat for more files, and a target outside the checkout must lie below /tmp, /var/tmp or /home/ubuntu`,
+    },
+  ),
+);
+
+/**
+ TODO: deprecate Optique
+ Parser for `run-commit [--name NAME] [--location REGIONS] [--prefix WORDS] [--needs NEED]... [--vcpus COUNT] [--memory GIB] [--needs-vm NEED]... [--pull PATH]... [--push PATH]... -- <words...>`:
  run a command line on a fresh machine in a checkout of the caller's pushed commit.
  */
 export const runCommitCmd: SubcommandParser = command(
   'run-commit',
   map(
     object({
+      addedNeeds: needsOption,
       againWhenTakenAway: againWhenTakenAwayOption,
       asNormalUser: asNormalUserOption,
       commitOption,
@@ -262,17 +299,24 @@ export const runCommitCmd: SubcommandParser = command(
       needs: needsVmOption,
       quotaWaitSeconds: quotaWaitSecondsOption,
       rental: rentalOption,
+      noSpot: noSpotOption,
       vcpus: vcpusOption,
       memory: memoryOption,
       disk: runCommitDiskOption,
       pull: pullOption,
+      push: pushOption,
       noRunReport: noRunReportOption,
       args: multiple(argument(commandToken,),),
     },),
     function toRunCommitArgs(v,): MvmArgs {
+      /**
+       Rental kind the parsed words ask for, or the no-rental sentinel.
+       */
+      const rental = rentalOfCliOptions(v,);
       return {
         cmd: 'runCommit',
         words: v.args,
+        addedNeeds: v.addedNeeds,
         needs: v.needs,
         ...(v.againWhenTakenAway ? { againWhenTakenAway: true, } : {}),
         ...(v.asNormalUser ? { asNormalUser: true, } : {}),
@@ -283,12 +327,13 @@ export const runCommitCmd: SubcommandParser = command(
         ...(v.locationOption === undefined ? {} : { location: v.locationOption, }),
         ...(v.prefixOption === undefined ? {} : { prefix: v.prefixOption, }),
         ...(v.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: v.quotaWaitSeconds, }),
-        ...(isRentalKind(v.rental,) ? { rental: v.rental, } : {}),
+        ...(rental === NO_RENTAL_KIND ? {} : { rental, }),
         ...(v.vcpus === undefined ? {} : { vcpus: v.vcpus, }),
         ...(v.memory === undefined ? {} : { memoryGiB: v.memory, }),
         ...(v.disk === undefined ? {} : { diskGiB: v.disk, }),
         ...((v.noRunReport === true) ? { quietReport: true, } : {}),
         pull: v.pull,
+        push: v.push,
       };
     },
   ),

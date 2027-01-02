@@ -18,18 +18,17 @@ package dev.monochromatic.musicplayer
 // ```
 import androidx.compose.runtime.Composable
 
-// What:     `fun wholeWindowHeaders(window, actions, hasFolders, showTrigger)` takes the folder title's press and says
-//           whether there is a folder to pick and whether the trigger shows.
+// What:     `fun wholeWindowHeaders(window, actions, hasFolders)` takes the folder title's press and says whether there
+//           is a folder to pick.
 // Why:      The window's `toggle-picker` argument only says whether the keyboard pressed it, never the state to
 //           reach, so every press toggles the host's picker exactly as the desktop's handler flips its own.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function wholeWindowHeaders(window, actions, hasFolders, showTrigger): void {
+// function wholeWindowHeaders(window, actions, hasFolders): void {
 //   useEffect(() => {
 //     window.togglePicker = () => actions.togglePicker();
 //     window.folderTriggerEnabled = hasFolders;
-//     window.foldedHeader.showTrigger = showTrigger;
 //   });
 // }
 // ```
@@ -42,13 +41,10 @@ internal fun wholeWindowHeaders(
     actions: PlayerContentActions,
     // True while the library has a folder to pick, which switches the trigger off when it has none.
     hasFolders: Boolean,
-    // True while the narrow bar names a folder, which draws the trigger at all.
-    showTrigger: Boolean,
 ) {
     CompositionTestHook.record("wholeWindowHeaders")
     handToWindow("headers") {
         window.state.togglePicker.f = { _ -> actions.onToggleFolderPicker() }
         window.state.folderTriggerEnabled.setIfChanged(hasFolders)
-        window.state.foldedHeader.showTrigger.setIfChanged(showTrigger)
     }
 }

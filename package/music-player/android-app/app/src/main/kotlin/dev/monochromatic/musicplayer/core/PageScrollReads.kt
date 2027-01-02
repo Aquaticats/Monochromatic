@@ -131,7 +131,8 @@ internal fun readAheadUnitFor(units: List<String>): String? {
  * @param windows first visible page position and visible track row count, emitted when the screen changes
  * @param tracks library tracks of the selected page in page order
  * @param known returns the measures already published, read again before each publish
- * @param read reads the screen rows, given the page, the first visible position and the visible row count
+ * @param stale says whether a row's shown measure was invalidated since it was read
+ * @param read reads the page rows at the given positions
  * @param readAhead reads the rows around the screen, given the page, the first visible position and the row count
  * @param publish receives the merged measures of one read
  * @param log receives one line when a read ahead is replaced and when the scroll reads end
@@ -140,7 +141,8 @@ internal suspend fun pageScrollPasses(
     windows: Flow<Pair<Int, Int>>,
     tracks: List<Track>,
     known: () -> Map<String, TrackMeasure>,
-    read: suspend (List<Track>, Int, Int) -> Map<String, TrackMeasure>,
+    stale: (String) -> Boolean = { false },
+    read: suspend (List<Track>, List<Int>) -> Map<String, TrackMeasure>,
     readAhead: suspend (List<Track>, Int, Int) -> Map<String, TrackMeasure>,
     publish: (Map<String, TrackMeasure>) -> Unit,
     log: (String) -> Unit,
@@ -162,6 +164,10 @@ internal suspend fun pageScrollPasses(
         var queued: Pair<Int, Int>? = null
         /** Whether the windows flow completed and no queued window remains. */
         var finished: Boolean = false
+        /** First page position checked in the window before, or zero before any window. */
+        var checkedStart: Int = 0
+        /** End of the page positions checked in the window before, or zero before any window. */
+        var checkedEnd: Int = 0
         try {
             while (!finished) {
                 /** Visible window whose screen rows are read next, or null when the stream ended. */
@@ -172,9 +178,31 @@ internal suspend fun pageScrollPasses(
                     queued = null
                     aheadJob?.cancel()
                     aheadJob = null
-                    /** Measures read for the screen rows, including the page's known durations. */
-                    val screenUpdates: Map<String, TrackMeasure> = read(tracks, window.first, window.second)
-                    publish(mergeMeasureUpdates(known(), screenUpdates))
+                    /** Start of the visible window clamped into the page. */
+                    val windowStart: Int = window.first.coerceIn(0, tracks.size)
+                    /** Past the end of the visible window clamped into the page. */
+                    val windowEnd: Int = (window.first + window.second).coerceIn(windowStart, tracks.size)
+                    /** Measures already published before this window is read. */
+                    val published: Map<String, TrackMeasure> = known()
+                    /** Page rows that came into view now and still lack a measure or whose measure is stale. */
+                    val needing: MutableList<Int> = ArrayList<Int>()
+                    for (position in windowStart until windowEnd) {
+                        if (position >= checkedStart && position < checkedEnd) {
+                            continue
+                        }
+                        /** Address of this row, built once to ask whether its measure is already known. */
+                        val uri: String = uriAtPosition(tracks, position)
+                        if (stale(uri) || measureNeedsRead(published[uri])) {
+                            needing.add(position)
+                        }
+                    }
+                    checkedStart = windowStart
+                    checkedEnd = windowEnd
+                    if (needing.isNotEmpty()) {
+                        /** Measures read for the rows that came into view, including the page's known durations. */
+                        val screenUpdates: Map<String, TrackMeasure> = read(tracks, needing)
+                        publish(mergeMeasureUpdates(known(), screenUpdates))
+                    }
                     // Let a window that arrived during the screen read reach the channel before read ahead starts.
                     yield()
                     /** Newer window already waiting, which replaces this window's read ahead before it starts. */
@@ -187,6 +215,7 @@ internal suspend fun pageScrollPasses(
                             /** Measures read around the screen, carrying peaks without durations. */
                             val aheadUpdates: Map<String, TrackMeasure> = readAhead(tracks, window.first, window.second)
                             publish(mergeMeasureUpdates(known(), aheadUpdates))
+                            log("scroll read ahead done")
                         }
                     }
                 }

@@ -284,11 +284,11 @@ export component LicensesPage inherits Rectangle {
 
     // While the notices are still read, or could not be read, their words cover the area below the header.
     if root.loading-text != "" || root.failure-text != "" : Rectangle {
-        // The cover starts below the header row, whose own strip moves it down with the header.
+        // The cover starts below the header row, below the top system inset, whose own strip moves it down with the header.
         x: 0px;
-        y: fold-header.height;
+        y: root.top-inset + fold-header.height;
         width: root.width;
-        height: max(0px, root.height - fold-header.height);
+        height: max(0px, root.height - root.top-inset - fold-header.height);
         background: Theme.canvas;
         // The failure message stands at the page's text inset, as the old page's message did.
         if root.failure-text != "" : VerticalLayout {

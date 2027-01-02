@@ -139,51 +139,6 @@ use browser_selector::picker_window;
 /// import type { Picker } from '@monochromatic-dev/browser-selector/picker-window';
 /// ```
 use browser_selector::picker_window::Picker;
-/// One end of a conversation.
-/// What:
-///     `Connection` of the library's connection module.
-/// Why:
-///     The answers of a window go to its client.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Connection } from '@monochromatic-dev/browser-selector/connection';
-/// ```
-use browser_selector_shared_by_client_and_server::connection_between_client_and_server::Connection;
-/// The handle that stops the accepting.
-/// What:
-///     `Stop` of the connection module.
-/// Why:
-///     An idle server closes its socket before it ends.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Stop } from '@monochromatic-dev/browser-selector/connection';
-/// ```
-use browser_selector_shared_by_client_and_server::connection_between_client_and_server::Stop;
-/// A program's own lines.
-/// What:
-///     `write_line` writes to standard error.
-/// Why:
-///     Each event of a request is worth a line;
-///     addresses and names stay out of it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { writeLine } from '@monochromatic-dev/browser-selector/lines';
-/// ```
-use browser_selector_shared_by_client_and_server::lines_written_to_standard_error::write_line;
-/// How a list of fields travels.
-/// What:
-///     `write_message` sends one.
-/// Why:
-///     Answers are written with it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { writeMessage } from '@monochromatic-dev/browser-selector/messages';
-/// ```
-use browser_selector_shared_by_client_and_server::messages_between_client_and_server::write_message;
 /// The answers.
 /// What:
 ///     `Answer` of the shared module of names and fields.
@@ -217,6 +172,51 @@ use browser_selector_shared_by_client_and_server::requests_and_answers_of_client
 /// import type { Report } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
 use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Report;
+/// One end of a conversation.
+/// What:
+///     `Connection` of the library's connection module.
+/// Why:
+///     The answers of a window go to its client.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Connection } from '@monochromatic-dev/browser-selector/connection';
+/// ```
+use connection_between_a_client_and_its_server::connection::Connection;
+/// The handle that stops the accepting.
+/// What:
+///     `Stop` of the connection module.
+/// Why:
+///     An idle server closes its socket before it ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Stop } from '@monochromatic-dev/browser-selector/connection';
+/// ```
+use connection_between_a_client_and_its_server::connection::Stop;
+/// A program's own lines.
+/// What:
+///     `write_line` writes to standard error.
+/// Why:
+///     Each event of a request is worth a line;
+///     addresses and names stay out of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeLine } from '@monochromatic-dev/browser-selector/lines';
+/// ```
+use connection_between_a_client_and_its_server::lines_written_to_standard_error::write_line;
+/// How a list of fields travels.
+/// What:
+///     `write_message` sends one.
+/// Why:
+///     Answers are written with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeMessage } from '@monochromatic-dev/browser-selector/messages';
+/// ```
+use connection_between_a_client_and_its_server::messages::write_message;
 /// The methods every Slint window has.
 /// What:
 ///     `ComponentHandle` is Slint's trait with `as_weak`,

@@ -22,8 +22,6 @@
  @module
  */
 
-import { randomUUID, } from 'node:crypto';
-
 //region Constants
 
 /**
@@ -53,7 +51,7 @@ const SHELL_SCRIPT_WORD_COUNT = 3;
 
  @param script - guest shell script the port built
 
- @returns a shell script that runs the original through a child shell and then prints the marker
+ @returns a shell script that runs the original in a subshell and then prints the marker
 
  @example
  ```ts
@@ -61,27 +59,21 @@ const SHELL_SCRIPT_WORD_COUNT = 3;
  ```
  */
 export function beamScriptWithEndMarker({ script, }: { readonly script: string; },): string {
-  /**
-   Random suffix that keeps the delimiter out of the guest script.
-   */
-  const suffix = randomUUID()
-    .replaceAll(
-    '-',
-    '',
-    );
-  /**
-   Heredoc delimiter that the random suffix keeps out of the guest script.
-   */
-  const delimiter = `MVM_BEAM_SCRIPT_${suffix}`;
   return [
-    `mvm_beam_script=$(cat <<'${delimiter}'`,
-    script,
-    delimiter,
+    '(',
+    script.endsWith(
+      '\n',
+    )
+      ? script.slice(
+        0,
+        -1,
+      )
+      : script,
     ')',
-    'sh -c "$mvm_beam_script"',
     'mvm_beam_status=$?',
     `printf '%s' '${BEAM_STREAM_END_MARKER}' >&2`,
     'exit "$mvm_beam_status"',
+    '',
   ].join(
     '\n',
   );

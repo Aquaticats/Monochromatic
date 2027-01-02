@@ -20,6 +20,8 @@ import {
   RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
   RUN_COMMIT_METRICS_PATH,
   RUN_COMMIT_REPOSITORY_DIR,
+  SPOT_MACHINE_LOG_DIR_ENV,
+  SPOT_MACHINE_LOG_FILE_NAME,
 } from '../../../dist/final/node/index.mjs';
 import {
   createSandbox,
@@ -80,6 +82,7 @@ const PROJECT = 'blue-example-project';
 async function pulledFrom({
   again = false,
   command = ['true',],
+  env = {},
   pull,
   files = {},
   links = {},
@@ -88,6 +91,7 @@ async function pulledFrom({
 }: {
   readonly again?: boolean;
   readonly command?: readonly string[];
+  readonly env?: Readonly<Record<string, string>>;
   readonly pull: readonly string[];
   readonly files?: Readonly<Record<string, Uint8Array>>;
   readonly links?: Readonly<Record<string, string>>;
@@ -124,6 +128,13 @@ async function pulledFrom({
     },
   },);
   /**
+   Folder the run writes its spot-machine log to.
+   */
+  const logDir = join(
+    sandbox.home,
+    'spot-log',
+  );
+  /**
    What the run answered.
    */
   const result = await runCli({
@@ -146,7 +157,11 @@ async function pulledFrom({
       'gcloud',
     ],
     cwd: prepared.work,
-    env: prepared.env,
+    env: {
+      ...prepared.env,
+      [SPOT_MACHINE_LOG_DIR_ENV]: logDir,
+      ...env,
+    },
     sandbox,
   },);
   /**
@@ -161,12 +176,68 @@ async function pulledFrom({
     result,
     state: prepared.state,
     work: prepared.work,
+    async logLines(): Promise<readonly Record<string, unknown>[]> {
+      try {
+        return (await readFile(
+          join(
+            logDir,
+            SPOT_MACHINE_LOG_FILE_NAME,
+          ),
+          'utf8',
+        )).split('\n',)
+          .filter(function nonEmpty(line,) {
+            return line !== '';
+          },)
+          .map(function parsed(line,): Record<string, unknown> {
+            return JSON.parse(line,) as Record<string, unknown>;
+          },);
+      }
+      catch (error: unknown) {
+        if (Error.isError(error,) && ('code' in error)
+          && (error.code === 'ENOENT'))
+          return [];
+        throw error;
+      }
+    },
     async [Symbol.asyncDispose](): Promise<void> {
       // The closed folder opens before the case's folders are removed.
       await guest[Symbol.asyncDispose]();
       await sandbox[Symbol.asyncDispose]();
     },
   };
+}
+
+/**
+ Whether a value names one run-commit machine of the named run: mvm's prefix,
+ the run name, a hyphen and hexadecimal digits.
+
+ @param machineName - machine name under test
+
+ @param runName - run name the machine belongs to
+
+ @returns whether it is that run's machine name
+ */
+function isRunMachineName(
+  machineName: unknown,
+  runName: string,
+): boolean {
+  /**
+   Prefix every machine of this run carries.
+   */
+  const prefix = `mvm-${runName}-`;
+  if ((typeof machineName) !== 'string')
+    return false;
+  if (!machineName.startsWith(prefix,))
+    return false;
+  /**
+   Random hexadecimal suffix after the run name.
+   */
+  const suffix = machineName.slice(prefix.length,);
+  return (suffix !== '')
+    && (suffix.split('',)
+      .every(function hexDigit(c,) {
+        return '0123456789abcdef'.includes(c,);
+      },));
 }
 
 /**
@@ -389,8 +460,8 @@ await describe({
           world: { guestVanishesAfterCommand: true, },
         },);
         expect(run.result.exitCode,).toBe(RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,);
-        expect(run.result.stderr,).toContain('mvm: the machine mvm-',);
-        expect(run.result.stderr,).toContain('on gcloud is gone',);
+        expect(run.result.stderr,).toContain('mvm: the spot machine mvm-',);
+        expect(run.result.stderr,).toContain('on gcloud was taken back by Google',);
         expect(run.result.stderr,).not.toContain('failed in both ways',);
         expect(run.result.stderr,).not.toContain('Check that the command writes a file at this path',);
       },
@@ -410,7 +481,7 @@ await describe({
         },);
         expect(run.result.exitCode,).toBe(RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,);
         expect(run.result.stderr,).toContain('the command ended with status 7',);
-        expect(run.result.stderr,).toContain('on gcloud is gone',);
+        expect(run.result.stderr,).toContain('on gcloud was taken back by Google',);
         expect(run.result.stderr,).not.toContain('Check that the command writes a file at this path',);
       },
     },),
@@ -433,6 +504,129 @@ await describe({
         expect(run.calls.filter(function isCreate(call,) {
           return call.startsWith('compute instances create ',);
         },),).toHaveLength(2,);
+        const lines = await run.logLines();
+        const taken = lines.filter(function isTaken(line,) {
+          return line.end === 'taken-away';
+        },);
+        expect(taken,).toHaveLength(1,);
+        expect(taken[0],).toMatchObject({
+          end: 'taken-away',
+          provider: 'gcloud',
+          reason: 'spot-taken-back',
+        },);
+        expect(isRunMachineName(
+          taken[0]?.machineName,
+          ENDED_RUN_NAME,
+        ),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'writes a kept line and does not start again when Google recorded the machine deleted by somebody',
+      fn: async () => {
+        await using run = await pulledFrom({
+          again: true,
+          files: { 'small.bin': EVERY_BYTE, },
+          pull: ['small.bin',],
+          world: {
+            guestVanishesAfterCommand: true,
+            vanishOperationType: 'delete',
+          },
+        },);
+        expect(run.result.exitCode,).toBe(RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,);
+        expect(run.result.stderr,).toContain('is gone because Google recorded that the machine was deleted',);
+        expect(run.calls.filter(function isCreate(call,) {
+          return call.startsWith('compute instances create ',);
+        },),).toHaveLength(1,);
+        const lines = await run.logLines();
+        expect(lines,).toHaveLength(1,);
+        expect(lines[0],).toMatchObject({
+          end: 'kept',
+          provider: 'gcloud',
+        },);
+        expect(isRunMachineName(
+          lines[0]?.machineName,
+          ENDED_RUN_NAME,
+        ),).toBe(true,);
+        expect(lines[0]?.reason,).toBeUndefined();
+      },
+    },),
+    it({
+      name: 'starts again and writes the spot machine as taken away without a reason when the operation question fails',
+      fn: async () => {
+        await using run = await pulledFrom({
+          again: true,
+          files: { 'small.bin': EVERY_BYTE, },
+          pull: ['small.bin',],
+          world: {
+            guestVanishesAfterCommand: true,
+            operationsFails: 'permission denied',
+            vanishOperationType: 'none',
+          },
+        },);
+        expect(run.result.exitCode,).toBe(0,);
+        expect(run.result.stderr,).toContain('is gone and no reason is known',);
+        expect(run.calls.filter(function isCreate(call,) {
+          return call.startsWith('compute instances create ',);
+        },),).toHaveLength(2,);
+        const lines = await run.logLines();
+        expect(lines,).toHaveLength(2,);
+        const taken = lines.filter(function isTaken(line,) {
+          return line.end === 'taken-away';
+        },);
+        expect(taken,).toHaveLength(1,);
+        expect(taken[0],).toMatchObject({
+          end: 'taken-away',
+          provider: 'gcloud',
+          reason: 'unknown',
+        },);
+        expect(lines.filter(function isKept(line,) {
+          return line.end === 'kept';
+        },),).toHaveLength(1,);
+      },
+    },),
+    it({
+      name: 'waits for a late Google preemption operation and logs it as taken away',
+      fn: async () => {
+        await using run = await pulledFrom({
+          again: true,
+          env: {
+            MVM_GCLOUD_ANSWER_PAUSE_MS: '1',
+            MVM_GCLOUD_GONE_OPERATION_WAIT_MS: '3000',
+          },
+          files: { 'small.bin': EVERY_BYTE, },
+          pull: ['small.bin',],
+          world: {
+            guestVanishesAfterCommand: true,
+            operationListingsBeforeGoneOperation: 1,
+            vanishOperationType: 'preempted',
+          },
+        },);
+        expect(run.result.exitCode,).toBe(0,);
+        expect(run.result.stderr,).toContain('on the gcloud provider was taken away after',);
+        expect(run.calls.filter(function isCreate(call,) {
+          return call.startsWith('compute instances create ',);
+        },),).toHaveLength(2,);
+        const lines = await run.logLines();
+        const taken = lines.filter(function isTaken(line,) {
+          return line.end === 'taken-away';
+        },);
+        expect(taken,).toHaveLength(1,);
+        expect(taken[0],).toMatchObject({
+          end: 'taken-away',
+          provider: 'gcloud',
+          reason: 'spot-taken-back',
+        },);
+        expect(isRunMachineName(
+          taken[0]?.machineName,
+          ENDED_RUN_NAME,
+        ),).toBe(true,);
+        const operationsCalls = run.calls.filter(function isOperations(call,) {
+          return call.startsWith('compute operations list ',);
+        },);
+        expect(operationsCalls.length,).toBeGreaterThanOrEqual(2,);
+        expect(operationsCalls.every(function namesMachine(call,) {
+          return call.includes(`targetLink:instances/mvm-${ENDED_RUN_NAME}-`,);
+        },),).toBe(true,);
       },
     },),
   ],

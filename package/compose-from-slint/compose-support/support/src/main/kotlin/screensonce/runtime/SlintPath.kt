@@ -52,9 +52,11 @@ import androidx.compose.ui.geometry.Rect
 // ```
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 // What: `import androidx.compose.ui.graphics.StrokeCap` and `StrokeJoin` map Slint's line ends and joins.
 // Why: a stroked path must use the authored cap and join, not Compose's default.
 //
@@ -317,7 +319,22 @@ fun SlintPath(
             viewboxHeight = viewboxHeight,
         )
     }
-    Canvas(modifier) {
+    // What: `staysInside` says whether the whole drawing lies inside the element's box.
+    // Why: only then may it be kept as a picture, because a picture of the box cuts off what reaches outside.
+    // Without a viewbox the path's own bounds are fitted into the box, so nothing can reach outside.
+    val staysInside: Boolean = viewboxWidth <= 0f || viewboxHeight <= 0f || (
+        geometry.bounds.left >= viewboxX && geometry.bounds.top >= viewboxY &&
+            geometry.bounds.right <= viewboxX + viewboxWidth && geometry.bounds.bottom <= viewboxY + viewboxHeight
+        )
+    // What: `CompositingStrategy.Offscreen` lets the graphics chip keep the drawn path as a picture until it changes.
+    // Why: a free form is worked out pixel by pixel, and without this the chip did so again for every icon and every
+    // outline in each frame in which anything in the window moved, such as a list that scrolls beside them.
+    val kept: Modifier = if (staysInside) {
+        Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    } else {
+        Modifier
+    }
+    Canvas(modifier.then(kept)) {
         // The path's own bounds are the fallback viewbox.
         val bounds = geometry.bounds
         // Whether the source gave both viewbox dimensions; a zero or negative one ignores the viewbox.

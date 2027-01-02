@@ -6,6 +6,45 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+DPL:
+Repo-wide docs live in `doc/`,
+community-health files in `.github/`,
+package docs beside code.
+Root docs are only `README.md`,
+`SECURITY.md`,
+`AGENTS.md`,
+`CLAUDE.md`,
+`LICENSE`,
+`LICENSES/`.
+
+PLK:
+A rule or fact about one package goes in that package's docs.
+
+HZH:
+Anything read often,
+whatever and wherever it is,
+says only what holds now.
+History (who decided,
+when,
+what went wrong) goes where someone asks why,
+such as [`doc/decision/`](doc/decision/).
+
+DL1:
+Repo-wide docs:
+`doc/<family>/<kebab-topic>.md`,
+runbooks in [`doc/runbook/`](doc/runbook/),
+handovers in [`doc/handover/`](doc/handover/).
+If a family has an index,
+it is `doc/<family>/README.md`.
+
+DL3:
+A bug report,
+or a defect,
+quirk or workaround diagnosed in an external tool,
+gets its own `doc/troubleshooting/<topic>.md` that turn,
+through the `troubleshooting-doc` skill;
+others link there.
+
 DL4:
 Delete a doc only when its work landed and each durable fact in it (root causes,
 workarounds,

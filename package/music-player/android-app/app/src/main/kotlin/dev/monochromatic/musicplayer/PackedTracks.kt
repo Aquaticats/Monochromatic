@@ -85,14 +85,44 @@ internal class PackedTracks(
         comparisons?.rowCompared()
     }
 
+    /** Notes one song looked up by its address, when a test asked for counting. */
+    fun songLookedUp() {
+        comparisons?.songLookedUp()
+    }
+
+    /** Notes one read of a run of measures, when a test asked for counting. */
+    fun runRead() {
+        comparisons?.runRead()
+    }
+
+    // What:     `PackedTracks(rows, order, comparisons)` makes a list over part of this list's rows.
+    // Why:      a read of a page slice shares the same rows and keeps the test's counters.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // slice(order: number[]): PackedTracks { return new PackedTracks(this.rows, order, this.counter); }
+    // ```
+    /** This list over the same rows in the order [order], sharing the columns and counters. */
+    fun slice(order: IntArray): PackedTracks = PackedTracks(rows, order, comparisons)
+
     /** The record of the row at [index]; two new strings and one object at each call. */
     override fun get(index: Int): Track = Track(uri = uriAt(index), displayPath = pathAt(index))
 
     /** The display path at [position], without making the address. */
     override fun pathAt(position: Int): String = rows.path(order[position])
 
-    /** The address at [position]. */
-    override fun uriAt(position: Int): String = rows.uri(order[position])
+    // What:     `comparisons?.addressBuilt()` counts the string before `rows.uri` makes it.
+    // Why:      building an address from the packed columns costs time and allocations a scroll must not repeat.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // this.counter?.addressBuilt(); return this.rows.uri(this.order[position]);
+    // ```
+    /** The address at [position], noting the build when a test asked for counting. */
+    override fun uriAt(position: Int): String {
+        comparisons?.addressBuilt()
+        return rows.uri(order[position])
+    }
 
     /** The provider's document id at [position], which the kept list stores in place of the whole address. */
     fun documentIdAt(position: Int): String = rows.documentId(order[position])
@@ -288,8 +318,8 @@ internal class PackedTracks(
         if (form == ADDRESS_HELD_WHOLE) {
             return rows.holds(place, packText(uri))
         }
-        /** The decoded document id, when the address has that shape. */
-        val documentId: String? = documentIdIn(base, tail)
+        /** The decoded document id, when the address has that shape; the counter notes the decode. */
+        val documentId: String? = documentIdIn(base, tail, comparisons)
         if (form == ADDRESS_FROM_NUMBER) {
             /** The number a row would hold, and what stands before it in the id. */
             val numbered: NumberedId = numberedIdIn(documentId ?: tail) ?: return false
@@ -340,8 +370,8 @@ internal class PackedTracks(
         // ```ts
         // const documentId: string | undefined = documentIdIn(base, tail);
         // ```
-        /** The decoded document id, when the address has that shape. */
-        val documentId: String? = documentIdIn(base, tail)
+        /** The decoded document id, when the address has that shape; the counter notes the decode. */
+        val documentId: String? = documentIdIn(base, tail, comparisons)
         if (documentId != null) {
             for (stem in rows.allStems()) {
                 if (stem.base == base && documentId.startsWith(stem.idPrefix)) {
@@ -417,19 +447,55 @@ internal class PackedTracks(
     }
 }
 
-/** Counts the rows a lookup compares, for tests that hold lookups to a few rows. */
+/** Counts the rows a lookup compares and the address work of a read, for tests that hold them to a few rows. */
 internal class RowCompareCounter {
     /** Rows compared so far. */
     var count: Int = 0
+
+    /** Songs looked up by address so far. */
+    var songsLookedUp: Int = 0
+
+    /** Addresses built from the packed rows so far. */
+    var addressesBuilt: Int = 0
+
+    /** Addresses decoded as text so far. */
+    var addressesDecoded: Int = 0
+
+    /** Runs of measures read so far. */
+    var runsRead: Int = 0
 
     /** Notes one compared row. */
     fun rowCompared() {
         count += 1
     }
 
-    /** Forgets the rows counted so far. */
+    /** Notes one song looked up by its address. */
+    fun songLookedUp() {
+        songsLookedUp += 1
+    }
+
+    /** Notes one address built from the packed rows. */
+    fun addressBuilt() {
+        addressesBuilt += 1
+    }
+
+    /** Notes one address decoded as text. */
+    fun addressDecoded() {
+        addressesDecoded += 1
+    }
+
+    /** Notes one read of a run of measures. */
+    fun runRead() {
+        runsRead += 1
+    }
+
+    /** Forgets everything counted so far. */
     fun clear() {
         count = 0
+        songsLookedUp = 0
+        addressesBuilt = 0
+        addressesDecoded = 0
+        runsRead = 0
     }
 }
 
@@ -446,10 +512,33 @@ private const val DOCUMENT_SEGMENT: String = "/document/"
  * function documentIdIn(base: string, tail: string): string | undefined
  * ```
  */
-internal fun documentIdIn(base: String, tail: String): String? {
+internal fun documentIdIn(base: String, tail: String): String? = documentIdIn(base, tail, null)
+
+// What:     `documentIdIn(base, tail, counter)` is the same decode, noting it in [counter] when one is given.
+// Why:      a lookup by address that decodes every song's address shows in the scroll's counts.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function documentIdIn(base: string, tail: string, counter?: Counter): string | undefined {
+//   if (!base.endsWith("/document/")) return undefined;
+//   counter?.addressDecoded();
+//   const id = decodeURIComponent(tail);
+//   return encodeURIComponent(id) === tail ? id : undefined;
+// }
+// ```
+/** The decoded document id and whether it encodes back to [tail], noting each decode through [counter]. */
+private fun documentIdIn(base: String, tail: String, counter: RowCompareCounter?): String? {
     if (!base.endsWith(DOCUMENT_SEGMENT)) {
         return null
     }
+    // What:     `counter?.addressDecoded()` notes the `Uri.decode` call before it runs.
+    // Why:      the report counts every text decode of an address the scroll triggers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // counter?.addressDecoded();
+    // ```
+    counter?.addressDecoded()
     /** The decoded last part. */
     val documentId: String = Uri.decode(tail)
     return if (Uri.encode(documentId) == tail) documentId else null

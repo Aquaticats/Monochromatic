@@ -234,6 +234,15 @@ pub(crate) fn report_landing(
              markers from {name} and make a follow-up commit: git commit -m \"<message>\" -- {name}"
         );
     }
+    // A tracked file without a conflict that the person deleted by hand stays out of a conclusion commit,
+    //  which keeps the indexed file: one line names each deletion the commit did not record.
+    for path in &ready.left_out_deletions {
+        let name: String = String::from_utf8_lossy(path.as_slice()).into_owned();
+        let _warned = writeln!(
+            notes,
+            "monochromatic-git-policy-cli: warning: {name} was deleted in the working tree and is not unmerged, so the deletion stays out of this commit and the commit keeps the file from the index; to record the deletion, stage it and commit again: git add -- {name}"
+        );
+    }
     // A commit of named paths leaves the merge or cherry-pick open, whether or not markers were committed.
     if let Some(kind) = ready.leaves_open {
         let _noted = write!(notes, "{}", open_operation_line(kind == Conclusion::Merge));

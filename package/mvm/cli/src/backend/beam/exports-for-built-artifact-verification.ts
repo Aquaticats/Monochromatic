@@ -111,6 +111,8 @@ export {
   beamList,
 } from './destroy-and-list.ts';
 export {
+  beamListTimeoutMs,
+  beamRmTimeoutMs,
   destroyNotConfirmedMessage,
   discardBeamMachine,
   listBeamMachines,
@@ -154,6 +156,7 @@ export {
 } from '../run-commit/commit-fetch-retry.ts';
 export {
   RUN_COMMIT_REPOSITORY_DIR,
+  runCommitRefreshScriptOf,
   runCommitScriptOf,
 } from '../run-commit/commit-checkout.ts';
 export { beamRunCommit, } from './run-commit.ts';
@@ -161,6 +164,7 @@ export {
   acquireRunCommitLock,
   isRunCommitLockHeld,
   RunCommitMachineBusyError,
+  type RunCommitLockPauseStep,
   type RunCommitMachineLock,
 } from '../run-commit/run-commit-lock.ts';
 export {
@@ -193,6 +197,14 @@ export {
   resultTargetsOf,
 } from '../run-commit/run-commit-results.ts';
 export {
+  attemptsThatCanPushFiles,
+} from '../run-commit/run-commit-attempts.ts';
+export { pinnedToolsAskedForByName, } from '../run-commit/run-commit-need-reasons.ts';
+export {
+  pushTargetsOf,
+  type RunCommitPushTarget,
+} from '../run-commit/run-commit-pushes.ts';
+export {
   createBeamTemplate,
   listBeamTemplates,
   removeBeamTemplate,
@@ -203,7 +215,11 @@ export {
 } from '../run-commit/run-commit-toolchain.ts';
 export { lockRootOf, } from '../run-commit/run-commit-work-needs.ts';
 export { runCommitNeedsOf, } from '../run-commit/run-commit-work-needs.ts';
-export { linesOfToolsLeftOut, } from '../run-commit/tools-left-out-of-a-run.ts';
+export { linesOfMachineCarries, } from '../run-commit/what-a-run-commit-machine-carries.ts';
+export {
+  keepMachineAskDifferenceOf,
+  keepMachineAskOf,
+} from '../run-commit/keep-machine-ask.ts';
 export {
   CONNECTION_LOST_EXIT_STATUS,
   guestCommandOutcomeOf,
@@ -299,3 +315,16 @@ export {
 } from './stored-image-names.ts';
 export { isBeamTemplateRefusal, } from './stored-image-refusal.ts';
 export { beamRemoveStoredImage, } from './remove-image.ts';
+/**
+ Beam run-commit kept-template sweep helpers, exposed for built-artifact
+ verification.
+
+ @internal
+ */
+export {
+  BEAM_RUN_COMMIT_TEMPLATE_DESCRIPTION_PREFIX,
+  INTERNAL_BEAM_RUN_COMMIT_TEMPLATE_SWEEP_FLAG,
+  isExpiredRunCommitTemplateRecord,
+  runBeamRunCommitTemplateSweepWorker,
+  startBeamRunCommitTemplateSweep,
+} from './run-commit-template-sweep.ts';

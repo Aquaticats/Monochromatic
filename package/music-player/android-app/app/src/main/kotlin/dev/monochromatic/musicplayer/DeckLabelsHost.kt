@@ -276,6 +276,51 @@ internal class DeckLabelsHost(
     }
 }
 
+/**
+ * Code points that draw nothing although they are neither spaces nor control characters.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const INVISIBLE = new Set([0x200B, /* .. */ 0x200F, 0x2060, 0xFEFF]);
+ * ```
+ */
+private val INVISIBLE: Set<Int> = (0x200B..0x200F).toSet() + setOf(0x2060, 0xFEFF)
+
+/**
+ * The first character of [text] that shows something, or an empty string. No case change.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function firstShownCharacter(text: string): string
+ * ```
+ */
+internal fun firstShownCharacter(text: String): String {
+    /** Cursor over the character borders of the text. */
+    val borders: BreakIterator = BreakIterator.getCharacterInstance()
+    borders.setText(text)
+    /** Where the cluster being looked at begins. */
+    var start: Int = borders.first()
+    /** Where that cluster ends. */
+    var end: Int = borders.next()
+    // What:     `BreakIterator.DONE` is the value `next()` returns after the last border.
+    while (end != BreakIterator.DONE) {
+        /** One character as a reader sees it, which may be several code points. */
+        val cluster: String = text.substring(start, end)
+        // What:     `codePoints()` walks whole Unicode characters; `allMatch` is TS's `every`.
+        /** True when the cluster shows nothing. */
+        val blank: Boolean = cluster.codePoints().allMatch { point ->
+            Character.isWhitespace(point) || Character.isSpaceChar(point) ||
+                Character.isISOControl(point) || point in INVISIBLE
+        }
+        if (!blank) {
+            return cluster
+        }
+        start = end
+        end = borders.next()
+    }
+    return ""
+}
+
 // What:     `@Composable internal fun deckLabelAnswers(widthBeforeLayout)` answers the shared deck's text questions.
 // Why:      the panel on its own page and the panel of the whole window ask the same ones, and a generated binding asks
 //           while it is drawn, so the answers stand before the screen does.
@@ -300,6 +345,7 @@ internal fun deckLabelAnswers(
     val measurer: TextMeasurer = rememberTextMeasurer()
     /** Answers to the heading and the Shuffle cut. */
     val labels = remember(measurer, density, widthBeforeLayout) { DeckLabelsHost(measurer, density, widthBeforeLayout) }
+    DeckLabels.firstCharacter.f = { name -> firstShownCharacter(name) }
     DeckLabels.heading.f = labels::heading
     DeckLabels.splitShuffleLabel.f = labels::splitShuffleLabel
     DeckLabels.evenHeadline.f = labels::evenHeadline

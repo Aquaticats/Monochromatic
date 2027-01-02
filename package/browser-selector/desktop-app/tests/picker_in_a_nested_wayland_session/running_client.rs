@@ -7,16 +7,6 @@
 //! No test has a service manager or any bus of this machine:
 //! the only buses the client's environment names are the compositor's private ones.
 
-/// Start a compositor that hosts no server.
-/// What:
-///     The module `running_server`.
-/// Why:
-///     The client starts its own server.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as runningServer from './running_server.ts';
-/// ```
 use crate::running_server;
 /// The compositor a test's programs draw on.
 /// What:
@@ -42,29 +32,17 @@ use crate::running_server::RunningServer;
 /// import { waitWithoutASession } from './running_server.ts';
 /// ```
 use crate::running_server::wait_without_a_session;
-/// The socket between a client and a server.
+/// Start a compositor that hosts no server.
 /// What:
-///     The shared crate's connection module.
+///     The module `running_server`.
 /// Why:
-///     The tests ask which process listens,
-/// and ask a server to leave.
+///     The client starts its own server.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import * as connection from '@monochromatic-dev/browser-selector-shared/connection';
+/// import * as runningServer from './running_server.ts';
 /// ```
-use browser_selector_shared_by_client_and_server::connection_between_client_and_server as connection;
-/// Send one message.
-/// What:
-///     `write_message` of the message format.
-/// Why:
-///     A test sends a request of its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { writeMessage } from '@monochromatic-dev/browser-selector-shared/messages';
-/// ```
-use browser_selector_shared_by_client_and_server::messages_between_client_and_server::write_message;
+use browser_selector_shared_by_client_and_server::command_line_of_the_server_program::SERVER_PROGRAM_NAME;
 /// A request.
 /// What:
 ///     `Request` of the shared crate.
@@ -76,6 +54,29 @@ use browser_selector_shared_by_client_and_server::messages_between_client_and_se
 /// import type { Request } from '@monochromatic-dev/browser-selector-shared/requests-and-answers';
 /// ```
 use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Request;
+/// The socket between a client and a server.
+/// What:
+///     The shared crate's connection module.
+/// Why:
+///     The tests ask which process listens,
+/// and ask a server to leave.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as connection from '@monochromatic-dev/browser-selector-shared/connection';
+/// ```
+use connection_between_a_client_and_its_server::connection;
+/// Send one message.
+/// What:
+///     `write_message` of the message format.
+/// Why:
+///     A test sends a request of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeMessage } from '@monochromatic-dev/browser-selector-shared/messages';
+/// ```
+use connection_between_a_client_and_its_server::messages::write_message;
 /// Text of the operating system,
 /// owned.
 /// What:
@@ -362,12 +363,13 @@ impl Desk {
     /// function listeningServer(): number;
     /// ```
     pub fn listening_server(&self) -> i32 {
-        let address =
-            connection::address_for_runtime_folder(&self.hosting.runtime).expect("an address");
+        let address = connection::address_for(SERVER_PROGRAM_NAME, &self.hosting.runtime)
+            .expect("an address");
         // `std::cell::Cell` is a slot the closure can write although it is lent for reading only.
         let found = std::cell::Cell::new(None);
         wait_without_a_session("a listening server", || {
-            let Ok(connected) = connection::connect(&address) else {
+            let Ok(connected) = connection::connect(&address, std::time::Duration::from_secs(10))
+            else {
                 return false;
             };
             found.set(connected.process_of_the_other_end().ok());
@@ -428,9 +430,10 @@ impl Desk {
     /// function askTheServerToLeave(): void;
     /// ```
     pub fn ask_the_server_to_leave(&self) {
-        let address =
-            connection::address_for_runtime_folder(&self.hosting.runtime).expect("an address");
-        let Ok(mut connected) = connection::connect(&address) else {
+        let address = connection::address_for(SERVER_PROGRAM_NAME, &self.hosting.runtime)
+            .expect("an address");
+        let Ok(mut connected) = connection::connect(&address, std::time::Duration::from_secs(10))
+        else {
             return;
         };
         let request = Request {

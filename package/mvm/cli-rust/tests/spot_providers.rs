@@ -14,8 +14,19 @@
 // Why:  the trap script, permissions and `/bin/sh` are Unix calls.
 #![cfg(unix)]
 
+/// Import the shared helpers of this job.
+mod clearing_a_trap_marker;
+/// Import the shared helpers this file uses.
+use clearing_a_trap_marker::clear_marker;
+
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
+
+/// Turns the logger's file sink off for programs this test starts.
+mod file_sink_off;
 
 /// Import the filesystem calls that build the log folders and the trap.
 use std::fs;
@@ -109,6 +120,17 @@ fn taken_line(
     );
 }
 
+/// Build a taken-away log line carrying the machine's name.
+fn named_taken_line(
+    provider: &str,
+    at: &str,
+    machine_name: &str,
+) -> String {
+    return format!(
+        "{{\"provider\":\"{provider}\",\"readyAt\":\"{at}\",\"endedAt\":\"{at}\",\"end\":\"taken-away\",\"reason\":\"spot-taken-back\",\"machineName\":\"{machine_name}\"}}"
+    );
+}
+
 /// Write one log file with the lines given,
 /// newline terminated.
 fn write_log_file(
@@ -167,6 +189,15 @@ fn broken_lines(dir: &Path) {
     fs::write(dir.join(LOG_FILE_NAME), lines.join("\n")).expect("the log file must be writable");
 }
 
+/// The machine-name case writes one taken-away line naming its machine.
+fn named_line(dir: &Path) {
+    write_log_file(
+        dir,
+        LOG_FILE_NAME,
+        &[named_taken_line("gcloud", HALF_HOUR_AGO, "mvm-dev-01")],
+    );
+}
+
 /// The unreadable-log case puts a folder where the log file belongs,
 /// because no account reads a folder as a file,
 /// while root reads past every mode.
@@ -175,8 +206,8 @@ fn unreadable_log(dir: &Path) {
         .expect("the folder in the log's place must be creatable");
 }
 
-/// The six cases both programs answer.
-const SCENARIOS: [Scenario; 6] = [
+/// The seven cases both programs answer.
+const SCENARIOS: [Scenario; 7] = [
     Scenario {
         name: "no log",
         prepare: no_log,
@@ -196,6 +227,11 @@ const SCENARIOS: [Scenario; 6] = [
         name: "window just ended",
         prepare: ended_window,
         expected: "beam: good; last day 0 kept, 1 taken away; all lines 0 kept, 1 taken away; last taken away 2026-12-31T22:15:00.000Z\n",
+    },
+    Scenario {
+        name: "line with machine name",
+        prepare: named_line,
+        expected: "gcloud: naughty; last day 0 kept, 1 taken away; all lines 0 kept, 1 taken away; last taken away 2026-12-31T22:45:00.000Z, naughty until 2026-12-31T23:45:00.000Z\n",
     },
     Scenario {
         name: "broken line",
@@ -236,21 +272,6 @@ fn make_trap() -> Trap {
     };
 }
 
-/// Find Node on this test process's PATH.
-fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
-}
-
 /// Run one program with only the trap folder on PATH and the fixed clock.
 fn run_program(
     program: &Path,
@@ -267,14 +288,9 @@ fn run_program(
     command.env("MVM_HOSTS_FILE", trap.hosts.as_os_str());
     command.env("MVM_SPOT_MACHINE_LOG_DIR", dir.as_os_str());
     command.env("MVM_TEST_CLOCK_MS", FIXED_NOW_MS.to_string());
-    return command.output().expect("the program under test must start");
-}
-
-/// Remove a marker left by one run before the next run.
-fn clear_marker(trap: &Trap) {
-    if trap.marker.exists() {
-        fs::remove_file(trap.marker.as_path()).expect("the old marker must be removable");
-    }
+    return file_sink_off::with_file_sink_off(command)
+        .output()
+        .expect("the program under test must start");
 }
 
 /// Both programs print the same lines and exit status for every log shape,

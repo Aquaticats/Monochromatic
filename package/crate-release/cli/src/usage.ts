@@ -81,11 +81,12 @@ Required:
 
 Options:
   --commit <sha>        commit to release, by 7 to 40 hexadecimal digits (default: the head of the default branch)
-  --dry-run             run everything except the publish and the change to the default branch: the bump goes to the
+  --dry-run             only with --ref, to try changed release steps: a release needs no dry run before it. Runs
+                        everything except the publish and the change to the default branch: the bump goes to the
                         branch ${releaseBranchNamespace}${rehearsalBranchMarker}<crate>-<to>, the publish run is a rehearsal that
                         also merges into a throwaway branch, and the branches it used are deleted when it passes
   --build-and-test-only with --dry-run: start only the archive builds and crate tests, without the two Git wrapper checks
-  --ref <branch>        with --dry-run: start the release workflow of this branch, and release a commit of it
+  --ref <branch>        with --dry-run, which needs it: start the release workflow of this branch, and release a commit of it
   --repo <owner/name>   repository for gh (default: read from the working directory)
   --root <dir>          repository root, where gh runs (default: the checkout that holds this package)
   --help                print this text

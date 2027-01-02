@@ -110,18 +110,17 @@ const MILLISECONDS_PER_SECOND = 1_000;
 export const NOT_JUDGED_STATUS = 2;
 
 /**
- The sign that no core-exec build runs because no selected check needs it.
+ The sign that nothing is built first because no selected check reads built output.
  */
-const NO_BUILD: unique symbol = Symbol('the core-exec build is not needed by any selected check',);
+const NO_BUILD: unique symbol = Symbol('runQuickChecks builds nothing first, because no selected check names a target in buildsFirst',);
 
 /**
- The arguments that build the core-exec package once before a check that reads its built output.
+ The words before the targets that are built before the checks that read what they write.
  */
-const CORE_EXEC_BUILD: table.Command = [
+const BUILD_TARGETS: table.Command = [
   'pants',
   '--no-pantsd',
   'export-codegen',
-  '//package/monorepo-task/core-exec:build',
 ];
 
 //endregion The words and numbers the report uses
@@ -285,17 +284,20 @@ export async function runQuickChecks({
     };
   }
   /**
-   Whether a selected check reads core-exec's built output and needs the one build first.
+   The targets the selected checks need built, each once.
    */
-  const needsBuild = selected.some(function readsBuild(check: table.QuickCheck,): boolean {
-    return check.buildsCoreExecFirst === true;
-  },);
+  const targetsToBuild = new Set(selected.flatMap(function targetOf({ buildsFirst, },): readonly string[] {
+    return (buildsFirst === undefined) ? [] : [buildsFirst,];
+  },),);
   /**
-   What the core-exec build ends as, started beside the first node checks, or the no-build sign.
+   What the one build of them all ends as, started beside the first node checks, or the no-build sign.
    */
-  const buildPromise: Promise<CommandOutcome | typeof NO_BUILD> = needsBuild
-    ? runCommand(CORE_EXEC_BUILD,)
-    : Promise.resolve(NO_BUILD,);
+  const buildPromise: Promise<CommandOutcome | typeof NO_BUILD> = (targetsToBuild.size === 0)
+    ? Promise.resolve(NO_BUILD,)
+    : runCommand([
+      ...BUILD_TARGETS,
+      ...targetsToBuild,
+    ],);
   /**
    One command line to run, with the index of the check that runs it.
    */
@@ -402,7 +404,7 @@ export async function runQuickChecks({
         if ((!isRedOutcome(outcome,)) || (outcome.status === check.notJudgedStatus)) continue;
         reasons.push(`$ ${outcome.commandLine}`,);
         if (outcome.startErrorCode !== undefined) {
-          reasons.push(`could not start: ${outcome.startErrorCode}`,);
+          reasons.push(`could not start: ${outcome.startErrorCode === 'EAGAIN' ? 'the computer refused to start another program (EAGAIN)' : outcome.startErrorCode}`,);
           continue;
         }
         /**
@@ -526,9 +528,9 @@ export async function runQuickChecks({
      */
     const row = checks[index];
     if (row === undefined) return;
-    if (row.buildsCoreExecFirst === true) {
+    if (row.buildsFirst !== undefined) {
       /**
-       What the core-exec build answered.
+       What the build answered.
        */
       const buildOutcome = await buildPromise;
       if ((buildOutcome !== NO_BUILD) && isRedOutcome(buildOutcome,)) {
@@ -560,7 +562,7 @@ export async function runQuickChecks({
   }
   for (const [index, remaining,] of remainingByCheck.entries()) if (remaining === 0) void finishCheck(index,);
   /* oxlint-disable eslint/no-await-in-loop -- Pants commands share one store and lock, so they run one after another. */
-  if (needsBuild) await buildPromise;
+  await buildPromise;
   for (const item of items) {
     /**
      The command words of this item.

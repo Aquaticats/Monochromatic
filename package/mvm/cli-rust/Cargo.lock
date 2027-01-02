@@ -333,6 +333,7 @@ dependencies = [
  "portable-atomic",
  "portable-atomic-util",
  "serde_core",
+ "windows-link 0.2.1",
 ]
 
 [[package]]
@@ -437,6 +438,7 @@ version = "0.1.0"
 dependencies = [
  "base64",
  "clap",
+ "getrandom 0.4.4",
  "hmac",
  "jiff",
  "libc",
@@ -444,12 +446,16 @@ dependencies = [
  "monochromatic-javascript-text",
  "monochromatic-jsonc-edit",
  "monochromatic-machine-traces-in-text",
+ "monochromatic-mvm-command-and-machine",
+ "monochromatic-quoting-a-word-for-every-shell",
  "monochromatic-speed-comparison-in-turns",
  "monochromatic-starting-and-watching-programs",
+ "monochromatic-who-asked-for-a-command",
  "percent-encoding",
  "quick-xml",
  "rusqlite",
  "rustix",
+ "serde",
  "serde_json",
  "sha1",
  "sha2",
@@ -458,6 +464,10 @@ dependencies = [
  "tokio",
  "ureq",
 ]
+
+[[package]]
+name = "monochromatic-mvm-command-and-machine"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-parallel-work-within-a-budget"
@@ -469,6 +479,10 @@ dependencies = [
  "tokio",
  "tracing",
 ]
+
+[[package]]
+name = "monochromatic-quoting-a-word-for-every-shell"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-speed-comparison-in-turns"
@@ -484,6 +498,14 @@ dependencies = [
  "serde_json",
  "tokio",
  "tracing",
+]
+
+[[package]]
+name = "monochromatic-who-asked-for-a-command"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "libc",
+ "terminal_size",
 ]
 
 [[package]]
@@ -675,6 +697,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9"
 dependencies = [
  "serde_core",
+ "serde_derive",
 ]
 
 [[package]]

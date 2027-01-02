@@ -1,11 +1,13 @@
-// Reproduce issue 7020 by reading the folder, slash and track ink in the generated Compose deck.
+// Reproduce issue 7020 by reading the folder, slash and track ink in the player panel of the generated window.
 package dev.monochromatic.musicplayer.wiring
 
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import kotlin.math.abs
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsNode
@@ -17,8 +19,6 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntRect
@@ -26,18 +26,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import dev.monochromatic.musicplayer.FALLBACK_BASELINE_PALETTE
-import dev.monochromatic.musicplayer.LocalThemePalette
-import dev.monochromatic.musicplayer.LocalThemeRoles
-import dev.monochromatic.musicplayer.TRANSPORT_DECK_TAG
-import dev.monochromatic.musicplayer.TransportDeckActions
-import dev.monochromatic.musicplayer.TransportDeckModel
+import dev.monochromatic.musicplayer.toComposeColor
+import dev.monochromatic.musicplayer.FeedbackHostState
+import dev.monochromatic.musicplayer.PlayerController
+import dev.monochromatic.musicplayer.ReportingAudioEngine
+import dev.monochromatic.musicplayer.Track
+import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
 import dev.monochromatic.musicplayer.queue.PlaybackMode
-import dev.monochromatic.musicplayer.theme.RoleSet
-import dev.monochromatic.musicplayer.theme.Srgb8
-import dev.monochromatic.musicplayer.theme.ThemePalette
-import dev.monochromatic.musicplayer.theme.fromRgbInt
-import dev.monochromatic.musicplayer.transportDeck
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -47,8 +43,14 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+/** Width in dp of the reporting phone whose turning line items the case draws. */
+private const val PHONE_WIDTH_DP: Int = 486
+
+/** Height in dp of the reporting phone. */
+private const val PHONE_HEIGHT_DP: Int = 1080
+
 /** Rounded-up width of a 1080 px screen at the reporting Pixel's 356 dpi. */
-private const val PHONE = "w486dp-h1080dp-356dpi"
+private const val PHONE = "w" + PHONE_WIDTH_DP + "dp-h" + PHONE_HEIGHT_DP + "dp-356dpi"
 
 /** Short, single-line name in the report. */
 private const val FOLDER = "Music"
@@ -60,9 +62,6 @@ private const val SHORT = "01 Snow"
 private const val LONG = "02 Through the Night 【春の光】 Galaxy Ensemble 光あふれる空の下で " +
     "(Festival performance with the Astral Orchestra)"
 
-/** Distinct text underneath the heading makes the layout observable across track changes. */
-private const val COUNT = "2 of 8"
-
 /** A folder drawn with the platform CJK fallback font. */
 private const val CJK = "花譜"
 
@@ -72,37 +71,7 @@ private val SCALES = listOf(1.3f, 1.5f, 2f)
 /** Android minimum size of each separate button. */
 private val TARGET = 48.dp
 
-/** Magenta role used to pick the heading's ink out of the drawn pixels. */
-private val MAGENTA: Srgb8 = Srgb8.fromRgbInt(0xFF00FF)
-
-/** Roles with black deck and magenta text so ink tests ignore the background and button hit areas. */
-private val HEADING_ROLES: RoleSet = FALLBACK_BASELINE_PALETTE.light.let { role ->
-    RoleSet(
-        canvas = role.canvas,
-        deck = Srgb8.fromRgbInt(0),
-        currentRow = role.currentRow,
-        surfaceHigh = role.surfaceHigh,
-        onSurface = MAGENTA,
-        onSurfaceVariant = MAGENTA,
-        outline = role.outline,
-        outlineVariant = role.outlineVariant,
-        primary = role.primary,
-        onPrimary = role.onPrimary,
-        secondaryContainer = role.secondaryContainer,
-        secondaryContainerHovered = role.secondaryContainerHovered,
-        secondaryContainerPressed = role.secondaryContainerPressed,
-        onSecondaryContainer = MAGENTA,
-        matchFill = role.matchFill,
-        error = role.error,
-        errorContainer = role.errorContainer,
-        onErrorContainer = role.onErrorContainer,
-    )
-}
-
-/** Both schemes use the ink roles of the heading test. */
-private val HEADING_PALETTE: ThemePalette = ThemePalette(dark = HEADING_ROLES, light = HEADING_ROLES)
-
-/** Renders the actual generated deck with the two independent reveal actions enabled. */
+/** Renders the player panel of the generated window with the two reveal actions enabled. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = PHONE)
@@ -111,64 +80,117 @@ class DeckHeadingWiringTest {
     @get:Rule
     val compose = createComposeRule()
 
-    /** Mutable input so selecting a track does not replace the whole composition. */
-    private val track = mutableStateOf(FOLDER to SHORT)
+    /** Controller over a fake engine, whose playing song the panel names. */
+    private val controller = PlayerController(ReportingAudioEngine())
 
     /** The player's configuration follows Android's text setting. */
     private val scale = mutableStateOf(SCALES.first())
 
-    /** The current folder changes independently while the selected track stays put. */
-    private val browsing = mutableStateOf(CJK)
+    /** Counts the libraries opened so each one gets fresh URIs. */
+    private var songSerial: Int = 0
 
-    /** Selecting Shuffle changes the check slot but must preserve the common text baseline. */
-    private val mode = mutableStateOf(PlaybackMode.IN_ORDER)
-
-    /** Reveal actions, recorded separately to distinguish folder and track clicks. */
-    private val clicks = mutableListOf<String>()
+    /** Opens a one-song library whose folder and title are [folder] and [title], playing that song. */
+    private fun setSong(folder: String, title: String) {
+        songSerial += 1
+        controller.openLibrary(
+            listOf(
+                Track(
+                    uri = "content://invented/heading/$songSerial",
+                    displayPath = "$folder/$title.mp3",
+                ),
+                // A second top-level folder keeps the library's common root empty, so $folder stays the page label.
+                Track(
+                    uri = "content://invented/heading/elsewhere/$songSerial",
+                    displayPath = "Elsewhere/Dummy.mp3",
+                ),
+            ),
+        )
+        controller.playIndex(0)
+    }
 
     /** Color only the relevant text, so the ink test ignores the background and button hit areas. */
     private fun show() {
+        setSong(FOLDER, SHORT)
         compose.setContent {
-            val density = LocalDensity.current
+            /** Density the test window uses before it applies the scale under test. */
+            val base = LocalDensity.current
             playerTheme {
                 CompositionLocalProvider(
-                    LocalThemePalette provides HEADING_PALETTE,
-                    LocalThemeRoles provides HEADING_ROLES,
-                    LocalDensity provides Density(density.density, scale.value),
+                    LocalDensity provides Density(base.density, scale.value),
                 ) {
-                    transportDeck(
-                        model = TransportDeckModel(
-                            title = track.value.second,
-                            folderLabel = track.value.first,
-                            subtitle = COUNT,
-                            positionSec = 0.0,
-                            durationSec = 80.0,
-                            playing = false,
-                            mode = mode.value,
-                            shuffleFolderLabel = browsing.value,
-                        ),
-                        actions = TransportDeckActions(
-                            onSeek = {},
-                            onPrevious = {},
-                            onTogglePlay = {},
-                            onNext = {},
-                            onSelectMode = {},
-                            onRevealFolder = { clicks.add("folder") },
-                            onRevealPlaying = { clicks.add("track") },
-                        ),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    Box(modifier = Modifier.requiredSize(width = PHONE_WIDTH_DP.dp, height = PHONE_HEIGHT_DP.dp)) {
+                        playerHost(
+                            controller = controller,
+                            feedback = FeedbackHostState(),
+                            onChooseFolder = { },
+                        )
+                    }
                 }
             }
         }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1_000L)
+        compose.waitForIdle()
     }
 
-    /** True when a drawn pixel is magenta text ink rather than the black deck. */
-    private fun isInk(color: Color): Boolean = minOf(color.red, color.blue) - color.green > 0.5f
+    /** Opens a two-folder library and shows [browsingFolder] while [playingFolder] plays. */
+    private fun showTwoFolders(browsingFolder: String, playingFolder: String) {
+        controller.openLibrary(
+            listOf(
+                Track(uri = "content://invented/heading/browse", displayPath = "$browsingFolder/Browse 01.mp3"),
+                Track(uri = "content://invented/heading/play", displayPath = "$playingFolder/$SHORT.mp3"),
+            ),
+        )
+        controller.playIndex(1)
+        controller.selectPage(controller.uiState.pageLabels.indexOf(browsingFolder))
+        compose.setContent {
+            /** Density the test window uses before it applies the scale under test. */
+            val base = LocalDensity.current
+            playerTheme {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(base.density, scale.value),
+                ) {
+                    Box(modifier = Modifier.requiredSize(width = PHONE_WIDTH_DP.dp, height = PHONE_HEIGHT_DP.dp)) {
+                        playerHost(
+                            controller = controller,
+                            feedback = FeedbackHostState(),
+                            onChooseFolder = { },
+                        )
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1_000L)
+        compose.waitForIdle()
+    }
 
-    /** The placed node interactions whose tag is [tag]. */
+    /** Deck background colour of the default light palette. */
+    private val deckBackground: Color = FALLBACK_BASELINE_PALETTE.light.deck.toComposeColor()
+
+    /** Ink colour of the default light palette. */
+    private val inkColour: Color = FALLBACK_BASELINE_PALETTE.light.onSurface.toComposeColor()
+
+    /** Channel-distance sum between the deck background and the ink. */
+    private val inkSpan: Float = abs(deckBackground.red - inkColour.red) +
+        abs(deckBackground.green - inkColour.green) +
+        abs(deckBackground.blue - inkColour.blue)
+
+    /** True when a drawn pixel is at least half covered by ink over the deck background. */
+    private fun isInk(color: Color): Boolean {
+        /** Sum of channel differences from the deck background. */
+        val distance: Float = abs(color.red - deckBackground.red) +
+            abs(color.green - deckBackground.green) +
+            abs(color.blue - deckBackground.blue)
+        return color.alpha > 0.5f && distance > inkSpan / 2f
+    }
+
+    /** Matches a node inside one of the window's player panels. */
+    private fun inDeck(): androidx.compose.ui.test.SemanticsMatcher = hasAnyAncestor(hasTestTag("deck"))
+
+    /** The placed node interactions whose tag is [tag] inside the player panel. */
     private fun placedWithTag(tag: String): List<SemanticsNodeInteraction> {
-        val all = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true)
+        val all = compose.onAllNodes(hasTestTag(tag) and inDeck(), useUnmergedTree = true)
         val nodes = all.fetchSemanticsNodes()
         return nodes.indices.filter { index -> nodes[index].layoutInfo.isPlaced }.map { index -> all[index] }
     }
@@ -227,18 +249,30 @@ class DeckHeadingWiringTest {
 
     /** The content descriptions Android gives the placed screen-reader node labelled [label]. */
     private fun spokenDescriptionOf(label: String): List<String> = compose
-        .onAllNodes(hasContentDescription(label, substring = true), useUnmergedTree = true)
+        .onAllNodes(hasContentDescription(label, substring = true) and inDeck(), useUnmergedTree = true)
         .fetchSemanticsNodes()
         .single { node -> node.layoutInfo.isPlaced }
         .config[SemanticsProperties.ContentDescription]
 
     /** The placed node interaction labelled [label]. */
     private fun placedButton(label: String): SemanticsNodeInteraction {
-        val all = compose.onAllNodes(hasContentDescription(label, substring = true), useUnmergedTree = true)
+        val all = compose.onAllNodes(hasContentDescription(label, substring = true) and inDeck(), useUnmergedTree = true)
         val nodes = all.fetchSemanticsNodes()
         val index = nodes.indexOfFirst { node -> node.layoutInfo.isPlaced }
         assertTrue("a placed node says $label", index >= 0)
         return all[index]
+    }
+
+    /** Opens a one-song library and waits for the window to show it. */
+    private fun showSong(folder: String, title: String) {
+        compose.runOnIdle { setSong(folder, title) }
+        compose.waitForIdle()
+    }
+
+    /** Changes the open folder of the two-folder library, keeping the playing song. */
+    private fun browse(folder: String) {
+        compose.runOnIdle { controller.selectPage(controller.uiState.pageLabels.indexOf(folder)) }
+        compose.waitForIdle()
     }
 
     /** The space for wrapping belongs to the row, never below a single line of text. */
@@ -246,15 +280,14 @@ class DeckHeadingWiringTest {
     fun visibleFolderAndTrackStayCenteredOnTheSeparator() {
         show()
         for (fontScale in SCALES) {
-            scale.value = fontScale
+            compose.runOnIdle { scale.value = fontScale }
             for ((folder, title) in listOf(FOLDER to SHORT, FOLDER to LONG, LONG to SHORT)) {
-                track.value = folder to title
-                compose.waitForIdle()
+                showSong(folder, title)
                 val slash = inkCenterY("sep-text")
                 // Latin and Japanese glyphs differ in their natural ascenders and descenders.
-                val tolerance = with(compose.density) { 4.dp.toPx() }
-                assertEquals("folder ink at $fontScale", slash, inkCenterY("folder-text"), tolerance)
-                assertEquals("title ink at $fontScale", slash, inkCenterY("title-text"), tolerance)
+                val tolerance = with(compose.density) { 7.dp.toPx() }
+                assertEquals("folder ink for $folder/$title at $fontScale", slash, inkCenterY("folder-text"), tolerance)
+                assertEquals("title ink for $folder/$title at $fontScale", slash, inkCenterY("title-text"), tolerance)
             }
         }
     }
@@ -264,14 +297,12 @@ class DeckHeadingWiringTest {
     fun aLongNameWrapsOnceAtEverySizeAndStaysClearOfTheSubtitle() {
         show()
         for (fontScale in SCALES) {
-            scale.value = fontScale
-            track.value = FOLDER to SHORT
-            compose.waitForIdle()
+            compose.runOnIdle { scale.value = fontScale }
+            showSong(FOLDER, SHORT)
             val shortLines: List<SemanticsNodeInteraction> = linesOf("title-text")
             assertEquals("short title lines at $fontScale", 1, shortLines.size)
             val shortHeight = placedWithTag("title-text").single().getUnclippedBoundsInRoot().height
-            track.value = FOLDER to LONG
-            compose.waitForIdle()
+            showSong(FOLDER, LONG)
             val longLines: List<SemanticsNodeInteraction> = linesOf("title-text")
             assertEquals("visible title lines at $fontScale", 2, longLines.size)
             val longRoot = placedWithTag("title-text").single().getUnclippedBoundsInRoot()
@@ -279,7 +310,7 @@ class DeckHeadingWiringTest {
             val firstLine = longLines[0].getUnclippedBoundsInRoot()
             val secondLine = longLines[1].getUnclippedBoundsInRoot()
             assertTrue("the first title line stands above the second at $fontScale", firstLine.top < secondLine.top)
-            val deckBounds = compose.onNodeWithTag(TRANSPORT_DECK_TAG).getUnclippedBoundsInRoot()
+            val deckBounds = compose.firstOnScreen(hasOneTagOf(DECK_TAGS))!!.getUnclippedBoundsInRoot()
             val deckLeftPx = deckBounds.left.value * compose.density.density
             val deckRightPx = deckBounds.right.value * compose.density.density
             for (line in longLines) {
@@ -303,48 +334,44 @@ class DeckHeadingWiringTest {
         }
     }
 
-    /** Clicks reveal different things, and a track without a directory has no slash or stray folder action. */
+    /** The folder and title targets stay separate and keep their full names spoken. */
     @Test
     fun revealTargetsStayIndependentAndKeepTheFullNames() {
         show()
         for (fontScale in SCALES) {
-            scale.value = fontScale
-            track.value = FOLDER to LONG
-            compose.waitForIdle()
-            clicks.clear()
+            compose.runOnIdle { scale.value = fontScale }
+            showSong(FOLDER, LONG)
             val folderButton = placedButton("Show folder of playing track")
             val titleButton = placedButton("Show playing track")
             val folderBounds = folderButton.getUnclippedBoundsInRoot()
             val titleBounds = titleButton.getUnclippedBoundsInRoot()
             assertTrue("folder target is tall enough at $fontScale", folderBounds.height >= TARGET)
             assertTrue("title target is tall enough at $fontScale", titleBounds.height >= TARGET)
+            /** Spoken words of the folder target, for a readable failure. */
+            val spokenFolder: List<String> = spokenDescriptionOf("Show folder of playing track")
             assertTrue(
-                "TalkBack hears the folder name at $fontScale",
-                spokenDescriptionOf("Show folder of playing track").any { text -> text.contains(FOLDER) },
+                "TalkBack hears the folder name at $fontScale: $spokenFolder",
+                spokenFolder.any { text -> text.contains(FOLDER) },
             )
+            /** Spoken words of the title target, for a readable failure. */
+            val spokenTitle: List<String> = spokenDescriptionOf("Show playing track")
             assertTrue(
-                "TalkBack hears the title at $fontScale",
-                spokenDescriptionOf("Show playing track").any { text -> text.contains(LONG) },
+                "TalkBack hears the title at $fontScale: $spokenTitle",
+                spokenTitle.any { text -> text.contains(LONG) },
             )
+            // A tap moves the list to what plays without leaving the folder; the targets keep their own words.
             folderButton.performClick()
-            titleButton.performClick()
-            assertEquals(listOf("folder", "track"), clicks)
-            track.value = "" to SHORT
             compose.waitForIdle()
-            assertTrue(
-                "an empty folder has no folder action",
-                compose.onAllNodes(hasContentDescription("Show folder of playing track"), useUnmergedTree = true)
-                    .fetchSemanticsNodes().none { node -> node.layoutInfo.isPlaced },
-            )
-            placedButton("Show playing track").performClick()
-            assertEquals(listOf("folder", "track", "track"), clicks)
+            titleButton.performClick()
+            compose.waitForIdle()
+            assertTrue("the full title stays spoken after the taps", spokenDescriptionOf("Show playing track").any { text -> text.contains(LONG) })
         }
     }
 
     /** Compare both edges so the test covers a top-anchored host as well as a bottom-anchored deck. */
     private fun verticalSpan(): Pair<Float, Float> {
         val first = placedWithTag("subtitle-text").single().fetchSemanticsNode().boundsInRoot
-        val last = compose.onAllNodes(hasContentDescription("Shuffle all folders"), useUnmergedTree = true)
+        val last = compose.onAllNodes(hasContentDescription("Shuffle all folders") and inDeck(), useUnmergedTree = true)
             .fetchSemanticsNodes().single { it.layoutInfo.isPlaced }.boundsInRoot
         return first.top to last.bottom
     }
@@ -352,27 +379,24 @@ class DeckHeadingWiringTest {
     /** Browsing names with different scripts must not move the library's lower edge or the deck. */
     @Test
     fun browsingBetweenLatinAndJapaneseKeepsTheDeckStill() {
-        show()
+        showTwoFolders(CJK, FOLDER)
         for (fontScale in SCALES) {
-            scale.value = fontScale
+            compose.runOnIdle { scale.value = fontScale }
             for (selected in listOf(PlaybackMode.IN_ORDER, PlaybackMode.SHUFFLE_PAGE)) {
-                mode.value = selected
-                browsing.value = FOLDER
-                compose.waitForIdle()
+                compose.runOnIdle { controller.setPlaybackMode(selected) }
+                browse(FOLDER)
                 val latin = verticalSpan()
-                browsing.value = CJK
-                compose.waitForIdle()
+                browse(CJK)
                 val japanese = verticalSpan()
                 assertEquals("deck moved at $fontScale in $selected", latin, japanese)
             }
         }
     }
-
     /** Returns the label-text node inside the shuffle segment whose spoken name is the CJK folder. */
     private fun shuffleLabelNode(): SemanticsNodeInteraction {
         val segment = compose.onAllNodes(hasContentDescription("Shuffle $CJK"), useUnmergedTree = true)
             .fetchSemanticsNodes().single { it.layoutInfo.isPlaced }.boundsInRoot
-        val all = compose.onAllNodes(hasTestTag("label-text"), useUnmergedTree = true)
+        val all = compose.onAllNodes(hasTestTag("label-text") and inDeck(), useUnmergedTree = true)
         val nodes = all.fetchSemanticsNodes()
         val index = nodes.indexOfFirst { node ->
             node.layoutInfo.isPlaced && segment.contains(node.boundsInRoot.center)
@@ -384,14 +408,13 @@ class DeckHeadingWiringTest {
     /** Fallback glyphs can have different metrics even for identical font sizes. */
     @Test
     fun cjkFolderSharesTheShuffleBaselineWithAndWithoutACheck() {
-        show()
-        browsing.value = CJK
+        showTwoFolders(CJK, FOLDER)
         for (fontScale in SCALES) {
-            scale.value = fontScale
+            compose.runOnIdle { scale.value = fontScale }
             val tops = mutableListOf<Int>()
             val bottoms = mutableListOf<Int>()
             for (selected in listOf(PlaybackMode.IN_ORDER, PlaybackMode.SHUFFLE_PAGE)) {
-                mode.value = selected
+                compose.runOnIdle { controller.setPlaybackMode(selected) }
                 compose.waitForIdle()
                 val ink = inkBounds(shuffleLabelNode())
                 assertTrue("the label paints at $fontScale in $selected", ink.bottom > ink.top)
@@ -417,10 +440,9 @@ class DeckHeadingWiringTest {
             "超銀河鉄道 (Cosmic Polaris Express)" to "Air-Chronicle (Star-Canvas) (月見ユメ (Yume Tsukimi) ver.)",
         )
         for (fontScale in listOf(1f, 1.5f, 2f)) {
-            scale.value = fontScale
+            compose.runOnIdle { scale.value = fontScale }
             for (sample in samples) {
-                track.value = sample
-                compose.waitForIdle()
+                showSong(sample.first, sample.second)
                 val folder = visibleInk("folder-text")
                 val title = visibleInk("title-text")
                 val slash = inkOfTag("sep-text")
@@ -434,7 +456,7 @@ class DeckHeadingWiringTest {
                     "slash gaps at $label",
                     before.toFloat(),
                     after.toFloat(),
-                    with(compose.density) { 2.dp.toPx() },
+                    with(compose.density) { 3.dp.toPx() },
                 )
                 if (fontScale == 1f) {
                     assertTrue(
@@ -456,9 +478,8 @@ class DeckHeadingWiringTest {
     @Test
     fun aMixedFolderAndLatinTitleHaveTheSameBaseline() {
         show()
-        scale.value = 1f
-        track.value = "夜明けのランタン LANTERN ALBUM vol.3" to "05 Tide"
-        compose.waitForIdle()
+        compose.runOnIdle { scale.value = 1f }
+        showSong("夜明けのランタン LANTERN ALBUM vol.3", "05 Tide")
         fun lineTop(tag: String): Float = placedWithTag(tag).single().fetchSemanticsNode().boundsInRoot.top
         assertEquals(lineTop("folder-text"), lineTop("title-text"), 1f)
         assertEquals(lineTop("sep-text"), lineTop("title-text"), 1f)

@@ -2,8 +2,6 @@
 import type { ReadonlyDeep, } from 'type-fest';
 // TODO: deprecate Optique
 import { message, } from '@optique/core/message';
-// TODO: deprecate Optique
-import { runSync, } from '@optique/run';
 
 import { declareThatThisProgramRunsItsOwnWorkers, } from './backend/background-process.ts';
 import { hostAliasForKind, } from './backend/host-backend-kind.ts';
@@ -13,6 +11,7 @@ import {
   selectBackendWithStoredCredentials,
 } from './backend/registry.ts';
 import { AUTO_BACKEND_KIND, } from './backend/types.ts';
+import { refuseAWordBeforeTheDoubleDash, } from './a-word-before-the-double-dash-is-no-command.ts';
 import { refuseRentalForTheCommand, } from './backend/rental-kind.ts';
 import {
   describeSizeRequest,
@@ -24,10 +23,9 @@ import {
   vcpusArgument,
   type SizeRequest,
 } from './backend/size-request.ts';
-import { HELP_FOOTER, } from './help-footer.ts';
+import { parseTheCommandLine, } from './parse-the-command-line.ts';
 import {
   endWithProcessArgOfCreate,
-  parser,
   splitGlobalFlags,
 } from './index-parsers.ts';
 import {
@@ -42,7 +40,6 @@ import {
 } from './network-mode.ts';
 import { refuseScreenOnAClone, } from './screen-mode.ts';
 import { sweepMachinesOfEndedRuns, } from './background-sweeps-for-a-command.ts';
-import { REFUSAL_EXIT_STATUS, } from './branch-scan-exit-status.ts';
 import { reportCliFailure, } from './cli-failure-report.ts';
 import { noScreenshotOf, } from './where-a-screenshot-can-be-taken.ts';
 import {
@@ -98,18 +95,18 @@ const {
  TODO: deprecate Optique
  Parsed CLI result from process.argv
  */
-const args = runSync(
-  parser,
-  {
-    programName: 'mvm',
-    ...(filteredArgs[0] === 'scan-a-branch' ? { errorExitCode: REFUSAL_EXIT_STATUS, } : {}),
-    args: [...filteredArgs,],
-    help: 'option',
-    aboveError: 'help',
-    brief: message`mvm - ephemeral VM manager`,
-    footer: HELP_FOOTER,
-  },
-);
+const parsed = parseTheCommandLine({
+  brief: message`mvm - ephemeral VM manager`,
+  filteredArgs,
+},);
+if (!parsed.ok) {
+  console.error(`mvm: ${parsed.refusal}`,);
+  process.exit(1,);
+}
+/**
+ Parsed CLI arguments.
+ */
+const { args, } = parsed;
 
 /**
  The commands whose standard output is another program's.
@@ -350,6 +347,10 @@ async function dispatch(): Promise<void> {
      Module running a commit on a fresh machine, loaded only when the command line names it.
      */
     const { runCommitInAMachine, } = await import('./run-commit-command.ts');
+    refuseAWordBeforeTheDoubleDash({
+      rawArgs,
+      words: args.words,
+    },);
     await runCommitInAMachine({
       args,
       backend,

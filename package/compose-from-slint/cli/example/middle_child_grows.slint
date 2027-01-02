@@ -1,0 +1,34 @@
+// A column whose middle row grows after the first frame, so the rows below it must move down with it.
+export component MiddleChildGrows inherits Window {
+    in-out property <bool> grown: false;
+    width: 200px;
+    height: 200px;
+    background: white;
+    body := VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: 200px;
+        height: 200px;
+        alignment: start;
+        before := Rectangle {
+            height: 20px;
+            background: #CCCCCC;
+            accessible-role: text;
+            accessible-label: "Before";
+        }
+        // The growing row starts at 20 px and takes 80 px once the screen is open.
+        middle := Rectangle {
+            height: root.grown ? 80px : 20px;
+            background: #AAAAAA;
+            accessible-role: text;
+            accessible-label: "Middle";
+        }
+        // The last row's place shows whether the middle row's growth reached the column above it.
+        after := Rectangle {
+            height: 20px;
+            background: #888888;
+            accessible-role: text;
+            accessible-label: "After";
+        }
+    }
+}

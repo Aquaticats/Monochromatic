@@ -142,7 +142,7 @@ and whether Hetzner's `vendor_data` blocks the `cachyos` login.
    ([planning lines 117 to 133][planning-lines-117-to-133],
    [`stored-image-lifetime.ts:32`][stored-image-lifetime-ts-32]).
    The Hetzner backend has no stored-image reader and no 24-hour sweep today;
-   its `destroy --all` sweep selects only snapshots labelled `mvm=true`
+   its `destroy --all --no-enforce-one-round` sweep selects only snapshots labelled `mvm=true`
    ([`destroy-and-list.ts:269`][destroy-and-list-ts-269],
    [`config.ts:151`](../src/backend/hetzner/config.ts#L151)).
    A CachyOS image labelled `mvm=cachyos-plain`,
@@ -505,7 +505,7 @@ Hetzner has no server expiry,
  and bills a powered-off server as well
  ([billing FAQ][hetzner-billing]).
  A server created through `createWithFallback` carries `mvm=true`,
- so `mvm --backend hetzner list` shows it and `mvm --backend hetzner destroy --all` deletes it
+ so `mvm --backend hetzner list` shows it and `mvm --backend hetzner destroy --all --no-enforce-one-round` deletes it
  ([`destroy-and-list.ts:206`][destroy-and-list-ts-206]).
  If rescue was enabled and never booted,
  Hetzner disables rescue after 60 minutes or on the first boot
@@ -521,7 +521,7 @@ It remains after the server is deleted,
  ([snapshot overview][hetzner-snapshots],
  [billing FAQ][hetzner-billing]).
  If it carries `mvm=cachyos-plain`,
- the current `destroy --all` sweep does not select it
+ the current `destroy --all --no-enforce-one-round` sweep does not select it
  ([`destroy-and-list.ts:269`][destroy-and-list-ts-269]);
  a person must call `DELETE /images/{id}` or a new sweep must select it.
  If the kill happened while `create_image` was running,

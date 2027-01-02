@@ -314,6 +314,10 @@ mod leave_outs_and_refusals;
 #[path = "package_links/the_account_and_programs.rs"]
 mod the_account_and_programs;
 
+/// The entries of `node_modules` the command takes and leaves out.
+#[path = "package_links/the_pnpm_entries.rs"]
+mod the_pnpm_entries;
+
 /// The verb's help and the growth of the work.
 #[path = "package_links/the_verb_and_growth.rs"]
 mod the_verb_and_growth;

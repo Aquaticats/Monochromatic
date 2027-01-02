@@ -32,6 +32,7 @@ import {
 } from './create.ts';
 import { gcloudRunExec, } from './exec.ts';
 import { priceOfJobFromList, } from './size-line.ts';
+import { refuseRunNameReading, } from '../refuse-run-name-reading.ts';
 import { refuseSpotOnOnDemandBackend, } from '../rental-kind.ts';
 import type {
   Backend,
@@ -295,6 +296,8 @@ export async function gcloudRunDestroy(target: DestroyTarget,): Promise<void> {
       'the gcloud-run backend looks no job up by an identifier: name the machine instead, as mvm --backend gcloud-run destroy <name>, and list the names with mvm --backend gcloud-run list',
     );
   }
+  if (target.by === 'run-name')
+    refuseRunNameReading({ kind: 'gcloud-run', },);
   /**
    Machine name without mvm's prefix.
    */

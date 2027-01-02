@@ -11,14 +11,18 @@
 // ```
 package dev.monochromatic.musicplayer.wiring
 
+import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -34,17 +38,22 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.height
+import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.HostKeyLocalReveal
 import dev.monochromatic.musicplayer.HostKeyLocalRevealFolder
 import dev.monochromatic.musicplayer.LocalPlayingIndex
 import dev.monochromatic.musicplayer.LocalTrackRowLines
 import dev.monochromatic.musicplayer.TRACK_LIST_TAG
+import dev.monochromatic.musicplayer.appDrawnInsideGenerated
 import dev.monochromatic.musicplayer.core.TemplateBridge
 import dev.monochromatic.musicplayer.core.TrackListEntry
 import dev.monochromatic.musicplayer.core.TrackMeasure
 import dev.monochromatic.musicplayer.core.TrackRowLineSource
+import dev.monochromatic.musicplayer.generatedScreenHost
 import dev.monochromatic.musicplayer.trackListPane
 import java.util.concurrent.ConcurrentHashMap
 import org.junit.Assert.assertEquals
@@ -55,6 +64,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** Template whose supporting line is the file extension, so every invented row shows `mp3`. */
 private const val EXTENSION_LINE_TEMPLATE: String = "\$mi(ext)\$"
@@ -82,6 +92,9 @@ private const val EXPECTED_BLOCK_ROWS: Int = 32
 
 /** Most frames a case waits for the list to show the row it opened on. */
 private const val OPENING_FRAME_LIMIT: Int = 20
+
+/** Most pixels two lines of text gain when each is rounded up to whole pixels. */
+private const val TWO_LINES_ROUNDED_PX: Float = 2f
 
 /** Slack in pixels when comparing a first-frame row height with its settled height. */
 private const val HEIGHT_SLACK_PX: Float = 1f
@@ -671,5 +684,89 @@ class TrackListPaneWiringTest {
         /** Blocks of neighboring rows the fling could touch. */
         val blocks: Int = (FLING_ROWS + EXPECTED_BLOCK_ROWS - 1) / EXPECTED_BLOCK_ROWS
         assertTrue("crate calls across $FLING_ROWS rows: $calls, at most one per block ($blocks)", calls <= blocks.toLong())
+    }
+
+    /**
+     * The density a device has at a system text size of [fontScale]. Made from a context it follows Android's text curve,
+     * on which large text grows less than small text; a density made from two numbers would scale every size alike.
+     */
+    private fun deviceDensity(fontScale: Float): Density {
+        /** Context of the app under test. */
+        val context: Context = ApplicationProvider.getApplicationContext()
+        /** The device's configuration with the system text size changed. */
+        val configuration = Configuration(context.resources.configuration)
+        configuration.fontScale = fontScale
+        return Density(context.createConfigurationContext(configuration))
+    }
+
+    /** Height in dp of one line of [style] at [fontScale]: its size on Android's text curve, times the role's own ratio. */
+    private fun lineAt(style: TextStyle, fontScale: Float): Float =
+        with(deviceDensity(fontScale)) { style.fontSize.toDp().value } *
+            (style.lineHeight.value / style.fontSize.value)
+
+    // What:     `private fun assertARowGrowsOnce(insideTheWindow)` compares a row's height at three system text sizes.
+    // Why:      The list measures its rows with one shared measurer. In the whole window, whose sizes hold the system
+    //           text size already, a measurer made outside the list's own host counted that size twice, and a row at
+    //           double text was a third taller than its lines.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function assertARowGrowsOnce(insideTheWindow: boolean): void {
+    //   for (const scale of [1.3, 2]) expect(rowHeight(scale)).toBe(room + titleLine(scale) + supportingLine(scale));
+    // }
+    // ```
+    /**
+     * At each system text size a row is as tall as its two lines at that size, plus the room it has at 100 percent, in a
+     * list that stands alone or, with [insideTheWindow], as the app's own part of a generated window.
+     */
+    private fun assertARowGrowsOnce(insideTheWindow: Boolean) {
+        /** System text size the pane is drawn at, changed by the case. */
+        val fontScale: MutableState<Float> = mutableStateOf(1f)
+        /** Inputs of a host that plays nothing. */
+        val inputs = HostInputs()
+        /** Source that gives every row its second line. */
+        val lines = extensionLines(8)
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalDensity provides deviceDensity(fontScale.value)) {
+                if (insideTheWindow) {
+                    generatedScreenHost {
+                        appDrawnInsideGenerated {
+                            paneUnderTest(entries = flatPage(count = 8), inputs = inputs, lines = lines)
+                        }
+                    }
+                } else {
+                    paneUnderTest(entries = flatPage(count = 8), inputs = inputs, lines = lines)
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        /** Role of a title, and role of the line under it. */
+        val title: TextStyle = Typography().bodyLarge
+        val supporting: TextStyle = Typography().bodySmall
+        /** Room above, between and below the lines, which no text size changes. */
+        val room: Float = rowHeightPx(titleOf(1)) - lineAt(title, 1f) - lineAt(supporting, 1f)
+        for (scale in listOf(1.3f, 2f)) {
+            change { fontScale.value = scale }
+            assertEquals(
+                "height of a row at a system text size of $scale",
+                room + lineAt(title, scale) + lineAt(supporting, scale),
+                rowHeightPx(titleOf(1)),
+                TWO_LINES_ROUNDED_PX,
+            )
+        }
+    }
+
+    /** A list that stands alone grows its rows with the system text size once. Real fonts give the lines their height. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aRowGrowsWithTheSystemTextSizeOnce() {
+        assertARowGrowsOnce(insideTheWindow = false)
+    }
+
+    /** The list in the whole window grows its rows with the system text size once. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aRowInTheWholeWindowGrowsWithTheSystemTextSizeOnce() {
+        assertARowGrowsOnce(insideTheWindow = true)
     }
 }

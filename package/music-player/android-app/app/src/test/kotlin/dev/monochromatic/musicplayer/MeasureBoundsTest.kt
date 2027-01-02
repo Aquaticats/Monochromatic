@@ -46,7 +46,7 @@ class MeasureBoundsTest {
                 tracks = page(),
                 known = { emptyMap() },
                 firstVisibleUri = { "u$screen" },
-                read = { _, _, _ -> emptyMap() },
+                read = { _, _ -> emptyMap() },
                 publish = { _ -> },
                 log = { _ -> },
             )
