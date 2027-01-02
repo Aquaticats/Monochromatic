@@ -19,6 +19,16 @@ package dev.monochromatic.musicplayer
 // ```
 import kotlinx.coroutines.CompletableDeferred
 
+// What:     `Deferred<T>` is a promise somebody may await or cancel, held in a variable the case can let go.
+// Why:      the scan is let go before the heap is counted without it, so what the scan's own frame held is not
+//           charged to the list it answered.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type Scan = Promise<FirstListOfFolder> & { cancel(): void };
+// ```
+import kotlinx.coroutines.Deferred
+
 // What:     `Dispatchers.Default` is the thread pool for calculations.
 // Why:      the walk and the file's list run beside each other as in the app.
 //
@@ -118,6 +128,9 @@ private const val UNIT: String = "unit:invented"
 /** Bytes a song more than one list that a start's shown batches may hold. */
 private const val SHOWN_OVER_ONE_LIST_BYTES_PER_SONG: Long = 16L
 
+/** Classes printed for each state. */
+private const val CLASSES_PRINTED: Int = 8
+
 /** Bytes a song more than two lists that a rescan may hold while the kept list and the walk stand beside each other. */
 private const val SHOWN_OVER_TWO_LISTS_BYTES_PER_SONG: Long = 16L
 
@@ -210,6 +223,31 @@ private fun assertSameTracks(got: PackedTracks, expected: PackedTracks, what: St
     assertTrue("$what: addresses and paths differ", got.holdsTheSameFiles(expected))
 }
 
+/**
+ * Bytes a song the state at [snapshot] held over what stayed live after the flow was let go, printed with
+ * the classes that make it up. Counting what letting go frees, not the growth since the case began, keeps
+ * things earlier cases of the same JVM leave that are collected, or loaded for the first time, while this
+ * case runs out of the count, as `TrackHeapTest` counts.
+ */
+private fun heldASong(
+    way: String,
+    name: String,
+    snapshot: Pair<Long, Map<String, Long>>,
+    without: Pair<Long, Map<String, Long>>,
+): Long {
+    /** Bytes a song of the state over what stayed. */
+    val held: Long = (snapshot.first - without.first) / SONGS
+    /** Classes holding more at the state than after the flow was let go, by bytes a song. */
+    val classes: String = snapshot.second
+        .map { (type, bytes) -> type to (bytes - (without.second[type] ?: 0L)) / SONGS }
+        .filter { (_, bytes) -> bytes > 0L }
+        .sortedByDescending { (_, bytes) -> bytes }
+        .take(CLASSES_PRINTED)
+        .joinToString { (type, bytes) -> "$type $bytes" }
+    println("$way, $name: $held bytes a song ($classes)")
+    return held
+}
+
 /** Fails unless [held] bytes per song stays under [bar] bytes, naming both and what the list alone needed. */
 private fun assertUnderBar(held: Long, bar: Long, alone: Long, what: String) {
     /** Bytes the flow held. */
@@ -250,19 +288,17 @@ class WalkBatchesHeapTest {
     fun aStartWithAHundredThousandSongsFedInBatchesHoldsTheListAlone() {
         /** What one whole list of the same songs needs, measured on this runtime. */
         val alone: Long = aloneBytes
-        /** Live bytes over what the case held before it began, by song. */
-        val states = States("start, batches at a hundred thousand", SONGS)
-        /** Completed once the walk fed every song and its last batch is shown. */
-        val fed = CompletableDeferred<Unit>()
-        /** Completed to let the walk return its answer. */
-        val resume = CompletableDeferred<Unit>()
-        /** A file's list that never answers, as a folder whose file holds no list. */
-        val fileList = CompletableDeferred<List<Pair<String, String>>>()
-        /** The first list, built off this thread as the service builds it. */
-        val scanning = GlobalScope.async(Dispatchers.Default) {
+        /** Completed once the walk fed every song and its last batch is shown; let go before the last count. */
+        var fed: CompletableDeferred<Unit>? = CompletableDeferred()
+        /** Completed to let the walk return its answer; let go before the last count. */
+        var resume: CompletableDeferred<Unit>? = CompletableDeferred()
+        /** A file's list that never answers, as a folder whose file holds no list; let go before the last count. */
+        var fileList: CompletableDeferred<List<Pair<String, String>>>? = CompletableDeferred()
+        /** The first list, built off this thread as the service builds it; let go before the last count. */
+        var scanning: Deferred<FirstListOfFolder>? = GlobalScope.async(Dispatchers.Default) {
             firstListOfFolder(
                 walkScope = this,
-                fileList = fileList,
+                fileList = requireNotNull(fileList),
                 walk = { show ->
                     /** The walk, feeding its batches to the first list. */
                     val walk = FolderWalkList(unit = UNIT, onBatch = { batch -> show(batch) })
@@ -272,37 +308,69 @@ class WalkBatchesHeapTest {
                         walk.add(uriOf(song), path, sizeOf(song), millisOf(song), path.substringAfterLast('/'))
                     }
                     walk.handOverRest()
-                    fed.complete(Unit)
-                    resume.await()
+                    requireNotNull(fed).complete(Unit)
+                    requireNotNull(resume).await()
                     walk.result(true)
                 },
                 unit = UNIT,
                 onBatch = { _ -> },
             )
         }
+        /** What the first list answered; let go before the last count. */
+        var answer: FirstListOfFolder? = null
+        /** The walk's own sorted answer, its rows packed and ordered; let go before the last count. */
+        var got: PackedTracks? = null
+        /** The same songs built into one list at once; let go before the last count. */
+        var expected: PackedTracks? = null
+        /** Heap with every batch shown and the file's list still unanswered. */
+        var between: Pair<Long, Map<String, Long>>? = null
+        /** Heap with the walk's answer held. */
+        var settled: Pair<Long, Map<String, Long>>? = null
         try {
-            runBlocking { fed.await() }
+            runBlocking { requireNotNull(fed).await() }
+            between = liveHeapSnapshot()
+            requireNotNull(resume).complete(Unit)
+            answer = runBlocking { requireNotNull(scanning).await() }
+            got = requireNotNull(requireNotNull(answer).listing.tracks.packedRows())
+            settled = liveHeapSnapshot()
+            expected = builtAtOnce(SONGS, added = false)
+            assertSameTracks(requireNotNull(got), requireNotNull(expected), "the start's list")
+            // Ends the scan and lets go of everything it held, so the last count is what stays without the flow.
+            requireNotNull(scanning).cancel()
+            runBlocking { runCatching { requireNotNull(scanning).join() } }
+            scanning = null
+            answer = null
+            got = null
+            expected = null
+            resume = null
+            fed = null
+            fileList = null
+            /** Heap once the flow is let go. */
+            val without: Pair<Long, Map<String, Long>> = liveHeapSnapshot()
             /** Bytes a song with every batch shown and the file's list still unanswered. */
-            val highest: Long = states.between("all batches shown, the file's list not answered")
-            /** The bar for the walk's batches beside the list alone. */
-            val bar: Long = alone + SHOWN_OVER_ONE_LIST_BYTES_PER_SONG * SONGS
-            if (highest * SONGS > bar) {
-                assertUnderBar(highest, bar, alone, "the start's shown batches")
-            }
-            resume.complete(Unit)
-            /** What the first list of the folder answered. */
-            val answer: FirstListOfFolder = runBlocking { scanning.await() }
-            /** The walk's own sorted answer, its rows packed and ordered. */
-            val got: PackedTracks = requireNotNull(answer.listing.tracks.packedRows())
+            val highest: Long = heldASong(
+                "start, batches at a hundred thousand",
+                "between, all batches shown, the file's list not answered",
+                requireNotNull(between),
+                without,
+            )
+            assertUnderBar(
+                highest,
+                alone + SHOWN_OVER_ONE_LIST_BYTES_PER_SONG * SONGS,
+                alone,
+                "the start's shown batches",
+            )
             /** Bytes a song with the walk's answer held. */
-            val end: Long = states.settled("the walk's answer held")
+            val end: Long = heldASong(
+                "start, batches at a hundred thousand",
+                "the walk's answer held",
+                requireNotNull(settled),
+                without,
+            )
             assertUnderBar(end, alone + END_OVER_ONE_LIST_BYTES_PER_SONG * SONGS, alone, "the start's answer")
-            /** The same songs built into one list at once. */
-            val expected: PackedTracks = builtAtOnce(SONGS, added = false)
-            assertSameTracks(got, expected, "the start's list")
         } finally {
-            scanning.cancel()
-            runBlocking { runCatching { scanning.join() } }
+            scanning?.cancel()
+            runBlocking { runCatching { scanning?.join() } }
         }
     }
 
@@ -312,23 +380,21 @@ class WalkBatchesHeapTest {
     fun aRescanOfAnUnchangedHundredThousandSongsFedInBatchesHoldsTheListAlone() {
         /** What one whole list of the same songs needs, measured on this runtime. */
         val alone: Long = aloneBytes
-        /** Live bytes over what the case held before it began, by song. */
-        val states = States("unchanged rescan, batches at a hundred thousand", SONGS)
-        /** The list the folder already has, built at once. */
-        val listed: PackedTracks = builtAtOnce(SONGS, added = false)
-        /** Completed once the walk fed every song and its last batch is shown. */
-        val fed = CompletableDeferred<Unit>()
-        /** The kept list, answered once the walk has shown its batches. */
-        val fileList = CompletableDeferred<List<Pair<String, String>>>()
-        /** The first list, built off this thread as the service builds it. */
-        val scanning = GlobalScope.async(Dispatchers.Default) {
+        /** The list the folder already has, built at once; let go before the last count. */
+        var listed: PackedTracks? = builtAtOnce(SONGS, added = false)
+        /** Completed once the walk fed every song and its last batch is shown; let go before the last count. */
+        var fed: CompletableDeferred<Unit>? = CompletableDeferred()
+        /** The kept list, answered once the walk has shown its batches; let go before the last count. */
+        var fileList: CompletableDeferred<List<Pair<String, String>>>? = CompletableDeferred()
+        /** The first list, built off this thread as the service builds it; let go before the last count. */
+        var scanning: Deferred<FirstListOfFolder>? = GlobalScope.async(Dispatchers.Default) {
             firstListOfFolder(
                 walkScope = this,
-                fileList = fileList,
+                fileList = requireNotNull(fileList),
                 walk = { show ->
                     /** The walk that fed every song and stopped for the case to measure. */
                     val walk: FolderWalkList = feedWalk(show, SONGS, added = false)
-                    fed.complete(Unit)
+                    requireNotNull(fed).complete(Unit)
                     awaitCancellation()
                     walk.result(true)
                 },
@@ -336,34 +402,64 @@ class WalkBatchesHeapTest {
                 onBatch = { _ -> },
             )
         }
+        /** What the first list answered; let go before the last count. */
+        var answer: FirstListOfFolder? = null
+        /** The list the answer holds; let go before the last count. */
+        var got: PackedTracks? = null
+        /** Heap with kept list and walk beside each other. */
+        var between: Pair<Long, Map<String, Long>>? = null
+        /** Heap with the kept list taken as the answer. */
+        var settled: Pair<Long, Map<String, Long>>? = null
         try {
-            runBlocking { fed.await() }
+            runBlocking { requireNotNull(fed).await() }
+            between = liveHeapSnapshot()
+            requireNotNull(fileList).complete(PackedFileList(requireNotNull(listed)))
+            answer = runBlocking { requireNotNull(scanning).await() }
+            got = requireNotNull(requireNotNull(answer).listing.tracks.packedRows())
+            settled = liveHeapSnapshot()
+            assertTrue("the answer came from the kept list", requireNotNull(answer).fromFile)
+            assertTrue("the answer takes the walk's place", requireNotNull(answer).takesPlace)
+            assertSame("the unchanged list is the one built at once", listed, got)
+            // Ends the scan and lets go of everything it held, so the last count is what stays without the flow.
+            requireNotNull(scanning).cancel()
+            runBlocking { runCatching { requireNotNull(scanning).join() } }
+            scanning = null
+            answer = null
+            got = null
+            listed = null
+            fed = null
+            fileList = null
+            /** Heap once the flow is let go. */
+            val without: Pair<Long, Map<String, Long>> = liveHeapSnapshot()
             /** Bytes a song with kept list and walk beside each other. */
-            val highest: Long = states.between("all batches shown, the kept list not answered")
-            /** The bar for the kept list and the walk's rows beside the list alone. */
-            val bar: Long = 2 * alone + SHOWN_OVER_TWO_LISTS_BYTES_PER_SONG * SONGS
-            if (highest * SONGS > bar) {
-                assertUnderBar(highest, bar, alone, "the unchanged rescan's shown batches")
-            }
-            fileList.complete(PackedFileList(listed))
-            /** What the first list of the folder answered. */
-            val answer: FirstListOfFolder = runBlocking { scanning.await() }
-            /** The list the answer holds. */
-            val got: PackedTracks = requireNotNull(answer.listing.tracks.packedRows())
+            val highest: Long = heldASong(
+                "unchanged rescan, batches at a hundred thousand",
+                "between, all batches shown, the kept list not answered",
+                requireNotNull(between),
+                without,
+            )
+            assertUnderBar(
+                highest,
+                2 * alone + SHOWN_OVER_TWO_LISTS_BYTES_PER_SONG * SONGS,
+                alone,
+                "the unchanged rescan's shown batches",
+            )
             /** Bytes a song with the kept list taken as the answer. */
-            val end: Long = states.settled("the kept list took the walk's place")
+            val end: Long = heldASong(
+                "unchanged rescan, batches at a hundred thousand",
+                "the kept list took the walk's place",
+                requireNotNull(settled),
+                without,
+            )
             assertUnderBar(
                 end,
                 alone + END_OVER_ONE_LIST_BYTES_PER_SONG * SONGS,
                 alone,
                 "the unchanged rescan's answer",
             )
-            assertTrue("the answer came from the kept list", answer.fromFile)
-            assertTrue("the answer takes the walk's place", answer.takesPlace)
-            assertSame("the unchanged list is the one built at once", listed, got)
         } finally {
-            scanning.cancel()
-            runBlocking { runCatching { scanning.join() } }
+            scanning?.cancel()
+            runBlocking { runCatching { scanning?.join() } }
         }
     }
 
@@ -373,23 +469,21 @@ class WalkBatchesHeapTest {
     fun aRescanWithOneAddedSongFedInBatchesHoldsTheListAlone() {
         /** What one whole list of the same songs needs, measured on this runtime. */
         val alone: Long = aloneBytes
-        /** Live bytes over what the case held before it began, by song. */
-        val states = States("one added song, batches at a hundred thousand", SONGS)
-        /** The list the folder already has, built at once. */
-        val listed: PackedTracks = builtAtOnce(SONGS, added = false)
-        /** Completed once the walk fed every song and its last batch is shown. */
-        val fed = CompletableDeferred<Unit>()
-        /** The kept list, answered once the walk has shown the added song. */
-        val fileList = CompletableDeferred<List<Pair<String, String>>>()
-        /** The first list, built off this thread as the service builds it. */
-        val scanning = GlobalScope.async(Dispatchers.Default) {
+        /** The list the folder already has, built at once; let go before the last count. */
+        var listed: PackedTracks? = builtAtOnce(SONGS, added = false)
+        /** Completed once the walk fed every song and its last batch is shown; let go before the last count. */
+        var fed: CompletableDeferred<Unit>? = CompletableDeferred()
+        /** The kept list, answered once the walk has shown the added song; let go before the last count. */
+        var fileList: CompletableDeferred<List<Pair<String, String>>>? = CompletableDeferred()
+        /** The first list, built off this thread as the service builds it; let go before the last count. */
+        var scanning: Deferred<FirstListOfFolder>? = GlobalScope.async(Dispatchers.Default) {
             firstListOfFolder(
                 walkScope = this,
-                fileList = fileList,
+                fileList = requireNotNull(fileList),
                 walk = { show ->
                     /** The walk that fed every song and stopped for the case to measure. */
                     val walk: FolderWalkList = feedWalk(show, SONGS, added = true)
-                    fed.complete(Unit)
+                    requireNotNull(fed).complete(Unit)
                     awaitCancellation()
                     walk.result(true)
                 },
@@ -397,32 +491,64 @@ class WalkBatchesHeapTest {
                 onBatch = { _ -> },
             )
         }
+        /** What the first list answered; let go before the last count. */
+        var answer: FirstListOfFolder? = null
+        /** The list the answer holds, with the added song put in; let go before the last count. */
+        var got: PackedTracks? = null
+        /** The same songs built into one list at once; let go before the last count. */
+        var expected: PackedTracks? = null
+        /** Heap with kept list and walk beside each other. */
+        var between: Pair<Long, Map<String, Long>>? = null
+        /** Heap with the kept rows and the added song's order held. */
+        var settled: Pair<Long, Map<String, Long>>? = null
         try {
-            runBlocking { fed.await() }
+            runBlocking { requireNotNull(fed).await() }
+            between = liveHeapSnapshot()
+            requireNotNull(fileList).complete(PackedFileList(requireNotNull(listed)))
+            answer = runBlocking { requireNotNull(scanning).await() }
+            got = requireNotNull(requireNotNull(answer).listing.tracks.packedRows())
+            settled = liveHeapSnapshot()
+            assertTrue("the answer came from the kept list", requireNotNull(answer).fromFile)
+            assertTrue("the answer takes the walk's place", requireNotNull(answer).takesPlace)
+            assertEquals("one more song than before", SONGS + 1, requireNotNull(got).size)
+            expected = builtAtOnce(SONGS, added = true)
+            assertSameTracks(requireNotNull(got), requireNotNull(expected), "the added song's list")
+            // Ends the scan and lets go of everything it held, so the last count is what stays without the flow.
+            requireNotNull(scanning).cancel()
+            runBlocking { runCatching { requireNotNull(scanning).join() } }
+            scanning = null
+            answer = null
+            got = null
+            expected = null
+            listed = null
+            fed = null
+            fileList = null
+            /** Heap once the flow is let go. */
+            val without: Pair<Long, Map<String, Long>> = liveHeapSnapshot()
             /** Bytes a song with kept list and walk beside each other. */
-            val highest: Long = states.between("all batches shown, the kept list not answered")
-            /** The bar for the kept list and the walk's rows beside the list alone. */
-            val bar: Long = 2 * alone + SHOWN_OVER_TWO_LISTS_BYTES_PER_SONG * SONGS
-            if (highest * SONGS > bar) {
-                assertUnderBar(highest, bar, alone, "the added song's shown batches")
-            }
-            fileList.complete(PackedFileList(listed))
-            /** What the first list of the folder answered. */
-            val answer: FirstListOfFolder = runBlocking { scanning.await() }
-            /** The list the answer holds, with the added song put in. */
-            val got: PackedTracks = requireNotNull(answer.listing.tracks.packedRows())
+            val highest: Long = heldASong(
+                "one added song, batches at a hundred thousand",
+                "between, all batches shown, the kept list not answered",
+                requireNotNull(between),
+                without,
+            )
+            assertUnderBar(
+                highest,
+                2 * alone + SHOWN_OVER_TWO_LISTS_BYTES_PER_SONG * SONGS,
+                alone,
+                "the added song's shown batches",
+            )
             /** Bytes a song with the kept rows and the added song's order held. */
-            val end: Long = states.settled("the kept list with the added song held")
+            val end: Long = heldASong(
+                "one added song, batches at a hundred thousand",
+                "the kept list with the added song held",
+                requireNotNull(settled),
+                without,
+            )
             assertUnderBar(end, alone + END_OVER_ONE_LIST_BYTES_PER_SONG * SONGS, alone, "the added song's answer")
-            assertTrue("the answer came from the kept list", answer.fromFile)
-            assertTrue("the answer takes the walk's place", answer.takesPlace)
-            assertEquals("one more song than before", SONGS + 1, got.size)
-            /** The same songs built into one list at once. */
-            val expected: PackedTracks = builtAtOnce(SONGS, added = true)
-            assertSameTracks(got, expected, "the added song's list")
         } finally {
-            scanning.cancel()
-            runBlocking { runCatching { scanning.join() } }
+            scanning?.cancel()
+            runBlocking { runCatching { scanning?.join() } }
         }
     }
 }
