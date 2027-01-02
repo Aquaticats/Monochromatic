@@ -99,6 +99,28 @@ use wfwc_service_messages::{
     read_frame,
 };
 /// What:
+///     `crate::pipe_instance_order::{ REQUEST_QUEUED, request_is_taken, request_not_taken_refusal, take_request, withdraw_request }`
+///     decide whether a queued request was taken or withdrawn.
+/// Why:
+///     A request the loop never took is withdrawn so it cannot run later.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { REQUEST_QUEUED, requestIsTaken, requestNotTakenRefusal, takeRequest, withdrawRequest } from '../pipe_instance_order';
+/// ```
+use crate::pipe_instance_order::REQUEST_QUEUED;
+/// What:
+///     `std::sync::atomic::AtomicU8` holds one request's queued,
+///     taken or withdrawn state.
+/// Why:
+///     The runtime and its worker decide without a lock who answers for a request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Shared atomic state byte.
+/// ```
+use std::sync::atomic::AtomicU8;
+/// What:
 ///     `windows::Win32::Foundation::{ CloseHandle, HANDLE }` own and release a native pipe handle.
 /// Why:
 ///     The listener closes an instance on failure and each worker closes its handled connection.
@@ -253,6 +275,8 @@ pub struct PipeJob {
     pub cancelled: Arc<AtomicBool>,
     /// The raw connected handle so the runtime can check the client is still there.
     pub client_handle: Arc<AtomicUsize>,
+    /// Whether the runtime loop took the request or the worker withdrew it.
+    pub taking: Arc<AtomicU8>,
 }
 
 /// What:
@@ -409,6 +433,7 @@ pub(crate) fn serve_client(
         reply: reply_sender,
         cancelled: cancelled.clone(),
         client_handle,
+        taking: Arc::new(AtomicU8::new(REQUEST_QUEUED)),
     };
     if sender
         .send(crate::win::runtime::RuntimeEvent::Pipe {

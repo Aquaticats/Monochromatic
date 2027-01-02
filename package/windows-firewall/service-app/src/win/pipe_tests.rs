@@ -34,6 +34,24 @@ use crate::win::pipe_connection::create_pipe_instance;
 /// ```
 use crate::win::pipe_user_key::client_connection_key;
 /// What:
+///     `crate::pipe_instance_order::{ TAKING_REQUEST_LIMIT_SECONDS, take_request }` are the take bound
+///     and the runtime's claim on a queued request.
+/// Why:
+///     The controls hold the runtime loop still,
+///     then check who answers and whether a request can still run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TAKING_REQUEST_LIMIT_SECONDS, takeRequest } from '../pipe_instance_order';
+/// ```
+use crate::pipe_instance_order::{
+    REQUEST_TAKEN,
+    STILL_WORKING_QUIET_SECONDS,
+    TAKING_REQUEST_LIMIT_SECONDS,
+    request_is_taken,
+    take_request,
+};
+/// What:
 ///     `OpenOptions` builds a file open with explicit flags such as read and write.
 /// Why:
 ///     The silent-client control opens the read pipe directly as a file to connect
@@ -539,6 +557,86 @@ fn a_taken_pipe_name_is_served_once_it_is_free() {
         );
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
+}
+
+/// A request the runtime loop never takes is refused within the bound and withdrawn.
+#[test]
+fn a_request_the_runtime_never_takes_is_refused_and_withdrawn() {
+    let pipe_name: &'static str = r"\\.\pipe\wfwc-review-not-taken-test";
+    let (sender, receiver) = std::sync::mpsc::channel::<crate::win::runtime::RuntimeEvent>();
+    start_pipe_server(pipe_name, false, sender).expect("read pipe server starts");
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    let (reply_sender, reply_receiver) = std::sync::mpsc::channel();
+    let _client = std::thread::spawn(move || {
+        let reply = honest_call_on_pipe(pipe_name, Request::ReadState);
+        let _ = reply_sender.send(reply);
+    });
+    let reply = reply_receiver
+        .recv_timeout(std::time::Duration::from_secs(TAKING_REQUEST_LIMIT_SECONDS + 4))
+        .expect("a client whose request is not taken hears why within the bound");
+    assert!(
+        matches!(
+            &reply,
+            Ok(wfwc_service_messages::Reply::Refused {
+                reason,
+            }) if reason.contains("did not take your request") && reason.contains("withdrawn")
+        ),
+        "got {reply:?}"
+    );
+    let event = receiver.try_recv().expect("the request was queued");
+    let crate::win::runtime::RuntimeEvent::Pipe {
+        job,
+    } = event
+    else {
+        panic!("expected a pipe job");
+    };
+    assert!(
+        !take_request(&job.taking),
+        "the request is withdrawn, so the runtime can never take it later"
+    );
+}
+
+/// A request the loop took that stays quiet tells the client it is still being worked on.
+#[test]
+fn a_taken_request_that_takes_long_hears_it_is_still_worked_on() {
+    let pipe_name: &'static str = r"\\.\pipe\wfwc-review-still-working-test";
+    let (sender, receiver) = std::sync::mpsc::channel::<crate::win::runtime::RuntimeEvent>();
+    start_pipe_server(pipe_name, false, sender).expect("read pipe server starts");
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    let (reply_sender, reply_receiver) = std::sync::mpsc::channel();
+    let _client = std::thread::spawn(move || {
+        let started = PipeInstant::now();
+        let reply = honest_call_on_pipe(pipe_name, Request::ReadState);
+        let _ = reply_sender.send((reply, started.elapsed()));
+    });
+    let event = receiver
+        .recv_timeout(std::time::Duration::from_secs(TAKING_REQUEST_LIMIT_SECONDS))
+        .expect("the runtime loop receives the request");
+    let crate::win::runtime::RuntimeEvent::Pipe {
+        job,
+    } = event
+    else {
+        panic!("expected a pipe job");
+    };
+    assert!(
+        take_request(&job.taking),
+        "the runtime loop takes the request"
+    );
+    assert_eq!(job.taking.load(std::sync::atomic::Ordering::SeqCst), REQUEST_TAKEN);
+    let (reply, elapsed) = reply_receiver
+        .recv_timeout(std::time::Duration::from_secs(TAKING_REQUEST_LIMIT_SECONDS + 4))
+        .expect("a client whose taken request takes long hears it is still worked on");
+    assert_eq!(
+        reply,
+        Ok(wfwc_service_messages::Reply::StillWorking),
+        "got {reply:?}"
+    );
+    assert!(
+        elapsed >= std::time::Duration::from_secs(STILL_WORKING_QUIET_SECONDS)
+            && elapsed < std::time::Duration::from_secs(TAKING_REQUEST_LIMIT_SECONDS),
+        "the still-working answer comes after its quiet bound and before the not-taken bound, after {elapsed:?}"
+    );
+    assert!(request_is_taken(&job.taking), "the request stays taken");
 }
 
 /// A refused client without a place for its refusal is closed at once,
