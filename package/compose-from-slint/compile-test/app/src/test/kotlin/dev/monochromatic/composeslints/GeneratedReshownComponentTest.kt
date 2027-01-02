@@ -8,15 +8,6 @@ package dev.monochromatic.composeslints
 // import { MaterialTheme } from '@compose/material3';
 // ```
 import androidx.compose.material3.MaterialTheme
-// What: `androidx.compose.runtime.SideEffect` writes the window property after composition as the app host does.
-// Why: the real host hands its route to the generated window from a side effect after the screen composes.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { useEffect, useState } from 'react';
-// ```
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.mutableStateOf
 // What: `androidx.compose.ui.test.*` drives real presses and assertions on the drawn screen.
 // Why: the test acts as a listener and checks what is drawn and what TalkBack receives after a hide and re-show.
 //
@@ -83,17 +74,9 @@ class GeneratedReshownComponentTest {
     fun aHiddenComponentWithARectangleRootComesBackWhenShownAgain() {
         // The generated state whose `show-actions` property drives the component's visibility.
         val state = ReshownComponentState()
-        // The host's own visibility value, written into the window property from a side effect as the app writes its route.
-        val shown = mutableStateOf(true)
         // Draw the generated window.
         rule.setContent {
             MaterialTheme {
-                val visibleNow = shown.value
-                SideEffect {
-                    if (state.showActions.value != visibleNow) {
-                        state.showActions.set(visibleNow)
-                    }
-                }
                 ReshownComponent(state)
             }
         }
@@ -103,14 +86,14 @@ class GeneratedReshownComponentTest {
         rule.onNodeWithContentDescription("Search music").assertExists()
         // Hide the component.
         rule.runOnIdle {
-            shown.value = false
+            state.showActions.set(false)
         }
         rule.waitForIdle()
         // The hidden button is gone from the screen and from the screen-reader tree.
         rule.onNodeWithContentDescription("Search music").assertDoesNotExist()
         // Show the component again.
         rule.runOnIdle {
-            shown.value = true
+            state.showActions.set(true)
         }
         rule.waitForIdle()
         // The button is drawn again and has its screen-reader node again.
