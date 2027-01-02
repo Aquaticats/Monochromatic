@@ -147,7 +147,7 @@
       },
       "tsrs": {
         "kind": "store",
-        "version": "7.1.1"
+        "version": "7.1.2"
       },
       "typescript": {
         "kind": "store",
@@ -1867,7 +1867,7 @@
       },
       "rolldown-plugin-dts": {
         "kind": "store",
-        "version": "0.31.3(rolldown@1.6.0)(tsrs@7.1.1)(typescript@7.1.2)"
+        "version": "0.31.3(rolldown@1.6.0)(tsrs@7.1.2)(typescript@7.1.2)"
       }
     },
     "package/config/sudo-request-notice": {
@@ -4777,7 +4777,7 @@
       },
       "tsrs": {
         "kind": "store",
-        "version": "7.1.1"
+        "version": "7.1.2"
       }
     },
     "package/oxlint-plugin/prefer-readonly-parameter-type": {
@@ -4851,11 +4851,11 @@
       },
       "rolldown-plugin-dts": {
         "kind": "store",
-        "version": "0.31.3(rolldown@1.6.0)(tsrs@7.1.1)(typescript@7.1.2)"
+        "version": "0.31.3(rolldown@1.6.0)(tsrs@7.1.2)(typescript@7.1.2)"
       },
       "tsrs": {
         "kind": "store",
-        "version": "7.1.1"
+        "version": "7.1.2"
       }
     },
     "package/oxlint-plugin/shared": {
@@ -5449,7 +5449,7 @@
       },
       "ignore": {
         "kind": "store",
-        "version": "7.0.18"
+        "version": "7.0.19"
       }
     },
     "package/pi-plugin/model-retirement": {
