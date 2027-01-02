@@ -85,7 +85,7 @@ pub(super) fn pops(mut commands: Commands, time: Res<Time>, mode: Res<State<Mode
     let live = *mode.get() == Mode::Fly;
     let place = |at: Vec3, age: f32| {
         let (p, z) = view.project(at + Vec3::Z * age * 9.0);
-        (percent((p.x * 0.5 + 0.5) * 100.0), percent((0.5 - p.y * 0.5) * 100.0), z > 1.0)
+        return (percent((p.x * 0.5 + 0.5) * 100.0), percent((0.5 - p.y * 0.5) * 100.0), z > 1.0)
     };
     for f in fx.read() {
         if let Fx::Coins { at, gold } = f {

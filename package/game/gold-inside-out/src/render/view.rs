@@ -74,7 +74,7 @@ impl Default for View {
     /// function defaultView(): View { return View.at(0, 9 / 16); }
     /// ```
     fn default() -> Self {
-        Self::at(0.0, 9.0 / 16.0)
+        return Self::at(0.0, 9.0 / 16.0)
     }
 }
 
@@ -105,7 +105,7 @@ impl View {
     /// ```
     pub fn at(y: f32, aspect: f32) -> Self {
         let p = t::CAM_PITCH.to_radians();
-        View {
+        return View {
             pos: Vec3::new(0.0, y, t::CAM_HEIGHT),
             fwd: Vec3::new(0.0, p.cos(), -p.sin()),
             up: Vec3::new(0.0, p.sin(), p.cos()),
@@ -119,6 +119,6 @@ impl View {
     pub fn project(&self, p: Vec3) -> (Vec2, f32) {
         let q = p - self.pos;
         let z = q.dot(self.fwd).max(0.01);
-        (Vec2::new(q.dot(self.right) / (z * self.k), q.dot(self.up) / (z * self.k * self.aspect)), z)
+        return (Vec2::new(q.dot(self.right) / (z * self.k), q.dot(self.up) / (z * self.k * self.aspect)), z)
     }
 }

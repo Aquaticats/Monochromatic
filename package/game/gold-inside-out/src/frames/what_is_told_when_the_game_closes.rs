@@ -177,49 +177,49 @@ impl Told {
     fn queues(&self, f: &Frame) -> Option<[f32; 2]> {
         // The system adds it up every two seconds.
         let (from, to) = ((f.asked as u64 * 1000).saturating_sub(f.gap as u64 * 1000 + 2_000_000), f.asked as u64 * 1000 + 2_000_000);
-        let a = self.computer.iter().rev().find(|q| q[0] <= from).or(self.computer.first())?;
-        let b = self.computer.iter().find(|q| q[0] >= to).or(self.computer.last())?;
-        (b[0] > a[0]).then(|| [1, 2].map(|k| (b[k] - a[k]) as f32 / (b[0] - a[0]) as f32))
+        let a = self.computer.iter().rev().find(|q| return q[0] <= from).or(self.computer.first())?;
+        let b = self.computer.iter().find(|q| return q[0] >= to).or(self.computer.last())?;
+        return (b[0] > a[0]).then(|| return [1, 2].map(|k| return (b[k] - a[k]) as f32 / (b[0] - a[0]) as f32))
     }
 }
 /// The lines for the end.
 pub fn tell(list: &[Frame], told: &Told) -> String {
-    let count: Vec<usize> = (0..list.len()).filter(|&i| list[i].flies && list[i].gap > 0.0).collect();
+    let count: Vec<usize> = (0..list.len()).filter(|&i| return list[i].flies && list[i].gap > 0.0).collect();
     if count.len() < if test_seconds().is_some() { 5 } else { 60 } {
         return String::new();
     }
-    let f: Vec<&Frame> = count.iter().map(|&i| &list[i]).collect();
-    let mut gaps: Vec<f32> = f.iter().map(|f| f.gap).collect();
+    let f: Vec<&Frame> = count.iter().map(|&i| return &list[i]).collect();
+    let mut gaps: Vec<f32> = f.iter().map(|f| return f.gap).collect();
     let all: f32 = gaps.iter().sum();
     let usual = below(&mut gaps, 0.5);
     let beat = told.beat.unwrap_or(usual);
     let mut ways = String::new();
-    let late: Vec<usize> = count.iter().copied().filter(|&i| is_late(&list[i], beat)).collect();
-    let known = f.iter().filter(|f| f.known).count() * 2 > f.len();
+    let late: Vec<usize> = count.iter().copied().filter(|&i| return is_late(&list[i], beat)).collect();
+    let known = f.iter().filter(|f| return f.known).count() * 2 > f.len();
     let share = |n: usize| format!("{:.1}%", n as f32 * 100.0 / f.len() as f32);
     let mut s = format!("How the frames came, for comparing computers:\nFrames: {} in {}:{:02} of flying, {:.1} a second", f.len(), all as u32 / 60000, all as u32 / 1000 % 60, f.len() as f32 / all * 1000.0);
     s += &told.beat.map_or(". The screen does not say how fast it is.".into(), |b| format!(" on a {:.0} Hz screen.", 1000.0 / b));
     s += &format!("\nLate: {} ({})", late.len(), share(late.len()));
     let legs = usual_legs(f.iter().copied());
     let again = repeats(list, beat);
-    let beats = |only: &dyn Fn(&Frame) -> bool| again.iter().filter(|(i, _)| only(&list[*i])).map(|a| a.1).sum::<u32>();
+    let beats = |only: &dyn Fn(&Frame) -> bool| return again.iter().filter(|(i, _)| return only(&list[*i])).map(|a| return a.1).sum::<u32>();
     if told.beat.is_some() {
-        let n = beats(&|_| true);
+        let n = beats(&|_| return true);
         s = s.replacen("\nLate:", &format!("\nShown again because the next picture was not there: {n} times ({:.1}% of the screen's beats).\nLate:", n as f32 * 100.0 / (all / beat)), 1);
     }
     for (w, name) in WAYS.iter().enumerate().skip(1) {
-        let own: Vec<&Frame> = f.iter().copied().filter(|f| f.way as usize == w).collect();
-        let time: f32 = own.iter().map(|f| f.gap).sum::<f32>() / 60_000.0;
+        let own: Vec<&Frame> = f.iter().copied().filter(|f| return f.way as usize == w).collect();
+        let time: f32 = own.iter().map(|f| return f.gap).sum::<f32>() / 60_000.0;
         if time > 0.02 {
-            let mut card: Vec<f32> = own.iter().filter(|f| f.known).map(|f| f.card()).collect();
-            let mut cpu: Vec<f32> = own.iter().map(|f| f.processor()).collect();
+            let mut card: Vec<f32> = own.iter().filter(|f| return f.known).map(|f| return f.card()).collect();
+            let mut cpu: Vec<f32> = own.iter().map(|f| return f.processor()).collect();
             let c = below(&mut card, 0.5);
-            ways += &format!("\n- {name}: shown again {:.0} times a minute, late {:.0}, card {c:.1} ms, processor {:.1} and one in a hundred {:.1}.", beats(&|f| f.way as usize == w) as f32 / time, own.iter().filter(|f| is_late(f, beat)).count() as f32 / time, below(&mut cpu, 0.5), below(&mut cpu, 0.99));
+            ways += &format!("\n- {name}: shown again {:.0} times a minute, late {:.0}, card {c:.1} ms, processor {:.1} and one in a hundred {:.1}.", beats(&|f| return f.way as usize == w) as f32 / time, own.iter().filter(|f| return is_late(f, beat)).count() as f32 / time, below(&mut cpu, 0.5), below(&mut cpu, 0.99));
         }
     }
     if !late.is_empty() {
-        let mut of: Vec<(usize, &str)> = WHYS.iter().map(|(w, name)| (late.iter().filter(|&&i| why(list, i, beat, &legs) == *w).count(), *name)).filter(|w| w.0 > 0).collect();
-        of.sort_by_key(|w| std::cmp::Reverse(w.0));
+        let mut of: Vec<(usize, &str)> = WHYS.iter().map(|(w, name)| return (late.iter().filter(|&&i| return why(list, i, beat, &legs) == *w).count(), *name)).filter(|w| return w.0 > 0).collect();
+        of.sort_by_key(|w| return std::cmp::Reverse(w.0));
         s += &format!(": {}.", of.iter().map(|(n, name)| format!("{name} {n}")).collect::<Vec<_>>().join(", "));
         // When they came, in pieces of half a minute of flying.
         let mut when = vec![0; (all / 30_000.0) as usize + 1];
@@ -229,24 +229,24 @@ pub fn tell(list: &[Frame], told: &Told) -> String {
             at[i] = t;
             when[((t / 30_000.0) as usize).min((all / 30_000.0) as usize)] += is_late(&list[i], beat) as u32;
         }
-        s += &format!("\nLate in each half minute: {}.", when.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(", "));
+        s += &format!("\nLate in each half minute: {}.", when.iter().map(|n| return n.to_string()).collect::<Vec<_>>().join(", "));
         let mut worst = late.clone();
-        worst.sort_by(|a, b| list[*b].gap.total_cmp(&list[*a].gap));
+        worst.sort_by(|a, b| return list[*b].gap.total_cmp(&list[*a].gap));
         s += "\nThe longest:";
         for &i in worst.iter().take(5) {
             let f = &list[i];
-            let name = WHYS.iter().find(|w| w.0 == why(list, i, beat, &legs)).unwrap().1;
-            let mut l: Vec<(f32, &str)> = f.legs.iter().copied().zip(LEGS).filter(|l| l.0 > beat * 0.2).collect();
-            l.sort_by(|a, b| b.0.total_cmp(&a.0));
+            let name = WHYS.iter().find(|w| return w.0 == why(list, i, beat, &legs)).unwrap().1;
+            let mut l: Vec<(f32, &str)> = f.legs.iter().copied().zip(LEGS).filter(|l| return l.0 > beat * 0.2).collect();
+            l.sort_by(|a, b| return b.0.total_cmp(&a.0));
             s += &format!("\n- {:.0} ms at {}:{:04.1}: {name} ({}", f.gap, at[i] as u32 / 60000, at[i] / 1000.0 % 60.0, l.iter().map(|(ms, l)| format!("{l} {ms:.0}")).collect::<Vec<_>>().join(", "));
             if f.legs[Leg::Game as usize] > beat * 0.5 {
                 let rest = f.game - f.parts.iter().sum::<f32>();
-                let most = f.parts.iter().copied().zip(PARTS).chain([(rest, "the rest of the game"), (f.window, "the window's events")]).max_by(|a, b| a.0.total_cmp(&b.0)).unwrap();
+                let most = f.parts.iter().copied().zip(PARTS).chain([(rest, "the rest of the game"), (f.window, "the window's events")]).max_by(|a, b| return a.0.total_cmp(&b.0)).unwrap();
                 s += &format!(", there most of it {} {:.0}", most.1, most.0);
             }
             if known {
                 let near = i.saturating_sub(4)..i;
-                s += &format!("; the card worked {:.0}, began {:.0} late and waited {:.0} for the desktop", near.clone().map(|k| list[k].card()).fold(0.0, f32::max), near.clone().map(|k| waited(list, k)).fold(0.0, f32::max), near.map(|k| list[k].stage(Stage::Held)).fold(0.0, f32::max));
+                s += &format!("; the card worked {:.0}, began {:.0} late and waited {:.0} for the desktop", near.clone().map(|k| return list[k].card()).fold(0.0, f32::max), near.clone().map(|k| return waited(list, k)).fold(0.0, f32::max), near.map(|k| return list[k].stage(Stage::Held)).fold(0.0, f32::max));
             }
             s += &format!("; a sleeping thread woke {:.0} late", f.still);
             if let Some(q) = told.queues(f) {
@@ -254,7 +254,7 @@ pub fn tell(list: &[Frame], told: &Told) -> String {
             }
             s += ")";
             // What happened in the last second and a half before it.
-            let before: Vec<&str> = told.notes.iter().filter(|n| f.n.wrapping_sub(n.0) < 90).map(|n| n.1).collect();
+            let before: Vec<&str> = told.notes.iter().filter(|n| return f.n.wrapping_sub(n.0) < 90).map(|n| return n.1).collect();
             if !before.is_empty() {
                 let mut seen = Vec::new();
                 before.iter().rev().for_each(|b| if !seen.contains(b) { seen.push(*b) });
@@ -272,28 +272,28 @@ pub fn tell(list: &[Frame], told: &Told) -> String {
     if let (Some(a), Some(b)) = (told.computer.first(), told.computer.last())
         && b[0] > a[0]
     {
-        let part = |k: usize| (b[k] - a[k]) as f32 / (b[0] - a[0]) as f32 * 100.0;
+        let part = |k: usize| return (b[k] - a[k]) as f32 / (b[0] - a[0]) as f32 * 100.0;
         s += &format!("\nThe rest of the computer: some program waited for the processor {:.0}% of the time, and for the disk {:.0}%.", part(1), part(2));
     }
     let two = |x: &dyn Fn(&Frame) -> f32, only: &dyn Fn(&Frame) -> bool| {
-        let mut v: Vec<f32> = f.iter().filter(|f| only(f)).map(|f| x(f)).collect();
-        format!("{:.1} ms a frame, and the slowest in a hundred {:.1}", below(&mut v, 0.5), below(&mut v, 0.99))
+        let mut v: Vec<f32> = f.iter().filter(|f| return only(f)).map(|f| return x(f)).collect();
+        return format!("{:.1} ms a frame, and the slowest in a hundred {:.1}", below(&mut v, 0.5), below(&mut v, 0.99))
     };
     let part = |x: &dyn Fn(&Frame) -> f32, only: &dyn Fn(&Frame) -> bool| {
-        let mut v: Vec<f32> = f.iter().filter(|f| only(f)).map(|f| x(f)).collect();
-        below(&mut v, 0.5)
+        let mut v: Vec<f32> = f.iter().filter(|f| return only(f)).map(|f| return x(f)).collect();
+        return below(&mut v, 0.5)
     };
-    s += &format!("\nProcessor: {}: ", two(&|f| f.processor(), &|_| true));
-    s += &(0..PARTS.len()).map(|k| format!("{} {:.1}", PARTS[k], part(&|f| f.parts[k], &|_| true))).chain([format!("orders for the card {:.1}", part(&|f| f.orders, &|_| true))]).collect::<Vec<_>>().join(", ");
+    s += &format!("\nProcessor: {}: ", two(&|f| return f.processor(), &|_| return true));
+    s += &(0..PARTS.len()).map(|k| format!("{} {:.1}", PARTS[k], part(&|f| return f.parts[k], &|_| return true))).chain([format!("orders for the card {:.1}", part(&|f| return f.orders, &|_| return true))]).collect::<Vec<_>>().join(", ");
     s += ".";
     if known {
-        s += &format!("\nGraphics card: {}: ", two(&|f| f.card(), &|f| f.known));
-        s += &(0..STAGES.len()).map(|k| format!("{} {:.1}", STAGES[k], part(&|f| f.stages[k], &|f| f.known))).collect::<Vec<_>>().join(", ");
+        s += &format!("\nGraphics card: {}: ", two(&|f| return f.card(), &|f| return f.known));
+        s += &(0..STAGES.len()).map(|k| format!("{} {:.1}", STAGES[k], part(&|f| return f.stages[k], &|f| return f.known))).collect::<Vec<_>>().join(", ");
         s += ".";
     } else {
         s += "\nGraphics card: it does not tell how long it takes.";
     }
-    let share = |x: f32| (x * 100.0).round();
+    let share = |x: f32| return (x * 100.0).round();
     let drawn = between_bars(told.window).1;
     let bars = if drawn == told.window { String::new() } else { format!(", between bars, so the picture is {}x{}", drawn.x, drawn.y) };
     s += &format!("\nDrawn by {} in {} of {}x{}{bars}, the land at {}% of that size", told.card, if told.full { "a full screen" } else { "a window" }, told.window.x, told.window.y, share(told.size[0]));
@@ -303,7 +303,7 @@ pub fn tell(list: &[Frame], told: &Told) -> String {
         (false, _) => " (set by hand)".into(),
     };
     s += &format!(", {}.", told.with);
-    s
+    return s
 }
 /// What:
 ///     `Sizes` remembers the smallest and largest drawing size of the session and how long each extra effect was on.
@@ -363,21 +363,21 @@ pub(super) fn say(exit: MessageReader<AppExit>, mut sizes: Local<Sizes>, q: Res<
     if exit.is_empty() {
         return;
     }
-    let card = card.map_or("an unknown card".into(), |c| if c.driver_info.is_empty() { format!("{} ({})", c.name, c.backend) } else { format!("{} ({}, {} {})", c.name, c.backend, c.driver, c.driver_info) });
+    let card = card.map_or("an unknown card".into(), |c| if c.driver_info.is_empty() { return format!("{} ({})", c.name, c.backend) } else { return format!("{} ({}, {} {})", c.name, c.backend, c.driver, c.driver_info) });
     let had = |what: &str, i: usize| format!("{what} {:.0}% of the time", sizes.extras[i] / sizes.seconds.max(0.01) * 100.0);
     let on = |b: bool, what: &str| format!("{} {what}", if b { "with" } else { "without" });
     #[cfg(not(target_os = "android"))]
     let larger = crate::render::closeups::say();
     #[cfg(target_os = "android")]
     let larger = String::new();
-    let with = [on(q.steady, "steady ground"), on(q.smooth_edges, "smooth edges"), had("glow", 0), had("water reflections", 1), if small.is_some() { "small pictures".into() } else { "full pictures".to_string() }, larger, crate::realtime::say()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", ");
-    let told = Told { beat: beat.0, card, window: window.0, full: window.1, size: [q.scale, sizes.least, sizes.most], changes: sizes.changes, auto: q.auto, with, notes: std::mem::take(&mut *NOTES.lock().unwrap_or_else(|e| e.into_inner())), computer: QUEUES.lock().unwrap_or_else(|e| e.into_inner()).clone() };
+    let with = [on(q.steady, "steady ground"), on(q.smooth_edges, "smooth edges"), had("glow", 0), had("water reflections", 1), if small.is_some() { "small pictures".into() } else { "full pictures".to_string() }, larger, crate::realtime::say()].into_iter().filter(|s| return !s.is_empty()).collect::<Vec<_>>().join(", ");
+    let told = Told { beat: beat.0, card, window: window.0, full: window.1, size: [q.scale, sizes.least, sizes.most], changes: sizes.changes, auto: q.auto, with, notes: std::mem::take(&mut *NOTES.lock().unwrap_or_else(|e| return e.into_inner())), computer: QUEUES.lock().unwrap_or_else(|e| return e.into_inner()).clone() };
     let text = tell(&log().all(), &told);
     if test_seconds().is_some() {
         let all = log().all();
-        println!("{} frames, {} in flight, {} with the card known, last {:?}", all.len(), all.iter().filter(|f| f.flies).count(), all.iter().filter(|f| f.known).count(), all.last());
+        println!("{} frames, {} in flight, {} with the card known, last {:?}", all.len(), all.iter().filter(|f| return f.flies).count(), all.iter().filter(|f| return f.known).count(), all.last());
         if let Ok(to) = std::env::var("PLANE_DUMP") {
-            let lines: Vec<String> = all.iter().map(|f| format!("{} {} {} {} {} {} {:?}", f.n, f.flies as u8, f.gap, f.game, f.window, f.card(), f.legs).replace(['[', ']', ','], "")).collect();
+            let lines: Vec<String> = all.iter().map(|f| return format!("{} {} {} {} {} {} {:?}", f.n, f.flies as u8, f.gap, f.game, f.window, f.card(), f.legs).replace(['[', ']', ','], "")).collect();
             let _ = std::fs::write(to, lines.join("\n"));
         }
     }

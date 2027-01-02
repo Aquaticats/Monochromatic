@@ -967,10 +967,24 @@ active (`package/nested-wayland-session/cli/README.md:1-6`).
 Package:
 `package/nested-wayland-session/cli`.
 When `--socket` is given,
-it binds a Unix socket and starts a thread for it
-(`src/control.rs:209-241`;
-`src/control_socket.rs:299-335`;
+it binds a Unix socket and starts an accepting thread for it
+(`src/control.rs:261-293`;
+`src/control_socket.rs:299-327`;
 `package/nested-wayland-session/cli/src/app.rs:200-202`).
+The accepting thread only accepts,
+hands each connection to a conversation thread up to eight at once,
+and otherwise tells the client the session is busy and closes it
+(`src/control/serving_clients.rs`,
+  `control_thread`;
+`src/control.rs:92-108`).
+A conversation bounds the rest of a begun line and its writes at five seconds,
+and answers with an `err` line before closing a client that stopped mid-line.
+A client that only says nothing keeps its connection until another one needs its place
+(`src/control/answering_one_client.rs`,
+  `handle_connection`;
+`src/control.rs:110-125`).
+The line-per-request protocol is unchanged and sends no greeting before a request,
+so older and newer clients and sessions keep reading each other's lines.
 Users:
 the test harness and any client of the control API
 (`package/nested-wayland-session/cli/README.md:1-12`).
@@ -978,48 +992,94 @@ Package state:
 active (`package/nested-wayland-session/cli/README.md:1-6`).
 
 - All work stuck:
-  the control thread accepts a connection and forwards each command to the compositor loop,
-  then blocks in `reply_rx.recv()` with no timeout
-  (`src/control.rs:361-400`).
-  With the compositor loop stuck,
-  the client gets no line;
-  the thread writes a response only after the loop replies
-  (`src/control.rs:338-344`).
+  the event loop runs each request synchronously before signalling the waiting conversation
+  (`src/control.rs:234-243`),
+  and the conversation waits at most ten seconds for that signal
+  (`src/control/answering_one_client.rs`,
+  `dispatch_line`;
+  `src/control.rs:127-144`).
+  Past the bound it answers `err the compositor did not answer <verb> within 10s; waited for the event loop`.
+  Timed sequences and speech reads hand their reply to a loop timer and answer later,
+  so they are not cut off by that wait
+  (`src/control/answering_one_client.rs`,
+  `dispatch_line`).
+  The longest synchronous work the loop does for one request is a bounded D-Bus or accessibility step of five seconds
+  (`src/bus_step_bound.rs:45-60`;
+  `src/a11y_tree.rs:41-52`);
+  a screenshot encodes synchronously in the same call
+  (`src/screenshot.rs:285-310`).
 - Silent or partial clients:
-  the thread serves one connection at a time,
-  reading lines with blocking `reader.lines()`
-  (`src/control.rs:259-271`,
-  `:320-345`).
-  A client that connects and says nothing holds the thread forever
-  and every other control client waits in the accept queue with no line.
+  each accepted client runs in its own conversation thread,
+  bounded to eight at once by `MAX_CONVERSATIONS`
+  (`src/control.rs:92-108`;
+  `src/control/serving_clients.rs`,
+  `control_thread`).
+  A client above the cap receives `err session busy` on the accepting thread and is closed
+  (`src/control/serving_clients.rs`,
+  `control_thread`).
+  A client that stops mid-line is closed after `CLIENT_IO_BOUND` of five seconds with an `err` line.
+  With every place taken,
+  `a_place_is_free` ends the conversation that is silent longest,
+  when that is at least as long,
+  and tells it why
+  (`src/control.rs:110-125`;
+  `src/control/serving_clients.rs`,
+  `a_place_is_free`).
 - No open file left:
-  an accept error logs and sleeps 10 ms,
-  then asks again (`src/control.rs:273-285`).
-  A client in the queue hears nothing while the failure repeats.
+  the accept loop keeps one reserved descriptor
+  (`src/control/serving_clients.rs`,
+  `control_thread`).
+  On `EMFILE` it closes the reserve,
+  accepts one waiting client,
+  writes `err session busy: no file descriptor available`,
+  closes it,
+  and reopens the reserve
+  (`src/control/serving_clients.rs`,
+  `refuse_when_no_file_is_left`).
+  Other accept errors log and pause ten milliseconds before retrying
+  (`src/control/serving_clients.rs`,
+  `control_thread`).
 - No further thread:
-  the control thread is started with `Builder::spawn` and its error fails the session start
-  (`src/control.rs:233-236`;
+  the accepting thread is started with `Builder::spawn` and its error fails the session start
+  (`src/control.rs:281-288`;
   `package/nested-wayland-session/cli/src/app.rs:200-202`).
-  Every connection is read on that one thread,
-  so no thread per client is asked for.
+  A refused conversation thread is logged,
+  its slot is released,
+  and the client is told `err session busy: the system gave no further thread` and closed
+  (`src/control/serving_clients.rs`,
+  `control_thread`).
 - Just started:
   `bind_listener` binds and renames the socket before the thread starts
   (`src/control_socket.rs:299-327`;
-  `src/control.rs:215-236`).
-  A client accepted during the rest of startup is answered only once the compositor loop runs
-  (`package/nested-wayland-session/cli/src/app.rs:442`;
-  `src/control.rs:397-400`);
-  it receives no greeting.
+  `src/control.rs:265-288`).
+  A client accepted before the event loop runs waits on the started signal up to ten seconds,
+  and is answered once the loop runs or with the timeout line past that bound
+  (`src/control.rs:234-243`;
+  `src/control/answering_one_client.rs`,
+  `dispatch_line`;
+  `package/nested-wayland-session/cli/src/app.rs:442`);
+  it receives no unsolicited greeting.
 - Ending while waiting:
-  when the compositor loop ends,
-  a pending command's reply channel drops and the thread answers "compositor dropped the request" (`src/control.rs:397-400`);
-  a send to a dropped channel answers "compositor is shutting down" (`src/control.rs:383-390`).
-  The thread itself is not joined and the process exits with the loop.
-- Smallest change:
-  move the control socket onto the shared library's check:
-  a thread per connection or non-blocking accept,
-  a greeting line,
-  and a reply bound.
+  a `quit` request marks the session ending before it is forwarded
+  (`src/control/answering_one_client.rs`,
+  `dispatch_line`),
+  so new clients hear `err session is ending` and are closed
+  (`src/control/serving_clients.rs`,
+  `control_thread`;
+  `src/control/answering_one_client.rs`,
+  `handle_connection`).
+  A pending command whose reply channel drops answers "compositor dropped the request",
+  and a send to a dropped channel answers "compositor is shutting down" (`src/control/answering_one_client.rs`,
+  `dispatch_line`).
+  The threads are not joined and the process exits with the loop.
+- Checked by:
+  `tests/control_socket_always_takes_connections.rs:192`
+  runs the shared six-state check against the built program through
+  `package/test-harness/a-server-always-takes-connections-rust`,
+  and `src/control_tests.rs:148`,
+  `:176` and `:207` cover a new client while silent and partial clients are held,
+  a silent or partial client's close after the bound,
+  and a client above the cap.
 
 ## `monochromatic-nested-wayland-session` AT Driver WebSocket
 
@@ -1373,8 +1433,13 @@ Pi helper and relay are reached only on their own platforms or rare events.
     reserve a descriptor for the accept error and answer there,
     and close the stop race where a queued commit is greeted and never answered.
 6.  `monochromatic-nested-wayland-session` control socket:
-    serve connections off the accepting thread,
-    greet on connect and bound the wait for the loop's reply.
+    serve connections off the accepting thread in bounded conversations,
+    answer busy,
+    silent,
+    partial,
+    descriptor-exhausted,
+    thread-refused and ending clients within a bound,
+    and bound the wait for the loop's work while keeping the line-per-request protocol compatible.
 7.  `secret open-the-door` helper:
     make its active bound and accept errors answer with a line,
     handle a refused thread and serve before the readiness byte lets the container start.

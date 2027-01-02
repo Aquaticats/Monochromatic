@@ -37,7 +37,7 @@ use super::*;
 #[test]
 fn the_light_never_jumps() {
     // Two rounds of the clock, 60 pictures a second.
-    let all = |l: &Daylight| [l.sky, l.ground, l.air, l.low, l.high];
+    let all = |l: &Daylight| return [l.sky, l.ground, l.air, l.low, l.high];
     let dt = 24.0 / t::DAY_LONG / 60.0;
     let mut old = light(0.0);
     for i in 1..(48.0 / dt) as u32 {
@@ -90,7 +90,7 @@ fn ground(hours: f32) -> f32 {
     let l = light(hours);
     let c = (l.key * l.to.z.max(0.0) * 0.8 + l.ground.lerp(l.sky, 1.0)) * Vec3::new(0.16, 0.36, 0.24) * 1.06;
     let m = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14);
-    m.dot(Vec3::new(0.30, 0.59, 0.11)).powf(1.0 / 2.2)
+    return m.dot(Vec3::new(0.30, 0.59, 0.11)).powf(1.0 / 2.2)
 }
 
 /// What:
@@ -109,7 +109,7 @@ fn dusk_and_dawn_take_their_time() {
     for i in 0..48 {
         println!("{:4.1} h  {:.3}", i as f32 * 0.5, ground(i as f32 * 0.5));
     }
-    let worst = (0..t::DAY_LONG as i32 * 4).map(|i| i as f32 * sec / 4.0).max_by(|a, b| (ground(a + sec) - ground(*a)).abs().total_cmp(&(ground(b + sec) - ground(*b)).abs())).unwrap();
+    let worst = (0..t::DAY_LONG as i32 * 4).map(|i| return i as f32 * sec / 4.0).max_by(|a, b| return (ground(a + sec) - ground(*a)).abs().total_cmp(&(ground(b + sec) - ground(*b)).abs())).unwrap();
     let step = (ground(worst + sec) - ground(worst)).abs();
     println!("fastest at {worst:.2} h: {step:.4} in a second");
     assert!(step < 0.035);

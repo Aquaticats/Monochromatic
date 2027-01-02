@@ -107,7 +107,7 @@ pub(super) fn shoot_film(mut commands: Commands, mut f: ResMut<Film>, mut exit: 
     if f.at >= f.from && f.at <= f.to && (f.at - f.from) % f.every == 0 {
         commands.spawn(Screenshot::primary_window()).observe(save_to_disk(format!("{}/{:05}.png", f.dir, f.at)));
         // Where the enemy's shots are in that picture, to measure how well they show.
-        let list: Vec<String> = shots.iter().filter(|(s, _)| s.foe).map(|(s, b)| (s, view.project(b.pos))).map(|(s, (p, z))| format!("{:?} {:.4} {:.4} {z:.1}", s.sort, p.x, p.y).replace(", ", ",").replace(" {", "{").replace("{ ", "{").replace(" }", "}").replace(": ", ":")).collect();
+        let list: Vec<String> = shots.iter().filter(|(s, _)| return s.foe).map(|(s, b)| return (s, view.project(b.pos))).map(|(s, (p, z))| return format!("{:?} {:.4} {:.4} {z:.1}", s.sort, p.x, p.y).replace(", ", ",").replace(" {", "{").replace("{ ", "{").replace(" }", "}").replace(": ", ":")).collect();
         let _ = std::fs::write(format!("{}/{:05}.txt", f.dir, f.at), list.join("\n"));
     }
     if f.at > f.to + 3 && waiting.is_empty() {

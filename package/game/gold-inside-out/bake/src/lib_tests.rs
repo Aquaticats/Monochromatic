@@ -44,7 +44,7 @@ fn every_picture_is_found_from_its_own_side() {
             Views::Chase { cols, rows } | Views::Half { cols, rows } => (cols, rows),
             Views::Above { n } => (n, n),
         };
-        for (i, j) in (0..r).flat_map(|j| (0..c).map(move |i| (i, j))) {
+        for (i, j) in (0..r).flat_map(|j| return (0..c).map(move |i| return (i, j))) {
             let f = frame_basis(m.views, i, j).0;
             let at = place(m.views, f) * vec2(c as f32 - 1.0, r as f32 - 1.0);
             // The corners of a disc lie outside of it.
@@ -72,7 +72,7 @@ fn every_picture_is_found_from_its_own_side() {
 /// ```
 #[test]
 fn a_mine_is_the_same_inside_out() {
-    let m = models::all().into_iter().find(|m| m.name == "mine").unwrap();
+    let m = models::all().into_iter().find(|m| return m.name == "mine").unwrap();
     for k in 0..4000 {
         let p = vec3((k % 17) as f32 / 8.5 - 1.0, (k % 23) as f32 / 11.5 - 1.0, (k % 29) as f32 / 14.5 - 1.0) * 0.97 + 0.0031;
         let ((a, i), (b, j)) = ((m.shape)(p), (m.shape)(-p));

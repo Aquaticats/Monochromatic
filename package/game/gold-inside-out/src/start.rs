@@ -177,7 +177,7 @@ pub fn app(window: Window, quality: Quality, full: Full, auto: Auto, plain: bool
         .add_plugins((DrawPlugin, RulesPlugin, bot::BotPlugin, crate::show::ShowPlugin, crate::input::InputPlugin, crate::settings::SettingsPlugin, crate::frames::FramesPlugin, crate::ui::UiPlugin));
     crate::realtime::plug(&mut app);
     app.add_plugins(OneAfterTheOther);
-    app
+    return app
 }
 
 /// What:
@@ -279,8 +279,8 @@ impl Plugin for OneAfterTheOther {
 /// They take 360 MB,
 /// and 620 for the moment in which they are unpacked.
 pub fn roomy(meminfo: &str) -> bool {
-    let mb = |name: &str| meminfo.lines().find_map(|l| l.strip_prefix(name)?.trim_start_matches(':').trim().strip_suffix("kB")?.trim().parse::<u64>().ok()).map(|kb| kb / 1024);
-    mb("MemTotal").is_some_and(|all| all > 5000) && mb("MemAvailable").is_none_or(|free| free > 1500)
+    let mb = |name: &str| return meminfo.lines().find_map(|l| return l.strip_prefix(name)?.trim_start_matches(':').trim().strip_suffix("kB")?.trim().parse::<u64>().ok()).map(|kb| return kb / 1024);
+    return mb("MemTotal").is_some_and(|all| return all > 5000) && mb("MemAvailable").is_none_or(|free| return free > 1500)
 }
 
 /// Import the tests of this file.

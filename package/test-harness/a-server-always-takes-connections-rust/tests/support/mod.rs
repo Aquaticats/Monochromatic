@@ -67,6 +67,9 @@ const LATE_BIND_DELAY: Duration = Duration::from_secs(10);
 /// How long a stuck worker sleeps between checks,
 /// forever.
 const STUCK_SLEEP: Duration = Duration::from_secs(60);
+/// How long the slow faulty server sleeps in its accepting loop after its first client,
+/// longer than the check's settle wait.
+const SLOW_ACCEPT_DELAY: Duration = Duration::from_millis(600);
 /// The bound the red arms use so a refusing server fails quickly while a loaded machine still loads the server.
 pub const RED_BOUND: Duration = Duration::from_secs(2);
 
@@ -79,6 +82,11 @@ pub enum Fault {
     HandlesClientsOnTheAcceptingThread,
     /// Stops accepting as soon as the kernel refuses one more open file.
     StopsWhenNoOpenFileIsLeft,
+    /// Stops accepting as soon as the kernel refuses one more open file,
+    /// after sleeping in its accepting loop once.
+    StopsWhenNoOpenFileIsLeftAfterAWait,
+    /// Raises its open-file limit back to its hard limit before every accept.
+    RaisesTheOpenFileLimitBack,
     /// Sets itself ending but never lets the accept loop answer another client.
     KeepsDoorOpenWhileEnding,
     /// Removes its socket path when it is asked to end.
@@ -103,6 +111,8 @@ impl Fault {
         return match self {
             Fault::HandlesClientsOnTheAcceptingThread => "handles-on-accepting-thread",
             Fault::StopsWhenNoOpenFileIsLeft => "stops-at-no-open-file",
+            Fault::StopsWhenNoOpenFileIsLeftAfterAWait => "stops-at-no-open-file-after-a-wait",
+            Fault::RaisesTheOpenFileLimitBack => "raises-the-open-file-limit-back",
             Fault::KeepsDoorOpenWhileEnding => "keeps-door-open-while-ending",
             Fault::RemovesSocketWhileEnding => "removes-socket-while-ending",
             Fault::RefusesWhileEnding => "refuses-while-ending",
@@ -118,6 +128,8 @@ impl Fault {
         return match word {
             "handles-on-accepting-thread" => Fault::HandlesClientsOnTheAcceptingThread,
             "stops-at-no-open-file" => Fault::StopsWhenNoOpenFileIsLeft,
+            "stops-at-no-open-file-after-a-wait" => Fault::StopsWhenNoOpenFileIsLeftAfterAWait,
+            "raises-the-open-file-limit-back" => Fault::RaisesTheOpenFileLimitBack,
             "keeps-door-open-while-ending" => Fault::KeepsDoorOpenWhileEnding,
             "removes-socket-while-ending" => Fault::RemovesSocketWhileEnding,
             "refuses-while-ending" => Fault::RefusesWhileEnding,
@@ -302,7 +314,9 @@ fn run_small_server(
     socket: &Path,
     serves_at_once: usize,
 ) {
-    if fault == Fault::StopsWhenNoOpenFileIsLeft {
+    if fault == Fault::StopsWhenNoOpenFileIsLeft
+        || fault == Fault::StopsWhenNoOpenFileIsLeftAfterAWait
+    {
         raise_limit_to_its_hard_max(libc::RLIMIT_NOFILE);
     }
     if fault == Fault::NeedsAThread {
@@ -322,7 +336,11 @@ fn run_small_server(
         ending: AtomicBool::new(false),
         socket: socket.to_path_buf(),
     });
+    let mut waited_after_first_accept: bool = false;
     loop {
+        if fault == Fault::RaisesTheOpenFileLimitBack {
+            raise_limit_to_its_hard_max(libc::RLIMIT_NOFILE);
+        }
         if fault == Fault::StopsAtItsCapacity
             && state.open_connections.load(Ordering::Relaxed) >= serves_at_once
         {
@@ -332,7 +350,9 @@ fn run_small_server(
         let (mut stream, _address) = match result {
             Ok(pair) => pair,
             Err(error) if error.raw_os_error() == Some(libc::EMFILE) => {
-                if fault == Fault::StopsWhenNoOpenFileIsLeft {
+                if fault == Fault::StopsWhenNoOpenFileIsLeft
+                    || fault == Fault::StopsWhenNoOpenFileIsLeftAfterAWait
+                {
                     sleep_stuck();
                 }
                 let _ = reserve.take();
@@ -362,7 +382,9 @@ fn run_small_server(
         let reader_stream = match stream.try_clone() {
             Ok(clone) => clone,
             Err(error) if error.raw_os_error() == Some(libc::EMFILE) => {
-                if fault == Fault::StopsWhenNoOpenFileIsLeft {
+                if fault == Fault::StopsWhenNoOpenFileIsLeft
+                    || fault == Fault::StopsWhenNoOpenFileIsLeftAfterAWait
+                {
                     sleep_stuck();
                 }
                 let _ = stream.write_all(b"full\n");
@@ -387,6 +409,10 @@ fn run_small_server(
             }
             handle_connection(fault, stream, Arc::clone(&state));
             state.open_connections.fetch_sub(1, Ordering::Relaxed);
+        }
+        if fault == Fault::StopsWhenNoOpenFileIsLeftAfterAWait && !waited_after_first_accept {
+            waited_after_first_accept = true;
+            thread::sleep(SLOW_ACCEPT_DELAY);
         }
     }
 }

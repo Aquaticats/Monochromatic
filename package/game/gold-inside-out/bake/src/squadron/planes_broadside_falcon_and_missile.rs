@@ -145,7 +145,7 @@ pub fn broadside(q: Vec3) -> (f32, u8) {
         let d = vec3(q.x.abs() - 0.014, (q.y - (f + b) * 0.5).abs() - (f - b) * 0.5, (q.z - 0.23).abs() - 0.15);
         (d.max(Vec3::ZERO).length() + d.max_element().min(0.0) - 0.006) * 0.85
     };
-    best(&[(hull, 1), (deck, 2), (rail, 5), (cabin, 4), (beak, 5), (gun, 6), (mouth, 5), (port, 8), (B_WING.d(m), 3), (B_TAIL.d(m), 3), (fan, 5), (hub, 6), (fire, 7), (fin, 9)])
+    return best(&[(hull, 1), (deck, 2), (rail, 5), (cabin, 4), (beak, 5), (gun, 6), (mouth, 5), (port, 8), (B_WING.d(m), 3), (B_TAIL.d(m), 3), (fan, 5), (hub, 6), (fire, 7), (fin, 9)])
 }
 /// What:
 ///     `broadside_paint` colours the wooden hull,
@@ -166,38 +166,38 @@ pub fn broadside_paint(m: u8, q: Vec3, _: Vec3) -> Paint {
         1 => {
             // Planks, and a pale band along the gun ports.
             if q.z < 0.055 && q.z > -0.050 {
-                p(0xefdcae)
+                return p(0xefdcae)
             } else if (q.z * 22.0).rem_euclid(1.0) < 0.16 {
-                p(0x54270f)
+                return p(0x54270f)
             } else {
-                Paint { alb: hex(0x7a3d1a).lerp(hex(0x96562a), (q.y * 5.0).sin() * 0.5 + 0.5), glow: 0.0 }
+                return Paint { alb: hex(0x7a3d1a).lerp(hex(0x96562a), (q.y * 5.0).sin() * 0.5 + 0.5), glow: 0.0 }
             }
         }
         2 => {
-            if (q.x * 20.0).rem_euclid(1.0) < 0.15 { p(0x8a5c30) } else { p(0xc08c50) }
+            if (q.x * 20.0).rem_euclid(1.0) < 0.15 { return p(0x8a5c30) } else { return p(0xc08c50) }
         }
         3 => {
             let w = if q.y < -0.5 { &B_TAIL } else { &B_WING };
             let (s, c) = w.uv(vec3(q.x.abs(), q.y, q.z));
             // Sail cloth on ribs.
             if c > 0.90 || s > 0.94 {
-                p(0xd29a3c)
+                return p(0xd29a3c)
             } else if (0.66..0.80).contains(&s) {
-                p(0x1f8a86)
+                return p(0x1f8a86)
             } else if (s * 9.0).fract() < 0.07 {
-                p(0xb49a70)
+                return p(0xb49a70)
             } else {
-                Paint { alb: hex(0xe6d3a6).lerp(hex(0xf8edcb), c), glow: 0.0 }
+                return Paint { alb: hex(0xe6d3a6).lerp(hex(0xf8edcb), c), glow: 0.0 }
             }
         }
-        4 => Paint { alb: hex(0x103c3c).lerp(hex(0x8ff0dc), ((q.z - 0.14) * 8.0).clamp(0.0, 1.0) * 0.8), glow: 0.0 },
-        5 => p(0xd29a3c),
-        6 => p(0x3c4148),
-        8 => p(0x1f8a86),
+        4 => return Paint { alb: hex(0x103c3c).lerp(hex(0x8ff0dc), ((q.z - 0.14) * 8.0).clamp(0.0, 1.0) * 0.8), glow: 0.0 },
+        5 => return p(0xd29a3c),
+        6 => return p(0x3c4148),
+        8 => return p(0x1f8a86),
         9 => {
-            if q.z > 0.30 { p(0xd29a3c) } else { p(0x1f8a86) }
+            if q.z > 0.30 { return p(0xd29a3c) } else { return p(0x1f8a86) }
         }
-        _ => g(0xffe2a0, 1.0),
+        _ => return g(0xffe2a0, 1.0),
     }
 }
 
@@ -265,7 +265,7 @@ pub fn falcon(q: Vec3) -> (f32, u8) {
     };
     let eng = cyl_y(m, vec3(0.072, -0.86, 0.0), 0.060, 0.060, 0.02);
     let fire = ball(m, vec3(0.072, -0.905, 0.0), 0.046);
-    best(&[(body, 1), (F_WING.d(m), 2), (F_TAIL.d(m), 2), (beak, 3), (eyes, 8), (can, 4), (rocket, 5), (head, 6), (rack, 9), (fin, 3), (eng, 9), (fire, 7)])
+    return best(&[(body, 1), (F_WING.d(m), 2), (F_TAIL.d(m), 2), (beak, 3), (eyes, 8), (can, 4), (rocket, 5), (head, 6), (rack, 9), (fin, 3), (eng, 9), (fire, 7)])
 }
 /// What:
 ///     `falcon_paint` colours Falcon's emerald and white body,
@@ -286,40 +286,40 @@ pub fn falcon_paint(m: u8, q: Vec3, n: Vec3) -> Paint {
     match m {
         1 => {
             if q.y > 0.52 {
-                p(0xf4f1e2)
+                return p(0xf4f1e2)
             } else if n.z < -0.2 {
                 // Speckled below, like the bird.
-                if ((q.y * 11.0).rem_euclid(1.0) < 0.35) ^ ((q.x * 14.0).rem_euclid(1.0) < 0.5) { p(0xb9c9a8) } else { p(0xf4f1e2) }
+                if ((q.y * 11.0).rem_euclid(1.0) < 0.35) ^ ((q.x * 14.0).rem_euclid(1.0) < 0.5) { return p(0xb9c9a8) } else { return p(0xf4f1e2) }
             } else if (q.y * 7.0 + q.x.abs() * 6.0).rem_euclid(1.0) < 0.10 {
-                p(0x0c5a40)
+                return p(0x0c5a40)
             } else {
-                p(0x159a68)
+                return p(0x159a68)
             }
         }
         2 => {
             let (s, c) = if q.y < -0.62 && q.x.abs() < 0.42 { F_TAIL.uv(vec3(q.x.abs(), q.y, q.z)) } else { F_WING.uv(vec3(q.x.abs(), q.y, q.z)) };
             // Long feathers along the back edge, small ones before them.
             if c > 0.93 {
-                p(0xe9b14a)
+                return p(0xe9b14a)
             } else if n.z < -0.2 {
-                p(0xe6e6d2)
+                return p(0xe6e6d2)
             } else if c < 0.34 {
-                if (s * 11.0).fract() < 0.12 { p(0x0c5a40) } else if c < 0.08 { p(0xf4f1e2) } else { p(0x24b981) }
+                if (s * 11.0).fract() < 0.12 { return p(0x0c5a40) } else if c < 0.08 { return p(0xf4f1e2) } else { return p(0x24b981) }
             } else if c < 0.40 {
-                p(0xf4f1e2)
+                return p(0xf4f1e2)
             } else if ((s * 15.0).fract() - 0.5).abs() * 0.24 + (c * 6.0).fract() * 0.20 < 0.045 {
-                p(0x0c5a40)
+                return p(0x0c5a40)
             } else {
-                Paint { alb: hex(0x0f7f56).lerp(hex(0x1ea873), c), glow: 0.0 }
+                return Paint { alb: hex(0x0f7f56).lerp(hex(0x1ea873), c), glow: 0.0 }
             }
         }
-        3 => p(0xe9b14a),
-        4 => Paint { alb: hex(0x3a2408).lerp(hex(0xffd070), ((q.z - 0.09) * 8.0).clamp(0.0, 1.0) * 0.8), glow: 0.0 },
-        5 => p(0xf0efe8),
-        6 => p(0xe0452f),
-        8 => g(0xffd24a, 0.8),
-        9 => p(0x4b5660),
-        _ => g(0xc4ffe4, 1.0),
+        3 => return p(0xe9b14a),
+        4 => return Paint { alb: hex(0x3a2408).lerp(hex(0xffd070), ((q.z - 0.09) * 8.0).clamp(0.0, 1.0) * 0.8), glow: 0.0 },
+        5 => return p(0xf0efe8),
+        6 => return p(0xe0452f),
+        8 => return g(0xffd24a, 0.8),
+        9 => return p(0x4b5660),
+        _ => return g(0xc4ffe4, 1.0),
     }
 }
 
@@ -332,12 +332,12 @@ pub fn missile(q: Vec3) -> (f32, u8) {
     let plate = |r: Vec3, y: f32, long: f32, wide: f32| {
         let back = ((r.x - 0.1) / wide).clamp(0.0, 1.0) * long * 0.6;
         let d = vec3(r.x - 0.1 - wide, (r.y - y + back * 0.5).abs() - long * 0.5 + back * 0.4, r.z.abs() - 0.014);
-        (d.max(Vec3::ZERO).length() + d.max_element().min(0.0) - 0.006) * 0.75
+        return (d.max(Vec3::ZERO).length() + d.max_element().min(0.0) - 0.006) * 0.75
     };
     let up = vec3(q.z.abs(), q.y, q.x);
     let fins = plate(m, -0.62, 0.34, 0.30).min(plate(up, -0.62, 0.34, 0.30)).min(plate(m, 0.16, 0.18, 0.17)).min(plate(up, 0.16, 0.18, 0.17));
     let fire = ball(q, vec3(0.0, -0.74, 0.0), 0.100);
-    best(&[(body, 1), (head, 2), (band, 3), (fins, 4), (fire, 7)])
+    return best(&[(body, 1), (head, 2), (band, 3), (fins, 4), (fire, 7)])
 }
 /// What:
 ///     `missile_paint` colours the missile's white body with a green band,
@@ -354,11 +354,11 @@ pub fn missile(q: Vec3) -> (f32, u8) {
 pub fn missile_paint(m: u8, q: Vec3, _: Vec3) -> Paint {
     match m {
         1 => {
-            if line(q.y + 0.10, 0.05) { p(0x159a68) } else { p(0xf0efe8) }
+            if line(q.y + 0.10, 0.05) { return p(0x159a68) } else { return p(0xf0efe8) }
         }
-        2 => p(0xe0452f),
-        3 => p(0xe9b14a),
-        4 => p(0x9aa6ae),
-        _ => g(0xfff0c0, 1.0),
+        2 => return p(0xe0452f),
+        3 => return p(0xe9b14a),
+        4 => return p(0x9aa6ae),
+        _ => return g(0xfff0c0, 1.0),
     }
 }

@@ -187,7 +187,7 @@ pub fn frame_basis(v: Views, i: u32, j: u32) -> (Vec3, Vec3, Vec3) {
             let b = (CHASE_LOW + (CHASE_HIGH - CHASE_LOW) * j as f32 / (rows - 1) as f32).to_radians();
             let f = vec3(a.sin() * b.cos(), -b.sin(), a.cos() * b.cos());
             let up = (Vec3::Y - f * f.y).normalize();
-            (f, up.cross(f), up)
+            return (f, up.cross(f), up)
         }
         Views::Above { .. } | Views::Half { .. } => {
             let g = match v {
@@ -201,7 +201,7 @@ pub fn frame_basis(v: Views, i: u32, j: u32) -> (Vec3, Vec3, Vec3) {
             let f = vec3(th.sin() * dir.x, th.sin() * dir.y, th.cos());
             // Turn the y axis by the shortest turn that brings z to f.
             let up = Vec3::Y - (f + Vec3::Z) * (f.y / (1.0 + f.z));
-            (f, up.cross(f), up)
+            return (f, up.cross(f), up)
         }
     }
 }
@@ -237,7 +237,7 @@ pub fn place(v: Views, d: Vec3) -> Vec2 {
             vec2(if matches!(v, Views::Half { .. }) { g.x } else { g.x * 0.5 + 0.5 }, g.y * 0.5 + 0.5)
         }
     };
-    at.clamp(Vec2::ZERO, Vec2::ONE)
+    return at.clamp(Vec2::ZERO, Vec2::ONE)
 }
 
 /// What:
@@ -294,8 +294,8 @@ pub struct Px {
 /// ```
 fn normal(m: &Model, p: Vec3) -> Vec3 {
     let e = 0.0016;
-    let d = |v: Vec3| (m.shape)(p + v * e).0 - (m.shape)(p - v * e).0;
-    vec3(d(Vec3::X), d(Vec3::Y), d(Vec3::Z)).normalize_or(Vec3::Z)
+    let d = |v: Vec3| return (m.shape)(p + v * e).0 - (m.shape)(p - v * e).0;
+    return vec3(d(Vec3::X), d(Vec3::Y), d(Vec3::Z)).normalize_or(Vec3::Z)
 }
 
 /// What:
@@ -370,7 +370,7 @@ fn ray(m: &Model, f: Vec3, o: Vec3, mut t: f32) -> Option<Hit> {
             break;
         }
     }
-    None
+    return None
 }
 /// What:
 ///     `const STEP: f32 = 0.86` is the share of the distance to the surface that each ray step takes.
@@ -418,9 +418,9 @@ fn pixel(m: &Model, (f, u, v): (Vec3, Vec3, Vec3), (x, y): (usize, usize), size:
             hits += 1;
         }
     }
-    (hits > 0).then(|| {
+    return (hits > 0).then(|| {
         let k = 1.0 / hits as f32;
-        (Hit { col: sum.col * k, n: sum.n.normalize_or(f), depth: sum.depth * k, glow: sum.glow * k }, hits as f32 / (ss * ss) as f32)
+        return (Hit { col: sum.col * k, n: sum.n.normalize_or(f), depth: sum.depth * k, glow: sum.glow * k }, hits as f32 / (ss * ss) as f32)
     })
 }
 
@@ -441,7 +441,7 @@ fn pixel(m: &Model, (f, u, v): (Vec3, Vec3, Vec3), (x, y): (usize, usize), size:
 /// One picture,
 /// with the same care for every pixel.
 pub fn draw(m: &Model, i: u32, j: u32, size: usize, ss: usize) -> Vec<Px> {
-    draw_from(m, frame_basis(m.views, i, j), size, ss)
+    return draw_from(m, frame_basis(m.views, i, j), size, ss)
 }
 /// What:
 ///     `pub fn draw_from(m: &Model, way, size, ss) -> Vec<Px>` is `draw` with the view given directly as the direction towards the viewer and the picture's right and up,
@@ -458,8 +458,8 @@ pub fn draw(m: &Model, i: u32, j: u32, size: usize, ss: usize) -> Vec<Px> {
 /// towards the viewer,
 /// right and up.
 pub fn draw_from(m: &Model, way: (Vec3, Vec3, Vec3), size: usize, ss: usize) -> Vec<Px> {
-    let px = (0..size * size).map(|k| pixel(m, way, (k % size, k / size), size, ss, -9.0)).collect();
-    finish(px, way, size, 10)
+    let px = (0..size * size).map(|k| return pixel(m, way, (k % size, k / size), size, ss, -9.0)).collect();
+    return finish(px, way, size, 10)
 }
 
 /// What:
@@ -504,7 +504,7 @@ pub fn draw_fast(m: &Model, i: u32, j: u32, size: usize) -> Vec<Px> {
     let reach = (B as f32 + 1.0) * 2f32.sqrt() / size as f32 * PAD;
     for by in 0..n {
         for bx in 0..n {
-            let mid = |b: usize| (b as f32 + 0.5) / n as f32 * 2.0 - 1.0;
+            let mid = |b: usize| return (b as f32 + 0.5) / n as f32 * 2.0 - 1.0;
             let o = (u * mid(bx) - v * mid(by)) * PAD;
             let r = (o.length() - reach).max(0.0);
             if r > 1.0 {
@@ -562,7 +562,7 @@ pub fn draw_fast(m: &Model, i: u32, j: u32, size: usize) -> Vec<Px> {
         }
     }
     // As far as in the small pictures, seen from the middle of the thing.
-    finish(px, way, size, size * 10 / 192)
+    return finish(px, way, size, size * 10 / 192)
 }
 
 /// What:
@@ -587,7 +587,7 @@ pub fn draw_fast(m: &Model, i: u32, j: u32, size: usize) -> Vec<Px> {
 /// seen from the picture (rg),
 /// its depth (b) and its glow (a).
 pub fn surface(px: &[Px], size: usize) -> Vec<u8> {
-    let q8 = |v: f32| (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
+    let q8 = |v: f32| return (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
     let half = size / 2;
     let mut out = Vec::with_capacity(half * half * 4);
     for y in 0..half {
@@ -604,7 +604,7 @@ pub fn surface(px: &[Px], size: usize) -> Vec<u8> {
             out.extend([q8(n.x / w * 0.5 + 0.5), q8(n.y / w * 0.5 + 0.5), q8(d / w * 0.5 + 0.5), q8(g / w)]);
         }
     }
-    out
+    return out
 }
 
 /// What:
@@ -624,10 +624,10 @@ pub fn surface(px: &[Px], size: usize) -> Vec<u8> {
 /// at half the size, -1 to 1.
 pub fn depth(px: &[Px], size: usize) -> Vec<f32> {
     let half = size / 2;
-    (0..half * half)
+    return (0..half * half)
         .map(|c| {
-            let four = [0, 1, size, size + 1].map(|k| &px[c / half * 2 * size + c % half * 2 + k]);
-            four.iter().map(|p| p.depth * (p.a + 0.001)).sum::<f32>() / four.iter().map(|p| p.a + 0.001).sum::<f32>()
+            let four = [0, 1, size, size + 1].map(|k| return &px[c / half * 2 * size + c % half * 2 + k]);
+            return four.iter().map(|p| return p.depth * (p.a + 0.001)).sum::<f32>() / four.iter().map(|p| return p.a + 0.001).sum::<f32>()
         })
         .collect()
 }
@@ -647,43 +647,43 @@ pub fn depth(px: &[Px], size: usize) -> Vec<f32> {
 /// ```
 fn finish(px: Vec<Option<(Hit, f32)>>, (_, u, v): (Vec3, Vec3, Vec3), size: usize, spread: usize) -> Vec<Px> {
     let none = Px { col: Vec3::ZERO, a: 0.0, n: Vec2::ZERO, depth: 0.0, glow: 0.0 };
-    let mut out: Vec<Px> = px.into_iter().map(|p| p.map_or(none, |(h, a)| Px { col: h.col, a, n: vec2(h.n.dot(u), h.n.dot(v)), depth: h.depth, glow: h.glow })).collect();
+    let mut out: Vec<Px> = px.into_iter().map(|p| return p.map_or(none, |(h, a)| return Px { col: h.col, a, n: vec2(h.n.dot(u), h.n.dot(v)), depth: h.depth, glow: h.glow })).collect();
     // Spread the edge colours outwards so smoothing never picks up black.
-    let mut known: Vec<bool> = out.iter().map(|p| p.a > 0.0).collect();
+    let mut known: Vec<bool> = out.iter().map(|p| return p.a > 0.0).collect();
     let around = |c: usize| {
         let (x, y) = ((c % size) as i32, (c / size) as i32);
-        [(1i32, 0i32), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)]
+        return [(1i32, 0i32), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)]
             .into_iter()
-            .map(move |(dx, dy)| (x + dx, y + dy))
-            .filter(move |&(a, b)| a >= 0 && b >= 0 && a < size as i32 && b < size as i32)
-            .map(move |(a, b)| b as usize * size + a as usize)
+            .map(move |(dx, dy)| return (x + dx, y + dy))
+            .filter(move |&(a, b)| return a >= 0 && b >= 0 && a < size as i32 && b < size as i32)
+            .map(move |(a, b)| return b as usize * size + a as usize)
     };
-    let mut rim: Vec<usize> = (0..size * size).filter(|&c| !known[c] && around(c).any(|q| known[q])).collect();
+    let mut rim: Vec<usize> = (0..size * size).filter(|&c| return !known[c] && around(c).any(|q| return known[q])).collect();
     for _ in 0..spread {
         let new: Vec<Px> = rim
             .iter()
             .map(|&c| {
                 let (mut p, mut w) = (none, 0.0);
-                for q in around(c).filter(|&q| known[q]) {
+                for q in around(c).filter(|&q| return known[q]) {
                     p.col += out[q].col;
                     p.n += out[q].n;
                     p.depth += out[q].depth;
                     p.glow += out[q].glow;
                     w += 1.0;
                 }
-                Px { col: p.col / w, a: 0.0, n: p.n / w, depth: p.depth / w, glow: p.glow / w }
+                return Px { col: p.col / w, a: 0.0, n: p.n / w, depth: p.depth / w, glow: p.glow / w }
             })
             .collect();
         for (&c, p) in rim.iter().zip(new) {
             out[c] = p;
             known[c] = true;
         }
-        let mut next: Vec<usize> = rim.iter().flat_map(|&c| around(c)).filter(|&q| !known[q]).collect();
+        let mut next: Vec<usize> = rim.iter().flat_map(|&c| return around(c)).filter(|&q| return !known[q]).collect();
         next.sort_unstable();
         next.dedup();
         rim = next;
     }
-    out
+    return out
 }
 
 

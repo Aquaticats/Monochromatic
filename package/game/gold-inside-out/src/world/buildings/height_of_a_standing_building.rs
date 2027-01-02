@@ -49,7 +49,7 @@ use super::*;
 /// with an edge about one map cell wide so walls stay smooth.
 #[inline]
 fn inside(sd: f32) -> f32 {
-    (0.5 - sd / 0.32).clamp(0.0, 1.0)
+    return (0.5 - sd / 0.32).clamp(0.0, 1.0)
 }
 
 #[inline]
@@ -72,7 +72,7 @@ fn inside(sd: f32) -> f32 {
 /// ```
 fn sd_box(p: Vec2, b: Vec2) -> f32 {
     let d = p.abs() - b;
-    d.max(Vec2::ZERO).length() + d.x.max(d.y).min(0.0)
+    return d.max(Vec2::ZERO).length() + d.x.max(d.y).min(0.0)
 }
 
 /// What:
@@ -98,7 +98,7 @@ fn sd_box(p: Vec2, b: Vec2) -> f32 {
 #[inline]
 fn sd_oct(p: Vec2, r: f32) -> f32 {
     let q = p.abs();
-    (q.x.max(q.y)).max((q.x + q.y) * std::f32::consts::FRAC_1_SQRT_2) - r
+    return (q.x.max(q.y)).max((q.x + q.y) * std::f32::consts::FRAC_1_SQRT_2) - r
 }
 
 /// Height above the base at a point given in the building's own axes.
@@ -367,5 +367,5 @@ pub fn profile(s: &Site, p: Vec2) -> f32 {
             }
         }
     }
-    h
+    return h
 }

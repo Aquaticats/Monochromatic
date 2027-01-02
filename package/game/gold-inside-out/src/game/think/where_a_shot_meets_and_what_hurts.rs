@@ -58,7 +58,7 @@ pub fn meet(from: Vec3, speed: f32, at: Vec3, vel: Vec3) -> Option<(f32, Vec3)> 
         let (lo, hi) = (one.min(two), one.max(two));
         if lo > 0.0 { lo } else { hi }
     };
-    (time > 0.0).then(|| (time, at + vel * time))
+    return (time > 0.0).then(|| return (time, at + vel * time))
 }
 
 /// The same for a mark that turns to a new course:
@@ -80,7 +80,7 @@ pub fn meet_turning(from: Vec3, speed: f32, own: Vec3, m: &Mark, course: Vec3) -
         out = Some((when, spot + own * when, (spot - from).normalize_or(-Vec3::Y)));
         time = when;
     }
-    out
+    return out
 }
 
 /// Is the straight way from `a` to `b` free of land and walls?
@@ -97,7 +97,7 @@ pub fn clear(terrain: &Terrain, a: Vec3, b: Vec3, skip: f32) -> bool {
         }
         k += 1.0;
     }
-    true
+    return true
 }
 
 /// Something that will hurt whatever it meets.
@@ -134,7 +134,7 @@ pub fn risk(at: Vec3, vel: Vec3, list: &[Danger], ahead: f32) -> f32 {
         if d.body {
             // Being close already is no reason to cross its way: what counts is where this leads.
             let soon = (p + v * (ahead * 0.55)).length();
-            let bad = |near: f32| if near < 1.0 { 1.0 + 2.0 * (1.0 - near) } else { ((1.7 - near) / 0.7).max(0.0) * d.shy };
+            let bad = |near: f32| if near < 1.0 { return 1.0 + 2.0 * (1.0 - near) } else { return ((1.7 - near) / 0.7).max(0.0) * d.shy };
             sum += d.harm * (0.45 * bad(near) + 0.55 * bad(soon));
             continue;
         }
@@ -144,7 +144,7 @@ pub fn risk(at: Vec3, vel: Vec3, list: &[Danger], ahead: f32) -> f32 {
             sum += d.harm * bad * (1.0 - 0.45 * time / ahead);
         }
     }
-    sum
+    return sum
 }
 
 /// Shots of one side,
@@ -152,7 +152,7 @@ pub fn risk(at: Vec3, vel: Vec3, list: &[Danger], ahead: f32) -> f32 {
 /// `room` is the size of whoever must dodge.
 pub fn dangers<'a>(shots: impl Iterator<Item = (&'a Shot, &'a Body)>, own: bool, room: Vec3) -> Vec<Danger> {
     let mut v: Vec<(u32, Danger)> = shots
-        .filter(|(s, _)| s.foe != own)
+        .filter(|(s, _)| return s.foe != own)
         .map(|(s, b)| {
             let room = match s.sort {
                 Sort::Shell { blast, .. } => Vec3::splat(blast) + room * 0.4,
@@ -162,17 +162,17 @@ pub fn dangers<'a>(shots: impl Iterator<Item = (&'a Shot, &'a Body)>, own: bool,
                 Sort::Flame { .. } => Vec3::splat(t::FLAME_SIZE.1 * 0.7) + room,
                 _ => room,
             };
-            (b.id, Danger { at: b.pos, vel: s.vel - Vec3::Z * s.drop * 0.3, room, harm: s.damage, body: false, shy: 0.5 })
+            return (b.id, Danger { at: b.pos, vel: s.vel - Vec3::Z * s.drop * 0.3, room, harm: s.damage, body: false, shy: 0.5 })
         })
         .collect();
-    v.sort_unstable_by_key(|x| x.0);
-    v.into_iter().map(|x| x.1).collect()
+    v.sort_unstable_by_key(|x| return x.0);
+    return v.into_iter().map(|x| return x.1).collect()
 }
 
 /// How much a spot lies in the way of a plane's weapon,
 /// from 0 to 1.
 pub fn in_sights(m: &Mark, at: Vec3, size: f32) -> f32 {
-    m.kind.arm().covers(m.at, at, size, m.cone, m.level)
+    return m.kind.arm().covers(m.at, at, size, m.cone, m.level)
 }
 
 /// The harm of flying into something:

@@ -51,7 +51,7 @@ const BEAT: f32 = 1000.0 / 60.0;
 fn frame(n: u32) -> Frame {
     // The card's clock runs a little differently.
     let asked = n as f64 * BEAT as f64 + 5.0;
-    Frame { n, gap: BEAT, game: 3.0, orders: 2.0, legs: [2.0, 0.5, 0.2, 1.0, 0.3, BEAT - 4.0], window: 0.1, still: 0.1, asked, began: asked * 1.0001 + 7000.5, parts: [1.0, 0.5, 0.0, 1.0], stages: [6.0, 0.5, 1.5, 0.4, 0.6, 3.0], known: true, moves: true, flies: true, way: 0 }
+    return Frame { n, gap: BEAT, game: 3.0, orders: 2.0, legs: [2.0, 0.5, 0.2, 1.0, 0.3, BEAT - 4.0], window: 0.1, still: 0.1, asked, began: asked * 1.0001 + 7000.5, parts: [1.0, 0.5, 0.0, 1.0], stages: [6.0, 0.5, 1.5, 0.4, 0.6, 3.0], known: true, moves: true, flies: true, way: 0 }
 }
 
 /// What:
@@ -74,7 +74,7 @@ fn the_lines_name_what_came_late_and_why() {
         let mut f = f;
         f.gap += ms;
         f.legs[leg as usize] += ms;
-        f
+        return f
     };
     list[100] = Frame { game: 41.0, parts: [2.0, 38.0, 0.0, 1.0], ..gap(list[100], Leg::Game, 33.3) };
     // The card needs too long for one frame, and that shows two later.
@@ -103,7 +103,7 @@ fn the_lines_name_what_came_late_and_why() {
         "Graphics card: 9.0 ms a frame, and the slowest in a hundred 9.0: land 6.0, blending the land 0.5, planes, shots and smoke 1.5, glow 0.4, last touches and display 0.6.",
         "Drawn by A card (Vulkan) in a full screen of 3840x2160, the land at 75% of that size (automatic, from 60% to 100%, changed 3 times), with glow.",
     ] {
-        assert!(s.lines().any(|l| l == line), "{line}");
+        assert!(s.lines().any(|l| return l == line), "{line}");
     }
     // What the automatic settings hear of the same: the processor's fault is not the card's.
     let r = reading(&list[90..210], BEAT);
@@ -126,7 +126,7 @@ fn the_lines_name_what_came_late_and_why() {
 #[test]
 fn a_late_picture_that_is_made_up_for_is_not_shown_again() {
     // A screen of 59.9 Hz that says 60, and frames that come up to a third of a beat early or late.
-    let mut list: Vec<Frame> = (0..9000).map(|n| Frame { gap: BEAT * 60.0 / 59.9 + if n % 2 == 0 { 5.0 } else { -5.0 }, ..frame(n) }).collect();
+    let mut list: Vec<Frame> = (0..9000).map(|n| return Frame { gap: BEAT * 60.0 / 59.9 + if n % 2 == 0 { 5.0 } else { -5.0 }, ..frame(n) }).collect();
     assert_eq!(repeats(&list, BEAT), []);
     // Thirteen milliseconds late, and the next two that much sooner.
     (list[1000].gap, list[1001].gap, list[1002].gap) = (BEAT + 13.0, BEAT - 7.0, BEAT - 6.0);
@@ -134,7 +134,7 @@ fn a_late_picture_that_is_made_up_for_is_not_shown_again() {
     // One beat without a picture, and four of them.
     list[4000].gap += BEAT;
     list[7000].gap += BEAT * 4.0;
-    assert_eq!(repeats(&list, BEAT).iter().map(|r| r.1).collect::<Vec<_>>(), [1, 4]);
+    assert_eq!(repeats(&list, BEAT).iter().map(|r| return r.1).collect::<Vec<_>>(), [1, 4]);
 }
 
 /// What:
@@ -156,7 +156,7 @@ fn steps(shown: impl Iterator<Item = u32>, rag: f64, beat: f64, said: f64) -> Ve
         let r = (seed >> 8) as f64 / 16_777_216.0 - 0.5;
         out.push(e.step(t + r * 2.0 * rag * beat, said));
     }
-    out.windows(2).map(|w| (w[1] - w[0]) / beat).collect()
+    return out.windows(2).map(|w| return (w[1] - w[0]) / beat).collect()
 }
 
 /// What:
@@ -176,17 +176,17 @@ fn steps(shown: impl Iterator<Item = u32>, rag: f64, beat: f64, said: f64) -> Ve
 fn ragged_frames_get_an_even_clock() {
     let beat = 1.0 / 60.0;
     // Frames that begin up to a fifth of a beat early or late move the picture by whole beats.
-    let v = steps((0..2000).map(|_| 1), 0.2, beat, beat);
-    assert!(v[100..].iter().all(|s| (s - 1.0).abs() < 0.02), "{:?}", v[100..].iter().fold(0.0f64, |a, s| a.max((s - 1.0).abs())));
+    let v = steps((0..2000).map(|_| return 1), 0.2, beat, beat);
+    assert!(v[100..].iter().all(|s| return (s - 1.0).abs() < 0.02), "{:?}", v[100..].iter().fold(0.0f64, |a, s| return a.max((s - 1.0).abs())));
     // A screen of 59.94 Hz that says 60: the clock does not run away.
-    let v = steps((0..60_000).map(|_| 1), 0.1, 1.0 / 59.94, beat);
+    let v = steps((0..60_000).map(|_| return 1), 0.1, 1.0 / 59.94, beat);
     assert!((v.iter().sum::<f64>() - 60_000.0).abs() < 0.6);
     // Every third frame shown twice as long.
-    let v = steps((0..3000).map(|i| 1 + (i % 3 == 0) as u32), 0.2, beat, beat);
-    assert!((0..3000).skip(100).all(|i| (v[i] - 1.0 - (i % 3 == 0) as u32 as f64).abs() < 0.02));
+    let v = steps((0..3000).map(|i| return 1 + (i % 3 == 0) as u32), 0.2, beat, beat);
+    assert!((0..3000).skip(100).all(|i| return (v[i] - 1.0 - (i % 3 == 0) as u32 as f64).abs() < 0.02));
     // A long wait goes by at once, and time never goes back.
-    let v = steps((0..200).map(|i| if i == 100 { 90 } else { 1 }), 0.2, beat, beat);
-    assert!(v[100] > 88.0 && v.iter().all(|s| *s >= 0.0));
+    let v = steps((0..200).map(|i| if i == 100 { return 90 } else { return 1 }), 0.2, beat, beat);
+    assert!(v[100] > 88.0 && v.iter().all(|s| return *s >= 0.0));
 }
 
 /// What:
@@ -204,6 +204,6 @@ fn ragged_frames_get_an_even_clock() {
 fn a_screen_without_a_beat_gets_the_plain_time() {
     // As with a screen that shows each picture whenever it is done: 21 ms apart, not whole beats.
     let (mut e, beat) = (Even::default(), 1.0 / 60.0);
-    let t: Vec<f64> = (0..400).map(|i| e.step(i as f64 * 0.021, beat)).collect();
-    assert!(t.windows(2).skip(200).all(|w| (w[1] - w[0] - 0.021).abs() < 1e-6));
+    let t: Vec<f64> = (0..400).map(|i| return e.step(i as f64 * 0.021, beat)).collect();
+    assert!(t.windows(2).skip(200).all(|w| return (w[1] - w[0] - 0.021).abs() < 1e-6));
 }

@@ -147,12 +147,12 @@ pub struct Level {
 
 /// Middle of the river at a distance along the valley.
 pub fn river_x(y: f32) -> f32 {
-    26.0 * (y / 168.0 + 0.6).sine() + 13.0 * (y / 67.0 + 1.3).sine()
+    return 26.0 * (y / 168.0 + 0.6).sine() + 13.0 * (y / 67.0 + 1.3).sine()
 }
 
 /// Half width of the river.
 pub fn river_w(y: f32) -> f32 {
-    8.5 + 2.6 * (y / 91.0).sine() + 1.6 * (y / 37.0 + 2.0).sine()
+    return 8.5 + 2.6 * (y / 91.0).sine() + 1.6 * (y / 37.0 + 2.0).sine()
 }
 
 /// What:
@@ -171,7 +171,7 @@ pub fn river_w(y: f32) -> f32 {
 /// }
 /// ```
 fn site(kind: Kind, x: f32, y: f32, r: f32, tall: f32, rot_deg: f32) -> Site {
-    Site { kind, pos: vec2(x, y), r, tall, rot: rot_deg.to_radians(), base: 0.0 }
+    return Site { kind, pos: vec2(x, y), r, tall, rot: rot_deg.to_radians(), base: 0.0 }
 }
 
 /// What:
@@ -184,7 +184,7 @@ fn site(kind: Kind, x: f32, y: f32, r: f32, tall: f32, rot_deg: f32) -> Site {
 /// function road(ax: number, ay: number, bx: number, by: number): Road { return { a: vec2(ax, ay), b: vec2(bx, by) }; }
 /// ```
 fn road(ax: f32, ay: f32, bx: f32, by: f32) -> Road {
-    Road { a: vec2(ax, ay), b: vec2(bx, by) }
+    return Road { a: vec2(ax, ay), b: vec2(bx, by) }
 }
 
 /// What:
@@ -214,7 +214,7 @@ impl Road {
     pub fn distance(&self, p: Vec2) -> f32 {
         let d = self.b - self.a;
         let t = ((p - self.a).dot(d) / d.length_squared()).clamp(0.0, 1.0);
-        p.distance(self.a + d * t)
+        return p.distance(self.a + d * t)
     }
 }
 
@@ -318,7 +318,7 @@ impl Level {
             site(Pad, -28.0, 2470.0, 13.0, 2.2, 0.0),
             site(Pad, 28.0, 2530.0, 13.0, 2.2, 0.0),
         ];
-        Level {
+        return Level {
             start: 120.0,
             end: 2580.0,
             sites,
@@ -388,7 +388,7 @@ impl Level {
             },
             mines: [(-20.0, 640.0, 22.0), (2.0, 648.0, 29.0), (22.0, 640.0, 20.0), (-30.0, 1000.0, 32.0), (-6.0, 1006.0, 25.0), (12.0, 996.0, 34.0), (-26.0, 1270.0, 25.0), (-6.0, 1282.0, 35.0), (16.0, 1274.0, 29.0), (34.0, 1440.0, 34.0), (2.0, 1436.0, 24.0), (-20.0, 1446.0, 37.0), (-14.0, 1626.0, 22.0), (0.0, 1634.0, 34.0), (16.0, 1624.0, 25.0), (-30.0, 1896.0, 39.0), (0.0, 1900.0, 29.0), (30.0, 1896.0, 39.0), (-16.0, 2128.0, 25.0), (4.0, 2136.0, 37.0), (20.0, 2126.0, 24.0)]
                 .into_iter()
-                .map(|(x, y, z)| bevy::math::vec3(x, y, z))
+                .map(|(x, y, z)| return bevy::math::vec3(x, y, z))
                 .collect(),
             parts: vec![(200.0, "The lakes"), (985.0, "The violet pass"), (1800.0, "The citadel")],
             seed: 7,

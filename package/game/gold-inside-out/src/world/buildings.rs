@@ -206,19 +206,19 @@ impl Kind {
     /// as a multiple of `r`.
     pub fn reach(self) -> f32 {
         match self {
-            Kind::Ziggurat => 1.5,
-            Kind::Vault | Kind::Obelisk => 1.75,
-            Kind::Dome => 1.3,
-            Kind::Wall => 1.12,
-            Kind::Pad => 1.12,
-            Kind::TankWorks | Kind::Hangar | Kind::Shipyard => 1.42,
-            Kind::Yard => 1.45,
-            _ => 1.06,
+            Kind::Ziggurat => return 1.5,
+            Kind::Vault | Kind::Obelisk => return 1.75,
+            Kind::Dome => return 1.3,
+            Kind::Wall => return 1.12,
+            Kind::Pad => return 1.12,
+            Kind::TankWorks | Kind::Hangar | Kind::Shipyard => return 1.42,
+            Kind::Yard => return 1.45,
+            _ => return 1.06,
         }
     }
     /// Keeps building machines or towers while it stands.
     pub fn factory(self) -> bool {
-        matches!(self, Kind::TankWorks | Kind::Hangar | Kind::Shipyard | Kind::MineWorks | Kind::Yard)
+        return matches!(self, Kind::TankWorks | Kind::Hangar | Kind::Shipyard | Kind::MineWorks | Kind::Yard)
     }
 }
 
@@ -309,7 +309,7 @@ impl Site {
 /// reach(): number { return this.r * this.kind.reach() + 1.5; }
 /// ```
     pub fn reach(&self) -> f32 {
-        self.r * self.kind.reach() + 1.5
+        return self.r * self.kind.reach() + 1.5
     }
 /// What:
 ///     `to_local` takes a point in valley coordinates,
@@ -331,6 +331,6 @@ impl Site {
     pub fn to_local(&self, p: Vec2) -> Vec2 {
         let d = p - self.pos;
         let (s, c) = (self.rot.sine(), self.rot.cosine());
-        vec2(d.x * c + d.y * s, -d.x * s + d.y * c)
+        return vec2(d.x * c + d.y * s, -d.x * s + d.y * c)
     }
 }

@@ -63,9 +63,9 @@ pub(super) fn move_shots(
     mut lights: MessageWriter<Light>,
 ) {
     let dt = time.delta_secs();
-    let foe_list = in_order(foes.iter().map(|(e, _, b)| (e, b)));
-    let plane_list = in_order(planes.iter().filter(|(_, p, _)| p.flying()).map(|(e, _, b)| (e, b)));
-    'shots: for e in in_order(shots.iter().map(|(e, _, b)| (e, b))) {
+    let foe_list = in_order(foes.iter().map(|(e, _, b)| return (e, b)));
+    let plane_list = in_order(planes.iter().filter(|(_, p, _)| return p.flying()).map(|(e, _, b)| return (e, b)));
+    'shots: for e in in_order(shots.iter().map(|(e, _, b)| return (e, b))) {
         let Ok((_, mut s, mut b)) = shots.get_mut(e) else { continue };
         b.prev = b.pos;
         s.life -= dt;
@@ -84,18 +84,18 @@ pub(super) fn move_shots(
         let (enemy, own_vel) = (s.foe, s.vel);
         if let Sort::Missile { mark, by, cone, fins, top, .. } = &mut s.sort {
             // Its target, as long as whoever fired it keeps that in front.
-            let from = if enemy { foe_list.iter().find_map(|&who| foes.get(who).ok().filter(|f| f.2.id == *by).map(|f| (f.2.pos, f.1.nose()))) } else { plane_list.iter().find_map(|&who| planes.get(who).ok().filter(|p| p.2.id == *by).map(|p| (p.2.pos, Vec3::Y))) };
+            let from = if enemy { foe_list.iter().find_map(|&who| return foes.get(who).ok().filter(|f| return f.2.id == *by).map(|f| return (f.2.pos, f.1.nose()))) } else { plane_list.iter().find_map(|&who| return planes.get(who).ok().filter(|p| return p.2.id == *by).map(|p| return (p.2.pos, Vec3::Y))) };
             let goal = if *mark == 0 {
                 None
             } else if *mark >= SITES {
                 let i = (*mark - SITES) as usize;
-                sites.standing(i).then(|| (Missiles::wall(&terrain.sites[i]), Vec3::ZERO))
+                sites.standing(i).then(|| return (Missiles::wall(&terrain.sites[i]), Vec3::ZERO))
             } else if enemy {
-                plane_list.iter().find_map(|&who| planes.get(who).ok().filter(|p| p.2.id == *mark).map(|p| (p.2.pos, p.1.air.vel)))
+                plane_list.iter().find_map(|&who| return planes.get(who).ok().filter(|p| return p.2.id == *mark).map(|p| return (p.2.pos, p.1.air.vel)))
             } else {
-                foe_list.iter().find_map(|&who| foes.get(who).ok().filter(|f| f.2.id == *mark).map(|f| (f.2.pos, f.1.vel)))
+                foe_list.iter().find_map(|&who| return foes.get(who).ok().filter(|f| return f.2.id == *mark).map(|f| return (f.2.pos, f.1.vel)))
             };
-            let held = goal.zip(from).filter(|((to, _), (at, nose))| between(*to - *at, *nose) <= *cone + 1.0);
+            let held = goal.zip(from).filter(|((to, _), (at, nose))| return between(*to - *at, *nose) <= *cone + 1.0);
             let mut way = own_vel.normalize_or(Vec3::Y);
             match held {
                 Some(((to, own), _)) => way = turn_to(way, chase(b.pos, own_vel, to, own), (*fins * dt).to_radians()).0,
@@ -112,7 +112,7 @@ pub(super) fn move_shots(
             // Bursts when its time is up or a plane is close enough.
             *fuse -= dt;
             let reach = *blast;
-            let near = plane_list.iter().any(|&who| planes.get(who).unwrap().2.pos.distance(to) < reach * 0.5);
+            let near = plane_list.iter().any(|&who| return planes.get(who).unwrap().2.pos.distance(to) < reach * 0.5);
             let land = to.z <= terrain.surface(to.truncate());
             if *fuse <= 0.0 || near || land {
                 let mut hit = false;
@@ -142,13 +142,13 @@ pub(super) fn move_shots(
             let old = (age / t::FLAME_LIFE).min(1.0);
             let r = flame_size(age);
             let amount = s.damage * (1.0 - (1.0 - t::FLAME_COLD) * old);
-            let light = |what: Lit| Light { what, more: t::FLAME_STICK, stay, rate: burn, lead };
+            let light = |what: Lit| return Light { what, more: t::FLAME_STICK, stay, rate: burn, lead };
             let n = ((to - b.pos).length() / 2.0).ceil().max(1.0) as i32;
             let mut ends: Option<(Vec3, Vec3)> = None;
             for k in 1..=n {
                 let p = b.prev.lerp(to, k as f32 / n as f32);
                 if own {
-                    let hit = foe_list.iter().map(|&who| (who, foes.get(who).unwrap())).find(|(_, (_, f, fb))| fb.pos.distance(p) < f.stats().size * f.stats().hit + r * 0.6);
+                    let hit = foe_list.iter().map(|&who| return (who, foes.get(who).unwrap())).find(|(_, (_, f, fb))| return fb.pos.distance(p) < f.stats().size * f.stats().hit + r * 0.6);
                     if let Some((who, (_, f, _))) = hit {
                         tally.side(lead).hits += 1;
                         hits.write(Hit::Scorch { what: Lit::Foe(who), amount, lead });
@@ -156,7 +156,7 @@ pub(super) fn move_shots(
                         ends = Some((p, f.vel + s.vel * 0.1));
                         break;
                     }
-                } else if let Some(&who) = plane_list.iter().find(|&&who| planes.get(who).is_ok_and(|(_, pl, pb)| hull_near(pl, pb.pos, p) || pb.pos.distance(p) < t::PLANE_SIZE * 0.45 + r * 0.6)) {
+                } else if let Some(&who) = plane_list.iter().find(|&&who| return planes.get(who).is_ok_and(|(_, pl, pb)| return hull_near(pl, pb.pos, p) || pb.pos.distance(p) < t::PLANE_SIZE * 0.45 + r * 0.6)) {
                     tally.foe_hits += 1;
                     hits.write(Hit::Scorch { what: Lit::Plane(who), amount, lead: false });
                     lights.write(light(Lit::Plane(who)));
@@ -167,7 +167,7 @@ pub(super) fn move_shots(
                 if p.z - r * 0.6 > ground {
                     continue;
                 }
-                if let Some(site) = terrain.site_at(p.truncate()).filter(|&i| sites.standing(i) && terrain.sites[i].kind != Built::Pad) {
+                if let Some(site) = terrain.site_at(p.truncate()).filter(|&i| return sites.standing(i) && terrain.sites[i].kind != Built::Pad) {
                     if own {
                         tally.side(lead).hits += 1;
                         hits.write(Hit::Scorch { what: Lit::Site(site), amount, lead });
@@ -266,7 +266,7 @@ pub(super) fn move_shots(
             if p.z <= ground {
                 let wet = ground <= WATER;
                 if let Sort::Slug { met, .. } = s.sort
-                    && let Some(i) = terrain.site_at(p.truncate()).filter(|&i| sites.standing(i) && terrain.sites[i].kind != Built::Pad && p.z > terrain.sites[i].base + 1.0)
+                    && let Some(i) = terrain.site_at(p.truncate()).filter(|&i| return sites.standing(i) && terrain.sites[i].kind != Built::Pad && p.z > terrain.sites[i].base + 1.0)
                 {
                     // Into the wall, and out on the other side.
                     let id = SITES + i as u32;
@@ -293,7 +293,7 @@ pub(super) fn move_shots(
                         }
                     }
                     Some(radius) => {
-                        let built = terrain.site_at(p.truncate()).is_some_and(|i| sites.standing(i) && terrain.sites[i].kind != Built::Pad);
+                        let built = terrain.site_at(p.truncate()).is_some_and(|i| return sites.standing(i) && terrain.sites[i].kind != Built::Pad);
                         if built && !matches!(s.sort, Sort::Bomb { .. }) {
                             tally.side(lead).hits += 1;
                         }
@@ -310,7 +310,7 @@ pub(super) fn move_shots(
                         }
                     }
                     None if own => {
-                        if let Some(site) = terrain.site_at(p.truncate()).filter(|&i| sites.standing(i) && terrain.sites[i].kind != Built::Pad) {
+                        if let Some(site) = terrain.site_at(p.truncate()).filter(|&i| return sites.standing(i) && terrain.sites[i].kind != Built::Pad) {
                             tally.side(lead).hits += 1;
                             hits.write(Hit::Site { site, amount: s.damage, at: p, way: s.vel.normalize_or(Vec3::Y), lead });
                             fx.write(Fx::Spark { at: p, col: Vec3::new(1.0, 0.75, 0.4) });

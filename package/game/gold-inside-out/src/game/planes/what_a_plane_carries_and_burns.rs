@@ -124,7 +124,7 @@ impl Plane {
     /// whole,
     /// with nothing on board.
     pub fn new(kind: Kind) -> Self {
-        Plane {
+        return Plane {
             kind,
             status: Status::Parked(0),
             lead: false,
@@ -153,7 +153,7 @@ impl Plane {
         let most = Load::most(kind, up);
         let mut p = Plane::new(kind);
         p.put(&most);
-        p
+        return p
     }
     /// What:
     ///     `flying` says whether the plane is in the air.
@@ -165,7 +165,7 @@ impl Plane {
     /// function flying(self: Plane): boolean;
     /// ```
     pub fn flying(&self) -> bool {
-        self.status == Status::Flying
+        return self.status == Status::Flying
     }
     /// What:
     ///     `turn` returns the rotation of the plane from its bank and nose.
@@ -177,20 +177,20 @@ impl Plane {
     /// function turn(self: Plane): Quat;
     /// ```
     pub fn turn(&self) -> Quat {
-        Quat::from_rotation_z(-self.bank * 0.22) * Quat::from_rotation_x(self.nose) * Quat::from_rotation_y(self.bank)
+        return Quat::from_rotation_z(-self.bank * 0.22) * Quat::from_rotation_x(self.nose) * Quat::from_rotation_y(self.bank)
     }
     /// Has the gun loaded,
     /// and is there something left to fire?
     pub fn gun_ready(&self) -> bool {
-        self.cool <= 0.0 && self.has_shots()
+        return self.cool <= 0.0 && self.has_shots()
     }
     /// Is there anything left to fire?
     pub fn has_shots(&self) -> bool {
         match self.kind.arm().feed() {
-            Feed::Shots => self.ammo > 0,
-            Feed::Fuel => self.fuel > 0.0,
-            Feed::Bombs => self.bombs > 0,
-            Feed::Nothing => true,
+            Feed::Shots => return self.ammo > 0,
+            Feed::Fuel => return self.fuel > 0.0,
+            Feed::Bombs => return self.bombs > 0,
+            Feed::Nothing => return true,
         }
     }
     /// What:
@@ -203,17 +203,17 @@ impl Plane {
     /// function bombReady(self: Plane): boolean;
     /// ```
     pub fn bomb_ready(&self) -> bool {
-        self.bomb_cool <= 0.0 && self.bombs > 0
+        return self.bomb_cool <= 0.0 && self.bombs > 0
     }
     /// Weight now,
     /// where 1 is an empty plane of this kind.
     pub fn weight(&self) -> f32 {
-        weight(self.kind.craft(), self.fuel, self.ammo, self.bombs)
+        return weight(self.kind.craft(), self.fuel, self.ammo, self.bombs)
     }
     /// What is on board,
     /// rounded down.
     pub fn load(&self) -> Load {
-        Load { hull: self.hull.max(0.0) as u32, fuel: self.fuel.max(0.0) as u32, ammo: self.ammo, bombs: self.bombs }
+        return Load { hull: self.hull.max(0.0) as u32, fuel: self.fuel.max(0.0) as u32, ammo: self.ammo, bombs: self.bombs }
     }
     /// What:
     ///     `put` fills the plane to the load `l` in whole units and resets its warnings.
@@ -248,11 +248,11 @@ impl Plane {
     /// Gold to bring the plane to a load.
     pub fn cost(&self, to: &Load) -> u32 {
         let c = self.kind.craft();
-        let more = |to: f32, now: f32| (to - now).max(0.0);
+        let more = |to: f32, now: f32| return (to - now).max(0.0);
         let fuel = if to.fuel == self.load().fuel { 0.0 } else { more(to.fuel as f32, self.fuel) };
         let hull = if to.hull == self.load().hull { 0.0 } else { more(to.hull as f32, self.hull) };
         let sum = fuel * t::FUEL_PRICE + hull / c.hull * t::MEND_PRICE + more(to.ammo as f32, self.ammo as f32) * c.shot_price + more(to.bombs as f32, self.bombs as f32) * if self.kind.arm().feed() == super::arms::Feed::Bombs { c.shot_price } else { t::BOMB_PRICE };
-        (sum - 0.001).ceil().max(0.0) as u32
+        return (sum - 0.001).ceil().max(0.0) as u32
     }
 }
 
@@ -286,11 +286,11 @@ impl Load {
     pub fn most(kind: Kind, up: &Upgrades) -> Self {
         let c = kind.craft();
         let more = 1.0 + t::STORES_STEP * up.stores as f32;
-        Load { hull: full_hull(kind, up) as u32, fuel: (c.tank * more) as u32, ammo: (c.rounds as f32 * more) as u32, bombs: (c.bombs as f32 * more) as u32 }
+        return Load { hull: full_hull(kind, up) as u32, fuel: (c.tank * more) as u32, ammo: (c.rounds as f32 * more) as u32, bombs: (c.bombs as f32 * more) as u32 }
     }
     /// Never more than fits.
     pub fn within(self, m: &Load) -> Self {
-        Load { hull: self.hull.min(m.hull), fuel: self.fuel.min(m.fuel), ammo: self.ammo.min(m.ammo), bombs: self.bombs.min(m.bombs) }
+        return Load { hull: self.hull.min(m.hull), fuel: self.fuel.min(m.fuel), ammo: self.ammo.min(m.ammo), bombs: self.bombs.min(m.bombs) }
     }
 }
 
@@ -304,7 +304,7 @@ impl Load {
 /// function fullHull(kind: Kind, up: Upgrades): number;
 /// ```
 pub fn full_hull(kind: Kind, up: &Upgrades) -> f32 {
-    kind.craft().hull * (1.0 + t::HULL_STEP * up.hull as f32)
+    return kind.craft().hull * (1.0 + t::HULL_STEP * up.hull as f32)
 }
 
 /// Fuel used in one second at a speed,
@@ -314,7 +314,7 @@ pub fn full_hull(kind: Kind, up: &Upgrades) -> f32 {
 /// What they don't carry the engine has to lift,
 /// and that is what costs most.
 pub fn thirst(speed: f32) -> f32 {
-    t::BURN + t::BURN_SPEED * (speed.abs() / t::SPEED_MAX).min(1.0) + t::BURN_LIFT * (1.0 - carry(speed))
+    return t::BURN + t::BURN_SPEED * (speed.abs() / t::SPEED_MAX).min(1.0) + t::BURN_LIFT * (1.0 - carry(speed))
 }
 
 /// Fuel lost in one second through the holes in the hull,
@@ -322,5 +322,5 @@ pub fn thirst(speed: f32) -> f32 {
 /// Only repairs stop it.
 pub fn leak(p: &Plane, up: &Upgrades) -> f32 {
     let gone = 1.0 - (p.hull / full_hull(p.kind, up)).clamp(0.0, 1.0);
-    t::LEAK * gone * gone
+    return t::LEAK * gone * gone
 }

@@ -120,7 +120,7 @@ pub fn between_bars(window: UVec2) -> (UVec2, UVec2) {
     } else {
         w
     };
-    ((w - size) / 2, size)
+    return ((w - size) / 2, size)
 }
 
 /// Match the pictures and the cameras to the window.
@@ -137,11 +137,11 @@ pub(super) fn fit(
     let (vw, vh) = (size.x, size.y);
     view.aspect = vh as f32 / vw as f32;
     let rect = bevy::camera::Viewport { physical_position: corner, physical_size: size, ..default() };
-    let same = cam.viewport.as_ref().is_some_and(|v| v.physical_position == rect.physical_position && v.physical_size == rect.physical_size);
+    let same = cam.viewport.as_ref().is_some_and(|v| return v.physical_position == rect.physical_position && v.physical_size == rect.physical_size);
     if !same {
         cam.viewport = Some(rect);
     }
-    let sized = |k: f32| UVec2::new(((vw as f32 * k) as u32).max(64), ((vh as f32 * k) as u32).max(36));
+    let sized = |k: f32| return UVec2::new(((vw as f32 * k) as u32).max(64), ((vh as f32 * k) as u32).max(36));
     (stage.full, stage.small) = (sized(quality.scale.max(1.0)), sized(quality.scale));
     let full = stage.full;
     if !matches!(**world, RenderTarget::None { size } if size == full) {
@@ -149,7 +149,7 @@ pub(super) fn fit(
     }
     // The finished land changes its size when it is drawn: see `compose`.
     size_to(&mut images, &stage.raw, stage.small);
-    size_to(&mut images, &stage.far, stage.small.map(|n| n.div_ceil(land::SQUARE)));
+    size_to(&mut images, &stage.far, stage.small.map(|n| return n.div_ceil(land::SQUARE)));
 }
 /// What:
 ///     `size_to` resizes the picture at `h` to `want`,
@@ -166,7 +166,7 @@ pub(super) fn fit(
 /// }
 /// ```
 pub(super) fn size_to(images: &mut Assets<Image>, h: &Handle<Image>, want: UVec2) {
-    if images.get(h).is_some_and(|i| i.size() != want)
+    if images.get(h).is_some_and(|i| return i.size() != want)
         && let Some(mut img) = images.get_mut(h)
     {
         img.resize(bevy::render::render_resource::Extent3d { width: want.x, height: want.y, depth_or_array_layers: 1 });

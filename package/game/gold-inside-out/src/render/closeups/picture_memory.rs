@@ -36,8 +36,8 @@ use super::*;
 /// which way it all faces,
 /// glow and depth.
 pub(super) fn bytes() -> usize {
-    let sum = |mips: usize, pixels: usize| (0..mips).map(|m| pixels >> (2 * m)).sum::<usize>();
-    sum(MIPS, SIDE * SIDE) + sum(SURFACE_MIPS, SIDE * SIDE / 4) * 7 / 2
+    let sum = |mips: usize, pixels: usize| return (0..mips).map(|m| return pixels >> (2 * m)).sum::<usize>();
+    return sum(MIPS, SIDE * SIDE) + sum(SURFACE_MIPS, SIDE * SIDE / 4) * 7 / 2
 }
 /// How many layers to take for a picture of the game with this many pixels,
 /// when this many megabytes were free before the game took any.
@@ -50,6 +50,6 @@ pub(super) fn room_for(full: UVec2, free: Option<u64>) -> usize {
     };
     // The game itself, and some to spare for everything else on the screen.
     let taken = crate::cards::OWN + 95 * full.element_product() as u64 / 1_000_000 + 250;
-    let fit = free.map_or(most / 2, |f| (f.saturating_sub(taken) as usize) * 1_000_000 / bytes());
-    if fit < FEWEST { 0 } else { fit.min(most) }
+    let fit = free.map_or(most / 2, |f| return (f.saturating_sub(taken) as usize) * 1_000_000 / bytes());
+    if fit < FEWEST { return 0 } else { return fit.min(most) }
 }

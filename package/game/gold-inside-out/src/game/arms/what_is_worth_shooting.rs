@@ -61,17 +61,17 @@ pub struct Target {
 /// How much it matters to get rid of something.
 pub fn worth(k: FoeKind) -> f32 {
     match k {
-        FoeKind::Crystal { .. } => 1.2,
-        FoeKind::Tank => 1.0,
-        FoeKind::Boat => 1.1,
-        FoeKind::Wraith => 1.0,
-        FoeKind::Scarab => 1.3,
-        FoeKind::Mine => 1.2,
-        FoeKind::Prism { .. } => 1.7,
-        FoeKind::Golem => 1.5,
-        FoeKind::Manta => 1.5,
-        FoeKind::Seeker => 1.6,
-        FoeKind::Rival(_) => 5.0,
+        FoeKind::Crystal { .. } => return 1.2,
+        FoeKind::Tank => return 1.0,
+        FoeKind::Boat => return 1.1,
+        FoeKind::Wraith => return 1.0,
+        FoeKind::Scarab => return 1.3,
+        FoeKind::Mine => return 1.2,
+        FoeKind::Prism { .. } => return 1.7,
+        FoeKind::Golem => return 1.5,
+        FoeKind::Manta => return 1.5,
+        FoeKind::Seeker => return 1.6,
+        FoeKind::Rival(_) => return 5.0,
     }
 }
 /// Is a mine close enough,
@@ -80,14 +80,14 @@ pub fn worth(k: FoeKind) -> f32 {
 pub fn looms(f: &Seen, at: Vec3, vel: Vec3) -> bool {
     let (d, v) = (f.at - at, f.vel - vel);
     let time = (-d.dot(v) / v.length_squared().max(1.0)).clamp(0.0, 2.5);
-    (d + v * time).length() < t::MINE_NEAR * 2.6 || d.length() < 42.0
+    return (d + v * time).length() < t::MINE_NEAR * 2.6 || d.length() < 42.0
 }
 /// How much a pilot wants one gone:
 /// for the harm it does,
 /// and for the gold it pays,
 /// if any.
 pub fn value(f: &Seen) -> f32 {
-    worth(f.kind) + f.gold as f32 / 120.0
+    return worth(f.kind) + f.gold as f32 / 120.0
 }
 /// What:
 ///     `fn worth_site(k: Built) -> f32` says how much a building of this kind matters:
@@ -108,5 +108,5 @@ pub fn value(f: &Seen) -> f32 {
 /// ```
 pub fn worth_site(k: Built) -> f32 {
     let s = t::site_stats(k);
-    if s.goal { 0.9 + s.gold as f32 / 400.0 } else if k == Built::Obelisk { 0.45 } else { 0.0 }
+    if s.goal { return 0.9 + s.gold as f32 / 400.0 } else if k == Built::Obelisk { return 0.45 } else { return 0.0 }
 }

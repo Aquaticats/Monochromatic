@@ -203,7 +203,7 @@ impl Ahead {
     /// What there is to see for a plane that is here.
     pub fn see<'a>(at: Vec3, terrain: &Terrain, shots: impl Iterator<Item = (&'a Shot, &'a Body)>, foes: impl Iterator<Item = (&'a Foe, &'a Body)>) -> Ahead {
         let mut v: Vec<(u32, Threat)> = Vec::new();
-        for (s, b) in shots.filter(|(s, _)| s.foe) {
+        for (s, b) in shots.filter(|(s, _)| return s.foe) {
             if b.pos.distance_squared(at) > 170.0 * 170.0 || b.pos.y < at.y - BEHIND {
                 continue;
             }
@@ -246,8 +246,8 @@ impl Ahead {
             v.push((b.id, threat));
         }
         // In order of arrival, so that sums come out the same everywhere.
-        v.sort_unstable_by_key(|x| x.0);
-        Ahead { list: v.into_iter().map(|x| x.1).collect() }
+        v.sort_unstable_by_key(|x| return x.0);
+        return Ahead { list: v.into_iter().map(|x| return x.1).collect() }
     }
     /// Only what comes near one of these ways,
     /// or near anything between them.
@@ -260,18 +260,18 @@ impl Ahead {
             }
         }
         // How far something is from all of it at one moment.
-        let off = |k: usize, p: Vec3| (p - p.clamp(room[k].0, room[k].1)).length();
+        let off = |k: usize, p: Vec3| return (p - p.clamp(room[k].0, room[k].1)).length();
         let wide = Vec3::from(t::SHOT_HIT).max_element() * t::PLANE_SIZE + SPARE;
         let comes = |x: &Threat| match &x.what {
-            What::Flies { at, last } => (1..=*last).any(|k| {
+            What::Flies { at, last } => return (1..=*last).any(|k| {
                 let step = (at[k] - at[k - 1]).length();
-                off(k, at[k]) < wide * 1.4 + step + 14.0
+                return off(k, at[k]) < wide * 1.4 + step + 14.0
             }),
-            What::Bursts { at, last, blast } => (1..=*last).any(|k| off(k, at[k]) < blast + 6.0),
-            What::Floats { at, vel, near } => (1..=LOOK).any(|k| off(k, *at + *vel * (k as f32 * TICK)) < near + 7.0),
-            What::Follows { .. } | What::Burns { .. } => true,
+            What::Bursts { at, last, blast } => return (1..=*last).any(|k| return off(k, at[k]) < blast + 6.0),
+            What::Floats { at, vel, near } => return (1..=LOOK).any(|k| return off(k, *at + *vel * (k as f32 * TICK)) < near + 7.0),
+            What::Follows { .. } | What::Burns { .. } => return true,
         };
-        Ahead { list: self.list.iter().filter(|x| comes(x)).cloned().collect() }
+        return Ahead { list: self.list.iter().filter(|x| return comes(x)).cloned().collect() }
     }
     /// What:
     ///     `clear` says whether nothing is coming at the plane at all.
@@ -284,7 +284,7 @@ impl Ahead {
     /// clear(): boolean { return this.list.length === 0; }
     /// ```
     pub fn clear(&self) -> bool {
-        self.list.is_empty()
+        return self.list.is_empty()
     }
     /// The harm on a way:
     /// what hits,
@@ -292,7 +292,7 @@ impl Ahead {
     /// What is still far off counts less:
     /// there is time to think again.
     pub fn harm(&self, path: &Path, terrain: &Terrain) -> f32 {
-        self.list.iter().map(|x| x.harm * x.what.meets(path, terrain)).sum()
+        return self.list.iter().map(|x| return x.harm * x.what.meets(path, terrain)).sum()
     }
 }
 
@@ -311,31 +311,31 @@ impl Ahead {
 /// }
 /// ```
 fn moments(seconds: f32) -> usize {
-    ((seconds / TICK).ceil().max(0.0) as usize).min(LOOK)
+    return ((seconds / TICK).ceil().max(0.0) as usize).min(LOOK)
 }
 /// How sure a hit after so many moments is.
 fn sure(k: usize) -> f32 {
-    1.0 - 0.5 * k as f32 / LOOK as f32
+    return 1.0 - 0.5 * k as f32 / LOOK as f32
 }
 /// 1 for a hit,
 /// less for a near miss.
 /// `near` is the distance as a share of the size of what is hit.
 fn close(near: f32) -> f32 {
-    if near < 1.0 { 1.0 } else { (1.0 - (near - 1.0) / 0.35).max(0.0) * 0.4 }
+    if near < 1.0 { return 1.0 } else { return (1.0 - (near - 1.0) / 0.35).max(0.0) * 0.4 }
 }
 /// Seen from a plane that leans into its turn,
 /// as shares of its size.
 fn from_plane(d: Vec3, vel: Vec3, more: f32) -> Vec3 {
     let bank = (vel.x / t::STEER_SPEED).clamp(-1.0, 1.0) * t::BANK.to_radians();
     let (s, c) = (bank.sine(), bank.cosine());
-    Vec3::new(d.x * c - d.z * s, d.y, d.x * s + d.z * c) / (Vec3::from(t::SHOT_HIT) * t::PLANE_SIZE + more)
+    return Vec3::new(d.x * c - d.z * s, d.y, d.x * s + d.z * c) / (Vec3::from(t::SHOT_HIT) * t::PLANE_SIZE + more)
 }
 /// The least distance between two moments,
 /// when what is at `a` first is at `b` after.
 fn least(a: Vec3, b: Vec3) -> f32 {
     let d = b - a;
     let k = (-a.dot(d) / d.length_squared().max(1e-6)).clamp(0.0, 1.0);
-    (a + d * k).length()
+    return (a + d * k).length()
 }
 
 /// What:
@@ -431,6 +431,6 @@ impl What {
                 }
             }
         }
-        most
+        return most
     }
 }

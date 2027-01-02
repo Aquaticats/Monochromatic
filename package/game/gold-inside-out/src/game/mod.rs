@@ -404,7 +404,7 @@ impl Body {
     /// static at(pos: Vec3): Body { return new Body(pos, pos, 0); }
     /// ```
     pub fn at(pos: Vec3) -> Self {
-        Body { pos, prev: pos, id: 0 }
+        return Body { pos, prev: pos, id: 0 }
     }
     /// Put it somewhere else at once.
     pub fn jump(&mut self, pos: Vec3) {
@@ -445,9 +445,9 @@ fn number(mut world: DeferredWorld, c: HookContext) {
 /// Everything a query finds,
 /// in order of arrival.
 pub fn in_order<'a>(list: impl Iterator<Item = (Entity, &'a Body)>) -> Vec<Entity> {
-    let mut v: Vec<(u32, Entity)> = list.map(|(e, b)| (b.id, e)).collect();
-    v.sort_unstable_by_key(|x| x.0);
-    v.into_iter().map(|x| x.1).collect()
+    let mut v: Vec<(u32, Entity)> = list.map(|(e, b)| return (b.id, e)).collect();
+    v.sort_unstable_by_key(|x| return x.0);
+    return v.into_iter().map(|x| return x.1).collect()
 }
 
 /// Steps of play since the run began.
@@ -561,7 +561,7 @@ pub struct Upgrades {
 impl Upgrades {
     /// How far the weapon of this kind of plane is.
     pub fn of(&self, k: planes::Kind) -> [usize; 3] {
-        self.arms[k.number()]
+        return self.arms[k.number()]
     }
     /// What:
     ///     `has(k)` says whether the kind of plane `k` was bought and not lost,
@@ -575,7 +575,7 @@ impl Upgrades {
     /// has(k: Kind): boolean { return this.planes[k.number()] === Stock.Yours; }
     /// ```
     pub fn has(&self, k: planes::Kind) -> bool {
-        self.planes[k.number()] == Stock::Yours
+        return self.planes[k.number()] == Stock::Yours
     }
 }
 
@@ -686,7 +686,7 @@ impl Tally {
     /// side(lead: boolean): Side { return lead ? this.lead : this.wing; }
     /// ```
     pub fn side(&mut self, lead: bool) -> &mut Side {
-        if lead { &mut self.lead } else { &mut self.wing }
+        if lead { return &mut self.lead } else { return &mut self.wing }
     }
 }
 /// What:
@@ -715,7 +715,7 @@ impl Goals {
     /// met(): boolean { return this.wrecked >= this.needed; }
     /// ```
     pub fn met(&self) -> bool {
-        self.wrecked >= self.needed
+        return self.wrecked >= self.needed
     }
 }
 
