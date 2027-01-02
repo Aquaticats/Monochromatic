@@ -46,7 +46,7 @@ use std::time::{
 };
 
 /// Milliseconds a relay's own guest connect may take,
-/// copied from `RELAY_GUEST_CONNECT_TIMEOUT_MILLISECONDS` in `package/mvm/cli/src/backend/hyper-v/relay-script.ts:13`.
+/// copied from `RELAY_GUEST_CONNECT_TIMEOUT_MILLISECONDS` in `package/mvm/cli/src/backend/hyper-v/relay-script.ts:14`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -62,6 +62,24 @@ const RELAY_GUEST_CONNECT_TIMEOUT_MILLISECONDS: u64 = 1_500;
 /// const RELAY_IDLE_EXIT_MILLISECONDS = 30_000;
 /// ```
 const RELAY_IDLE_EXIT_MILLISECONDS: u64 = 30_000;
+
+/// How many connections a relay serves at once,
+/// copied from `RELAY_MAX_CONNECTIONS` in `package/mvm/cli/src/backend/hyper-v/relay-script.ts:33`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RELAY_MAX_CONNECTIONS = 8;
+/// ```
+const RELAY_MAX_CONNECTIONS: u32 = 8;
+
+/// Milliseconds one connection may carry no bytes either way before it is closed,
+/// copied from `RELAY_CONNECTION_IDLE_MILLISECONDS` in `package/mvm/cli/src/backend/hyper-v/relay-script.ts:27`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RELAY_CONNECTION_IDLE_MILLISECONDS = 30_000;
+/// ```
+const RELAY_CONNECTION_IDLE_MILLISECONDS: u64 = 30_000;
 
 /// Milliseconds between looks for the relay's listening line,
 /// copied from `RELAY_START_POLL_MILLISECONDS` in `package/mvm/cli/src/backend/hyper-v/relay-session.ts:44`.
@@ -163,6 +181,10 @@ fn collect_pipe_text<R: Read + Send + 'static>(
 fn relay_script(guest_address: &str) -> String {
     let csharp: String = RELAY_CSHARP
         .replace(
+            "__MAX_CONNECTIONS__",
+            RELAY_MAX_CONNECTIONS.to_string().as_str(),
+        )
+        .replace(
             "__CONNECT_TIMEOUT__",
             RELAY_GUEST_CONNECT_TIMEOUT_MILLISECONDS
                 .to_string()
@@ -171,6 +193,10 @@ fn relay_script(guest_address: &str) -> String {
         .replace(
             "__IDLE_EXIT__",
             RELAY_IDLE_EXIT_MILLISECONDS.to_string().as_str(),
+        )
+        .replace(
+            "__CONNECTION_IDLE__",
+            RELAY_CONNECTION_IDLE_MILLISECONDS.to_string().as_str(),
         );
     let source_base64: String =
         crate::starting_programs_and_ssh::ssh_to_a_host::base64_encode(csharp.as_bytes());
@@ -187,7 +213,7 @@ fn relay_script(guest_address: &str) -> String {
     return lines.join("\n");
 }
 
-/// The C# relay class with two numbers filled in by `relay_script`.
+/// The C# relay class with the numbers filled in by `relay_script`.
 const RELAY_CSHARP: &str = include_str!("relay_program.cs");
 
 /// Start one live relay SSH session to the host.
