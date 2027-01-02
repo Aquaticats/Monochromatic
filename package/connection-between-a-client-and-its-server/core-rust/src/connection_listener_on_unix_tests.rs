@@ -696,12 +696,13 @@ fn a_handler_that_panics_does_not_end_the_server() -> std::io::Result<()> {
     second.set_read_limit(WAIT)?;
     let mut answer = Vec::new();
     let read = second.read_to_end(&mut answer);
-    if !served.is_finished() {
-        stop.stop_and_wait();
-    }
+    // Stop from another thread: a server whose handler panicked on the old code never sets its closed mark.
+    let stop_for_thread = stop.clone();
+    let stopping = std::thread::spawn(move || stop_for_thread.stop_and_wait());
     let joined = served.join().expect("the serving thread ran");
     read?;
     joined?;
+    stopping.join().expect("the stopping thread ran");
     assert_eq!(answer, b"answer");
     return Ok(());
 }
