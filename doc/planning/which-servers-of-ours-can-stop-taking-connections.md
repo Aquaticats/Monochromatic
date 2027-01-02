@@ -443,69 +443,61 @@ binary `monochromatic-browser-selector-server`
 (`Cargo.toml:20-22`).
 It listens through the shared connection library on an abstract Unix socket on Linux
 (`src/picker_server.rs:479-480`;
-`package/connection-between-a-client-and-its-server/core-rust/src/connection_listener_on_unix.rs:329-353`).
+`package/connection-between-a-client-and-its-server/core-rust/src/connection_listener_on_unix.rs`).
 Users:
 `monochromatic-browser-selector`,
 the desktop's link handler
 (`README.md:70-116`).
 Package state:
 active (`package/browser-selector/desktop-app/README.md:1-10`).
+Mended 2027-01-02T02:15:00-05:00 by Claude;
+its shared check in
+`tests/picker_in_a_nested_wayland_session/the_server_answers_in_every_state.rs`
+passed against the real server program in all six states.
 
 - All work stuck:
-  connections are accepted and conversations run on their own threads
-  (`src/picker_server_conversations.rs:204-206`,
-  `:235-259`),
-  and each window opens only on Slint's thread through `hand_over`
-  (`src/picker_server_conversations.rs:373-375`;
-  `src/picker_server_open_requests.rs:437-451`).
-  With the event loop stuck,
-  a client's first message is read on its thread,
-  then nothing is written while the queued window request waits;
-  the protocol has no greeting.
+  the accepting thread and every conversation run off the event loop,
+  and the library answers a new client `served` or `full` before any request is read
+  (`connection_listener_on_unix.rs:640-660`).
+  The accepting thread starts as the event loop's first event
+  (`src/picker_server.rs:589-609`),
+  so an open window waiting for a choice and every handler place taken still answer `full`.
 - Silent or partial clients:
-  `converse` reads the first message with no timeout (`src/picker_server_conversations.rs:299`),
-  and then reports with no timeout (`:383-396`).
-  Each connection gets an unbounded thread (`:241-253`),
-  so a silent client holds one forever and receives nothing,
-  while the accept loop in the library goes on
-  (`core-rust/src/connection_listener_on_unix.rs:397`).
+  `converse` reads the first message with no bound (`src/picker_server_conversations.rs:365`),
+  so a silent client holds one conversation place.
+  The library holds at most `most_handled_at_once` places
+  and answers every further client `full` at once
+  (`src/picker_server_conversations.rs:230-249`).
 - No open file left:
-  an accept error leaves the library's `serve` with an error
-  (`core-rust/src/connection_listener_on_unix.rs:389-392`);
-  the picker logs "accepting failed" and asks the event loop to leave
-  (`src/picker_server_conversations.rs:267-270`).
-  It never asks again,
-  and the client that failed to connect gets no line.
+  the library keeps one descriptor in reserve
+  and on `EMFILE` or `ENFILE` closes it,
+  takes one client,
+  answers `full` and opens the reserve again
+  (`connection_listener_on_unix.rs:558-600`).
+  The event loop's own descriptors are open before the accepting thread greets anyone.
 - No further thread:
-  the accepting thread is started with `std::thread::Builder::spawn`
-  and its error ends the program
-  (`src/picker_server.rs:570-573`,
-  `:660-666`).
-  Refusing a conversation's thread is logged and the connection is dropped with no message
-  (`src/picker_server_conversations.rs:241-258`).
+  the library answers that one client `full` when starting its handler thread fails
+  (`connection_listener_on_unix.rs:651-658`).
 - Just started:
   the socket is bound at `src/picker_server.rs:479-480`,
-  then the client file,
-  pages keeper and colors are set up (`:516-556`),
-  then the accepting thread starts (`:570-573`) and the event loop at `:582`.
-  A client that connects in that window is in the kernel queue and hears nothing;
-  the client's own start check treats a successful connect as an answer (`src/picker_client_server_program_on_linux.rs:349-360`),
-  and then waits for a reply with no bound once connected.
+  then the client file keeper,
+  pages keeper,
+  color scheme and window system are set up (`:507-556`),
+  and the accepting thread starts as the event loop's first event (`:589-609`).
+  A client connecting in between waits in the kernel queue until that event,
+  so the shared check sees a word within its bound;
+  a slow portal answer still delays that first greeting.
 - Ending while waiting:
-  `leave` sets `leaving` and waits for every open window to close
-  (`src/picker_server_open_requests.rs:455-462`),
-  and `open_window` does not refuse while `leaving` is set
-  (`src/picker_server_open_requests.rs:488-575`).
-  The listener is closed only by `end` (`:851-858`),
-  so a client arriving during that wait finds the door open.
-  A request from another build calls `stop_and_wait` first and answers the refusal after
-  (`src/picker_server_conversations.rs:312-325`).
+  a request of another build calls `stop_and_wait`,
+  which closes the socket before answering `other-version`
+  (`src/picker_server_conversations.rs:389`);
+  `leave` then waits for open windows (`src/picker_server_open_requests.rs:455-462`).
+  The idle end calls `stop_and_wait` first too (`src/picker_server_open_requests.rs:852-858`).
+  The shared check finds the door closed or hears `ending`.
 - Smallest change:
-  in the shared library's accept loop:
-  greet each connection,
-  retry a failed accept instead of returning,
-  and reserve a descriptor for a refusal;
-  the picker then keeps its own code.
+  passed the shared check with the real server program;
+  moving the accepting thread's start into the event loop's first event
+  made the open-file limit state find the loop ready (`src/picker_server.rs:589-609`).
 
 ## `monochromatic-git-policy-cli` commit service
 
