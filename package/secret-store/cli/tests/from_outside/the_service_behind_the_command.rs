@@ -678,11 +678,15 @@ fn read_one_line(connection: &mut impl Read) -> Result<Vec<u8>, String> {
 /// function readToEnd(stream: Readable): string
 /// ```
 fn read_to_end(connection: &mut impl Read) -> Result<String, String> {
-    let mut text: String = String::new();
-    connection
-        .read_to_string(&mut text)
-        .map_err(|problem| return problem.to_string())?;
-    return Ok(text);
+    // What: `read_to_end` keeps what it read in the buffer also when it ends with an error.
+    // Why: An answer whose connection stays open is told apart from no answer at all.
+    let mut bytes: Vec<u8> = Vec::new();
+    let outcome: io::Result<usize> = connection.read_to_end(&mut bytes);
+    let text: String = String::from_utf8_lossy(&bytes).into_owned();
+    return match outcome {
+        Ok(_) => Ok(text),
+        Err(problem) => Err(format!("{problem}, after {text:?}")),
+    };
 }
 
 /// What:
@@ -784,10 +788,19 @@ fn expect_ssh_refusal(connection: &mut UnixStream) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function expectProgramsFull(stream: Socket): void
+/// function expectProgramsFull(stream: Socket, service: RunningService): void
 /// ```
-fn expect_programs_full(connection: &mut TcpStream) {
-    let text: String = read_to_end(connection).expect("the programs door answers and closes");
+fn expect_programs_full(
+    connection: &mut TcpStream,
+    service: &RunningService,
+) {
+    let text: String = read_to_end(connection).unwrap_or_else(|problem| {
+        panic!(
+            "the programs door did not answer and close: {problem}; {} files open; stderr: {}",
+            open_files_of(service),
+            service.stderr_text()
+        )
+    });
     assert!(
         text.starts_with("HTTP/1.1 503 Service Unavailable\r\n"),
         "the programs door did not say it is full: {text:?}"
@@ -903,6 +916,23 @@ fn a_client_that_stops_in_the_middle_hears_a_line_and_a_silent_program_can_ask_l
 }
 
 /// What:
+/// Counts the open files of the running service.
+/// Why:
+/// Linux gives a new file the lowest free number,
+/// so a count at the limit means that no number is free.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openFilesOf(service: RunningService): number { return readdirSync(`/proc/${service.pid}/fd`).length; }
+/// ```
+fn open_files_of(service: &RunningService) -> u64 {
+    let counted: usize = fs::read_dir(format!("/proc/{}/fd", service.child.id()))
+        .map(|entries| return entries.count())
+        .unwrap_or(0);
+    return u64::try_from(counted).expect("the count of open files fits in u64");
+}
+
+/// What:
 /// Waits until the running service holds as many open files as its limit allows.
 /// Why:
 /// A probe sent before the table is full is an ordinary client and not a probe of a full service.
@@ -917,11 +947,7 @@ fn wait_until_the_file_table_is_full(
 ) {
     let deadline: Instant = Instant::now() + ANSWER_WITHIN;
     loop {
-        let folder: String = format!("/proc/{}/fd", service.child.id());
-        let counted: usize = fs::read_dir(&folder)
-            .map(|entries| return entries.count())
-            .unwrap_or(0);
-        let open_count: u64 = u64::try_from(counted).expect("the count of open files fits in u64");
+        let open_count: u64 = open_files_of(service);
         if open_count >= limit {
             return;
         }
@@ -981,7 +1007,7 @@ fn a_new_client_is_answered_on_every_door_when_no_open_file_is_left() {
         "the command probe got another answer: {answer:?}; stderr: {}",
         service.stderr_text()
     );
-    expect_programs_full(&mut programs_probe);
+    expect_programs_full(&mut programs_probe, &service);
     let mut ssh_probe: UnixStream = service.ssh();
     let left: Duration = deadline
         .saturating_duration_since(Instant::now())
