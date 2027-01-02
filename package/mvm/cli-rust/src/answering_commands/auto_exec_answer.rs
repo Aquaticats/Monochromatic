@@ -141,20 +141,6 @@ use crate::answering_commands::which_backend_answers_a_command::answer_of_the_ba
 /// ```
 use serde_json::Value;
 
-/// Import the environment reader and writers for a Google Cloud record's placement.
-/// What:
-///     `var_os` reads one variable without requiring UTF-8 text,
-///     `set_var` writes one and `remove_var` removes one.
-///     Their sibling `var` reads only UTF-8 text.
-/// Why:
-///     Today's chain sets the two placement variables from the record and restores them afterwards.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: process.env[name] = value; delete process.env[name].
-/// ```
-use std::env;
-
 /// Import the filesystem call that reads one record file.
 /// What:
 ///     `std::fs::read_to_string` reads a whole file as UTF-8 text.
@@ -168,19 +154,6 @@ use std::env;
 /// ```
 use std::fs;
 
-/// Import the operating-system string type of one stored variable value.
-/// What:
-///     `OsString` owns one variable value exactly as the operating system gave it.
-///     Its sibling `String` holds only valid UTF-8.
-/// Why:
-///     A value read before the placement change is put back unchanged.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: string | undefined.
-/// ```
-use std::ffi::OsString;
-
 /// Import the owned path type a record's folder and file name are built from.
 /// What:
 ///     `PathBuf` owns a path that can be joined.
@@ -193,35 +166,6 @@ use std::ffi::OsString;
 /// // Built in: path.join.
 /// ```
 use std::path::PathBuf;
-
-/// Put one environment variable back to the value it had before a Google Cloud call.
-/// What:
-///     `fn put_back(name: &str, prior: Option<OsString>)` restores a stored value,
-///     or removes the variable when it was absent.
-///     Its sibling is the change it undoes.
-/// Why:
-///     Today's chain restores both placement variables after the provider call,
-///     so a hand-over after it starts today's program with the caller's environment.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function putBack(name, prior) { if (prior === undefined) delete process.env[name]; else process.env[name] = prior; }
-/// ```
-fn put_back(
-    name: &str,
-    prior: Option<OsString>,
-) {
-    match prior {
-        Some(stored) => unsafe {
-            // SAFETY: this program answers one call on its main thread and starts no other thread.
-            env::set_var(name, stored);
-        },
-        None => unsafe {
-            // SAFETY: this program answers one call on its main thread and starts no other thread.
-            env::remove_var(name);
-        },
-    }
-}
 
 /// Answer an `exec` call on the auto backend,
 /// or ask for a hand-over.
@@ -319,44 +263,43 @@ fn answer_exec(
             }
         }
     }
-    // What: the project variable's value before this call, when this call changes it.
-    // Why:  today's chain restores it after the provider call.
-    let mut prior_project: Option<OsString> = None;
-    // What: whether this call changed the project variable.
-    // Why:  only a changed variable is restored.
-    let mut changed_project: bool = false;
+    // What: the asker as the recorded provider's call sees it.
+    // Why:  this call adds the record's placement variables to a copy of who asked, leaving other commands' environment alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let providerWho = who;
+    // ```
+    let mut provider_who: WhoAsked = who.clone();
     if let Some(project_text) = project.as_deref() {
-        prior_project = env::var_os(GCLOUD_PROJECT_ENV);
-        changed_project = true;
-        unsafe {
-            // SAFETY: this program answers one call on its main thread and starts no other thread.
-            env::set_var(GCLOUD_PROJECT_ENV, project_text);
-        }
+        // What: the copy carrying the record's project variable.
+        // Why:  a Google Cloud call reads its project from who asked.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // providerWho = withEnvironmentText(providerWho, GCLOUD_PROJECT_ENV, project);
+        // ```
+        provider_who = provider_who.with_environment_text(GCLOUD_PROJECT_ENV, project_text);
     }
-    // What: the zone variable's value before this call, when this call changes it.
-    // Why:  today's chain restores it after the provider call.
-    let mut prior_zone: Option<OsString> = None;
-    // What: whether this call changed the zone variable.
-    // Why:  only a changed variable is restored.
-    let mut changed_zone: bool = false;
     if let Some(zone_text) = zone.as_deref() {
-        prior_zone = env::var_os(GCLOUD_ZONES_ENV);
-        changed_zone = true;
-        unsafe {
-            // SAFETY: this program answers one call on its main thread and starts no other thread.
-            env::set_var(GCLOUD_ZONES_ENV, zone_text);
-        }
+        // What: the copy carrying the record's zone variable too.
+        // Why:  a Google Cloud call reads its zones from who asked.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // providerWho = withEnvironmentText(providerWho, GCLOUD_ZONES_ENV, zone);
+        // ```
+        provider_who = provider_who.with_environment_text(GCLOUD_ZONES_ENV, zone_text);
     }
     // What: the recorded provider's exec answer, or nothing when no module here answers that provider.
     // Why:  the provider's answer is called rather than copied, and an unknown provider is handed over.
-    let found: Option<SizesAnswer> =
-        answer_of_the_backend("exec", record.provider.as_str(), matches, raw_words, who);
-    if changed_project {
-        put_back(GCLOUD_PROJECT_ENV, prior_project);
-    }
-    if changed_zone {
-        put_back(GCLOUD_ZONES_ENV, prior_zone);
-    }
+    let found: Option<SizesAnswer> = answer_of_the_backend(
+        "exec",
+        record.provider.as_str(),
+        matches,
+        raw_words,
+        &provider_who,
+    );
     return match found {
         Some(answer) => answer,
         None => SizesAnswer::HandOver,

@@ -15,22 +15,18 @@
 //! // package/mvm/cli/src/backend/gcloud/kept-ssh-connection-socket.ts
 //! ```
 
-/// Import the environment reader for the settings the socket's name hashes.
+/// Import who asked for a command.
 /// What:
-///     `std::env::var` reads one variable's text value and `vars_os` walks every variable.
-///     Its sibling `args` reads the command line,
-/// which holds no setting.
+///     `WhoAsked` holds the caller's environment and home folder.
+///     Its sibling is this process's own value for commands not moved yet.
 /// Why:
-///     The route,
-/// data folder,
-/// project,
-/// zones and Cloud SDK variables come from variables today's program reads.
+///     The socket name and folder come from the caller's environment and home.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.env.
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::env;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 /// Import the filesystem calls that make and inspect the socket folder and read gcloud's configuration.
 /// What:
 ///     `fs::read` reads a file's bytes,
@@ -166,9 +162,9 @@ const UNUSABLE_PATH_CHARACTERS: [char; 7] = ['%', ' ', '\t', '\n', '"', '\'', '\
 /// ```ts
 /// function gcloudNetworkRoute(): 'iap-nat' | 'external-ip' { ... }
 /// ```
-fn network_route() -> Option<String> {
-    let raw: String = env::var(GCLOUD_NETWORK_ENV).unwrap_or_default();
-    let trimmed: &str = trim_javascript(raw.as_str());
+fn network_route(who: &WhoAsked) -> Option<String> {
+    let raw: &str = who.environment_text(GCLOUD_NETWORK_ENV).unwrap_or_default();
+    let trimmed: &str = trim_javascript(raw);
     if trimmed.is_empty() {
         return Some(String::from(DEFAULT_NETWORK_ROUTE));
     }
@@ -191,8 +187,8 @@ fn network_route() -> Option<String> {
 /// ```ts
 /// import { homedir } from 'node:os';
 /// ```
-fn home_folder() -> Option<String> {
-    let home: String = env::var("HOME").ok()?;
+fn home_folder(who: &WhoAsked) -> Option<String> {
+    let home: String = who.home()?.to_str()?.to_owned();
     if home.is_empty() {
         return None;
     }
@@ -211,10 +207,15 @@ fn home_folder() -> Option<String> {
 /// ```ts
 /// function gcloudDataDir(): string { const override = process.env.MVM_GCLOUD_DATA_DIR; return (override === undefined || override === '') ? join(DATA_DIR, 'gcloud') : override; }
 /// ```
-fn data_folder(home: &str) -> String {
-    let override_value: String = env::var(GCLOUD_DATA_DIR_ENV).unwrap_or_default();
+fn data_folder(
+    who: &WhoAsked,
+    home: &str,
+) -> String {
+    let override_value: &str = who
+        .environment_text(GCLOUD_DATA_DIR_ENV)
+        .unwrap_or_default();
     if !override_value.is_empty() {
-        return override_value;
+        return override_value.to_owned();
     }
     return Path::new(home)
         .join(".local")
@@ -274,9 +275,9 @@ fn compare_variable_names(
 /// ```ts
 /// Object.keys(variables).filter((key) => key.startsWith('CLOUDSDK_')).toSorted().map((key) => `${key}=${variables[key] ?? ''}`);
 /// ```
-fn cloud_sdk_variables() -> Vec<String> {
+fn cloud_sdk_variables(who: &WhoAsked) -> Vec<String> {
     let mut pairs: Vec<(String, String)> = Vec::new();
-    for (name, value) in env::vars_os() {
+    for (name, value) in who.environment_entries() {
         let Some(key) = name.to_str() else {
             continue;
         };
@@ -310,28 +311,35 @@ fn cloud_sdk_variables() -> Vec<String> {
 /// async function gcloudSocketPath({ folder, name }): Promise<string> { return join(folder, `${gcloudSocketNamePrefix(name)}${await reachHash()}`); }
 /// ```
 pub(crate) fn socket_path(
+    who: &WhoAsked,
     name: &str,
     folder: &Path,
 ) -> Option<PathBuf> {
-    let home: String = home_folder()?;
-    let route: String = network_route()?;
-    let project: String = env::var(GCLOUD_PROJECT_ENV).unwrap_or_default();
-    let zones: String = env::var(GCLOUD_ZONES_ENV).unwrap_or_default();
-    let data: String = data_folder(home.as_str());
-    let config_folder: PathBuf = match env::var(CLOUDSDK_CONFIG_ENV) {
-        Ok(configured) => PathBuf::from(configured),
-        Err(_) => Path::new(home.as_str()).join(".config").join("gcloud"),
+    let home: String = home_folder(who)?;
+    let route: String = network_route(who)?;
+    let project: String = who
+        .environment_text(GCLOUD_PROJECT_ENV)
+        .unwrap_or_default()
+        .to_owned();
+    let zones: String = who
+        .environment_text(GCLOUD_ZONES_ENV)
+        .unwrap_or_default()
+        .to_owned();
+    let data: String = data_folder(who, home.as_str());
+    let config_folder: PathBuf = match who.environment_text(CLOUDSDK_CONFIG_ENV) {
+        Some(configured) => PathBuf::from(configured),
+        None => Path::new(home.as_str()).join(".config").join("gcloud"),
     };
     let active_file: String = configuration_text(config_folder.join("active_config").as_path());
-    let active: String = match env::var(CLOUDSDK_ACTIVE_CONFIG_NAME_ENV) {
-        Ok(configured) => configured,
-        Err(_) => trim_javascript(active_file.as_str()).to_owned(),
+    let active: String = match who.environment_text(CLOUDSDK_ACTIVE_CONFIG_NAME_ENV) {
+        Some(configured) => configured.to_owned(),
+        None => trim_javascript(active_file.as_str()).to_owned(),
     };
     let settings_path: PathBuf = config_folder
         .join("configurations")
         .join(format!("config_{active}"));
     let settings: String = configuration_text(settings_path.as_path());
-    let cloud_sdk: Vec<String> = cloud_sdk_variables();
+    let cloud_sdk: Vec<String> = cloud_sdk_variables(who);
     let reach_parts: serde_json::Value = serde_json::Value::Array(vec![
         serde_json::Value::from(project),
         serde_json::Value::from(zones),
@@ -363,12 +371,12 @@ pub(crate) fn socket_path(
 /// ```ts
 /// async function gcloudSocketFolder(): Promise<string | typeof NO_SOCKET_FOLDER> { ... }
 /// ```
-pub(crate) fn socket_folder() -> Option<PathBuf> {
-    let runtime: String = env::var("XDG_RUNTIME_DIR").ok()?;
-    if !Path::new(runtime.as_str()).is_absolute() {
+pub(crate) fn socket_folder(who: &WhoAsked) -> Option<PathBuf> {
+    let runtime: &str = who.environment_text("XDG_RUNTIME_DIR")?;
+    if !Path::new(runtime).is_absolute() {
         return None;
     }
-    let folder: PathBuf = Path::new(runtime.as_str()).join(SOCKET_FOLDER_NAME);
+    let folder: PathBuf = Path::new(runtime).join(SOCKET_FOLDER_NAME);
     let sample: String = format!(
         "{}-{}",
         "0".repeat(NAME_HASH_CHARACTERS),

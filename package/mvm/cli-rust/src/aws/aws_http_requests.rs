@@ -26,18 +26,22 @@ use ureq::{
     config::RedirectAuthHeaders,
 };
 
-/// Import the environment reader.
+/// Import who asked for a command.
 /// What:
-///     `std::env::var` reads one UTF-8 variable.
-///     Its sibling `var_os` reads a value that need not be UTF-8 text.
+///     `WhoAsked` holds the caller's environment,
+/// working folder,
+/// home,
+/// streams and ending request.
+///     Its sibling is this process's own value,
+/// which a server builds once for each caller.
 /// Why:
-///     The local API address and retry override come from today's variables.
+///     The local API address and retry override come from who asked's environment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.env.
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::env;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the timestamp formatter for the request moment.
 /// What:
@@ -207,8 +211,8 @@ fn local_root_of(value: &str) -> Option<(String, String)> {
 /// ```ts
 /// function awsRetryPauseMs(attempt: number): number { ... }
 /// ```
-fn configured_retry_first_ms() -> u64 {
-    let raw: String = env::var(AWS_RETRY_MS_ENV).unwrap_or_default();
+fn configured_retry_first_ms(who: &WhoAsked) -> u64 {
+    let raw: &str = who.environment_text(AWS_RETRY_MS_ENV).unwrap_or_default();
     let trimmed: &str = raw.trim();
     if !trimmed.is_empty()
         && let Ok(value) = trimmed.parse::<u64>()
@@ -241,21 +245,22 @@ fn http_agent() -> Agent {
 /// function httpContext(credentials, profile): AwsHttpContext | undefined { ... }
 /// ```
 pub(crate) fn build_context(
+    who: &WhoAsked,
     credentials: AwsCredentials,
     profile: String,
 ) -> Option<AwsHttpContext> {
-    let api_url: String = env::var(AWS_API_URL_ENV).unwrap_or_default();
+    let api_url: &str = who.environment_text(AWS_API_URL_ENV).unwrap_or_default();
     let local_root: Option<(String, String)> = if api_url.trim().is_empty() {
         None
     } else {
-        Some(local_root_of(api_url.as_str())?)
+        Some(local_root_of(api_url)?)
     };
     return Some(AwsHttpContext {
         agent: http_agent(),
         credentials,
         profile,
-        deadline_ms: configured_deadline_ms(),
-        retry_first_ms: configured_retry_first_ms(),
+        deadline_ms: configured_deadline_ms(who),
+        retry_first_ms: configured_retry_first_ms(who),
         local_root,
     });
 }

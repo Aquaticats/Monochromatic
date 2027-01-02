@@ -9,6 +9,19 @@
 //! // package/mvm/cli/src/backend/gcloud/{machine-presence,records}.ts
 //! ```
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment.
+///     Its sibling is this process's own value for commands not moved yet.
+/// Why:
+///     The zone entries and deadline of the disk listing come from who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the JSON value type the disk records are read from.
 use serde_json::Value;
 
@@ -287,12 +300,13 @@ pub(crate) fn disks_from_list_answer(
 /// async function askOnce(project, zones): Promise<readonly GcloudDisk[]> { ... }
 /// ```
 fn read_disks_attempt(
+    who: &WhoAsked,
     project: &str,
     zones: &[String],
     base: &GcloudReadContext,
     use_aggregated: bool,
 ) -> Result<Vec<GcloudDisk>, GcloudReadError> {
-    let context: GcloudReadContext = base.for_deadline(list_timeout_ms());
+    let context: GcloudReadContext = base.for_deadline(list_timeout_ms(who));
     let items: Vec<Value> = if use_aggregated {
         match read_aggregated_disks(&context, project, zones) {
             Ok(aggregated) => aggregated,
@@ -355,18 +369,18 @@ fn read_disks_attempt(
 /// async function listGcloudDisks({ project, zones }): Promise<readonly GcloudDisk[]> { ... }
 /// ```
 pub(crate) fn read_disks(
+    who: &WhoAsked,
     project: &str,
     zones: &[String],
     base: &GcloudReadContext,
 ) -> Result<Vec<GcloudDisk>, String> {
     let entries: Vec<String> = crate::gcloud::gcloud_sizes_folders::parse_zone_list(
-        std::env::var(crate::gcloud::gcloud_sizes_settings::GCLOUD_ZONES_ENV)
-            .unwrap_or_default()
-            .as_str(),
+        who.environment_text(crate::gcloud::gcloud_sizes_settings::GCLOUD_ZONES_ENV)
+            .unwrap_or_default(),
     );
     let use_aggregated: bool = entries.is_empty() && zones.len() > 1;
-    return ask_until_answers("the disks list", || {
-        return read_disks_attempt(project, zones, base, use_aggregated);
+    return ask_until_answers(who, "the disks list", || {
+        return read_disks_attempt(who, project, zones, base, use_aggregated);
     })
     .map_err(|error| {
         return error.message;

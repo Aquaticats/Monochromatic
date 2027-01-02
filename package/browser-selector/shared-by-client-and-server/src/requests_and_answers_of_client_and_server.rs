@@ -6,7 +6,7 @@
 //! Both programs read the types of this file,
 //! so neither spells a field or a name on its own.
 //! The build identity each request starts with is made by the programs' own build script and handed to this file.
-//! `messages_between_client_and_server.rs` says how a list of fields travels.
+//! `messages.rs` of the shared connection crate says how a list of fields travels.
 //!
 //! One conversation is one connection:
 //!

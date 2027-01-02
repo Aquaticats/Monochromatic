@@ -270,6 +270,53 @@ fn from_parts_answers_every_part() {
         .expect("a request from parts installs no process handler");
 }
 
+/// A command starts with no input and reads the bytes attached to it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('standard input comes from the caller', () => { ... });
+/// ```
+#[test]
+fn standard_input_comes_from_the_caller() {
+    // What: the output's shared bytes and writer.
+    // Why:  the value needs both destinations.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [bytes, writer] = sharedBytes();
+    // ```
+    let (_output_bytes, output_writer): (Arc<Mutex<Vec<u8>>>, Box<dyn Write + Send>) =
+        shared_bytes();
+    // What: the error's shared bytes and writer.
+    // Why:  the value needs both destinations.
+    let (_error_bytes, error_writer): (Arc<Mutex<Vec<u8>>>, Box<dyn Write + Send>) = shared_bytes();
+    // What: a caller made from parts without input.
+    // Why:  reading it answers no bytes instead of this process's input.
+    let empty_who: WhoAsked = WhoAsked::from_parts(WhoAskedParts {
+        words: Vec::new(),
+        environment: HashMap::new(),
+        working_folder: Option::None,
+        home: Option::None,
+        output: output_writer,
+        error: error_writer,
+        output_columns: Option::None,
+        ending: AskedToEnd::new(),
+    });
+    assert_eq!(
+        empty_who
+            .read_standard_input()
+            .expect("reading no input cannot fail"),
+        Vec::new()
+    );
+    // What: the same caller with one reader of its own.
+    // Why:  reading it answers exactly that caller's bytes.
+    let who: WhoAsked = empty_who.with_standard_input(Box::new(std::io::Cursor::new(b"hello")));
+    assert_eq!(
+        who.read_standard_input().expect("input must be readable"),
+        b"hello".to_vec()
+    );
+}
+
 /// A clone writes to the same destinations as the original.
 ///
 /// In TS you'd write (pseudocode):
@@ -387,74 +434,42 @@ fn of_this_process_answers_this_process() {
         .expect("the process ending-signal handlers must install");
 }
 
-/// A copy with changed environment entries answers them and leaves the original as it was.
+/// A copy of who asked with one changed variable leaves the original asker alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('withEnvironmentEntries changes its own copy', () => { ... });
+/// test('changing one variable leaves the original asker alone', () => { ... });
 /// ```
 #[test]
-fn with_environment_entries_changes_its_own_copy_only() {
-    // What: the output's shared bytes and writer.
-    // Why:  the test reads what both values write to standard output.
-    let (output_bytes, output_writer) = shared_bytes();
-    // What: the error stream's writer; nothing writes to it here.
-    // Why:  `from_parts` needs one.
-    let (_error_bytes, error_writer) = shared_bytes();
-    // What: the environment this caller holds before the change.
-    // Why:  one entry is kept and one is replaced by the change.
+fn a_changed_environment_leaves_the_original_asker_alone() {
+    // What: one command's caller with a single variable.
+    // Why:  the copy below changes that variable and the original must keep it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const environment = new Map([['KEPT', 'first'], ['CHANGED', 'before']]);
+    // const original = WhoAsked.fromParts({ environment: new Map([['PATH', '/bin']]), ... });
     // ```
     let mut environment: HashMap<OsString, OsString> = HashMap::new();
-    environment.insert(OsString::from("KEPT"), OsString::from("first"));
-    environment.insert(OsString::from("CHANGED"), OsString::from("before"));
-    // What: the caller with its words, folder, home and streams.
-    // Why:  the change must keep every part except the environment entries.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const who = WhoAsked.fromParts({ words: ['list'], environment, ... });
-    // ```
-    let who: WhoAsked = WhoAsked::from_parts(WhoAskedParts {
-        words: vec![OsString::from("list")],
+    environment.insert(OsString::from("PATH"), OsString::from("/bin"));
+    let original: WhoAsked = WhoAsked::from_parts(WhoAskedParts {
+        words: Vec::new(),
         environment,
-        working_folder: Some(PathBuf::from("/caller")),
-        home: Some(PathBuf::from("/home/caller")),
-        output: output_writer,
-        error: error_writer,
-        output_columns: Some(90),
+        working_folder: Option::None,
+        home: Option::None,
+        output: Box::new(io::sink()),
+        error: Box::new(io::sink()),
+        output_columns: Option::None,
         ending: AskedToEnd::new(),
     });
-    // What: the same caller with two entries set.
-    // Why:  a provider call reads them here without changing this process or the original caller.
+    // What: a copy whose PATH names another folder.
+    // Why:  the copy carries the new value while the original stays untouched.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const changed = who.withEnvironmentEntries([['CHANGED', 'after'], ['ADDED', 'new']]);
+    // const changed = original.withEnvironmentText('PATH', '/other');
     // ```
-    let changed: WhoAsked = who.with_environment_entries(&[("CHANGED", "after"), ("ADDED", "new")]);
-    // The changed copy answers its new entries and keeps the untouched one.
-    assert_eq!(changed.environment_text("CHANGED"), Some("after"));
-    assert_eq!(changed.environment_text("ADDED"), Some("new"));
-    assert_eq!(changed.environment_text("KEPT"), Some("first"));
-    // The original caller keeps both of its entries.
-    assert_eq!(who.environment_text("CHANGED"), Some("before"));
-    assert_eq!(who.environment_text("ADDED"), Option::None);
-    // Every other part is the one the original caller gave.
-    assert_eq!(changed.words(), who.words());
-    assert_eq!(changed.working_folder(), who.working_folder());
-    assert_eq!(changed.home(), who.home());
-    assert_eq!(
-        changed.output_terminal_columns(),
-        who.output_terminal_columns()
-    );
-    // Both values write into one shared output and read one shared ending request.
-    changed.write_output(b"a").expect("output must be writable");
-    who.write_output(b"b").expect("output must be writable");
-    assert_eq!(text_of(&output_bytes), "ab");
-    changed.ask_to_end(15);
-    assert!(who.asked_to_end());
+    let changed: WhoAsked = original.with_environment_text("PATH", "/other");
+    assert_eq!(changed.environment_text("PATH"), Some("/other"));
+    assert_eq!(original.environment_text("PATH"), Some("/bin"));
+    assert_eq!(changed.environment_text("MISSING"), None);
 }

@@ -80,8 +80,6 @@ const PIPE_CLOSE_WAIT_MILLISECONDS: u64 = 2_000;
 
 /// Where one started child's standard output goes.
 pub(crate) enum StdoutSink<'a> {
-    /// Forward bytes to this program's standard output and keep a bounded tail.
-    Forward,
     /// Forward bytes to who asked's standard output and keep a bounded tail.
     ForwardTo(
         /// The caller whose standard output receives the bytes.
@@ -101,10 +99,11 @@ pub(crate) enum StderrSink {
         /// The reader that forwards and parses standard error.
         Arc<dyn Fn(ChildStderr, &ReaderProgress) -> StreamedStderr + Send + Sync>,
     ),
-    /// Collect all of it as text and optionally forward its bytes.
+    /// Collect all of it as text and optionally forward its bytes to who asked.
     Collected {
-        /// Whether to forward each chunk to this program's standard error as it arrives.
-        forward: bool,
+        /// The caller whose standard error receives each chunk,
+        /// when one did.
+        forward_to: Option<WhoAsked>,
     },
 }
 
@@ -190,26 +189,11 @@ enum StderrEvent {
     ),
 }
 
-/// Start one child with both output pipes and optional standard input.
-pub(crate) fn start_streaming_program(
-    executable: &str,
-    leading: &[String],
-    args: &[String],
-    input: Option<&str>,
-) -> std::io::Result<Child> {
-    return start_streaming_program_for(
-        &WhoAsked::of_this_process(),
-        executable,
-        leading,
-        args,
-        input,
-    );
-}
-
 /// Start one child for who asked with both output pipes and optional standard input.
 /// What:
 ///     `start_streaming_program_for` runs the child with the caller's environment and working folder.
-///     Its sibling `start_streaming_program` keeps the process value for providers not moved yet.
+///     Its sibling is `run_program_for`,
+///which waits for a finished child instead of streaming it.
 /// Why:
 ///     Two commands in one server start their programs with their own environments and folders.
 ///
@@ -227,11 +211,10 @@ pub(crate) fn start_streaming_program_for(
     let mut command = Command::new(executable);
     command.args(leading);
     command.args(args);
-    command.env_clear();
-    command.envs(who.environment_entries().iter());
-    if let Some(folder) = who.working_folder() {
-        command.current_dir(folder);
-    }
+    crate::starting_programs_and_ssh::running_a_program_with_a_deadline::configure_command_for(
+        who,
+        &mut command,
+    );
     if input.is_some() {
         command.stdin(Stdio::piped());
     } else {

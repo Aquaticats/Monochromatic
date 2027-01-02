@@ -5,6 +5,7 @@ its words,
 environment,
 working folder,
 home,
+the open standard input it reads,
 where standard output and standard error go,
 and whether the asker wants it to end.
 The library is `monochromatic_who_asked_for_a_command`.
@@ -19,9 +20,10 @@ working folder,
 home,
 signal state or output streams by itself.
 `WhoAsked::of_this_process()` makes a value from a program's own process as it stands at that call,
-and `WhoAsked::from_parts` makes one from parts a server or a test gives it.
-`WhoAsked::with_environment_entries` copies one with some environment entries set,
-so a provider call can carry a record's settings without changing the process or the caller's own value.
+`WhoAsked::from_parts` makes one from parts a server or a test gives it,
+and `with_standard_input` attaches one caller's input to that value.
+`WhoAsked::with_environment_text` copies one with one variable set,
+so a provider call can carry a record's placement without changing the process or the caller's own value.
 
 `WhoAsked` knows nothing about any program's machines,
 providers or command line.
@@ -34,6 +36,7 @@ The controls stand in `src/who_asked_tests.rs` behind `#[cfg(test)]`,
 so a release build compiles none of them.
 They check the parts a test gives it,
 writes to both output streams,
+reads its own standard input,
 the ending request,
 and the value made from this process.
 

@@ -46,6 +46,21 @@ use monochromatic_empty_home as _;
 /// ```
 use std::io::Write;
 
+/// Import the reader trait for a caller's open standard input.
+/// What:
+///     `Read` is the standard library's trait for reading bytes,
+///     and `Read + Send` lets such a reader cross into a command's thread.
+///     Its sibling `Write` sends bytes instead of reading them.
+/// Why:
+///     A command that forwards standard input reads it from who asked,
+///     never from the server process's own input.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Node's Readable stream.
+/// ```
+use std::io::Read;
+
 /// Import the mutex that guards one output destination written from several threads.
 /// What:
 ///     `Mutex` lets only one thread write to its destination at a time.
@@ -696,6 +711,8 @@ pub struct WhoAsked {
     output: Arc<OutputDestination>,
     /// Where the command's standard error goes.
     error: Arc<OutputDestination>,
+    /// Where the command reads its standard input.
+    input: Option<Arc<Mutex<Box<dyn Read + Send>>>>,
     /// Whether the caller asked this command to end.
     ending: AskedToEnd,
 }
@@ -789,6 +806,7 @@ impl WhoAsked {
             home: parts.home,
             output: Arc::new(output),
             error: Arc::new(error),
+            input: Option::None,
             ending: parts.ending,
         };
     }
@@ -857,55 +875,49 @@ impl WhoAsked {
         return self.environment_variable(name).and_then(OsStr::to_str);
     }
 
-    /// Answer a copy of who asked with some environment entries set to new values.
+    /// Answer a copy of who asked whose environment holds one changed variable.
     /// What:
-    ///     `with_environment_entries` copies the environment map and sets each named entry to its text value,
-    ///     keeping every other entry and every other part of who asked.
-    ///     Its sibling is `environment_entries`,
-    /// which reads the entries without a copy.
+    ///     `with_environment_text` copies who asked and puts one variable's value in the copy's environment,
+    ///     sharing the original's streams and ending request.
+    ///     Its sibling is `from_parts`,
+    /// which builds the whole value from scratch.
     /// Why:
-    ///     A provider call started from a record needs the record's placement in its environment without changing this process or the caller's own value.
+    ///     A command that adds a placement variable for one provider call
+    ///     must not change the process's environment for other commands in the same server.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// return new WhoAsked({ ...who, env: new Map([...who.env, ...entries]) });
+    /// function withEnvironmentText(who, name, value) { return { ...who, environment: new Map(who.environment).set(name, value) }; }
     /// ```
-    pub fn with_environment_entries(
+    pub fn with_environment_text(
         &self,
-        entries: &[(&str, &str)],
+        name: &str,
+        value: &str,
     ) -> Self {
-        // What: a copy of this caller's environment map, or the shared one when nothing changes.
-        // Why:  setting an entry must not touch the map the original caller reads.
+        // What: a fresh copy of every variable this command sees.
+        // Why:  the original asker's map stays unchanged for every other command.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const environment = new Map(who.environment); for (const [name, value] of entries) environment.set(name, value);
+        // const environment = new Map(who.environment);
         // ```
-        let environment: Arc<HashMap<OsString, OsString>> = if entries.is_empty() {
-            // No entry changes, so the copy shares the original map.
-            Arc::clone(&self.environment)
-        } else {
-            // One or more entries change, so a fresh map holds the caller's entries with the changes.
-            let mut changed: HashMap<OsString, OsString> = self.environment.as_ref().clone();
-            for (name, value) in entries {
-                changed.insert(OsString::from(*name), OsString::from(*value));
-            }
-            Arc::new(changed)
-        };
-        // What: the changed caller carrying the same words, folder, home, streams and ending request.
-        // Why:  only the environment entries differ from the value this method was called on.
+        let mut environment: HashMap<OsString, OsString> = (*self.environment).clone();
+        environment.insert(OsString::from(name), OsString::from(value));
+        // What: the copied asker with the changed environment.
+        // Why:  the caller hands this value to the one provider call that needs the variable.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return new WhoAsked({ ...who, env: environment });
+        // return { ...who, environment };
         // ```
         return WhoAsked {
             words: self.words.clone(),
-            environment,
+            environment: Arc::new(environment),
             working_folder: self.working_folder.clone(),
             home: self.home.clone(),
             output: Arc::clone(&self.output),
             error: Arc::clone(&self.error),
+            input: self.input.clone(),
             ending: self.ending.clone(),
         };
     }
@@ -1126,8 +1138,13 @@ fn build_who_asked_of_this_process() -> WhoAsked {
         error: Box::new(std::io::stderr()),
         output_columns,
         ending: AskedToEnd::of_this_process(),
-    });
+    })
+    .with_standard_input(Box::new(std::io::stdin()));
 }
+
+/// Declare the input reader and attacher for who asked.
+#[path = "who_asked_input.rs"]
+mod who_asked_input;
 
 /// Controls for the values made from parts and from this process.
 #[cfg(test)]

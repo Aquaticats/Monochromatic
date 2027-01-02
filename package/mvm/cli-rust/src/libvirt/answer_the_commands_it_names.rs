@@ -62,18 +62,18 @@ pub(crate) fn answer(
     command: &str,
     matches: &ArgMatches,
     raw_words: &[String],
-    _who: &WhoAsked,
+    who: &WhoAsked,
 ) -> Option<SizesAnswer> {
     return match command {
         // What: the answer this folder gives for "list" | "ls".
         // Why:  the provider's own module decides the answer or hand-over.
-        "list" | "ls" => Some(libvirt_list_answer(matches, raw_words)),
+        "list" | "ls" => Some(libvirt_list_answer(matches, raw_words, who)),
         // What: the same for "destroy" | "rm".
         // Why:  the provider's own module decides the answer or hand-over.
-        "destroy" | "rm" => Some(libvirt_destroy_answer(matches, raw_words)),
+        "destroy" | "rm" => Some(libvirt_destroy_answer(matches, raw_words, who)),
         // What: the same for "exec".
         // Why:  the provider's own module decides the answer or hand-over.
-        "exec" => Some(libvirt_exec_answer(matches, raw_words)),
+        "exec" => Some(libvirt_exec_answer(matches, raw_words, who)),
         // What: a command this provider does not name is not answered here.
         // Why:  the dispatcher lets today's program answer every other command.
         _ => None,
