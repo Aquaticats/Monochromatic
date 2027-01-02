@@ -64,6 +64,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** Template whose supporting line is the file extension, so every invented row shows `mp3`. */
 private const val EXTENSION_LINE_TEMPLATE: String = "\$mi(ext)\$"
@@ -752,14 +753,16 @@ class TrackListPaneWiringTest {
         }
     }
 
-    /** A list that stands alone grows its rows with the system text size once. */
+    /** A list that stands alone grows its rows with the system text size once. Real fonts give the lines their height. */
     @Test(timeout = CASE_LIMIT_MS)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun aRowGrowsWithTheSystemTextSizeOnce() {
         assertARowGrowsOnce(insideTheWindow = false)
     }
 
     /** The list in the whole window grows its rows with the system text size once. */
     @Test(timeout = CASE_LIMIT_MS)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun aRowInTheWholeWindowGrowsWithTheSystemTextSizeOnce() {
         assertARowGrowsOnce(insideTheWindow = true)
     }
