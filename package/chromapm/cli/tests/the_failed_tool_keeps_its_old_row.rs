@@ -210,7 +210,8 @@ impl Tree {
     }
 
     /// The exposure link of `bin` in this checkout.
-    fn exposed(&self,
+    fn exposed(
+        &self,
         bin: &str,
     ) -> PathBuf {
         return self.work.join(EXPOSURE_DIR_RELATIVE).join(bin);
@@ -261,11 +262,7 @@ fn lock_row(
     url: &str,
     sha256: &str,
 ) -> String {
-    let options_text: &str = if options.is_empty() {
-        "{}"
-    } else {
-        options
-    };
+    let options_text: &str = if options.is_empty() { "{}" } else { options };
     return format!(
         r#""{id}": {{
       "request": "{request}",
@@ -482,8 +479,8 @@ impl ArchiveServer {
                 .with_single_cert(chain, private)
                 .expect("the server certificate"),
         );
-        let listener = std::net::TcpListener::bind(("127.0.0.1", 0))
-            .expect("bind the local TLS server");
+        let listener =
+            std::net::TcpListener::bind(("127.0.0.1", 0)).expect("bind the local TLS server");
         let port: u16 = listener.local_addr().expect("local address").port();
         listener
             .set_nonblocking(true)
@@ -536,8 +533,10 @@ impl ArchiveServer {
                         bytes.extend_from_slice(body);
                         bytes
                     }
-                    None => b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
-                        .to_vec(),
+                    None => {
+                        b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                            .to_vec()
+                    }
                 };
                 let _ = stream.write_all(&response);
                 let _ = stream.flush();
@@ -570,8 +569,7 @@ impl Drop for ArchiveServer {
 fn read_and_check_lock(path: &Path) -> Lock {
     let text: String = fs::read_to_string(path).expect("read the lock");
     let parsed = parse_lock(ScopeKind::Repo, &text, "the fixture lock").expect("the lock parses");
-    let document: serde_json::Value =
-        serde_json::from_str(&text).expect("the lock is JSON");
+    let document: serde_json::Value = serde_json::from_str(&text).expect("the lock is JSON");
     assert_eq!(
         document.get("digest").and_then(serde_json::Value::as_str),
         Some(lock_digest(&parsed.lock).as_str()),
@@ -951,12 +949,7 @@ fn a_missing_or_unreadable_old_lock_leaves_the_new_lock_and_ends_as_today() {
                 failed_file.to_str().expect("failed tools path"),
             ],
         );
-        assert_eq!(
-            run.status.code(),
-            Some(1),
-            "{broken}: {}",
-            combined(&run)
-        );
+        assert_eq!(run.status.code(), Some(1), "{broken}: {}", combined(&run));
         assert_eq!(
             fs::read(tree.work.join(LOCK_FILE_NAME)).expect("read the new lock"),
             lock_before,
@@ -1043,7 +1036,12 @@ fn a_failure_that_belongs_to_no_row_leaves_the_lock_as_it_was() {
     let tree = Tree::new();
     let id: &str = "alpha";
     let options: &str = r#"{ "postinstall": { "when": "always", "link": { "sourceBin": "alpha", "linkName": "alpha-alias", "linkDir": "blocked-dir" } } }"#;
-    tree.write_plan(&plan_text(&[plan_entry(id, &test_request(id), id, options)]));
+    tree.write_plan(&plan_text(&[plan_entry(
+        id,
+        &test_request(id),
+        id,
+        options,
+    )]));
     let old_rows: Vec<String> = vec![lock_row(
         id,
         &test_request(id),
@@ -1066,10 +1064,8 @@ fn a_failure_that_belongs_to_no_row_leaves_the_lock_as_it_was() {
         "#!/bin/sh\necho 'alpha 2.0.0'\n",
     );
     let digest: String = sha256_hex(&body);
-    let mut server = ArchiveServer::start(
-        &certificate,
-        vec![("alpha-2.0.0.tar.gz".to_string(), body)],
-    );
+    let mut server =
+        ArchiveServer::start(&certificate, vec![("alpha-2.0.0.tar.gz".to_string(), body)]);
     let new_rows: Vec<String> = vec![lock_row(
         id,
         &test_request(id),
@@ -1096,7 +1092,10 @@ fn a_failure_that_belongs_to_no_row_leaves_the_lock_as_it_was() {
     assert_eq!(run.status.code(), Some(1), "{}", combined(&run));
     let failures: Vec<(String, String)> = read_failed_report(&failed_file);
     assert_eq!(failures.len(), 1, "{failures:?}");
-    assert_ne!(failures[0].0, id, "the failure is not the tool's own row: {failures:?}");
+    assert_ne!(
+        failures[0].0, id,
+        "the failure is not the tool's own row: {failures:?}"
+    );
     assert_eq!(
         fs::read(tree.work.join(LOCK_FILE_NAME)).expect("read the new lock"),
         before,
@@ -1111,9 +1110,6 @@ fn install_help_names_the_options_that_hold_failed_tools_rows() {
     let output = tree.run(None, &["install", "--help"]);
     assert_eq!(output.status.code(), Some(0), "{}", combined(&output));
     let help: String = String::from_utf8_lossy(&output.stdout).into_owned();
-    assert!(
-        help.contains("--failed-tools-keep-their-rows-of"),
-        "{help}"
-    );
+    assert!(help.contains("--failed-tools-keep-their-rows-of"), "{help}");
     assert!(help.contains("--write-failed-tools"), "{help}");
 }

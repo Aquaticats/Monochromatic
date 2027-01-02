@@ -23,7 +23,8 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
   and the pnpm relink of a copied folder,
   and `fetch status [--folder <folder>]` reports that worker's work (see "Background downloads and fetch status").
   `install --folder <folder>` works on that checkout instead of the one the command was started in.
-  `install --failed-tools-keep-their-rows-of <old lock file> --write-failed-tools <json file>` puts back in the lock the row each tool that could not be installed has in `<old lock file>`
+  `install --failed-tools-keep-their-rows-of <old lock file> --write-failed-tools <json file>`
+  puts back in the lock the row each tool that could not be installed has in `<old lock file>`
   (a tool the old lock does not name loses its row) while every other row stays new,
   always writes the failed tools and their reasons to `<json file>` as JSON,
   and ends 0 when every failed tool was held back this way.

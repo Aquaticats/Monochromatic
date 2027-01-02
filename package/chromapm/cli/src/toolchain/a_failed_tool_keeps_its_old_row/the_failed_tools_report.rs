@@ -109,6 +109,6 @@ pub(super) fn write_the_failed_tools_report(
     // What: the text written atomically to the file the option named.
     // Why: a reader sees the whole file or the old one, never half of it.
     // In TS you'd write (pseudocode): `writeFileSync(failedFile, text);`
-    write_atomically(failed_file, text.as_bytes())?;
+    write_atomically(failed_file, &text)?;
     return Ok(());
 }
