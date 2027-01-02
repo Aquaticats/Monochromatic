@@ -103,6 +103,7 @@ node package/claude-code-plugin/hooks-answered-by-one-service/bundle/node/instal
   `MemorySwapMax=384M` keeps a runaway service from paging the machine out,
   and `TasksMax=64` is over five times the measured threads.
 - `systemd/claude-code-hooks-alert@.service` is the `OnFailure=` handler of both units.
+  It shows at most one notification an hour for each of them.
   Each failure starts it once and posts a desktop notification through
   `package/desktop-notification/core` (the same package the Garage sync and hardware error units use,
   whose library `pants --no-pantsd export-codegen //package/desktop-notification/core:build` builds).
