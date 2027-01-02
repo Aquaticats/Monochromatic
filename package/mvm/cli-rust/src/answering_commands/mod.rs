@@ -7,6 +7,8 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `auto_exec_answer.rs`:
+//!   Answers mvm --backend auto exec <name> -- <command…> from this computer's provider...
 //! - `backend_refusal.rs`:
 //!   Builds today's sentence for a missing,
 //!   retired or unknown backend word,
@@ -36,6 +38,8 @@
 //! // answering_commands/index.ts: one export per file in this folder.
 //! ```
 
+/// Answers mvm --backend auto exec <name> -- <command…> from this computer's provider...
+pub(crate) mod auto_exec_answer;
 /// Builds today's sentence for a missing,
 /// retired or unknown backend word,
 pub(crate) mod backend_refusal;

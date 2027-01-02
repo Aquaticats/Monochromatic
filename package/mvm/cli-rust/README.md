@@ -80,6 +80,39 @@ when the call is verbose,
 when the call named a host alias,
 or when the configured Beam command variable is malformed.
 
+### `beam leftovers`
+
+`--backend beam leftovers` is answered here from one `beam vm list` call,
+the host's `vms` folders and one `beam vm template list` call:
+today's machine-folder,
+stored dev-tools template and run-commit template lines,
+ages,
+expiry note,
+failure words and exit status print without Node,
+and nothing is removed.
+It is handed over before Beam starts for `--verbose`,
+`--host`,
+a malformed Beam command variable,
+or when the provider records need today's sweep.
+
+### `beam remove-template`
+
+`--backend beam remove-template <name>` is answered here for a valid template name whose name is not refused as an mvm dev-tools template,
+whose listing checks find a kept template,
+a machine using the template or standing under the typed name,
+and whose removal answers within today's five-minute deadline and leaves the template unlisted.
+The program asks Beam for its machine and template listings,
+removes with `beam vm template rm`,
+asks again that the template went,
+and prints today's info lines,
+refusal words and exit status,
+and an invalid template name is refused in today's words before Beam is asked.
+Before Beam is asked,
+the call is handed over for `--verbose`,
+`--host`,
+another logger level or destination,
+or a malformed Beam command variable.
+
 ### `beam destroy`
 
 `--backend beam destroy <name>` and its hidden `rm` alias are answered here for the plain case:
@@ -620,6 +653,22 @@ gcloud's auth setting,
 an unreadable configuration or project,
 and a project id or sign-in this program cannot read.
 
+### auto exec
+
+`--backend auto exec <name> -- <command…>` is answered here when this computer's record of the name is a plain `ready` record whose provider has an exec answer here:
+the call goes to that provider's own answer,
+after setting a Google Cloud record's project and zone as today's chain does.
+A record naming a host is handed over,
+as are no record,
+a `creating` or `refused` record,
+a provider whose exec stays in today's program,
+or any other form.
+A create that makes a machine on a host computer writes a record naming that host,
+so such a Hyper-V or UTM machine is handed over;
+a record naming no host,
+like one today's program writes when it adopts a listed machine,
+is answered here for those two as well.
+
 ### Every other call
 
 Every other call is handed over to today's TypeScript program unchanged.
@@ -724,7 +773,9 @@ which the branch scan's own parser refuses),
 `mvm --backend gcloud sizes`,
 `mvm --backend beam sizes`,
 `mvm --backend beam list`,
+`mvm --backend beam leftovers`,
 `mvm --backend beam destroy` over the Beam stand-in,
+`mvm --backend beam remove-template` over the Beam stand-in,
 `mvm --backend beam exec` over the Beam stand-in,
 and `mvm --backend podman list`,
 `mvm --backend libvirt list`,
@@ -736,6 +787,7 @@ and `mvm --backend podman list`,
 `mvm --backend utm destroy`,
 `mvm --backend utm exec`
 and `mvm --backend aws list`
-and `mvm --backend aws destroy` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
+and `mvm --backend aws destroy`
+and `mvm --backend auto exec` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
 and hold the program to at most `1.25` times the direct program's time.

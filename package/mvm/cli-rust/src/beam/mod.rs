@@ -6,6 +6,10 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `beam_remove_template_answer.rs`:
+//!   Answers mvm --backend beam remove-template <name> from Beam's template.
+//! - `beam_leftovers_answer.rs`:
+//!   Answers mvm --backend beam leftovers from Beam's machine and template listings.
 //! - `beam_list_command.rs`:
 //!   Runs Beam calls with today's configured command,
 //!   words and deadlines.
@@ -39,6 +43,8 @@ pub(crate) mod beam_destroy_answer;
 pub(crate) mod beam_destroy_waiting;
 /// Answers mvm --backend beam exec <name> -- <command…> from one streaming Beam call,
 pub(crate) mod beam_exec_answer;
+/// Answers mvm --backend beam leftovers from Beam's machine and template listings.
+pub(crate) mod beam_leftovers_answer;
 /// Answers mvm --backend beam list and its ls alias from one beam vm list call,
 pub(crate) mod beam_list_answer;
 /// Runs Beam calls with today's configured command,
@@ -48,6 +54,8 @@ pub(crate) mod beam_list_command;
 /// Reads Beam's machine list answer into owned machines,
 /// keeping today's failure wording and incompl...
 pub(crate) mod beam_list_reading;
+/// Answers mvm --backend beam remove-template <name> from Beam's template.
+pub(crate) mod beam_remove_template_answer;
 /// Answers mvm --backend beam sizes from the dated Beam price list the program keeps on disk,
 pub(crate) mod beam_sizes_answer;
 /// Strips the guest script's end marker from one streaming Beam exec's standard error,

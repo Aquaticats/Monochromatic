@@ -295,6 +295,7 @@ pub(crate) fn libvirt_list(table: &str) -> Vec<Machine> {
             provider: None,
             owner: None,
             identifier: None,
+            template_name: None,
         });
     }
     return machines;

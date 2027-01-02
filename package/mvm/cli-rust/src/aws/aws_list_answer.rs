@@ -122,6 +122,7 @@ fn row_of(
         provider: None,
         owner: None,
         identifier: Some(machine.id.clone()),
+        template_name: None,
     };
 }
 

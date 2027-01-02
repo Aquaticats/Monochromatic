@@ -210,6 +210,7 @@ fn machine_of_record(value: &Value) -> Machine {
                 vcpus: None,
                 memory_gib: None,
                 reason: None,
+                template_name: None,
                 provider: None,
                 owner: None,
                 identifier: None,
@@ -261,6 +262,20 @@ fn machine_of_record(value: &Value) -> Machine {
         Some(text) => text.to_lowercase(),
         None => String::new(),
     };
+    // What: the saved template name from the record or its spec, empty when neither names one.
+    // Why:  today's remove-template refuses while a listed machine names the template.
+    let named_template: &str = match object.get("template").and_then(Value::as_str) {
+        Some(text) => text,
+        None => spec
+            .get("template")
+            .and_then(Value::as_str)
+            .unwrap_or_default(),
+    };
+    let template_name: Option<String> = if named_template.is_empty() {
+        None
+    } else {
+        Some(named_template.to_owned())
+    };
     // What: the first non-empty reason text among the three fields today's reader checks.
     // Why:  a gone machine's sentence quotes this text masked.
     let mut reason: Option<String> = None;
@@ -280,6 +295,7 @@ fn machine_of_record(value: &Value) -> Machine {
         vcpus,
         memory_gib,
         reason,
+        template_name,
         provider: None,
         owner: None,
         identifier: None,

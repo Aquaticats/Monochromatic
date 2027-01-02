@@ -53,6 +53,10 @@ pub(crate) struct Machine {
     /// `crash_reason` or `error`,
     /// or nothing when none is text.
     pub(crate) reason: Option<String>,
+    /// Saved template the machine booted from,
+    /// read from the record or its spec,
+    /// or nothing when the record names none.
+    pub(crate) template_name: Option<String>,
     /// Provider holding the machine,
     /// printed after the state when known.
     pub(crate) provider: Option<String>,

@@ -296,6 +296,29 @@ pub(crate) fn home_folder() -> Option<PathBuf> {
     return Some(PathBuf::from(home));
 }
 
+/// Build the account's `vms` folder under HOME.
+/// What:
+///     `pub(crate) fn vms_folder(home: &Path) -> PathBuf` joins `.local`,
+/// `share`,
+/// `mvm` and `vms` under HOME.
+///     Its sibling is today's `VMS_DIR`.
+/// Why:
+///     Both the leftovers listing and a machine's host folder read this same folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function vmsFolder(home: string): string { return join(home, '.local', 'share', 'mvm', 'vms'); }
+/// ```
+pub(crate) fn vms_folder(home: &Path) -> PathBuf {
+    // What: the folder path as it is joined piece by piece.
+    // Why:  this is the directory every machine's folder stands under.
+    let mut folder: PathBuf = home.to_path_buf();
+    for part in MVM_VMS_FOLDER_PARTS {
+        folder.push(part);
+    }
+    return folder;
+}
+
 /// Build one machine's host folder under the account's `vms` directory.
 /// What:
 ///     `pub(crate) fn machine_folder(home: &Path, name: &str) -> PathBuf` joins `.local`,
@@ -315,12 +338,9 @@ pub(crate) fn machine_folder(
     home: &Path,
     name: &str,
 ) -> PathBuf {
-    // What: the folder path as it is joined piece by piece.
-    // Why:  the same path names the folder in today's no-machine sentence.
-    let mut folder: PathBuf = home.to_path_buf();
-    for part in MVM_VMS_FOLDER_PARTS {
-        folder.push(part);
-    }
+    // What: the machine's folder inside the account's vms folder.
+    // Why:  the same path names the folder in today's no-machine sentence and in a leftovers line.
+    let mut folder: PathBuf = vms_folder(home);
     folder.push(name);
     return folder;
 }

@@ -239,6 +239,7 @@ fn machine_of_row(row: &Value) -> Option<Machine> {
         provider: None,
         owner: None,
         identifier: None,
+        template_name: None,
     });
 }
 

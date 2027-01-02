@@ -60,7 +60,7 @@ const ZONE = 'northamerica-northeast1-a';
 
  @returns the exit status and both streams
  */
-async function gcloudRun({
+async function runAtGoogle({
   args = ['run-commit', '--name', ENDED_RUN_NAME, '--', 'true',],
   prepared,
   sandbox,
@@ -111,7 +111,7 @@ await describe({
       fn: async () => {
         await using sandbox = await createSandbox({},);
         const prepared = await gcloudCase({ sandbox, });
-        const first = await gcloudRun({ prepared, sandbox, });
+        const first = await runAtGoogle({ prepared, sandbox, });
         expect(first.exitCode,).toBe(0,);
         expect(first.stderr,).toContain(
           'starts from nothing on the gcloud provider, because no template for this name is kept there yet',
@@ -120,7 +120,7 @@ await describe({
           `kept the template ${ENDED_RUN_NAME} on the gcloud provider for the next run of this name; it holds the machine as this command left it, and the next run resets the checkout to the pushed commit; the disk expires 24 hours after it was made`,
         );
         expect((await readGcloudWorld({ state: prepared.state, })).disks ?? [],).toHaveLength(1,);
-        const second = await gcloudRun({ prepared, sandbox, });
+        const second = await runAtGoogle({ prepared, sandbox, });
         expect(second.exitCode,).toBe(0,);
         expect(second.stderr,).toContain(
           `starts from the prepared machine kept for ${ENDED_RUN_NAME} on the gcloud provider`,
@@ -139,7 +139,7 @@ await describe({
           sandbox,
           world: { sshExitCode: 7, },
         });
-        const failed = await gcloudRun({
+        const failed = await runAtGoogle({
           args: ['run-commit', '--name', ENDED_RUN_NAME, '--', 'false',],
           prepared,
           sandbox,
@@ -149,7 +149,7 @@ await describe({
           `kept the template ${ENDED_RUN_NAME} on the gcloud provider for the next run of this name`,
         );
         expect((await readGcloudWorld({ state: prepared.state, })).disks ?? [],).toHaveLength(1,);
-        const second = await gcloudRun({ prepared, sandbox, });
+        const second = await runAtGoogle({ prepared, sandbox, });
         expect(second.stderr,).toContain(
           `starts from the prepared machine kept for ${ENDED_RUN_NAME} on the gcloud provider`,
         );
@@ -160,7 +160,7 @@ await describe({
       fn: async () => {
         await using sandbox = await createSandbox({},);
         const prepared = await gcloudCase({ sandbox, });
-        const result = await gcloudRun({
+        const result = await runAtGoogle({
           args: ['run-commit', '--name', ENDED_RUN_NAME, '--keep-no-disk', '--', 'true',],
           prepared,
           sandbox,
@@ -190,7 +190,7 @@ await describe({
             },],
           },
         });
-        const result = await gcloudRun({ prepared, sandbox, });
+        const result = await runAtGoogle({ prepared, sandbox, });
         expect(result.exitCode,).toBe(125,);
         expect(result.stderr,).toContain(
           'kept nothing from this run on the gcloud provider, because setup failed before the command started',
@@ -212,7 +212,7 @@ await describe({
             },
           },
         });
-        const result = await gcloudRun({
+        const result = await runAtGoogle({
           args: ['run-commit', '--name', ENDED_RUN_NAME, '--quota-wait-seconds', '0', '--', 'true',],
           prepared,
           sandbox,
@@ -240,7 +240,7 @@ await describe({
           GIT_CONFIG_NOSYSTEM: '1',
           PATH: `${sandbox.bin}:/usr/bin`,
         };
-        async function beamRun() {
+        async function runAtBeam() {
           return await runCli({
             args: ['run-commit', '--', 'true',],
             backendWords: ['--backend', 'beam',],
@@ -249,13 +249,13 @@ await describe({
             sandbox: { ...sandbox, },
           },);
         }
-        const first = await beamRun();
+        const first = await runAtBeam();
         expect(first.exitCode,).toBe(0,);
         expect(first.stderr,).toContain('starts from nothing on the beam provider, because no template for this name is kept there yet',);
         expect(first.stderr,).toContain('kept the template',);
         expect(first.stderr,).toContain('on the beam provider for the next run of this name; it holds the machine as this command left it, and the next run resets the checkout to the pushed commit; it stays until you remove it with `mvm --backend beam remove-template ');
         expect(Object.keys((await readBeamWorld({ state, })).templates ?? {},),).toHaveLength(1,);
-        const second = await beamRun();
+        const second = await runAtBeam();
         expect(second.exitCode,).toBe(0,);
         expect(second.stderr,).toContain('starts from the prepared machine kept for',);
       },
