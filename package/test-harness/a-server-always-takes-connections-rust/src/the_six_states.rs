@@ -244,6 +244,26 @@ pub(crate) const JUST_STARTED: &str = "it has just started, and is not ready for
 /// const ENDING_AND_WAITING = 'it is ending, and still waits for work it began';
 /// ```
 pub(crate) const ENDING_AND_WAITING: &str = "it is ending, and still waits for work it began";
+/// What:
+///  Every state name the check knows,
+///  in the order the check runs them.
+///  Its siblings are the six name constants above.
+/// Why:
+///  Refusing an unknown left-out name needs the complete list,
+///  and refusing to leave out every state counts against that same list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ALL_STATE_NAMES = [ALL_WORK_IS_STUCK, CLIENTS_THAT_SAY_NOTHING, NO_OPEN_FILE_IS_LEFT, NO_FURTHER_THREAD, JUST_STARTED, ENDING_AND_WAITING];
+/// ```
+pub(crate) const ALL_STATE_NAMES: [&str; 6] = [
+    ALL_WORK_IS_STUCK,
+    CLIENTS_THAT_SAY_NOTHING,
+    NO_OPEN_FILE_IS_LEFT,
+    NO_FURTHER_THREAD,
+    JUST_STARTED,
+    ENDING_AND_WAITING,
+];
 
 /// What:
 ///  How many extra clients the saying-nothing state opens after the clients it serves at once.

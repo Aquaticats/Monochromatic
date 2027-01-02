@@ -154,6 +154,46 @@ quotations are the user's words.
   Chrome's collation folding is a recorded difference,
   not a target.
 - TypeScript language features use the project's own TypeScript 7 server (`tsc --lsp --stdio`).
+  Since 2026-12-20 that is `tsrs --lsp --stdio`,
+  the Rust port the repository checks its types with (`package/ide/app/src/language/config/typescript.rs`).
+- Additions of 2027-01-02,
+  **Written by Claude**,
+  on the owner's words
+  "Our tech stack changed a lot since we last touched our IDE.
+  Our IDE now is really really crippled.
+  Fix/improve it.":
+  - Pants `BUILD` files have no language server and no notice about one:
+    Pants has none,
+    and `starpls`,
+    which Helix names for them,
+    reported 95 errors in the `BUILD` of the IDE itself,
+    each a target type it does not know.
+  - A running server without inlay hints is no longer reported above line 1.
+    The line was added on 2026-10-14 so that a missing feature is never silent.
+    It stood in every Markdown,
+    TOML,
+    JSON and Slint file,
+    whose servers have no hints to give.
+    A missing or failing server,
+    a missing hover and a failed request are still reported.
+  - `chromapm.plan.jsonc` names the servers these files need:
+    the component `rust-analyzer`,
+    `ty` for Python,
+    and `yaml-language-server` from its `next` tag.
+  - Kotlin files keep having no server.
+    The server of JetBrains (`kotlin-server` 271.6135.0) answered `initialize` after 28 s in the sandbox of the servers,
+    and no hover and no definition within four minutes
+    on `package/music-player/android-app`.
+    A guess,
+    not measured:
+    it imports the Gradle project,
+    which needs the network and a writable project,
+    and the servers have neither.
+    `kotlin-language-server`,
+    which Helix names,
+    calls itself deprecated in favour of that one.
+  - A request that runs out of time while its server reports work in progress is called waiting and not failed.
+  The owner has not commented on these.
 - Language servers are confined with bubblewrap as measured,
   without a formal vetting run,
   with a process-id namespace except for the TypeScript servers.
