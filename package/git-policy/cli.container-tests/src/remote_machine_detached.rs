@@ -1,33 +1,13 @@
 //! Starting a detached guest script through the injected runner.
 
-/// Import the guest backend record and its kind,
-/// which decide the backend words and hostname rule of the detached start.
-use crate::guest_options_backend::{
-    GuestBackend,
-    GuestBackendKind,
-};
 /// Import the guest driver error the detached start answers when the guest script refuses.
 use crate::guest_options_error::GuestDriverError;
 /// Import the guest facts record naming the guest and log folder the detached script runs for.
 use crate::guest_options_guest_facts::GuestFacts;
-/// Import the guest script backend words record and its hostname rule,
-/// which the start helpers take.
-use crate::guest_script_backend_words::{
-    GuestHostnameRule,
-    GuestScriptBackendWords,
-};
 /// Import the chosen guest record the start helpers take as the guest and log folder.
 use crate::guest_script_chosen_run::GuestChosen;
 /// Import the detached start seam that writes and pushes the two script files and starts the launcher.
 use crate::guest_script_detached_start::start_detached_guest_script;
-/// Import the guest script refusal and its kind,
-/// so a refusal keeps the class name it was built with.
-use crate::guest_script_refusal::{
-    GuestScriptRefusal,
-    GuestScriptRefusalKind,
-};
-/// Import the enum naming which of the two script files carries the guest-name check.
-use crate::guest_script_script_text::GuestNameCheck;
 /// Import the shared-folder preparation and its answer readers,
 /// so the folder is made once per guest before a push.
 use crate::guest_script_shared_folder::{
@@ -36,8 +16,30 @@ use crate::guest_script_shared_folder::{
     shared_folder_answer,
     shared_folder_command_argument_words,
 };
+/// Import the rented machine failure type this seam answers with.
+use crate::remote_machine_error::RemoteMachineFailure;
+/// Import the guest backend record and its kind,
+/// which decide the backend words and hostname rule of the detached start.
+use git_policy_rented_try::guest_options_backend::{
+    GuestBackend,
+    GuestBackendKind,
+};
+/// Import the guest script backend words record and its hostname rule,
+/// which the start helpers take.
+use git_policy_rented_try::guest_script_backend_words::{
+    GuestHostnameRule,
+    GuestScriptBackendWords,
+};
+/// Import the guest script refusal and its kind,
+/// so a refusal keeps the class name it was built with.
+use git_policy_rented_try::guest_script_refusal::{
+    GuestScriptRefusal,
+    GuestScriptRefusalKind,
+};
+/// Import the enum naming which of the two script files carries the guest-name check.
+use git_policy_rented_try::guest_script_script_text::GuestNameCheck;
 /// Import the step request records and step-ending helpers that build the refusal sentences.
-use crate::guest_script_step_ending::{
+use git_policy_rented_try::guest_script_step_ending::{
     GuestQuietCommandRequest,
     GuestStepCommandRequest,
     run_required_step_command,
@@ -45,11 +47,9 @@ use crate::guest_script_step_ending::{
     timeout_refusal,
 };
 /// Import the host command bound the detached start's host commands run under.
-use crate::guest_script_time_bounds::HOST_COMMAND_TIMEOUT_MS;
-/// Import the rented machine failure type this seam answers with.
-use crate::remote_machine_error::RemoteMachineFailure;
+use git_policy_rented_try::guest_script_time_bounds::HOST_COMMAND_TIMEOUT_MS;
 /// Import the injectable program runner and the step runner that runs one command through it.
-use crate::remote_machine_program_runner::{
+use git_policy_rented_try::remote_machine_program_runner::{
     RemoteMachineProgramRunner,
     run_step_command_with_runner,
 };
@@ -86,12 +86,16 @@ fn backend_words_of(
                 None => PathBuf::from("/"),
             };
             let override_value: Option<String> = std::env::var("MVM_PROVIDER_RECORDS_DIR").ok();
-            let folder: PathBuf = crate::guest_options_backend::provider_records_folder(
-                home.as_path(),
-                override_value.as_deref(),
-            );
+            let folder: PathBuf =
+                git_policy_rented_try::guest_options_backend::provider_records_folder(
+                    home.as_path(),
+                    override_value.as_deref(),
+                );
             let provider: String =
-                crate::guest_options_backend::recorded_provider_of(name, folder.as_path());
+                git_policy_rented_try::guest_options_backend::recorded_provider_of(
+                    name,
+                    folder.as_path(),
+                );
             GuestHostnameRule::FromProvider(provider)
         }
         _ => GuestHostnameRule::PrefixedWithMvm,

@@ -45,7 +45,7 @@ use crate::rented_options_command_line::{
 /// ```ts
 /// // import { epoch_milliseconds_of, is_ascii_digits, javascript_number_to_string, parse_javascript_number, safe_integer_of, trim_javascript_whitespace } from '...javascript_text';
 /// ```
-use crate::rented_options_javascript_text::{
+use git_policy_rented_try::rented_options_javascript_text::{
     MAX_SAFE_INTEGER,
     epoch_milliseconds_of,
     is_ascii_digits,

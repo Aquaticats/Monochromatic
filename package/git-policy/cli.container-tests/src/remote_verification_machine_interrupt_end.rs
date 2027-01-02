@@ -29,13 +29,13 @@ use crate::remote_machine_destroy::{
 };
 /// Import the shared line builder that spells the interrupt notice and its delete command.
 use crate::remote_machine_interrupt_notice::delete_request_of;
-/// Import the runner the destroy's programs go through.
-use crate::remote_machine_program_runner::CliRemoteMachineProgramRunner;
 /// Import the notice the watch keeps and the count of creates in flight.
 use crate::remote_verification_machine_interrupt_watch::{
     Notice,
     creates_in_flight,
 };
+/// Import the runner the destroy's programs go through.
+use git_policy_rented_try::remote_machine_program_runner::CliRemoteMachineProgramRunner;
 /// Import the process signals and the wait for a child.
 use rustix::process::{
     Pid,
