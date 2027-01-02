@@ -6,7 +6,7 @@
 
 use super::*;
 use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::ConfigEntry;
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
@@ -113,7 +113,7 @@ fn an_older_commit_differs_and_the_step_names_both_commits() {
         std::cell::RefCell::new(Vec::new());
     let mut runner = |step: &GitStep<'_>| -> Result<
         GitStatus,
-        crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError,
+        monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError,
     > {
         let GitStep::Other {
             arguments,
@@ -167,7 +167,7 @@ fn an_older_commit_differs_and_the_step_names_both_commits() {
     );
     let mut failing = |_step: &GitStep<'_>| -> Result<
         GitStatus,
-        crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError,
+        monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError,
     > {
         return Ok(GitStatus {
             code: Some(1),
@@ -189,7 +189,7 @@ fn equal_trees_need_no_step() {
     let target: Target = prepare(&source, &plan_to(destination.clone())).expect("a target");
     let mut never = |_step: &GitStep<'_>| -> Result<
         GitStatus,
-        crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError,
+        monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError,
     > {
         panic!("no step is expected");
     };

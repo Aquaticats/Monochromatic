@@ -26,7 +26,6 @@ import {
   GCLOUD_DEFAULT_IMAGE_FAMILY,
   gcloudNetworkRoute,
 } from './config.ts';
-import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import { repositoryRootFrom, } from '../../repository-root.ts';
 import {
@@ -283,10 +282,8 @@ export async function bakeGcloudDevToolsImage({
    Project the commands run in.
    */
   const project = givenProject ?? await resolveGcloudProject();
-  /**
-   Network route the backend uses.
-   */
-  const route = gcloudNetworkRoute();
+  // Refuses the removed iap-nat route before any machine is made.
+  gcloudNetworkRoute();
   /**
    Zone the create that started this bake named, when it named one.
    */
@@ -417,19 +414,7 @@ export async function bakeGcloudDevToolsImage({
    Host public key the bake machine accepts.
    */
   const publicKey = givenPublicKey ?? await readGcloudPublicKey();
-  /**
-   Gate checking the IAP router and NAT pair before the machine is made.
-   */
-  const gate = await createGcloudIapNatGate({
-    project,
-    route,
-    rl,
-  },);
-  progress.zone = await chooseBakeZone({
-    gate,
-    project,
-    zones,
-  },);
+  progress.zone = chooseBakeZone({ zones, },);
   throwIfAborted({
     ...((signal === undefined) ? {} : { signal }),
     step: 'choosing a zone',
@@ -443,7 +428,6 @@ export async function bakeGcloudDevToolsImage({
     fullName: progress.fullName,
     project,
     publicKey,
-    route,
     ...((signal === undefined) ? {} : { signal, }),
     zone: progress.zone,
   },);

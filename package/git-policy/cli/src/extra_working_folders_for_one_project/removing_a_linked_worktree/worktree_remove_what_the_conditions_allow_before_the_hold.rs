@@ -16,7 +16,7 @@
 //! const what = whatTheConditionsAllowBeforeTheHold(operations, request); // throws RemoveOutcome
 //! ```
 
-// What:     `use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;`
+// What:     `use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;`
 //           imports the debug line sink this file writes to.
 // Why:      The lines that say a tree is not a subvolume or lacks the mount option are journal lines.
 //
@@ -24,7 +24,7 @@
 // ```ts
 // // No 1:1 equivalent — the package's own logger, called by tag.
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 // What:     `use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_walk_boundary_and_refusal::Boundary;`
 //           imports the record of one subvolume or mount point found below a directory.
 // Why:      A volume this program did not make below the worktree decides whether the removal goes around it.

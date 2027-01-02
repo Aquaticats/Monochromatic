@@ -42,9 +42,9 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     an_installed_merge_behind_a_held_index,
 };
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_the_merges_paths_judged::Judged;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git_awaiting::run_git_checked_awaiting;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
 use std::path::Path;
 
 /// What:
@@ -171,8 +171,8 @@ pub async fn complete_awaiting<W: std::io::Write + ?Sized>(
             intent.target_ref.as_deref().unwrap_or("a detached HEAD")
         ))));
     }
-    if let Err(error) = crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::reach_transaction_phase(
-        crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase::MergeRecoveryInstalled,
+    if let Err(error) = monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::reach_transaction_phase(
+        monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase::MergeRecoveryInstalled,
         None,
     ) {
         return Err(partly_installed(RecoveryError(format!("{error}"))));

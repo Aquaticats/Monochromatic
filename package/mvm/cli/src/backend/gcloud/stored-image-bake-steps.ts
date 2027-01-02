@@ -12,16 +12,12 @@ import { VM_PREFIX, } from '../../config.ts';
 import {
   DELETE_TIMEOUT_MS,
   LIST_TIMEOUT_MS,
-  type GcloudNetworkRoute,
 } from './config.ts';
 import {
   GCLOUD_CREATE_TIMEOUT_MS,
 } from './create-limits.ts';
-import type { GcloudIapNatGate, } from './iap-nat-gate.ts';
 import type { DevToolsSystem, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
-import { passesIapNatGate, } from './iap-nat-gate-pass.ts';
 import type { GcloudLog, } from './machine-presence.ts';
-import { regionOfZone, } from './record-fields.ts';
 import {
   runGcloud,
   type GcloudProject,
@@ -75,53 +71,27 @@ export const BAKE_HELPER_MAX_RUN_SECONDS: number = (GCLOUD_CREATE_TIMEOUT_MS
 //region Zone
 
 /**
- Chooses the zone one bake starts in, checking the IAP network gate when the
- backend takes the IAP route.
-
- @param gate - per-create network gate
-
- @param project - project the commands run in
+ Chooses the zone one bake starts in.
 
  @param zones - ordered zones the bake may use
 
- @returns the first zone the gate allows
+ @returns the first zone
 
- @throws Error when no selected zone may hold a machine
+ @throws Error when the selected zone list is empty
 
  @example
  ```ts
- const zone = await chooseBakeZone({ gate, project, zones });
+ const zone = chooseBakeZone({ zones });
  ```
  */
-export async function chooseBakeZone({
-  gate,
-  project,
-  zones,
-}: {
-  readonly gate: GcloudIapNatGate;
-  readonly project: GcloudProject;
-  readonly zones: readonly string[];
-},): Promise<string> {
+export function chooseBakeZone({ zones, }: { readonly zones: readonly string[]; },): string {
   /**
-   Refusals the gate recorded for regions that may not hold a machine.
+   First zone the bake may use.
    */
-  const refusals: string[] = [];
-  for (const zone of zones) {
-    /**
-     Whether this zone's region runs the IAP router and NAT pair.
-     */
-    // oxlint-disable-next-line no-await-in-loop -- one zone checked at a time, stopping at the first that answers
-    const allowed = await passesIapNatGate({
-      gate,
-      refusals,
-      region: regionOfZone(zone,),
-    },);
-    if (allowed)
-      return zone;
-  }
-  throw new Error(
-    `no Google Cloud zone could hold the dev-tools image bake for project ${project.shortForm}: ${refusals.join('; ',)}`,
-  );
+  const [zone,] = zones;
+  if (zone === undefined)
+    throw new Error('no Google Cloud zone could hold the dev-tools image bake: the zone list is empty',);
+  return zone;
 }
 
 //endregion Zone
@@ -138,8 +108,6 @@ export async function chooseBakeZone({
 
  @param publicKey - trimmed host public key line the guest accepts
 
- @param route - network route the backend uses
-
  @param signal - abort signal that stops the command
 
  @param zone - zone the bake machine stands in
@@ -150,7 +118,7 @@ export async function chooseBakeZone({
 
  @example
  ```ts
- await createBakeMachine({ fullName, project, publicKey, route: 'iap-nat', signal, zone });
+ await createBakeMachine({ fullName, project, publicKey, signal, zone });
  ```
  */
 export async function createBakeMachine({
@@ -158,7 +126,6 @@ export async function createBakeMachine({
   fullName,
   project,
   publicKey,
-  route,
   signal,
   zone,
 }: {
@@ -166,7 +133,6 @@ export async function createBakeMachine({
   readonly fullName: string;
   readonly project: GcloudProject;
   readonly publicKey: string;
-  readonly route: GcloudNetworkRoute;
   readonly signal?: AbortSignal;
   readonly zone: string;
 },): Promise<void> {
@@ -180,7 +146,6 @@ export async function createBakeMachine({
         fullName,
         project,
         publicKey,
-        route,
         zone,
       },),
       // The spot arguments already name the delete action, which this limit needs.

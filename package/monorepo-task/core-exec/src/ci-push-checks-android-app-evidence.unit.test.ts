@@ -372,6 +372,19 @@ await describe({
               '1.2.3',
               'aapt2',
             ),);
+            expect(aapt2PathOf({
+              lock: {
+                tools: {
+                  'android-sdk': { options: { androidPackages: ['build-tools/36.0.0', 'platform-tools', 'build-tools/37.0.0',], }, },
+                },
+              },
+              androidHome: '/sdk',
+            },),).toBe(join(
+              '/sdk',
+              'build-tools',
+              '37.0.0',
+              'aapt2',
+            ),);
             let caught: unknown;
             try {
               aapt2PathOf({

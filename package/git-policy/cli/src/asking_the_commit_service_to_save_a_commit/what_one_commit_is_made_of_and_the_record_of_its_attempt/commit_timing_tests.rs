@@ -30,7 +30,7 @@ use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit::AUDIT_FILE;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::time_spent_outside_the_phases::OutsideThePhases;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     LandingFigures,
     LandingSync,
     RELEASE,
@@ -627,7 +627,7 @@ fn whole_milliseconds_drop_the_part_of_a_millisecond() {
 fn the_holder_kind_follows_what_the_notice_says() {
     use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_holder_look::THE_WAIT_ENDS;
     use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_wait_for_the_answer::holder_kind_of;
-    use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING;
+    use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING;
     let end: crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::WaitEnd<'_> =
         crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::WaitEnd {
             within: LANDING_LOCK_CEILING,
@@ -782,7 +782,7 @@ fn the_record_states_every_index_build_with_whether_it_kept_the_stat_data() {
 fn a_holder_proven_alive_stays_proven_after_any_later_notice() {
     use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_holder_look::THE_WAIT_ENDS;
     use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_wait_for_the_answer::holder_kind_after;
-    use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING;
+    use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING;
     let end: crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::WaitEnd<'_> =
         crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::WaitEnd {
             within: LANDING_LOCK_CEILING,

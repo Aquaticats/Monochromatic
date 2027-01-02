@@ -204,8 +204,8 @@ use super::{ScreenCamera, WorldCamera};
 pub(super) fn shader_texts() -> [(&'static str, String); 5] {
     let tables = include_str!("pictures.wgsl").replace("//TABLES", &sprites::tables());
     let join = |body: &str| format!("{}\n{tables}\n{}", include_str!("common.wgsl"), body.replace("//LIGHT", include_str!("light.wgsl")).replace("//MARKS", include_str!("marks.wgsl")));
-    let ground = join(include_str!("ground.wgsl"));
-    let ground = if std::env::var_os("PLANE_STEPS").is_some() { ground.replace("//DEBUG ", "") } else { ground };
+    let ground_source = join(include_str!("ground.wgsl"));
+    let ground = if std::env::var_os("PLANE_STEPS").is_some() { ground_source.replace("//DEBUG ", "") } else { ground_source };
     return [
         ("ground.wgsl", ground),
         ("sprites.wgsl", join(include_str!("sprites.wgsl"))),

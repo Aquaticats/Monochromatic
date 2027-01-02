@@ -20,7 +20,7 @@
 /// ```ts
 /// const LIST = 11;
 /// ```
-const LIST: u8 = 11;
+pub(super) const LIST: u8 = 11;
 
 /// What:
 /// The number of the answer with the keys.

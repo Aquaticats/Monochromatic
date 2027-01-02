@@ -17,7 +17,7 @@
 //! const linuxOperations: RemoveOperations = { isSubvolumeRoot, removalAllowed, checkClean, destroy };
 //! ```
 
-// What:     `use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;` imports the debug log sink
+// What:     `use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;` imports the debug log sink
 //           this file writes a line to when this kernel has no destroy by id.
 // Why:      That line says which of the two kernel calls the destroy took, and the
 //           person reads it in the journal rather than on the terminal.
@@ -26,7 +26,7 @@
 // ```ts
 // // No 1:1 equivalent — the package's own logger, called by tag.
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 // What:     `use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::{snapshot_destroy_by_id, snapshot_destroy_in, subvolume_id};`
 //           imports the three kernel calls a destroy stands on: the id of a
 //           subvolume below a held directory, the destroy that names that id, and
@@ -71,7 +71,7 @@ use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_a
 // ```ts
 // import type { GitContext } from '../transaction_git';
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 // What:     `use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::worktree_clean_a_removals_proof::{TheWorktreeToProve,
 //           check_clean_for_a_removal, check_clean_for_a_removal_by_content_counting};` imports
 //           the two faces of the proof a removal makes before it destroys a worktree.

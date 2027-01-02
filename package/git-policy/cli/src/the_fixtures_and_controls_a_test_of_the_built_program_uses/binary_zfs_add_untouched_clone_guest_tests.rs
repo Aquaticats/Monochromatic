@@ -6,7 +6,7 @@
 
 use super::*;
 
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE;
+use monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE;
 
 /// The holds' release file of these controls.
 const RELEASE: &str = "/root/zfs-untouched-clone-release";
@@ -1195,7 +1195,7 @@ fn comparison_clone_of(
     fixture: &Fixture,
     name: &str,
 ) -> String {
-    let digest = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(name.as_bytes());
+    let digest = monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(name.as_bytes());
     let hex: String = digest[..8]
         .iter()
         .map(|byte| return format!("{byte:02x}"))

@@ -70,9 +70,9 @@ use super::{
     modules_the_scope_no_longer_reads,
     pinned_code_lines,
 };
-/// The one walk of this crate's release sources,
+/// The one walk of both crates' release sources,
 /// which the scope below filters by module name and by the ban's words.
-use crate::checking_the_source_tree_against_the_rules::the_plan_the_placement_data_gives_each_file_tests::sources_with_text;
+use crate::checking_the_source_tree_against_the_rules::source_scan_tests::both_release_sources_with_text;
 
 /// The executable entry point,
 /// whole.
@@ -88,7 +88,7 @@ const MAIN_SOURCE: &str = include_str!("../main.rs");
 const MAIN_CODE: &[&str] = &[
     "#[cfg(test)]",
     "use monochromatic_empty_home as _;",
-    "use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write_what_waits as write_every_diagnostic_line_that_waits;",
+    "use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write_what_waits as write_every_diagnostic_line_that_waits;",
     "use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_log_lines_off_the_calling_thread::{",
     "WAIT_BEFORE_AN_EXIT,",
     "write_what_waits,",
@@ -100,15 +100,15 @@ const MAIN_CODE: &[&str] = &[
     "};",
     "use std::ffi::OsString;",
     "fn main() {",
-    "git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::state_the_words(",
-    "git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::DiagnosticWords {",
-    "message_prefix: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::MESSAGE_PREFIX",
+    "monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::state_the_words(",
+    "monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::DiagnosticWords {",
+    "message_prefix: monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::MESSAGE_PREFIX",
     ".current,",
     "longest_wait: WAIT_BEFORE_AN_EXIT,",
     "},",
     ");",
-    "git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::install_the_output_layer();",
-    "git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::state_the_service_log_entry(",
+    "monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::install_the_output_layer();",
+    "monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::state_the_service_log_entry(",
     "git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::say_it_as_the_service_log_says_it,",
     ");",
     "monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::state_the_pause(",
@@ -372,16 +372,15 @@ const MAY_HOLD: &[MayHold] = &[
 /// const commitPathSources = () => sourcesWithText(sourceRoot()).filter(([file, text]) => THE_COMMIT_PATH_MODULES.some((name) => moduleNameOf(file) === name) || THE_COMMIT_PATH_WORDS.some((word) => text.includes(word)));
 /// ```
 fn commit_path_sources() -> Vec<(String, String)> {
-    let root: std::path::PathBuf = super::source_scan_tests::source_root();
-    // What: every release source of the crate with its text, read one file at a time through the one walk.
+    // What: every release source of both crates with its text, read one file at a time through the one walk.
     // Why:  the lane and the named modules are two readings of the same list, so the tree is read once.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const sources = sourcesWithText(sourceRoot());
+    // const sources = bothReleaseSourcesWithText();
     // ```
     let sources: Vec<(String, String)> =
-        sources_with_text(root.as_path()).expect("this crate's release sources");
+        both_release_sources_with_text().expect("the release sources");
     // What: the pairs the ban reads: a module the ban names, or a file that says one of the ban's words.
     // Why:  a violation writes one of the words, and a file the ban is about is found by its module name.
     //

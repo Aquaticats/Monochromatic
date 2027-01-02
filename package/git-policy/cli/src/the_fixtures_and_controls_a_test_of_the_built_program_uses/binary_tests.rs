@@ -76,7 +76,6 @@ mod the_unit_files_an_earlier_release_left;
 use git_policy_cli::{
     making_and_mounting_a_worktree_clone,
     removing_a_worktree_clone_and_settling_what_it_leaves,
-    waits_logs_names_and_checksums_used_everywhere,
 };
 
 /// The destruction plan a control plants,
@@ -693,6 +692,10 @@ mod commit_form_refusal;
 /// Every message route refuses a closing word before an issue reference.
 #[path = "binary_commit_message_closing_keyword_tests.rs"]
 mod commit_message_closing_keyword;
+
+/// A commit names both places of a function it brings whose body stands word for word elsewhere.
+#[path = "binary_copied_function_notes_tests.rs"]
+mod copied_function_notes;
 
 /// A commit whose policies correct many files at once:
 /// one blob write and one entry write for the pass,
@@ -1482,6 +1485,11 @@ mod service_heartbeat;
 /// a connection is a task.
 #[path = "binary_service_connections_without_a_thread_each_tests.rs"]
 mod service_connections_tasks;
+
+/// The commit service under no open file left and while it is ending:
+/// a client hears a word and a late commit is told unavailable at once.
+#[path = "binary_service_answers_when_full_or_ending_tests.rs"]
+mod service_answers_when_full_or_ending;
 
 /// Commits real Git builds for the service (an editor,
 /// a signature),

@@ -33,7 +33,7 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
 /// from one walk over the history.
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::service_replay_capture_order::capture_order_of_each;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::service_replay_line_text::is_not_empty_line;
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_capture_order::CaptureOrderDecision;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_merge::{
     ReplayMerge,
@@ -50,7 +50,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_on
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git_checked;
 /// The request with its pathspecs declared the wrapper's own.
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::own_pathspecs;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
 };

@@ -11,6 +11,7 @@ import { join, } from 'node:path';
 
 import {
   ANDROID_MARKERS,
+  ANDROID_NDK_MARKERS,
   pathExists,
 } from './run-commit-package-needs.ts';
 
@@ -23,6 +24,7 @@ export const RUN_COMMIT_NEED_NAMES = [
   'rust',
   'npm',
   'android',
+  'android-ndk',
   'pinned-tools',
   'java',
   'windows-target',
@@ -65,6 +67,7 @@ export type PackageKind = {
  */
 export type RunCommitNeedReasons = {
   readonly android: readonly string[];
+  readonly androidNdk: readonly string[];
   readonly desktop: readonly string[];
   readonly java: readonly string[];
   readonly npm: readonly string[];
@@ -79,6 +82,7 @@ export type RunCommitNeedReasons = {
  */
 export type MutableNeedReasons = {
   readonly android: Set<string>;
+  readonly androidNdk: Set<string>;
   readonly desktop: Set<string>;
   readonly java: Set<string>;
   readonly npm: Set<string>;
@@ -267,6 +271,47 @@ export function androidMarkerReasons({
    */
   const markerReasons = tokens.filter(function tokenMentionsMarker(token: string,): boolean {
     return ANDROID_MARKERS.some(function markerInToken(marker: string,): boolean {
+      return token.includes(marker,);
+    },);
+  },);
+  return markerReasons.length === 0 ? [mentionedMarker,] : markerReasons;
+}
+
+
+/**
+ The tokens or marker text that asked for the Android NDK.
+
+ @param tokens - command line tokens
+
+ @param text - the command line joined with spaces
+
+ @returns the matching tokens, or the marker when none is a token
+
+ @example
+ ```ts
+ androidNdkMarkerReasons({ tokens: ['ANDROID_NDK_HOME'], text: 'ANDROID_NDK_HOME' }); // ['ANDROID_NDK_HOME']
+ ```
+ */
+export function androidNdkMarkerReasons({
+  text,
+  tokens,
+}: {
+  readonly text: string;
+  readonly tokens: readonly string[];
+},): readonly string[] {
+  /**
+   The first NDK marker the text mentions, when any.
+   */
+  const mentionedMarker = ANDROID_NDK_MARKERS.find(function markerInText(marker: string,): boolean {
+    return text.includes(marker,);
+  },);
+  if (mentionedMarker === undefined)
+    return [];
+  /**
+   Tokens that mention one of the NDK markers.
+   */
+  const markerReasons = tokens.filter(function tokenMentionsMarker(token: string,): boolean {
+    return ANDROID_NDK_MARKERS.some(function markerInToken(marker: string,): boolean {
       return token.includes(marker,);
     },);
   },);

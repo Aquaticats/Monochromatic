@@ -12,9 +12,9 @@ Checks that a server started by a test always takes a new client and says someth
 - it is ending,
   and still waits for work it began.
 
-EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE.
-
-No server of this repository uses it yet.
+Used by the tests of `package/server-life/core-rust` against a small server built on
+`serve_until_end`
+(`tests/a_server_built_on_serve_until_end_takes_connections.rs`).
 
 ## How a server's test calls it
 

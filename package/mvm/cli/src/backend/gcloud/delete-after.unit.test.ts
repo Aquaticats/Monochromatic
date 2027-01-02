@@ -201,7 +201,6 @@ await describe({
             model,
             projectArgs: [],
             publicKey: STAND_IN_PUBLIC_KEY,
-            route: 'iap-nat',
           },);
           expect(args,).toContain(`--provisioning-model=${model}`,);
           expect(args,).toContain('--instance-termination-action=DELETE',);

@@ -23,24 +23,24 @@
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::InvocationCapture;
 use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::git_command;
 /// The hooks-off value Git is given again after the caller's options.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::NO_HOOKS_DIRECTORY;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::NO_HOOKS_DIRECTORY;
 /// Who a real-Git start runs for:
 /// the wrapper's own work,
 /// not the person's command.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::passing_signals_to_the_child::SignalGuard;
 /// Shadow removal,
 /// so a failed preparation leaves no shadow.
 /// The shadow request and the real-Git command builder.
 /// The shadow request every shadow command of the wrapper is made of.
-use crate::waits_logs_names_and_checksums_used_everywhere::naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it::shadow_git::{
+use monochromatic_waits_logs_and_checksums::naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it::shadow_git::{
     git_dir_option,
     shadow_request,
 };
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git_checked;
 /// Context,
 /// one required Git start and failure text.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitOutput,
@@ -276,10 +276,10 @@ pub fn run_native_commit_within(
     }
     // This step runs with the terminal attached and no watch, so no other record knows it: its own entry says how long it took,
     //  signing and an editor included.
-    let step: String = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::git_step_label(arguments.as_slice());
+    let step: String = monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::git_step_label(arguments.as_slice());
     let cadence: monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence =
         crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::watch_terms_of(
-            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::ChildClass::Object,
+            monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::kinds_of_git_step::ChildClass::Object,
             false,
         )
         .cadence;
@@ -296,7 +296,7 @@ pub fn run_native_commit_within(
                 //  descriptor itself: `std::io::stderr()` is one lock for the whole process, and the commit's own reports
                 //  would wait behind a notice holding it (`standard_error_descriptor.rs`).
                 sink: Box::new(
-                    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_descriptor::StandardErrorDescriptor,
+                    monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::standard_error_descriptor::StandardErrorDescriptor,
                 ),
             },
         );
@@ -374,7 +374,7 @@ pub fn run_native_commit_within(
     if let Some(stop_of_the_step) = the_stop {
         let bound_that_ended_it: std::time::Duration =
             stop_of_the_step.bound_that_ended_it.the_bound();
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
             "runNativeCommit",
             format!(
                 "the scratch git commit was stopped after {} ms at the bound of {} ms",

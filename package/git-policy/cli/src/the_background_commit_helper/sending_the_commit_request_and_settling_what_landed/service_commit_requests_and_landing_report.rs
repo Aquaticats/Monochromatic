@@ -25,7 +25,7 @@ use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_
 };
 /// Standard error as a stream whose lines a thread of their own writes,
 /// so a reader that stopped draining holds neither the landing's report nor the command.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::{
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::standard_error_off_the_calling_thread::{
     StandardErrorHand,
     StandardErrorOffTheCallingThread,
 };
@@ -47,7 +47,7 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
     NativeInputs,
     Ready,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
 /// The kind of operation a commit concludes.
 use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::Conclusion;
 /// The worktree completion installs:
@@ -105,7 +105,7 @@ pub(crate) fn request_for_embedded(
         captured: ready.captured_at,
         // The command that will run this commit's post-commit gate, named so the push record the service holds for the commit
         //  can be settled by a later command when this one is gone (`transaction_owner.rs`).
-        holder: crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::this_command(),
+        holder: monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::this_command(),
         programs: None,
         // The private index the preparation staged this commit's selection into, which the landing carries its stat data from
         //  (`index_reset_worktree_stat_carried.rs`).
@@ -281,7 +281,7 @@ pub(crate) fn report_landing(
 /// const messageStop = (error: { 0: string }) => new TransactionStop(error[0]);
 /// ```
 pub(crate) fn message_stop(
-    error: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError
+    error: monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError
 ) -> TransactionStop {
     return TransactionStop::Message(error.0);
 }

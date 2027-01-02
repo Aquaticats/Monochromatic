@@ -14,18 +14,18 @@
 //! ```
 
 /// Tree removal and private files.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::remove_tree;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::remove_tree;
 /// Debug diagnostics.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Shadow commands.
-use crate::waits_logs_names_and_checksums_used_everywhere::naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it::shadow_git::shadow_request;
+use monochromatic_waits_logs_and_checksums::naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it::shadow_git::shadow_request;
 /// The fail-closed recovery failure.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::{
     RecoveryError,
     io_failure,
 };
 /// Exact reads and existence probes.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::{
     path_present,
     read_optional,
     remove_file_if_present,
@@ -35,7 +35,7 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
     run_git_checked,
 };
 /// Running real Git.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
 };
@@ -127,7 +127,7 @@ pub fn resolve_pseudoref(
     context: &GitContext,
     request: GitRequest,
 ) -> Option<String> {
-    let output: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput =
+    let output: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput =
         run_git(context, &request).ok()?;
     if !output.succeeded() {
         return None;
@@ -258,7 +258,7 @@ fn read_store_record(
         }
         Err(error) => return Err(io_failure("reading", path.as_path(), &error)),
     };
-    let Some(text) = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::decode_fatal(bytes.as_slice()) else {
+    let Some(text) = monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::decode_fatal(bytes.as_slice()) else {
         return Err(RecoveryError(format!("{} is not UTF-8.", path.display())));
     };
     match serde_json::from_str::<serde_json::Value>(text) {

@@ -42,9 +42,9 @@
 //! const log = join(directory, `${instance}.log`);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::log_generations_kept_to_a_bound::UNPINNED_LOG;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::PRIVATE_FILE_MODE;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::rotate_a_full_log;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::log_generations_kept_to_a_bound::UNPINNED_LOG;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::PRIVATE_FILE_MODE;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::rotate_a_full_log;
 use std::path::{
     Path,
     PathBuf,

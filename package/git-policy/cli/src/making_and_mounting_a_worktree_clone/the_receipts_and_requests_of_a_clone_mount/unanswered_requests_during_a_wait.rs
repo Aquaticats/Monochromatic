@@ -32,7 +32,7 @@ use super::{
     dataset_guid::DatasetGuid,
     unanswered_request_entry::RequestOutcome,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 use std::path::Path;
 use std::time::Duration;
 
@@ -73,7 +73,7 @@ impl RecordedWait {
         return match Self::publish(common, entry) {
             Ok(pending) => Some(pending),
             Err(refusal) => {
-                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
+                monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
                     "mountRequestWait",
                     &format!(
                         "the {} request for {dataset} could not be recorded under {} ({}). The wrapper will still wait for a receipt. If no answer arrives, inspect the mount service and run a sweep. A later Git command cannot retry this request from the missing record.",

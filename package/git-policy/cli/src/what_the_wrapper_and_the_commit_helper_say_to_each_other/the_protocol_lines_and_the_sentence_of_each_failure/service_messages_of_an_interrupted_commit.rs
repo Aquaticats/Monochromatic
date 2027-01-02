@@ -20,7 +20,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protoco
     it_had_said,
     waiting_for,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_messages_what_a_failure_gives_a_person::{
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_messages_what_a_failure_gives_a_person::{
     CHECK_COMMANDS,
     LOG_COMMAND,
     NOTHING_CHANGED,

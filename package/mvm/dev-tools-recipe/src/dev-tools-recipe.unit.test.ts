@@ -34,7 +34,13 @@ import {
 import {
   CARGO_SHADOW_SOURCE_FOLDERS,
   DEV_TOOLS_CACHYOS_PACKAGES,
+  DEV_TOOLS_DOWNLOAD_PATH,
   DEV_TOOLS_PACKAGES,
+  ORCA_ARCHIVE_SHA256,
+  ORCA_ARCHIVE_URL,
+  ORCA_INSTALL_PREFIX,
+  ORCA_MAJOR,
+  ORCA_RELEASE,
   devToolsPinsOf,
   devToolsRecipeOf,
 } from '../dist/final/node/index.mjs';
@@ -149,6 +155,10 @@ async function rootWithFixedLock(): Promise<string> {
       'cargo:dylint-link': {
         artifacts: {},
         version: '6.8.0',
+      },
+      'cargo:cargo-ndk': {
+        artifacts: {},
+        version: '4.1.2',
       },
       'ripgrep': {
         artifacts: {
@@ -689,6 +699,39 @@ await describe({
       },
     },),
     it({
+      name: 'installs the pinned Orca release under the install prefix only for the desktop need, after proving the Orca on PATH is older',
+      fn: async () => {
+        /**
+         Recipe script that prepares no desktop.
+         */
+        const without = await devToolsRecipeOf({ root: REPO_ROOT, },);
+        /**
+         Recipe script that asks for the desktop need.
+         */
+        const withDesktop = await devToolsRecipeOf({ needs: ['desktop',], root: REPO_ROOT, },);
+        expect(without.script,).not.toContain(ORCA_ARCHIVE_URL,);
+        expect(without.script,).not.toContain(ORCA_ARCHIVE_SHA256,);
+        expect(without.script,).not.toContain("dev_tools_has 'orca'",);
+        expect(withDesktop.script,).toContain(`curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_DOWNLOAD_PATH} ${ORCA_ARCHIVE_URL}`,);
+        expect(withDesktop.script,).toContain(`printf '%s  %s\\n' ${ORCA_ARCHIVE_SHA256} ${DEV_TOOLS_DOWNLOAD_PATH} | sha256sum --check --strict -`,);
+        expect(withDesktop.script,).toContain(`meson setup /root/orca-build /root/orca-${ORCA_RELEASE} --prefix=${ORCA_INSTALL_PREFIX} -Dmathcat=false`,);
+        expect(withDesktop.script,).toContain('meson compile -C /root/orca-build',);
+        expect(withDesktop.script,).toContain('meson install --no-rebuild -C /root/orca-build',);
+        expect(withDesktop.script,).toContain(`dev_tools_has 'orca' '${ORCA_RELEASE}:`,);
+        expect(withDesktop.script,).toContain(`'orca=${ORCA_RELEASE}:`,);
+        /**
+         Version check standing before the download.
+         */
+        const guard = String.raw`if test "$(printf '%s\n%s\n' '${ORCA_RELEASE}' "$orca_version" | sort --version-sort | head --lines=1)" != '${ORCA_RELEASE}'; then`;
+        expect(withDesktop.script,).toContain(guard,);
+        /**
+         Where the version check standing before the download begins.
+         */
+        const guardAt = withDesktop.script.indexOf(guard,);
+        expect(guardAt,).toBeLessThan(withDesktop.script.indexOf(ORCA_ARCHIVE_URL,),);
+      },
+    },),
+    it({
       name: 'enters the folder each source archive unpacks into and names rustup-init as rustup reads it',
       fn: async () => {
         /**
@@ -832,6 +875,41 @@ await describe({
         expect(script,).not.toContain('building OpenSSH',);
         expect(script,).not.toContain('/opt/mvm-dev-tools/openssh',);
         expect(script,).not.toContain('openssh=',);
+      },
+    },),
+    it({
+      name: 'installs the Ubuntu nodejs package before linking the recipe Node over /usr/bin/node',
+      fn: async () => {
+        /**
+         Recipe script that carries the pinned tools and so links and hard-links Node.
+         */
+        const { script, } = await devToolsRecipeOf({ needs: ['pinned-tools',], root: REPO_ROOT, },);
+        /**
+         Lines of the script.
+         */
+        const lines = script.split('\n',);
+        /**
+         Line that names the Ubuntu packages to install, or nothing when nodejs is absent.
+         */
+        const packagesLine = lines.find(function namesNodejs(line: string,): boolean {
+          return line.startsWith('for package in ',) && line.includes(' nodejs',);
+        },);
+        expect(packagesLine,).toBeDefined();
+        /**
+         Index of the package loop.
+         */
+        const packagesIndex = lines.indexOf(packagesLine ?? '',);
+        /**
+         Index of the line linking the recipe's Node at /usr/bin/node.
+         */
+        const nodeLinkIndex = lines.findIndex(function linksNode(line: string,): boolean {
+          return line.includes('if test -d /etc/apt; then link_tool ',) && line.includes('/usr/bin/node',);
+        },);
+        // chromapm's Debian package list read
+        // (package/chromapm/cli/src/toolchain/system_packages/linux/package_lists.rs:96-150)
+        // accepts the node row only while an installed package owns /usr/bin/node;
+        // the package must land first so the recipe's Node replaces the distribution's older one.
+        expect(nodeLinkIndex,).toBeGreaterThan(packagesIndex,);
       },
     },),
     it({

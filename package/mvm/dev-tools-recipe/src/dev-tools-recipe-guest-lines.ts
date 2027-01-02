@@ -10,6 +10,7 @@ import {
   DEV_TOOLS_MANIFEST_PATH,
   DEV_TOOLS_ROOT,
 } from './dev-tools-recipe-paths.ts';
+import { ORCA_RELEASE, } from './orca-release.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
 import {
   devToolsPackagesForNeedsOf,
@@ -98,6 +99,28 @@ export function manifestLinesOf({
       .release,
     'rustup-init': pins.rustupInit
       .release,
+    ...((needs.includes('java',)
+      || needs.includes('android',)
+      || needs.includes('android-ndk',))
+      ? {
+        java: pins.java
+          .release,
+      }
+      : {}),
+    ...((needs.includes('android',)
+      || needs.includes('android-ndk',))
+      ? {
+        'android-sdk': pins.androidSdk
+          .release,
+      }
+      : {}),
+    ...(needs.includes('android-ndk',)
+      ? {
+        'android-ndk': 'highest-on-github',
+        'cargo-ndk': pins.cargoNdk
+          .release,
+      }
+      : {}),
     'podman': pins.podman
       .release,
     'git': pins.git
@@ -118,6 +141,7 @@ export function manifestLinesOf({
       .release,
     'ripgrep': pins.ripgrep
       .release,
+    ...(needs.includes('desktop',) ? { orca: ORCA_RELEASE, } : {}),
     'packages': devToolsPackagesForNeedsOf({
       needs,
       system,

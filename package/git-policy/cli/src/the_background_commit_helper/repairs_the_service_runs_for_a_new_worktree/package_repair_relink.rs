@@ -37,7 +37,7 @@
 //!   and the add's own directories a relative search path is read from.
 
 /// Import the one diagnostic log this crate writes.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_claim::{
     Answer,
     QueuedBack,

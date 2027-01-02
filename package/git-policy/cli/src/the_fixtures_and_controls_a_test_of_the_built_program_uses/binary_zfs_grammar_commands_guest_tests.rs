@@ -114,7 +114,7 @@ const A_PID_NO_PROCESS_CAN_HAVE: i64 = 9_000_001;
 ///  (`package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs:34`),
 ///  twenty minutes.
 ///  A control that waited less than the program's own promise would fail work the program still allows.
-const A_WRAPPER_ANSWER_CEILING: Duration = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::ANSWER_CEILING;
+const A_WRAPPER_ANSWER_CEILING: Duration = monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::ANSWER_CEILING;
 
 /// Whether this run is inside the guest.
 fn in_the_guest() -> bool {

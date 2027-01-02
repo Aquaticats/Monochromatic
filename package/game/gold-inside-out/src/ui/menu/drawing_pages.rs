@@ -132,10 +132,10 @@ pub(super) fn build(
             },
             BackgroundColor(if s.side == Side::Middle { Color::srgba(0.03, 0.015, 0.07, 0.50) } else { Color::NONE }),
         ))
-        .with_children(|p| {
+        .with_children(|menu| {
             if title {
                 // A soft dark edge keeps the words readable over the bright land.
-                p.spawn((
+                menu.spawn((
                     Node { position_type: PositionType::Absolute, left: px(0), top: px(0), width: px(760), height: percent(100), ..default() },
                     BackgroundGradient::from(LinearGradient::to_right(vec![ColorStop::percent(Color::srgba(0.045, 0.02, 0.10, 0.86), 0.0), ColorStop::percent(Color::srgba(0.045, 0.02, 0.10, 0.60), 45.0), ColorStop::percent(Color::srgba(0.045, 0.02, 0.10, 0.0), 100.0)])),
                 ));
@@ -144,29 +144,29 @@ pub(super) fn build(
             if !title {
                 n.padding = UiRect::axes(px(18), px(16));
             }
-            let mut b = if title { p.spawn(n) } else { p.spawn(plate(n, INK_DEEP)) };
-            b.with_children(|p| {
-                p.spawn(Node { justify_content: JustifyContent::SpaceBetween, align_items: AlignItems::Center, margin: UiRect::left(px(if title { 0 } else { 12 })), ..default() }).with_children(|p| {
-                    let mut t = p.spawn(words(&s.title, if title { 92.0 } else { 27.0 }, if title { CREAM } else { GOLD }));
+            let mut b = if title { menu.spawn(n) } else { menu.spawn(plate(n, INK_DEEP)) };
+            b.with_children(|panel| {
+                panel.spawn(Node { justify_content: JustifyContent::SpaceBetween, align_items: AlignItems::Center, margin: UiRect::left(px(if title { 0 } else { 12 })), ..default() }).with_children(|header| {
+                    let mut t = header.spawn(words(&s.title, if title { 92.0 } else { 27.0 }, if title { CREAM } else { GOLD }));
                     if title {
                         t.insert((LetterSpacing::Px(6.0), TextLayout::new(Justify::Left, LineBreak::NoWrap)));
                     }
                     if shop {
-                        p.spawn(Node { align_items: AlignItems::Center, column_gap: px(6), ..default() }).with_children(|p| {
-                            p.spawn(icon(&icons, Pic::Coin, 24.0));
-                            p.spawn(words(wallet.gold.to_string(), 22.0, GOLD));
+                        header.spawn(Node { align_items: AlignItems::Center, column_gap: px(6), ..default() }).with_children(|purse| {
+                            purse.spawn(icon(&icons, Pic::Coin, 24.0));
+                            purse.spawn(words(wallet.gold.to_string(), 22.0, GOLD));
                         });
                     }
                 });
                 if !s.line.is_empty() {
-                    p.spawn((Node { margin: UiRect { left: px(if title { 4 } else { 12 }), top: px(if title { 0 } else { 3 }), bottom: px(if title { 34 } else { 10 }), ..default() }, ..default() }, words(&s.line, if title { 18.0 } else { 14.0 }, if title { TEAL } else { DIM })));
+                    panel.spawn((Node { margin: UiRect { left: px(if title { 4 } else { 12 }), top: px(if title { 0 } else { 3 }), bottom: px(if title { 34 } else { 10 }), ..default() }, ..default() }, words(&s.line, if title { 18.0 } else { 14.0 }, if title { TEAL } else { DIM })));
                 } else {
-                    p.spawn(Node { height: px(10), ..default() });
+                    panel.spawn(Node { height: px(10), ..default() });
                 }
                 for (i, f) in s.facts.iter().enumerate() {
                     let head = s.page == Page::Keys && !big && i == 0;
                     let three = s.page == Page::Keys;
-                    p.spawn(Node { padding: UiRect::axes(px(12), px(if head { 2 } else { 4 })), justify_content: JustifyContent::SpaceBetween, ..default() }).with_children(|p| {
+                    panel.spawn(Node { padding: UiRect::axes(px(12), px(if head { 2 } else { 4 })), justify_content: JustifyContent::SpaceBetween, ..default() }).with_children(|fact| {
                         for (k, w) in f.iter().enumerate() {
                             if w.is_empty() && !three {
                                 continue;
@@ -175,68 +175,68 @@ pub(super) fn build(
                             if three && big && k == 2 {
                                 continue;
                             }
-                            p.spawn(Node { width: if three && big { percent(if k == 0 { 27 } else { 73 }) } else if three { percent(33) } else { auto() }, ..default() }).with_children(|p| {
-                                p.spawn(words(w, if head { 13.0 } else { 17.0 }, col));
+                            fact.spawn(Node { width: if three && big { percent(if k == 0 { 27 } else { 73 }) } else if three { percent(33) } else { auto() }, ..default() }).with_children(|cell| {
+                                cell.spawn(words(w, if head { 13.0 } else { 17.0 }, col));
                             });
                         }
                     });
                 }
                 if !s.foot.is_empty() {
-                    p.spawn((Node { margin: UiRect::new(px(12), px(12), px(8), px(4)), ..default() }, words(&s.foot, 14.0, DIM)));
+                    panel.spawn((Node { margin: UiRect::new(px(12), px(12), px(8), px(4)), ..default() }, words(&s.foot, 14.0, DIM)));
                 }
                 if !s.facts.is_empty() {
-                    p.spawn(Node { height: px(10), ..default() });
+                    panel.spawn(Node { height: px(10), ..default() });
                 }
                 if big {
-                    p.spawn((Thumb, Visibility::Hidden, Node { position_type: PositionType::Absolute, right: px(5), width: px(5), border_radius: BorderRadius::MAX, ..default() }, BackgroundColor(GOLD.with_alpha(0.55))));
+                    panel.spawn((Thumb, Visibility::Hidden, Node { position_type: PositionType::Absolute, right: px(5), width: px(5), border_radius: BorderRadius::MAX, ..default() }, BackgroundColor(GOLD.with_alpha(0.55))));
                 }
                 // On a small screen the list slides, and the way on stands still below it.
                 for below in [false, true] {
-                    let mut n = Node { flex_direction: FlexDirection::Column, flex_shrink: if below { 0.0 } else { 1.0 }, ..default() };
+                    let mut part_node = Node { flex_direction: FlexDirection::Column, flex_shrink: if below { 0.0 } else { 1.0 }, ..default() };
                     if big && !below {
-                        n.min_height = px(0);
-                        n.overflow = Overflow::scroll_y();
+                        part_node.min_height = px(0);
+                        part_node.overflow = Overflow::scroll_y();
                     }
-                    let mut part = p.spawn(n);
+                    let mut part = panel.spawn(part_node);
                     if big && !below {
                         part.insert((Slide, ScrollPosition(Vec2::new(0.0, desk.slid))));
                     }
-                    part.with_children(|p| {
+                    part.with_children(|section| {
                         for (i, r) in s.rows.iter().enumerate().filter(|(_, r)| return below == (big && pinned(r))) {
                             if let Some((have, want)) = r.bar {
                                 // Name, bar, number and price in one line.
-                                p.spawn((
+                                section.spawn((
                                     RowMark(i),
                                     Node { flex_shrink: if big { 0.0 } else { 1.0 }, align_items: AlignItems::Center, column_gap: px(10), height: if s.tight { px(21) } else { high(25.0, 48.0) }, padding: UiRect::axes(px(12), px(0)), border: UiRect::left(px(3)), border_radius: BorderRadius::all(px(3)), ..default() },
                                     BorderColor::all(Color::NONE),
                                     BackgroundColor(Color::NONE),
                                 ))
-                                .with_children(|p| {
-                                    p.spawn(Node { width: px(size(60.0)), ..default() }).with_children(|p| {
-                                        p.spawn(words(&r.name, size(15.0), CREAM));
+                                .with_children(|bar_row| {
+                                    bar_row.spawn(Node { width: px(size(60.0)), ..default() }).with_children(|bar_name| {
+                                        bar_name.spawn(words(&r.name, size(15.0), CREAM));
                                     });
-                                    p.spawn((BarMark(i), Node { flex_grow: 1.0, height: high(20.0, 46.0), align_items: AlignItems::Center, ..default() })).with_children(|p| {
-                                        p.spawn(track(percent(100), if big { 15.0 } else { 9.0 })).with_children(|p| {
+                                    bar_row.spawn((BarMark(i), Node { flex_grow: 1.0, height: high(20.0, 46.0), align_items: AlignItems::Center, ..default() })).with_children(|bar_track| {
+                                        bar_track.spawn(track(percent(100), if big { 15.0 } else { 9.0 })).with_children(|bar_fill| {
                                             let keep = have.min(want);
-                                            p.spawn((Node { width: percent(keep * 100.0), height: percent(100), ..default() }, BackgroundColor(TEAL)));
-                                            p.spawn((Node { width: percent((want - keep) * 100.0), height: percent(100), ..default() }, BackgroundColor(GOLD)));
+                                            bar_fill.spawn((Node { width: percent(keep * 100.0), height: percent(100), ..default() }, BackgroundColor(TEAL)));
+                                            bar_fill.spawn((Node { width: percent((want - keep) * 100.0), height: percent(100), ..default() }, BackgroundColor(GOLD)));
                                             // Left behind.
-                                            p.spawn((Node { width: percent((have - keep) * 100.0), height: percent(100), ..default() }, BackgroundColor(ROSE.with_alpha(0.45))));
+                                            bar_fill.spawn((Node { width: percent((have - keep) * 100.0), height: percent(100), ..default() }, BackgroundColor(ROSE.with_alpha(0.45))));
                                         });
                                     });
-                                    p.spawn(Node { width: px(34), justify_content: JustifyContent::End, ..default() }).with_children(|p| {
-                                        p.spawn(words(&r.note, size(15.0), CREAM));
+                                    bar_row.spawn(Node { width: px(34), justify_content: JustifyContent::End, ..default() }).with_children(|bar_note| {
+                                        bar_note.spawn(words(&r.note, size(15.0), CREAM));
                                     });
-                                    p.spawn(Node { width: px(54), justify_content: JustifyContent::End, align_items: AlignItems::Center, column_gap: px(4), ..default() }).with_children(|p| {
+                                    bar_row.spawn(Node { width: px(54), justify_content: JustifyContent::End, align_items: AlignItems::Center, column_gap: px(4), ..default() }).with_children(|bar_cost| {
                                         if r.coin {
-                                            p.spawn(icon(&icons, Pic::Coin, 15.0));
-                                            p.spawn(words(&r.right, 14.0, GOLD));
+                                            bar_cost.spawn(icon(&icons, Pic::Coin, 15.0));
+                                            bar_cost.spawn(words(&r.right, 14.0, GOLD));
                                         }
                                     });
                                 });
                                 continue;
                             }
-                            p.spawn((
+                            section.spawn((
                                 RowMark(i),
                                 Node {
                                     flex_shrink: if big { 0.0 } else { 1.0 },
@@ -252,16 +252,16 @@ pub(super) fn build(
                                 BorderColor::all(Color::NONE),
                                 BackgroundColor(Color::NONE),
                             ))
-                            .with_children(|p| {
+                            .with_children(|row| {
                                 if let Some(pic) = r.pic {
-                                    p.spawn(icon(&icons, pic, if s.tight && r.note.is_empty() { 26.0 } else if s.page == Page::Shop { 38.0 } else { 46.0 }));
+                                    row.spawn(icon(&icons, pic, if s.tight && r.note.is_empty() { 26.0 } else if s.page == Page::Shop { 38.0 } else { 46.0 }));
                                 }
-                                p.spawn(Node { flex_direction: FlexDirection::Column, flex_grow: 1.0, flex_shrink: 1.0, row_gap: px(1), ..default() }).with_children(|p| {
-                                    p.spawn(Node { align_items: AlignItems::Center, column_gap: px(10), ..default() }).with_children(|p| {
-                                        p.spawn(words(&r.name, if title { 27.0 } else { size(18.0) }, if r.open || r.right == "Full" { CREAM } else { DIM }));
+                                row.spawn(Node { flex_direction: FlexDirection::Column, flex_grow: 1.0, flex_shrink: 1.0, row_gap: px(1), ..default() }).with_children(|row_info| {
+                                    row_info.spawn(Node { align_items: AlignItems::Center, column_gap: px(10), ..default() }).with_children(|row_title| {
+                                        row_title.spawn(words(&r.name, if title { 27.0 } else { size(18.0) }, if r.open || r.right == "Full" { CREAM } else { DIM }));
                                         if let Some((done, all)) = r.steps {
                                             for k in 0..all {
-                                                p.spawn((
+                                                row_title.spawn((
                                                     Node { width: px(8), height: px(8), border: UiRect::all(px(1)), ..default() },
                                                     UiTransform::from_rotation(Rot2::degrees(45.0)),
                                                     BorderColor::all(if k < done { GOLD } else { DIM.with_alpha(0.7) }),
@@ -271,16 +271,16 @@ pub(super) fn build(
                                         }
                                     });
                                     if !r.note.is_empty() {
-                                        p.spawn(words(&r.note, size(13.0), DIM));
+                                        row_info.spawn(words(&r.note, size(13.0), DIM));
                                     }
                                 });
                                 if !r.right.is_empty() {
-                                    p.spawn(Node { align_items: AlignItems::Center, column_gap: px(5), flex_shrink: 0.0, ..default() }).with_children(|p| {
+                                    row.spawn(Node { align_items: AlignItems::Center, column_gap: px(5), flex_shrink: 0.0, ..default() }).with_children(|row_right| {
                                         if r.coin {
-                                            p.spawn(icon(&icons, Pic::Coin, 20.0));
+                                            row_right.spawn(icon(&icons, Pic::Coin, 20.0));
                                         }
                                         let col = if r.coin { if r.open { GOLD } else { ROSE } } else if matches!(r.act, Act::Order(_) | Act::Leave(_)) { DIM } else { TEAL };
-                                        p.spawn(words(&r.right, size(if r.coin { 18.0 } else { 15.0 }), col));
+                                        row_right.spawn(words(&r.right, size(if r.coin { 18.0 } else { 15.0 }), col));
                                     });
                                 }
                             });

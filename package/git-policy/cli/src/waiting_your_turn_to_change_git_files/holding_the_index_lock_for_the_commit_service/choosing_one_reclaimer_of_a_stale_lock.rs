@@ -41,7 +41,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     look_at,
     text_of,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::{
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_marker::{
     Marked,
     marker_text,
 };
@@ -138,7 +138,7 @@ fn escaped_byte(byte: u8) -> String {
     return if matches!(byte, b'/' | 0 | b'%') {
         format!(
             "%{}",
-            crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_byte(byte)
+            monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_byte(byte)
         )
     } else {
         String::from(char::from(byte))
@@ -190,8 +190,8 @@ pub fn claim_path(
     };
     input.push(0);
     input.extend_from_slice(key.as_bytes());
-    let digest: [u8; 32] = crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(input.as_slice());
-    let hex: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(
+    let digest: [u8; 32] = monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(input.as_slice());
+    let hex: String = monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(
         &digest[..CLAIM_DIGEST_BYTES],
     );
     return lock.with_file_name(format!("{CLAIM_INFIX}{hex}-{slot}"));
@@ -293,7 +293,7 @@ fn resolve_abandoned() {
 /// A number no other attempt has:
 /// 64 bits of the system's random source.
 fn attempt_token() -> std::io::Result<u64> {
-    let uuid: String = match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid() {
+    let uuid: String = match monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid() {
         Ok(found) => found,
         Err(error) => return Err(std::io::Error::other(error.0)),
     };

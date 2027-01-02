@@ -119,10 +119,10 @@ fn the_platform_learns_the_system_files_from_the_git_it_forwards_to() {
     let root = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("platform-names-git");
     let variables = disposable_variables(root.as_path());
     assert!(!variables.iter().any(|(name, _value)| {
-        return name == crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::FORWARD_TARGET_VARIABLE;
+        return name == monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::FORWARD_TARGET_VARIABLE;
     }));
     assert!(
-        std::env::var_os(crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::FORWARD_TARGET_VARIABLE).is_none(),
+        std::env::var_os(monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::FORWARD_TARGET_VARIABLE).is_none(),
         "the control needs a process without the variable"
     );
     let knowing: ConversionEnvironment = LinuxPlatform::forwarding_to(
@@ -214,7 +214,7 @@ fn the_environment_the_facts_come_from_is_the_one_kept() {
             .variables
             .iter()
             .filter(|(name, _value)| {
-                return name == crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::FORWARD_TARGET_VARIABLE;
+                return name == monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::FORWARD_TARGET_VARIABLE;
             })
             .count(),
         1
@@ -222,7 +222,7 @@ fn the_environment_the_facts_come_from_is_the_one_kept() {
     let named_already: Vec<(std::ffi::OsString, std::ffi::OsString)> = [
         variables,
         vec![(
-            std::ffi::OsString::from(crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::FORWARD_TARGET_VARIABLE),
+            std::ffi::OsString::from(monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::FORWARD_TARGET_VARIABLE),
             std::ffi::OsString::from("/named/by/the/caller"),
         )],
     ]
@@ -233,7 +233,7 @@ fn the_environment_the_facts_come_from_is_the_one_kept() {
     )
     .conversion_environment();
     assert!(kept.variables.iter().any(|(name, value)| {
-        return name == crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::FORWARD_TARGET_VARIABLE
+        return name == monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::FORWARD_TARGET_VARIABLE
             && value == "/named/by/the/caller";
     }));
     remove(root.as_path());

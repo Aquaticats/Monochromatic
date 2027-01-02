@@ -16,7 +16,7 @@
 use super::*;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     PROTOCOL_VERSION,
     ServiceMessage,
 };
@@ -230,7 +230,7 @@ fn note_for(
     // ```ts
     // const written = identityOfBirth(identity); // `linux:8423337#<boot>#<scope>#<machine>`
     // ```
-    let written: String = crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::identity_of_birth(identity.as_str());
+    let written: String = monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::identity_of_birth(identity.as_str());
     // `expect` ends the control when the note cannot be written, and `format!` builds the text the service writes.
     std::fs::write(note.as_path(), format!("{pid} {written}\n"))
         .expect("the note the service would write");
@@ -830,15 +830,15 @@ fn a_note_that_names_no_process_reaches_no_signal() {
     let notes: [String; 4] = [
         format!(
             "{live} {}\n",
-            crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::identity_of_birth("linux:000000")
+            monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::identity_of_birth("linux:000000")
         ),
         format!(
             "0 {}\n",
-            crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::identity_of_birth("linux:000001")
+            monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::identity_of_birth("linux:000001")
         ),
         format!(
             "-1 {}\n",
-            crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::identity_of_birth("linux:000001")
+            monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::identity_of_birth("linux:000001")
         ),
         String::from("no-number linux:000001\n"),
     ];

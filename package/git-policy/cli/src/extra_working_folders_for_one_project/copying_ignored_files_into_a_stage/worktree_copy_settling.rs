@@ -24,7 +24,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     FinalCheck,
     differences_from_the_source_sync,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError;
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_manifest::{
     EntryKind,
     FileStamp,
@@ -309,7 +309,7 @@ fn next_pass(
     let _counted: usize = dropped.len();
     if pass >= MOST_PASSES {
         return Err(
-            crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::failure_with_cause(
+            monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::failure_with_cause(
                 "monochromatic-git-policy-cli: the ignored entries of the source kept changing for every pass of the copy, so the add did not install the staged state; nothing of the source was changed or removed.",
                 None,
             ),
@@ -457,7 +457,7 @@ fn remove_the_staged_copy(stage_path: &Path) -> Result<(), WorktreeCopyError> {
         Ok(()) => Ok(()),
         Err(error) if went_away(&error) => Ok(()),
         Err(error) => Err(
-            crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::failure_with_cause(
+            monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::failure_with_cause(
                 format!(
                     "{} cannot be removed from the private stage ({error})",
                     stage_path.display()

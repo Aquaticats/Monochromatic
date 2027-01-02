@@ -116,8 +116,10 @@ impl Terrain {
             if mip + 1 < MAP_MIPS {
                 let mut next = Vec::with_capacity(nw * nh);
                 for j in 0..nh {
-                    let (p, q) = (&level[j * 2 * w..][..w], &level[(j * 2 + 1) * w..][..w]);
-                    next.extend(p.chunks_exact(2).zip(q.chunks_exact(2)).map(|(p, q)| return (p[0] + p[1] + q[0] + q[1]) * 0.25));
+                    let (even_row, odd_row) = (&level[j * 2 * w..][..w], &level[(j * 2 + 1) * w..][..w]);
+                    let (even_pairs, _) = even_row.as_chunks::<2>();
+                    let (odd_pairs, _) = odd_row.as_chunks::<2>();
+                    next.extend(even_pairs.iter().zip(odd_pairs).map(|(even_pair, odd_pair)| return (even_pair[0] + even_pair[1] + odd_pair[0] + odd_pair[1]) * 0.25));
                 }
                 level = next;
             }
@@ -141,16 +143,16 @@ impl Terrain {
         /// const T = 1 << (MAP_MIPS - 1);
         /// ```
         const T: usize = 1 << (MAP_MIPS - 1);
-        let (x0, x1) = (x0 / T * T, x1.next_multiple_of(T).min(HALF));
-        let (y0, y1) = (y0 / T * T, y1.next_multiple_of(T).min(self.rows / 2 / T * T));
-        if x1 <= x0 || y1 <= y0 {
+        let (tile_x0, tile_x1) = (x0 / T * T, x1.next_multiple_of(T).min(HALF));
+        let (tile_y0, tile_y1) = (y0 / T * T, y1.next_multiple_of(T).min(self.rows / 2 / T * T));
+        if tile_x1 <= tile_x0 || tile_y1 <= tile_y0 {
             return;
         }
-        let mut data = Vec::with_capacity((x1 - x0) * (y1 - y0) * 4);
-        for y in y0..y1 {
-            data.extend(self.col[y * HALF + x0..y * HALF + x1].iter().flatten());
+        let mut tile_data = Vec::with_capacity((tile_x1 - tile_x0) * (tile_y1 - tile_y0) * 4);
+        for y in tile_y0..tile_y1 {
+            tile_data.extend(self.col[y * HALF + tile_x0..y * HALF + tile_x1].iter().flatten());
         }
-        smaller(Tex::Colour, x0, y0 % (RING / 2), x1 - x0, y1 - y0, data, half_colour, out);
+        smaller(Tex::Colour, tile_x0, tile_y0 % (RING / 2), tile_x1 - tile_x0, tile_y1 - tile_y0, tile_data, half_colour, out);
     }
 
     /// Pack a block of the map.
@@ -166,58 +168,58 @@ impl Terrain {
         /// const T = 1 << (HEIGHT_MIPS - 1);
         /// ```
         const T: usize = 1 << (HEIGHT_MIPS - 1);
-        let x0 = x0 / T * T;
-        let x1 = x1.next_multiple_of(T).min(MAP_W);
-        let y0 = y0 / T * T;
-        let y1 = y1.next_multiple_of(T).min(self.rows / T * T);
-        if y1 <= y0 || x1 <= x0 {
+        let tile_x0 = x0 / T * T;
+        let tile_x1 = x1.next_multiple_of(T).min(MAP_W);
+        let tile_y0 = y0 / T * T;
+        let tile_y1 = y1.next_multiple_of(T).min(self.rows / T * T);
+        if tile_y1 <= tile_y0 || tile_x1 <= tile_x0 {
             return;
         }
-        let (w, hh) = (x1 - x0, y1 - y0);
+        let (w, hh) = (tile_x1 - tile_x0, tile_y1 - tile_y0);
         let at = |x: usize, y: usize| return self.h[y.min(self.rows - 1) * MAP_W + x.min(MAP_W - 1)];
         let ring = |y: usize, div: usize| return ((y % RING) / div) as u32;
 
         // Heights: exact value, and the highest corner of the cell for skipping ahead.
         let floor = (WATER * H_SCALE) as u16;
         let mut level: Vec<u16> = Vec::with_capacity(w * hh);
-        let mut data = Vec::with_capacity(w * hh * 4);
-        for y in y0..y1 {
-            for x in x0..x1 {
+        let mut height_data = Vec::with_capacity(w * hh * 4);
+        for y in tile_y0..tile_y1 {
+            for x in tile_x0..tile_x1 {
                 let h = at(x, y);
                 let m = h.max(at(x + 1, y)).max(at(x, y + 1)).max(at(x + 1, y + 1)).max(floor);
                 level.push(m);
-                data.extend_from_slice(&h.to_le_bytes());
-                data.extend_from_slice(&m.to_le_bytes());
+                height_data.extend_from_slice(&h.to_le_bytes());
+                height_data.extend_from_slice(&m.to_le_bytes());
             }
         }
-        out.push(Patch { tex: Tex::Height, mip: 0, x: x0 as u32, y: ring(y0, 1), w: w as u32, h: hh as u32, data });
+        out.push(Patch { tex: Tex::Height, mip: 0, x: tile_x0 as u32, y: ring(tile_y0, 1), w: w as u32, h: hh as u32, data: height_data });
         let (mut lw, mut lh) = (w, hh);
         for mip in 1..HEIGHT_MIPS {
             let (nw, nh) = (lw / 2, lh / 2);
             let mut next = Vec::with_capacity(nw * nh);
-            let mut data = Vec::with_capacity(nw * nh * 4);
+            let mut mip_data = Vec::with_capacity(nw * nh * 4);
             for y in 0..nh {
                 for x in 0..nw {
                     let i = y * 2 * lw + x * 2;
                     let m = level[i].max(level[i + 1]).max(level[i + lw]).max(level[i + lw + 1]);
                     next.push(m);
-                    data.extend_from_slice(&m.to_le_bytes());
-                    data.extend_from_slice(&m.to_le_bytes());
+                    mip_data.extend_from_slice(&m.to_le_bytes());
+                    mip_data.extend_from_slice(&m.to_le_bytes());
                 }
             }
             let div = 1 << mip;
-            out.push(Patch { tex: Tex::Height, mip: mip as u32, x: (x0 / div) as u32, y: ring(y0, div), w: nw as u32, h: nh as u32, data });
+            out.push(Patch { tex: Tex::Height, mip: mip as u32, x: (tile_x0 / div) as u32, y: ring(tile_y0, div), w: nw as u32, h: nh as u32, data: mip_data });
             level = next;
             (lw, lh) = (nw, nh);
         }
 
-        self.pack_normals(x0, x1, y0, y1, out);
-        self.pack_colour(x0 / 2, x1 / 2, y0 / 2, y1 / 2, out);
-        let mut data = Vec::with_capacity(w * hh / 16);
-        for y in y0 / CELLS..y1 / CELLS {
-            data.extend_from_slice(&self.ids[y * UNITS_W + x0 / CELLS..y * UNITS_W + x1 / CELLS]);
+        self.pack_normals(tile_x0, tile_x1, tile_y0, tile_y1, out);
+        self.pack_colour(tile_x0 / 2, tile_x1 / 2, tile_y0 / 2, tile_y1 / 2, out);
+        let mut id_data = Vec::with_capacity(w * hh / 16);
+        for y in tile_y0 / CELLS..tile_y1 / CELLS {
+            id_data.extend_from_slice(&self.ids[y * UNITS_W + tile_x0 / CELLS..y * UNITS_W + tile_x1 / CELLS]);
         }
-        out.push(Patch { tex: Tex::Id, mip: 0, x: (x0 / CELLS) as u32, y: ring(y0, CELLS), w: (w / CELLS) as u32, h: (hh / CELLS) as u32, data });
+        out.push(Patch { tex: Tex::Id, mip: 0, x: (tile_x0 / CELLS) as u32, y: ring(tile_y0, CELLS), w: (w / CELLS) as u32, h: (hh / CELLS) as u32, data: id_data });
     }
 
     /// Pack only which way the surface faces,
@@ -236,27 +238,27 @@ impl Terrain {
         /// const T = 1 << (MAP_MIPS - 1);
         /// ```
         const T: usize = 1 << (MAP_MIPS - 1);
-        let (x0, x1) = (x0 / T * T, x1.next_multiple_of(T).min(MAP_W));
-        let (y0, y1) = (y0 / T * T, y1.next_multiple_of(T).min(self.rows / T * T));
-        if x1 <= x0 || y1 <= y0 {
+        let (tile_x0, tile_x1) = (x0 / T * T, x1.next_multiple_of(T).min(MAP_W));
+        let (tile_y0, tile_y1) = (y0 / T * T, y1.next_multiple_of(T).min(self.rows / T * T));
+        if tile_x1 <= tile_x0 || tile_y1 <= tile_y0 {
             return;
         }
-        let (w, hh) = (x1 - x0, y1 - y0);
+        let (w, hh) = (tile_x1 - tile_x0, tile_y1 - tile_y0);
         let at = |x: usize, y: usize| return self.h[y.min(self.rows - 1) * MAP_W + x.min(MAP_W - 1)];
         let mut data = Vec::with_capacity(w * hh * 4);
-        for y in y0..y1 {
+        for y in tile_y0..tile_y1 {
             let (ya, yb) = (y.saturating_sub(1), y + 1);
-            for x in x0..x1 {
+            for x in tile_x0..tile_x1 {
                 let xa = x.saturating_sub(1);
-                let f = |x: usize, y: usize| return at(x, y) as f32;
-                let (l, r) = (f(xa, y), f(x + 1, y));
-                let (d, u) = (f(x, ya), f(x, yb));
-                let (ld, rd, lu, ru) = (f(xa, ya), f(x + 1, ya), f(xa, yb), f(x + 1, yb));
+                let height_at = |sample_x: usize, sample_y: usize| return at(sample_x, sample_y) as f32;
+                let (l, r) = (height_at(xa, y), height_at(x + 1, y));
+                let (d, u) = (height_at(x, ya), height_at(x, yb));
+                let (ld, rd, lu, ru) = (height_at(xa, ya), height_at(x + 1, ya), height_at(xa, yb), height_at(x + 1, yb));
                 let s = CELLS as f32 / (8.0 * H_SCALE);
                 let gx = ((r - l) * 2.0 + (rd - ld) + (ru - lu)) * s;
                 let gy = ((u - d) * 2.0 + (lu - ld) + (ru - rd)) * s;
                 let inv = 1.0 / (gx * gx + gy * gy + 1.0).sqrt();
-                let bend = (f(x, y) * 4.0 - l - r - d - u) / H_SCALE;
+                let bend = (height_at(x, y) * 4.0 - l - r - d - u) / H_SCALE;
                 let ao = {
                     let (ix, iy) = (x / CELLS, y / CELLS);
                     let (tx, ty) = ((x % CELLS) as f32 / CELLS as f32, (y % CELLS) as f32 / CELLS as f32);
@@ -269,6 +271,6 @@ impl Terrain {
                 data.push((128.0 + bend.clamp(-1.0, 1.0) * 127.0) as u8);
             }
         }
-        smaller(Tex::Normal, x0, y0 % RING, w, hh, data, half_plain, out);
+        smaller(Tex::Normal, tile_x0, tile_y0 % RING, w, hh, data, half_plain, out);
     }
 }

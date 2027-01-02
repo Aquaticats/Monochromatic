@@ -173,13 +173,13 @@ pub(super) struct EvenClock(/** The even time of the last picture. */pub(super) 
 /// ```
 pub(super) fn even_out(mut e: ResMut<EvenClock>, beat: Res<Beat>, windows: Query<&Window, With<PrimaryWindow>>, mut how: ResMut<TimeUpdateStrategy>) {
     let waits = windows.iter().next().is_some_and(|w| matches!(w.present_mode, PresentMode::Fifo | PresentMode::AutoVsync));
-    let (Some(beat), true) = (beat.0, waits) else {
+    let (Some(beat_ms), true) = (beat.0, waits) else {
         if matches!(*how, TimeUpdateStrategy::ManualInstant(_)) {
             *how = TimeUpdateStrategy::Automatic;
         }
         return;
     };
     let start = e.1;
-    let to = e.0.step(start.elapsed().as_secs_f64(), beat as f64 / 1000.0);
+    let to = e.0.step(start.elapsed().as_secs_f64(), beat_ms as f64 / 1000.0);
     *how = TimeUpdateStrategy::ManualInstant(start + Duration::from_secs_f64(to));
 }

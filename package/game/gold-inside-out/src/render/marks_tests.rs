@@ -75,8 +75,8 @@ fn the_pictures_repeat_without_a_seam() {
     for f in [wall, crystal] {
         for i in 0..200 {
             let t = i as f32 / 200.0;
-            for (a, b) in [(vec2(t, 1e-4), vec2(t, 1.0 + 1e-4)), (vec2(1e-4, t), vec2(1.0 + 1e-4, t))] {
-                let (a, b) = (f(a), f(b));
+            for (near_a, near_b) in [(vec2(t, 1e-4), vec2(t, 1.0 + 1e-4)), (vec2(1e-4, t), vec2(1.0 + 1e-4, t))] {
+                let (a, b) = (f(near_a), f(near_b));
                 assert!((a[0] - b[0]).abs() < 0.02 && (a[2] - b[2]).abs() < 0.02, "{a:?} {b:?}");
             }
         }

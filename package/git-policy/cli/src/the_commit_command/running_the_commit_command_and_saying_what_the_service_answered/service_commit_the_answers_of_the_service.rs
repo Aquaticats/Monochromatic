@@ -28,7 +28,7 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
     TransactionResult,
     TransactionStop,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::{
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::standard_error_off_the_calling_thread::{
     StandardErrorHand,
     StandardErrorOffTheCallingThread,
 };
@@ -54,7 +54,7 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
     Ready,
 };
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_a_request_came_to::Submitted;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
 use std::io::Write;
 use std::time::Instant;
 
@@ -196,7 +196,7 @@ pub(crate) fn the_answer_of_the_service(
             let _written = writeln!(
                 notes,
                 "{}: {words}",
-                crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::PROGRAM.current
+                monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::PROGRAM.current
             );
             // A held commit still reports the closing-keyword warnings of its message, so the writer sees them.
             let mut warnings: Vec<crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::PolicyEvent> = Vec::new();

@@ -27,7 +27,7 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::removing_a_folder_tree_after_making_folders_writable::remove_tree;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::message_when_a_step_on_a_path_fails::subject_failure;
+use monochromatic_waits_logs_and_checksums::lines_about_worktrees_and_large_files::message_when_a_step_on_a_path_fails::subject_failure;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_placeholders::{
     open_below_stand_ins,
     remove_snapshot_placeholders,

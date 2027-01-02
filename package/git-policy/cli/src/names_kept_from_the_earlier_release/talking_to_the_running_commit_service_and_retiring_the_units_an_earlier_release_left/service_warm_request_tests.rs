@@ -5,7 +5,7 @@
 //!  and a socket that accepts receives the client's warm line.
 
 use super::*;
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WARM_SCAN_CEILING;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::WARM_SCAN_CEILING;
 use std::io::{
     BufRead,
     BufReader,

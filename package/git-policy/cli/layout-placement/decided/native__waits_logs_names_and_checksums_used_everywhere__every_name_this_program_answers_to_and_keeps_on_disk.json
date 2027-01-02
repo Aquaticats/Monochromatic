@@ -1,6 +1,6 @@
 {
   "native/waits_logs_names_and_checksums_used_everywhere/every_name_this_program_answers_to_and_keeps_on_disk/leaving_folder_name.rs": {
-    "crate": "cli",
+    "crate": "waits-logs-and-checksums",
     "folder": "every_name_this_program_answers_to_and_keeps_on_disk",
     "file": "leaving_folder_name",
     "why": "It holds the shape of the name a removal gives a folder it renames aside, so the removal and the ignored-state copy recognize it without one folder depending on the other."

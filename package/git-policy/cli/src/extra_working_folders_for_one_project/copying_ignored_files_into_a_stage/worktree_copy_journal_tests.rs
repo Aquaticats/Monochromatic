@@ -4,11 +4,11 @@
 //! private storage and removal on disk.
 
 use super::*;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::{
     take_directory_syncs,
     take_file_syncs,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::{
+use monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::{
     hex_of_bytes,
     hex_of_path,
 };
@@ -698,7 +698,7 @@ fn a_vanished_journal_is_skipped_and_a_corrupt_one_reads_as_unreadable() {
             .expect("skipped")
             .is_none()
     );
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(
         journals.join("corrupt.json").as_path(),
         b"not json",
     )
@@ -723,7 +723,7 @@ fn a_vanished_journal_is_skipped_and_a_corrupt_one_reads_as_unreadable() {
 /// and a name without one has no owner.
 #[test]
 fn a_journal_names_its_owner() {
-    let owner = crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner().expect("owner");
+    let owner = monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner().expect("owner");
     let path: PathBuf = PathBuf::from(format!("/journals/abc.{}.json", owner.token()));
     assert_eq!(owner_token_of(path.as_path()), Some(owner.token()));
     assert_eq!(
@@ -748,7 +748,7 @@ fn a_journal_names_its_owner() {
 /// and a name of another shape has none.
 #[test]
 fn a_temporary_names_its_writer() {
-    let owner = crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner().expect("owner");
+    let owner = monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner().expect("owner");
     let temporary: PathBuf = temporary_path(Path::new("/journals/abc.stage"), &owner, "0f1e");
     let name: String = temporary
         .file_name()
@@ -775,7 +775,7 @@ fn a_temporary_names_its_writer() {
         None,
         "only temporaries have writers"
     );
-    assert!(crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner::from_token("stage").is_none());
+    assert!(monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner::from_token("stage").is_none());
 }
 
 /// A write onto a name that cannot be replaced fails and removes its own temporary.
@@ -803,7 +803,7 @@ fn a_failed_write_removes_its_temporary() {
 /// whatever the platform's identity is.
 #[test]
 fn the_longest_names_fit_a_file_name() {
-    let owner = crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner {
+    let owner = monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner {
         pid: 4_194_304,
         birth_identity: String::from("linux:123456789012"),
         pid_namespace: Some(String::from("pid:[4026531836]")),
@@ -910,14 +910,14 @@ fn earlier_release_roots(text: &str) -> Option<Vec<String>> {
 /// so a write under a directory that is not text renames onto the real name.
 #[test]
 fn a_temporary_beside_a_path_that_is_not_text_keeps_its_bytes() {
-    use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
+    use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
     use std::ffi::OsStr;
     use std::os::unix::ffi::OsStrExt;
     let root: PathBuf = fixture("journal-temporary-bytes");
     let path: PathBuf = root
         .join(OsStr::from_bytes(b"journals\xff"))
         .join("id.json");
-    let owner: crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner = dead_copy_owner();
+    let owner: monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner = dead_copy_owner();
     let temporary: PathBuf = temporary_path(path.as_path(), &owner, "unique");
     let mut expected: std::ffi::OsString = path.clone().into_os_string();
     expected.push(format!(".{}.unique.tmp", owner.token()));
@@ -944,7 +944,7 @@ fn recovery_installs_into_a_destination_whose_path_is_not_text() {
     ) {
         return;
     }
-    use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
+    use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
     use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_recovery::recover_worktree_copy_transactions;
     let (root, common, destination, snapshot) =
         staged_for_destination("journal-recovery-bytes", b"par\xffnt");
@@ -993,7 +993,7 @@ fn two_journals_whose_roots_differ_only_in_bytes_are_two_records() {
     ) {
         return;
     }
-    use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
+    use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
     use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_recovery::recover_worktree_copy_transactions;
     use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_selection::CopySelection;
     use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage::{
@@ -1109,7 +1109,7 @@ fn an_earlier_release_reads_a_text_journal_and_refuses_one_that_names_other_byte
     ) {
         return;
     }
-    use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
+    use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
     let (text_root, text_common, text_destination, text_snapshot) =
         staged_for_destination("journal-earlier-text", b"parent");
     let text_journal: PendingJournal = create_journal_for(
@@ -1157,7 +1157,7 @@ fn an_earlier_release_reads_a_text_journal_and_refuses_one_that_names_other_byte
 /// so it is refused by name and kept.
 #[test]
 fn a_journal_file_that_is_not_text_reads_as_a_record_nothing_can_read() {
-    use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file;
+    use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file;
     let root: PathBuf = fixture("journal-not-text");
     let common: PathBuf = root.join("common");
     std::fs::create_dir(common.as_path()).expect("common");
@@ -1202,7 +1202,7 @@ fn recovery_installs_an_ignored_name_that_is_not_text_under_its_own_name() {
     ) {
         return;
     }
-    use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
+    use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
     use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_recovery::recover_worktree_copy_transactions;
     use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_selection::CopySelection;
     use std::os::unix::ffi::OsStrExt;
@@ -1386,9 +1386,9 @@ fn the_journal_and_its_removal_flush_nothing() {
         "the journal and its stage are gone"
     );
     let control: PathBuf = root.join("durable-control");
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(control.as_path(), b"control")
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(control.as_path(), b"control")
         .expect("control");
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_directory(root.as_path())
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_directory(root.as_path())
         .expect("control directory");
     assert!(
         !take_file_syncs().is_empty() && !take_directory_syncs().is_empty(),

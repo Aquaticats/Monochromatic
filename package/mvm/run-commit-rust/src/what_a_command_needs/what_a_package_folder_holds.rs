@@ -72,6 +72,20 @@ pub(crate) const ANDROID_MARKERS: [&str; 7] = [
 ];
 
 /// What:
+///     Text that tells a package root builds native code with the Android NDK.
+///     The sibling would be the Android marker list,
+///     which also names tools that need only the SDK or JDK;
+///     these three texts name the NDK itself.
+/// Why:
+///     A package whose root files mention one of them needs the NDK group as well as the SDK.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ANDROID_NDK_MARKERS = ['ANDROID_NDK_HOME', 'cargo-ndk', 'ndk-build'];
+/// ```
+pub(crate) const ANDROID_NDK_MARKERS: [&str; 3] = ["ANDROID_NDK_HOME", "cargo-ndk", "ndk-build"];
+
+/// What:
 ///     How a package's `BUILD` file names a program that comes from the workspace's JavaScript dependencies.
 ///     Its sibling would be the bare program name,
 ///     which a task's description could mention too;
@@ -170,6 +184,60 @@ fn file_mentions_android(
         return false;
     };
     for marker in ANDROID_MARKERS {
+        if text.contains(marker) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+///     Whether one package folder builds native code with the Android NDK.
+///     The sibling is `package_needs_android_sdk`,
+///     which also asks for the SDK and JDK;
+///     this checks only the NDK markers so a Gradle-only package stays without the NDK.
+/// Why:
+///     A named package with native Android code gets the NDK group installed on its machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await packageNeedsAndroidNdk({ packagePath: 'package/music-player/android-app', root: '/work' });
+/// ```
+pub(crate) fn package_needs_android_ndk(
+    package_path: &str,
+    lock_root: &str,
+    answers: &WhatTheDiskAnswered,
+) -> bool {
+    for file_name in ANDROID_PACKAGE_FILE_NAMES {
+        if file_mentions_ndk_marker(lock_root, package_path, file_name, answers) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+///     Whether one package-root file mentions an Android NDK marker in the text the caller read.
+///     Its sibling is `file_mentions_android`,
+///     which looks for the wider Android marker list.
+/// Why:
+///     Any one of these files naming an NDK marker makes the package need the NDK.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await fileMentionsNdkMarker(join(root, packagePath, fileName));
+/// ```
+fn file_mentions_ndk_marker(
+    lock_root: &str,
+    package_path: &str,
+    file_name: &str,
+    answers: &WhatTheDiskAnswered,
+) -> bool {
+    let path = joined_path(&[lock_root, package_path, file_name]);
+    let Some(text) = answers.file_text(path.as_str()) else {
+        return false;
+    };
+    for marker in ANDROID_NDK_MARKERS {
         if text.contains(marker) {
             return true;
         }

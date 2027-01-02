@@ -111,5 +111,21 @@
         "allow": "package/git-policy-test-fixtures/core-rust/layout-allow-list/file-rule.txt"
       }
     }
+  },
+  {
+    "name": "layout-waits-logs-and-checksums",
+    "files": [
+      "package/waits-logs-and-checksums/core-rust/**/*.rs"
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+        "allow": "package/waits-logs-and-checksums/core-rust/layout-allow-list/folder-rule.txt"
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+        "allow": "package/waits-logs-and-checksums/core-rust/layout-allow-list/file-rule.txt"
+      }
+    }
   }
 ]

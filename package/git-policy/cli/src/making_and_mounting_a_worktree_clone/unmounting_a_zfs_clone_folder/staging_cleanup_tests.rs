@@ -73,7 +73,7 @@ fn fixture(name: &str) -> Fixture {
         std::fs::File::open(folder.as_path()).expect("the fixture folder opens");
     let identity: StagedFolderIdentity =
         StagedFolderIdentity::of(&opened).expect("the fixture identity is read");
-    let mut ended = crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner().expect("a process identity");
+    let mut ended = monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner().expect("a process identity");
     ended.birth_identity.push_str("-previous-process");
     let claim: StagingClaim = StagingClaim {
         guid: guid(),
@@ -320,7 +320,7 @@ fn a_folder_without_a_claim_is_kept() {
 #[test]
 fn a_folder_whose_attempt_ended_is_cleaned_while_its_owner_lives() {
     let fixture = fixture("cleanup-attempt-ended");
-    let owner = crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner()
+    let owner = monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner()
         .expect("this process's owner token");
     let mut claim = read_claim(&fixture.claims, guid())
         .expect("the claim read")
@@ -347,7 +347,7 @@ fn a_folder_whose_owner_lives_is_kept() {
     let fixture = fixture("cleanup-owner-live");
     // The test process owns the claim,
     // so its token names a live owner.
-    let owner = crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner()
+    let owner = monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner()
         .expect("this process's owner token");
     let no_mounts = || return Ok(Vec::new());
     let request = request(&fixture, &no_mounts);

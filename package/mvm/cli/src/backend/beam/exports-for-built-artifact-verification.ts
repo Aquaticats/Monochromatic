@@ -164,7 +164,7 @@ export {
   acquireRunCommitLock,
   isRunCommitLockHeld,
   RunCommitMachineBusyError,
-  type RunCommitLockPauseStep,
+  type RunCommitLockStep,
   type RunCommitMachineLock,
 } from '../run-commit/run-commit-lock.ts';
 export {
@@ -211,7 +211,6 @@ export {
 } from './run-commit-template.ts';
 export {
   runCommitPreparationScriptOf,
-  RUN_COMMIT_TOOLCHAIN_ROOT,
 } from '../run-commit/run-commit-toolchain.ts';
 export { lockRootOf, } from '../run-commit/run-commit-work-needs.ts';
 export { runCommitNeedsOf, } from '../run-commit/run-commit-work-needs.ts';

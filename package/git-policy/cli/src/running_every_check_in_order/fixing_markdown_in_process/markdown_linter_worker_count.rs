@@ -19,7 +19,7 @@
 /// ```ts
 /// import { MAX_FIXED_BYTES } from './markdown_linter_output';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_largest_fixed_file_the_wrapper_accepts::max_fixed_bytes::MAX_FIXED_BYTES;
+use monochromatic_waits_logs_and_checksums::the_largest_fixed_file_the_wrapper_accepts::max_fixed_bytes::MAX_FIXED_BYTES;
 /// What:
 ///  The question put to the job budget:
 ///  how many items there are and what each one needs.

@@ -19,6 +19,7 @@ import {
 } from 'node:path';
 
 import {
+  packageNeedsAndroidNdk,
   packageNeedsAndroidSdk,
   pathExists,
 } from './run-commit-package-needs.ts';
@@ -29,7 +30,12 @@ import {
   type RunCommitNeeds,
 } from './run-commit-needs-shape.ts';
 import {
+  packagePathsOf,
+  wordTokensOf,
+} from './run-commit-command-words.ts';
+import {
   androidMarkerReasons,
+  androidNdkMarkerReasons,
   isKnownNeedName,
   packageKindOf,
   reasonsOfWords,
@@ -113,16 +119,19 @@ const ANDROID_TOOL_WORDS: readonly string[] = [
 ];
 
 /**
+ Tool names whose commands need the Android NDK.
+ */
+const ANDROID_NDK_TOOL_WORDS: readonly string[] = [
+  'cargo-ndk',
+  'ndk-build',
+];
+
+/**
  Words that select a repository task.
  */
 const TASK_RUNNER_WORDS: readonly string[] = [
   'pants',
 ];
-
-/**
- The package-task marker in a command line.
- */
-const PACKAGE_MARKER = '//package/';
 
 /**
  Sentinel saying no folder at or above the starting point holds the lock.
@@ -173,139 +182,6 @@ async function lockRootFrom(current: string,): Promise<string | typeof NO_LOCK_R
  */
 export async function lockRootOf({ root, }: { readonly root: string; },): Promise<string | typeof NO_LOCK_ROOT> {
   return await lockRootFrom(resolve(root,),);
-}
-
-/**
- Whether one character is kept in a command word.
-
- @param character - single character
-
- @returns whether it is part of a word
-
- @example
- ```ts
- isTokenCharacter('a'); // true
- ```
- */
-function isTokenCharacter(character: string,): boolean {
-  return ((character >= 'a') && (character <= 'z'))
-    || ((character >= 'A') && (character <= 'Z'))
-    || ((character >= '0') && (character <= '9'))
-    || (character === '_')
-    || (character === '-')
-    || (character === '.')
-    || (character === '/')
-    || (character === ':');
-}
-
-/**
- Whether one character can stand inside a package path.
-
- @param character - single character
-
- @returns whether it is part of a package path
-
- @example
- ```ts
- isPackagePathCharacter('-'); // true
- ```
- */
-function isPackagePathCharacter(character: string,): boolean {
-  return isTokenCharacter(character,)
-    || (character === '@');
-}
-
-/**
- Splits a command line into word tokens, dropping punctuation around them.
-
- @param text - command line joined with spaces
-
- @returns the word tokens
-
- @example
- ```ts
- wordTokensOf('pants --no-pantsd export-codegen //package/logger/core:build');
- ```
- */
-function wordTokensOf(text: string,): readonly string[] {
-  /**
-   Segments split on whitespace.
-   */
-  const segments = text
-    .split(' ',)
-    .flatMap(function splitTab(segment: string,): string[] {
-      return segment.split('\t',);
-    },)
-    .flatMap(function splitNewline(segment: string,): string[] {
-      return segment.split('\n',);
-    },);
-  /**
-   Kept words.
-   */
-  const words: string[] = [];
-  for (const segment of segments) {
-    /**
-     The segment without surrounding punctuation.
-     */
-    const word = Array.from(segment,)
-      .filter(isTokenCharacter,)
-      .join('',);
-    if (word.length > 0)
-      words.push(word,);
-  }
-  return words;
-}
-
-/**
- Extracts the package folder paths a command line names.
-
- @param text - the command line joined with spaces
-
- @returns repository-relative package paths, in the order named
-
- @example
- ```ts
- packagePathsOf('pants --no-pantsd export-codegen //package/logger/core:build'); // ['package/logger/core']
- ```
- */
-function packagePathsOf(text: string,): readonly string[] {
-  /**
-   Package paths found so far.
-   */
-  const paths: string[] = [];
-  /**
-   Command-line segments after each package marker.
-   */
-  const segments = text.split(PACKAGE_MARKER,);
-  for (const segment of segments.slice(1,)) {
-    /**
-     Index of the first character outside a package path, or -1.
-     */
-    const end = Array.from(segment,)
-      .findIndex(function stopsPath(character: string,): boolean {
-        return !isPackagePathCharacter(character,);
-      },);
-    /**
-     The package path before any task suffix or trailing punctuation.
-     */
-    const raw = (end === (-1)) ? segment : segment.slice(
-      0,
-      end,
-    );
-    /**
-     Path below `package/` before the task suffix.
-     */
-    const [rest,] = raw.split(':',);
-    if ((rest !== undefined) && (rest.length > 0)) {
-      /**
-       Repository-relative package path.
-       */
-      const path = `package/${rest}`;
-      if (!paths.includes(path,))
-        paths.push(path,);
-    }
-  }
-  return paths;
 }
 
 /**
@@ -386,10 +262,24 @@ export async function runCommitNeedsOf({
     },),
   );
   /**
+   Whether each named package builds native code with the Android NDK.
+   */
+  const packageAndroidNdkNeeds = await Promise.all(
+    packagePaths.map(async function packageAndroidNdk(
+      path: string,
+    ): Promise<boolean> {
+      return await packageNeedsAndroidNdk({
+        packagePath: path,
+        root: lockRoot,
+      },);
+    },),
+  );
+  /**
    Reasons collected for each thing the machine carries.
    */
   const reasons: MutableNeedReasons = {
     android: new Set(),
+    androidNdk: new Set(),
     desktop: new Set(),
     java: new Set(),
     npm: new Set(),
@@ -415,6 +305,14 @@ export async function runCommitNeedsOf({
       reasons
         .android
         .add(path,);
+    if (packageAndroidNdkNeeds[index] === true) {
+      reasons
+        .android
+        .add(path,);
+      reasons
+        .androidNdk
+        .add(path,);
+    }
   }
   for (const reason of reasonsOfWords({
     tokens,
@@ -439,6 +337,17 @@ export async function runCommitNeedsOf({
       .add(reason,);
   for (const reason of reasonsOfWords({
     tokens,
+    words: ANDROID_NDK_TOOL_WORDS,
+  },)) {
+    reasons
+      .android
+      .add(reason,);
+    reasons
+      .androidNdk
+      .add(reason,);
+  }
+  for (const reason of reasonsOfWords({
+    tokens,
     words: TOOLCHAIN_ONLY_WORDS,
   },))
     reasons
@@ -451,6 +360,17 @@ export async function runCommitNeedsOf({
     reasons
       .android
       .add(reason,);
+  for (const reason of androidNdkMarkerReasons({
+    text,
+    tokens,
+  },)) {
+    reasons
+      .android
+      .add(reason,);
+    reasons
+      .androidNdk
+      .add(reason,);
+  }
   if (packagePaths.length === 0) {
     for (const reason of reasonsOfWords({
       tokens,

@@ -17,7 +17,7 @@
 //! for (const line of lines) stderr.write(line);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::quote;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_install::Installed;
 // What: the count the left-out lines already name before they say how many more there are.
 // Why: one count bounds every notice's flood, so this line names exactly as many entries as the others do.

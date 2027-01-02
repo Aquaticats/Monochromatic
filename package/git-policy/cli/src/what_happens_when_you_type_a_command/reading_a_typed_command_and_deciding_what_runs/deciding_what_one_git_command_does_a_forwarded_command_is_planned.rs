@@ -28,7 +28,7 @@ use crate::running_the_real_git_program::the_git_repository_and_worktree_one_com
     announced_query,
     announcement,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::{
+use monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::{
     environment_value,
     invocation_overlay,
 };

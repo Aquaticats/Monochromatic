@@ -155,7 +155,7 @@ pub fn sweep(context: &SweepContext<'_>) -> SweepRun {
         context.claims,
     );
     for line in snapshot_lines {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn("originSnapshotMount", line.as_str());
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn("originSnapshotMount", line.as_str());
     }
     let mut reached: Vec<CloneOutcome> = Vec::new();
     let mut cursor: u64 = 0;

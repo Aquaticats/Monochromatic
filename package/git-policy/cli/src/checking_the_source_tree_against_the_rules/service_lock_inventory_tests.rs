@@ -33,11 +33,7 @@
 // ```ts
 // import { discover, source_text, source_root } from './source_scan_tests'
 // ```
-use crate::checking_the_source_tree_against_the_rules::source_scan_tests::walk::discover;
-use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
-    source_root,
-    source_text,
-};
+use crate::checking_the_source_tree_against_the_rules::source_scan_tests::both_classified_sources_with_text;
 
 // What:
 //  `module_name_of` is a source file's module name, the last part of its `/`-separated identity without `.rs`,
@@ -256,9 +252,9 @@ fn is_covered(path: &str) -> bool {
 /// ```
 fn covered_sources() -> Vec<(String, String)> {
     let mut found: Vec<(String, String)> = Vec::new();
-    for relative in discover(&source_root()).expect("the crate's sources") {
-        if is_covered(relative.as_str()) && !relative.ends_with("_tests.rs") {
-            found.push((relative.clone(), source_text(relative.as_str())));
+    for (file, text) in both_classified_sources_with_text().expect("the sources") {
+        if is_covered(file.path.as_str()) && !file.path.ends_with("_tests.rs") {
+            found.push((file.path, text));
         }
     }
     found.sort();

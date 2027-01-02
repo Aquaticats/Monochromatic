@@ -43,7 +43,10 @@ import {
   pinnedToolsLinesOf,
   type PinnedToolsBinSourcedTool,
 } from './dev-tools-recipe-pinned-tools-lines.ts';
+import { orcaInstallLinesOf, } from './dev-tools-recipe-orca-lines.ts';
+import { ORCA_RELEASE, } from './orca-release.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
+import { devToolsAndroidLinesOf, } from './dev-tools-recipe-android.ts';
 import {
   devToolsPackageCleanLinesOf,
   devToolsPackageInstallLinesOf,
@@ -176,8 +179,17 @@ export function devToolsRecipeTemplateOf({
       remove: [],
       values: componentValues,
     },),
+    ...(needs.includes('desktop',)
+      ? componentLinesOf({
+        body: orcaInstallLinesOf(),
+        entries: { orca: ORCA_RELEASE, },
+        remove: [],
+        values: componentValues,
+      },)
+      : []),
     ...lockComponentLinesOf({
       componentValues,
+      needs,
       pins,
     },),
     ...componentLinesOf({
@@ -254,6 +266,11 @@ export function devToolsRecipeTemplateOf({
         values: componentValues,
       },)
       : []),
+    ...devToolsAndroidLinesOf({
+      needs,
+      pins,
+      values: componentValues,
+    },),
     ...componentLinesOf({
       body: [
         ...cargoShadowInstallLinesOf({ release: pins.cargoShadow, }),

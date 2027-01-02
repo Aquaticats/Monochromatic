@@ -17,9 +17,9 @@
 //! read.abandon(); // ends the child of a read the add will not use
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::note_work;
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::note_work;
+use monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::{
     begin_step,
     end_step,
 };
@@ -49,8 +49,8 @@ pub(crate) const WORK: &str = "fenceSizesBesideTheCheck";
 /// this deadline only catches a read whose task died or is held outside it,
 /// and the numbers are that step's own,
 /// not a new limit.
-const THE_JOIN_DEADLINE: Duration = crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING
-    .saturating_add(crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT);
+const THE_JOIN_DEADLINE: Duration = monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING
+    .saturating_add(monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT);
 
 /// What the read's job answers:
 /// how long it took,
@@ -188,14 +188,14 @@ impl SizeReadBesideTheCheck {
                 }
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {
-                crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::note(WORK, "started and not joined");
+                monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::note(WORK, "started and not joined");
                 debug(
                     TAG,
                     "the size read started beside the check has not answered, so the add states it as started and not joined; this value's end settles its child",
                 );
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::note(WORK, "started and not joined");
+                monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::note(WORK, "started and not joined");
                 debug(
                     TAG,
                     "the size read started beside the check ended without answering, so the add states it as started and not joined",
@@ -250,7 +250,7 @@ impl SizeReadBesideTheCheck {
             Err(
                 std::sync::mpsc::TryRecvError::Empty | std::sync::mpsc::TryRecvError::Disconnected,
             ) => {
-                crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::note(WORK, "started and not joined");
+                monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::note(WORK, "started and not joined");
                 None
             }
         };
@@ -281,7 +281,7 @@ impl SizeReadBesideTheCheck {
     /// ```
     fn end_the_child(&self) {
         let published: i32 = self.child.swap(
-            crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::ABANDONED_CHILD,
+            monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::ABANDONED_CHILD,
             std::sync::atomic::Ordering::SeqCst,
         );
         if published > 0 {
