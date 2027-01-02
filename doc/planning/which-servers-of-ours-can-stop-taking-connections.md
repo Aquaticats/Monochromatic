@@ -249,42 +249,54 @@ UDP 443 and UDP 53 and hands them out
 `:366-382`).
 The parent accepts and leads those connections
 (`src/doing_what_is_asked/running_a_program.rs:449-464`;
-`src/starting_programs/leading_connections.rs:190-230`).
+`src/starting_programs/leading_connections.rs:259-340`).
 Users:
 a program started by `secret run` that needs the service or real values
 (`src/doing_what_is_asked/running_a_program.rs:274-311`).
 Package state:
 active (`package/secret-store/cli/README.md:1-6`).
+Mended 2027-01-02T00:28:52-05:00 by Claude;
+its tests in `src/starting_programs/leading_connections_tests.rs` cover the failed accept,
+both silent connections and the place bound.
 
 - All work stuck:
-  a connection is read by `read_the_name` with no timeout
-  (`src/starting_programs/leading_connections.rs:295-301`),
-  and a connection led to the service waits for its `HTTP/1.1 200` answer with no timeout
-  (`src/starting_programs/leading_connections.rs:388-393`).
-  With the runtime stuck,
-  accepted clients wait with no byte from the leader;
+  a connection's site name is read within the door's 10 s waiting limit (`lead_one`).
+  The service reaches the site before it begins to answer,
+  so the beginning of its answer is waited for longer than Linux itself tries to connect
+  (`A_SITE_IS_REACHED_WITHIN`),
+  and each byte after it for the 10 s (`answer_of_the_service`).
+  With the runtime stuck these timers do not run,
+  so accepted clients wait with no byte from the leader;
   the leader is a transparent proxy and writes no greeting.
 - Silent or partial clients:
-  `lead_connections` spawns one task for each accepted connection
-  (`src/starting_programs/leading_connections.rs:222-230`).
-  A connection that stops before its TLS name is known stays in `read_buf` forever
-  (`src/starting_programs/leading_connections.rs:298-301`),
-  and one that stops in the middle of a site's answer stays in `read_u8` forever
-  (`src/starting_programs/leading_connections.rs:391-393`).
+  `lead_connections` takes at most `most_connections_at_once` places
+  (`src/starting_programs/leading_connections.rs:272-298`),
+  and spawns one task for each accepted connection holding one place
+  (`:334-338`).
+  A connection that stops before its TLS name is known ends at the 10 s waiting limit,
+  and one that stops in the middle of a site's answer ends at it.
   Nothing is sent to it,
-  and the unbounded tasks hold descriptors.
+  and its task and descriptors end at that limit.
+  At the place bound the listener is not asked for more,
+  so further clients wait in the socket's queue.
 - No open file left:
-  an accept error is returned with `?`
-  (`src/starting_programs/leading_connections.rs:227`),
-  ending the `select!` in `lead` (`src/starting_programs/leading_connections.rs:206-210`).
-  The serving task logs "the program has no way out any more" (`src/doing_what_is_asked/running_a_program.rs:454-459`),
-  and no door serves the program again.
+  a listening socket that itself cannot take connections
+  (`EBADF`,
+  `ENOTSOCK`,
+  `EINVAL`,
+  `EOPNOTSUPP`) ends the leading
+  (`src/starting_programs/leading_connections.rs:317-324`),
+  and the serving task logs "the program has no way out any more" (`src/doing_what_is_asked/running_a_program.rs:456-459`).
+  Any other accept error is logged unless it is an interruption,
+  pauses for `ACCEPT_ERROR_PAUSE` and tries again
+  (`src/starting_programs/leading_connections.rs:325-331`).
+  Clients queued during that pause hear nothing.
 - No further thread:
   the runtime is `new_current_thread` (`src/doing_what_is_asked/running_a_program.rs:399-402`),
   so accepting itself needs no new thread.
   Name lookup of a site uses Tokio's blocking pool
-  (`src/starting_programs/leading_connections.rs:356`,
-  `:377`),
+  (`src/starting_programs/leading_connections.rs:513`,
+  `:534`),
   whose refused thread is a Tokio panic with no handler in our code.
 - Just started:
   the sockets exist before the parent serves them:
