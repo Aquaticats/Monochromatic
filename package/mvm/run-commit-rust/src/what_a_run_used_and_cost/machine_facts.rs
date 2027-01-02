@@ -11,6 +11,42 @@
 //! // machine-facts.ts and the record's size field
 //! ```
 
+/// Import the lenient stored-field readers.
+/// What:
+///     `as_number_or_zero` and `as_text_or_empty` answer zero or empty
+///     text for a stored field of the wrong kind.
+///     Their siblings are the strict readers,
+/// which fail the whole record instead.
+/// Why:
+///     A stored price with a mistyped field still reads,
+///     as today's reader answers it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // typeof value === 'number' ? value : 0
+/// ```
+use crate::what_a_run_used_and_cost::numbers::{
+    as_number_or_zero,
+    as_optional_number,
+    as_optional_text,
+    as_text_or_empty,
+};
+/// Import the record JSON traits.
+/// What:
+///     `Serialize` and `Deserialize` spell these facts as the JSON
+///     objects a record file stores and read them back.
+/// Why:
+///     One definition carries the field names for the writer and the reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RunMachineHourlyPrice = { amount: number; currency: string };
+/// ```
+use serde::{
+    Deserialize,
+    Serialize,
+};
+
 /// What:
 ///     One hourly price in the currency its provider stated.
 /// Why:
@@ -20,11 +56,14 @@
 /// ```ts
 /// type RunMachineHourlyPrice = { amount: number; currency: string };
 /// ```
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase", default)]
 pub struct HourlyPrice {
     /// Hourly amount the create priced the machine at.
+    #[serde(default, deserialize_with = "as_number_or_zero")]
     pub amount: f64,
     /// Currency the amount is stated in.
+    #[serde(default, deserialize_with = "as_text_or_empty")]
     pub currency: String,
 }
 
@@ -80,13 +119,29 @@ pub struct CreatedMachineFacts {
 /// ```ts
 /// type RecordSize = { vcpus?: number; memoryGiB?: number; name?: string };
 /// ```
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase", default)]
 pub struct RecordSize {
     /// Virtual CPUs the machine was made with.
+    #[serde(
+        default,
+        deserialize_with = "as_optional_number",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub vcpus: Option<f64>,
     /// Memory the machine was made with,
     /// in gibibytes.
+    #[serde(
+        default,
+        deserialize_with = "as_optional_number",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub memory_gib: Option<f64>,
     /// Provider's own name for the size.
+    #[serde(
+        default,
+        deserialize_with = "as_optional_text",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub name: Option<String>,
 }

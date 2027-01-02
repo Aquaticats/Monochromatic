@@ -1,21 +1,24 @@
 //! What:
-//!     Writing a record and its usage as the JSON objects a record file stores.
+//!     Writing the record file object as `JSON.stringify(value, null, 2)` writes it:
+//!     two-space indents and JavaScript number spelling.
 //! Why:
-//!     Field order and number spelling match today's `JSON.stringify` output.
+//!     The record file is read by today's program,
+//!     and `serde_json`'s pretty writer differs only on numbers,
+//!     where it writes a whole number as `1.0`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! JSON.stringify(record, null, 2);
+//! JSON.stringify(value, null, 2);
 //! ```
 
-/// Import the job identity the stored job carries.
+/// Import the job identity the stored file carries.
 /// What:
 ///     `RunJob` holds the repository,
 /// package folder and normalized command.
 ///     Its sibling is the job key,
 /// which names the file.
 /// Why:
-///     Each stored job object spells these three fields.
+///     Each stored file object spells these three fields.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -25,7 +28,8 @@ use crate::what_a_run_used_and_cost::job::RunJob;
 /// Import JavaScript number spelling for the file's JSON.
 /// What:
 ///     `javascript_to_string` writes numbers as JavaScript's `JSON.stringify` does.
-///     Its sibling `serde_json`'s number writer writes `1.0` where JavaScript writes `1`.
+///     Its sibling is `serde_json`'s number writer,
+/// which writes `1.0` where JavaScript writes `1`.
 /// Why:
 ///     The record file is written by `JSON.stringify(file, null, 2)` today.
 ///
@@ -34,270 +38,328 @@ use crate::what_a_run_used_and_cost::job::RunJob;
 /// JSON.stringify(value, null, 2);
 /// ```
 use crate::what_a_run_used_and_cost::numbers::javascript_to_string;
-/// Import the record shape the stored objects spell.
+/// Import the JSON serialization trait.
 /// What:
-///     `RunRecord` and `RunUsage` are the record and usage fields written here.
-///     Their sibling is the file text,
-/// which wraps these objects.
+///     `Serialize` is what a record or file object implements so the JSON
+///     writer can walk its fields.
+///     Its sibling is `Deserialize`,
+/// which reads fields back.
 /// Why:
-///     Every record object is built from one `RunRecord`.
+///     One record definition carries the field names to the writer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { RunRecord } from './run_record_store.ts';
+/// JSON.stringify(record, null, 2);
 /// ```
-use crate::what_a_run_used_and_cost::run_record_shape::RunRecord;
-/// Import the measured usage a record keeps.
+use serde::Serialize;
+/// Import the JSON pretty formatter trait and formatter.
 /// What:
-///     `RunUsage` is the record's whole `usage` object.
-///     Its sibling is the guest reading,
-/// which is not stored.
+///     `Formatter` decides line breaks,
+/// indents and number spelling;
+///     `PrettyFormatter` is the two-space-indented one.
 /// Why:
-///     The usage object is written from these fields.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { RunUsage } from './run-usage.ts';
-/// ```
-use crate::what_a_run_used_and_cost::run_usage::RunUsage;
-
-/// What:
-///     A job identity as the JSON object the record file stores.
-/// Why:
-///     The file's job and each record's job carry these three fields in today's order.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// { command, packageFolder, repository }
-/// ```
-pub(crate) fn job_json(job: &RunJob) -> serde_json::Value {
-    let mut object = serde_json::Map::new();
-    object.insert(
-        String::from("command"),
-        serde_json::Value::String(job.command.clone()),
-    );
-    object.insert(
-        String::from("packageFolder"),
-        serde_json::Value::String(job.package_folder.clone()),
-    );
-    object.insert(
-        String::from("repository"),
-        serde_json::Value::String(job.repository.clone()),
-    );
-    return serde_json::Value::Object(object);
-}
-
-/// What:
-///     A number as a JSON value the way `JSON.stringify` writes it.
-/// Why:
-///     The record carries doubles and JavaScript writes every one by its own number rule.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.parse(JSON.stringify(value));
-/// ```
-pub(crate) fn number_json(value: f64) -> serde_json::Value {
-    if value.is_finite() {
-        return serde_json::Value::Number(
-            serde_json::Number::from_f64(value).expect("a finite double becomes a JSON number"),
-        );
-    }
-    return serde_json::Value::Null;
-}
-
-/// What:
-///     The usage as the JSON object a record stores.
-/// Why:
-///     Field order matches today's `JSON.stringify` output.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// { ...after, ...sync, averageProcessors, ... };
-/// ```
-fn usage_json(usage: &RunUsage) -> serde_json::Value {
-    let mut object = serde_json::Map::new();
-    if let Some(after) = usage.after_command_seconds {
-        object.insert(String::from("afterCommandSeconds"), number_json(after));
-    }
-    if let Some(sync) = usage.sync_seconds {
-        object.insert(String::from("syncSeconds"), number_json(sync));
-    }
-    object.insert(
-        String::from("averageProcessors"),
-        number_json(usage.average_processors),
-    );
-    if let Some(checkout) = usage.checkout_seconds {
-        object.insert(String::from("checkoutSeconds"), number_json(checkout));
-    }
-    object.insert(
-        String::from("commandSeconds"),
-        number_json(usage.command_seconds),
-    );
-    object.insert(String::from("cpuSeconds"), number_json(usage.cpu_seconds));
-    object.insert(
-        String::from("highestProcessors"),
-        number_json(usage.highest_processors),
-    );
-    object.insert(
-        String::from("machineCreateSeconds"),
-        number_json(usage.machine_create_seconds),
-    );
-    object.insert(String::from("memoryKills"), number_json(usage.memory_kills));
-    object.insert(
-        String::from("peakMemoryBytes"),
-        number_json(usage.peak_memory_bytes),
-    );
-    object.insert(
-        String::from("setupSeconds"),
-        number_json(usage.setup_seconds),
-    );
-    if let Some(tools) = usage.tools_seconds {
-        object.insert(String::from("toolsSeconds"), number_json(tools));
-    }
-    return serde_json::Value::Object(object);
-}
-
-/// What:
-///     One record as the JSON object the file stores.
-/// Why:
-///     The record's fields and their order match today's `JSON.stringify` output.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// { commandSeconds, ...cost, date, job, kind, provider, ...rental, ...size, setupSeconds, status, usage, version }
-/// ```
-pub(crate) fn record_json(record: &RunRecord) -> serde_json::Value {
-    let mut object = serde_json::Map::new();
-    object.insert(
-        String::from("commandSeconds"),
-        number_json(record.command_seconds),
-    );
-    if let Some(cost) = &record.cost {
-        let mut cost_object = serde_json::Map::new();
-        cost_object.insert(String::from("amount"), number_json(cost.amount));
-        cost_object.insert(
-            String::from("currency"),
-            serde_json::Value::String(cost.currency.clone()),
-        );
-        object.insert(String::from("cost"), serde_json::Value::Object(cost_object));
-    }
-    object.insert(
-        String::from("date"),
-        serde_json::Value::String(record.date.clone()),
-    );
-    object.insert(String::from("job"), job_json(&record.job));
-    object.insert(
-        String::from("kind"),
-        serde_json::Value::String(record.kind.clone()),
-    );
-    object.insert(
-        String::from("provider"),
-        serde_json::Value::String(record.provider.clone()),
-    );
-    if let Some(rental) = &record.rental {
-        object.insert(
-            String::from("rental"),
-            serde_json::Value::String(rental.clone()),
-        );
-    }
-    if let Some(size) = &record.size {
-        let mut size_object = serde_json::Map::new();
-        if let Some(vcpus) = size.vcpus {
-            size_object.insert(String::from("vcpus"), number_json(vcpus));
-        }
-        if let Some(memory) = size.memory_gib {
-            size_object.insert(String::from("memoryGiB"), number_json(memory));
-        }
-        if let Some(name) = &size.name {
-            size_object.insert(
-                String::from("name"),
-                serde_json::Value::String(name.clone()),
-            );
-        }
-        object.insert(String::from("size"), serde_json::Value::Object(size_object));
-    }
-    object.insert(
-        String::from("setupSeconds"),
-        number_json(record.setup_seconds),
-    );
-    object.insert(String::from("status"), number_json(record.status));
-    object.insert(String::from("usage"), usage_json(&record.usage));
-    object.insert(String::from("version"), number_json(record.version as f64));
-    return serde_json::Value::Object(object);
-}
-
-/// What:
-///     The JSON text `JSON.stringify(value, null, 2)` writes for one value.
-/// Why:
-///     `serde_json`'s pretty writer formats double numbers as `1.0`,
-///     while JavaScript writes the same number as `1`.
+///     A wrapper around the pretty formatter mends only the number spelling.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// JSON.stringify(value, null, 2);
 /// ```
-pub(crate) fn json_pretty(
-    value: &serde_json::Value,
-    indent: usize,
-    out: &mut String,
-) {
-    match value {
-        serde_json::Value::Null => out.push_str("null"),
-        serde_json::Value::Bool(flag) => out.push_str(if *flag { "true" } else { "false" }),
-        serde_json::Value::Number(number) => {
-            let double = number.as_f64().unwrap_or(0.0);
-            if double.is_finite() {
-                out.push_str(javascript_to_string(double).as_str());
-            } else {
-                out.push_str("null");
-            }
-        }
-        serde_json::Value::String(text) => {
-            out.push_str(
-                serde_json::to_string(text)
-                    .expect("a string always serializes to JSON")
-                    .as_str(),
-            );
-        }
-        serde_json::Value::Array(items) => {
-            if items.is_empty() {
-                out.push_str("[]");
-                return;
-            }
-            out.push_str("[\n");
-            for (index, item) in items.iter().enumerate() {
-                if index > 0 {
-                    out.push_str(",\n");
-                }
-                out.push_str(" ".repeat(indent + 2).as_str());
-                json_pretty(item, indent + 2, out);
-            }
-            out.push('\n');
-            out.push_str(" ".repeat(indent).as_str());
-            out.push(']');
-        }
-        serde_json::Value::Object(fields) => {
-            if fields.is_empty() {
-                out.push_str("{}");
-                return;
-            }
-            out.push_str("{\n");
-            for (index, (name, field)) in fields.iter().enumerate() {
-                if index > 0 {
-                    out.push_str(",\n");
-                }
-                out.push_str(" ".repeat(indent + 2).as_str());
-                out.push_str(
-                    serde_json::to_string(name)
-                        .expect("a field name always serializes to JSON")
-                        .as_str(),
-                );
-                out.push_str(": ");
-                json_pretty(field, indent + 2, out);
-            }
-            out.push('\n');
-            out.push_str(" ".repeat(indent).as_str());
-            out.push('}');
-        }
+use serde_json::ser::{
+    Formatter,
+    PrettyFormatter,
+};
+/// Import the byte writer trait the formatter writes into.
+/// What:
+///     `Write` is the byte sink the formatter writes pieces into;
+///     `io` holds the error type those writes answer.
+/// Why:
+///     Each formatter callback receives a writer and answers its write result.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify(value, null, 2);
+/// ```
+use std::io::{
+    self,
+    Write as _,
+};
+
+/// What:
+///     The file object a record file stores:
+///     its job,
+///     its records and its version.
+/// Why:
+///     The derived writer keeps today's field names and field order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// { job: RunJob; records: RunRecord[]; version: number }
+/// ```
+#[derive(Serialize)]
+pub(crate) struct RecordFile<'a> {
+    /// Job the records belong to.
+    pub(crate) job: &'a RunJob,
+    /// Newest record first,
+    /// each as the JSON object today's program wrote or found.
+    pub(crate) records: Vec<serde_json::Value>,
+    /// Record format version.
+    pub(crate) version: u64,
+}
+
+/// What:
+///     `serde_json`'s pretty formatter with JavaScript number spelling.
+/// Why:
+///     `PrettyFormatter` already writes two-space indents and the same empty
+///     arrays and objects as `JSON.stringify(value, null, 2)`;
+///     only `write_f64` differs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify(value, null, 2);
+/// ```
+struct JavascriptNumberFormatter {
+    /// The two-space pretty formatter whose layout callbacks are delegated.
+    pretty: PrettyFormatter<'static>,
+}
+
+/// What:
+///     Formatting callbacks that keep the pretty layout and mend only numbers.
+/// Why:
+///     Every layout callback forwards to `PrettyFormatter`,
+///     and `write_f64` writes JavaScript's spelling instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify(value, null, 2);
+/// ```
+impl Formatter for JavascriptNumberFormatter {
+    /// What:
+    ///     Open an array,
+    ///     delegating the indent bookkeeping to the pretty formatter.
+    /// Why:
+    ///     The layout stays identical to `serde_json`'s pretty writer.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // begin array
+    /// ```
+    fn begin_array<W>(
+        &mut self,
+        writer: &mut W,
+    ) -> io::Result<()>
+    where
+        W: ?Sized + io::Write,
+    {
+        return self.pretty.begin_array(writer);
     }
+
+    /// What:
+    ///     Close an array,
+    ///     delegating the indent bookkeeping to the pretty formatter.
+    /// Why:
+    ///     Empty arrays and indented closing brackets stay as `serde_json` writes them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // end array
+    /// ```
+    fn end_array<W>(
+        &mut self,
+        writer: &mut W,
+    ) -> io::Result<()>
+    where
+        W: ?Sized + io::Write,
+    {
+        return self.pretty.end_array(writer);
+    }
+
+    /// What:
+    ///     Start one array item line,
+    ///     delegating to the pretty formatter.
+    /// Why:
+    ///     Array items keep two-space indentation and comma-newline separation.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // begin array item
+    /// ```
+    fn begin_array_value<W>(
+        &mut self,
+        writer: &mut W,
+        first: bool,
+    ) -> io::Result<()>
+    where
+        W: ?Sized + io::Write,
+    {
+        return self.pretty.begin_array_value(writer, first);
+    }
+
+    /// What:
+    ///     Finish one array item,
+    ///     delegating to the pretty formatter.
+    /// Why:
+    ///     The formatter knows an item was written so the closing bracket moves to its own line.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // end array item
+    /// ```
+    fn end_array_value<W>(
+        &mut self,
+        writer: &mut W,
+    ) -> io::Result<()>
+    where
+        W: ?Sized + io::Write,
+    {
+        return self.pretty.end_array_value(writer);
+    }
+
+    /// What:
+    ///     Open an object,
+    ///     delegating the indent bookkeeping to the pretty formatter.
+    /// Why:
+    ///     Object layout stays identical to `serde_json`'s pretty writer.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // begin object
+    /// ```
+    fn begin_object<W>(
+        &mut self,
+        writer: &mut W,
+    ) -> io::Result<()>
+    where
+        W: ?Sized + io::Write,
+    {
+        return self.pretty.begin_object(writer);
+    }
+
+    /// What:
+    ///     Close an object,
+    ///     delegating the indent bookkeeping to the pretty formatter.
+    /// Why:
+    ///     Empty objects and indented closing braces stay as `serde_json` writes them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // end object
+    /// ```
+    fn end_object<W>(
+        &mut self,
+        writer: &mut W,
+    ) -> io::Result<()>
+    where
+        W: ?Sized + io::Write,
+    {
+        return self.pretty.end_object(writer);
+    }
+
+    /// What:
+    ///     Start a field name line,
+    ///     delegating to the pretty formatter.
+    /// Why:
+    ///     Each field name sits on its own indented line.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // begin key
+    /// ```
+    fn begin_object_key<W>(
+        &mut self,
+        writer: &mut W,
+        first: bool,
+    ) -> io::Result<()>
+    where
+        W: ?Sized + io::Write,
+    {
+        return self.pretty.begin_object_key(writer, first);
+    }
+
+    /// What:
+    ///     Write the colon and space after a field name,
+    ///     delegating to the pretty formatter.
+    /// Why:
+    ///     Fields keep `": "` separation as `JSON.stringify(value, null, 2)` writes it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // begin value
+    /// ```
+    fn begin_object_value<W>(
+        &mut self,
+        writer: &mut W,
+    ) -> io::Result<()>
+    where
+        W: ?Sized + io::Write,
+    {
+        return self.pretty.begin_object_value(writer);
+    }
+
+    /// What:
+    ///     Finish one field value,
+    ///     delegating to the pretty formatter.
+    /// Why:
+    ///     The formatter knows a field was written so the closing brace moves to its own line.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // end value
+    /// ```
+    fn end_object_value<W>(
+        &mut self,
+        writer: &mut W,
+    ) -> io::Result<()>
+    where
+        W: ?Sized + io::Write,
+    {
+        return self.pretty.end_object_value(writer);
+    }
+
+    /// What:
+    ///     Write one floating number with JavaScript's spelling,
+    ///     or `null` for one that is not finite.
+    /// Why:
+    ///     `PrettyFormatter` inherits a float writer that keeps a trailing `.0`,
+    ///     while JavaScript writes `1` and spells large exponents with a plus.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// JSON.stringify(1.0); // '1'
+    /// JSON.stringify(NaN); // 'null'
+    /// ```
+    fn write_f64<W>(
+        &mut self,
+        writer: &mut W,
+        value: f64,
+    ) -> io::Result<()>
+    where
+        W: ?Sized + io::Write,
+    {
+        if !value.is_finite() {
+            return writer.write_all(b"null");
+        }
+        return writer.write_all(javascript_to_string(value).as_bytes());
+    }
+}
+
+/// What:
+///     Print one record file object as `JSON.stringify(value, null, 2)` does.
+/// Why:
+///     The caller writes the returned text through its own temporary file and rename.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify(value, null, 2);
+/// ```
+pub(crate) fn record_file_text(file: &RecordFile<'_>) -> String {
+    let mut out: Vec<u8> = Vec::new();
+    let mut serializer = serde_json::Serializer::with_formatter(
+        &mut out,
+        JavascriptNumberFormatter {
+            pretty: PrettyFormatter::new(),
+        },
+    );
+    file.serialize(&mut serializer)
+        .expect("a record file always serializes to JSON");
+    return String::from_utf8(out).expect("serde_json writes UTF-8");
 }

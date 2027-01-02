@@ -37,18 +37,24 @@ use crate::what_a_run_used_and_cost::command_normalising::JOB_HASH_HEX_LENGTH;
 /// import { normalisedCommand } from './job.ts';
 /// ```
 use crate::what_a_run_used_and_cost::command_normalising::normalised_command;
-/// Import JavaScript's whitespace trim.
+/// Import the record JSON traits the job identity reads and writes with.
 /// What:
-///     `trim_javascript` removes the whitespace `String.prototype.trim` removes from both ends.
-///     Its sibling `str::trim` differs at U+FEFF and U+0085.
+///     `Serialize` and `Deserialize` spell one job identity as the JSON
+///     object a record file stores and read it back.
+///     Their sibling is the open JSON value,
+/// which carries no field names.
 /// Why:
-///     Git's output and the remote URL are trimmed as the TypeScript trims them.
+///     The stored job object keeps its three fields and their order
+///     from one definition shared by the writer and the reader.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// text.trim();
+/// type RunJob = { command: string; packageFolder: string; repository: string };
 /// ```
-use monochromatic_javascript_text::trim_javascript;
+use serde::{
+    Deserialize,
+    Serialize,
+};
 /// Import the SHA-256 digest.
 /// What:
 ///     `Sha256` and `Digest` compute the digest Node's `createHash('sha256')` computes.
@@ -74,174 +80,18 @@ use sha2::{
 /// ```ts
 /// type RunJob = { repository: string; packageFolder: string; command: string };
 /// ```
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase", default)]
 pub struct RunJob {
-    /// Anonymous remote URL when known,
-    /// else the checkout folder's name.
-    pub repository: String,
+    /// Command line with commit hashes and temporary machine names removed.
+    pub command: String,
     /// Folder of the package relative to the checkout top,
     /// `.` at the top.
     pub package_folder: String,
-    /// Command line with commit hashes and temporary machine names removed.
-    pub command: String,
-}
-
-/// What:
-///     One text with every leading slash removed.
-/// Why:
-///     An scp-like URL's path carries no leading slash.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// text.replace(/^\/+/, '');
-/// ```
-fn without_leading_slashes(text: &str) -> &str {
-    return text.trim_start_matches('/');
-}
-
-/// What:
-///     Whether a host holds a character an scp-like host cannot.
-/// Why:
-///     A colon before any path is an scp-like URL only when the text before it is a host.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// isNoScpHostOf(host);
-/// ```
-fn is_no_scp_host(host: &str) -> bool {
-    if host.is_empty() {
-        return true;
-    }
-    for character in host.chars() {
-        if character == ' '
-            || character == '\t'
-            || character == '/'
-            || character == ':'
-            || character == '@'
-        {
-            return true;
-        }
-    }
-    return false;
-}
-
-/// What:
-///     The anonymous URL of a configured remote.
-/// Why:
-///     A job record keeps no credential,
-///     query or fragment of a remote URL.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// anonymousRemoteUrlOf(url);
-/// ```
-pub fn anonymous_remote_url_of(url: &str) -> Option<String> {
-    let trimmed = trim_javascript(url);
-    if trimmed.is_empty() {
-        return None;
-    }
-    if !trimmed.contains("://") {
-        let colon = trimmed.find(':')?;
-        if colon == 0 {
-            return None;
-        }
-        // The part before the colon, holding an optional account and the host.
-        let before = &trimmed[..colon];
-        // The host after an optional account's at sign.
-        let host = match before.rsplit_once('@') {
-            Some((_account, host_part)) => host_part,
-            None => before,
-        };
-        if is_no_scp_host(host) {
-            return None;
-        }
-        // The repository path without leading slashes.
-        let path = without_leading_slashes(&trimmed[colon + 1..]);
-        if path.is_empty() {
-            return None;
-        }
-        return Some(format!("https://{host}/{path}"));
-    }
-    // Where the scheme's separator stands.
-    let scheme_end = trimmed.find("://")?;
-    // The lowercased scheme without its colon.
-    let scheme = trimmed[..scheme_end].to_ascii_lowercase();
-    let is_http = scheme == "http" || scheme == "https";
-    let is_ssh_or_git = scheme == "ssh" || scheme == "git";
-    if !is_http && !is_ssh_or_git {
-        return None;
-    }
-    // Everything after the scheme separator.
-    let rest = &trimmed[scheme_end + 3..];
-    // Where the authority ends: the first slash, query or fragment.
-    let authority_end = rest
-        .find(|character| return character == '/' || character == '?' || character == '#')
-        .unwrap_or(rest.len());
-    // The authority between the separator and the path.
-    let authority = &rest[..authority_end];
-    if authority.is_empty() {
-        return None;
-    }
-    // The text after the authority.
-    let tail = &rest[authority_end..];
-    // The path without query or fragment.
-    let path_end = tail
-        .find(|character| return character == '?' || character == '#')
-        .unwrap_or(tail.len());
-    // The pathname, which is `/` when nothing follows the authority.
-    let pathname = if tail.is_empty() {
-        "/"
-    } else {
-        &tail[..path_end]
-    };
-    // The host and optional port after any userinfo.
-    let host_port = match authority.rsplit_once('@') {
-        Some((_userinfo, host_port_part)) => host_port_part,
-        None => authority,
-    };
-    if host_port.is_empty() {
-        return None;
-    }
-    // Split host from port, keeping brackets of an IPv6 host together.
-    let (hostname, port) = if host_port.starts_with('[') {
-        // Position of the closing bracket of the IPv6 host.
-        let close = host_port.find(']')?;
-        // The text after the bracket, holding an optional port.
-        let after = &host_port[close + 1..];
-        // The port after its colon, when present.
-        let port_part = after.strip_prefix(':');
-        (&host_port[..=close], port_part)
-    } else {
-        match host_port.rsplit_once(':') {
-            Some((host_part, port_part)) => (host_part, Some(port_part)),
-            None => (host_port, None),
-        }
-    };
-    if hostname.is_empty() || pathname == "/" {
-        return None;
-    }
-    // The lowercased hostname.
-    let lowered = hostname.to_ascii_lowercase();
-    // The scheme the machine fetches over.
-    let output_scheme = if scheme == "http" { "http" } else { "https" };
-    // The authority written after the scheme.
-    let output_authority = if is_http {
-        match port {
-            Some(port_text) => {
-                let is_default = (scheme == "http" && port_text == "80")
-                    || (scheme == "https" && port_text == "443");
-                if is_default || port_text.is_empty() {
-                    lowered
-                } else {
-                    format!("{lowered}:{port_text}")
-                }
-            }
-            None => lowered,
-        }
-    } else {
-        lowered
-    };
-    return Some(format!("{output_scheme}://{output_authority}{pathname}"));
+    /// The finished repository word the caller resolved:
+    /// the anonymous remote URL,
+    /// else the checkout folder's name.
+    pub repository: String,
 }
 
 /// What:
@@ -305,32 +155,15 @@ fn relative_package_folder(
 }
 
 /// What:
-///     The last component of one path,
-///     as `path.basename` answers it.
-/// Why:
-///     A checkout with no usable remote is named by its folder name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// path.basename(checkoutTop);
-/// ```
-fn basename_of(path: &str) -> String {
-    let trimmed = path.trim_end_matches('/');
-    if trimmed.is_empty() {
-        return String::new();
-    }
-    return trimmed
-        .rsplit('/')
-        .next()
-        .map_or_else(String::new, String::from);
-}
-
-/// What:
 ///     Derive the job identity of one run from its working folder,
-///     command and Git answers.
+///     command and the finished repository word.
 /// Why:
-///     The caller walks to the checkout top and reads Git,
-///     and this function names the job without touching the filesystem.
+///     The caller walks to the checkout top,
+///     reads the configured remote and makes it anonymous
+///     (in `the_pushed_commit`,
+///     for the whole crate),
+///     else takes the checkout folder's name,
+///     and hands that one word in here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -342,24 +175,12 @@ pub fn job_of_run(
     words: &[&str],
     commit: Option<&str>,
     temporary_names: &[&str],
-    known_remote_url: Option<&str>,
-    git_remote_answer: Option<(i32, &str)>,
+    repository: &str,
 ) -> RunJob {
-    // The repository word: the known anonymous URL, else Git's configured remote made anonymous, else the folder name.
-    let repository = match known_remote_url {
-        Some(url) if !url.is_empty() => String::from(url),
-        _none => match git_remote_answer {
-            Some((0, stdout)) => match anonymous_remote_url_of(trim_javascript(stdout)) {
-                Some(url) => url,
-                None => basename_of(checkout_top),
-            },
-            _failed => basename_of(checkout_top),
-        },
-    };
     return RunJob {
-        repository,
-        package_folder: relative_package_folder(cwd, checkout_top),
         command: normalised_command(words, commit, temporary_names),
+        package_folder: relative_package_folder(cwd, checkout_top),
+        repository: String::from(repository),
     };
 }
 
@@ -374,7 +195,7 @@ pub fn job_of_run(
 /// ```ts
 /// jobKeyOf(job);
 /// ```
-pub fn job_key_of(job: &RunJob) -> String {
+pub(crate) fn job_key_of(job: &RunJob) -> String {
     // The JSON array the digest covers.
     let payload = serde_json::to_string(&[
         job.repository.as_str(),

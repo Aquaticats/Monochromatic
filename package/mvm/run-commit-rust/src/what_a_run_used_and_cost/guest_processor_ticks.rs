@@ -18,7 +18,7 @@
 /// ```ts
 /// busyTickSecondsOf({ busyEnd, busyStart, guestCpuCount, guestSeconds, totalEnd, totalStart });
 /// ```
-pub fn busy_tick_seconds_of(
+pub(crate) fn busy_tick_seconds_of(
     busy_start: f64,
     busy_end: f64,
     guest_cpu_count: f64,

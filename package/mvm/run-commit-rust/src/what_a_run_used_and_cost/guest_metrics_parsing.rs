@@ -57,7 +57,7 @@ use crate::what_a_run_used_and_cost::memory_kill_counts::{
 /// ```ts
 /// const GUEST_METRICS_VERSION = 1;
 /// ```
-pub const GUEST_METRICS_VERSION: f64 = 1.0;
+const GUEST_METRICS_VERSION: f64 = 1.0;
 
 /// What:
 ///     Microseconds in one second,

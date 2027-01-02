@@ -73,7 +73,7 @@ pub(crate) const FULL_COMMIT_HASH_MAX_LENGTH: usize = 64;
 /// ```ts
 /// const COMMIT_PLACEHOLDER = '<commit>';
 /// ```
-pub const COMMIT_PLACEHOLDER: &str = "<commit>";
+const COMMIT_PLACEHOLDER: &str = "<commit>";
 
 /// What:
 ///     Placeholder a normalized command carries where a temporary machine name stood.
@@ -84,7 +84,7 @@ pub const COMMIT_PLACEHOLDER: &str = "<commit>";
 /// ```ts
 /// const MACHINE_PLACEHOLDER = '<machine>';
 /// ```
-pub const MACHINE_PLACEHOLDER: &str = "<machine>";
+const MACHINE_PLACEHOLDER: &str = "<machine>";
 
 /// What:
 ///     Whether one character is excluded beside a whole-token match.
@@ -315,7 +315,7 @@ fn replace_generated_machine_names(text: &str) -> String {
 /// ```ts
 /// normalisedCommand({ commit, temporaryNames, words });
 /// ```
-pub fn normalised_command(
+pub(crate) fn normalised_command(
     words: &[&str],
     commit: Option<&str>,
     temporary_names: &[&str],

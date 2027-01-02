@@ -63,16 +63,40 @@ use crate::what_a_run_used_and_cost::guest_processor_ticks::busy_tick_seconds_of
 /// ```
 use crate::what_a_run_used_and_cost::memory_kill_counts::memory_kills_of;
 
+/// Import the lenient stored-field readers and the record JSON traits.
 /// What:
-///     Seconds in the window whose highest average processor count the guest reports.
+///     `as_number_or_zero` and `as_optional_number` answer zero or absent
+///     for a stored field of the wrong kind;
+///     `Serialize` and `Deserialize` spell the usage as the JSON object
+///     a record file stores and read it back.
 /// Why:
-///     The record's meaning of `highestProcessors` is tied to this window.
+///     A stored usage with a mistyped field still reads,
+///     as today's reader answers it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const PROCESSOR_PEAK_WINDOW_SECONDS = 60;
+/// type RunUsage = { ... };
 /// ```
-pub const PROCESSOR_PEAK_WINDOW_SECONDS: f64 = 60.0;
+use crate::what_a_run_used_and_cost::numbers::{
+    as_number_or_zero,
+    as_optional_number,
+};
+/// Import the JSON traits.
+/// What:
+///     `Serialize` and `Deserialize` carry the usage field names
+///     for the record writer and reader from one definition.
+/// Why:
+///     The stored usage keeps today's field order
+///     from the struct declaration order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RunUsage = { ... };
+/// ```
+use serde::{
+    Deserialize,
+    Serialize,
+};
 
 /// What:
 ///     Centiseconds in one second,
@@ -107,38 +131,67 @@ const MINIMUM_MEASURED_SECONDS: f64 = 1e-9;
 /// ```ts
 /// type RunUsage = { ... };
 /// ```
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase", default)]
 pub struct RunUsage {
-    /// Seconds the machine took to be made and prepared before its command started.
-    pub setup_seconds: f64,
-    /// Seconds the caller's command ran.
-    pub command_seconds: f64,
     /// Seconds after the command ended and before the wrapper finished,
     /// when marked.
+    #[serde(
+        default,
+        deserialize_with = "as_optional_number",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub after_command_seconds: Option<f64>,
     /// Seconds flushing before a template save took,
     /// when marked.
+    #[serde(
+        default,
+        deserialize_with = "as_optional_number",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub sync_seconds: Option<f64>,
-    /// Processor seconds the guest's work used.
-    pub cpu_seconds: f64,
     /// Average processors busy over the guest's setup and command.
+    #[serde(default, deserialize_with = "as_number_or_zero")]
     pub average_processors: f64,
+    /// Seconds the guest spent checking out the commit,
+    /// when marked.
+    #[serde(
+        default,
+        deserialize_with = "as_optional_number",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub checkout_seconds: Option<f64>,
+    /// Seconds the caller's command ran.
+    #[serde(default, deserialize_with = "as_number_or_zero")]
+    pub command_seconds: f64,
+    /// Processor seconds the guest's work used.
+    #[serde(default, deserialize_with = "as_number_or_zero")]
+    pub cpu_seconds: f64,
     /// Highest average processors busy over any minute window.
+    #[serde(default, deserialize_with = "as_number_or_zero")]
     pub highest_processors: f64,
     /// Seconds the host spent asking for,
     /// booting and connecting to the machine.
+    #[serde(default, deserialize_with = "as_number_or_zero")]
     pub machine_create_seconds: f64,
-    /// Seconds the guest spent checking out the commit,
-    /// when marked.
-    pub checkout_seconds: Option<f64>,
-    /// Seconds the guest spent preparing its toolchain,
-    /// when checkout was marked.
-    pub tools_seconds: Option<f64>,
+    /// Processes killed for memory while the command ran.
+    #[serde(default, deserialize_with = "as_number_or_zero")]
+    pub memory_kills: f64,
     /// Highest memory the guest held,
     /// in bytes.
+    #[serde(default, deserialize_with = "as_number_or_zero")]
     pub peak_memory_bytes: f64,
-    /// Processes killed for memory while the command ran.
-    pub memory_kills: f64,
+    /// Seconds the machine took to be made and prepared before its command started.
+    #[serde(default, deserialize_with = "as_number_or_zero")]
+    pub setup_seconds: f64,
+    /// Seconds the guest spent preparing its toolchain,
+    /// when checkout was marked.
+    #[serde(
+        default,
+        deserialize_with = "as_optional_number",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub tools_seconds: Option<f64>,
 }
 
 /// What:

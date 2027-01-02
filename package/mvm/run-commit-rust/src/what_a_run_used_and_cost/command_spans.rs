@@ -21,7 +21,7 @@
 /// type Spans = { afterCommandSeconds?: number; commandSeconds: number; syncSeconds?: number };
 /// ```
 #[derive(Clone, Debug, PartialEq)]
-pub struct CommandSpans {
+pub(crate) struct CommandSpans {
     /// Seconds after the command ended and before the wrapper finished.
     pub after_command_seconds: Option<f64>,
     /// Seconds from the command's mark to its own end mark.
@@ -41,7 +41,7 @@ pub struct CommandSpans {
 /// ```ts
 /// commandSpansOf({ commandEndUptimeSeconds, endUptimeSeconds, markUptimeSeconds, syncEndUptimeSeconds });
 /// ```
-pub fn command_spans_of(
+pub(crate) fn command_spans_of(
     command_end_uptime_seconds: Option<f64>,
     end_uptime_seconds: f64,
     mark_uptime_seconds: f64,
@@ -63,18 +63,4 @@ pub fn command_spans_of(
         command_seconds,
         sync_seconds,
     };
-}
-
-/// What:
-///     Convert milliseconds to seconds,
-///     never below zero.
-/// Why:
-///     The host measures its machine create in milliseconds and the record keeps seconds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// Math.max(0, milliseconds) / 1000;
-/// ```
-pub fn seconds_from_milliseconds(milliseconds: f64) -> f64 {
-    return 0.0_f64.max(milliseconds) / 1000.0;
 }

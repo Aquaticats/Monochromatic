@@ -36,7 +36,7 @@ use monochromatic_javascript_text::{
 /// type MemoryKillCounts = { memoryKillCountStart?: number; memoryKillCountEnd?: number };
 /// ```
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct MemoryKillCounts {
+pub(crate) struct MemoryKillCounts {
     /// Count before the command ran.
     pub memory_kill_count_start: Option<f64>,
     /// Count after the command ran.
@@ -52,7 +52,7 @@ pub struct MemoryKillCounts {
 /// ```ts
 /// const MEMORY_KILL_COUNT_START_FIELD = 'memory_kill_count_start';
 /// ```
-pub const MEMORY_KILL_COUNT_START_FIELD: &str = "memory_kill_count_start";
+const MEMORY_KILL_COUNT_START_FIELD: &str = "memory_kill_count_start";
 
 /// What:
 ///     Field holding the memory-kill count after the command ran.
@@ -63,7 +63,7 @@ pub const MEMORY_KILL_COUNT_START_FIELD: &str = "memory_kill_count_start";
 /// ```ts
 /// const MEMORY_KILL_COUNT_END_FIELD = 'memory_kill_count_end';
 /// ```
-pub const MEMORY_KILL_COUNT_END_FIELD: &str = "memory_kill_count_end";
+const MEMORY_KILL_COUNT_END_FIELD: &str = "memory_kill_count_end";
 
 /// What:
 ///     Whether a field is a whole nonnegative number in ASCII digits.
@@ -133,7 +133,7 @@ fn whole_field_of(
 /// ```ts
 /// memoryKillCountsFromMetrics(text);
 /// ```
-pub fn memory_kill_counts_from_metrics(text: &str) -> MemoryKillCounts {
+pub(crate) fn memory_kill_counts_from_metrics(text: &str) -> MemoryKillCounts {
     // Lines of the metrics file.
     let lines: Vec<&str> = text.split('\n').collect();
     return MemoryKillCounts {
@@ -152,7 +152,7 @@ pub fn memory_kill_counts_from_metrics(text: &str) -> MemoryKillCounts {
 /// ```ts
 /// memoryKillsOf(counts);
 /// ```
-pub fn memory_kills_of(
+pub(crate) fn memory_kills_of(
     memory_kill_count_start: Option<f64>,
     memory_kill_count_end: Option<f64>,
 ) -> f64 {

@@ -79,7 +79,7 @@ use crate::what_a_run_used_and_cost::run_usage::RunUsage;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const LARGER_SIZE_AVERAGE_SHARE = 0.8;
+/// pub(crate) const LARGER_SIZE_AVERAGE_SHARE = 0.8;
 /// ```
 const LARGER_SIZE_AVERAGE_SHARE: f64 = 0.8;
 
@@ -90,7 +90,7 @@ const LARGER_SIZE_AVERAGE_SHARE: f64 = 0.8;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const SMALLER_SIZE_HIGHEST_SHARE = 0.5;
+/// pub(crate) const SMALLER_SIZE_HIGHEST_SHARE = 0.5;
 /// ```
 const SMALLER_SIZE_HIGHEST_SHARE: f64 = 0.5;
 
@@ -192,7 +192,7 @@ const SMALL_COST_USD: f64 = 0.01;
 /// ```ts
 /// formatCost({ amount, currency });
 /// ```
-pub fn format_cost(
+fn format_cost(
     amount: f64,
     currency: &str,
 ) -> String {
@@ -270,7 +270,7 @@ fn longest_setup_part_of(usage: &RunUsage) -> Option<(&'static str, f64)> {
 /// ```ts
 /// buildRunSummaryLine({ cost, created, provider, usage });
 /// ```
-pub fn build_run_summary_line(
+pub(crate) fn build_run_summary_line(
     cost: Option<&HourlyPrice>,
     created: &CreatedMachineFacts,
     provider: &str,
@@ -372,7 +372,7 @@ pub fn build_run_summary_line(
 /// ```ts
 /// buildRunSizeAdviceLine({ size, usage });
 /// ```
-pub fn build_run_size_advice_line(
+pub(crate) fn build_run_size_advice_line(
     size: Option<&RunMachineSize>,
     usage: &RunUsage,
 ) -> Option<String> {

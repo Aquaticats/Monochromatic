@@ -10,19 +10,6 @@
 //! buildRunReport({ ... }); buildRunReportFromUsage({ ... });
 //! ```
 
-/// Import the guest metrics text parser.
-/// What:
-///     `parse_guest_metrics` reads the metrics file's key=value text.
-///     Its sibling is a reading already parsed,
-/// which the caller has only after parsing.
-/// Why:
-///     The report from metrics text is built only when the text is a readable version-one file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// parseGuestMetrics(metricsText);
-/// ```
-use crate::what_a_run_used_and_cost::guest_metrics_parsing::parse_guest_metrics;
 /// Import the job identity the record stores.
 /// What:
 ///     `RunJob` holds the repository,
@@ -105,10 +92,7 @@ use crate::what_a_run_used_and_cost::run_summary_lines::{
 /// ```ts
 /// import { runUsageFromGuestMetrics, type RunUsage } from './run-usage.ts';
 /// ```
-use crate::what_a_run_used_and_cost::run_usage::{
-    RunUsage,
-    run_usage_from_guest_metrics,
-};
+use crate::what_a_run_used_and_cost::run_usage::RunUsage;
 
 /// What:
 ///     Seconds in an hour,
@@ -204,40 +188,7 @@ pub fn build_run_report_from_usage(
             setup_seconds: usage.setup_seconds,
             status,
             usage: usage.clone(),
-            version: RUN_RECORD_VERSION as u64,
+            version: RUN_RECORD_VERSION,
         },
     };
-}
-
-/// What:
-///     Build the report lines and record from the guest metrics text and host facts.
-/// Why:
-///     The caller holds the metrics file's text and the machine's create time,
-///     and needs the report or nothing when the text is unreadable.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// buildRunReport({ created, date, job, machineCreateMilliseconds, metricsText, provider, status });
-/// ```
-pub fn build_run_report(
-    created: &CreatedMachineFacts,
-    job: &RunJob,
-    provider: &str,
-    status: f64,
-    machine_create_milliseconds: f64,
-    metrics_text: &str,
-    date: &str,
-    container_providers: &[&str],
-) -> Option<BuiltRunReport> {
-    let reading = parse_guest_metrics(metrics_text)?;
-    let usage = run_usage_from_guest_metrics(&reading, machine_create_milliseconds / 1000.0);
-    return Some(build_run_report_from_usage(
-        created,
-        job,
-        provider,
-        status,
-        &usage,
-        date,
-        container_providers,
-    ));
 }
