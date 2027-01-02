@@ -913,7 +913,7 @@ fn the_restore_reads_the_private_index_and_never_the_real_name() {
     )
     .expect_err("the real name is what the build before this change read");
     assert!(
-        control.contains("ignored files"),
+        control.contains("could not list the untracked files"),
         "the control reads the name the private index keeps the restore off: {control}"
     );
     // Arm three: a real index whose entries name blobs of another repository.
