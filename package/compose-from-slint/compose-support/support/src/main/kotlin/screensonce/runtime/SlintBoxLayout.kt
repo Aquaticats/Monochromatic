@@ -484,114 +484,122 @@ private fun SlintBoxLayout(
         // const density = this.density;
         // ```
         val layoutDensity = this.density
-        // What: `logicalWidth` is the width the parent assigned in logical pixels.
-        // Why: a fixed cell passes a fixed width; an unbounded parent asks the box's preferred width.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const logicalWidth = constraints.hasBoundedWidth ? constraints.maxWidth / density : preferredBoxWidth(cells);
-        // ```
-        val logicalWidth = if (constraints.hasBoundedWidth) {
-            constraints.maxWidth.toFloat() / layoutDensity
-        } else {
-            val info = boxInfoH(
-                horizontal = horizontal,
-                paddingLeft = paddingLeft,
-                paddingRight = paddingRight,
-                paddingTop = paddingTop,
-                paddingBottom = paddingBottom,
-                spacing = spacing,
-                alignment = alignment,
-                crossAxisAlignment = crossAxisAlignment,
-                cells = cells,
-                ownHeight = if (constraints.hasBoundedHeight) constraints.maxHeight.toFloat() / layoutDensity else Float.NaN,
-            )
-            val max = maxOf(info.max, info.min)
-            info.preferred.coerceIn(info.min, max).coerceAtLeast(0f)
-        }
-        // What: `logicalHeight` is the height the parent assigned in logical pixels.
-        // Why: a bounded height solves main-axis shares; an unbounded one uses the preferred height at this width.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const logicalHeight = constraints.hasBoundedHeight ? constraints.maxHeight / density : preferredBoxHeight(logicalWidth);
-        // ```
-        val logicalHeight = if (constraints.hasBoundedHeight) {
-            constraints.maxHeight.toFloat() / layoutDensity
-        } else {
-            val info = boxInfoV(
-                horizontal = horizontal,
-                paddingLeft = paddingLeft,
-                paddingRight = paddingRight,
-                paddingTop = paddingTop,
-                paddingBottom = paddingBottom,
-                spacing = spacing,
-                alignment = alignment,
-                crossAxisAlignment = crossAxisAlignment,
-                cells = cells,
-                assignedWidth = logicalWidth,
-            )
-            val max = maxOf(info.max, info.min)
-            info.preferred.coerceIn(info.min, max).coerceAtLeast(0f)
-        }
-        // What: `placements` is every cell's solved logical rectangle.
-        // Why: the child measure calls below read the final width and height from it once.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const placements = solveBox(horizontal, paddingLeft, ..., logicalWidth, logicalHeight, cells, rightToLeft);
-        // ```
-        val placements = solveBox(
-            horizontal = horizontal,
-            paddingLeft = paddingLeft,
-            paddingRight = paddingRight,
-            paddingTop = paddingTop,
-            paddingBottom = paddingBottom,
-            spacing = spacing,
-            alignment = alignment,
-            crossAxisAlignment = crossAxisAlignment,
-            cells = cells,
-            width = logicalWidth,
-            height = logicalHeight,
-            rightToLeft = rightToLeft,
-        )
-        // What: `onPlaced` records each cell's solved logical place before any child is measured.
-        // Why: a child binding that reads x or y sees the place the layout gave it while measuring and drawing.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // cells.forEach((cell, i) => { cell.onPlaced?.(placements[i].x, placements[i].y); });
-        // ```
-        for (index in cells.indices) {
-            val placement = placements[index]
-            cells[index].onPlaced?.invoke(placement.x, placement.y)
-        }
-        // The box's own pixel size.
-        val widthPx = logicalWidth.dp.roundToPx().coerceAtLeast(0)
-        val heightPx = logicalHeight.dp.roundToPx().coerceAtLeast(0)
-        // What: `placeables` holds each child measured exactly once at its solved size.
-        // Why: no Compose intrinsic or second pass asks a child for another size.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const placeables = measurables.map((m, i) => m.measure(Constraints.fixed(roundToPx(placements[i].width), roundToPx(placements[i].height))));
-        // ```
-        val placeables = ArrayList<Placeable>(measurables.size)
-        for (index in measurables.indices) {
-            val placement = placements[index]
-            val cellWidthPx = placement.width.dp.roundToPx().coerceAtLeast(0)
-            val cellHeightPx = placement.height.dp.roundToPx().coerceAtLeast(0)
-            placeables.add(measurables[index].measure(Constraints.fixed(cellWidthPx, cellHeightPx)))
-        }
-        layout(widthPx, heightPx) {
-            for (index in placeables.indices) {
-                val placement = placements[index]
-                placeables[index].place(
-                    placement.x.dp.roundToPx(),
-                    placement.y.dp.roundToPx(),
+        // The sizes are read before the children are measured, and once more after it when Compose moved on meanwhile.
+        readSizesThenMeasure(
+            read = {
+                // What: `logicalWidth` is the width the parent assigned in logical pixels.
+                // Why: a fixed cell passes a fixed width; an unbounded parent asks the box's preferred width.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const logicalWidth = constraints.hasBoundedWidth ? constraints.maxWidth / density : preferredBoxWidth(cells);
+                // ```
+                val logicalWidth = if (constraints.hasBoundedWidth) {
+                    constraints.maxWidth.toFloat() / layoutDensity
+                } else {
+                    val info = boxInfoH(
+                        horizontal = horizontal,
+                        paddingLeft = paddingLeft,
+                        paddingRight = paddingRight,
+                        paddingTop = paddingTop,
+                        paddingBottom = paddingBottom,
+                        spacing = spacing,
+                        alignment = alignment,
+                        crossAxisAlignment = crossAxisAlignment,
+                        cells = cells,
+                        ownHeight = if (constraints.hasBoundedHeight) constraints.maxHeight.toFloat() / layoutDensity else Float.NaN,
+                    )
+                    val max = maxOf(info.max, info.min)
+                    info.preferred.coerceIn(info.min, max).coerceAtLeast(0f)
+                }
+                // What: `logicalHeight` is the height the parent assigned in logical pixels.
+                // Why: a bounded height solves main-axis shares; an unbounded one uses the preferred height at this width.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const logicalHeight = constraints.hasBoundedHeight ? constraints.maxHeight / density : preferredBoxHeight(logicalWidth);
+                // ```
+                val logicalHeight = if (constraints.hasBoundedHeight) {
+                    constraints.maxHeight.toFloat() / layoutDensity
+                } else {
+                    val info = boxInfoV(
+                        horizontal = horizontal,
+                        paddingLeft = paddingLeft,
+                        paddingRight = paddingRight,
+                        paddingTop = paddingTop,
+                        paddingBottom = paddingBottom,
+                        spacing = spacing,
+                        alignment = alignment,
+                        crossAxisAlignment = crossAxisAlignment,
+                        cells = cells,
+                        assignedWidth = logicalWidth,
+                    )
+                    val max = maxOf(info.max, info.min)
+                    info.preferred.coerceIn(info.min, max).coerceAtLeast(0f)
+                }
+                // What: `placements` is every cell's solved logical rectangle.
+                // Why: the child measure calls below read the final width and height from it once.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const placements = solveBox(horizontal, paddingLeft, ..., logicalWidth, logicalHeight, cells, rightToLeft);
+                // ```
+                val placements = solveBox(
+                    horizontal = horizontal,
+                    paddingLeft = paddingLeft,
+                    paddingRight = paddingRight,
+                    paddingTop = paddingTop,
+                    paddingBottom = paddingBottom,
+                    spacing = spacing,
+                    alignment = alignment,
+                    crossAxisAlignment = crossAxisAlignment,
+                    cells = cells,
+                    width = logicalWidth,
+                    height = logicalHeight,
+                    rightToLeft = rightToLeft,
                 )
-            }
-        }
+                SlintSolvedCells(width = logicalWidth, height = logicalHeight, placements = placements)
+            },
+            measure = { solved ->
+                // What: `onPlaced` records each cell's solved logical place before any child is measured.
+                // Why: a child binding that reads x or y sees the place the layout gave it while measuring and drawing.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // cells.forEach((cell, i) => { cell.onPlaced?.(placements[i].x, placements[i].y); });
+                // ```
+                for (index in cells.indices) {
+                    val placement = solved.placements[index]
+                    cells[index].onPlaced?.invoke(placement.x, placement.y)
+                }
+                // The box's own pixel size.
+                val widthPx = solved.width.dp.roundToPx().coerceAtLeast(0)
+                val heightPx = solved.height.dp.roundToPx().coerceAtLeast(0)
+                // What: `placeables` holds each child measured exactly once at its solved size.
+                // Why: no Compose intrinsic or second pass asks a child for another size.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const placeables = measurables.map((m, i) => m.measure(Constraints.fixed(roundToPx(placements[i].width), roundToPx(placements[i].height))));
+                // ```
+                val placeables = ArrayList<Placeable>(measurables.size)
+                for (index in measurables.indices) {
+                    val placement = solved.placements[index]
+                    val cellWidthPx = placement.width.dp.roundToPx().coerceAtLeast(0)
+                    val cellHeightPx = placement.height.dp.roundToPx().coerceAtLeast(0)
+                    placeables.add(measurables[index].measure(Constraints.fixed(cellWidthPx, cellHeightPx)))
+                }
+                layout(widthPx, heightPx) {
+                    for (index in placeables.indices) {
+                        val placement = solved.placements[index]
+                        placeables[index].place(
+                            placement.x.dp.roundToPx(),
+                            placement.y.dp.roundToPx(),
+                        )
+                    }
+                }
+            },
+        )
     }
 }
 

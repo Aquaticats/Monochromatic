@@ -182,100 +182,108 @@ fun SlintFlexboxLayout(
             cells.add(cell)
         }
         val layoutDensity = this.density
-        // The width the parent assigned in logical pixels, or the flexbox's preferred width.
-        val logicalWidth = if (constraints.hasBoundedWidth) {
-            constraints.maxWidth.toFloat() / layoutDensity
-        } else {
-            val info = flexboxInfoH(
-                direction = direction,
-                wrap = wrap,
-                paddingLeft = paddingLeft,
-                paddingRight = paddingRight,
-                paddingTop = paddingTop,
-                paddingBottom = paddingBottom,
-                spacingHorizontal = spacingHorizontal,
-                spacingVertical = spacingVertical,
-                alignment = alignment,
-                crossAxisAlignment = crossAxisAlignment,
-                crossAxisLineAlignment = crossAxisLineAlignment,
-                cells = cells,
-                ownHeight = if (constraints.hasBoundedHeight) {
+        // The sizes are read before the children are measured, and once more after it when Compose moved on meanwhile.
+        readSizesThenMeasure(
+            read = {
+                // The width the parent assigned in logical pixels, or the flexbox's preferred width.
+                val logicalWidth = if (constraints.hasBoundedWidth) {
+                    constraints.maxWidth.toFloat() / layoutDensity
+                } else {
+                    val info = flexboxInfoH(
+                        direction = direction,
+                        wrap = wrap,
+                        paddingLeft = paddingLeft,
+                        paddingRight = paddingRight,
+                        paddingTop = paddingTop,
+                        paddingBottom = paddingBottom,
+                        spacingHorizontal = spacingHorizontal,
+                        spacingVertical = spacingVertical,
+                        alignment = alignment,
+                        crossAxisAlignment = crossAxisAlignment,
+                        crossAxisLineAlignment = crossAxisLineAlignment,
+                        cells = cells,
+                        ownHeight = if (constraints.hasBoundedHeight) {
+                            constraints.maxHeight.toFloat() / layoutDensity
+                        } else {
+                            Float.NaN
+                        },
+                    )
+                    val max = maxOf(info.max, info.min)
+                    info.preferred.coerceIn(info.min, max).coerceAtLeast(0f)
+                }
+                // The height the parent assigned in logical pixels, or the flexbox's preferred height at that width.
+                val logicalHeight = if (constraints.hasBoundedHeight) {
                     constraints.maxHeight.toFloat() / layoutDensity
                 } else {
-                    Float.NaN
-                },
-            )
-            val max = maxOf(info.max, info.min)
-            info.preferred.coerceIn(info.min, max).coerceAtLeast(0f)
-        }
-        // The height the parent assigned in logical pixels, or the flexbox's preferred height at that width.
-        val logicalHeight = if (constraints.hasBoundedHeight) {
-            constraints.maxHeight.toFloat() / layoutDensity
-        } else {
-            val info = flexboxInfoV(
-                direction = direction,
-                wrap = wrap,
-                paddingLeft = paddingLeft,
-                paddingRight = paddingRight,
-                paddingTop = paddingTop,
-                paddingBottom = paddingBottom,
-                spacingHorizontal = spacingHorizontal,
-                spacingVertical = spacingVertical,
-                alignment = alignment,
-                crossAxisAlignment = crossAxisAlignment,
-                crossAxisLineAlignment = crossAxisLineAlignment,
-                cells = cells,
-                assignedWidth = logicalWidth,
-            )
-            val max = maxOf(info.max, info.min)
-            info.preferred.coerceIn(info.min, max).coerceAtLeast(0f)
-        }
-        val placements = solveFlexbox(
-            direction = direction,
-            wrap = wrap,
-            paddingLeft = paddingLeft,
-            paddingRight = paddingRight,
-            paddingTop = paddingTop,
-            paddingBottom = paddingBottom,
-            spacingHorizontal = spacingHorizontal,
-            spacingVertical = spacingVertical,
-            alignment = alignment,
-            crossAxisAlignment = crossAxisAlignment,
-            crossAxisLineAlignment = crossAxisLineAlignment,
-            cells = cells,
-            width = logicalWidth,
-            height = logicalHeight,
-            rightToLeft = rightToLeft,
-        )
-        // What: `onPlaced` records each cell's solved logical place before any child is measured.
-        // Why: a child binding that reads x or y sees the place the flexbox gave it while measuring and drawing.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // cells.forEach((cell, i) => { cell.onPlaced?.(placements[i].x, placements[i].y); });
-        // ```
-        for (index in cells.indices) {
-            val placement = placements[index]
-            cells[index].onPlaced?.invoke(placement.x, placement.y)
-        }
-        val widthPx = logicalWidth.dp.roundToPx().coerceAtLeast(0)
-        val heightPx = logicalHeight.dp.roundToPx().coerceAtLeast(0)
-        // Measure each child once at its solved fixed size.
-        val placeables = ArrayList<Placeable>(measurables.size)
-        for (index in measurables.indices) {
-            val placement = placements[index]
-            val cellWidthPx = placement.width.dp.roundToPx().coerceAtLeast(0)
-            val cellHeightPx = placement.height.dp.roundToPx().coerceAtLeast(0)
-            placeables.add(measurables[index].measure(Constraints.fixed(cellWidthPx, cellHeightPx)))
-        }
-        layout(widthPx, heightPx) {
-            for (index in placeables.indices) {
-                val placement = placements[index]
-                placeables[index].place(
-                    placement.x.dp.roundToPx(),
-                    placement.y.dp.roundToPx(),
+                    val info = flexboxInfoV(
+                        direction = direction,
+                        wrap = wrap,
+                        paddingLeft = paddingLeft,
+                        paddingRight = paddingRight,
+                        paddingTop = paddingTop,
+                        paddingBottom = paddingBottom,
+                        spacingHorizontal = spacingHorizontal,
+                        spacingVertical = spacingVertical,
+                        alignment = alignment,
+                        crossAxisAlignment = crossAxisAlignment,
+                        crossAxisLineAlignment = crossAxisLineAlignment,
+                        cells = cells,
+                        assignedWidth = logicalWidth,
+                    )
+                    val max = maxOf(info.max, info.min)
+                    info.preferred.coerceIn(info.min, max).coerceAtLeast(0f)
+                }
+                val placements = solveFlexbox(
+                    direction = direction,
+                    wrap = wrap,
+                    paddingLeft = paddingLeft,
+                    paddingRight = paddingRight,
+                    paddingTop = paddingTop,
+                    paddingBottom = paddingBottom,
+                    spacingHorizontal = spacingHorizontal,
+                    spacingVertical = spacingVertical,
+                    alignment = alignment,
+                    crossAxisAlignment = crossAxisAlignment,
+                    crossAxisLineAlignment = crossAxisLineAlignment,
+                    cells = cells,
+                    width = logicalWidth,
+                    height = logicalHeight,
+                    rightToLeft = rightToLeft,
                 )
-            }
-        }
+                SlintSolvedCells(width = logicalWidth, height = logicalHeight, placements = placements)
+            },
+            measure = { solved ->
+                // What: `onPlaced` records each cell's solved logical place before any child is measured.
+                // Why: a child binding that reads x or y sees the place the flexbox gave it while measuring and drawing.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // cells.forEach((cell, i) => { cell.onPlaced?.(placements[i].x, placements[i].y); });
+                // ```
+                for (index in cells.indices) {
+                    val placement = solved.placements[index]
+                    cells[index].onPlaced?.invoke(placement.x, placement.y)
+                }
+                val widthPx = solved.width.dp.roundToPx().coerceAtLeast(0)
+                val heightPx = solved.height.dp.roundToPx().coerceAtLeast(0)
+                // Measure each child once at its solved fixed size.
+                val placeables = ArrayList<Placeable>(measurables.size)
+                for (index in measurables.indices) {
+                    val placement = solved.placements[index]
+                    val cellWidthPx = placement.width.dp.roundToPx().coerceAtLeast(0)
+                    val cellHeightPx = placement.height.dp.roundToPx().coerceAtLeast(0)
+                    placeables.add(measurables[index].measure(Constraints.fixed(cellWidthPx, cellHeightPx)))
+                }
+                layout(widthPx, heightPx) {
+                    for (index in placeables.indices) {
+                        val placement = solved.placements[index]
+                        placeables[index].place(
+                            placement.x.dp.roundToPx(),
+                            placement.y.dp.roundToPx(),
+                        )
+                    }
+                }
+            },
+        )
     }
 }
