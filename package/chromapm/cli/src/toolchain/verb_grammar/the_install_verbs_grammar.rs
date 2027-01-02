@@ -14,7 +14,7 @@
 //! ```
 
 /// Imports the name of the option that lets a run compile on this computer.
-use super::compiling_on_this_computer::THE_OPTION_THAT_ALLOWS_COMPILING;
+use super::super::compiling_on_this_computer::THE_OPTION_THAT_ALLOWS_COMPILING;
 /// Imports the `--global` flag every toolchain verb accepts.
 use super::global_flag;
 /// Imports the parser,
