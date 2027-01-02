@@ -10,8 +10,8 @@
 
  These controls read the wrapper's own source and its README in this checkout and fail when any of the four would differ from what
  the driver holds. Reading the source is what a control can do without building the wrapper, and it fails loudly on a release that
- rewords or renumbers either window. It finds that source file by walking the wrapper's `src` folder for the one file that declares
- both windows, so it names no folder of its own and a move of the file breaks nothing.
+ rewords or renumbers either window. It finds that source file by walking `package/waits-logs-and-checksums/core-rust/src`, where the
+ wrapper's waits stand, for the one file that declares both windows, so a move of the file inside that package breaks nothing.
 
  @module
  */
@@ -49,13 +49,10 @@ import {
 const WRAPPER_FOLDER = fileURLToPath(new URL('../../../git-policy/cli/', import.meta.url,),);
 
 /**
- The folder of the wrapper's Rust sources, which holds the file that declares the two quiet windows wherever a move of the crate puts
- it.
+ The Rust sources of the package that holds the wrapper's waits, which hold the file that declares the two quiet windows wherever a
+ move inside that package puts it.
  */
-const WRAPPER_SOURCE_FOLDER = join(
-  WRAPPER_FOLDER,
-  'src',
-);
+const WRAPPER_SOURCE_FOLDER = fileURLToPath(new URL('../../../waits-logs-and-checksums/core-rust/src/', import.meta.url,),);
 
 /**
  The wrapper's README, which states the two windows in the words a person reads and stays a page of this repository rather than a
