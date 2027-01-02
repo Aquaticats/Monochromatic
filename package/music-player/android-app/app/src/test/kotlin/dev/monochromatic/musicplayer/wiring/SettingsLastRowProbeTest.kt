@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.generated.SettingsPage
 import dev.monochromatic.musicplayer.generated.SettingsPageState
+import dev.monochromatic.musicplayer.generated.support.SlintPropEvaluations
 import dev.monochromatic.musicplayer.generatedScreenHost
 import dev.monochromatic.musicplayer.playerTheme
 import org.junit.Assert.assertTrue
@@ -54,7 +55,13 @@ class SettingsLastRowProbeTest {
         val text = StringBuilder()
         text.append("PROBE width=$widthDp height=$heightDp scale=$fontScale\n")
         text.append("page.assignedWidth=${state.assignedWidth} body.assignedWidth=${state.body.assignedWidth}\n")
-        text.append("flick.contentHeight=${state.bodyFlick.contentHeight.value} flick.assignedHeight=${state.bodyFlick.assignedHeight}\n")
+        text.append("body.intrinsicInfoV(page)FIRST=${state.body.intrinsicInfoV(state.assignedWidth).preferred}\n")
+        text.append("flick.contentHeight=${state.bodyFlick.contentHeight.value} flick.assignedHeight=${state.bodyFlick.assignedHeight} flick.assignedWidth=${state.bodyFlick.assignedWidth}\n")
+        text.append("flick.contentHeightAgain=${state.bodyFlick.contentHeight.value}\n")
+        SlintPropEvaluations.keepsLayoutInfo = false
+        text.append("nocache flick.contentHeight=${state.bodyFlick.contentHeight.value} body.intrinsicInfoV(page)=${state.body.intrinsicInfoV(state.assignedWidth).preferred}\n")
+        SlintPropEvaluations.keepsLayoutInfo = true
+        text.append("recache flick.contentHeight=${state.bodyFlick.contentHeight.value}\n")
         text.append("body.intrinsicInfoV(page.assignedWidth)=${state.body.intrinsicInfoV(state.assignedWidth).preferred}\n")
         text.append("body.intrinsicInfoV(body.assignedWidth)=${state.body.intrinsicInfoV(state.body.assignedWidth).preferred}\n")
         text.append("row.assignedWidth=${row.assignedWidth} row.height=${row.height.value} row.infoV(row.assignedWidth)=${row.intrinsicInfoV(row.assignedWidth).preferred}\n")
