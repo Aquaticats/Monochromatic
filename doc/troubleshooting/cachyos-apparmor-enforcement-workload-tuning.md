@@ -7643,16 +7643,19 @@ owner @{HOME}/temp/agent/{,**} r,
 - To undo this change,
   remove only this rule and its comment from the local override and repeat the reload command.
 
-## `git` may clone and update `pi` extensions under `~/.pi/agent/git`, prepared 2027-01-01T19:46:17-05:00 (not yet loaded)
+## `git` may clone and update `pi` extensions under `~/.pi/agent/git`, loaded 2027-01-01T19:51:01-05:00
 
 The owner asked "Widen my apparmor rule(s)."
 after `pi update --extensions` failed on
 `git:github.com/Kilo-Org/kilo-pi-provider@v2026.12.0` with
 `fatal: could not create work tree dir '/home/user/.pi/agent/git/github.com/Kilo-Org/kilo-pi-provider': Permission denied`.
-Plain `mkdir` succeeded in `/home/user/.pi/agent/git` while `/usr/bin/git init` failed with `Permission denied`.
-`/var/log/audit/audit.log` was not readable without `sudo`,
-and `sudo --non-interactive` failed with `sudo: a password is required`,
-so the rule was validated offline with `apparmor_parser` 5.0.2 and awaits loading by the owner.
+The owner backed up `/etc/apparmor.d/local/git` to `/etc/apparmor.d/local/git.before-pi-agent-git-2027-01-01`,
+appended the rule,
+and reloaded `/etc/apparmor.d/git` with
+`sudo apparmor_parser --replace --skip-read-cache --write-cache /etc/apparmor.d/git`
+(an earlier paste wrapped the comment onto a new line,
+causing `Lexer found unexpected character: '~'`,
+and was replaced from the backup).
 
 ```text
 # /etc/apparmor.d/local/git
@@ -7666,5 +7669,13 @@ owner @{HOME}/.pi/agent/git{,/**} rwlk -> @{HOME}/.pi/agent/git{,/**},
   and hard-link owner-owned entries under `~/.pi/agent/git`.
   Third-party package hooks stay without an executable grant,
   and `~/.pi/agent/tmp/extensions` (temporary `pi` installs) stays ungranted.
-- To load and undo:
-  see [the `pi` extension clone record](apparmor-git-profile-denies-pi-extension-git-clones.md).
+- What was seen after it:
+  `/usr/bin/git init /home/user/.pi/agent/git/probe-git-init-test` exited 0
+  (`Initialized empty Git repository in /home/user/.pi/agent/git/probe-git-init-test/.git/`).
+  The probe directory was removed.
+  `pi update --extensions` has not been re-run in this session.
+- To undo it:
+  restore `/etc/apparmor.d/local/git.before-pi-agent-git-2027-01-01` and reload `/etc/apparmor.d/git`.
+
+Diagnosis:
+[the `pi` extension clone record](apparmor-git-profile-denies-pi-extension-git-clones.md).
