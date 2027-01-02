@@ -20,13 +20,13 @@ import {
 import { join, } from 'node:path';
 
 import {
-  MS_PER_DAY,
-  MS_PER_MINUTE,
-} from '@monochromatic-dev/const-core/ts';
-import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  MS_PER_DAY,
+  MS_PER_MINUTE,
+} from '@monochromatic-dev/const-core/ts';
 
 import {
   RunCommitMachineBusyError,
@@ -105,7 +105,7 @@ function openGate(): {
   return {
     opened,
     release: function release(): void {
-      const resolve = captured.resolve;
+      const { resolve, } = captured;
       if (resolve !== undefined)
         resolve();
     },

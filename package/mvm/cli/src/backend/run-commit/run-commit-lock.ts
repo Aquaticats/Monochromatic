@@ -33,7 +33,6 @@ import {
   mkdir,
   open,
   readdir,
-  readlink,
   type FileHandle,
   unlink,
 } from 'node:fs/promises';
@@ -45,9 +44,7 @@ import { MS_PER_DAY, } from '@monochromatic-dev/const-core/ts';
 
 import { DATA_DIR, } from '../../config.ts';
 import {
-  oldLockLinkMayBeTakenOver,
-  oldLockOwnerIsAlive,
-  parseOldLockOwner,
+  oldLockLinkHoldsName,
 } from './run-commit-lock-old-link.ts';
 
 //region Constants
@@ -82,11 +79,6 @@ const LOCK_OPEN_ATTEMPTS = 3;
  Error code of an operation whose target is gone.
  */
 const NOT_FOUND_CODE = 'ENOENT';
-
-/**
- Error code of a path that is not a symbolic link.
- */
-const NOT_A_SYMLINK_CODE = 'EINVAL';
 
 /**
  Permission bits of a newly created lock file, readable and writable by its owner alone.
@@ -239,7 +231,10 @@ async function pathIsSameFile({
      */
     const [opened, named,] = await Promise.all([
       handle.stat({ bigint: true, },),
-      lstat(path, { bigint: true, },),
+      lstat(
+        path,
+        { bigint: true, },
+      ),
     ],);
     return (opened.dev === named.dev) && (opened.ino === named.ino);
   }
@@ -248,75 +243,6 @@ async function pathIsSameFile({
       return false;
     throw error;
   }
-}
-
-/**
- Whether an older mvm's symbolic-link lock at one path holds the name, judged
- by `refuseWhen` on its target text. A plain file or an absent path holds no
- name, so it holds nobody up.
-
- @param path - `<name>.lock` path
-
- @param refuseWhen - judge of the link target text, answering whether it holds the name
-
- @returns whether the link holds the name, or the path could not be read plainly
- */
-async function oldLockLinkHoldsName({
-  path,
-  refuseWhen,
-}: {
-  readonly path: string;
-  readonly refuseWhen: (target: string,) => Promise<boolean>;
-},): Promise<boolean> {
-  try {
-    return await refuseWhen(await readlink(path,),);
-  }
-  catch (error: unknown) {
-    /**
-     Error code of the failed read.
-     */
-    const code = errorCode(error,);
-    return (code !== NOT_FOUND_CODE) && (code !== NOT_A_SYMLINK_CODE);
-  }
-}
-
-/**
- Whether an older mvm's symbolic-link lock counts as held for one name.
-
- @param path - `<name>.lock` path
-
- @returns whether the link's owner lives, or the path could not be read plainly
- */
-async function oldLockLinkIsHeld(path: string,): Promise<boolean> {
-  return await oldLockLinkHoldsName({
-    path,
-    refuseWhen: async function ownerLives(target,): Promise<boolean> {
-      /**
-       Owner record the old link target names, or the unknown kind.
-       */
-      const owner = parseOldLockOwner(target,);
-      return (owner.kind === 'unknown') || (await oldLockOwnerIsAlive(owner,));
-    },
-  },);
-}
-
-/**
- Whether an older mvm's symbolic-link lock refuses a new taker of one name.
-
- @param path - `<name>.lock` path
-
- @returns whether the link holds the name, or the path could not be read plainly
- */
-async function oldLockLinkRefusesNewTaker(path: string,): Promise<boolean> {
-  return await oldLockLinkHoldsName({
-    path,
-    refuseWhen: async function mayNotBeTakenOver(target,): Promise<boolean> {
-      return !(await oldLockLinkMayBeTakenOver({
-        path,
-        target,
-      },));
-    },
-  },);
 }
 
 /**
@@ -346,6 +272,7 @@ async function lockHeldFile({
     /**
      Open description of the lock file; closing it releases the lock.
      */
+    // oxlint-disable-next-line no-await-in-loop -- one bounded attempt follows another when a sweep unlinked the opened file
     const handle = await open(
       path,
       constants.O_CREAT
@@ -355,21 +282,27 @@ async function lockHeldFile({
     );
     try {
       if ((attempt === 0) && (beforeTakingTheLock !== undefined))
+        // oxlint-disable-next-line no-await-in-loop -- the test pauses this taker once at its step
         await beforeTakingTheLock('beforeLock',);
+      // oxlint-disable-next-line no-await-in-loop -- the lock is asked once per bounded attempt
       if (!(await tryExclusiveLock(handle,)))
         throw new RunCommitMachineBusyError(name,);
+      // oxlint-disable-next-line no-await-in-loop -- the path is checked once per bounded attempt
       if (!(await pathIsSameFile({
         handle,
         path,
       },))) {
+        // oxlint-disable-next-line no-await-in-loop -- the replaced file is closed before the next attempt
         await handle.close();
         continue;
       }
       if (beforeTakingTheLock !== undefined)
+        // oxlint-disable-next-line no-await-in-loop -- the test pauses this taker once after its lock
         await beforeTakingTheLock('afterLock',);
       return handle;
     }
     catch (error: unknown) {
+      // oxlint-disable-next-line no-await-in-loop -- the failed attempt's file is closed before the error goes on
       await handle.close();
       throw error;
     }
@@ -407,12 +340,16 @@ export async function sweepStaleRunCommitLocks({
   /**
    Names of the entries standing in the lock folder.
    */
-  const entries = await readdir(lockDirectory,)
-    .catch(function absent(error: unknown,): readonly string[] {
+  const entries = await (async function lockEntries(): Promise<readonly string[]> {
+    try {
+      return await readdir(lockDirectory,);
+    }
+    catch (error: unknown) {
       if (errorCode(error,) === NOT_FOUND_CODE)
         return [];
       throw error;
-    },);
+    }
+  })();
   for (const entry of entries) {
     if (!entry.endsWith(HELD_LOCK_SUFFIX,))
       continue;
@@ -424,11 +361,15 @@ export async function sweepStaleRunCommitLocks({
       entry,
     );
     try {
-      // oxlint-disable-next-line no-await-in-loop -- one stale lock file is locked and removed before the next
+      /* oxlint-disable no-await-in-loop -- one stale lock file is locked and removed before the next */
+      /**
+       Open description whose lock keeps a taker out while the stale file goes.
+       */
       await using handle = await open(
         path,
         constants.O_RDWR | constants.O_NOFOLLOW,
       );
+      /* oxlint-enable no-await-in-loop */
       /**
        Metadata of the opened file, whose time is when the lock file last changed.
        */
@@ -498,10 +439,13 @@ export async function acquireRunCommitLock({
       recursive: true,
     },
   );
-  if (await oldLockLinkRefusesNewTaker(join(
-    lockDirectory,
-    `${name}${OLD_LOCK_SUFFIX}`,
-  ),))
+  if (await oldLockLinkHoldsName({
+    countOutlivedForeignOwner: false,
+    path: join(
+      lockDirectory,
+      `${name}${OLD_LOCK_SUFFIX}`,
+    ),
+  },))
     throw new RunCommitMachineBusyError(name,);
   /**
    Path of this machine's held lock file.
@@ -552,10 +496,13 @@ export async function isRunCommitLockHeld({
   readonly name: string;
   readonly lockDirectory?: string;
 },): Promise<boolean> {
-  if (await oldLockLinkIsHeld(join(
-    lockDirectory,
-    `${name}${OLD_LOCK_SUFFIX}`,
-  ),))
+  if (await oldLockLinkHoldsName({
+    countOutlivedForeignOwner: true,
+    path: join(
+      lockDirectory,
+      `${name}${OLD_LOCK_SUFFIX}`,
+    ),
+  },))
     return true;
   /**
    Path of the held lock file.

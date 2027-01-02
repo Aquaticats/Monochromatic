@@ -8,6 +8,7 @@
 
 import {
   lstat,
+  readlink as readFileLink,
 } from 'node:fs/promises';
 
 import { MS_PER_DAY, } from '@monochromatic-dev/const-core/ts';
@@ -23,6 +24,16 @@ import {
  Number of space-separated fields in an old lock link target.
  */
 const OLD_OWNER_FIELD_COUNT = 4;
+
+/**
+ Error code of an absent old lock link.
+ */
+const OLD_LOCK_NOT_FOUND_CODE = 'ENOENT';
+
+/**
+ Error code of an old lock path that is no symbolic link.
+ */
+const OLD_LOCK_NOT_A_SYMLINK_CODE = 'EINVAL';
 
 /**
  Separator inside the token field before the owner's process namespace.
@@ -208,3 +219,54 @@ export async function oldLockLinkMayBeTakenOver({
 }
 
 //endregion Old owner record
+
+/**
+ Whether an older mvm's symbolic-link lock holds one name. A plain file or an
+ absent path holds no name, so it holds nobody up.
+
+ @param path - `<name>.lock` path
+
+ @param countOutlivedForeignOwner - whether an owner in another process
+ namespace counts alive however old its link is
+
+ @returns whether the link holds the name, or the path could not be read plainly
+
+ @example
+ ```ts
+ await oldLockLinkHoldsName({ path: 'dev-01.lock', countOutlivedForeignOwner: false });
+ ```
+ */
+export async function oldLockLinkHoldsName({
+  path,
+  countOutlivedForeignOwner,
+}: {
+  readonly path: string;
+  readonly countOutlivedForeignOwner: boolean;
+},): Promise<boolean> {
+  try {
+    /**
+     Target text of the old lock link.
+     */
+    const target = await readFileLink(path,);
+    if (countOutlivedForeignOwner) {
+      /**
+       Owner record the old link target names, or the unknown kind.
+       */
+      const owner = parseOldLockOwner(target,);
+      return (owner.kind === 'unknown') || (await oldLockOwnerIsAlive(owner,));
+    }
+    return !(await oldLockLinkMayBeTakenOver({
+      path,
+      target,
+    },));
+  }
+  catch (error: unknown) {
+    /**
+     Error code of the failed read, empty when the value carries none.
+     */
+    const code = (Error.isError(error,) && ('code' in error) && ((typeof error.code) === 'string'))
+      ? error.code
+      : '';
+    return (code !== OLD_LOCK_NOT_FOUND_CODE) && (code !== OLD_LOCK_NOT_A_SYMLINK_CODE);
+  }
+}
