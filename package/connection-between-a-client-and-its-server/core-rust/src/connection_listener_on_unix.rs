@@ -61,7 +61,6 @@ use std::os::unix::net::UnixListener;
 /// ```ts
 /// import { createConnection } from 'node:net';
 /// ```
-#[cfg(any(target_os = "macos", test))]
 use std::os::unix::net::UnixStream;
 /// A borrowed path.
 /// What:
