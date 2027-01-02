@@ -633,7 +633,11 @@ fn the_open_header_picture_shows_the_three_forms_and_the_middle_cut() {
         let label_ink = if label_count(&rendered.app, "CoverTopRow") == 1 {
             ink_in(
                 &frame,
-                box_of(&pill_part(&rendered.app, "CoverTopRow", "OpenPill::open-label")),
+                box_of(&pill_part(
+                    &rendered.app,
+                    "CoverTopRow",
+                    "OpenPill::open-label",
+                )),
             )
         } else {
             0
