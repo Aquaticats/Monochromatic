@@ -42,17 +42,22 @@ use crate::connection_address_on_unix::{
 /// import { addressFor } from './connection_address_on_unix.ts';
 /// ```
 use crate::connection_address_on_unix::address_for;
-/// The client's side of the connection.
+/// The client's side of the connection and the full answer's field.
 /// What:
-///     `connect` takes a connection only after the server's answer.
+///     `connect` takes a connection only after the server's answer,
+///     and `CONNECTION_ANSWER_FULL` is the one field of the message that turns the next client away.
 /// Why:
-///     The tests read the three answers the server can give.
+///     The tests read the three answers the server can give,
+///     including the raw message when no descriptor is left.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { connect } from './connection_on_unix.ts';
+/// import { CONNECTION_ANSWER_FULL, connect } from './connection_on_unix.ts';
 /// ```
-use crate::connection_on_unix::connect;
+use crate::connection_on_unix::{
+    CONNECTION_ANSWER_FULL,
+    connect,
+};
 /// Read one message.
 /// What:
 ///     `read_message` reads a field list written by `write_message`.
@@ -822,7 +827,7 @@ fn no_open_file_left_turns_away_the_next_client_and_keeps_serving() -> std::io::
         outcome?;
         assert_eq!(answer, b"answer");
         let fields = turn_away?.expect("the turned-away client is told something");
-        assert_eq!(fields, vec![b"full".to_vec()]);
+        assert_eq!(fields, vec![CONNECTION_ANSWER_FULL.to_vec()]);
         return Ok(());
     });
 }

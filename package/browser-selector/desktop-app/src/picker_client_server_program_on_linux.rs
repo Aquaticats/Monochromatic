@@ -442,6 +442,10 @@ pub(crate) fn connect_starting_a_server_when_none_answers(
         Err(error) if error.kind() == io::ErrorKind::PermissionDenied => {
             return Err(error.to_string());
         }
+        // A full server is there already, so starting another would only find its address taken.
+        Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
+            return Err("the picker server is full".to_owned());
+        }
         Err(_nobody_listens) => {}
     }
     // What:     `.map_err(|error| ...)` turns a failure into words; `|error|` is an arrow function's parameter, and
@@ -517,6 +521,10 @@ pub(crate) fn connect_starting_a_server_when_none_answers(
                 Ok(connected) => return Ok(connected),
                 Err(error) if error.kind() == io::ErrorKind::PermissionDenied => {
                     return Err(error.to_string());
+                }
+                // A full server is still there and busy, so the picker runs on its own instead.
+                Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
+                    return Err("the picker server is full".to_owned());
                 }
                 Err(_nobody_listens) => {
                     return Err(format!(

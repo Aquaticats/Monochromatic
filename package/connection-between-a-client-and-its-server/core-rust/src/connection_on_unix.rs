@@ -138,6 +138,41 @@ use crate::connection_address_on_unix::{
 const MAX_OPEN_FILES: usize = 64;
 
 /// What:
+///     The one field the server sends to say it has taken a connection.
+///     Its siblings say the server is full or is ending.
+/// Why:
+///     `connect` returns only after hearing this field,
+///     so a client is never told it is served by a server that has not taken its connection.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CONNECTION_ANSWER_SERVED = 'served';
+/// ```
+pub(crate) const CONNECTION_ANSWER_SERVED: &[u8] = b"served";
+
+/// What:
+///     The one field the server sends to say every handler place is taken.
+/// Why:
+///     `connect` turns it into an error a caller can tell apart from a refused connection.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CONNECTION_ANSWER_FULL = 'full';
+/// ```
+pub(crate) const CONNECTION_ANSWER_FULL: &[u8] = b"full";
+
+/// What:
+///     The one field the server sends to say it is ending and takes no new work.
+/// Why:
+///     A connection already accepted when the stop was asked learns why it is closed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CONNECTION_ANSWER_ENDING = 'ending';
+/// ```
+pub(crate) const CONNECTION_ANSWER_ENDING: &[u8] = b"ending";
+
+/// What:
 ///     One end of a conversation between the client and the server.
 ///     The wrapped `UnixStream` is not reachable from other files.
 /// Why:
@@ -463,23 +498,50 @@ pub(crate) fn other_end_is_this_user(stream: &UnixStream) -> io::Result<bool> {
 }
 
 /// What:
-///     Connects to the server at `address`,
-///     waiting no longer than `within`.
+///     The failure for a server that closed before it answered a connection.
 /// Why:
-///     The client's side of the connection,
-///     which refuses a server of another user,
-///     and gives up when a full queue accepts nothing within the bound.
+///     A client that arrived while the server ended learns the same from a refused connect and from a closed answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function connect(address: Address, within: number): Connection; // throws when nobody listens
+/// const endedBeforeAnswer = () => Object.assign(new Error('the server ended before it answered the connection'), { kind: 'ConnectionRefused' });
+/// ```
+fn ended_before_answer() -> io::Error {
+    // `io::Error::new` keeps the refused kind and builds words for the caller.
+    return io::Error::new(
+        io::ErrorKind::ConnectionRefused,
+        "the server ended before it answered the connection",
+    );
+}
+
+/// What:
+///     Connects to the server at `address`,
+///     waiting no longer than `within` for the server's answer.
+/// Why:
+///     The client's side of the connection,
+///     which refuses a server of another user,
+///     gives up when a full queue accepts nothing within the bound,
+///     and tells a full server (`ErrorKind::WouldBlock`) from one that refuses or ends
+///     (`ErrorKind::ConnectionRefused`) from one that answered nothing (`ErrorKind::TimedOut`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function connect(address: Address, within: number): Connection; // throws a full, refused or timed-out error
 /// ```
 pub fn connect(
     address: &Address,
     within: Duration,
 ) -> io::Result<Connection> {
-    // `connect_within` does the bounded connect; `?` returns its failure at once.
-    let stream = crate::connection_connect_within_a_bound_on_unix::connect_within(address, within)?;
+    // `Instant::now()` marks the start so the whole wait, connect and answer, stays within the bound.
+    let began = std::time::Instant::now();
+    // `connect_within` does the bounded connect; a path gone means the same refusal as a closed socket.
+    let stream = match crate::connection_connect_within_a_bound_on_unix::connect_within(address, within) {
+        Ok(stream) => stream,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            return Err(io::Error::new(io::ErrorKind::ConnectionRefused, error));
+        }
+        Err(error) => return Err(error),
+    };
     // `!` is "not"; `Err(...)` is the failure case of `Result`.
     if !other_end_is_this_user(&stream)? {
         return Err(io::Error::new(
@@ -487,7 +549,60 @@ pub fn connect(
             "the server on this address belongs to another user",
         ));
     }
-    return Ok(Connection(stream));
+    // `.saturating_sub` answers what is left of the bound, or zero.
+    let left: Duration = within.saturating_sub(began.elapsed());
+    if left.is_zero() {
+        return Err(crate::connection_connect_within_a_bound_on_unix::timed_out_without_answer(address, within));
+    }
+    // `Connection(stream)` wraps the connected socket as the library's connection type.
+    let mut connection = Connection(stream);
+    // `.set_read_timeout(Some(left))` bounds the wait for the server's one-message answer.
+    connection.set_read_limit(left)?;
+    // `read_message` reads that answer; the timeout below turns a wait that ran out into its own failure.
+    let answer = crate::messages::read_message(&mut connection);
+    // `.set_read_timeout(None)` takes the bound away again so later reads wait as the caller asks.
+    connection.0.set_read_timeout(None)?;
+    // `match` on the read separates a message, an end and a bound that ran out.
+    let fields = match answer {
+        Ok(Some(fields)) => fields,
+        Ok(None) => return Err(ended_before_answer()),
+        Err(error)
+            if error.kind() == io::ErrorKind::WouldBlock
+                || error.kind() == io::ErrorKind::TimedOut =>
+        {
+            return Err(crate::connection_connect_within_a_bound_on_unix::timed_out_without_answer(address, within));
+        }
+        Err(error)
+            if error.kind() == io::ErrorKind::UnexpectedEof
+                || error.kind() == io::ErrorKind::ConnectionReset =>
+        {
+            return Err(ended_before_answer());
+        }
+        Err(error) => return Err(error),
+    };
+    // `as_slice()` views the fields; one field is the server's whole answer.
+    match fields.as_slice() {
+        [answer] if answer.as_slice() == CONNECTION_ANSWER_SERVED => {}
+        [answer] if answer.as_slice() == CONNECTION_ANSWER_FULL => {
+            return Err(io::Error::new(
+                io::ErrorKind::WouldBlock,
+                "the server is full",
+            ));
+        }
+        [answer] if answer.as_slice() == CONNECTION_ANSWER_ENDING => {
+            return Err(io::Error::new(
+                io::ErrorKind::ConnectionRefused,
+                "the server is ending",
+            ));
+        }
+        _ => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "the server's answer to the connection was not understood",
+            ));
+        }
+    }
+    return Ok(connection);
 }
 
 /// What:

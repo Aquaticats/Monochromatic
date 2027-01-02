@@ -134,16 +134,26 @@ use crate::connection_address_on_unix::{
     Bind,
 };
 /// What:
-///     The check of the peer's user,
+///     The check of the peer's user
+///     and the three one-field answers the server sends when it takes a connection,
 ///     from the connection file beside this file.
 /// Why:
-///     The server opens nothing for another user.
+///     The server opens nothing for another user,
+///     and the client learns whether it is served,
+///     turned away,
+///     or met with an ending server.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { otherEndIsThisUser } from './connection_on_unix.ts';
+/// import { otherEndIsThisUser, CONNECTION_ANSWER_SERVED, CONNECTION_ANSWER_FULL, CONNECTION_ANSWER_ENDING } from './connection_on_unix.ts';
 /// ```
-use crate::connection_on_unix::other_end_is_this_user;
+use crate::connection_on_unix::{
+    CONNECTION_ANSWER_ENDING,
+    CONNECTION_ANSWER_FULL,
+    CONNECTION_ANSWER_SERVED,
+    Connection,
+    other_end_is_this_user,
+};
 /// The writer of a server's own lines,
 /// from this crate.
 /// What:
@@ -158,14 +168,78 @@ use crate::connection_on_unix::other_end_is_this_user;
 use crate::lines_written_to_standard_error::write_line;
 
 /// What:
-///     The server's listening socket,
-///     with the handle that stops it.
+///     Counts one running handler and lowers the count when the handler ends,
+///     also when it panics.
 /// Why:
-///     Accepting and stopping belong together.
+///     A handler that panics must free its place so the next client is served.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export type Listener = { socket: Server; stop: Stop };
+/// class ActiveHandler { constructor(private active: { value: number }) {} release() { this.active.value -= 1; } }
+/// ```
+struct ActiveHandler {
+    /// How many handlers are running now,
+    /// shared with the accepting thread.
+    active: Arc<std::sync::atomic::AtomicUsize>,
+}
+
+/// What:
+///     Drops the running-handler count by one when the handler ends.
+/// Why:
+///     Rust runs `drop` on the way out of a panic too,
+///     so a failed handler frees its place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // finally { active.value -= 1; }
+/// ```
+impl Drop for ActiveHandler {
+    /// What:
+    ///     `fetch_sub(1, SeqCst)` lowers the shared count by one.
+    /// Why:
+    ///     Another client takes the free place.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// this.active.value -= 1;
+    /// ```
+    fn drop(&mut self) {
+        self.active.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+/// What:
+///     Sends the server's one-field answer on `stream` without waiting for the client to read.
+/// Why:
+///     A client that never reads must still hear that the server is full or ending.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sendAnswer = (stream: Socket, answer: Uint8Array) => stream.write(messageOf([answer]), () => {});
+/// ```
+fn send_answer(
+    stream: &UnixStream,
+    answer: &[u8],
+) {
+    // `encode_message` puts the field in the library's message format; a failure leaves nothing to send.
+    if let Ok(message) = crate::messages::encode_message(&[answer]) {
+        // `send` with `DONTWAIT` writes what the socket buffer holds and returns at once when it is full or the
+        // client is gone.
+        let _ = rustix::net::send(stream, message.as_slice(), rustix::net::SendFlags::DONTWAIT);
+    }
+}
+
+/// What:
+///     The server's listening socket,
+///     with the handle that stops it
+///     and one descriptor held in reserve for a moment with no open file left.
+/// Why:
+///     Accepting and stopping belong together,
+///     and closing the reserved descriptor gives an accept one slot when `EMFILE` or `ENFILE` is the answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type Listener = { socket: Server; stop: Stop; reserve: File | undefined };
 /// ```
 pub struct Listener {
     /// The bound socket;
@@ -173,6 +247,8 @@ pub struct Listener {
     socket: UnixListener,
     /// How another thread stops the accepting.
     stop: Stop,
+    /// One open descriptor kept for the moment an accept finds no open file left.
+    reserve: Option<std::fs::File>,
 }
 
 /// What:
@@ -362,6 +438,9 @@ pub fn listen(address: &Address) -> io::Result<Option<Listener>> {
             None => return Ok(None),
         },
     };
+    // `/dev/null` is a device, not a file on disk; its descriptor is held in reserve for an accept with no open
+    // file left.
+    let reserve: Option<std::fs::File> = Some(std::fs::File::open("/dev/null")?);
     // `Arc::new` shares the flag and the close signal; `address.clone()` copies the address into the record.
     return Ok(Some(Listener {
         socket: bound_socket,
@@ -370,6 +449,7 @@ pub fn listen(address: &Address) -> io::Result<Option<Listener>> {
             closed: Arc::new(OnceLock::new()),
             address: address.clone(),
         },
+        reserve,
     }));
 }
 
@@ -390,13 +470,18 @@ impl Listener {
     }
 
     /// What:
-    ///     Hands each connection from this user to `handle` until a stop is asked,
-    ///     then closes the socket.
-    ///     `_most_handlers` is the number of handlers that may run at once,
-    ///     which the accepting thread will read in the next edit.
+    ///     Takes each connection from this user on the accepting thread,
+    ///     answers it served,
+    ///     full or ending,
+    ///     and hands it to `handle` on a thread of its own,
+    ///     at most `most_handlers` handlers at once,
+    ///     until a stop is asked;
+    ///     then closes the socket first and waits for the running handlers afterwards.
     /// Why:
     ///     One thread accepts from start to end,
-    ///     and the name is free when it is done.
+    ///     and the accepting thread waits for no handler,
+    ///     so a packed,
+    ///     silent or panicking client holds up nobody.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -404,31 +489,125 @@ impl Listener {
     /// ```
     pub fn serve(
         self,
-        _most_handlers: usize,
-        handle: impl Fn(crate::connection_on_unix::Connection) + Send + Sync + 'static,
+        most_handlers: usize,
+        handle: impl Fn(Connection) + Send + Sync + 'static,
     ) -> io::Result<()> {
+        // Destructuring takes the socket, the stop handle and the reserve out of `self`.
+        let Listener {
+            socket,
+            stop,
+            reserve: held_reserve,
+        } = self;
+        // `Some(file)` is the reserved descriptor while the server runs.
+        let mut reserve: Option<std::fs::File> = held_reserve;
+        // `Arc::new(handle)` shares the handler with every handler thread.
+        let handle: Arc<dyn Fn(Connection) + Send + Sync> = Arc::new(handle);
+        // How many handlers run now; the accepting thread reads and raises it, handlers lower it.
+        let active: Arc<std::sync::atomic::AtomicUsize> = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        // `Vec::new()` holds the running handler threads so the server can wait for them at its end.
+        let mut handlers: Vec<std::thread::JoinHandle<()>> = Vec::new();
         // `loop` repeats until `break value`, and the loop has that value.
         let outcome = loop {
+            // Dropping handles of handlers that already ended keeps the list to the running ones.
+            handlers.retain(|handler| return !handler.is_finished());
             // `.accept()` blocks until somebody connects and answers the stream and its address.
-            let stream = match self.socket.accept() {
+            let stream = match socket.accept() {
                 Ok((stream, _)) => stream,
-                Err(error) => break Err(error),
+                // `raw_os_error` is the kernel's error number behind the failure.
+                Err(error) => match error.raw_os_error() {
+                    // A signal or a client that left before it was taken leaves the server as it was.
+                    Some(libc::EINTR | libc::ECONNABORTED | libc::EAGAIN) => continue,
+                    // `EMFILE` and `ENFILE` say no descriptor is left; the others end the server.
+                    Some(libc::EMFILE | libc::ENFILE) => {
+                        // Closing the reserved descriptor frees one slot for the next accept.
+                        let Some(held) = reserve.take() else {
+                            break Err(error);
+                        };
+                        drop(held);
+                        match socket.accept() {
+                            Ok((stream, _)) => send_answer(&stream, CONNECTION_ANSWER_FULL),
+                            Err(again) => write_line(&format!(
+                                "a reserved descriptor was closed, but the next connection was not taken: {again}"
+                            )),
+                        }
+                        // Open the reserved descriptor again for the next shortage.
+                        reserve = match std::fs::File::open("/dev/null") {
+                            Ok(file) => Some(file),
+                            Err(again) => {
+                                write_line(&format!(
+                                    "the reserved descriptor could not be opened again: {again}"
+                                ));
+                                None
+                            }
+                        };
+                        continue;
+                    }
+                    // What: Any other failure ends the server with its error.
+                    // Why:  `EBADF`, `ENOTSOCK` or `EINVAL` says the listening socket itself can no longer accept,
+                    //       so retrying would spin without ever taking a client.
+                    _ => break Err(error),
+                },
             };
-            if self.stop.asked.load(Ordering::SeqCst) {
+            if stop.asked.load(Ordering::SeqCst) {
+                send_answer(&stream, CONNECTION_ANSWER_ENDING);
                 break Ok(());
             }
             match other_end_is_this_user(&stream) {
-                Ok(true) => handle(crate::connection_on_unix::Connection(stream)),
-                Ok(false) => write_line("refused a connection from another user"),
+                Ok(true) => {}
+                Ok(false) => {
+                    write_line("refused a connection from another user");
+                    continue;
+                }
                 // `format!` builds the line; `{error}` puts the failure's text into it.
-                Err(error) => write_line(&format!(
-                    "refused a connection whose user could not be read: {error}"
-                )),
+                Err(error) => {
+                    write_line(&format!(
+                        "refused a connection whose user could not be read: {error}"
+                    ));
+                    continue;
+                }
+            }
+            if active.load(Ordering::SeqCst) >= most_handlers {
+                send_answer(&stream, CONNECTION_ANSWER_FULL);
+                continue;
+            }
+            active.fetch_add(1, Ordering::SeqCst);
+            // `Arc::clone` shares the handler and the count with the handler thread.
+            let active_for_handler = Arc::clone(&active);
+            let handle_for_handler = Arc::clone(&handle);
+            // `channel()` passes the connection to the handler thread only after its thread exists.
+            let (sender, receiver) = std::sync::mpsc::channel();
+            let spawned = std::thread::Builder::new()
+                .name("connection-handler".to_owned())
+                .spawn(move || {
+                    // `_active_handler` frees the place when this thread returns or panics.
+                    let _active_handler = ActiveHandler {
+                        active: active_for_handler,
+                    };
+                    // `let Ok(...) else` leaves when the accepting thread ended without sending a connection.
+                    let Ok(connection) = receiver.recv() else {
+                        return;
+                    };
+                    handle_for_handler(connection);
+                });
+            match spawned {
+                Ok(handler) => {
+                    handlers.push(handler);
+                    send_answer(&stream, CONNECTION_ANSWER_SERVED);
+                    // `.send(Connection(stream))` hands the connection over; no failure is expected now.
+                    if sender.send(Connection(stream)).is_err() {
+                        write_line("a handler ended before it took its connection");
+                    }
+                }
+                Err(error) => {
+                    active.fetch_sub(1, Ordering::SeqCst);
+                    send_answer(&stream, CONNECTION_ANSWER_FULL);
+                    write_line(&format!("a handler could not be started: {error}"));
+                }
             }
         };
         // What: Remove the socket file while this listener still owns it, before closing the socket.
         // Why:  A new server that takes the path over between the two calls must not lose its own file.
-        match &self.stop.address.0 {
+        match &stop.address.0 {
             #[cfg(any(target_os = "macos", test))]
             Bind::Path(path) => {
                 // A path socket leaves its file behind on close, so the server removes its own.
@@ -438,8 +617,14 @@ impl Listener {
             Bind::Abstract(_name) => {}
         }
         // `drop` frees the socket now; `.set(())` tells whoever waits that it is closed.
-        drop(self.socket);
-        let _ = self.stop.closed.set(());
+        drop(socket);
+        let _ = stop.closed.set(());
+        // What: Wait for everything already handed to a handler, after the door is closed.
+        // Why:  The server ends only when its work is done, and a client that arrives meanwhile is refused at once.
+        for handler in handlers {
+            // A handler that panicked ended; its place was freed when its thread unwound.
+            let _ = handler.join();
+        }
         return outcome;
     }
 }

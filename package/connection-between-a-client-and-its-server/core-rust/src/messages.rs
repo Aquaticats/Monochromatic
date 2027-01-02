@@ -123,21 +123,20 @@ fn number_bytes(length: usize) -> io::Result<[u8; NUMBER_SIZE]> {
 }
 
 /// What:
-///     Sends one message made of `fields`.
-///     `&mut impl Write` borrows any writer for the length of the call,
-///     and `&[&[u8]]` borrows a list of byte strings.
+///     Turns `fields` into the bytes of one message.
+///     `&[&[u8]]` borrows a list of byte strings,
+///     and `Vec<u8>` owns the bytes built from them.
 /// Why:
-///     The message is put together first and written with one call,
-///     so the other side wakes once for the whole message.
+///     A socket that must not wait for the other side sends these bytes with one non-blocking call,
+///     while `write_message` writes the same bytes through any writer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function writeMessage(writer: Writable, fields: readonly Uint8Array[]): void;
+/// function encodeMessage(fields: readonly Uint8Array[]): Uint8Array;
 /// ```
-pub fn write_message(
-    writer: &mut impl Write,
+pub(crate) fn encode_message(
     fields: &[&[u8]],
-) -> io::Result<()> {
+) -> io::Result<Vec<u8>> {
     // What: `if ... { return Err(...); }` refuses a count over the bound before building anything.
     // Why:  A writer must not send what the reader would refuse.
     //
@@ -169,6 +168,28 @@ pub fn write_message(
         message.extend_from_slice(&number_bytes(field.len())?);
         message.extend_from_slice(field);
     }
+    return Ok(message);
+}
+
+/// What:
+///     Sends one message made of `fields`.
+///     `&mut impl Write` borrows any writer for the length of the call,
+///     and `&[&[u8]]` borrows a list of byte strings.
+/// Why:
+///     The message is put together first and written with one call,
+///     so the other side wakes once for the whole message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeMessage(writer: Writable, fields: readonly Uint8Array[]): void;
+/// ```
+pub fn write_message(
+    writer: &mut impl Write,
+    fields: &[&[u8]],
+) -> io::Result<()> {
+    // `encode_message` builds the whole message; `?` returns a failure at once.
+    let message: Vec<u8> = encode_message(fields)?;
+    // `.write_all` sends every byte; its answer is the result.
     return writer.write_all(&message);
 }
 

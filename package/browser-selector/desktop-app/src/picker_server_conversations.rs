@@ -176,6 +176,80 @@ use connection_between_a_client_and_its_server::messages::write_message;
 use crate::picker_server_open_requests;
 
 /// What:
+///     How many open descriptors one picker conversation may hold at most.
+///     Its siblings `DESCRIPTORS_FOR_THE_SERVER_ITSELF` and `LEAST_HANDLED_AT_ONCE` bound the other parts of the
+///     count.
+/// Why:
+///     The connection holds its socket and the window's writer,
+///     which is a second handle on the same socket.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DESCRIPTORS_PER_CONNECTION = 2;
+/// ```
+const DESCRIPTORS_PER_CONNECTION: u64 = 2;
+
+/// What:
+///     How many open descriptors the picker server keeps for itself besides its conversations.
+/// Why:
+///     The three standard streams,
+///     the listening socket,
+///     the reserved descriptor,
+///     the window system's pipes,
+///     the browser list database and its watcher,
+///     and the fonts Slint loads all need room in the process's limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DESCRIPTORS_FOR_THE_SERVER_ITSELF = 64;
+/// ```
+const DESCRIPTORS_FOR_THE_SERVER_ITSELF: u64 = 64;
+
+/// What:
+///     The least number of conversations the picker server handles at once.
+/// Why:
+///     One link must always open,
+///     even under a very low open-file limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LEAST_HANDLED_AT_ONCE = 1;
+/// ```
+const LEAST_HANDLED_AT_ONCE: usize = 1;
+
+/// What:
+///     How many conversations the picker server handles at once,
+///     from its soft open-file limit.
+/// Why:
+///     The limit belongs to the system and scales the bound to the machine it runs on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const mostHandledAtOnce = () => Math.max(1, Math.floor((getrlimit(RLIMIT_NOFILE).cur - 64) / 2));
+/// ```
+fn most_handled_at_once() -> std::io::Result<usize> {
+    // `libc::rlimit { rlim_cur: 0, rlim_max: 0 }` is the record `getrlimit` fills.
+    let mut found = libc::rlimit {
+        rlim_cur: 0,
+        rlim_max: 0,
+    };
+    // SAFETY: `getrlimit` writes only this local record of the right size.
+    let answered = unsafe { libc::getrlimit(libc::RLIMIT_NOFILE, &raw mut found) };
+    if answered != 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    // `as u64` views the kernel's limit as the count the division below needs.
+    let limit: u64 = found.rlim_cur as u64;
+    // `saturating_sub` keeps zero when the limit is below the server's own share.
+    let room: u64 = limit.saturating_sub(DESCRIPTORS_FOR_THE_SERVER_ITSELF);
+    // How many whole conversations fit in that room.
+    let count: u64 = room / DESCRIPTORS_PER_CONNECTION;
+    // `usize::try_from` converts to this platform's count type.
+    let bound: usize = usize::try_from(count).unwrap_or(usize::MAX);
+    return Ok(bound.max(LEAST_HANDLED_AT_ONCE));
+}
+
+/// What:
 ///     Starts the thread that accepts connections.
 ///     `Listener` is taken over by it.
 ///     `std::io::Result<()>` is "done,
@@ -192,6 +266,8 @@ pub(crate) fn start(
     desktop_session: OsString,
 ) -> std::io::Result<()> {
     let stop = listener.stop_handle();
+    // `?` returns at once when the open-file limit cannot be read.
+    let most_handlers: usize = most_handled_at_once()?;
     // What:     `std::thread::Builder::new().name(...).spawn(closure)?` starts a thread with a name, running the
     //           closure; `move` gives the closure the values it uses. `"accept".into()` turns the fixed text into
     //           owned text.
@@ -203,24 +279,25 @@ pub(crate) fn start(
     // ```
     std::thread::Builder::new()
         .name("accept".into())
-        .spawn(move || accept(listener, stop, desktop_session))?;
+        .spawn(move || accept(listener, stop, desktop_session, most_handlers))?;
     return Ok(());
 }
 
 /// What:
 ///     Serves the listener,
-///     giving each connection a thread and a number.
+///     giving each connection a handler thread and a number.
 /// Why:
 ///     A number names a request in events and lines.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function accept(listener: Listener, stop: Stop, desktopSession: string): void;
+/// function accept(listener: Listener, stop: Stop, desktopSession: string, mostHandlers: number): void;
 /// ```
 fn accept(
     listener: Listener,
     stop: Stop,
     desktop_session: OsString,
+    most_handlers: usize,
 ) {
     // What:     `AtomicU64::new(0)` is a 64-bit unsigned count several threads may change at once.
     // Why:      Every handler runs on its own thread and takes the next number without a lock.
@@ -230,37 +307,20 @@ fn accept(
     // let number = 0n;
     // ```
     let number: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    // What:     `listener.serve(|connection| ...)` hands each connection to the closure until accepting stops.
-    //           `stop.clone()` and `desktop_session.clone()` are copies each thread takes over.
-    // Why:      Each conversation waits on its own client.
+    // What:     `listener.serve(most_handlers, |connection| ...)` hands each connection to the closure on a handler
+    //           thread of the library's own, until accepting stops.
+    // Why:      Each conversation waits on its own client and the library bounds how many run at once.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // await listener.serve((connection) => new Worker(() => converse(connection, ++number)));
+    // await listener.serve(mostHandlers, (connection) => converse(connection, ++number));
     // ```
-    let served = listener.serve(usize::MAX, move |connection| {
+    let served = listener.serve(most_handlers, move |connection| {
         // `.fetch_add(1, SeqCst)` adds one and answers the value before it; one more is the first number.
         let this_number: u64 = number.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
-        let stop_for_thread = stop.clone();
-        let session_for_thread = desktop_session.clone();
-        // `this_number` is copied into the closure as it is now.
-        let spawned = std::thread::Builder::new()
-            .name(format!("request {this_number}"))
-            .spawn(move || {
-                // `if let Err(error) = ...` writes a line when the conversation ended in a failure.
-                if let Err(error) = converse(
-                    this_number,
-                    connection,
-                    &stop_for_thread,
-                    &session_for_thread,
-                ) {
-                    write_line(&format!("picker server: request {this_number}: {error:#}"));
-                }
-            });
-        if let Err(error) = spawned {
-            write_line(&format!(
-                "picker server: request {this_number}: no thread: {error}"
-            ));
+        // `if let Err(error) = ...` writes a line when the conversation ended in a failure.
+        if let Err(error) = converse(this_number, connection, &stop, &desktop_session) {
+            write_line(&format!("picker server: request {this_number}: {error:#}"));
         }
     });
     // What:     A failure of accepting ends it; the server then leaves once its windows are closed.
