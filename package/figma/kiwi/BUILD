@@ -2038,5 +2038,5 @@ adhoc_tool(
 # package/monorepo-task/pants-build/src/what-a-check-is.py
 package_reads(packages=["caught-value/core", "logger/core", "type-guard/core"], for_own_checks=["config/rolldown", "config/typescript", "test-harness/core", "test-harness/core-expect"])
 check_types(needs=[":build"])
-check_oxlint()
+check_oxlint(needs=[":build"])
 check_unit(needs=[":build"])

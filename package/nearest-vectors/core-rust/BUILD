@@ -694,4 +694,4 @@ adhoc_tool(
 package_reads(for_own_checks=["speed-comparison-in-turns/core-rust", "test-harness/empty-home-rust"])
 check_clippy()
 check_rustfmt()
-check_nextest("-E not test(/^speed_tests::/)")
+check_nextest("-E 'not test(/^speed_tests::/)'")

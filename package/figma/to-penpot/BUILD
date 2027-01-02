@@ -1936,5 +1936,5 @@ adhoc_tool(
 # package/monorepo-task/pants-build/src/what-a-check-is.py
 package_reads(packages=["caught-value/core", "figma/kiwi", "logger/core", "ownership-marker/foreign-borrowed", "zip-writer/core"], for_own_checks=["config/rolldown", "config/typescript", "or-throw/core", "test-harness/core", "test-harness/core-expect"])
 check_types(needs=[":build"])
-check_oxlint()
-check_unit(needs=["//package/figma/to-penpot:build"])
+check_oxlint(needs=[":build"])
+check_unit(needs=[":build", "//package/figma/to-penpot:build"])

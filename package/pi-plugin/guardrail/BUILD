@@ -2280,5 +2280,5 @@ adhoc_tool(
 # package/monorepo-task/pants-build/src/what-a-check-is.py
 package_reads(packages=["agent-harness-shared/config-file", "agent-harness-shared/shell-command-analyzer", "caught-value/core", "computer-load/core", "logger/core", "ownership-marker/foreign-borrowed", "shell-argument/core", "type-guard/core"], for_own_checks=["config/rolldown", "config/typescript", "git-executable/core", "or-throw/core", "pi-shared/extension-verification", "test-harness/core"], files_of=["agent-harness-shared/text-scan", "mvm/cli", "mvm/guest-name"])
 check_types(needs=[":build"])
-check_oxlint()
+check_oxlint(needs=[":build"])
 check_unit(needs=[":build"])

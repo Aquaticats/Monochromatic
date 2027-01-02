@@ -168,7 +168,7 @@ adhoc_tool(
 # What the checks of this package read, and the checks `pants test` runs. What each call means:
 # package/monorepo-task/pants-build/src/what-a-check-is.py
 package_reads(files_of=["container-limit/core", "time-growth-with-input-size/core-rust"])
-check_types()
+check_types(needs=[":build"])
 check_script("check.clippy", """
 import { execFileSync } from 'node:child_process';
 const { containerLimitArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), '../../container-limit/core/src/index.ts')).href);

@@ -556,4 +556,4 @@ adhoc_tool(
 package_reads(packages=["mounted-volumes/core-rust", "zfs/request-to-openzfs-kernel-device"], for_own_checks=["test-harness/empty-home-rust", "time-growth-with-input-size/core-rust"])
 check_clippy()
 check_rustfmt()
-check_nextest("-E not test(/a_look_at_everything_is_quick/)")
+check_nextest("-E 'not test(/a_look_at_everything_is_quick/)'")

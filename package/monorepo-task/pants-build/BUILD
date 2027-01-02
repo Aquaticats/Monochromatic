@@ -1435,5 +1435,5 @@ run_shell_command(
 # package/monorepo-task/pants-build/src/what-a-check-is.py
 package_reads(for_own_checks=["config/rolldown", "config/typescript", "terminal-recording/recorder", "test-harness/core"], files_of=["ownership-marker/foreign-borrowed", "toml-edit/core", "type-guard/core"], others=["//:files_github", "//:file_BUILD", "//:files_package_BUILD", "//:files_package_package_json", "//:files_package_rolldown_config_ts", "//:files_package_tsconfig_json", "//:files_package_test_fixture"])
 check_types(needs=[":build"])
-check_oxlint()
+check_oxlint(needs=[":build"])
 check_unit(needs=[":build"])

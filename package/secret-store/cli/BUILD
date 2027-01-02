@@ -458,4 +458,4 @@ adhoc_tool(
 package_reads(packages=["jsonc-edit/core-rust", "pattern-for-the-whole-text/core-rust", "putting-a-hook-into-every-shell/core-rust"], for_own_checks=["disposable-test-folders/core-rust", "terminal-recording/recorder", "test-harness/empty-home-rust"])
 check_clippy()
 check_rustfmt()
-check_nextest("-E not (test(/(^|::)settling_into_a_terminal_pwsh_speed_tests::/) | (binary(from_outside) & test(/^how_fast_it_is::/)))")
+check_nextest("-E 'not (test(/(^|::)settling_into_a_terminal_pwsh_speed_tests::/) | (binary(from_outside) & test(/^how_fast_it_is::/)))'")

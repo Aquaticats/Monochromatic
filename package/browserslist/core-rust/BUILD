@@ -3709,4 +3709,4 @@ package_reads(for_own_checks=["caught-value/core", "config/typescript", "contain
 check_clippy()
 check("check.clippy.2", "cargo run --release -- check --cache-dir target/live-data-cache --registry https://registry.npmjs.org --mozilla https://product-details.mozilla.org/1.0/firefox_versions.json")
 check_rustfmt()
-check_nextest("-E not test(/^how_fast_a_first_question_is::/)")
+check_nextest("-E 'not test(/^how_fast_a_first_question_is::/)'")

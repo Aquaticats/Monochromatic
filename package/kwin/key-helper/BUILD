@@ -2517,5 +2517,5 @@ adhoc_tool(
 # package/monorepo-task/pants-build/src/what-a-check-is.py
 package_reads(packages=["async-time/core", "caught-value/core", "const/core", "logger/core", "ownership-marker/foreign-borrowed", "shell-argument/core"], for_own_checks=["config/rolldown", "config/typescript", "test-harness/core"], files_of=["type-guard/core"])
 check_types(needs=[":build"])
-check_oxlint()
+check_oxlint(needs=[":build"])
 check_unit(needs=[":build.js.node"])

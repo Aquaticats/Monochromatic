@@ -2169,5 +2169,5 @@ adhoc_tool(
 # package/monorepo-task/pants-build/src/what-a-check-is.py
 package_reads(packages=["agent-harness-shared/neuralwatt-listing", "caught-value/core", "logger/core"], for_own_checks=["async-time/core", "config/rolldown", "config/typescript", "test-harness/core"], files_of=["type-guard/core"])
 check_types(needs=[":build"])
-check_oxlint(needs=["//package/agent-harness-shared/neuralwatt-listing:generate.listing-recording"])
+check_oxlint(needs=[":build", "//package/agent-harness-shared/neuralwatt-listing:generate.listing-recording"])
 check_unit(needs=[":build"])

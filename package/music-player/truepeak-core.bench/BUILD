@@ -288,4 +288,4 @@ adhoc_tool(
 package_reads(packages=["music-player/truepeak-core"])
 check_clippy()
 check_rustfmt()
-check_unit()
+check_unit(needs=[":build"])

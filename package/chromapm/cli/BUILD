@@ -1285,4 +1285,4 @@ adhoc_tool(
 package_reads(packages=["catalog-specifier/core-rust", "fix-packages-after-copying-a-folder/core-rust", "jsonc-edit/core-rust", "parallel-work-within-a-budget/core-rust", "putting-a-hook-into-every-shell/core-rust", "quoting-a-word-for-every-shell/core-rust"], for_own_checks=["config/typescript", "disposable-test-folders/core-rust", "speed-comparison-in-turns/core-rust", "terminal-recording/recorder", "test-harness/empty-home-rust"], files_of=["cargo-shadow/cli", "crate-release/cli", "pnpm-shadow/cli", "search-shadow/cli"], others=["//:file_github_workflows_cargo_publish_yml"])
 check_clippy()
 check_rustfmt()
-check_nextest("--features test-seams --filterset not binary(/^how_fast_/)")
+check_nextest("--features test-seams --filterset 'not binary(/^how_fast_/)'")

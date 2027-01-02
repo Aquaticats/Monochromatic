@@ -262,4 +262,4 @@ run_shell_command(
 package_reads(packages=["javascript-text/core-rust", "jsonc-edit/core-rust", "machine-traces-in-text/core-rust", "quoting-a-word-for-every-shell/core-rust", "starting-and-watching-programs/core-rust"], for_own_checks=["speed-comparison-in-turns/core-rust", "test-harness/empty-home-rust"], files_of=["mvm/cli"])
 check_clippy()
 check_rustfmt()
-check_nextest("--filterset not binary(/^how_fast_/)", sees=["RUSTUP_TOOLCHAIN"])
+check_nextest("--filterset 'not binary(/^how_fast_/)'", sees=["RUSTUP_TOOLCHAIN"])

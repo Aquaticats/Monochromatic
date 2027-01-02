@@ -2850,5 +2850,5 @@ adhoc_tool(
 # package/monorepo-task/pants-build/src/what-a-check-is.py
 package_reads(packages=["oxlint-plugin/no-restricted-syntax", "oxlint-plugin/prefer-readonly-parameter-type", "oxlint-plugin/stylistic", "oxlint-plugin/test-import", "oxlint-plugin/tsdoc"], for_own_checks=["config/rolldown", "config/typescript", "kwin/key-helper", "test-harness/core"], files_of=["agent-harness-shared/usage-projection", "null-record/core", "oxlint-plugin/test-support", "pi-plugin/statusline", "pi-shared/extension-verification", "test-fixture/effect-subject-toml-edit", "test-fixture/oxlint-no-restricted-syntax", "toml-edit/core"], others=["//:files_package_test_fixture"])
 check_types(needs=[":build"])
-check_oxlint()
+check_oxlint(needs=[":build"])
 check_unit(needs=[":build"])

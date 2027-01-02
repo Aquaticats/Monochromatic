@@ -2492,5 +2492,5 @@ adhoc_tool(
 # package/monorepo-task/pants-build/src/what-a-check-is.py
 package_reads(for_own_checks=["caught-value/core", "config/rolldown", "config/typescript", "logger/core", "ownership-marker/foreign-borrowed", "oxlint-plugin/shared", "oxlint-plugin/test-support", "pi-plugin/statusline", "test-fixture/effect-subject-toml-edit", "test-fixture/oxlint-no-restricted-syntax", "test-harness/core", "test-harness/core-expect", "type-guard/core"], files_of=["pi-shared/extension-verification", "toml-edit/core"])
 check_types(needs=[":build"])
-check_oxlint()
+check_oxlint(needs=[":build"])
 check_unit(needs=[":build"])
