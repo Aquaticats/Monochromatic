@@ -46,5 +46,17 @@
     "folder": "after_commit_work_of_the_service",
     "file": "service_work_slow_lane_waited",
     "why": "It runs the relink lane so every wake starts a look of its own and holds the slow lanes' shared helpers."
+  },
+  "native/the_background_commit_helper/after_commit_work_of_the_service/what_counts_as_a_copied_function.rs": {
+    "crate": "cli",
+    "folder": "after_commit_work_of_the_service",
+    "file": "what_counts_as_a_copied_function",
+    "why": "It holds the two limits the copy check and the functions index share: the smallest counted function body and the left-out doc/ folder."
+  },
+  "native/the_background_commit_helper/after_commit_work_of_the_service/service_work_functions_index.rs": {
+    "crate": "cli",
+    "folder": "after_commit_work_of_the_service",
+    "file": "service_work_functions_index",
+    "why": "It keeps the repository one index of the functions on main up to date after a landing, building it or bringing it forward."
   }
 }
