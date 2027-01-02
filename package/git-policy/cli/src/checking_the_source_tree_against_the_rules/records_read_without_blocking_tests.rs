@@ -45,7 +45,7 @@ use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
 /// the merge record folder and the records listed and read in it,
 /// and the repository link identity file this program's cut-over step writes.
 ///  A pipe at one of these names holds every wrapped command,
-/// so each of them is read through `crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file`.
+/// so each of them is read through `monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file`.
 const RECORD_FOLDER_MARKERS: &[&str] = &[
     "state_directory(",
     "work_directory(",
@@ -153,7 +153,7 @@ fn no_release_file_reads_a_record_folder_with_a_call_that_can_wait() {
     assert!(
         found.is_empty(),
         "a named pipe at a record's name holds a plain read for ever, so every record folder is read through \
-         `crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file` (`read_plain_text`, `read_plain_file`, `open_plain_file`), which opens without blocking and \
+         `monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file` (`read_plain_text`, `read_plain_file`, `open_plain_file`), which opens without blocking and \
          refuses a handle that is not a plain file (issue 6415):\n{}",
         found.join("\n")
     );
@@ -199,7 +199,7 @@ fn the_scan_finds_a_planted_read_and_passes_a_plain_one() {
                 "plain.rs",
                 "pub fn read(work: &std::path::Path, id: &str) -> Option<String> {\n    let path = \
                  crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory(work, \"pending\").join(id);\n    return \
-                 crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path).ok();\n}\n",
+                 monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path).ok();\n}\n",
             ),
             ("lib.rs", "pub mod plain;\npub mod queue;\n"),
         ],
@@ -269,7 +269,7 @@ fn a_waiting_read_of_the_merge_records_or_the_identity_file_is_a_finding() {
                 "plain.rs",
                 "pub fn read(home: &std::path::Path) -> Option<Vec<u8>> {\n    let path = \
                  home.join(crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_identity::IDENTITY_RELATIVE_PATH);\n    return \
-                 crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(path.as_path(), 4096).ok();\n}\n",
+                 monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(path.as_path(), 4096).ok();\n}\n",
             ),
             (
                 "lib.rs",

@@ -249,6 +249,10 @@ type StandInWorld = {
    */
   readonly containerStopFails?: boolean;
   /**
+   Container identifiers whose `beam container stop` refuses with exit status 1.
+   */
+  readonly containerStopFailsFor?: readonly string[];
+  /**
    Files `beam container cp` copies out, keyed by guest path.
    */
   readonly containerFileContents?: Readonly<Record<string, string>>;
@@ -3410,7 +3414,18 @@ async function containerStop({
   readonly args: readonly string[];
   readonly world: StandInWorld;
 },): Promise<void> {
-  if (world.containerStopFails === true) {
+  /**
+   Container identifiers the world refuses to stop.
+   */
+  const refusedIds = new Set(world.containerStopFailsFor,);
+  /**
+   Whether this stop is one the world refuses.
+   */
+  const refusing = (world.containerStopFails === true)
+    || args.some(function refused(id,) {
+      return refusedIds.has(id,);
+    },);
+  if (refusing) {
     process.stderr
       .write('Error: stopping the container was refused\n',);
     process.exitCode = 1;

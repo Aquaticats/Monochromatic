@@ -29,7 +29,7 @@ use crate::running_the_real_git_program::the_merge_command_line_its_values_and_t
 /// whose entry the line about a deleted path reads.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_write_forms::IndexWrite;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_changes::Change;
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text;
 /// The one owner of a path spelled for a shell,
 /// so a command the person copies takes the path as one word.
 use monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote;

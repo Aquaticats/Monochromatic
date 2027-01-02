@@ -40,7 +40,7 @@
 // import { runGit, type GitContext, type GitOutput, type GitRequest } from '../transaction/transaction_git';
 // ```
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
@@ -403,13 +403,13 @@ pub(crate) fn lines_for_the_nested_repository(
     entry: &str,
     refs: &NestedRefs,
 ) -> Vec<String> {
-    let spelled: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(entry);
+    let spelled: String = monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::quote(entry);
     return match refs {
         NestedRefs::Refs(held) => {
             let mut lines: Vec<String> = Vec::new();
             for (name, object) in held.iter() {
-                let quoted_ref: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(name.as_str());
-                let quoted_object: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(object.as_str());
+                let quoted_ref: String = monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::quote(name.as_str());
+                let quoted_object: String = monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::quote(object.as_str());
                 // What:     the five fields of a reference's line, filled in one template, with the
                 //           newline this record ends every line with.
                 // Why:      `at`, `worktree` and `takes` are the record's own opening fields, and a
@@ -426,7 +426,7 @@ pub(crate) fn lines_for_the_nested_repository(
             lines
         }
         NestedRefs::Unreadable(why) => {
-            let quoted_why: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(why.as_str());
+            let quoted_why: String = monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::quote(why.as_str());
             // What:     the one line that says the references could not be read, with Git's reason in
             //           its own field.
             // Why:      a reader must be able to tell this state from a repository that holds no

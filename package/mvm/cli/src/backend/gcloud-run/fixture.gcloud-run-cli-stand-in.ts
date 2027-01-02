@@ -56,6 +56,10 @@ export type FakeGcloudRunWorld = {
    */
   readonly regions?: Readonly<Record<string, FakeGcloudRunRegionAnswer>>;
   /**
+   Job names whose `gcloud run jobs delete` refuses with exit status 1.
+   */
+  readonly deleteFailsFor?: readonly string[];
+  /**
    What `gcloud run jobs execute` ends with; a job that is not described succeeds without a word.
    */
   readonly execution?: {
@@ -100,6 +104,62 @@ const callsPath = join(
   stateDirectory,
   'calls.jsonl',
 );
+/**
+ File listing the job names this case deleted through the stand-in.
+ */
+const deletedJobsPath = join(
+  stateDirectory,
+  'deleted-jobs.txt',
+);
+
+/**
+ Reads the job names this case deleted through the stand-in.
+
+ @returns job names already deleted
+ */
+async function readDeletedJobNames(): Promise<readonly string[]> {
+  try {
+    return (await readFile(
+      deletedJobsPath,
+      'utf8',
+    )).split('\n',)
+      .filter(Boolean,);
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error))
+      throw error;
+    return [];
+  }
+}
+
+/**
+ Reads the job name one listing row carries.
+
+ @param row - one `gcloud run jobs list` row
+
+ @returns its job name, or empty text when it carries none
+ */
+function rowJobName(row: unknown,): string {
+  if (((typeof row) !== 'object') || (row === null))
+    return '';
+  /**
+   Metadata of this row.
+   */
+  const metadata: unknown = Reflect.get(
+    row,
+    'metadata',
+  );
+  if (((typeof metadata) !== 'object') || (metadata === null))
+    return '';
+  /**
+   Name field of this row's metadata.
+   */
+  const name: unknown = Reflect.get(
+    metadata,
+    'name',
+  );
+  return ((typeof name) === 'string') ? name : '';
+}
 
 //endregion State
 
@@ -184,8 +244,18 @@ if ((args[0] === 'run')
    */
   const failure = answer?.failure;
   if (failure === undefined) {
+    /**
+     Jobs this case already deleted through the stand-in.
+     */
+    const deleted = new Set(await readDeletedJobNames(),);
+    /**
+     Rows the region still holds.
+     */
+    const rows = (answer?.rows ?? []).filter(function kept(row,) {
+      return !deleted.has(rowJobName(row,),);
+    },);
     process.stdout
-      .write(JSON.stringify(answer?.rows ?? [],),);
+      .write(JSON.stringify(rows,),);
   }
   else {
     if (failure.stderr !== undefined) {
@@ -197,6 +267,29 @@ if ((args[0] === 'run')
         .write(failure.stdout,);
     }
     process.exitCode = failure.status ?? 1;
+  }
+}
+else if ((args[0] === 'run')
+  && (args[1] === 'jobs')
+  && (args[2] === 'delete')) {
+  /**
+   Job name the delete names.
+   */
+  const jobName = args[3] ?? '';
+  /**
+   Job names whose delete the world refuses.
+   */
+  const refused = new Set(world.deleteFailsFor,);
+  if (refused.has(jobName,)) {
+    process.stderr
+      .write(`Error: the stand-in refuses the delete of ${jobName}\n`,);
+    process.exitCode = 1;
+  }
+  else {
+    await appendFile(
+      deletedJobsPath,
+      `${jobName}\n`,
+    );
   }
 }
 else if ((args[0] === 'run')

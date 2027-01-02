@@ -27,7 +27,7 @@ use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_pro
 };
 /// The record's words for a holder that is gone,
 /// and the read of the records one pass judges every lock against.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_record_reads::{
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_record_reads::{
     RecordedHolders,
     gone_holder_words,
 };
@@ -149,9 +149,9 @@ pub(crate) fn standing_lock_line_against(
     records: &RecordedHolders,
 ) -> Option<String> {
     let born: Option<std::time::SystemTime> = crate::running_the_real_git_program::clearing_leftover_reference_locks::lock_birth_times::birth_time_of(lock);
-    let standing: crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::PidFile = Judge::pid_file_state(lock, born);
+    let standing: monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::PidFile = Judge::pid_file_state(lock, born);
     let pid: i64 = match standing {
-        crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::PidFile::Names(found) => found,
+        monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::PidFile::Names(found) => found,
         // A PID file whose birth cannot be told apart from the lock's,
         //  or one the file system records no birth time for,
         //  proves nothing from the two times:
@@ -159,14 +159,14 @@ pub(crate) fn standing_lock_line_against(
         //  and one that still stands is one the removal's own last look refused, or one a program holds open for
         //  writing now. The person is told which file to remove if no program is using the repository.
         //  A live writer's own lock has no record that proves it gone and stays silent.
-        crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::PidFile::Unproven(found)
+        monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::PidFile::Unproven(found)
             if records.proved_gone(found).is_some() =>
         {
             found
         }
-        crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::PidFile::Unproven(_)
-        | crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::PidFile::Older(_)
-        | crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::PidFile::Absent => return None,
+        monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::PidFile::Unproven(_)
+        | monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::PidFile::Older(_)
+        | monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::PidFile::Absent => return None,
     };
     let recorded: bool = !records.identities_of(pid).is_empty();
     let live: bool = matches!(
@@ -197,7 +197,7 @@ pub(crate) fn standing_lock_line_against(
         }
         // The record proves its writer gone, and the two times show no order, so the record is the whole evidence and
         //  something else kept the name.
-        (crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::PidFile::Unproven(_), false, true, false) => {
+        (monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::PidFile::Unproven(_), false, true, false) => {
             "which no process in this process table has, and whose record names a process that ended; its own birth time and the lock's cannot be told apart, or this file system records no birth time for one of them, and the removal's own last look is what refused it"
         }
         (_, false, true, false) => {

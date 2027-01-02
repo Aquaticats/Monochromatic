@@ -17,7 +17,7 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
+use monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::{
     Holding,
     Verdict,
     holding_in,
@@ -52,15 +52,15 @@ fn handoff(
             heartbeat_silence: Duration::from_secs(1),
             start_watch: None,
             keep_fresh: None,
-            answer_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::ANSWER_CEILING,
-            withdraw_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING,
-            extra_wait: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT,
-            start_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::START_CEILING,
+            answer_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::ANSWER_CEILING,
+            withdraw_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING,
+            extra_wait: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT,
+            start_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::START_CEILING,
             waiting_notice_after: Duration::from_secs(60),
         },
         repository: root.join("worktree"),
         git_dir: root.join("common"),
-        reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
+        reference: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
         parent: PARENT.to_string(),
     };
 }
@@ -281,9 +281,9 @@ fn the_wake_message_carries_the_key_to_the_service() {
                 return;
             };
             let welcome: String = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service(
-                &crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
-                    version: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
-                    release: Some(String::from(crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::RELEASE)),
+                &monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
+                    version: monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
+                    release: Some(String::from(monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::RELEASE)),
                 },
             );
             let _written = writeln!(stream, "{welcome}");
@@ -307,7 +307,7 @@ fn the_wake_message_carries_the_key_to_the_service() {
     match crate::the_commit_command::reading_the_line_a_client_sent_as_a_message::service_protocol_decode_lines_to_messages::decode_client(
         lines[0].trim_end(),
     ) {
-        Ok(crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ClientMessage::Work {
+        Ok(monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ClientMessage::Work {
             review_key,
             git_dir,
             push_programs,
@@ -328,7 +328,7 @@ fn the_wake_message_carries_the_key_to_the_service() {
             lines[1].trim_end()
         ),
         Ok(
-            crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ClientMessage::Work {
+            monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ClientMessage::Work {
                 review_key: None,
                 ..
             }
@@ -364,18 +364,18 @@ fn a_stopping_services_unavailable_answer_leaves_the_push_hand_over_silent_and_q
             return;
         };
         let welcome: String = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service(
-            &crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
-                version: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
-                release: Some(String::from(crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::RELEASE)),
+            &monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
+                version: monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
+                release: Some(String::from(monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::RELEASE)),
             },
         );
         let _written = writeln!(stream, "{welcome}");
         let mut line: String = String::new();
         let _read = std::io::BufReader::new(&stream).read_line(&mut line);
         let refused: String = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service(
-            &crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage::Failed {
+            &monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage::Failed {
                 id: String::new(),
-                code: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode::Unavailable,
+                code: monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode::Unavailable,
                 cause: None,
             },
         );
@@ -525,37 +525,37 @@ fn the_verdict_a_commit_records_flushes_nothing() {
     // The positive control: the recorders do report the flushes of the writer that keeps them.
     let probe: std::path::PathBuf = root.join("probe.json");
     std::fs::write(probe.as_path(), b"before\n").expect("a record to replace");
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file(
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file(
         probe.as_path(),
         b"after\n",
     )
     .expect("the synced writer");
     assert_eq!(
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs(),
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs(),
         vec![probe.clone()],
         "the synced writer flushes the record"
     );
     assert_eq!(
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs().len(),
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs().len(),
         1,
         "and its directory once"
     );
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs(
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs(
     );
     crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_holding::hold(work.as_path(), &item, "1/2/3")
         .expect("the push is held");
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs(
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs(
     );
     promote_the_push(&handoff, OID).expect("the gate approved the backup");
     assert_eq!(
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs(),
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs(),
         Vec::<std::path::PathBuf>::new(),
         "a pass is written without a flush"
     );
     assert_eq!(
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs(),
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs(),
         Vec::<std::path::PathBuf>::new(),
         "and its directory is not flushed either"
     );
@@ -1194,7 +1194,7 @@ fn a_held_push_whose_command_still_runs_is_left_to_it() {
         Activation::Unsupported(Platform::LinuxWithoutUserServices),
     );
     let holding: Holding = Holding {
-        holder: crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::this_command(),
+        holder: monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::this_command(),
         verdict: Verdict::Passed,
         reason: String::new(),
     };
@@ -1274,7 +1274,7 @@ fn a_retry_that_finishes_the_commit_takes_the_first_try_s_hold_over() {
     );
     assert_eq!(
         holding.holder,
-        crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::this_command(),
+        monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::this_command(),
         "and named itself as the command that decided: {after}"
     );
     let written: WorkItem = WorkItem::decode(after.as_str()).expect("the item the record states");
@@ -1425,8 +1425,8 @@ fn a_refusal_is_flushed_before_its_record_is_given_up() {
         work.as_path(),
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_holding_the_verdicts_and_the_promotion::BLOCKED,
     );
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs(
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs(
     );
 
     let _reported = forget_the_push(
@@ -1437,9 +1437,9 @@ fn a_refusal_is_flushed_before_its_record_is_given_up() {
     );
 
     let files: Vec<std::path::PathBuf> =
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
     let directories: Vec<std::path::PathBuf> =
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs();
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs();
     assert!(
         files.contains(&held_dir.join(item.id())),
         "the refusal in the record is flushed: {files:?}"
@@ -1558,7 +1558,7 @@ fn a_record_that_is_a_named_pipe_is_answered_at_once() {
         work.as_path(),
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::HELD,
     );
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(held.as_path()).expect("held");
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(held.as_path()).expect("held");
     let name: String = format!("{}-{OID}", WorkKind::Push.name());
     let held_pipe: std::path::PathBuf = held.join(name.as_str());
     monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
@@ -1567,7 +1567,7 @@ fn a_record_that_is_a_named_pipe_is_answered_at_once() {
     )
     .expect("a pipe where a held record goes");
     let pending: std::path::PathBuf = state_directory(work.as_path(), PENDING);
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(pending.as_path())
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(pending.as_path())
         .expect("pending");
     let pending_pipe: std::path::PathBuf =
         pending.join(format!("{}-{PARENT}", WorkKind::Push.name()));
@@ -1576,7 +1576,7 @@ fn a_record_that_is_a_named_pipe_is_answered_at_once() {
         0o600,
     )
     .expect("a pipe where a pending record goes");
-    crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_without_blocking(pending_pipe.as_path())
+    monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_without_blocking(pending_pipe.as_path())
         .expect("the pipe opens without a writer")
         .set_modified(
             std::time::SystemTime::now()

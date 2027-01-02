@@ -105,17 +105,17 @@ pub fn git_command(
     } else {
         None
     };
-    crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::add_arguments(
+    monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::add_arguments(
         &mut command,
         all.as_slice(),
-        crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner::Wrapper,
+        monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner::Wrapper,
         command_start,
     );
     let mut in_place = in_push_environment(command, git);
     // The push environment is built from nothing, so the marker is added after it: this start says it is Git's too.
-    crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::started_as_git::mark_real_git_start(
+    monochromatic_waits_logs_and_checksums::the_chain_of_starts_and_the_cached_git_version::started_as_git::mark_real_git_start(
         &mut in_place,
-        crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::start_marker::StartMode::Child,
+        monochromatic_waits_logs_and_checksums::the_chain_of_starts_and_the_cached_git_version::start_marker::StartMode::Child,
     );
     return in_place;
 }

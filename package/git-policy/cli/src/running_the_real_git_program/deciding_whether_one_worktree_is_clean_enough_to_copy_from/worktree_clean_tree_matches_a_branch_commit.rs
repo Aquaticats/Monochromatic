@@ -74,7 +74,7 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::obje
 // ```ts
 // import { isLineFeedByte } from './the-bytes-that-separate-lines-paths-and-words.ts';
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+use monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 // What:     `use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;`
 //           imports the object format of a repository.
 // Why:      Object names are twenty bytes for SHA-1 and thirty-two for SHA-256.
@@ -105,7 +105,7 @@ use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_
     CleanRefusal,
     CleanRefusalKind,
 };
-// What:     `use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{GitContext, GitOutput, GitRequest};`
+// What:     `use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{GitContext, GitOutput, GitRequest};`
 //           imports the request and context types every Git child runs with.
 // Why:      The runs name the registration and worktree explicitly and remove a caller's repository variables.
 //
@@ -113,7 +113,7 @@ use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_
 // ```ts
 // import type { GitContext, GitOutput, GitRequest } from './transaction-git-request-and-reply-types';
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,

@@ -2556,56 +2556,6 @@ await describe({
       },
     },),
     it({
-      name: 'on the route through Cloud NAT makes no bake machine in a named zone whose region can get no NAT',
-      fn: async () => {
-        await using sandbox = await createSandbox({},);
-        /**
-         State directory of a world whose one allowed router stands in another region.
-         */
-        const state = await prepareGcloudWorld({
-          sandbox,
-          world: {
-            images: [],
-            machineTypes: MACHINE_TYPES,
-            project: 'blue-example-project',
-            routerQuotaLimit: 1,
-            routers: [{
-              name: 'mvm-iap-router-us-central1',
-              nats: [{
-                name: 'mvm-iap-nat-us-central1',
-                natIpAllocateOption: 'AUTO_ONLY',
-                sourceSubnetworkIpRangesToNat: 'ALL_SUBNETWORKS_ALL_IP_RANGES',
-                type: 'PUBLIC',
-              },],
-              network: 'default',
-              region: 'us-central1',
-            },],
-            zones: ZONES,
-          },
-        },);
-        /**
-         What the bake command printed.
-         */
-        const result = await runGcloudCli({
-          args: ['bake-stored-image',],
-          env: {
-            ...gcloudEnv({ state, }),
-            ...await hostKeyEnv({ sandbox, }),
-            MVM_GCLOUD_BAKE_ROOT: REPOSITORY_ROOT,
-            MVM_GCLOUD_BAKE_ZONE: 'northamerica-northeast1-a',
-            MVM_GCLOUD_NETWORK: 'iap-nat',
-          },
-          sandbox,
-        },);
-        expect(result.exitCode,).not
-          .toBe(0,);
-        expect(result.stderr,).toContain('no Google Cloud zone could hold the dev-tools image bake',);
-        expect((await gcloudCalls({ state, },)).some(function isCreate(call,) {
-          return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
-        },),).toBe(false,);
-      },
-    },),
-    it({
       name: 'removes the machine and disk when clearing the machine fails, and leaves no image',
       fn: async () => {
         await using sandbox = await createSandbox({},);

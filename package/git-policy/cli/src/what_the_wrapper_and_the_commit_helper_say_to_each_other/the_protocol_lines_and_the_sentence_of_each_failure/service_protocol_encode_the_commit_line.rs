@@ -10,14 +10,14 @@
 //! const commitLine = (request: CommitRequest) => JSON.stringify({ type: 'commit', version: PROTOCOL_VERSION, ...request });
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
+use monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_the_fields_of_a_message::{
     change_json,
     cleanup_json,
     programs_json,
     put,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     CommitRequest,
     MAX_LINE_BYTES,
     PROTOCOL_VERSION,
@@ -171,7 +171,7 @@ pub fn commit_request_fits(request: &CommitRequest) -> bool {
     // A request that already carries a list keeps it, so a caller that gave one is not overruled by this process's environment.
     if delivered.programs.is_none() {
         delivered.programs =
-            Some(crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of_this_process());
+            Some(monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of_this_process());
     }
     // The reader counts the line break it reads as part of the line, so the break is part of the budget here too.
     return commit_line(&delivered).len() + 1 <= MAX_LINE_BYTES;

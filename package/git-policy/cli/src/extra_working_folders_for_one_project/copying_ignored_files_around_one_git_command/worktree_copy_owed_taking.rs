@@ -16,8 +16,8 @@
 //! const taking = await takeTheCopy(root, claim); // undefined when another command holds it
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::{
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError;
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::{
     CopyOwner,
     current_copy_owner,
     token_owner_is_dead,
@@ -76,7 +76,7 @@ fn taking_marks_of(
         Ok(listing) => listing,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
         Err(error) => {
-            return Err(crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::raw_failure(
+            return Err(monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::raw_failure(
                 &error,
             ));
         }
@@ -86,7 +86,7 @@ fn taking_marks_of(
     let mut names: Vec<String> = Vec::new();
     for listed in listing {
         let name: String = listed
-            .map_err(crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::raw_failure_of)?
+            .map_err(monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::raw_failure_of)?
             .file_name()
             .to_string_lossy()
             .into_owned();
@@ -184,16 +184,16 @@ pub(crate) fn take_the_copy(
             use std::io::Write as _;
             written
                 .write_all(owner.token().as_bytes())
-                .map_err(crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::raw_failure_of)?;
+                .map_err(monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::raw_failure_of)?;
             written
                 .sync_all()
-                .map_err(crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::raw_failure_of)?;
+                .map_err(monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::raw_failure_of)?;
             Ok(Some(Taking {
                 path,
             }))
         }
         Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => Ok(None),
-        Err(error) => Err(crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::raw_failure(
+        Err(error) => Err(monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::raw_failure(
             &error,
         )),
     };
@@ -227,7 +227,7 @@ pub(crate) fn the_command_filling_the_stage(
         // A marker is a file this wrapper wrote, and it is read through the plain reader so a pipe at its name cannot
         // wait: the same reason the take above reads its own markers that way.
         let token: Option<String> =
-            match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(mark.as_path()) {
+            match monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(mark.as_path()) {
                 Ok(text) => Some(text.trim().to_string()),
                 Err(_unreadable) => None,
             };
@@ -319,14 +319,14 @@ pub(crate) fn remove_dead_taking_marks(root: &Path) -> Result<(), WorktreeCopyEr
         Ok(listing) => listing,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
         Err(error) => {
-            return Err(crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::raw_failure(
+            return Err(monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::raw_failure(
                 &error,
             ));
         }
     };
     for listed in listing {
         let path: PathBuf = listed
-            .map_err(crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::raw_failure_of)?
+            .map_err(monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::raw_failure_of)?
             .path();
         let name: String = path
             .file_name()

@@ -18,7 +18,7 @@ use super::{
 /// The generated inputs the owner-record and index-lock controls already share.
 use crate::owners::tests::inputs;
 /// The folder names a claim file's first line is spelled with.
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
 /// The decoder and the record it returns.
 use git_policy_cli::converting_the_main_checkout::single_owner_claim_record::{
     ClaimRecord,

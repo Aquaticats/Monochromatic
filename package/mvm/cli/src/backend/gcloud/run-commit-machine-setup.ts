@@ -1,5 +1,5 @@
 /**
- Resolving one Google Cloud `run-commit` create: its project, zones, route,
+ Resolving one Google Cloud `run-commit` create: its project, zones,
  host key, price list, priced options and the kept template disk whose zone is
  tried first.
 
@@ -25,7 +25,6 @@ import {
   GCLOUD_RUN_COMMIT_DISK_SIZE_GB,
   gcloudMachineTypeOverride,
   gcloudNetworkRoute,
-  type GcloudNetworkRoute,
 } from './config.ts';
 import {
   type GcloudBootImageChoice,
@@ -69,7 +68,6 @@ export type GcloudRunCommitSetup = {
   readonly templateDiskName: string;
   readonly project: GcloudProject;
   readonly zones: readonly string[];
-  readonly route: GcloudNetworkRoute;
   readonly publicKey: string;
   readonly plan: GcloudCreatePlan;
   /**
@@ -82,7 +80,7 @@ export type GcloudRunCommitSetup = {
    */
   ordered: readonly GcloudCreateOption[];
   /**
-   Options this create tries once no kept disk stands, in standing NAT and price order.
+   Options this create tries once no kept disk stands, in price order.
    */
   orderedWithoutKeptDisk: readonly GcloudCreateOption[];
   /**
@@ -177,10 +175,8 @@ export async function resolveGcloudRunCommitSetup({
     ...(request.location === undefined ? {} : { location: request.location, }),
     project,
   },);
-  /**
-   Network route chosen by the owner's answer.
-   */
-  const route = gcloudNetworkRoute();
+  // Refuses the removed iap-nat route before any machine is made.
+  gcloudNetworkRoute();
   /**
    Time this create chooses the stored image and ages it at.
    */
@@ -403,7 +399,6 @@ export async function resolveGcloudRunCommitSetup({
     plan,
     project,
     publicKey,
-    route,
     ...((storedImage === undefined) ? {} : { storedImage, }),
     startImageBake: (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK) && imageChoice.startBake,
     startImageBakeWithoutKeptDisk: imageChoice.startBake,

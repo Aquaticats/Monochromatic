@@ -15,7 +15,7 @@
 //! function effectiveEnvironment(overlay: [string, string][]): [string, string][];
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::{
+use monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::{
     COUNT_VARIABLE,
     environment_value,
     parse_config_count,

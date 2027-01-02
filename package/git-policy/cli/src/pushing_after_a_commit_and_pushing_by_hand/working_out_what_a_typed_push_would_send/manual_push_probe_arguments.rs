@@ -78,7 +78,7 @@ pub fn probe_arguments(
     for setting in [
         format!(
             "core.hooksPath={}",
-            crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::NO_HOOKS_DIRECTORY
+            monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::NO_HOOKS_DIRECTORY
         ),
         String::from("hook.pre-push.enabled=false"),
         String::from("core.abbrev=no"),

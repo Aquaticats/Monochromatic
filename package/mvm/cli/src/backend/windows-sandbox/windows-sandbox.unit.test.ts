@@ -637,6 +637,76 @@ await describe({
       timeout: 120_000,
     },),
     it({
+      name: 'destroy --all ends the other two sandboxes, fails, and names da-02 with Windows Sandbox\'s reason',
+      fn: async () => {
+        const { root, state, } = await sandboxWorld();
+        await withEnv(envOf({ root, state, },), async () => {
+          /**
+           Checkout mark this checkout writes into its notes.
+           */
+          const checkout = await checkoutOf(process.cwd(),);
+          const ids = [
+            '11111111-1111-1111-1111-111111111101',
+            '11111111-1111-1111-1111-111111111102',
+            '11111111-1111-1111-1111-111111111103',
+          ];
+          const names = [
+            'da-01',
+            'da-02',
+            'da-03',
+          ];
+          for (const name of names) {
+            // oxlint-disable-next-line no-await-in-loop -- one short folder, each named
+            await mkdir(join(root, `${name}-attempt`,), { recursive: true, },);
+          }
+          await writeFile(
+            hostNotesPath('windows',),
+            JSON.stringify(names.map(function note(name, index) {
+              return {
+                attempt: `${name}-attempt`,
+                backend: 'windows-sandbox',
+                checkout,
+                computer: 'this-computer',
+                createdAt: '2026-12-25T20:00:00.000Z',
+                folder: join(root, `${name}-attempt`,),
+                machineId: ids[index] ?? '',
+                name,
+                pid: 1,
+                state: 'ready',
+              };
+            },),),
+          );
+          await mkdir(join(state, 'win-host',), { recursive: true, },);
+          await writeFile(
+            join(state, 'win-host', 'sandboxes.json',),
+            JSON.stringify(ids,),
+          );
+          await setWorld({
+            state,
+            world: {
+              mode: 'ok',
+              sandboxesStaying: [ids[1] ?? ''],
+            },
+          },);
+          let refused: unknown;
+          try {
+            await windowsSandboxBackend.destroyAll();
+          }
+          catch (error: unknown) {
+            refused = error;
+          }
+          expect(String(refused,),).toContain('da-02',);
+          expect(String(refused,),).toContain('is still open',);
+          expect(await sandboxIds(state,),).toStrictEqual([ids[1] ?? '',],);
+          const left = await readHostNotes({ alias: 'win-host', os: 'windows', },);
+          expect(left.map(function name(note,) {
+            return note.name;
+          },),).toStrictEqual(['da-02',],);
+        },);
+      },
+      timeout: 120_000,
+    },),
+    it({
       name: 'waits for an exec command that runs past the small bound handed in and returns its status and both streams',
       fn: async () => {
         const { root, state, } = await sandboxWorld();

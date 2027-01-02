@@ -56,7 +56,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_sta
     read as read_note,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::{
     SERVICE_GONE_AFTER_A_STOP,
     WARM_REQUEST_CONNECT_CEILING,
 };

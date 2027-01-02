@@ -111,7 +111,7 @@ fn a_merge_conclusion_copies_its_entries_without_flushing_the_disk() {
     let transaction: PathBuf = root.join("transaction");
     std::fs::create_dir(&transaction).expect("transaction");
     let _earlier =
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
     copy_conclusion_state(
         &git_context(),
         repo.as_path(),
@@ -122,7 +122,7 @@ fn a_merge_conclusion_copies_its_entries_without_flushing_the_disk() {
     )
     .expect("copy");
     let synced: Vec<PathBuf> =
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
     assert!(
         synced.is_empty(),
         "nothing of a merge conclusion's copy is flushed: {synced:?}"
@@ -160,7 +160,7 @@ fn a_files_copy_names_nothing_in_the_store_so_it_writes_no_record_and_syncs_no_f
     let transaction: PathBuf = root.join("transaction");
     std::fs::create_dir(&transaction).expect("transaction");
     let _earlier =
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
     copy_conclusion_state(
         &git_context(),
         repo.as_path(),
@@ -171,7 +171,7 @@ fn a_files_copy_names_nothing_in_the_store_so_it_writes_no_record_and_syncs_no_f
     )
     .expect("copy");
     let synced: Vec<PathBuf> =
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
     assert!(
         synced.is_empty(),
         "nothing in the copy is flushed: {synced:?}"
@@ -216,7 +216,7 @@ fn a_reftable_copy_keeps_the_record_and_its_flush() {
     let transaction: PathBuf = root.join("transaction");
     std::fs::create_dir(&transaction).expect("transaction");
     let _earlier =
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
     copy_conclusion_state(
         &git_context(),
         repo.as_path(),
@@ -234,7 +234,7 @@ fn a_reftable_copy_keeps_the_record_and_its_flush() {
         "{}\n"
     );
     let synced: Vec<PathBuf> =
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
     assert!(
         synced.contains(&record),
         "the reftable record is flushed: {synced:?}"
@@ -406,11 +406,11 @@ fn a_merge_in_progress_copies_its_entries_and_flushes_neither_copy() {
     // records none is a copy that made none.
     let control: PathBuf = root.join("control");
     let _earlier =
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(control.as_path(), b"control\n")
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(control.as_path(), b"control\n")
         .expect("control");
     let control_syncs: Vec<PathBuf> =
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
     assert_eq!(
         control_syncs,
         vec![control],
@@ -426,7 +426,7 @@ fn a_merge_in_progress_copies_its_entries_and_flushes_neither_copy() {
     )
     .expect("copy");
     let synced: Vec<PathBuf> =
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
     assert!(
         synced.is_empty(),
         "a merge's copies are published without a flush: {synced:?}"

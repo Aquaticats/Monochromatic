@@ -17,7 +17,7 @@
 //! ```
 
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory;
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 // What:     `debug` and `warn` write the removal's diagnostic lines: a missing chromapm is a debug line, and every other refusal a warning.
 // Why:      A removal with no chromapm has nothing left undone, so a person sees no line by default;
 //           a command's refusal is a plain line without the service log's `at_ms`.
@@ -26,7 +26,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_
 // ```ts
 // // The package's own logger, called by tag.
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
     debug,
     warn,
 };

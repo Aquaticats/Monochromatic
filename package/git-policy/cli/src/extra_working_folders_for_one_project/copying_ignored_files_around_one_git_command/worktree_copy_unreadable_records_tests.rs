@@ -28,7 +28,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     PendingJournal,
     Phase,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::{
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::{
     CopyOwner,
     copy_owner_of_process,
 };
@@ -99,7 +99,7 @@ fn dead_owner() -> CopyOwner {
     return CopyOwner {
         pid,
         birth_identity: birth,
-        pid_namespace: crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace(),
+        pid_namespace: monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace(),
     };
 }
 

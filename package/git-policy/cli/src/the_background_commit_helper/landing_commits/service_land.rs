@@ -51,7 +51,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of
 #[cfg(test)]
 use crate::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::list_intents;
 #[cfg(test)]
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 #[cfg(test)]
 use std::path::Path;
 
@@ -60,7 +60,7 @@ use crate::running_the_real_git_program::reading_every_git_setting_once_and_look
     read_config_snapshot,
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::Announcer;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
 };

@@ -5,7 +5,7 @@
 
  The bake machine is the cheapest type at the measured optimum: an
  `n4-highcpu-2` (2 vCPUs, 4 GiB) on spot with the delete termination action,
- a boot disk of the size a create asks for, and the same network route and
+ a boot disk of the size a create asks for, and the same network flags and
  credential-less metadata as every other mvm machine.
 
  What size costs least over a whole bake, measured on 2027-01-02, is recorded
@@ -26,7 +26,6 @@ import {
 import {
   bootDiskTypeForMachineType,
   GCLOUD_BOOT_DISK_SIZE_GB,
-  type GcloudNetworkRoute,
 } from './config.ts';
 import {
   gcloudImageArgs,
@@ -69,8 +68,6 @@ const BAKE_MACHINE_LABELS: string = gcloudLabelsOf('bake',);
 
  @param publicKey - trimmed host public key line the guest accepts
 
- @param route - network route the backend uses
-
  @param zone - zone the bake machine stands in
 
  @param cachyosImage - stored plain CachyOS image the machine starts from, for
@@ -82,7 +79,7 @@ const BAKE_MACHINE_LABELS: string = gcloudLabelsOf('bake',);
 
  @example
  ```ts
- const args = bakeInstanceCreateArgs({ fullName: 'mvm-bake-01234567-1767000000000', project, publicKey, route: 'iap-nat', zone: 'us-central1-a' });
+ const args = bakeInstanceCreateArgs({ fullName: 'mvm-bake-01234567-1767000000000', project, publicKey, zone: 'us-central1-a' });
  ```
  */
 export function bakeInstanceCreateArgs({
@@ -90,14 +87,12 @@ export function bakeInstanceCreateArgs({
   fullName,
   project,
   publicKey,
-  route,
   zone,
 }: {
   readonly cachyosImage?: string;
   readonly fullName: string;
   readonly project: GcloudProject;
   readonly publicKey: string;
-  readonly route: GcloudNetworkRoute;
   readonly zone: string;
 },): readonly string[] {
   return [
@@ -118,7 +113,7 @@ export function bakeInstanceCreateArgs({
     `--boot-disk-type=${bootDiskTypeForMachineType(BAKE_MACHINE_TYPE,)}`,
     '--no-service-account',
     '--no-scopes',
-    ...gcloudNetworkArgs(route,),
+    ...gcloudNetworkArgs(),
     // The account label is what every later command logs in by.
     `--labels=${BAKE_MACHINE_LABELS}${(cachyosImage === undefined) ? '' : `,${GCLOUD_CACHYOS_ACCOUNT_LABEL}`}`,
     gcloudMetadataArg({

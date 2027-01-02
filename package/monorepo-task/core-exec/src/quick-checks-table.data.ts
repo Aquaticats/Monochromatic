@@ -450,6 +450,14 @@ export const QUICK_CHECKS: readonly QuickCheck[] = [
     runs: [nodeCommand('package/monorepo-task/core-exec/src/quick-checks-cargo-lock-age.ts',),],
   },
   {
+    name: 'the Cargo lock files depending on a changed crate are current',
+    calledBy: [
+      '**/Cargo.toml',
+      '**/Cargo.lock',
+    ],
+    runs: [nodeCommand('package/monorepo-task/core-exec/src/quick-checks-cargo-locks-current.ts',),],
+  },
+  {
     name: 'the repository linter over the changed static files and the workflow security check',
     calledBy: catalogueReads('lint',),
     runs: [nodeCommand('package/monorepo-task/core-exec/src/ci-push-checks-lint-changed.ts',),],
@@ -534,6 +542,17 @@ export const QUICK_CHECKS: readonly QuickCheck[] = [
       'package/monorepo-task/pants-build/src/',
     ],
     runs: [SANDBOX_DEPS_CHECK_COMMAND,],
+  },
+  {
+    // On 2027-01-02 a new package landed with the version of a library the catalogue had moved on from that night.
+    name: 'the committed files that file-enforcer writes against what it writes today',
+    calledBy: catalogueReads('committed-file-drift',),
+    runs: [[
+      PANTS,
+      '--no-pantsd',
+      'export-codegen',
+      '//:check.files',
+    ],],
   },
   {
     name: 'the package server configuration against what its generator renders from the workspace',

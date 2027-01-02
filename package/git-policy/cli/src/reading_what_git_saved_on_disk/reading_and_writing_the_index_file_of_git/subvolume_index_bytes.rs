@@ -21,7 +21,7 @@
 //! const length = checksumKind(bytes, knownLength);          // 20 or 32, and whether the checksum is all zero
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::{
+use monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::{
     sha1,
     sha256,
 };

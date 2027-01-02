@@ -20,8 +20,8 @@
 //! stateDirectory(workDir, 'claimed'); claimFileName(id, generation, now); parseClaimName(name); entriesOldestFirst(workDir, state)
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::is_a_staging_name;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::is_a_staging_name;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
 use std::path::{
     Path,
@@ -191,7 +191,7 @@ pub(crate) fn new_generation() -> Result<String, String> {
         // Why:  The generation must be made either way.
         Ok(uuid) => Ok(format!(
             "{}{}",
-            crate::waits_logs_names_and_checksums_used_everywhere::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::process_tag().unwrap_or(""),
+            monochromatic_waits_logs_and_checksums::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::process_tag().unwrap_or(""),
             uuid.replace('-', "")
         )),
         Err(error) => Err(format!(

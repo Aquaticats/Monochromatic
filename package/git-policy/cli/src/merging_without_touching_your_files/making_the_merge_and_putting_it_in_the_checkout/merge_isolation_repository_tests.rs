@@ -5,7 +5,7 @@
 //! Each runs real Git in a disposable repository.
 
 use super::*;
-use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay;
+use monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::forwarded_command::{
     ResolvedCommand,
     Route,
@@ -70,7 +70,7 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
     git_text,
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
-use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner;
+use monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::resolve_worktree_identity;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_handing_over_finished_merges::owe_the_push_of_a_merge;
 use std::ffi::OsString;
@@ -2853,7 +2853,7 @@ fn a_merge_asks_git_only_about_the_paths_it_writes_before_and_after() {
         paths_between(repo.as_path(), "feature~1", "feature"),
     ];
     let (recording, log): (
-        crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
+        monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
         PathBuf,
     ) = crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recording_context(parent.as_path());
     let environment = crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::switch_off();

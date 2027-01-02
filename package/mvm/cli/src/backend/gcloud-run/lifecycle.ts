@@ -33,6 +33,10 @@ import {
 import { gcloudRunExec, } from './exec.ts';
 import { priceOfJobFromList, } from './size-line.ts';
 import { refuseRunNameReading, } from '../refuse-run-name-reading.ts';
+import {
+  endEveryMachine,
+  throwForStandingMachines,
+} from '../destroy-every-machine.ts';
 import { refuseSpotOnOnDemandBackend, } from '../rental-kind.ts';
 import type {
   Backend,
@@ -371,6 +375,36 @@ export async function gcloudRunDestroy(target: DestroyTarget,): Promise<void> {
 }
 
 /**
+ Ends one recorded Cloud Run job.
+
+ @param record - route record the job's name lives in
+
+ @example
+ ```ts
+ await endRecordedJob({ name: 'dev-01' });
+ ```
+ */
+async function endRecordedJob(record: { readonly name: string; },): Promise<void> {
+  await gcloudRunDestroy({ word: record.name, },);
+}
+
+/**
+ Names one recorded Cloud Run job for a sweep failure.
+
+ @param record - route record the job's name lives in
+
+ @returns the recorded machine name
+
+ @example
+ ```ts
+ recordedJobName({ name: 'dev-01' }); // 'dev-01'
+ ```
+ */
+function recordedJobName(record: { readonly name: string; },): string {
+  return record.name;
+}
+
+/**
  Destroys every Cloud Run job this host recorded.
 
  @throws Error when any removal fails
@@ -385,10 +419,11 @@ export async function gcloudRunDestroyAll(): Promise<void> {
    Records this host wrote for Cloud Run jobs.
    */
   const records = await listContainerRouteRecords({ route: 'gcloud-run', },);
-  for (const record of records) {
-    // oxlint-disable-next-line no-await-in-loop -- one job at a time, each ending its own
-    await gcloudRunDestroy({ word: record.name, },);
-  }
+  throwForStandingMachines(await endEveryMachine({
+    end: endRecordedJob,
+    machines: records,
+    nameOf: recordedJobName,
+  },),);
 }
 
 //endregion Destroy

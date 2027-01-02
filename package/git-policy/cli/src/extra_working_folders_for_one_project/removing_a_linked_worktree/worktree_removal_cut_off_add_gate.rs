@@ -100,7 +100,7 @@ use std::path::Path;
 /// const cutOff = theWorktreeIsAnAddCutOffBeforeItsIndex(context, worktree, admin, commonDir); // boolean
 /// ```
 pub(crate) fn the_worktree_is_an_add_cut_off_before_its_index(
-    context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
+    context: &monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
     worktree: &Path,
     admin: &Path,
     common_dir: &Path,

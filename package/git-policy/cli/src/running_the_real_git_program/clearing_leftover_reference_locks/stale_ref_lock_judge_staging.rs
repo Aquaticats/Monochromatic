@@ -20,9 +20,9 @@
 
 /// What the pid file beside the lock says,
 /// which a staging file never has.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::PidFile;
+use monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::PidFile;
 /// What a judgement concluded and why a lock may be removed.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::{
+use monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::{
     Proof,
     Verdict,
 };

@@ -23,7 +23,7 @@
 // ```ts
 // import type { GitContext } from '../transaction_git_request_and_reply_types';
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 // What:     `debug` and `warn` write the hand-over's diagnostic lines to standard error.
 // Why:      A wake that fails warns, and a hand-over that stands says so in the journal.
 //
@@ -31,7 +31,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 // ```ts
 // // no equivalent; the package's own logger, called by tag
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
     debug,
     warn,
 };
@@ -67,8 +67,8 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 // ```ts
 // import { createHash } from 'node:crypto';
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1;
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
+use monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
 // What:     `now_iso` is the enqueue time text every work item carries.
 // Why:      The work item record requires one.
 //
@@ -76,7 +76,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 // ```ts
 // // Built in: new Date().toISOString()
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 // What:     `deleting_name` builds the hidden sibling name from a 64-bit id.
 // Why:      The wrapper's scans already recognize that shape as this program's own (`is_a_leaving_name`).
 //
@@ -137,7 +137,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 // ```ts
 // import { Phase, reachTransactionPhase } from '../phase_markers_for_crash_tests';
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::{
+use monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::{
     Phase,
     reach_transaction_phase,
 };

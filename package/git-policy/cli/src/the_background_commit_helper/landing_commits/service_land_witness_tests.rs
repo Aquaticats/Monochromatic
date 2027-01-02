@@ -12,7 +12,7 @@ use super::tests::{
 use super::*;
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::service_land_finish::recover;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks;
+use monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support as hooks;
 use crate::the_background_commit_helper::landing_commits::service_journal_file_names::{
     DONE_EXTENSION,
     OPEN_EXTENSION,
@@ -326,7 +326,7 @@ fn a_changed_index_resets_no_path_of_the_batch() {
 /// Returns the record of the commit's cleanup.
 fn conflicted_autostash(
     world: &World
-) -> crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::Cleanup{
+) -> monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::Cleanup{
     use std::io::Write as _;
     let scratch: PathBuf = world.root.join("scratch");
     let shadow: PathBuf = scratch.join("shadow");
@@ -390,7 +390,7 @@ fn conflicted_autostash(
             .expect("update-index ends")
             .success()
     );
-    return crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::Cleanup {
+    return monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::Cleanup {
         git_dir: world.root.join("no-such-git-dir"),
         scratch,
         reftable: false,
@@ -462,8 +462,8 @@ fn a_session_that_stages_between_the_stale_lock_and_the_restart_is_kept() {
         world.repo.join(".git/index.lock"),
         format!(
             "{}{}1 {dead} gone\n",
-            crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::LOCK_MARKER,
-            crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::MARKER_VERSION
+            monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_marker::LOCK_MARKER,
+            monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_marker::MARKER_VERSION
         ),
     )
     .expect("stale lock");

@@ -20,7 +20,7 @@
 //! const text = targetForTheNewPlace(readLink(sourceLink), sourceLink, sourceRoot); symlink(text, linkInTheCopy);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::cleaning_up_a_path_by_its_text::normalized_path;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::cleaning_up_a_path_by_its_text::normalized_path;
 use std::ffi::OsString;
 use std::path::{
     Component,

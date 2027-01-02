@@ -22,7 +22,7 @@ use crate::merging_without_touching_your_files::reading_the_checkout_where_a_mer
     PathLeftInTheWay,
     UntrackedInTheWay,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of;
 use monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote;
 use std::path::Path;
 /// How many paths one sentence names before it says how many the folder holds besides.

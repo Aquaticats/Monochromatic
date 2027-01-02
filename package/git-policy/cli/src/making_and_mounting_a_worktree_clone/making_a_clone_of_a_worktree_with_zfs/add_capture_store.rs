@@ -29,7 +29,7 @@ use super::add_capture_record::{
     parse_capture,
     read_prefix,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_record_bound::capture_bound;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use std::ffi::OsStr;
@@ -280,7 +280,7 @@ pub fn marker_is_ours(
     let bytes: Vec<u8> = match read_regular_file(path.as_path(), limit) {
         Ok(found) => found,
         Err(
-            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing,
+            monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing,
         ) => return Ok(false),
         Err(refusal) => {
             return Err(format!(
@@ -403,7 +403,7 @@ fn publish_once(
         .mode(RECORD_MODE)
         .open(staging_path.as_path())?;
     let stop_half: bool = stop_half_written
-        && crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(
+        && monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(
             crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_stop_after_variable::STOP_AFTER_VARIABLE,
         )
         .as_deref()

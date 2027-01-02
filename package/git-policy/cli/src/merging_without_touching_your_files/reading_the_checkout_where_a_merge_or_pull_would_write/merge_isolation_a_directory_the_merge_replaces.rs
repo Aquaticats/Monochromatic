@@ -44,7 +44,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     worktree_path,
 };
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::paths_a_dirty_worktree_holds::listed;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
 };
@@ -284,14 +284,14 @@ fn the_directory_holds_only_the_branchs_own_bytes(
     )) {
         Ok(Ok(found)) => found,
         Ok(Err(refusal)) => {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "theDirectoryHoldsOnlyTheBranchsOwnBytes",
                 format!("the difference could not be read, so the directory counts as changed: {refusal}").as_str(),
             );
             return false;
         }
         Err(refusal) => {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "theDirectoryHoldsOnlyTheBranchsOwnBytes",
                 format!(
                     "the runtime refused the read, so the directory counts as changed: {refusal}"

@@ -47,7 +47,7 @@ use monochromatic_dependent_version_bump_check::planning_version_bumps_of_depend
 /// The incumbent's message for a version that cannot be bumped.
 use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_release::unsupported_message;
 /// The lifecycle point the policy runs at.
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 
 /// What:
 /// The finding code of a dependent whose version must move with a raised dependency.

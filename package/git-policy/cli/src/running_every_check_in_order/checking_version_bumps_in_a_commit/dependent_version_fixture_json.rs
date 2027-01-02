@@ -122,7 +122,7 @@ pub fn quote(value: &str) -> String {
 pub fn quote_hex(bytes: &[u8]) -> String {
     return format!(
         "\"{}\"",
-        crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes)
+        monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes)
     );
 }
 

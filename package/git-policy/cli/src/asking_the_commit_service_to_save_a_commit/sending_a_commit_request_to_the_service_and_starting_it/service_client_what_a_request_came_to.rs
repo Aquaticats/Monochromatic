@@ -19,7 +19,7 @@
 //!   | { kind: 'moved' };
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::LandedCapture;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::LandedCapture;
 /// What a request came to.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Submitted {

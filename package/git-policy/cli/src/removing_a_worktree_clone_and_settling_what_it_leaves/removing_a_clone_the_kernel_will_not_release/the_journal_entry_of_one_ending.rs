@@ -32,7 +32,7 @@
 //! const line = theLineAndItsEntry({ dataset, nonce }, { namespace, mountId, pid, started, session, foundBy, signals, result });
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::a_line_a_command_printed_once_kept_in_the_journal::keep_the_line_in_the_journal;
+use monochromatic_waits_logs_and_checksums::keeping_a_line_the_wrapper_printed_in_the_journal::a_line_a_command_printed_once_kept_in_the_journal::keep_the_line_in_the_journal;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_acts_journal_lines::{
     ABlockersEnd,
     AStoppedUnit,

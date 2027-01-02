@@ -25,7 +25,7 @@
 // `&u8` borrows the byte,
 // as `split` hands it over.
 // The answer is the shared one: `is_nul_byte`.
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
 /// The one file look of each read handed to the blocking pool,
 /// so a disk that makes it wait holds no worker of the runtime
@@ -39,7 +39,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git_awaiting::run_git_checked_awaiting;
 /// Running real Git for a blob hash,
 /// on either face.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
@@ -473,7 +473,7 @@ pub fn the_repository_records_file_modes(
         Ok(found) => found,
         // A read the runtime refused proves nothing, so the strict answer is kept.
         Err(refusal) => {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "theRepositoryRecordsFileModes",
                 format!("core.filemode could not be read, so it counts as recorded: {refusal}")
                     .as_str(),

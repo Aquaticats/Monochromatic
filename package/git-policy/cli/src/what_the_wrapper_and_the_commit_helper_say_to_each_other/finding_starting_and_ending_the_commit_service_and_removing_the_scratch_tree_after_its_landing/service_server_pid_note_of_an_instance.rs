@@ -279,7 +279,7 @@ pub(crate) fn text(pid: i32) -> Option<String> {
     // ```ts
     // const identity = identityOfProcess(pid); if (identity === undefined) return undefined;
     // ```
-    let identity: String = crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::identity_of_process(i64::from(pid))?;
+    let identity: String = monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::identity_of_process(i64::from(pid))?;
     // What: `Some(...)` is the present variant of `Option`, wrapping the text; with no `;` it is this function's return.
     // Why: the caller writes this exact text and keeps it for the comparison at the end.
     //
@@ -444,7 +444,7 @@ fn read_text(path: &Path) -> Option<String> {
     // const bytes = readRegularFile(path, LONGEST_NOTE_BYTES); if (!bytes) return;
     // ```
     let bytes: Vec<u8> =
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file(
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file(
             path,
             LONGEST_NOTE_BYTES,
         )

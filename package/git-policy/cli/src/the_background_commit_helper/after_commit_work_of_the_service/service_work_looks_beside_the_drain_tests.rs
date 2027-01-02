@@ -24,7 +24,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     WorkKind,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::DONE;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::hold_the_point;
+use monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::hold_the_point;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_next_of;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::enqueue;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::settle;
@@ -1023,8 +1023,8 @@ fn a_slot_claim_holder_killed_without_a_command_still_brings_the_try() {
     let handler: UpkeepStartingLooks = handler_counting(&maintenances);
     let wait: Duration = drain(common.as_path(), &handler, &ClaimTime::read())
         .expect("the drain names a later look");
-    assert!(wait >= crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER);
-    assert!(wait <= crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING);
+    assert!(wait >= monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER);
+    assert!(wait <= monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING);
     assert_eq!(
         maintenances.load(Ordering::SeqCst),
         0,
@@ -1061,7 +1061,7 @@ fn a_give_way_asker_killed_without_a_command_still_brings_the_try() {
     let handler: UpkeepStartingLooks = handler_counting(&maintenances);
     let wait: Duration = drain(common.as_path(), &handler, &ClaimTime::read())
         .expect("the drain names a later look");
-    assert!(wait >= crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER);
+    assert!(wait >= monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER);
     assert_eq!(
         maintenances.load(Ordering::SeqCst),
         0,

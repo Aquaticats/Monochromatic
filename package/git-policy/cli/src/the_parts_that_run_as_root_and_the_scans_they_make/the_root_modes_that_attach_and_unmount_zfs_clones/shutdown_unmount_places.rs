@@ -123,7 +123,7 @@ impl ShutdownUnmountPlaces {
     /// or it holds nothing,
     /// because a boot identifier of no characters matches no record.
     pub(crate) fn this_boot(&self) -> Result<String, String> {
-        let text: String = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(self.boot_identity.as_path()) {
+        let text: String = match monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(self.boot_identity.as_path()) {
             Ok(text) => text,
             Err(error) => {
                 return Err(format!(

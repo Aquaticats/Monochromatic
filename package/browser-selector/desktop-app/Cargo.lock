@@ -2880,6 +2880,7 @@ dependencies = [
 name = "monochromatic-server-life"
 version = "0.1.0-alpha.1"
 dependencies = [
+ "connection-between-a-client-and-its-server",
  "libc",
  "monochromatic-starting-and-watching-programs",
 ]

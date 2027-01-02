@@ -48,9 +48,10 @@ Then:
 
 Decided by the owner on 2027-01-02:
 [Pants decides which checks run and remembers what passed](../decision/pants-decides-which-checks-run-and-remembers-what-passed.md).
-The order of work is on that page.
-Nothing of it is built yet.
-Until it is,
+The order of work is on that page,
+and what is built and what is next
+[in the handover of the work against waste](what-is-open-in-the-work-against-waste.md#every-check-through-pants).
+Until it has replaced them,
 nobody builds on the programs that choose,
 divide or remember;
 they are only repaired when they are red.

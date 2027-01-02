@@ -73,7 +73,7 @@ fn the_awaited_walk_decides_what_the_synchronous_one_decides() {
     let history: History = history("capture-order-awaiting-agrees", 3);
     let scratch: PathBuf = history.root.join("scratch");
     std::fs::create_dir_all(scratch.as_path()).expect("scratch");
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let common: PathBuf = history.repo.join(".git");
     let objects: PathBuf = common.join("objects");
@@ -132,7 +132,7 @@ fn a_capture_with_no_stamp_is_decided_the_same_way_by_both_faces() {
     let history: History = history("capture-order-awaiting-unsampled", 2);
     let scratch: PathBuf = history.root.join("scratch");
     std::fs::create_dir_all(scratch.as_path()).expect("scratch");
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let common: PathBuf = history.repo.join(".git");
     let objects: PathBuf = common.join("objects");

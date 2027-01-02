@@ -262,7 +262,7 @@ impl Stops {
         // The stop switch is read alone, so a control build that also arms a hold does not read the
         // hold switches as it stops after a step.
         if let Some(value) =
-            crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(STOP_AFTER_VARIABLE)
+            monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(STOP_AFTER_VARIABLE)
         {
             let text: String = match value.into_string() {
                 Ok(text) => text,
@@ -273,15 +273,15 @@ impl Stops {
             return Stops::named(text.as_str());
         }
         // The hold switches a control of the add arms, which a release build never reads.
-        let hold_step: Option<String> = match crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(HOLD_STEP_VARIABLE) {
+        let hold_step: Option<String> = match monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(HOLD_STEP_VARIABLE) {
             Some(value) => value.into_string().ok(),
             None => None,
         };
         let hold_until: Option<std::path::PathBuf> =
-            crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(HOLD_UNTIL_VARIABLE)
+            monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(HOLD_UNTIL_VARIABLE)
                 .map(std::path::PathBuf::from);
         let hold_consume: bool =
-            crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(HOLD_CONSUME_VARIABLE)
+            monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(HOLD_CONSUME_VARIABLE)
                 .is_some();
         return Ok(Stops {
             step: None,
@@ -380,7 +380,7 @@ impl Stops {
             return Ok(());
         };
         let waiting: std::path::PathBuf = until.with_extension("waiting");
-        let began: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso_never_the_same_twice();
+        let began: String = monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso_never_the_same_twice();
         if let Err(error) =
             std::fs::write(waiting.as_path(), format!("waiting {began}\n").as_bytes())
         {
