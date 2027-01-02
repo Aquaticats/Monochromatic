@@ -7,13 +7,12 @@
 //! and application closes carry the queued code and a reason bounded to 123 bytes.
 //! Every close is flushed and driven to completion on the raw `TcpStream`.
 
+/// The bound-after-first-byte wrapper around the loopback TCP stream.
+use super::tcp_connection_stream::TcpConnectionStream;
 /// Standard I/O error kinds for timeout and shutdown handling.
 use std::io;
-/// The loopback stream type and shutdown mode.
-use std::net::{
-    Shutdown,
-    TcpStream,
-};
+/// The loopback stream shutdown mode.
+use std::net::Shutdown;
 /// The deadline and duration types for bounded close handshakes.
 use std::time::{
     Duration,
@@ -176,7 +175,7 @@ pub(super) fn close_for_read_error(error: &Error) -> Option<(CloseCode, &'static
 /// const sendClose = (websocket, code, reason) => websocket.close(closeFrame(code, reason));
 /// ```
 pub(super) fn send_close(
-    websocket: &mut WebSocket<TcpStream>,
+    websocket: &mut WebSocket<TcpConnectionStream>,
     code: CloseCode,
     reason: &str,
 ) {
@@ -209,7 +208,7 @@ pub(super) fn send_close(
 /// };
 /// ```
 pub(super) fn drive_close_handshake(
-    websocket: &mut WebSocket<TcpStream>,
+    websocket: &mut WebSocket<TcpConnectionStream>,
     deadline: Instant,
 ) {
     loop {
@@ -250,7 +249,7 @@ pub(super) fn drive_close_handshake(
 /// };
 /// ```
 pub(super) fn close_and_finish(
-    websocket: &mut WebSocket<TcpStream>,
+    websocket: &mut WebSocket<TcpConnectionStream>,
     code: CloseCode,
     reason: &str,
 ) {

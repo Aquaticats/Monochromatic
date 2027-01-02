@@ -4,6 +4,8 @@ use std::io::Read;
 use std::io::Write;
 use std::net::TcpListener;
 use std::net::TcpStream;
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::TryRecvError;
 use std::thread::JoinHandle;
 use std::time::Duration;
@@ -37,7 +39,13 @@ fn spawn_connection(secret: &str) -> (u16, Channel<AtDriverEvent>, JoinHandle<()
     let secret_text = secret.to_string();
     let join = std::thread::spawn(move || {
         let (stream, _address) = listener.accept().expect("accept test connection");
-        serve_connection(stream, secret_text, 7, sender);
+        serve_connection(
+            Arc::new(stream),
+            secret_text,
+            7,
+            sender,
+            Arc::new(AtomicBool::new(false)),
+        );
     });
     return (port, channel, join);
 }
@@ -565,7 +573,13 @@ fn handshake_is_refused_when_the_compositor_does_not_take_the_connection() {
     let secret_text = TEST_SECRET.to_string();
     let join = std::thread::spawn(move || {
         let (stream, _address) = listener.accept().expect("accept test connection");
-        serve_connection(stream, secret_text, 7, sender);
+        serve_connection(
+            Arc::new(stream),
+            secret_text,
+            7,
+            sender,
+            Arc::new(AtomicBool::new(false)),
+        );
     });
     let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connect test client");
     stream

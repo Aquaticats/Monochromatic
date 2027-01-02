@@ -1,0 +1,171 @@
+//! One loopback TCP stream whose read bound starts with the first byte of a message.
+//!
+//! Sharing one descriptor keeps the handshake,
+//! the refusal fallback,
+//! and the connection loop on the same socket without a second open file.
+
+/// The bound applied after the first byte of a message arrives.
+use super::websocket_close::CONNECTION_IO_TIMEOUT;
+/// Standard input,
+/// output,
+/// and error kinds.
+use std::io::{
+    self,
+    Read,
+    Write,
+};
+/// The loopback stream and its shutdown mode.
+use std::net::{
+    Shutdown,
+    TcpStream,
+};
+/// Shared ownership of the one loopback descriptor.
+use std::sync::Arc;
+/// The length of one bounded message read or write.
+use std::time::Duration;
+
+/// One loopback stream whose read bound starts with the first byte of a message.
+///
+/// What:
+///      `struct TcpConnectionStream { stream: Arc<TcpStream>, first_byte_seen: bool }`.
+///  Shares one loopback descriptor between the handshake,
+///  the refusal fallback,
+///  and the connection loop without duplicating its descriptor.
+/// Why:
+///      A silent client may speak much later,
+///  so the handshake waits for its first byte without a bound,
+///  and only then applies `CONNECTION_IO_TIMEOUT` to the rest of the message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class TcpConnectionStream {
+///   stream: TcpStream; firstByteSeen = false;
+///   read(buffer: Uint8Array): number {
+///     const count = this.stream.read(buffer);
+///     if (!this.firstByteSeen && count > 0) { this.firstByteSeen = true; this.stream.setReadTimeout(CONNECTION_IO_TIMEOUT); }
+///     return count;
+///   }
+/// }
+/// ```
+pub(super) struct TcpConnectionStream {
+    /// The shared loopback stream descriptor.
+    stream: Arc<TcpStream>,
+    /// Whether the first byte of the current message has arrived.
+    first_byte_seen: bool,
+}
+
+impl TcpConnectionStream {
+    /// Wraps the shared loopback stream and bounds reads after the first byte.
+    ///
+    /// What:
+    ///      `pub(super) fn new(stream: Arc<TcpStream>) -> Self`.
+    /// Why:
+    ///      The first read waits without a bound so a silent client is never cut;
+    ///  later reads share the socket's short bound.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const newTcpConnectionStream = (stream) => ({ stream, firstByteSeen: false });
+    /// ```
+    pub(super) fn new(stream: Arc<TcpStream>) -> Self {
+        return Self {
+            stream,
+            first_byte_seen: false,
+        };
+    }
+
+    /// Wraps a stream whose read timeout the caller already set.
+    ///
+    /// What:
+    ///      `pub(super) fn already_bounded(stream: Arc<TcpStream>) -> Self`.
+    /// Why:
+    ///      The accepting thread's refusal path already bounded the whole handshake,
+    ///  so its wrapper must not clear that bound before the first byte.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const alreadyBounded = (stream) => ({ stream, firstByteSeen: true });
+    /// ```
+    pub(super) fn already_bounded(stream: Arc<TcpStream>) -> Self {
+        return Self {
+            stream,
+            first_byte_seen: true,
+        };
+    }
+
+    /// Bounds how long a read from this stream waits.
+    ///
+    /// What:
+    ///      `pub(super) fn set_read_timeout(&self, timeout: Option<Duration>) -> io::Result<()>`.
+    /// Why:
+    ///      The connection loop switches to its short outbound-poll interval after the handshake.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const setReadTimeout = (self, timeout) => self.stream.setReadTimeout(timeout);
+    /// ```
+    pub(super) fn set_read_timeout(
+        &self,
+        timeout: Option<Duration>,
+    ) -> io::Result<()> {
+        return self.stream.set_read_timeout(timeout);
+    }
+
+    /// Shuts down the shared loopback stream.
+    ///
+    /// What:
+    ///      `pub(super) fn shutdown(&self, how: Shutdown) -> io::Result<()>`.
+    /// Why:
+    ///      The close handshake ends the socket the same way as before the wrapper.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const shutdown = (self, how) => self.stream.shutdown(how);
+    /// ```
+    pub(super) fn shutdown(
+        &self,
+        how: Shutdown,
+    ) -> io::Result<()> {
+        return self.stream.shutdown(how);
+    }
+}
+
+impl Read for TcpConnectionStream {
+    /// Reads bytes and bounds the message after its first byte.
+    fn read(
+        &mut self,
+        buffer: &mut [u8],
+    ) -> io::Result<usize> {
+        let mut reader: &TcpStream = self.stream.as_ref();
+        match reader.read(buffer) {
+            Ok(count) => {
+                if count != 0 && !self.first_byte_seen {
+                    self.first_byte_seen = true;
+                    self.stream.set_read_timeout(Some(CONNECTION_IO_TIMEOUT))?;
+                }
+                return Ok(count);
+            }
+            Err(error) if error.kind() == io::ErrorKind::TimedOut => {
+                return Err(io::Error::new(io::ErrorKind::WouldBlock, error));
+            }
+            Err(error) => return Err(error),
+        }
+    }
+}
+
+impl Write for TcpConnectionStream {
+    /// Writes bytes to the shared loopback stream.
+    fn write(
+        &mut self,
+        buffer: &[u8],
+    ) -> io::Result<usize> {
+        let mut writer: &TcpStream = self.stream.as_ref();
+        return writer.write(buffer);
+    }
+
+    /// Flushes the shared loopback stream.
+    fn flush(&mut self) -> io::Result<()> {
+        let mut writer: &TcpStream = self.stream.as_ref();
+        return writer.flush();
+    }
+}
