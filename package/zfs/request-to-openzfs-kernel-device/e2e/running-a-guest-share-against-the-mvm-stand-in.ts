@@ -201,11 +201,11 @@ async function writeShareWorld({
  @param destroyRefusal - what the stand-in's destroy answers instead of removing the machine, or empty text
 
  @param destroyTakenAwayOnce - whether the provider takes the guest back before the first destroy, so that
- *   destroy answers as one of a machine already gone
- *
- * @param listFailsAfterDestroy - whether a listing asked for after a destroy cannot be read
- *
- * @param backendKind - backend the share's guest is made on, Beam when none is named
+ destroy answers as one of a machine already gone
+
+ @param listFailsAfterDestroy - whether a listing asked for after a destroy cannot be read
+
+ @param backendKind - backend the share's guest is made on, Beam when none is named
 
  @param accountOnly - whether this share runs only the delegated account arm
 
