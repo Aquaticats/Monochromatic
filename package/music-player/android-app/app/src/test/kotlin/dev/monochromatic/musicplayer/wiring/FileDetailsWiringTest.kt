@@ -28,7 +28,6 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performKeyInput
@@ -375,8 +374,8 @@ class FileDetailsWiringTest {
         writeInventedFlac(file, listOf("TITLE=Long Comment Song", "LYRICS=FirstPieceMarker short\nSecondPieceMarker last"))
         openThroughRoute()
         settleFrames()
-        composeTestRule.onNodeWithText("SecondPieceMarker", substring = true).performScrollTo()
-        assertWholeInView(composeTestRule.onNodeWithText("SecondPieceMarker", substring = true))
+        composeTestRule.onNode(hasText("SecondPieceMarker", substring = true) or hasContentDescription("SecondPieceMarker", substring = true), useUnmergedTree = true).performScrollTo()
+        assertWholeInView(composeTestRule.onNode(hasText("SecondPieceMarker", substring = true) or hasContentDescription("SecondPieceMarker", substring = true), useUnmergedTree = true))
         composeTestRule.onNodeWithTag(CLOSE_TAG, useUnmergedTree = true)
             .performKeyInput { pressKey(Key.Escape) }
         assertDialogClosed()
@@ -389,8 +388,8 @@ class FileDetailsWiringTest {
         writeInventedFlac(file, listOf("TITLE=Long Comment Song", "LYRICS=FirstPieceMarker short\nSecondPieceMarker last"))
         openThroughRoute()
         settleFrames()
-        composeTestRule.onNodeWithText("SecondPieceMarker", substring = true).performScrollTo()
-        assertWholeInView(composeTestRule.onNodeWithText("SecondPieceMarker", substring = true))
+        composeTestRule.onNode(hasText("SecondPieceMarker", substring = true) or hasContentDescription("SecondPieceMarker", substring = true), useUnmergedTree = true).performScrollTo()
+        assertWholeInView(composeTestRule.onNode(hasText("SecondPieceMarker", substring = true) or hasContentDescription("SecondPieceMarker", substring = true), useUnmergedTree = true))
         composeTestRule.onNodeWithTag(CLOSE_TAG, useUnmergedTree = true)
             .performKeyInput { pressKey(Key.Escape) }
         assertDialogClosed()
