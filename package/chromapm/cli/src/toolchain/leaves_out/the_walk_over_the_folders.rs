@@ -1,51 +1,33 @@
 //! What:
-//! The walk over one checkout's folders that builds the leave-out candidates.
+//! Reads only the folders a tracked package or configuration file says output may stand in.
 //! Why:
-//! A folder that cannot hold a different answer is not opened after one look at the folder itself,
-//! then the walk goes on to its tracked children.
-//! When a tracked folder was deleted while an untracked one was added beside it,
-//! the link count can fit by chance;
-//! the untracked one is then copied along,
-//! and nothing is lost by it.
-//! The remaining folders of one depth run side by side on the process's worker budget,
-//! and the candidate paths stay the same as the serial walk's.
+//! Every tracked package names its output folders without opening source folders,
+//! and the return value must stay the same as the full walk's for those folders.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const outcomes = runAllSideBySide(chunks, (chunk) => chunk.map(readOneFolder));
-//! for (const outcome of outcomes) { emit(outcome.candidates); next.push(...outcome.childFolders); }
+//! const candidates = candidatesOf(state.tracked);
+//! for (const candidate of candidates) process(candidate);
 //! ```
 
-/// Imports `BTreeSet` for the sorted paths the walk found.
-use std::collections::BTreeSet;
-/// Imports `OsStrExt` for building a lock file path from its bytes.
+/// Imports `BTreeMap` and `BTreeSet` for candidate and package sets.
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
+/// Imports `OsStrExt` for turning candidate bytes into a path.
 use std::os::unix::ffi::OsStrExt as _;
-/// Imports `MetadataExt` for the link count of a folder.
-use std::os::unix::fs::MetadataExt as _;
-/// Imports the borrowed and owned path types the walk reads.
+/// Imports the borrowed and owned path types.
 use std::path::{
     Path,
     PathBuf,
 };
-/// Imports the atomic counter and ordering the reader threads share.
-use std::sync::atomic::{
-    AtomicUsize,
-    Ordering,
-};
 
-/// Imports the host reading and the worker count for one batch of folders.
-use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::{
-    HostResources,
-    sliced_workers,
-};
-/// Imports the runner that starts one thread for each share and waits for all of them.
-use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_threads::run_all_side_by_side;
-
-/// Imports the state of one run.
+/// Imports the run state.
 use super::LeavesOut;
-/// Imports the protection check the whole-folder branches need before choosing their answer.
+/// Imports the protection check.
 use super::is_protected;
-/// Imports the listing helper and the names the walk tests.
+/// Imports the file and path helpers the walk uses.
 use super::shared::{
     ListedEntry,
     file_name_bytes,
@@ -53,9 +35,12 @@ use super::shared::{
     join_relative,
     listed_entries,
     matches_cache_rule,
+    parent_bytes,
     path_of,
 };
-/// Imports the Cargo profile lock names and the Cargo scans.
+/// Imports the file resolver for configuration targets.
+use super::the_files_the_answer_reads::resolve_relative_folder;
+/// Imports the Cargo profile names and scans.
 use super::the_cargo_leave_outs::{
     PROFILE_LOCKS,
     is_profile,
@@ -63,70 +48,79 @@ use super::the_cargo_leave_outs::{
     scan_profile,
     scan_target,
 };
-/// Imports the rule a path inside a printed sentence obeys.
-use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
 /// What:
-/// The most reader threads this walk starts for one depth of folders.
+/// How one candidate path is read.
 /// Why:
-/// The brief of 2026-12-31 says never more threads than the crate uses elsewhere,
-/// and the Git wrapper's leave-out walk uses this ceiling
-/// (`package/git-policy/cli/src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_trash_leave_out_walk.rs`,
-/// `WALK_MAX_WORKERS`).
+/// A cache is emitted whole,
+/// a target keeps its filtered parts,
+/// and an output folder is scanned.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const WALK_MAX_WORKERS = 8;
-/// ```
-const WALK_MAX_WORKERS: usize = 8;
-
-/// What:
-/// What reading one folder gives the walk.
-/// Why:
-/// The main thread adds the candidate paths and the next depth's folders after every reader returns.
-struct FolderOutcome {
-    /// The paths this folder says a copy may leave out.
-    candidates: Vec<Vec<u8>>,
-    /// The child folders the walk reads at the next depth.
-    child_folders: Vec<Vec<u8>>,
-}
-
-/// What:
-/// What one reader thread is given.
-/// Why:
-/// The threads borrow the immutable rules and split the depth's folders by the shared counter.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Share = { state: LeavesOut; nlinkCountsSubdirectories: boolean; folders: string[][]; next: { value: number } };
+/// type Kind = 'cache' | 'target' | 'output';
 /// ```
 #[derive(Clone, Copy)]
-struct Share<'a> {
-    /// The rules and tracked folders of the run.
-    state: &'a LeavesOut,
-    /// Whether this filesystem counts subfolders in a folder's link count.
-    nlink_counts_subdirectories: bool,
-    /// The folders of this depth.
-    folders: &'a [Vec<u8>],
-    /// The next folder index for a reader thread.
-    next: &'a AtomicUsize,
+enum CandidateKind {
+    /// A cache or store folder,
+    /// named whole unless it is a Cargo profile.
+    Cache,
+    /// A Cargo target folder,
+    /// named whole or through its smoke scan.
+    Target,
+    /// An output folder whose subfolders may hold caches or targets.
+    Output,
 }
 
 /// What:
-/// Nothing to emit and no child folder to read.
+/// The output slots beside a package or tool configuration file.
 /// Why:
-/// Every branch that skips a folder or finds no candidate answers this same value.
-fn nothing() -> FolderOutcome {
-    return FolderOutcome {
-        candidates: Vec::new(),
-        child_folders: Vec::new(),
-    };
+/// One marker folder probes these names without opening the folder itself.
+const CACHE_PROBES: [&[u8]; 5] = [b".pnpm-store", b".gradle", b".kotlin", b".zig-cache", b".cache"];
+
+/// What:
+/// Whether a tracked file name marks a package or build configuration folder.
+/// Why:
+/// Those folders are where a package manager puts its output.
+fn is_output_marker(name: &[u8]) -> bool {
+    if matches!(
+        name,
+        b"package.json"
+            | b"Cargo.toml"
+            | b"Cargo.lock"
+            | b"build.gradle"
+            | b"build.gradle.kts"
+            | b"settings.gradle"
+            | b"settings.gradle.kts"
+            | b"gradle.properties"
+            | b"build.zig"
+            | b"build.zig.zon"
+            | b"pnpm-workspace.yaml"
+            | b".npmrc"
+            | b"yarn.lock"
+            | b"pnpm-lock.yaml"
+            | b"package-lock.json"
+            | b"bun.lock"
+    ) {
+        return true;
+    }
+    return name.starts_with(b"tsconfig") && name.ends_with(b".json");
+}
+
+/// What:
+/// Whether a folder exists as a real folder,
+/// not a symbolic link.
+/// Why:
+/// The old walk never entered a linked folder.
+fn is_real_folder(path: &Path) -> bool {
+    return std::fs::symlink_metadata(path)
+        .is_ok_and(|facts| return facts.is_dir());
 }
 
 /// What:
 /// Whether a folder holds a `.git` marker.
 /// Why:
-/// A nested checkout is left to the wrapper and the walk does not read inside it.
+/// A nested checkout belongs to the wrapper and is never named.
 fn git_marker_present(folder: &Path) -> bool {
     return std::fs::symlink_metadata(folder.join(".git")).is_ok();
 }
@@ -134,12 +128,13 @@ fn git_marker_present(folder: &Path) -> bool {
 /// What:
 /// Whether a folder holds a regular Cargo profile lock file.
 /// Why:
-/// Cargo makes profile folders at the target's top level and below a target triple,
-/// and the walk reads their parts instead of walking them as ordinary folders.
+/// A cache holding a profile lock is filtered through its profile entries.
 fn profile_lock_present(folder: &Path) -> bool {
     for name in PROFILE_LOCKS {
         let path: PathBuf = folder.join(std::ffi::OsStr::from_bytes(name));
-        if std::fs::symlink_metadata(path.as_path()).is_ok_and(is_a_regular_file) {
+        if std::fs::symlink_metadata(path.as_path())
+            .is_ok_and(|facts| return facts.is_file())
+        {
             return true;
         }
     }
@@ -147,188 +142,286 @@ fn profile_lock_present(folder: &Path) -> bool {
 }
 
 /// What:
-/// Whether one entry's facts are those of a regular file.
+/// Adds one candidate unless another rule already named the path.
 /// Why:
-/// A profile lock counts only when it is a regular file,
-/// not a folder or a symbolic link.
-fn is_a_regular_file(facts: std::fs::Metadata) -> bool {
-    return facts.is_file();
+/// Each path is read once with the strongest kind.
+fn add_candidate(
+    candidates: &mut BTreeMap<Vec<u8>, CandidateKind>,
+    relative: &[u8],
+    kind: CandidateKind,
+) {
+    if is_protected_empty(relative) {
+        return;
+    }
+    candidates.entry(relative.to_vec()).or_insert(kind);
 }
 
 /// What:
-/// The child folders of one listed folder,
-/// skipping `.git`.
+/// Whether a candidate path is empty.
 /// Why:
-/// The walk enters folders only,
-/// and never a nested checkout's Git folder.
-fn child_folders_of(
-    entries: &[ListedEntry],
+/// The checkout root itself is never a leave-out candidate.
+fn is_protected_empty(relative: &[u8]) -> bool {
+    return relative.is_empty();
+}
+
+/// What:
+/// The config-named Cargo target folders from one tracked config file.
+/// Why:
+/// Cargo lets `.cargo/config.toml` name a target or build folder elsewhere.
+fn configured_cargo_folders(
+    root: &Path,
     relative: &[u8],
 ) -> Vec<Vec<u8>> {
-    let mut children: Vec<Vec<u8>> = Vec::new();
-    for entry in entries {
-        if !entry.is_dir || entry.name == b".git" {
+    let full: PathBuf = path_of(root, relative);
+    let Ok(text) = std::fs::read_to_string(full.as_path()) else {
+        return Vec::new();
+    };
+    let Ok(document) = text.parse::<toml::Table>() else {
+        return Vec::new();
+    };
+    let base: Vec<u8> = parent_bytes(parent_bytes(relative)).to_vec();
+    let mut found: Vec<Vec<u8>> = Vec::new();
+    for key in ["target-dir", "build-dir"] {
+        let Some(value) = document
+            .get("build")
+            .and_then(toml::Value::as_table)
+            .and_then(|table| return table.get(key))
+            .and_then(toml::Value::as_str)
+        else {
             continue;
+        };
+        let declared: &str = value.strip_prefix("{workspace-root}/").unwrap_or(value);
+        if let Some(resolved) = resolve_relative_folder(base.as_slice(), declared) {
+            found.push(resolved);
         }
-        children.push(join_relative(relative, entry.name.as_slice()));
     }
-    return children;
+    return found;
 }
 
 /// What:
-/// Reads one folder and answers what it adds to the leave-out paths and the next depth.
+/// Collects every candidate path from the tracked paths and checkout root.
 /// Why:
-/// The reader runs without changing the shared state,
-/// so many folders of one depth are read side by side.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function readOneFolder(share: Share, relative: string): FolderOutcome
-/// ```
-fn read_one_folder(
-    share: Share<'_>,
-    relative: &[u8],
-) -> FolderOutcome {
-    let state: &LeavesOut = share.state;
-    let full: PathBuf = path_of(state.root.as_path(), relative);
-    let name: &[u8] = file_name_bytes(relative);
-    let tracked_children: &[Vec<u8>] = state.folders_the_walk_can_skip.children_of(relative);
-    let has_no_untracked_directories: bool = share.nlink_counts_subdirectories
-        && match std::fs::symlink_metadata(full.as_path()) {
-            Ok(facts) => state
-                .folders_the_walk_can_skip
-                .has_no_untracked_directories(relative, facts.nlink()),
-            Err(_unreadable) => false,
-        };
-    let has_no_child_directories: bool =
-        has_no_untracked_directories && tracked_children.is_empty();
-    if name == b"target" {
-        if git_marker_present(full.as_path()) {
-            return nothing();
+/// The tracked list names every package and configuration without opening a source folder.
+fn candidates_of(state: &LeavesOut) -> BTreeMap<Vec<u8>, CandidateKind> {
+    let mut candidates: BTreeMap<Vec<u8>, CandidateKind> = BTreeMap::new();
+    for name in CACHE_PROBES {
+        if name == b".cache" {
+            add_candidate(&mut candidates, b".cache", CandidateKind::Output);
+        } else {
+            add_candidate(&mut candidates, name, CandidateKind::Cache);
         }
+    }
+    add_candidate(&mut candidates, b"node_modules", CandidateKind::Output);
+    let mut marker_folders: BTreeSet<Vec<u8>> = BTreeSet::new();
+    for relative in &state.tracked {
+        let name: &[u8] = file_name_bytes(relative.as_slice());
+        let folder: &[u8] = parent_bytes(relative.as_slice());
+        if name == b"config.toml" || name == b"config" {
+            if file_name_bytes(folder) == b".cargo" {
+                for configured in configured_cargo_folders(state.root.as_path(), relative.as_slice())
+                {
+                    let kind: CandidateKind = if file_name_bytes(configured.as_slice()) == b"target"
+                    {
+                        CandidateKind::Target
+                    } else {
+                        CandidateKind::Output
+                    };
+                    add_candidate(&mut candidates, configured.as_slice(), kind);
+                }
+            }
+        }
+        if is_output_marker(name) {
+            marker_folders.insert(folder.to_vec());
+        }
+    }
+    for folder in &marker_folders {
+        for name in CACHE_PROBES {
+            if name == b".cache" && folder.is_empty() {
+                continue;
+            }
+            add_candidate(
+                &mut candidates,
+                join_relative(folder.as_slice(), name).as_slice(),
+                CandidateKind::Cache,
+            );
+        }
+        add_candidate(
+            &mut candidates,
+            join_relative(folder.as_slice(), b"node_modules").as_slice(),
+            CandidateKind::Output,
+        );
+        let mut has_cargo: bool = false;
+        let mut has_gradle: bool = false;
+        for relative in &state.tracked {
+            if parent_bytes(relative.as_slice()) != folder.as_slice() {
+                continue;
+            }
+            let name: &[u8] = file_name_bytes(relative.as_slice());
+            if name == b"Cargo.toml" || name == b"Cargo.lock" {
+                has_cargo = true;
+            }
+            if name == b"build.gradle"
+                || name == b"build.gradle.kts"
+                || name == b"settings.gradle"
+                || name == b"settings.gradle.kts"
+                || name == b"gradle.properties"
+            {
+                has_gradle = true;
+            }
+        }
+        if has_cargo {
+            add_candidate(
+                &mut candidates,
+                join_relative(folder.as_slice(), b"target").as_slice(),
+                CandidateKind::Target,
+            );
+        }
+        if has_gradle {
+            add_candidate(
+                &mut candidates,
+                join_relative(folder.as_slice(), b"build").as_slice(),
+                CandidateKind::Output,
+            );
+        }
+    }
+    return candidates;
+}
+
+/// What:
+/// Names one cache folder under its rules.
+/// Why:
+/// A profile lock inside a cache is filtered,
+/// while a plain cache is named whole.
+fn process_cache(
+    state: &LeavesOut,
+    relative: &[u8],
+    found: &mut BTreeSet<Vec<u8>>,
+) {
+    let full: PathBuf = path_of(state.root.as_path(), relative);
+    if git_marker_present(full.as_path()) {
+        return;
+    }
+    if profile_lock_present(full.as_path()) {
         if state.whole_build_folders
             && nearest_manifest_folder(state, relative).is_some()
             && !is_protected(state, relative)
         {
-            return FolderOutcome {
-                candidates: vec![relative.to_vec()],
-                child_folders: Vec::new(),
-            };
+            super::emit(state, found, relative);
+            return;
         }
-        if has_no_child_directories {
-            return nothing();
-        }
-        let entries: Vec<ListedEntry> = match listed_entries(full.as_path()) {
-            Ok(entries) => entries,
-            Err(_unreadable) => return nothing(),
+        let Ok(entries) = listed_entries(full.as_path()) else {
+            return;
         };
         if holds_git_marker(entries.as_slice()) {
-            return nothing();
+            return;
         }
-        return FolderOutcome {
-            candidates: scan_target(state, relative, entries.as_slice()),
-            child_folders: Vec::new(),
-        };
-    }
-    let is_cache_name: bool = matches_cache_rule(relative);
-    if is_cache_name {
-        if git_marker_present(full.as_path()) {
-            return nothing();
+        for candidate in scan_profile(state, relative, entries.as_slice()) {
+            super::emit(state, found, candidate.as_slice());
         }
-        if profile_lock_present(full.as_path()) {
-            if state.whole_build_folders
-                && nearest_manifest_folder(state, relative).is_some()
-                && !is_protected(state, relative)
-            {
-                return FolderOutcome {
-                    candidates: vec![relative.to_vec()],
-                    child_folders: Vec::new(),
-                };
-            }
-            if has_no_child_directories {
-                return nothing();
-            }
-            let entries: Vec<ListedEntry> = match listed_entries(full.as_path()) {
-                Ok(entries) => entries,
-                Err(_unreadable) => return nothing(),
-            };
-            if holds_git_marker(entries.as_slice()) {
-                return nothing();
-            }
-            return FolderOutcome {
-                candidates: scan_profile(state, relative, entries.as_slice()),
-                child_folders: Vec::new(),
-            };
-        }
-        return FolderOutcome {
-            candidates: vec![relative.to_vec()],
-            child_folders: Vec::new(),
-        };
+        return;
     }
-    if has_no_untracked_directories {
-        // A Cargo profile folder holds `deps`, `build` or `.fingerprint`,
-        // which are folders nobody tracks, so the link count would differ;
-        // a lock file alone with no such folder beside it is no build state worth leaving out.
-        return FolderOutcome {
-            candidates: Vec::new(),
-            child_folders: tracked_children.to_vec(),
-        };
+    super::emit(state, found, relative);
+}
+
+/// What:
+/// Names one Cargo target folder under its rules.
+/// Why:
+/// The whole-folder flag can name the target itself,
+/// otherwise its filtered parts are named.
+fn process_target(
+    state: &LeavesOut,
+    relative: &[u8],
+    found: &mut BTreeSet<Vec<u8>>,
+) {
+    let full: PathBuf = path_of(state.root.as_path(), relative);
+    if git_marker_present(full.as_path()) {
+        return;
     }
-    let entries: Vec<ListedEntry> = match listed_entries(full.as_path()) {
-        Ok(entries) => entries,
-        Err(_unreadable) => return nothing(),
+    if state.whole_build_folders
+        && nearest_manifest_folder(state, relative).is_some()
+        && !is_protected(state, relative)
+    {
+        super::emit(state, found, relative);
+        return;
+    }
+    let Ok(entries) = listed_entries(full.as_path()) else {
+        return;
     };
     if holds_git_marker(entries.as_slice()) {
-        return nothing();
+        return;
     }
-    if is_profile(entries.as_slice()) {
-        if state.whole_build_folders
-            && nearest_manifest_folder(state, relative).is_some()
-            && !is_protected(state, relative)
-        {
-            return FolderOutcome {
-                candidates: vec![relative.to_vec()],
-                child_folders: Vec::new(),
-            };
-        }
-        return FolderOutcome {
-            candidates: scan_profile(state, relative, entries.as_slice()),
-            child_folders: Vec::new(),
-        };
+    for candidate in scan_target(state, relative, entries.as_slice()) {
+        super::emit(state, found, candidate.as_slice());
     }
-    return FolderOutcome {
-        candidates: Vec::new(),
-        child_folders: child_folders_of(entries.as_slice(), relative),
-    };
 }
 
 /// What:
-/// One reader thread:
-/// takes folders of this depth until none is left.
+/// Names one folder that holds a Cargo profile lock.
 /// Why:
-/// The atomic counter hands each folder to one reader with no lock.
-fn read_a_share(share: Share<'_>) -> FolderOutcome {
-    let mut outcome: FolderOutcome = FolderOutcome {
-        candidates: Vec::new(),
-        child_folders: Vec::new(),
-    };
-    while let Some(relative) = share
-        .folders
-        .get(share.next.fetch_add(1, Ordering::Relaxed))
+/// The whole-folder flag names the profile folder,
+/// otherwise its filtered parts are named.
+fn process_profile(
+    state: &LeavesOut,
+    relative: &[u8],
+    entries: &[ListedEntry],
+    found: &mut BTreeSet<Vec<u8>>,
+) {
+    if state.whole_build_folders
+        && nearest_manifest_folder(state, relative).is_some()
+        && !is_protected(state, relative)
     {
-        let one: FolderOutcome = read_one_folder(share, relative.as_slice());
-        outcome.candidates.extend(one.candidates);
-        outcome.child_folders.extend(one.child_folders);
+        super::emit(state, found, relative);
+        return;
     }
-    return outcome;
+    for candidate in scan_profile(state, relative, entries) {
+        super::emit(state, found, candidate.as_slice());
+    }
 }
 
 /// What:
-/// Walks the checkout from its root and fills the leave-out paths.
+/// Scans one output folder and everything inside it for caches,
+/// targets and profiles.
 /// Why:
-/// The root is always listed to report an unreadable folder and to judge whether this filesystem
-/// counts subfolders in a folder's link count;
-/// every other folder goes through the skipping and side-by-side readers.
+/// Everything inside an output folder is a place a package manager may write.
+fn process_output(
+    state: &LeavesOut,
+    relative: &[u8],
+    found: &mut BTreeSet<Vec<u8>>,
+) {
+    let mut pending: Vec<Vec<u8>> = vec![relative.to_vec()];
+    while let Some(current) = pending.pop() {
+        let full: PathBuf = path_of(state.root.as_path(), current.as_slice());
+        let Ok(entries) = listed_entries(full.as_path()) else {
+            continue;
+        };
+        if holds_git_marker(entries.as_slice()) {
+            continue;
+        }
+        if is_profile(entries.as_slice()) {
+            process_profile(state, current.as_slice(), entries.as_slice(), found);
+            continue;
+        }
+        for entry in entries {
+            if !entry.is_dir {
+                continue;
+            }
+            let child: Vec<u8> =
+                join_relative(current.as_slice(), entry.name.as_slice());
+            if matches_cache_rule(child.as_slice()) {
+                process_cache(state, child.as_slice(), found);
+            } else if entry.name == b"target" {
+                process_target(state, child.as_slice(), found);
+            } else {
+                pending.push(child);
+            }
+        }
+    }
+}
+
+/// What:
+/// Runs every candidate read and fills the leave-out paths.
+/// Why:
+/// The command looks only where the tracked packages and configuration files stand.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -338,54 +431,17 @@ pub(super) fn walk(
     state: &LeavesOut,
     found: &mut BTreeSet<Vec<u8>>,
 ) -> Result<(), String> {
-    let root_entries: Vec<ListedEntry> = match listed_entries(state.root.as_path()) {
-        Ok(entries) => entries,
-        Err(error) => {
-            return Err(format!(
-                "cannot read the folder {}: {error}",
-                shown_in_a_sentence(state.root.as_path())
-            ));
+    let candidates: BTreeMap<Vec<u8>, CandidateKind> = candidates_of(state);
+    for (relative, kind) in candidates {
+        let full: PathBuf = path_of(state.root.as_path(), relative.as_slice());
+        if !is_real_folder(full.as_path()) {
+            continue;
         }
-    };
-    let mut root_subdirectories: u64 = 0;
-    for entry in &root_entries {
-        if entry.is_dir {
-            root_subdirectories += 1;
+        match kind {
+            CandidateKind::Cache => process_cache(state, relative.as_slice(), found),
+            CandidateKind::Target => process_target(state, relative.as_slice(), found),
+            CandidateKind::Output => process_output(state, relative.as_slice(), found),
         }
-    }
-    let nlink_counts_subdirectories: bool = match std::fs::symlink_metadata(state.root.as_path()) {
-        Ok(facts) => facts.nlink() == 2 + root_subdirectories,
-        Err(_unreadable) => false,
-    };
-    let mut depth: Vec<Vec<u8>> = child_folders_of(root_entries.as_slice(), b"");
-    let host: HostResources = HostResources::read();
-    while !depth.is_empty() {
-        let workers: usize = sliced_workers(depth.len(), WALK_MAX_WORKERS, &host).max(1);
-        let next: AtomicUsize = AtomicUsize::new(0);
-        let share: Share<'_> = Share {
-            state,
-            nlink_counts_subdirectories,
-            folders: depth.as_slice(),
-            next: &next,
-        };
-        let shares: Vec<Share<'_>> = vec![share; workers];
-        let answers: Vec<std::thread::Result<FolderOutcome>> = if workers == 1 {
-            vec![Ok(read_a_share(share))]
-        } else {
-            run_all_side_by_side(shares, read_a_share)
-        };
-        let mut next_depth: Vec<Vec<u8>> = Vec::new();
-        for answer in answers {
-            let outcome: FolderOutcome = match answer {
-                Ok(outcome) => outcome,
-                Err(payload) => std::panic::resume_unwind(payload),
-            };
-            for candidate in outcome.candidates {
-                super::emit(state, found, candidate.as_slice());
-            }
-            next_depth.extend(outcome.child_folders);
-        }
-        depth = next_depth;
     }
     return Ok(());
 }

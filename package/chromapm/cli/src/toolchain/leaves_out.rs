@@ -34,8 +34,6 @@ mod shared;
 mod the_cargo_leave_outs;
 /// Imports the reader of the tracked list and the Cargo files.
 mod the_files_the_answer_reads;
-/// Imports the tracked folders the walk may skip opening.
-mod the_folders_a_walk_can_skip;
 /// Imports the walk over the folders.
 mod the_walk_over_the_folders;
 
@@ -48,8 +46,6 @@ use self::the_files_the_answer_reads::{
     read_cargo_files,
     read_tracked_paths,
 };
-/// Imports the tracked folders the walk may skip opening.
-use self::the_folders_a_walk_can_skip::FoldersTheWalkCanSkip;
 
 /// Imports the rule a path inside a printed sentence obeys.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
@@ -65,8 +61,6 @@ struct LeavesOut {
     /// The sorted tracked paths,
     /// used to keep every tracked path out of the answer.
     tracked: Vec<Vec<u8>>,
-    /// The tracked folders and the immediate tracked child folders they hold.
-    folders_the_walk_can_skip: FoldersTheWalkCanSkip,
     /// The package name of every readable tracked `Cargo.toml`,
     /// by its folder's relative path.
     manifests: BTreeMap<Vec<u8>, String>,
@@ -151,12 +145,9 @@ pub fn paths_a_copy_may_leave_out(
             shown_in_a_sentence(folder)
         );
     })?;
-    let folders_the_walk_can_skip: FoldersTheWalkCanSkip =
-        FoldersTheWalkCanSkip::from_tracked(tracked.as_slice());
     let mut state: LeavesOut = LeavesOut {
         root,
         tracked,
-        folders_the_walk_can_skip,
         manifests: BTreeMap::new(),
         unreadable_manifests: BTreeSet::new(),
         locks: BTreeMap::new(),
