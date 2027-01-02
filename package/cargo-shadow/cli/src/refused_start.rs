@@ -852,16 +852,3 @@ mod refused_start_tests;
 /// // import ... from './refused_start/what_to_do.ts';
 /// ```
 mod what_to_do;
-
-/// What:
-/// `mod the_loader_the_program_names;` declares the reader of a compiled program's interpreter entry,
-/// in `src/refused_start/the_loader_the_program_names.rs`.
-/// Why:
-/// The loader path a missing-loader sentence names is read from the program itself,
-/// and that reading is the half of this subject that keeps the file under the code-line limit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // import ... from './refused_start/the-loader-the-program-names.ts';
-/// ```
-mod the_loader_the_program_names;

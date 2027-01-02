@@ -763,10 +763,10 @@ fn the_what_to_do_part_of_a_file_this_program_may_not_read(program: &Path) -> St
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return `give the file a mode this account can read (\`chmod u+r\` on ${program}), then run the command again so that the line can name the interpreter or loader that is missing, or install the real \`cargo\` again, which writes a whole new copy of the program into place`;
+    // return `give the file a mode this account can read (\`chmod u+r\` on ${program}), then run the command again so that the line can name the interpreter that is missing, or say that a loader may be missing, or install the real \`cargo\` again, which writes a whole new copy of the program into place`;
     // ```
     return format!(
-        "give the file a mode this account can read (`chmod u+r` on {}), then run the command again so that the line can name the interpreter or loader that is missing, or install the real `cargo` again, which writes a whole new copy of the program into place",
+        "give the file a mode this account can read (`chmod u+r` on {}), then run the command again so that the line can name the interpreter that is missing, or say that a loader may be missing, or install the real `cargo` again, which writes a whole new copy of the program into place",
         program.display()
     );
 }
@@ -800,30 +800,35 @@ fn the_what_to_do_part_of_a_program_that_went(program: &Path) -> String {
 }
 
 /// What:
-/// `fn the_what_to_do_part_of_a_compiled_program_whose_loader_is_missing(loader: &Path) -> String` is the repair for a
-/// compiled program whose interpreter entry names a loader that is not there.
+/// `fn the_what_to_do_part_of_a_compiled_program_whose_loader_may_be_missing(program: &Path, cwd: &Path) -> String` is
+/// the repair for a compiled program that stands,
+/// from a working folder that stands,
+/// with permission to run it.
 /// Why:
-/// The sentence has to name the loader the program itself carries,
-/// because that is the file a person has to install.
+/// The sentence says those three stand,
+/// that a loader the program was built for may be missing,
+/// and names `file <program>` as the command that shows that loader.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const theWhatToDoPartOfACompiledProgramWhoseLoaderIsMissing = (loader: string): string => `the file exists and is executable and is a compiled program, and the loader it names is ${loader}, which is not there: ...`;
+/// const theWhatToDoPartOfACompiledProgramWhoseLoaderMayBeMissing = (program: string, cwd: string): string => `the program ${program}, the working folder ${cwd} and the permission to run the program are there, so a loader the program was built for may be missing: \`file ${program}\` names that loader`;
 /// ```
-fn the_what_to_do_part_of_a_compiled_program_whose_loader_is_missing(
-    loader: &Path,
+fn the_what_to_do_part_of_a_compiled_program_whose_loader_may_be_missing(
+    program: &Path,
+    cwd: &Path,
 ) -> String {
-    // What:     `format!` puts the loader's path into the sentence twice: once for what is missing and once for the install.
-    // Why:      The loader's path is the one file that is missing.
+    // What:     `format!` puts the program's path into the sentence twice and the working folder's path once.
+    // Why:      The sentence names the program for `file`, the folder that stands, and the permission that stands.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return `the file exists and is executable and is a compiled program, and the loader it names is ${loader}, which is not there: use a build of the program made for this machine, or install ${loader}, then run the command again`;
+    // return `the program ${program}, the working folder ${cwd} and the permission to run the program are there, so a loader the program was built for may be missing: \`file ${program}\` names that loader`;
     // ```
     return format!(
-        "the file exists and is executable and is a compiled program, and the loader it names is {}, which is not there: use a build of the program made for this machine, or install {}, then run the command again",
-        loader.display(),
-        loader.display()
+        "the program {}, the working folder {} and the permission to run the program are there, so a loader the program was built for may be missing: `file {}` names that loader",
+        program.display(),
+        cwd.display(),
+        program.display()
     );
 }
 
@@ -853,124 +858,30 @@ fn the_what_to_do_part_of_a_missing_working_folder(cwd: &Path) -> String {
 }
 
 /// What:
-/// `fn a_small_compiled_program_naming(loader: &Path) -> Vec<u8>` builds the bytes of a small 64-bit little-endian
-/// ELF file whose program-header table holds one entry naming `loader` as its interpreter.
-/// Why:
-/// The arm about a missing loader is read from that entry,
-/// so the bytes carry the entry in the places the ELF64 header and its program header put it,
-/// and the string the entry points at stands where its offset says.
-/// `loader` is made up for this control and names no file this machine has:
-/// it is a fixture,
-/// not a stand-in for another program's words.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function aSmallCompiledProgramNaming(loader: string): Buffer { /* a 64-byte header, one 56-byte PT_INTERP entry, then the string */ }
-/// ```
-fn a_small_compiled_program_naming(loader: &Path) -> Vec<u8> {
-    // What:     `loader.as_os_str().as_encoded_bytes()` are the loader path as bytes.
-    // Why:      The entry points at those bytes in the file, with the closing zero the kernel reads.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const named = Buffer.from(loader, 'utf8');
-    // ```
-    let named: &[u8] = loader.as_os_str().as_encoded_bytes();
-    // What:     `vec![0u8; 120 + named.len() + 1]` is a zero-filled run of that many bytes,
-    //           the 64 bytes of the header, the 56 bytes of its one program header
-    //           and the loader's path with its closing zero.
-    // Why:      Every field the reader reads stands at a fixed offset in that run,
-    //           and a field nothing writes reads zero, which is the value no entry matches.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const bytes = Buffer.alloc(120 + named.length + 1);
-    // ```
-    let mut bytes: Vec<u8> = vec![0u8; 120 + named.len() + 1];
-    // What:     `bytes[0..4].copy_from_slice(b"\x7fELF")` writes the magic a compiled program begins with.
-    // Why:      Those four bytes are what tells a compiled program from a script.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // Buffer.from([0x7f, 69, 76, 70]).copy(bytes, 0);
-    // ```
-    bytes[0..4].copy_from_slice(b"\x7fELF");
-    // What:     Byte 4 is 2 (the 64-bit class) and byte 5 is 1 (little-endian numbers).
-    // Why:      Those two bytes say where the numbers below stand and how wide they are.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // bytes[4] = 2; bytes[5] = 1;
-    // ```
-    bytes[4] = 2;
-    bytes[5] = 1;
-    // What:     `bytes[32..40]` holds 64, the offset of the program-header table,
-    //           `bytes[54..56]` holds 56, one entry's size,
-    //           and `bytes[56..58]` holds 1, the number of entries.
-    // Why:      Those fields are where a reader of a 64-bit header finds the table.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // bytes.writeBigUInt64LE(64n, 32); bytes.writeUInt16LE(56, 54); bytes.writeUInt16LE(1, 56);
-    // ```
-    bytes[32..40].copy_from_slice(&64u64.to_le_bytes());
-    bytes[54..56].copy_from_slice(&56u16.to_le_bytes());
-    bytes[56..58].copy_from_slice(&1u16.to_le_bytes());
-    // What:     `bytes[64..68]` holds 3, the interpreter entry's type,
-    //           `bytes[72..80]` holds 120, where the loader's path stands,
-    //           and `bytes[96..104]` holds the path's length with its closing zero.
-    // Why:      Those fields are where a reader of a 64-bit program header finds the interpreter's path.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // bytes.writeUInt32LE(3, 64); bytes.writeBigUInt64LE(120n, 72); bytes.writeBigUInt64LE(BigInt(named.length + 1), 96);
-    // ```
-    bytes[64..68].copy_from_slice(&3u32.to_le_bytes());
-    bytes[72..80].copy_from_slice(&120u64.to_le_bytes());
-    bytes[96..104].copy_from_slice(&((named.len() + 1) as u64).to_le_bytes());
-    // What:     `bytes[120..120 + named.len()]` holds the loader's path, and the byte after it stays zero.
-    // Why:      The entry points at that text, and the kernel reads it to its closing zero.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // named.copy(bytes, 120);
-    // ```
-    bytes[120..120 + named.len()].copy_from_slice(named);
-    // What:     `bytes` is this call's answer: the whole small file.
-    // Why:      The caller writes it where a lookup would choose it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return bytes;
-    // ```
-    return bytes;
-}
-
-/// What:
 /// `fn the_what_to_do_part_of_a_start_whose_things_all_stand(program: &Path, cwd: &Path) -> String` is the repair for a
 /// start whose program,
-/// loader and working folder all stand and which failed again.
+/// interpreter and working folder all stand.
 /// Why:
-/// The sentence has to say that all three stand and the start failed again,
-/// instead of naming a loader that is there.
+/// The sentence has to say that all three stand,
+/// instead of naming an interpreter that is there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const theWhatToDoPartOfAStartWhoseThingsAllStand = (program: string, cwd: string): string => `the program ${program}, the loader it names, and the working folder ${cwd} all stand, and the start failed again: ...`;
+/// const theWhatToDoPartOfAStartWhoseThingsAllStand = (program: string, cwd: string): string => `the program ${program}, the loader it names, and the working folder ${cwd} all stand: ...`;
 /// ```
 fn the_what_to_do_part_of_a_start_whose_things_all_stand(
     program: &Path,
     cwd: &Path,
 ) -> String {
     // What:     `format!` puts the program's path and the working folder's path into the sentence.
-    // Why:      A person reads which two paths stood and that the failure came again.
+    // Why:      A person reads which two paths stood.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return `the program ${program}, the loader it names, and the working folder ${cwd} all stand, and the start failed again: read the system's answer in the line above`;
+    // return `the program ${program}, the loader it names, and the working folder ${cwd} all stand: read the system's answer in the line above`;
     // ```
     return format!(
-        "the program {}, the loader it names, and the working folder {} all stand, and the start failed again: read the system's answer in the line above",
+        "the program {}, the loader it names, and the working folder {} all stand: read the system's answer in the line above",
         program.display(),
         cwd.display()
     );
@@ -1222,59 +1133,54 @@ fn every_arm_a_refused_start_has_prints_its_own_what_to_do_part() {
         "the check's arm for a program that went names the ways to put it back: {by_the_check}"
     );
 
-    // What:     `a_small_compiled_program_naming(loader)` is a small 64-bit little-endian ELF file whose one program
-    //           header names `loader` as its interpreter, at a path nothing stands at.
-    // Why:      That is the state a compiled program in the arm about a missing loader is in,
-    //           and the sentence has to name that loader by the path the file carries.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const program = smallCompiledProgramNaming('/nonexistent-loader-for-the-control/ld.so');
-    // ```
-    let loader: PathBuf = PathBuf::from("/nonexistent-loader-for-the-control/ld.so");
-    // What:     `folder.path().join("cargo-with-a-missing-loader")` is where that small compiled program stands.
-    // Why:      The sentence is read for a program the lookup chose,
-    //           so the file has to be one a person could point at.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const program = path.join(folder.path, 'cargo-with-a-missing-loader');
-    // ```
-    let with_missing_loader: PathBuf = folder.path().join("cargo-with-a-missing-loader");
-    fs::write(
-        &with_missing_loader,
-        a_small_compiled_program_naming(&loader),
-    )
-    .expect("write the small compiled program whose loader is not there");
-    fs::set_permissions(
-        &with_missing_loader,
-        fs::Permissions::from_mode(0o755),
-    )
-    .expect("make the small compiled program executable");
-    let missing_loader: String = RefusedStart::RefusedByTheSystem {
-        program: &with_missing_loader,
-        error: &Error::from_raw_os_error(NO_SUCH_FILE),
-    }
-    .printed();
-    assert_eq!(
-        the_repair_of(&missing_loader),
-        the_what_to_do_part_of_a_compiled_program_whose_loader_is_missing(&loader),
-        "the arm for a missing loader names the loader the program's own entry carries: {missing_loader}"
-    );
-
-    // What:     `std::env::current_exe()` is a compiled program that stands here, with the loader its entry names
-    //           standing and this process's working folder standing.
-    // Why:      That is the state where nothing the start needs is missing,
-    //           and the sentence has to say so instead of naming a loader that is there.
+    // What:     `std::env::current_exe()` is a compiled program that stands here, executable,
+    //           and this process's working folder stands.
+    // Why:      That is the state where the program, the working folder and the permission stand,
+    //           so a loader the program was built for may be missing,
+    //           and the sentence says so and names `file <program>`.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const program = process.execPath; const cwd = process.cwd();
     // ```
-    let standing_program: PathBuf =
+    let compiled_program: PathBuf =
         std::env::current_exe().expect("this test program's own path");
     let standing_cwd: PathBuf =
         std::env::current_dir().expect("this test program's working folder");
+    let loader_may_be_missing: String = RefusedStart::RefusedByTheSystem {
+        program: &compiled_program,
+        error: &Error::from_raw_os_error(NO_SUCH_FILE),
+    }
+    .printed();
+    assert_eq!(
+        the_repair_of(&loader_may_be_missing),
+        the_what_to_do_part_of_a_compiled_program_whose_loader_may_be_missing(
+            &compiled_program,
+            &standing_cwd
+        ),
+        "the arm for a compiled program that stands says a loader it was built for may be missing and names `file <program>`: {loader_may_be_missing}"
+    );
+
+    // What:     A script that stands executable, whose first line names an interpreter that stands,
+    //           and this process's working folder standing.
+    // Why:      That is the state where nothing the start needs is missing,
+    //           and the sentence has to say so instead of naming a missing interpreter.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const program = path.join(folder.path, 'cargo-a-script-whose-interpreter-stands');
+    // writeFileSync(program, '#!/bin/sh\n'); chmodSync(program, 0o755);
+    // ```
+    let standing_program: PathBuf = folder
+        .path()
+        .join("cargo-a-script-whose-interpreter-stands");
+    fs::write(&standing_program, "#!/bin/sh\n")
+        .expect("write a script whose interpreter stands");
+    fs::set_permissions(
+        &standing_program,
+        fs::Permissions::from_mode(0o755),
+    )
+    .expect("make the script executable");
     let all_stand: String = RefusedStart::RefusedByTheSystem {
         program: &standing_program,
         error: &Error::from_raw_os_error(NO_SUCH_FILE),
@@ -1283,7 +1189,7 @@ fn every_arm_a_refused_start_has_prints_its_own_what_to_do_part() {
     assert_eq!(
         the_repair_of(&all_stand),
         the_what_to_do_part_of_a_start_whose_things_all_stand(&standing_program, &standing_cwd),
-        "the arm where everything stands says so and that the start failed again: {all_stand}"
+        "the arm where everything stands says so: {all_stand}"
     );
 
     // What:     A program behind a folder whose mode denies the search.
@@ -1860,14 +1766,18 @@ fn a_file_the_check_cannot_open_either_way_names_the_program_once_and_keeps_both
 }
 
 /// What:
-/// `a_start_where_everything_stands_says_so_and_failed_again` reads the repair line for a start whose program,
-/// loader and working folder all stand.
+/// `a_start_where_everything_stands_says_so` reads the repair line for a start whose program,
+/// interpreter and working folder all stand.
 /// Why:
 /// The old sentence named a loader that was there;
-/// the repair has to say that all three stand and the start failed again.
+/// the repair has to say that all three stand.
 #[test]
-fn a_start_where_everything_stands_says_so_and_failed_again() {
-    let program: PathBuf = std::env::current_exe().expect("this test program's own path");
+fn a_start_where_everything_stands_says_so() {
+    let folder: tempfile::TempDir = scratch();
+    let program: PathBuf = folder.path().join("cargo-a-script-whose-interpreter-stands");
+    fs::write(&program, "#!/bin/sh\n").expect("write a script whose interpreter stands");
+    fs::set_permissions(&program, fs::Permissions::from_mode(0o755))
+        .expect("make the script executable");
     let cwd: PathBuf = std::env::current_dir().expect("this test program's working folder");
     let printed: String = RefusedStart::RefusedByTheSystem {
         program: &program,
@@ -1877,6 +1787,6 @@ fn a_start_where_everything_stands_says_so_and_failed_again() {
     assert_eq!(
         the_repair_of(&printed),
         the_what_to_do_part_of_a_start_whose_things_all_stand(&program, &cwd),
-        "the arm where everything stands says so and that the start failed again: {printed}"
+        "the arm where everything stands says so: {printed}"
     );
 }

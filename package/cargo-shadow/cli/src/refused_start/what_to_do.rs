@@ -4,9 +4,9 @@
 //! a program that went,
 //! a working folder that is not there,
 //! a script whose interpreter is not there,
-//! a compiled program whose loader is not there,
+//! a compiled program that stands while a loader it was built for may be missing,
 //! and a start whose program,
-//! loader and working folder all stand,
+//! interpreter and working folder all stand,
 //! a mode that forbids the start,
 //! a file another process holds open for writing,
 //! a file this program may not read,
@@ -103,16 +103,6 @@ use std::path::{
 /// ```
 use crate::constants::SHADOWED_NAME;
 
-/// Imports the reader that answers the loader path a compiled program names in its own file.
-/// Why:
-/// The loader is read from the program's interpreter entry and never guessed from the machine.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { theLoaderTheProgramNames } from './the-loader-the-program-names';
-/// ```
-use super::the_loader_the_program_names::the_loader_the_program_names;
-
 /// What:
 /// `pub(super) fn the_what_to_do_after_the_system_refused(program: &Path, error: &Error) -> String` is the repair for a
 /// start the kernel refused.
@@ -196,18 +186,19 @@ pub(super) fn the_what_to_do_after_the_system_refused(
 /// `ENOENT`,
 /// which names none of the files a start can find missing.
 /// Why:
-/// The program,
-/// the loader it names,
+/// The program
 /// or the working folder may be the one that is gone,
-/// and only the file system and the program's own bytes say which;
+/// a script's interpreter may be gone,
+/// or a compiled program's loader may be missing,
+/// and only the file system and the program's own first line say which;
 /// each of those states is repaired by a different command.
-/// When all three stand,
+/// When a script's interpreter stands too,
 /// the sentence says so and sends the reader to the system's answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function theWhatToDoWhenTheKernelFoundNothing(program: string): string {
-///   return theMissingThing(program) ?? allStandAndFailedAgain(program);
+///   return theMissingThing(program) ?? allStand(program);
 /// }
 /// ```
 pub(super) fn the_what_to_do_when_the_kernel_found_nothing(program: &Path) -> String {
@@ -219,10 +210,11 @@ pub(super) fn the_what_to_do_when_the_kernel_found_nothing(program: &Path) -> St
 
 /// What:
 /// `pub(super) fn the_missing_thing(program: &Path) -> Option<String>` answers the repair naming what is not there,
-/// or `None` when the working folder stands as well as the program and whatever interpreter or loader it names.
+/// or `None` when the working folder stands as well as the program and,
+/// for a script,
+/// the interpreter it names.
 /// Why:
-/// Both the print of a refused start and the retry's decision need the same reading of the file system,
-/// and one reading keeps the sentence and the retry from disagreeing about whether all stood.
+/// One reading of the file system chooses the one sentence a refused start prints.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -292,7 +284,7 @@ pub(super) fn the_missing_thing(program: &Path) -> Option<String> {
         // What:     `Path::new(&interpreter).try_exists()` asks the file system whether the script's interpreter stands,
         //           and `Ok(false)` is the operating system saying it does not.
         // Why:      When the interpreter stands too, nothing this check can see is missing,
-        //           and the caller says so and tries once more.
+        //           and the caller says that everything stands.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -305,34 +297,18 @@ pub(super) fn the_missing_thing(program: &Path) -> Option<String> {
         }
         return None;
     }
-    // What:     `the_loader_the_program_names(program)` reads the interpreter entry from the ELF file itself.
-    // Why:      A compiled program names its loader in its own file,
-    //           so that entry, not a guess from the machine, is what the sentence names.
+    // What:     A file that is not a script and stands executable, from a working folder that stands.
+    // Why:      The kernel answered `No such file or directory` for a start, so a loader the compiled program was
+    //           built for is the file this reading cannot see; the sentence says so without naming a loader path
+    //           it never read, and names `file` as the command that shows that path.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const loader = theLoaderTheProgramNames(program); if (loader === undefined) return undefined;
+    // return compiledProgramSentence(program);
     // ```
-    let loader: PathBuf = match the_loader_the_program_names(program) {
-        Some(found) => found,
-        None => return None,
-    };
-    // What:     `matches!(loader.try_exists(), Ok(false))` asks whether the operating system says that loader is not
-    //           there.
-    // Why:      The loader is the missing file only when the system itself says it does not exist.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (existsSync(loader) === false) return missingLoaderSentence(loader); return undefined;
-    // ```
-    if matches!(loader.try_exists(), Ok(false)) {
-        return Some(format!(
-            "the file exists and is executable and is a compiled program, and the loader it names is {}, which is not there: use a build of the program made for this machine, or install {}, then run the command again",
-            loader.display(),
-            loader.display()
-        ));
-    }
-    return None;
+    return Some(
+        the_what_to_do_when_a_compiled_program_stands_and_its_loader_may_be_missing(program),
+    );
 }
 
 /// What:
@@ -418,22 +394,50 @@ pub(super) fn the_what_to_do_when_the_working_folder_is_gone(cwd: &Path) -> Stri
 }
 
 /// What:
+/// `pub(super) fn the_what_to_do_when_a_compiled_program_stands_and_its_loader_may_be_missing(program: &Path) -> String`
+/// is the repair for a compiled program that stands,
+/// from a working folder that stands,
+/// with the permission to run it.
+/// Why:
+/// The sentence says those three stand and that a loader the program was built for may be missing,
+/// and it names `file <program>` as the command that shows that loader,
+/// instead of naming a loader path this program never read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theWhatToDoWhenACompiledProgramStands(program: string): string {
+///   return `the program ${program}, the working folder ${cwd} and the permission to run the program are there, so a loader the program was built for may be missing: \`file ${program}\` names that loader`;
+/// }
+/// ```
+pub(super) fn the_what_to_do_when_a_compiled_program_stands_and_its_loader_may_be_missing(
+    program: &Path,
+) -> String {
+    let cwd: PathBuf = the_working_folder().unwrap_or_default();
+    return format!(
+        "the program {}, the working folder {} and the permission to run the program are there, so a loader the program was built for may be missing: `file {}` names that loader",
+        program.display(),
+        cwd.display(),
+        program.display()
+    );
+}
+
+/// What:
 /// `pub(super) fn the_what_to_do_when_everything_stands(program: &Path) -> String` is the repair for a start whose
 /// program,
-/// loader and working folder all stand and which failed again.
+/// interpreter and working folder all stand.
 /// Why:
 /// The sentence has to say that all three stand instead of naming a loader that is there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function theWhatToDoWhenEverythingStands(program: string): string {
-///   return `the program ${program}, the loader it names, and the working folder ${cwd} all stand, and the start failed again: read the system's answer in the line above`;
+///   return `the program ${program}, the loader it names, and the working folder ${cwd} all stand: read the system's answer in the line above`;
 /// }
 /// ```
 pub(super) fn the_what_to_do_when_everything_stands(program: &Path) -> String {
     let cwd: PathBuf = the_working_folder().unwrap_or_default();
     return format!(
-        "the program {}, the loader it names, and the working folder {} all stand, and the start failed again: read the system's answer in the line above",
+        "the program {}, the loader it names, and the working folder {} all stand: read the system's answer in the line above",
         program.display(),
         cwd.display()
     );
@@ -475,7 +479,7 @@ pub(super) fn the_what_to_do_when_the_first_line_cannot_be_read(
         // case 'permission-denied': return `give the file a mode this account can read (\`chmod u+r\` on ${program}), ...`;
         // ```
         ErrorKind::PermissionDenied => format!(
-            "give the file a mode this account can read (`chmod u+r` on {}), then run the command again so that the line can name the interpreter or loader that is missing, or install the real `{SHADOWED_NAME}` again, which writes a whole new copy of the program into place",
+            "give the file a mode this account can read (`chmod u+r` on {}), then run the command again so that the line can name the interpreter that is missing, or say that a loader may be missing, or install the real `{SHADOWED_NAME}` again, which writes a whole new copy of the program into place",
             program.display()
         ),
         // What:     Every other read failure keeps the system's own words, which name what refused.

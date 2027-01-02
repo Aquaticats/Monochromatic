@@ -922,20 +922,24 @@ fn a_folder_left_by_a_replaced_start_is_removed_and_a_running_ones_is_left_alone
 
 /// What:
 /// `a_start_folder_whose_process_still_lives_is_left_alone_by_a_later_start_and_still_starts_its_program()` is
-/// the control for a start that prepares longer than the sweep's age.
+/// the control for a start that prepares longer than the sweep's age,
 /// it makes a start's folder,
 /// ages it past the age the sweep acts on,
-/// stages a folder no process owns any more and one whose number a living process holds under another birth,
+/// stages a folder no process owns any more,
+/// one whose number a living process holds under another birth,
+/// and one in the old name form whose number a living process holds,
 /// makes a second start in the same root (whose sweep is the later cargo-shadow),
 /// and then starts the first start's program through its link.
 /// Why:
 /// A build-folder copy can take minutes between a start's folder being made and its program being started,
 /// and a sweep that judges by age alone takes the folder of a start that is still preparing,
-/// so the start then fails with `No such file or directory` although the program and its loader stand.
-/// The folder a living process owns must survive a sweep however old its time stands;
+/// so the start then fails with `No such file or directory` although the program and its loader stand;
+/// the folder a living process owns must survive a sweep however old its time stands,
 /// age may still take the folders of processes that have ended,
-/// and a number another process now holds is not the process the folder names.
-/// Aging the folder stands in for the long preparation,
+/// a number another process now holds is not the process the folder names,
+/// and a name in the old form carries no birth to prove its process,
+/// so age judges it as before;
+/// aging the folder stands in for the long preparation,
 /// so no minute is waited out.
 ///
 /// In TS you'd write (pseudocode):
@@ -1008,6 +1012,20 @@ fn a_start_folder_whose_process_still_lives_is_left_alone_by_a_later_start_and_s
         .expect("open the reused number's folder")
         .set_times(fs::FileTimes::new().set_modified(long_ago))
         .expect("age the reused number's folder");
+    // What: `old_form` is a folder in the old name form, made by a cargo-shadow still installed on a computer,
+    //       named for this process's number and aged past the sweep's age.
+    // Why: an old-form name carries no birth to prove its process still lives,
+    // so its age judges it as before, even though the number it names is alive.
+    let old_form: PathBuf = roots.join(format!(
+        "{START_FOLDER_PREFIX_FOR_TESTS}{}-0",
+        std::process::id()
+    ));
+    fs::create_dir_all(&old_form).expect("make the old-form folder");
+    fs::write(old_form.join("true"), b"").expect("write a file where the link would be");
+    fs::File::open(&old_form)
+        .expect("open the old-form folder")
+        .set_times(fs::FileTimes::new().set_modified(long_ago))
+        .expect("age the old-form folder");
     // What: `second` is the later start, made while the first still stands.
     // Why: making it sweeps the root first, which is the second cargo-shadow this control is about.
     let second: StartName = StartName::make(OsStr::new("true"), &checked).expect("name a start");
@@ -1025,6 +1043,11 @@ fn a_start_folder_whose_process_still_lives_is_left_alone_by_a_later_start_and_s
         !reused.exists(),
         "the sweep took a number another process now holds for the process the folder names: {}",
         reused.display()
+    );
+    assert!(
+        !old_form.exists(),
+        "the sweep left an old-form folder whose age is past the sweep's age: {}",
+        old_form.display()
     );
     // What: `started` is the first start's program, started through its link after the sweep ran.
     // Why: the folder is only worth keeping while the start can still enter its program through it.
