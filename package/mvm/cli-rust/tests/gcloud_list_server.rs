@@ -1336,9 +1336,9 @@ fn a_listing_that_begins_after_a_change_is_never_answered_from_before_it() {
         (SERVER_IDLE_MS_ENV, "1000"),
         (SERVER_BUILD_ID_ENV, "build-change"),
     ];
-    let mut first: Child = spawn_listing(&sandbox, server.api_url.as_str(), &env);
+    let first: Child = spawn_listing(&sandbox, server.api_url.as_str(), &env);
     wait_for_requests(&server.log, 1);
-    let mut second: Child = spawn_listing(&sandbox, server.api_url.as_str(), &env);
+    let second: Child = spawn_listing(&sandbox, server.api_url.as_str(), &env);
     let first_answer: Output = first
         .wait_with_output()
         .expect("the first client answer must be readable");
@@ -1423,7 +1423,7 @@ fn a_caller_that_goes_away_leaves_the_shared_listing_to_the_others() {
     command.stderr(Stdio::null());
     let mut interrupted: Child = command.spawn().expect("the interrupted client must start");
     wait_for_requests(&server.log, 1);
-    let mut second: Child = spawn_listing(&sandbox, server.api_url.as_str(), &env);
+    let second: Child = spawn_listing(&sandbox, server.api_url.as_str(), &env);
     let group = rustix::process::Pid::from_raw(interrupted.id() as i32)
         .expect("the client's process number must fit the process group type");
     rustix::process::kill_process_group(group, rustix::process::Signal::INT)
