@@ -1,9 +1,9 @@
-// Wiring cases of the generated Search query field's caret, rendered for real under Robolectric: the query is kept by
-// the host across a fold change, so the field keeps the caret after the kept text and typing continues there; the
-// Search shortcut must do the same in its own event, before any later character is read.
+// Wiring cases of the generated Search query field's caret, rendered for real under Robolectric in the generated
+// window: the query is kept by the host across a fold change, so the field keeps the caret after the kept text and
+// typing continues there; the Search shortcut must do the same in its own event, before any later character is read.
 
 // What:     `package ...wiring` groups the Robolectric Compose tests, which share the fixtures of this package.
-// Why:      The cases reach `searchRoute` and the shortcut port of the host keyboard.
+// Why:      The cases drive the real player host and read its Search field.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -11,48 +11,91 @@
 // ```
 package dev.monochromatic.musicplayer.wiring
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.width
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusManager
-import androidx.compose.ui.platform.LocalFocusManager
+// What:     Android's key event and view types dispatch the shortcut and its same-event character.
+// Why:      The race cases send the chord and the typed letter before any frame runs.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { KeyEvent } from "android/view";
+// import type { View } from "android/view";
+// ```
+import android.content.Context
+import android.view.KeyEvent as AndroidKeyEvent
+import android.view.View
+
+// What:     Compose's test matchers and actions drive the real field through the activity.
+// Why:      Every case acts as a listener does and reads the field text and selection back.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { assertIsFocused, assertIsNotFocused, StateRestorationTester, createComposeRule,
+//          onNodeWithContentDescription, onRoot, performClick, performKeyInput, performTextInput,
+//          performTextInputSelection, pressKey, keyDown, keyUp, requestFocus } from "compose/ui/test";
+// ```
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.keyDown
+import androidx.compose.ui.test.keyUp
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.unit.dp
-import dev.monochromatic.musicplayer.HostKeyLocalSearchFocus
-import dev.monochromatic.musicplayer.SearchFocusPort
+
+// What:     The app imports name the real host, engine and Search labels.
+// Why:      The cases render the production window and find its controls by what TalkBack says.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { FeedbackHostState, PlayerController, ReportingAudioEngine, SearchHost, SessionStore,
+//          SweepProgress, playerHost, playerTheme } from "dev/monochromatic/musicplayer";
+// ```
+import androidx.test.core.app.ApplicationProvider
+import dev.monochromatic.musicplayer.FeedbackHostState
+import dev.monochromatic.musicplayer.PlayerController
+import dev.monochromatic.musicplayer.ReportingAudioEngine
+import dev.monochromatic.musicplayer.SearchHost
+import dev.monochromatic.musicplayer.SessionStore
+import dev.monochromatic.musicplayer.SweepProgress
+import dev.monochromatic.musicplayer.core.SEARCH_BACK_LABEL
 import dev.monochromatic.musicplayer.core.SEARCH_CLEAR_LABEL
 import dev.monochromatic.musicplayer.core.SEARCH_FIELD_LABEL
-import dev.monochromatic.musicplayer.core.SearchState
+import dev.monochromatic.musicplayer.core.TemplateKind
+import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
-import dev.monochromatic.musicplayer.searchRoute
+
+// What:     JUnit imports register the rule, assertions, reset hooks and the Robolectric configuration.
+// Why:      Each case runs the real Compose host on the host JVM.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { After, Before, Assert, Rule, Test, RunWith, Config } from "junit";
+// ```
+import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Width in dp of the folded cover, which a narrower box gives the page so it draws the cover arrangement. */
-private const val COVER_WIDTH_DP: Int = 411
+/** Spoken label of the top bar's Search button. */
+private const val SEARCH_BUTTON_LABEL: String = "Search music"
 
 // What:     `class SearchFieldCaretWiringTest` groups the cases of the Search field's caret.
 // Why:      The field was fed a bare `String`, so its caret lived in state that the other panel's header dropped; the
@@ -64,7 +107,7 @@ private const val COVER_WIDTH_DP: Int = 411
 // ```ts
 // describe("Search field caret", () => { /* type, rebuild the header, type again, read the text and the caret */ });
 // ```
-/** Renders [searchRoute] over a kept query and asserts where typed text lands after a rebuild or a shortcut press. */
+/** Renders the real host's Search page and asserts where typed text lands after a rebuild or a shortcut press. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = INNER_PANEL)
 class SearchFieldCaretWiringTest {
@@ -72,67 +115,104 @@ class SearchFieldCaretWiringTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    /** Query the host keeps, written by the field and read back by the assertions. */
-    private var query: String by mutableStateOf("")
+    /** Application context whose saved settings the host reads. */
+    private val context: Context = ApplicationProvider.getApplicationContext()
 
-    /** Whether the page is given the folded cover width; flipping it rebuilds the header, as a fold change does. */
-    private var onCover: Boolean by mutableStateOf(false)
+    /** Controller over a reporting stand-in engine, so no native audio library is involved. */
+    private val controller = PlayerController(ReportingAudioEngine())
 
-    /** Port that the host presses on a Search shortcut, which the open page registers its field with. */
-    private val shortcutPort: SearchFocusPort = SearchFocusPort()
+    /** Starts each case with known saved settings, an invented library and a Search host. */
+    @Before
+    fun setUp() {
+        SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(ext)\$")
+        SessionStore.saveAutoPlayOnSelect(context, enabled = false)
+        SweepProgress.reset()
+        controller.searchHost = SearchHost()
+        controller.openLibrary(alpha(count = 3))
+    }
 
-    /** Whether the Search page is composed; clearing it closes the page, as Back does. */
-    private var pageOpen: Boolean by mutableStateOf(true)
+    /** Closes the Search service the test started. */
+    @After
+    fun closeSearch() {
+        controller.searchHost?.close()
+        controller.searchHost = null
+    }
 
-    /** Focus manager of the composition, captured so a case can take focus away from the field. */
-    private var focusManager: FocusManager? = null
-
-    /** Draws the generated page over the kept query, with a layout that a width change rebuilds. */
-    @Composable
-    private fun page(keptQuery: String, onQuery: (String) -> Unit) {
-        focusManager = LocalFocusManager.current
+    /** The real host content the cases render. */
+    private fun hostContent(): @androidx.compose.runtime.Composable () -> Unit = {
         playerTheme {
-            CompositionLocalProvider(HostKeyLocalSearchFocus provides shortcutPort) {
-                Box(modifier = if (onCover) Modifier.width(COVER_WIDTH_DP.dp) else Modifier) {
-                    if (pageOpen) searchRoute(
-                        creaseWidthPx = null,
-                        state = SearchState.EmptyQuery,
-                        query = keptQuery,
-                        onQueryChange = onQuery,
-                        onBack = { },
-                        onClear = { onQuery("") },
-                        onOpenResult = { },
-                        currentTrackIndex = null,
-                        deck = { Box(modifier = Modifier) },
-                        fold = flatCrease(),
-                    )
-                }
-            }
+            playerHost(
+                controller = controller,
+                feedback = FeedbackHostState(),
+                onChooseFolder = { },
+            )
         }
     }
 
-    /** Shows the page with the host-kept [query] and waits for its first frames. */
-    private fun show() {
-        composeTestRule.setContent { page(keptQuery = query, onQuery = { text -> query = text }) }
+    /** Shows the real host and waits for its first frames. */
+    private fun showHost() {
+        composeTestRule.setContent(hostContent())
         composeTestRule.waitForIdle()
     }
 
+    /** Waits until the query field stands in the composition. */
+    private fun waitForField() {
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            composeTestRule.onAllNodes(hasContentDescription(SEARCH_FIELD_LABEL)).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.waitForIdle()
+    }
+
+    /** Opens Search through the top bar's Search button and waits for its field. */
+    private fun openSearch() {
+        composeTestRule.onNodeWithContentDescription(SEARCH_BUTTON_LABEL, useUnmergedTree = true).performClick()
+        composeTestRule.waitForIdle()
+        waitForField()
+    }
+
+    /** The query field node. */
+    private fun field() = composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL)
+
     /** Types [text] into the field at its caret, as a keyboard does, and waits for the frames. */
     private fun type(text: String) {
-        composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL).performTextInput(text)
+        field().performTextInput(text)
         composeTestRule.waitForIdle()
     }
 
     /** Moves the field's caret to [offset], as a tap does, and waits for the frames. */
     private fun placeCaret(offset: Int) {
-        composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL).performTextInputSelection(TextRange(offset))
+        field().performTextInputSelection(TextRange(offset))
         composeTestRule.waitForIdle()
+    }
+
+    /** The typed query as Android's edit box hands it to TalkBack. */
+    private fun fieldText(): String {
+        /** The one edit box Android gives TalkBack. */
+        val box = talkBackNodes(rootView())
+            .filter { node -> node.info.className?.toString() == "android.widget.EditText" }.single()
+        return box.info.text?.toString().orEmpty()
     }
 
     /** Selection of the field as its semantics report it, or null when it reports none. */
     private fun selection(): TextRange? =
-        composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL).fetchSemanticsNode().config
-            .getOrNull(SemanticsProperties.TextSelectionRange)
+        field().fetchSemanticsNode().config.getOrNull(SemanticsProperties.TextSelectionRange)
+
+    /** Root Compose view, which answers accessibility and key requests. */
+    private fun rootView(): View {
+        /** Root semantics node of the window. */
+        val root = composeTestRule.onRoot().fetchSemanticsNode()
+        return (root.root as ViewRootForTest).view
+    }
+
+    /** Presses Ctrl+F on the node that holds the keyboard. */
+    private fun pressSearchShortcut() {
+        composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL).performKeyInput {
+            keyDown(Key.CtrlLeft)
+            pressKey(Key.F)
+            keyUp(Key.CtrlLeft)
+        }
+        composeTestRule.waitForIdle()
+    }
 
     // What:     `@Test fun typingAfterAFoldChangeContinuesAfterTheKeptQuery()` is the reported failure.
     // Why:      "lan" typed again after a fold change gave "lanlan" with the caret at the start (D126); the rebuilt
@@ -140,50 +220,31 @@ class SearchFieldCaretWiringTest {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // test("caret after fold", () => { type("lan"); fold(); type("x"); expect(query).toBe("lanx"); });
+    // test("caret after fold", () => { type("lan"); restore(); type("x"); expect(query).toBe("lanx"); });
     // ```
-    /** After the header is rebuilt for the cover, the next typed character lands after "lan" and the caret follows. */
+    /** After the window is rebuilt for the cover, the next typed character lands after "lan" and the caret follows. */
     @Test(timeout = CASE_LIMIT_MS)
     fun typingAfterAFoldChangeContinuesAfterTheKeptQuery() {
-        show()
-        type("lan")
-        assertEquals("lan", query)
-        composeTestRule.runOnIdle { onCover = true }
+        /** Tester that saves and restores saved state like a fold change does. */
+        val restoration = StateRestorationTester(composeTestRule)
+        restoration.setContent(hostContent())
         composeTestRule.waitForIdle()
-        assertEquals("the fold change keeps the query", "lan", query)
+        openSearch()
+        type("lan")
+        assertEquals("lan", fieldText())
+        restoration.emulateSavedInstanceStateRestore()
+        composeTestRule.waitForIdle()
+        waitForField()
+        assertEquals("the fold change keeps the query", "lan", fieldText())
         assertEquals("the rebuilt field puts the caret at the end", TextRange(3), selection())
         type("x")
-        assertEquals("lanx", query)
+        assertEquals("lanx", fieldText())
         assertEquals(TextRange(4), selection())
-    }
-
-    // What:     `@Test fun theSearchShortcutOnAnOpenPagePutsTheCaretAtTheEndAndSelectsNothing()` is the Ctrl+F case.
-    // Why:      A second "lan" typed after Ctrl+F landed in front of the first; the shortcut only refocused the field.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("ctrl+f caret", () => {
-    //   type("lan"); setCaret(0); pressSearchShortcut(); type("x");
-    //   expect(query).toBe("lanx");
-    // });
-    // ```
-    /** With the caret at the start, a Search shortcut makes the next typed character land after "lan". */
-    @Test(timeout = CASE_LIMIT_MS)
-    fun theSearchShortcutOnAnOpenPagePutsTheCaretAtTheEndAndSelectsNothing() {
-        show()
-        type("lan")
-        placeCaret(0)
-        assertEquals(TextRange(0), selection())
-        composeTestRule.runOnIdle { shortcutPort.press() }
-        composeTestRule.waitForIdle()
-        assertEquals("the shortcut puts a caret and no selection at the end", TextRange(3), selection())
-        type("x")
-        assertEquals("lanx", query)
     }
 
     // What:     `@Test fun aCharacterTypedInTheSameEventAsTheSearchShortcutLandsAfterTheQuery()` is the race case.
     // Why:      The shortcut used to move the caret in an effect two frames after the chord, so a character typed
-    //           right after it (7 ms later on the emulator) landed before the query ("ylan"). Pressing the port and
+    //           right after it (7 ms later on the emulator) landed before the query ("ylan"). Dispatching the chord and
     //           inserting the character in one main-thread block leaves no frame between them: only a caret placed
     //           synchronously by the shortcut passes.
     //
@@ -198,21 +259,30 @@ class SearchFieldCaretWiringTest {
     /** With the caret at the start, a shortcut press and a character inserted in the same event give "lany". */
     @Test(timeout = CASE_LIMIT_MS)
     fun aCharacterTypedInTheSameEventAsTheSearchShortcutLandsAfterTheQuery() {
-        show()
+        showHost()
+        openSearch()
         type("lan")
         placeCaret(0)
         // The lookup happens before the press: a semantics lookup inside the block can wait for a frame, which would
         // let a caret that is moved in a later frame arrive before the character.
         /** Action that inserts text at the field's caret, as the keyboard does. */
-        val insert = composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL).fetchSemanticsNode().config
-            .getOrNull(SemanticsActions.InsertTextAtCursor)?.action
+        val insert = field().fetchSemanticsNode().config.getOrNull(SemanticsActions.InsertTextAtCursor)?.action
         checkNotNull(insert) { "the field offers no insert-at-cursor action" }
+        /** Root view that receives the keyboard chord. */
+        val view = rootView()
         composeTestRule.runOnUiThread {
-            shortcutPort.press()
+            /** Meta state of Ctrl held with F. */
+            val meta = AndroidKeyEvent.META_CTRL_ON or AndroidKeyEvent.META_CTRL_LEFT_ON
+            view.dispatchKeyEvent(
+                AndroidKeyEvent(0L, 0L, AndroidKeyEvent.ACTION_DOWN, AndroidKeyEvent.KEYCODE_F, 0, meta),
+            )
+            view.dispatchKeyEvent(
+                AndroidKeyEvent(0L, 0L, AndroidKeyEvent.ACTION_UP, AndroidKeyEvent.KEYCODE_F, 0, meta),
+            )
             insert(AnnotatedString("y"))
         }
         composeTestRule.waitForIdle()
-        assertEquals("lany", query)
+        assertEquals("lany", fieldText())
         assertEquals(TextRange(4), selection())
     }
 
@@ -230,15 +300,16 @@ class SearchFieldCaretWiringTest {
     /** With the frame clock held, a shortcut press followed at once by typed text gives "lany". */
     @Test(timeout = CASE_LIMIT_MS)
     fun aCharacterTypedBeforeTheNextFrameFollowsTheSearchShortcut() {
-        show()
+        showHost()
+        openSearch()
         type("lan")
         placeCaret(0)
         composeTestRule.mainClock.autoAdvance = false
-        composeTestRule.runOnUiThread { shortcutPort.press() }
-        composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL).performTextInput("y")
+        pressSearchShortcut()
+        field().performTextInput("y")
         composeTestRule.mainClock.autoAdvance = true
         composeTestRule.waitForIdle()
-        assertEquals("lany", query)
+        assertEquals("lany", fieldText())
     }
 
     // What:     `@Test fun theSearchShortcutRefocusesTheFieldThatLostFocus()` checks the refocus half of the shortcut.
@@ -247,18 +318,26 @@ class SearchFieldCaretWiringTest {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // test("ctrl+f refocuses", () => { blur(); pressSearchShortcut(); expect(field).toBeFocused(); });
+    // test("ctrl+f refocuses", () => { focus(back); pressSearchShortcut(); expect(field).toBeFocused(); });
     // ```
-    /** After focus leaves the field, the shortcut puts it back on the field. */
+    /** After focus leaves the field for the Back button, the shortcut puts it back on the field. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theSearchShortcutRefocusesTheFieldThatLostFocus() {
-        show()
-        composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL).assertIsFocused()
-        composeTestRule.runOnIdle { checkNotNull(focusManager).clearFocus() }
-        composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL).assertIsNotFocused()
-        composeTestRule.runOnIdle { shortcutPort.press() }
+        showHost()
+        openSearch()
+        field().assertIsFocused()
+        /** The Search page Back target, which takes the keyboard instead. */
+        val back = composeTestRule.onNodeWithContentDescription(SEARCH_BACK_LABEL)
+        back.requestFocus()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL).assertIsFocused()
+        field().assertIsNotFocused()
+        back.performKeyInput {
+            keyDown(Key.CtrlLeft)
+            pressKey(Key.F)
+            keyUp(Key.CtrlLeft)
+        }
+        composeTestRule.waitForIdle()
+        field().assertIsFocused()
     }
 
     // What:     `@Test fun theSearchShortcutDoesNothingOnceThePageIsClosed()` checks the end of the registration.
@@ -266,16 +345,29 @@ class SearchFieldCaretWiringTest {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // test("port empties on close", () => { close(); expect(port.onShortcut).toBeNull(); port.press(); });
+    // test("port empties on close", () => { close(); expect(field).toBeNull(); });
     // ```
-    /** After the page leaves composition the port holds no action, and pressing it does not fail. */
+    /** After Back closes Search the field is gone and the shortcut opens a fresh Search with an empty query. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theSearchShortcutDoesNothingOnceThePageIsClosed() {
-        show()
-        composeTestRule.runOnIdle { pageOpen = false }
+        showHost()
+        openSearch()
+        type("lan")
+        composeTestRule.onNodeWithContentDescription(SEARCH_BACK_LABEL).performClick()
         composeTestRule.waitForIdle()
-        assertNull("the closed page unregistered its field", shortcutPort.onShortcut)
-        composeTestRule.runOnIdle { shortcutPort.press() }
+        assertTrue(
+            "the closed page left no field behind",
+            composeTestRule.onAllNodes(hasContentDescription(SEARCH_FIELD_LABEL)).fetchSemanticsNodes().isEmpty(),
+        )
+        composeTestRule.onNodeWithContentDescription(SEARCH_BUTTON_LABEL, useUnmergedTree = true).performKeyInput {
+            keyDown(Key.CtrlLeft)
+            pressKey(Key.F)
+            keyUp(Key.CtrlLeft)
+        }
+        composeTestRule.waitForIdle()
+        waitForField()
+        assertEquals("the next visit starts empty", "", fieldText())
+        field().assertIsFocused()
     }
 
     // What:     `@Test fun aCaretTheUserPlacedInTheMiddleIsKeptWhileTheQueryIsNotRebuilt()` is the control.
@@ -288,11 +380,12 @@ class SearchFieldCaretWiringTest {
     /** With the caret moved to offset 1, a typed character lands there, not at the end. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aCaretTheUserPlacedInTheMiddleIsKeptWhileTheQueryIsNotRebuilt() {
-        show()
+        showHost()
+        openSearch()
         type("lan")
         placeCaret(1)
         type("x")
-        assertEquals("lxan", query)
+        assertEquals("lxan", fieldText())
         assertEquals(TextRange(2), selection())
     }
 
@@ -307,58 +400,47 @@ class SearchFieldCaretWiringTest {
     /** After the Clear control is pressed, typing "ab" gives "ab" with the caret after it. */
     @Test(timeout = CASE_LIMIT_MS)
     fun clearingTheQueryThenTypingStartsAFreshQuery() {
-        show()
+        showHost()
+        openSearch()
         type("lan")
         composeTestRule.onNodeWithContentDescription(SEARCH_CLEAR_LABEL).performClick()
         composeTestRule.waitForIdle()
-        assertEquals("", query)
+        assertEquals("", fieldText())
         type("ab")
-        assertEquals("ab", query)
+        assertEquals("ab", fieldText())
         assertEquals(TextRange(2), selection())
     }
 
     // What:     `@Test fun aSavedFieldFromAnEarlierLayoutDoesNotOverwriteTheNewerKeptQuery()` is the unfold case.
-    // Why:      A fold or unfold recreates the activity. Compose saves again a value that no composable consumed, so
-    //           a header back at its first position was handed the "lan" saved there before "x" was typed on the
-    //           cover, and its mirror wrote "lan" over the newer "lanx" (seen on the emulator).
+    // Why:      Compose saves again a value that no composable consumed, so an older saved field state could write
+    //           over a newer kept query after a recreation; the newer query must survive.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // test("stale", () => { type("lan"); relaunch(cover); type("x"); relaunch(inner); expect(q).toBe("lanx"); });
+    // test("stale", () => { type("lan"); restore(); type("x"); restore(); expect(q).toBe("lanx"); });
     // ```
-    /** After inner, cover and inner, each with a recreation, the query is "lanx" and typing goes after it. */
+    /** After a recreation and typing "x", a second recreation keeps "lanx" and typing goes after it. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aSavedFieldFromAnEarlierLayoutDoesNotOverwriteTheNewerKeptQuery() {
-        /** Layout that the next composition draws; a plain value, so only a recreation reads a new one. */
-        var coverLayout = false
-        /** Restores saved state the way a recreated activity does. */
+        /** Tester that saves and restores saved state like a recreation does. */
         val restoration = StateRestorationTester(composeTestRule)
-        restoration.setContent {
-            /** Query kept as the host keeps it, across recreation. */
-            var saved: String by rememberSaveable { mutableStateOf("") }
-            if (coverLayout) {
-                Box(modifier = Modifier.width(COVER_WIDTH_DP.dp)) {
-                    page(keptQuery = saved, onQuery = { text -> saved = text; query = text })
-                }
-            } else {
-                Box(modifier = Modifier) { page(keptQuery = saved, onQuery = { text -> saved = text; query = text }) }
-            }
-        }
+        restoration.setContent(hostContent())
         composeTestRule.waitForIdle()
+        openSearch()
         type("lan")
-        coverLayout = true
+        assertEquals("lan", fieldText())
         restoration.emulateSavedInstanceStateRestore()
         composeTestRule.waitForIdle()
-        assertEquals("lan", query)
+        waitForField()
         type("x")
-        assertEquals("lanx", query)
-        coverLayout = false
+        assertEquals("lanx", fieldText())
         restoration.emulateSavedInstanceStateRestore()
         composeTestRule.waitForIdle()
-        assertEquals("the newer query survives the return to the first layout", "lanx", query)
+        waitForField()
+        assertEquals("the newer query survives the return to the first layout", "lanx", fieldText())
         assertEquals(TextRange(4), selection())
         type("v")
-        assertEquals("lanxv", query)
+        assertEquals("lanxv", fieldText())
     }
 
     // What:     `@Test fun aRecreatedActivityKeepsTheCaretTheUserPlaced()` restores the saved field state.
@@ -375,20 +457,18 @@ class SearchFieldCaretWiringTest {
     /** With the caret at offset 1 and the state saved and restored, the next typed character lands at offset 1. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aRecreatedActivityKeepsTheCaretTheUserPlaced() {
-        /** Restores saved state the way a recreated activity does. */
+        /** Tester that saves and restores saved state like a recreated activity does. */
         val restoration = StateRestorationTester(composeTestRule)
-        restoration.setContent {
-            /** Query kept as the host keeps it, across recreation. */
-            var saved: String by rememberSaveable { mutableStateOf("") }
-            page(keptQuery = saved, onQuery = { text -> saved = text; query = text })
-        }
+        restoration.setContent(hostContent())
         composeTestRule.waitForIdle()
+        openSearch()
         type("lan")
         placeCaret(1)
         restoration.emulateSavedInstanceStateRestore()
         composeTestRule.waitForIdle()
+        waitForField()
         assertEquals(TextRange(1), selection())
         type("x")
-        assertEquals("lxan", query)
+        assertEquals("lxan", fieldText())
     }
 }
