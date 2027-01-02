@@ -108,6 +108,9 @@ private const val SCROLL_WINDOW_WIDTH_DP: Int = 411
 /** Height of the test window in dp. */
 private const val SCROLL_WINDOW_HEIGHT_DP: Int = 891
 
+/** Steps without movement in which the host's start may still end; each waits until the composition is idle. */
+private const val STILL_STEPS_AT_MOST: Int = 20
+
 /** Every whole-window part whose composition the counter records. */
 private val WHOLE_WINDOW_PARTS: List<String> = listOf(
     "wholeWindowFocus",
@@ -279,6 +282,21 @@ class WholeWindowScrollCountsWiringTest {
         )
     }
 
+    /**
+     * Waits until nothing composes while nothing moves.
+     *
+     * The host reads files in the background as it starts, and an answer that arrives during the first step would count as
+     * the scroll's doing.
+     */
+    private fun waitUntilTheStartIsOver(outside: IntArray) {
+        repeat(STILL_STEPS_AT_MOST) {
+            if (appCount(measureStep("still", deltaPx = 0f, outside = outside), "playerHost") == 0) {
+                return
+            }
+        }
+        throw AssertionError("the host still composes after $STILL_STEPS_AT_MOST steps in which nothing moved")
+    }
+
     /** Counts of one measured step. */
     private data class StepCounts(
         /** Composition and hand-over counts of the app's own composables. */
@@ -319,8 +337,9 @@ class WholeWindowScrollCountsWiringTest {
     fun scrollStepsOfTheGeneratedWindowComposeOnlyNewRows() {
         val outside = intArrayOf(0, 0)
         val (rowHeight, pageHeight) = showHost(outside)
-        // A step shorter than one row crosses no boundary and must compose nothing.
         prepareStep()
+        waitUntilTheStartIsOver(outside)
+        // A step shorter than one row crosses no boundary and must compose nothing.
         val withinRow = measureStep("within-row", deltaPx = rowHeight / 2f, outside = outside)
         assertHostComposedNothing(withinRow, label = "within-row")
         assertEquals("within-row: no row composed", 0, appCount(withinRow, "trackRow"))
