@@ -68,7 +68,9 @@ Who moves what:
   `push-checks.yml`,
   the switch `PUSH_CHECKS_ON_GITHUB_MACHINES` and `namespace-machine-setup-cache.ts`
 - the Git session:
-  `ide-release.yml`
+  `ide-release.yml`.
+  Its two x64 jobs go to GitHub's machines for good:
+  a rented machine would need more code and one more right at Google for a rare release.
 - the session of the music player and this work together:
   the player's tests and release
 
