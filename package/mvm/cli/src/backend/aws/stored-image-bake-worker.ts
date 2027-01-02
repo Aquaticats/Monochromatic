@@ -15,10 +15,8 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
-import {
-  devToolsRecipeOf,
-  machineTracesRemovalScript,
-} from '../../dev-tools-recipe.ts';
+import { devToolsRecipeOf, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe.ts';
+import { machineTracesRemovalScript, } from '@monochromatic-dev/mvm-machine-traces/ts/machine-traces-removal.ts';
 import { withVirtualizationTools, } from '../../dev-tools-virtualization.ts';
 import { toolchainLockOnMain, } from '../../toolchain-lock-on-main.ts';
 import { claimStoredImageBake, } from '../stored-cloud-images/index.ts';
