@@ -156,11 +156,7 @@ type Variables = Readonly<Record<string, string>>;
  */
 function firstEnvironment({
   temporary,
-  rented: {
-    components,
-    startLimitMinutes,
-    tools,
-  },
+  rented,
 }: {
   readonly temporary: string;
   readonly rented: RentedCheck;
@@ -176,7 +172,19 @@ function firstEnvironment({
    Number of the user, which names its runtime folder.
    */
   const { uid, } = userInfo();
+  /**
+   The variables the command line carried to this machine.
+   */
+  const carried: Record<string, string> = {};
+  for (const name of rented.environment ?? []) {
+    /**
+     The variable's value, absent when the command line did not carry it.
+     */
+    const value = process.env[name];
+    if (value !== undefined) carried[name] = value;
+  }
   return {
+    ...carried,
     CARGO_HOME: cargoHome,
     CI: 'true',
     CONTAINER_LIMIT_DISK_WEIGHT: 'off',
@@ -200,9 +208,9 @@ function firstEnvironment({
       PREPARED_TOOLS,
       'rustup',
     ),
-    RUST_COMPONENTS: components,
-    START_LIMIT_MINUTES: startLimitMinutes,
-    TOOLS: tools,
+    RUST_COMPONENTS: rented.components,
+    START_LIMIT_MINUTES: rented.startLimitMinutes,
+    TOOLS: rented.tools,
     XDG_RUNTIME_DIR: `/run/user/${String(uid,)}`,
   };
 }

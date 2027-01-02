@@ -25,14 +25,14 @@ name: ide-release
 # - Build: the repository's own task CLI runs in the repository's podman build container, as developers build the
 #   program (doc/decision/ide-releases.md says why that is the tested flow and what it costs). The Rust toolchain is the
 #   one in the container image; the task CLI supplies node, which runs the tasks.
-# - Targets: one native build per architecture, as a two-entry matrix. The tests job has the same two legs: its x64 leg and
-#   the x64 build take a Namespace Ubuntu 24.04 machine of 16 processors and 32 GiB with the privileged container
-#   feature and no cache label; while the repository variable PUSH_CHECKS_ON_GITHUB_MACHINES is true they take GitHub's
-#   runners (ubuntu-latest and ubuntu-24.04). Both arm64 legs always take GitHub's ubuntu-24.04-arm: a Namespace machine
-#   was no faster. The build machines are all Ubuntu 24.04 and so glibc 2.39
-#   (doc/decision/ci-provider.md). The build container is the host's architecture, so the arm64 leg builds
-#   aarch64-unknown-linux-gnu with no emulation and no cross compiler. Asset names follow the music player's spelling:
-#   linux-x64 and linux-arm64. ide-v0.1.0 is x86_64 only; arm64 ships from the next version.
+# - Targets: one native build per architecture, as a two-entry matrix. The tests job has the same two legs: the x64
+#   tests and build rent a machine through mvm in a workflow of its own (`ide-release-x64-on-rented-machines.yml`),
+#   which signs in to Google; when no machine can be had they run on GitHub's runners (ubuntu-latest and ubuntu-24.04),
+#   and what the rented build brings back is checked on GitHub's machine. Both arm64 legs take GitHub's
+#   ubuntu-24.04-arm. The build machines are all Ubuntu 24.04 and so glibc 2.39 (doc/decision/ci-provider.md). The
+#   build container is the host's architecture, so the arm64 leg builds aarch64-unknown-linux-gnu with no emulation and
+#   no cross compiler. Asset names follow the music player's spelling: linux-x64 and linux-arm64. ide-v0.1.0 is x86_64
+#   only; arm64 ships from the next version.
 # - Gates before upload (each leg): the program prints its own version; the single executable embeds its runtime files
 #   and license texts byte for byte (inspect:bundle, the checks that need no window); no software renderer is linked
 #   for either target (inspect:no-software-renderer); Cargo.lock is unchanged by the build; the glibc floor, the
@@ -45,7 +45,7 @@ name: ide-release
 # - tools: the task CLI setup pins the node version; doc/runbook/release-the-music-player.md, section "The tool
 #   version pin", says how to update it, and doc/runbook/release-the-ide.md points there.
 # - Caches: none. The container image, the cargo volume and the target directory are built fresh in every run, and the
-#   Namespace machines take no cache volume or cache label because a release reads no cache a branch can write.
+#   rented machine takes no cache because a release reads no cache a branch can write.
 
 on:
   workflow_dispatch:
@@ -120,66 +120,103 @@ jobs:
         REPO_URL: ${{ github.server_url }}/${{ github.repository }}
       run: node package/monorepo-task/core-exec/src/detect-release-from-cargo-version.ts
 
+  # The x64 tests leg on a machine rented through mvm, when the release should build. The job of the workflow of its own
+  # signs in to Google and rents the machine; the tests job reads its no-machine answer and runs the leg on GitHub's
+  # machine when no machine can be had.
+  tests-on-rented-machine:
+    name: tests (x64) on a machine rented through mvm
+    needs: detect
+    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/ide-release-x64-on-rented-machines.yml
+    with:
+      leg: tests
+    secrets:
+      GOOGLE_PROJECT: ${{ secrets.GOOGLE_PROJECT }}
+      GOOGLE_SIGN_IN_PROVIDER: ${{ secrets.GOOGLE_SIGN_IN_PROVIDER }}
+      GOOGLE_SIGN_IN_ACCOUNT: ${{ secrets.GOOGLE_SIGN_IN_ACCOUNT }}
+
   # The IDE's Rust tests run in this release, beside the builds. Nothing is attested, tagged or published before they
   # passed: the builds run beside them, their files are workflow artifacts meanwhile, and the jobs that attest and
   # publish need this job. It starts no other run and waits for none. A dry run does the same, so it shows what a real
   # release would do (doc/decision/a-product-release-runs-its-own-tests.md).
   tests:
     name: tests (${{ matrix.arch }})
-    needs: detect
-    if: ${{ needs.detect.outputs.should_build == 'true' }}
-    # One leg per architecture the release ships. preferred is the JSON of the runner a leg takes, and runner the one it
-    # takes while the repository variable PUSH_CHECKS_ON_GITHUB_MACHINES is true, the way back of
-    # doc/decision/ci-provider.md. The Namespace machine takes no cache label: a release reads no cache a branch can write.
-    # The arm64 leg prefers GitHub's runner, as the build's does.
+    needs:
+    - detect
+    - tests-on-rented-machine
+    if: ${{ !cancelled() && needs.detect.outputs.should_build == 'true' }}
+    # One leg per architecture the release ships. The arm64 leg stays on GitHub's runner, and the x64 leg does the same
+    # only when its rented machine could not be had; otherwise the x64 leg above already tested the release.
     strategy:
       fail-fast: false
       matrix:
         include:
         - arch: x64
           runner: ubuntu-latest
-          preferred: '["nscloud-ubuntu-24.04-amd64-16x32-with-features", "namespace-features:container.privileged=true"]'
         - arch: arm64
           runner: ubuntu-24.04-arm
-          preferred: '"ubuntu-24.04-arm"'
-    runs-on: ${{ (vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true') && matrix.runner || fromJSON(matrix.preferred) }}
+    runs-on: ${{ matrix.runner }}
     # The push checks' rust-tests job has 90 minutes: a leg stops starting crates after 50, and a crate's task may hang
     # to its own limit. This job took 33 minutes on GitHub's ubuntu-latest in trial run 51938422124 and 11 minutes on a
     # Namespace machine in dry run 52005098646 (2026-12-26).
     timeout-minutes: 90
     permissions:
       contents: read
+    env:
+      RUNS_HERE: ${{ matrix.arch == 'arm64' || needs.tests-on-rented-machine.outputs.no-machine == 'true' }}
     steps:
     - name: Take the stored copy of the repository
+      if: ${{ env.RUNS_HERE == 'true' }}
       uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
       with: *stored-repository
     - name: Checkout
+      if: ${{ env.RUNS_HERE == 'true' }}
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
         fetch-depth: 1
         persist-credentials: false
 
-    - name: Prepare this Namespace machine and its containers
-      uses: ./.github/actions/namespace-machine-setup
-      with:
-        caches: 'false'
-        containers: 'true'
-
     # The container bound follows the machine this job got.
     - name: Bound the containers to this runner
+      if: ${{ env.RUNS_HERE == 'true' }}
       run: node package/ide/app/bin/container-bounds-for-ci-runner.ts
 
     - name: Run the IDE's Rust tests
+      if: ${{ env.RUNS_HERE == 'true' }}
       uses: ./.github/actions/release-rust-tests
       with:
         product: ide
+
+  # The x64 build leg on a machine rented through mvm, when the release should build. The workflow of its own signs in
+  # to Google and rents the machine; the build job reads its no-machine answer and builds on GitHub's machine when no
+  # machine can be had.
+  build-on-rented-machine:
+    name: build (x64) on a machine rented through mvm
+    needs: detect
+    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/ide-release-x64-on-rented-machines.yml
+    with:
+      leg: build
+      version: ${{ needs.detect.outputs.version }}
+    secrets:
+      GOOGLE_PROJECT: ${{ secrets.GOOGLE_PROJECT }}
+      GOOGLE_SIGN_IN_PROVIDER: ${{ secrets.GOOGLE_SIGN_IN_PROVIDER }}
+      GOOGLE_SIGN_IN_ACCOUNT: ${{ secrets.GOOGLE_SIGN_IN_ACCOUNT }}
 
   # One native build per architecture: the repository's task CLI runs the bounded podman container, then the gates, then
   # the archive and the notices file are written, verified a second time from the archive and uploaded.
   build:
     name: build (${{ matrix.arch }})
-    needs: detect
-    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    needs:
+    - detect
+    - build-on-rented-machine
+    if: ${{ !cancelled() && needs.detect.outputs.should_build == 'true' }}
     strategy:
       # A failed leg blocks the release anyway (the checksums and release jobs need both), but a dry run is most useful
       # when it shows the result of both legs.
@@ -195,23 +232,17 @@ jobs:
         # below. The x86_64 executable did from the first dry run. The aarch64 executable did not while it was linked in
         # the Fedora 41 build image (dry run 40877021793, ide-v0.1.3), and names ld-linux-aarch64.so.1 since it is
         # linked in the Ubuntu 24.04 release image (dry run 40883876777, which failed this check until it was added).
-        # preferred is the JSON of the runner a leg takes, and runner the one it takes while the repository variable
-        # PUSH_CHECKS_ON_GITHUB_MACHINES is true, the way back of doc/decision/ci-provider.md. The Namespace machine is
-        # Ubuntu 24.04 too, with the privileged container feature the image builds need and no cache label: a release reads
-        # no cache a branch can write. The arm64 leg prefers GitHub's runner: a Namespace machine of 16 processors took
-        # 19 min 40 s for it in dry run 52005098646 (2026-12-26) and GitHub's of four 20 min 3 s in run 51938422124,
-        # because building its images takes more than twice as long there.
+        # The x64 leg builds on its rented machine, and on this GitHub runner only when no machine could be had; the
+        # arm64 leg stays on GitHub's runner. The build machines are Ubuntu 24.04 and so glibc 2.39.
         - arch: x64
           runner: ubuntu-24.04
-          preferred: '["nscloud-ubuntu-24.04-amd64-16x32-with-features", "namespace-features:container.privileged=true"]'
           machine: x86_64
           needed: ld-linux-x86-64.so.2 libc.so.6 libfontconfig.so.1 libgcc_s.so.1 libm.so.6
         - arch: arm64
           runner: ubuntu-24.04-arm
-          preferred: '"ubuntu-24.04-arm"'
           machine: aarch64
           needed: ld-linux-aarch64.so.1 libc.so.6 libfontconfig.so.1 libgcc_s.so.1 libm.so.6
-    runs-on: ${{ (vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true') && matrix.runner || fromJSON(matrix.preferred) }}
+    runs-on: ${{ matrix.runner }}
     # The longest of 11 runs took 27 minutes (x64; GitHub job timings read on 2026-12-24). The first dry run took
     # 15 min 37 s up to the renderer gate (doc/decision/ide-releases.md, "First dry run"). In dry run 52005098646
     # (2026-12-26) the x64 leg took 8 minutes on a Namespace machine.
@@ -219,6 +250,7 @@ jobs:
     permissions:
       contents: read
     env:
+      RUNS_HERE: ${{ matrix.arch == 'arm64' || needs.build-on-rented-machine.outputs.no-machine == 'true' }}
       VERSION: ${{ needs.detect.outputs.version }}
       ARCH: ${{ matrix.arch }}
       MACHINE: ${{ matrix.machine }}
@@ -250,12 +282,6 @@ jobs:
         fetch-depth: 1
         persist-credentials: false
 
-    - name: Prepare this Namespace machine and its containers
-      uses: ./.github/actions/namespace-machine-setup
-      with:
-        caches: 'false'
-        containers: 'true'
-
     # The task bodies are node scripts, and the step programs that follow need this node or a newer one than the runner
     # images may carry; node comes from the shared task CLI setup.
     # The Rust toolchain is not installed here: it lives in the build container image.
@@ -277,6 +303,7 @@ jobs:
     # .NET, GHC and CodeQL bundles are not used by this job. The disk is printed before and after so the first dry run
     # shows how much the build needed.
     - name: Free disk space on the runner
+      if: ${{ env.RUNS_HERE == 'true' }}
       run: node package/monorepo-task/core-exec/src/free-runner-disk-space.ts /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
 
     # The executable is started on the runner by the gates: libfontconfig.so.1 is its one non-libc library.
@@ -286,8 +313,44 @@ jobs:
         node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts
         sudo apt-get install --yes --no-install-recommends libfontconfig1 desktop-file-utils binutils file
 
+    # What the x64 rented machine built comes back here, and the GitHub machine checks it with the checks that stand in
+    # this job today: the archive, the notices and the executable.
+    - name: Download the archive the rented machine built
+      if: ${{ matrix.arch == 'x64' && needs.build-on-rented-machine.outputs.no-machine != 'true' }}
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      with:
+        name: ide-rented-archive
+        path: ${{ runner.temp }}/ide-assets
+
+    - name: Download the notices the rented machine built
+      if: ${{ matrix.arch == 'x64' && needs.build-on-rented-machine.outputs.no-machine != 'true' }}
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      with:
+        name: ide-rented-notices
+        path: ${{ runner.temp }}/ide-assets
+
+    - name: Download the executable the rented machine built
+      if: ${{ matrix.arch == 'x64' && needs.build-on-rented-machine.outputs.no-machine != 'true' }}
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      with:
+        name: ide-rented-executable
+        path: package/ide/app/dist
+
+    - name: Download the compiler line the rented machine recorded
+      if: ${{ matrix.arch == 'x64' && needs.build-on-rented-machine.outputs.no-machine != 'true' }}
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      with:
+        name: ide-rented-toolchain
+        path: ${{ runner.temp }}/ide-meta
+
+    # Downloading an artifact does not keep the executable bit, and the checks start the executable.
+    - name: Make the returned executable runnable
+      if: ${{ matrix.arch == 'x64' && needs.build-on-rented-machine.outputs.no-machine != 'true' }}
+      run: chmod 755 package/ide/app/dist/monochromatic-ide
+
     # inspect:bundle writes its scratch below ~/temp/agent and refuses a directory open to group or others.
     - name: Create the private scratch directory
+      if: ${{ env.RUNS_HERE == 'true' }}
       run: |
         mkdir --parents "${HOME}/temp/agent"
         chmod 700 "${HOME}/temp/agent"
@@ -297,9 +360,11 @@ jobs:
     # values from this step's outputs.
     - name: Bound the containers to this runner
       id: container-bound
+      if: ${{ env.RUNS_HERE == 'true' }}
       run: node package/ide/app/bin/container-bounds-for-ci-runner.ts
 
     - name: Build the IDE release build image
+      if: ${{ env.RUNS_HERE == 'true' }}
       run: pants --no-pantsd export-codegen //package/ide/app:image.release
 
     # A bounded container with the same kinds of limits the tasks pass (CPU, memory, processes, open files), so a
@@ -311,6 +376,7 @@ jobs:
     # does not start with asset-, so it is never released. The compiler must also be native for the runner: its host
     # triple is the target of this leg's build.
     - name: Record the toolchain of the build image
+      if: ${{ env.RUNS_HERE == 'true' }}
       env:
         CONTAINER_MEMORY: ${{ steps.container-bound.outputs.memory }}
         CONTAINER_CPUS: ${{ steps.container-bound.outputs.cpus }}
@@ -320,9 +386,11 @@ jobs:
     # bundle depends on build, which depends on runtime (grammars and queries at the pinned Helix revision) and notices
     # (the Rust crate license list, which build.rs embeds), which depends on fetch. The result is dist/monochromatic-ide.
     - name: Build and bundle the single executable
+      if: ${{ env.RUNS_HERE == 'true' }}
       run: pants --no-pantsd export-codegen //package/ide/app:bundle
 
     - name: Show the size of the executable and the disk use
+      if: ${{ env.RUNS_HERE == 'true' }}
       run: |
         ls --format=long "$PROGRAM"
         df --human-readable /
@@ -330,6 +398,7 @@ jobs:
     # The build task has no --locked. A dependency change that the build made on its own would be a program nobody
     # reviewed, so the lock file must be exactly the committed one.
     - name: Check that the build left the tracked files unchanged
+      if: ${{ env.RUNS_HERE == 'true' }}
       run: node package/monorepo-task/core-exec/src/check-tracked-files-unchanged.ts package/ide/app/Cargo.lock
 
     # --version exits before any display or home folder is touched, so an empty environment is enough.
@@ -344,15 +413,18 @@ jobs:
       run: node package/monorepo-task/core-exec/src/check-shared-libraries-and-glibc-floor.ts
 
     - name: Check that no software renderer is linked
+      if: ${{ env.RUNS_HERE == 'true' }}
       run: pants --no-pantsd export-codegen //package/ide/app:inspect.no-software-renderer
 
     # The checks of inspect:bundle that need no window: the executable embeds every runtime file and license text byte
     # for byte (inventory, license-texts) and --licenses covers every linked crate (crate-licenses). The other checks
     # host the program in the nested compositor on a Wayland session with a hardware Vulkan GPU, which this runner lacks.
     - name: List the linked crates for the license check
+      if: ${{ env.RUNS_HERE == 'true' }}
       run: pants --no-pantsd export-codegen //package/ide/app:linked-crates
 
     - name: Check the single executable
+      if: ${{ env.RUNS_HERE == 'true' }}
       working-directory: package/ide/app
       env:
         # The script reads the checks to run from this variable and ignores arguments; its executable and runtime
@@ -362,13 +434,24 @@ jobs:
 
     # The notices file is what the verified executable prints. An empty environment is how the bundle check runs it.
     - name: Write the license notices
+      if: ${{ env.RUNS_HERE == 'true' }}
       env:
         NOTICES_FILE: ${{ runner.temp }}/ide-assets/ide-${{ needs.detect.outputs.version }}-third-party-licenses.txt
         FIRST_LINE_PREFIX: 'Monochromatic IDE ${{ needs.detect.outputs.version }} carries '
       run: node package/monorepo-task/core-exec/src/write-license-notices-of-program.ts
 
+    # The notices the rented machine printed must be what the returned executable prints, with the same first line.
+    - name: Check the returned license notices
+      if: ${{ env.RUNS_HERE != 'true' }}
+      env:
+        NOTICES_FILE: ${{ runner.temp }}/ide-notices-check/ide-${{ needs.detect.outputs.version }}-third-party-licenses.txt
+        FIRST_LINE_PREFIX: 'Monochromatic IDE ${{ needs.detect.outputs.version }} carries '
+        COMPARE_WITH: ${{ runner.temp }}/ide-assets/ide-${{ needs.detect.outputs.version }}-third-party-licenses.txt
+      run: node package/monorepo-task/core-exec/src/write-license-notices-of-program.ts
+
     - name: Package (Linux tarball)
       id: pkg
+      if: ${{ env.RUNS_HERE == 'true' }}
       run: node package/monorepo-task/core-exec/src/ide-release-archive.ts package
 
     # The archive is opened the way a user opens it: the program inside it must print the version, print the notices
@@ -419,7 +502,7 @@ jobs:
   # build cannot leave a checksum file. This job attests the assets and the file, and needs the tests job: an attestation
   # is public and cannot be taken back.
   checksums:
-    needs: [detect, tests, build]
+    needs: [detect, tests, build, tests-on-rented-machine, build-on-rented-machine]
     if: ${{ needs.detect.outputs.should_build == 'true' }}
     runs-on: ubuntu-latest
     # The longest of 11 runs took 0.3 minutes (GitHub job timings read on 2026-12-24).
@@ -490,7 +573,7 @@ jobs:
   # creation time; you cannot add files later. So we wait for the build and the checksums, collect all assets,
   # then create the release in one shot. In a dry run the same script prints the command instead.
   release:
-    needs: [detect, tests, build, checksums]
+    needs: [detect, tests, build, checksums, tests-on-rented-machine, build-on-rented-machine]
     if: ${{ needs.detect.outputs.should_build == 'true' }}
     runs-on: ubuntu-latest
     # The longest of 11 runs took 0.2 minutes (GitHub job timings read on 2026-12-24). The room above it is for a slow

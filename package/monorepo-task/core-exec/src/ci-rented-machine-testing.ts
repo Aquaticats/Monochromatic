@@ -9,6 +9,7 @@ export {
   RENTED_CHECKS,
 } from './ci-rented-checks.data.ts';
 export { googleSignInConfigurationOf, } from './ci-google-sign-in-configuration.ts';
+export { ideReleaseRentedLegMvmArguments, } from './ide-release-x64-rented-machines.ts';
 export { tookOverTheRentedRun, } from './ci-rented-run-taken-over.ts';
 export {
   isSafeInACommandLine,

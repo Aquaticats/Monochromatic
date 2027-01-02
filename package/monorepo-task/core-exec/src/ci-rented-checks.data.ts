@@ -31,12 +31,16 @@ export type RentedCheck = {
    After how many minutes no further crate starts.
    */
   readonly startLimitMinutes: string;
+  /**
+   The variables of the command line the steps carry from the machine that rented it.
+   */
+  readonly environment?: readonly string[];
 };
 
 /**
  The name of a check that can be rented for, as the catalogue gives it.
  */
-export type RentedCheckId = 'closure-rust' | 'rust-lint' | 'rust-tests';
+export type RentedCheckId = 'closure-rust' | 'ide-release-x64' | 'rust-lint' | 'rust-tests';
 
 /**
  Each check by its name in the catalogue.
@@ -54,6 +58,18 @@ export const RENTED_CHECKS: Readonly<Record<RentedCheckId, RentedCheck>> = {
     components: 'rustc-dev',
     tools: 'cargo-dylint dylint-link monochromatic-lint zig',
     startLimitMinutes: '65',
+  },
+  'ide-release-x64': {
+    preparation: [],
+    check: 'ide-release-x64-rented-leg.ts',
+    components: '',
+    tools: '',
+    startLimitMinutes: '150',
+    environment: [
+      'GITHUB_JOB',
+      'LEG',
+      'VERSION',
+    ],
   },
   'rust-lint': {
     preparation: [

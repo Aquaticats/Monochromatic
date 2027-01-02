@@ -87,6 +87,9 @@ type Job = {
   readonly 'timeout-minutes'?: number;
   readonly 'runs-on'?: unknown;
   readonly env?: Readonly<Record<string, string>>;
+  readonly uses?: string;
+  readonly with?: Readonly<Record<string, unknown>>;
+  readonly secrets?: Readonly<Record<string, string>>;
   readonly strategy?: {
     readonly 'fail-fast'?: boolean;
     readonly matrix?: {
@@ -469,8 +472,8 @@ await describe({
           },
         },),
         it({
-          name: 'runs the tests and both builds on Namespace machines without a cache, with the way back to GitHub\'s',
-          fn: async function namespaceMachines() {
+          name: 'rents the x64 tests and build through mvm, falls back to GitHub machines, and keeps arm64 on GitHub',
+          fn: async function rentedX64() {
             const { jobs, } = await workflowOf('ide-release.yml',);
             const tests = jobs.tests ?? {};
             const build = jobs.build ?? {};
@@ -488,62 +491,64 @@ await describe({
                The expression that picks a leg's machine.
                */
               const runsOn = ((typeof job['runs-on']) === 'string') ? job['runs-on'] : '';
-              expect(runsOn,).toContain("vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true'",);
-              expect(runsOn,).toContain('matrix.runner',);
-              expect(runsOn,).toContain('matrix.preferred',);
+              expect(runsOn,).toBe(`\${{ matrix.runner }}`,);
               /**
-               The matrix legs, each with GitHub's runner and the one it prefers.
+               The matrix legs, each on GitHub's own machine.
                */
               const include = job.strategy?.matrix?.include ?? [];
               expect(include.map(function archOf(entry: Readonly<Record<string, unknown>>,): unknown {
                 return entry.arch;
               },),).toEqual(['x64', 'arm64',],);
-              for (const { arch, runner, preferred, } of [
-                {
-                  arch: 'x64',
-                  runner: x64Runner,
-                  preferred: [
-                    'nscloud-ubuntu-24.04-amd64-16x32-with-features',
-                    'namespace-features:container.privileged=true',
-                  ],
-                },
-                {
-                  arch: 'arm64',
-                  runner: 'ubuntu-24.04-arm',
-                  preferred: 'ubuntu-24.04-arm',
-                },
-              ]) {
-                /**
-                 The matrix entry of this architecture.
-                 */
-                const entry = include.find(function isArch(candidate: Readonly<Record<string, unknown>>,): boolean {
-                  return candidate.arch === arch;
-                },);
-                expect(entry,).toBeDefined();
-                expect(entry?.runner,).toBe(runner,);
-                /**
-                 The JSON text of the runner the leg prefers.
-                 */
-                const preferredText = entry?.preferred;
-                expect(typeof preferredText,).toBe('string',);
-                /**
-                 The runner the leg prefers, read from its JSON text.
-                 */
-                const preferredRunner: unknown = ((typeof preferredText) === 'string') ? JSON.parse(preferredText,) : null;
-                expect(preferredRunner,).toStrictEqual(preferred,);
-              }
-            }
-            for (const job of [tests, build,]) {
-              /**
-               The Namespace preparation step of this job.
-               */
-              const setup = stepThatUses(job, './.github/actions/namespace-machine-setup',);
-              expect(setup.with?.caches,).toBe('false',);
-              expect(setup.with?.containers,).toBe('true',);
+              expect(include.find(function isArch(entry: Readonly<Record<string, unknown>>,): boolean {
+                return entry.arch === 'x64';
+              },)?.runner,).toBe(x64Runner,);
+              expect(include.find(function isArch(entry: Readonly<Record<string, unknown>>,): boolean {
+                return entry.arch === 'arm64';
+              },)?.runner,).toBe('ubuntu-24.04-arm',);
+              expect(JSON.stringify(include,),).not.toContain('nscloud-',);
+              expect(JSON.stringify(include,),).not.toContain('namespace-features',);
+              expect(stepRunning(job, './.github/actions/namespace-machine-setup',),).toBe(-1,);
               expect(stepRunning(job, 'container-bounds-for-ci-runner.ts',),).toBeGreaterThanOrEqual(0,);
             }
-            expect(build.env?.IDE_CONTAINER_CPUS,).toBeUndefined();
-            expect(build.env?.IDE_CONTAINER_MEMORY,).toBeUndefined();
+            for (const { jobId, leg, } of [
+              {
+                jobId: 'tests-on-rented-machine',
+                leg: 'tests',
+              },
+              {
+                jobId: 'build-on-rented-machine',
+                leg: 'build',
+              },
+            ]) {
+              /**
+               The job that asks the workflow of its own for a rented x64 leg.
+               */
+              const rented = jobs[jobId] ?? {};
+              expect(rented.uses,).toBe('./.github/workflows/ide-release-x64-on-rented-machines.yml',);
+              expect(needsOf(rented,),).toContain('detect',);
+              expect(rented.permissions,).toStrictEqual({
+                contents: 'read',
+                'id-token': 'write',
+              },);
+              expect(rented.with?.leg,).toBe(leg,);
+              if (leg === 'build')
+                expect(rented.with?.version,).toBe(`\${{ needs.detect.outputs.version }}`,);
+              expect(JSON.stringify(rented,),).toContain('secrets.GOOGLE_SIGN_IN_PROVIDER',);
+            }
+            for (const jobId of ['tests', 'build',])
+              expect(needsOf(jobs[jobId] ?? {},),).toContain(`${jobId}-on-rented-machine`,);
+            for (const jobId of ['checksums', 'release',]) {
+              const needed = needsOf(jobs[jobId] ?? {},);
+              expect(needed,).toContain('tests-on-rented-machine',);
+              expect(needed,).toContain('build-on-rented-machine',);
+            }
+            /**
+             The workflow of the x64 rented legs, which holds the Google sign-in by itself.
+             */
+            const rentedWorkflow = await workflowOf('ide-release-x64-on-rented-machines.yml',);
+            expect(rentedWorkflow.text,).toContain('ide-release-x64-on-rented-machines.ts',);
+            expect(rentedWorkflow.text,).not.toContain('stored-repository-v1-',);
+            expect(rentedWorkflow.jobs?.leg?.env?.MACHINE_NAME?.startsWith('id-',),).toBe(true,);
             for (const id of ['detect', 'checksums', 'release',])
               expect(jobs[id]?.['runs-on'],).toBe('ubuntu-latest',);
           },

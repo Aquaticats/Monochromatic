@@ -13,6 +13,7 @@ import {
 import {
   decisionsOnARentedMachine,
   googleSignInConfigurationOf,
+  ideReleaseRentedLegMvmArguments,
   isRentedCheckId,
   isSafeInACommandLine,
   LARGE_MACHINE,
@@ -88,6 +89,45 @@ await describe({
               'zfs-suite-5-1-account',
             ],);
             expect(machinesOfTheSuite({ listing: '', name: 'zfs-suite-5-1', },),).toStrictEqual([],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: ideReleaseRentedLegMvmArguments.name,
+      children: [
+        it({
+          name: 'rents on demand at Google, names the machine and brings a build back, while tests bring nothing back',
+          fn: async () => {
+            /**
+             The arguments for one leg.
+             */
+            const build = ideReleaseRentedLegMvmArguments({
+              leg: 'build',
+              version: '1.2.3',
+              machineName: 'id-x64-build-9-1',
+            },);
+            expect(build,).toContain('gcloud',);
+            expect(build,).toContain('run-commit',);
+            expect(build,).toContain('--again-when-taken-away',);
+            expect(build,).toContain('--as-normal-user',);
+            expect(build.join(' ',),).toContain('--rental on-demand',);
+            expect(build.join(' ',),).toContain('--name id-x64-build-9-1',);
+            expect(build.join(' ',),).toContain('--pull .cache/ide-release-x64/ide-assets/ide-1.2.3-linux-x64.tar.gz',);
+            expect(build.join(' ',),).toContain('--pull .cache/ide-release-x64/ide-assets/ide-1.2.3-third-party-licenses.txt',);
+            expect(build.join(' ',),).toContain('--pull .cache/ide-release-x64/ide-meta/rustc-x64.txt',);
+            expect(build.join(' ',),).toContain('--pull package/ide/app/dist/monochromatic-ide',);
+            expect(build.at(-1,),).toContain("LEG='build' VERSION='1.2.3'",);
+            /**
+             The arguments for the tests leg.
+             */
+            const tests = ideReleaseRentedLegMvmArguments({
+              leg: 'tests',
+              version: '',
+              machineName: 'id-x64-tests-9-1',
+            },);
+            expect(tests,).not.toContain('--pull',);
+            expect(tests.at(-1,),).toContain("LEG='tests'",);
           },
         },),
       ],
