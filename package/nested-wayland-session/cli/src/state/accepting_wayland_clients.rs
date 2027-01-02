@@ -447,6 +447,7 @@ fn accept_what_is_ready(
             Ok(None) => return,
             Err(error) if error.raw_os_error() == Some(libc::EMFILE) => {
                 refuse_when_no_file_is_left(listener, reserve);
+                return;
             }
             Err(error) => {
                 warn!("Wayland accept failed: {error}; retrying");
@@ -571,7 +572,9 @@ fn refuse_when_no_file_is_left(
     listener: &ListeningSocket,
     reserve: &mut Option<File>,
 ) {
-    let _removed: Option<File> = reserve.take();
+    // What:     `drop(reserve.take())` closes the reserved descriptor now.
+    // Why:      `accept` needs that one free descriptor number before it can take the client.
+    drop(reserve.take());
     let source_fd: RawFd = listener.as_raw_fd();
     match listener.accept() {
         Ok(Some(stream)) => {

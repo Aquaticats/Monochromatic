@@ -335,10 +335,9 @@ fn refuse_when_no_file_is_left(
     listener: &UnixListener,
     reserve: &mut Option<File>,
 ) {
-    // What:     `reserve.take()` moves the file out and drops it at the end of this statement,
-    //           closing its descriptor.
-    // Why:      Frees one descriptor for `accept` below.
-    let _removed: Option<File> = reserve.take();
+    // What:     `drop(reserve.take())` closes the reserved descriptor now.
+    // Why:      `accept` needs that one free descriptor number before it can take the client.
+    drop(reserve.take());
     let source_fd: RawFd = listener.as_raw_fd();
     match listener.accept() {
         Ok((stream, _address)) => {
