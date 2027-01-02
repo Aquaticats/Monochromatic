@@ -264,7 +264,11 @@ export async function oldLockLinkHoldsName({
     /**
      Error code of the failed read, empty when the value carries none.
      */
-    const code = (Error.isError(error,) && ('code' in error) && ((typeof error.code) === 'string'))
+    const code = (
+      Error.isError(error,)
+      && ('code' in error)
+      && ((typeof error.code) === 'string')
+    )
       ? error.code
       : '';
     return (code !== OLD_LOCK_NOT_FOUND_CODE) && (code !== OLD_LOCK_NOT_A_SYMLINK_CODE);
