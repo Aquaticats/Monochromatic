@@ -370,6 +370,10 @@ run the real Git unchanged.
    and only then does the commit service of the worktree land it on the real index and branch by compare-and-swap.
   That private index is a copy of the real index,
   so the `git commit` built from it reads no file whose entry it copied;
+  an explicit-path commit marks every entry the base shares unchanged assume-unchanged in that private copy,
+  unless its command line may open an editor;
+  so neither Git nor the wrapper looks at a tracked file the commit did not name,
+  and a commit that opens an editor keeps its status template as it is today,
    an intent-to-add entry copies as it is and carries no stat data to lose,
    and an assume-unchanged or skip-worktree entry sends the build to the preparation base instead
    (`SPEC.md`,

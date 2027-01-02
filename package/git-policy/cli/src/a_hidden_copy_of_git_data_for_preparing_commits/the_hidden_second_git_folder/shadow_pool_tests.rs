@@ -571,6 +571,7 @@ fn the_commit_a_member_builds_is_the_commit_a_creation_builds() {
         capture.layout.real_index_path.as_path(),
         &indexes,
         &selection,
+        false,
     )
     .expect("private index");
     let built: Vec<(Vec<u8>, String)> = ["created", "pooled"]

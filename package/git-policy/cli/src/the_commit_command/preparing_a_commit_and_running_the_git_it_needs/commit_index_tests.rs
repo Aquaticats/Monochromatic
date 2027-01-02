@@ -163,6 +163,7 @@ fn initialize(
         repo.join(".git").join("index").as_path(),
         indexes,
         choice,
+        false,
     )
     .expect("initialize");
 }
@@ -580,6 +581,7 @@ fn index_with_tracked_staging_survives_the_callers_conflicting_glob_modes() {
         repo.join(".git").join("index").as_path(),
         &indexes,
         &choice,
+        false,
     )
     .expect("the tracked staging start survives the caller's modes");
     assert_eq!(changed(&repo, &indexes, &base), vec![b"a.txt".to_vec()]);
@@ -896,6 +898,7 @@ fn native_tree(
         repo.join(".git").join("index").as_path(),
         indexes,
         choice,
+        false,
     )
     .expect("initialize");
     return write_private_tree(
@@ -1401,6 +1404,7 @@ fn an_exact_file_of_a_worktree_the_variables_select_is_staged_from_its_top() {
         repo.join(".git").join("index").as_path(),
         &indexes,
         &choice,
+        false,
     )
     .expect("the exact file of the selected worktree is staged");
     assert_eq!(
@@ -1438,6 +1442,7 @@ fn a_directory_of_a_worktree_the_variables_select_stages_no_untracked_file() {
         repo.join(".git").join("index").as_path(),
         &indexes,
         &choice,
+        false,
     )
     .expect("the directory of the selected worktree is staged");
     assert_eq!(

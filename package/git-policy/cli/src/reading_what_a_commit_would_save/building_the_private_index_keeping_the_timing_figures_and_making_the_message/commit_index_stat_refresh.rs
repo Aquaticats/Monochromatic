@@ -39,6 +39,8 @@
 //!  `update-index --refresh` is a form the cut experiment proved may be run twice
 //! (`transaction_git_step_rerun_and_end_rules.rs`),
 //! so the step is ended at its class's ceiling and a stop leaves the index as it was.
+//!  The entries an explicit-path preparation marks assume-unchanged are left to Git by that bit,
+//!  so the walk asks about the named files it stages and no tracked file beside them.
 //!  Git takes `index.lock` on every one of these refreshes,
 //!  even the refresh of an index that already describes the worktree,
 //!  so the step runs only when an entry's recorded stat data differs from its file's

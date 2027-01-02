@@ -20,6 +20,9 @@
 //!  and the scratch commit reads those entries just as native `git commit` does.
 //!  The entries of paths the commit stages from the worktree are skipped as well,
 //!  because `git add` writes their stat data into the private index afresh.
+//!  An explicit-path preparation marks every entry the base shares unchanged assume-unchanged in its private index,
+//!  so this walk and Git's own refresh skip every file the commit does not name;
+//!  the changed entries it stages carry the worktree's stat data already.
 //!  Anything this reading does not fully understand answers "stale",
 //!  and Git's own refresh decides.
 //!

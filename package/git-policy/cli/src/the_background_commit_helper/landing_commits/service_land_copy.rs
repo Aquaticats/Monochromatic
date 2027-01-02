@@ -315,13 +315,11 @@ impl PrivateCopy {
     }
 
     /// What:
-    ///  `make` for the index at `live`,
-    ///  with no lock held.
+    ///  `make` for the index at `live`.
     /// Why:
-    ///  The stat refresh of a landing works on a copy before the lock is taken
-    ///  (`index_stat_refreshed_before_the_lock.rs`).
-    ///  Nothing here needs the lock:
-    ///  the directory is new,
+    ///  `make` takes the lock the landing holds,
+    ///  and this takes the path of the index directly.
+    ///  The directory is new,
     ///  and the sweep of the directories a dead service left removes only one it can hold.
     ///
     /// In TS you'd write (pseudocode):
