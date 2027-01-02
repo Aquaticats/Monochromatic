@@ -616,7 +616,7 @@ active (`package/windows-firewall/service-app/README.md:1-12`).
   `src/pipe_instance_order.rs:98`);
   `wfwc` shows that answer as still being worked on,
   and for a change says what may have happened and points at `wfwc rules` and `wfwc`
-  (`package/windows-firewall/rule-core-rust/src/screen/command_states.rs:186-235`),
+  (`package/windows-firewall/rule-core-rust/src/screen/command_states.rs:186-227`),
   never as a refusal.
   A taken change runs to its end although its client has gone
   (`src/win/runtime_requests.rs:276-300`).
