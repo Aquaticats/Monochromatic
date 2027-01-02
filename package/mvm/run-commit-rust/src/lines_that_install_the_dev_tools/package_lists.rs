@@ -68,6 +68,7 @@ pub const DEV_TOOLS_PACKAGES: &[&str] = &[
     "fish",
     "flex",
     "fontconfig",
+    "fonts-dejavu-core",
     "g++",
     "gawk",
     "gcc",
@@ -80,7 +81,10 @@ pub const DEV_TOOLS_PACKAGES: &[&str] = &[
     "libblkid-dev",
     "libc6-dev",
     "libcurl4-openssl-dev",
+    "libdrm-dev",
     "libegl-dev",
+    "libegl-mesa0",
+    "libegl1",
     "libelf-dev",
     "libexpat1-dev",
     "libfontconfig-dev",
@@ -88,6 +92,9 @@ pub const DEV_TOOLS_PACKAGES: &[&str] = &[
     "libfreetype6",
     "libgbm-dev",
     "libgbm1",
+    "libgl1-mesa-dri",
+    "libgles2",
+    "libglib2.0-bin",
     "libglib2.0-dev",
     "libicu-dev",
     "libinput10",
@@ -98,6 +105,7 @@ pub const DEV_TOOLS_PACKAGES: &[&str] = &[
     "libtirpc-dev",
     "libtool",
     "libudev-dev",
+    "libvulkan1",
     "libwayland-dev",
     "libxkbcommon-dev",
     "libxkbcommon0",
@@ -183,6 +191,7 @@ pub const DEV_TOOLS_CACHYOS_PACKAGES: &[&str] = &[
     "kmod",
     "ksh",
     "libaio",
+    "libdrm",
     "libelf",
     "libglvnd",
     "libinput",
@@ -204,8 +213,10 @@ pub const DEV_TOOLS_CACHYOS_PACKAGES: &[&str] = &[
     "sqlite",
     "strace",
     "systemd-libs",
+    "ttf-dejavu",
     "unzip",
     "util-linux-libs",
+    "vulkan-icd-loader",
     "wayland",
     "xz",
     "zlib-ng-compat",
@@ -322,4 +333,96 @@ pub const DEV_TOOLS_CACHYOS_VIRTUALIZATION_PACKAGES: &[&str] = &[
     "libvirt",
     "qemu-base",
     "virtiofsd",
+];
+
+/// What:
+///     Ubuntu packages that let a machine run the desktop,
+///     font,
+///     media and accessibility tests the check runners need,
+///     as a borrowed slice of literals.
+///     The siblings a reader might expect are an owned `Vec<String>`,
+///     which would copy every literal,
+///     and a single slice shared with CachyOS,
+///     which would need different package names for that system.
+/// Why:
+///     Only a machine whose need names `desktop` installs them,
+///     and the list is fixed at compile time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const DEV_TOOLS_DESKTOP_PACKAGES: readonly string[] = ['at-spi2-core', /* ... */];
+/// ```
+pub const DEV_TOOLS_DESKTOP_PACKAGES: &[&str] = &[
+    "at-spi2-core",
+    "fcitx5",
+    "fcitx5-chinese-addons",
+    "ffmpeg",
+    "fonts-noto-cjk",
+    "fonts-noto-core",
+    "fonts-noto-extra",
+    "gettext",
+    "gir1.2-gtk-4.0",
+    "gtk-update-icon-cache",
+    "imagemagick",
+    "itstool",
+    "kwin-wayland",
+    "libatk-bridge2.0-dev",
+    "libatspi2.0-dev",
+    "libkf6config-bin",
+    "mesa-vulkan-drivers",
+    "meson",
+    "orca",
+    "pandoc",
+    "python-gi-dev",
+    "python3-gi",
+    "qml6-module-qtquick-controls",
+    "qml6-module-qtquick-templates",
+    "qt6-wayland",
+    "speech-dispatcher",
+    "wireguard-tools",
+    "wl-clipboard",
+    "xdg-user-dirs",
+    "zenity",
+];
+
+/// What:
+///     The same desktop,
+///     font,
+///     media and accessibility tools as
+///     {@link DEV_TOOLS_DESKTOP_PACKAGES},
+///     named as pacman names them.
+/// Why:
+///     CachyOS bakes use the same `desktop` need with that system's package names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const DEV_TOOLS_CACHYOS_DESKTOP_PACKAGES: readonly string[] = ['at-spi2-core', /* ... */];
+/// ```
+pub const DEV_TOOLS_CACHYOS_DESKTOP_PACKAGES: &[&str] = &[
+    "at-spi2-core",
+    "fcitx5",
+    "fcitx5-chinese-addons",
+    "ffmpeg",
+    "gettext",
+    "gtk-update-icon-cache",
+    "gtk4",
+    "imagemagick",
+    "itstool",
+    "kconfig",
+    "kwin",
+    "meson",
+    "noto-fonts",
+    "noto-fonts-cjk",
+    "noto-fonts-extra",
+    "orca",
+    "pandoc-cli",
+    "python-gobject",
+    "qt6-declarative",
+    "qt6-wayland",
+    "speech-dispatcher",
+    "vulkan-swrast",
+    "wireguard-tools",
+    "wl-clipboard",
+    "xdg-user-dirs",
+    "zenity",
 ];
