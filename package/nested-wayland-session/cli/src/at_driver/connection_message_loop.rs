@@ -215,17 +215,17 @@ pub(super) fn connection_loop(
                 if received != 0 && partial_message_deadline.is_none() {
                     partial_message_deadline = Some(Instant::now() + CONNECTION_IO_TIMEOUT);
                 }
-                if let Some(deadline) = partial_message_deadline {
-                    if Instant::now() >= deadline {
-                        close_and_finish(
-                            websocket,
-                            CloseCode::Protocol,
-                            &format!(
-                                "the AT Driver message was not complete within {CONNECTION_IO_TIMEOUT:?}"
-                            ),
-                        );
-                        return;
-                    }
+                if let Some(deadline) = partial_message_deadline
+                    && Instant::now() >= deadline
+                {
+                    close_and_finish(
+                        websocket,
+                        CloseCode::Protocol,
+                        &format!(
+                            "the AT Driver message was not complete within {CONNECTION_IO_TIMEOUT:?}"
+                        ),
+                    );
+                    return;
                 }
             }
             Err(Error::Io(_io_error)) => return,

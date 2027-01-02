@@ -57,10 +57,10 @@ use super::{
 /// ```
 fn too_many_open_files(error: &anyhow::Error) -> bool {
     for cause in error.chain() {
-        if let Some(io_error) = cause.downcast_ref::<std::io::Error>() {
-            if io_error.raw_os_error() == Some(libc::EMFILE) {
-                return true;
-            }
+        if let Some(io_error) = cause.downcast_ref::<std::io::Error>()
+            && io_error.raw_os_error() == Some(libc::EMFILE)
+        {
+            return true;
         }
     }
     return false;

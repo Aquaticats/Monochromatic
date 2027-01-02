@@ -173,9 +173,7 @@ impl Callback for Opening {
         request: &HandshakeRequest,
         response: HandshakeResponse,
     ) -> std::result::Result<HandshakeResponse, ErrorResponse> {
-        if let Err(refusal) = guard_request(request, &self.expected_path) {
-            return Err(refusal);
-        }
+        guard_request(request, &self.expected_path)?;
         if self.ending.load(Ordering::Relaxed) {
             return Err(http_refusal(
                 StatusCode::SERVICE_UNAVAILABLE,
@@ -261,10 +259,8 @@ fn opening_handshake(
         warn!("failed to bound the AT Driver handshake write: {error}");
         return None;
     }
-    if already_bounded {
-        if let Err(error) = stream.set_read_timeout(Some(CONNECTION_IO_TIMEOUT)) {
-            warn!("failed to bound the AT Driver refusal read: {error}");
-        }
+    if already_bounded && let Err(error) = stream.set_read_timeout(Some(CONNECTION_IO_TIMEOUT)) {
+        warn!("failed to bound the AT Driver refusal read: {error}");
     }
     let expected_path = format!("/{secret}/session");
     let callback = Opening {

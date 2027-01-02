@@ -327,8 +327,8 @@ fn refuse_when_no_file_is_left(
     };
     drop(held);
     match listener.accept() {
-        Ok((stream, _address)) => {
-            let shared_stream = Arc::new(stream);
+        Ok((accepted_stream, _address)) => {
+            let shared_stream = Arc::new(accepted_stream);
             refuse_connection(
                 &shared_stream,
                 secret,
