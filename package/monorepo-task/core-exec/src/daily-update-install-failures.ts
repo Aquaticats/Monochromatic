@@ -40,7 +40,7 @@ export const INSTALL_HELP_COMMAND: UpdateCommand = {
 /**
  Answer of {@link readInstallFailures} for text that names no readable failed-tool list.
  */
-export const NO_INSTALL_FAILURES: unique symbol = Symbol('no readable failed-tool list',);
+export const NO_INSTALL_FAILURES: unique symbol = Symbol('failed-tool list absent or not the agreed JSON shape',);
 
 /**
  Answers of the one help question, per journal writer of a run.
@@ -79,7 +79,7 @@ export function readInstallFailures(text: string,): readonly HeldTool[] | typeof
   /**
    The parsed document.
    */
-  let parsed: unknown;
+  let parsed: unknown = undefined;
   try {
     parsed = JSON.parse(text,);
   }
@@ -122,6 +122,11 @@ export function readInstallFailures(text: string,): readonly HeldTool[] | typeof
  @param effects - the outside world of the run
 
  @returns whether both options are in `chromapm install --help`
+
+ @example
+ ```ts
+ if (await installHoldsFailedTools(effects,)) argv.push(WRITE_FAILED_TOOLS_OPTION, file,);
+ ```
  */
 export function installHoldsFailedTools(effects: DailyUpdateEffects,): Promise<boolean> {
   /**

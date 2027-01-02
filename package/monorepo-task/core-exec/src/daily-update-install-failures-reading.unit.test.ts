@@ -12,17 +12,15 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  type CommandOutcome,
+  type DailyUpdateEffects,
   INSTALL_HELP_COMMAND,
   installHoldsFailedTools,
   NO_INSTALL_FAILURES,
   readInstallFailures,
+  type UpdateCommand,
 } from '../dist/final/node/testing.mjs';
 import { fixture, } from './daily-update-checks-fixture.ts';
-import type {
-  CommandOutcome,
-  DailyUpdateEffects,
-  UpdateCommand,
-} from '../dist/final/node/testing.mjs';
 
 /**
  One failed tool id.
@@ -80,7 +78,11 @@ await describe({
     it({
       name: 'reads the failed tools out of the JSON file and escapes a newline in a reason',
       fn: async () => {
-        expect(readInstallFailures(JSON.stringify({ failed: [{ id: FAILED_ID, reason: FAILED_REASON, },], },),),)
+        /**
+         The document chromapm writes for one failed tool.
+         */
+        const document = JSON.stringify({ failed: [{ id: FAILED_ID, reason: FAILED_REASON, },], },);
+        expect(readInstallFailures(document,),)
           .toEqual([{ id: FAILED_ID, reason: FAILED_REASON, heldBy: 'install', },],);
       },
     },),

@@ -323,10 +323,16 @@ function scriptedNight({
       tools: Record<string, unknown>;
       digest: string;
     };
-    if (Object.hasOwn(beforeTools, FAILED_TOOL,))
-      current.tools[FAILED_TOOL] = beforeTools[FAILED_TOOL];
-    else
-      delete current.tools[FAILED_TOOL];
+    /**
+     The rows of every other tool.
+     */
+    const others = Object.entries(current.tools,)
+      .filter(function isAnother([id,],) {
+        return id !== FAILED_TOOL;
+      },);
+    current.tools = Object.fromEntries(Object.hasOwn(beforeTools, FAILED_TOOL,)
+      ? [...others, [FAILED_TOOL, beforeTools[FAILED_TOOL],],]
+      : others,);
     /**
      The lock body the digest covers.
      */
@@ -338,7 +344,7 @@ function scriptedNight({
     current.digest = `sha256:${createHash('sha256',)
       .update(JSON.stringify(body,),)
       .digest('hex',)}`;
-    packageFixture.world.files.set(`${currentPath}`, `${JSON.stringify(current, undefined, 2,)}${'\n'}`,);
+    packageFixture.world.files.set(currentPath, `${JSON.stringify(current, undefined, 2,)}\n`,);
     packageFixture.world.files.set(failedPath, JSON.stringify({ failed: [{ id: FAILED_TOOL, reason: FAILED_REASON, },], },),);
     return {
       exitCode: 0,
