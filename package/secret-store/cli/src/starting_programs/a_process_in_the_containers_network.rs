@@ -726,3 +726,17 @@ fn connect_inside(
         None => format!("{authority_text} has no address inside the container"),
     });
 }
+
+/// What:
+/// The tests of this file,
+/// which are built only for testing.
+/// Why:
+/// They are kept in a file of their own beside this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // a_process_in_the_containers_network.unit.test.ts
+/// ```
+#[cfg(test)]
+#[path = "a_process_in_the_containers_network_tests.rs"]
+mod tests;
