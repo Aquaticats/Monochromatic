@@ -7,7 +7,7 @@ then 2026-12-09 in `ea433148a8`.
 `package/git-policy/cli/src/native/process/stop_waits_while_a_member_cannot_be_interrupted.rs` is now `package/starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/stop_waits_while_a_member_cannot_be_interrupted.rs`,
 moved 2026-12-08 in `0438c730a8`,
 then 2026-12-09 in `b5e650de3c`.
-`package/git-policy/cli/src/native/service/wait_ceilings.rs` is now `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`,
+`package/git-policy/cli/src/native/service/wait_ceilings.rs` is now `package/waits-logs-and-checksums/core-rust/src/how_long_the_program_waits_for_git_steps/longest_waits.rs`,
 moved 2026-12-08 in `0438c730a8`,
 then 2026-12-10 in `da6e32300c`.
 

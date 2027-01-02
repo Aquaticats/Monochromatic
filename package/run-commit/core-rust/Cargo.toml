@@ -1,10 +1,10 @@
 [package]
-name = "monochromatic-mvm-run-commit"
+name = "monochromatic-run-commit"
 version = "0.1.0-alpha.1"
 authors = ["Aquaticat"]
 categories = ["development-tools"]
 edition = "2024"
-homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/mvm/run-commit-rust"
+homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/run-commit/core-rust"
 include = [
   "src/**/*.rs",
   "Cargo.toml",
@@ -32,7 +32,7 @@ sha2 = { workspace = true }
 # Decomposes accented letters with NFD before folding, as JavaScript's String.prototype.normalize('NFD') does.
 unicode-normalization = { workspace = true }
 # Says what became of a command and its machine, shared with mvm/cli-rust.
-monochromatic-mvm-command-and-machine = { path = "../command-and-machine-rust", version = "=0.1.0-alpha.1" }
+monochromatic-mvm-command-and-machine = { path = "../../mvm/command-and-machine-rust", version = "=0.1.0-alpha.1" }
 
 [dev-dependencies]
 # Lets the comparison test print and read the lock reading as JSON, the shape node prints.
@@ -54,7 +54,7 @@ shadow_same = "deny"
 shadow_unrelated = "deny"
 
 [lib]
-name = "monochromatic_mvm_run_commit"
+name = "monochromatic_run_commit"
 path = "src/lib.rs"
 
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.

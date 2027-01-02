@@ -1,10 +1,7 @@
 //! What:
-//!  The Wayland protocol error a refused client hears,
-//!  the reserve kept in place of a refused client's descriptor,
-//!  and the wire bytes of `wl_display.error`.
+//!  The Wayland protocol error a refused client hears and the wire bytes of `wl_display.error`.
 //! Why:
-//!  A client the compositor cannot take must hear why in Wayland's own words,
-//!  and its descriptor number stays taken so the door can go on answering.
+//!  A client the compositor cannot take must hear why in Wayland's own words.
 
 /// What:
 ///  Grouped `use` of the file descriptor accessor,
@@ -14,20 +11,17 @@
 /// Why:
 ///  This module writes the refusal event itself,
 ///  drains the client's first request,
-///  and turns a refused client's descriptor into a reserve.
+///  and bounds the write to a client.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import net from 'node:net'; import { writeSync, openSync } from 'node:fs';
 /// ```
 use std::{
-    fs::File,
     io::Write,
     os::unix::{
         io::{
             AsRawFd,
-            FromRawFd,
-            IntoRawFd,
             RawFd,
         },
         net::UnixStream,
@@ -38,7 +32,7 @@ use std::{
 ///  `use tracing::warn;`.
 ///  Structured log macro.
 /// Why:
-///  A failed reserve or refusal write is logged without ending the session.
+///  A failed refusal write is logged without ending the session.
 use tracing::warn;
 
 /// What:
@@ -119,33 +113,6 @@ const DRAIN_BYTES: usize = 65536;
 /// Why:
 ///  One stack buffer holds a typical first request in a single read.
 const DRAIN_CHUNK_BYTES: usize = 4096;
-
-/// Turns a refused client's descriptor into the next reserve without freeing its number.
-///
-/// What:
-///  `fn reserve_from_refused_client(stream, source_fd) -> Option<File>`.
-///  Duplicates the always-open source descriptor over the client's descriptor with `dup2`,
-///  so the client socket closes and its number stays occupied as the reserve.
-/// Why:
-///  Another thread cannot take the number between closing the client and opening a reserve,
-///  because the number is never free.
-pub(super) fn reserve_from_refused_client(
-    stream: UnixStream,
-    source_fd: RawFd,
-) -> Option<File> {
-    let client_fd: RawFd = stream.as_raw_fd();
-    // SAFETY: both descriptors are open in this process and `dup2` replaces only `client_fd`.
-    let replaced = unsafe { libc::dup2(source_fd, client_fd) };
-    if replaced < 0 {
-        let error = std::io::Error::last_os_error();
-        warn!("keeping a reserve descriptor after a Wayland refusal failed: {error}");
-        drop(stream);
-        return File::open("/dev/null").ok();
-    }
-    let kept_fd: RawFd = stream.into_raw_fd();
-    // SAFETY: `kept_fd` is the number `dup2` just filled with the source descriptor.
-    return Some(unsafe { File::from_raw_fd(kept_fd) });
-}
 
 /// Reads the client's first request and writes a Wayland protocol error on its display.
 ///
