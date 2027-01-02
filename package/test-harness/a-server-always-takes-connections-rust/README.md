@@ -50,7 +50,8 @@ and kills the started process group when a state ends or fails.
 This package exists on Linux only.
 The open-file and thread states set those limits on the running server process with `prlimit` on its process id,
 after a first client got a word.
-The open-file limit becomes a few descriptor numbers above the highest the server holds then,
+The open-file limit is set so that exactly a few free descriptor numbers lie below it,
+whatever high number the server inherited,
 and clients are opened until every descriptor number below that limit is held,
 or all but one is held and a further client is already waiting,
 which covers a server that needs a second descriptor to serve a new client.
