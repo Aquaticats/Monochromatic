@@ -187,86 +187,84 @@ where
                 tokio::time::sleep(Duration::from_millis(SIGNAL_CHECK_MS)).await;
             }
         }
-        std::future::pending::<Option<i32>>().await
+        return std::future::pending::<Option<i32>>().await;
     });
-    loop {
-        // What: the finished child, the deadline, or the ending signal.
-        // Why:  whichever comes first ends the wait the one way every caller shares.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // await Promise.race([waited, deadline, signalWait]);
-        // ```
-        tokio::select! {
-            result = &mut waited => {
-                // What: the ending signal that arrived while the child ran, when this wait watches for one.
-                // Why:  a signal that arrived just as the child ended still stops the caller's run.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const signal = watchTheSignal ? heard.signal : undefined;
-                // ```
-                let signal: Option<i32> = if watch_the_signal {
+    // What: the finished child, the deadline, or the ending signal.
+    // Why:  whichever comes first ends the wait the one way every caller shares.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await Promise.race([waited, deadline, signalWait]);
+    // ```
+    tokio::select! {
+        result = &mut waited => {
+            // What: the ending signal that arrived while the child ran, when this wait watches for one.
+            // Why:  a signal that arrived just as the child ended still stops the caller's run.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const signal = watchTheSignal ? heard.signal : undefined;
+            // ```
+            let signal: Option<i32> = if watch_the_signal {
+                signal_that_came()
+            } else {
+                Option::None
+            };
+            return WaitAnswer {
+                result,
+                timed_out: false,
+                signal,
+            };
+        }
+        _ = &mut deadline => {
+            // What: end the child's whole tree before its kept output is read.
+            // Why:  the deadline leaves nothing the started program began still running.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // child.kill('SIGKILL');
+            // ```
+            kill_the_tree_of_a_started_program(child_number);
+            // What: the ended child's result, read from the same wait after the tree ended.
+            // Why:  what the child wrote before the deadline stays in the answer.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const output = await waited;
+            // ```
+            let result: std::io::Result<Output> = waited.await;
+            return WaitAnswer {
+                result,
+                timed_out: true,
+                signal: if watch_the_signal {
                     signal_that_came()
                 } else {
                     Option::None
-                };
-                return WaitAnswer {
-                    result,
-                    timed_out: false,
-                    signal,
-                };
-            }
-            _ = &mut deadline => {
-                // What: end the child's whole tree before its kept output is read.
-                // Why:  the deadline leaves nothing the started program began still running.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // child.kill('SIGKILL');
-                // ```
-                kill_the_tree_of_a_started_program(child_number);
-                // What: the ended child's result, read from the same wait after the tree ended.
-                // Why:  what the child wrote before the deadline stays in the answer.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const output = await waited;
-                // ```
-                let result: std::io::Result<Output> = waited.await;
-                return WaitAnswer {
-                    result,
-                    timed_out: true,
-                    signal: if watch_the_signal {
-                        signal_that_came()
-                    } else {
-                        Option::None
-                    },
-                };
-            }
-            signal = &mut signal_wait => {
-                // What: end the child's whole tree before its kept output is read.
-                // Why:  a stopped run must leave no process the started program began still running.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // child.kill('SIGKILL');
-                // ```
-                kill_the_tree_of_a_started_program(child_number);
-                // What: the ended child's result, read from the same wait after the tree ended.
-                // Why:  a killed child still yields what it wrote before the signal.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const output = await waited;
-                // ```
-                let result: std::io::Result<Output> = waited.await;
-                return WaitAnswer {
-                    result,
-                    timed_out: false,
-                    signal,
-                };
-            }
+                },
+            };
+        }
+        signal = &mut signal_wait => {
+            // What: end the child's whole tree before its kept output is read.
+            // Why:  a stopped run must leave no process the started program began still running.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // child.kill('SIGKILL');
+            // ```
+            kill_the_tree_of_a_started_program(child_number);
+            // What: the ended child's result, read from the same wait after the tree ended.
+            // Why:  a killed child still yields what it wrote before the signal.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const output = await waited;
+            // ```
+            let result: std::io::Result<Output> = waited.await;
+            return WaitAnswer {
+                result,
+                timed_out: false,
+                signal,
+            };
         }
     }
 }
