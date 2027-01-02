@@ -1167,13 +1167,22 @@ fn no_open_file_left_turns_away_the_next_client_and_keeps_serving() -> std::io::
     let server = start_test_server("emfile", false)?;
     let (saved, count, before, after) = lower_open_file_limit_to_open_count(&server)?;
     let turned_away = connect(&server.address, PATIENCE);
+    let first_was = match &turned_away {
+        Ok(_connection) => String::from("served"),
+        Err(error) => format!("{error}"),
+    };
     restore_open_file_limit(&server, saved)?;
+    let after_restore = open_file_limit_of_process(server.child.id())?;
+    let names_now = open_file_names_of_process(server.child.id())?;
+    let saved_current = saved.rlim_cur;
+    let saved_maximum = saved.rlim_max;
+    let restored_current = after_restore.rlim_cur;
+    let restored_maximum = after_restore.rlim_max;
     let mut next = match connect(&server.address, PATIENCE) {
         Ok(connection) => connection,
         Err(error) => {
             return Err(std::io::Error::other(format!(
-                "after restoring the limit from {count} to {}/{}, the next client got: {error}",
-                saved.rlim_cur, saved.rlim_max
+                "the first client got {first_was}; lowered from {saved_current}/{saved_maximum} to {count} (read back {after}) with descriptors {before:?}; restored to {saved_current}/{saved_maximum} (read back {restored_current}/{restored_maximum}) with descriptors {names_now:?}; the next client got: {error}"
             )));
         }
     };
