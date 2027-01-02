@@ -77,6 +77,9 @@ export component SearchPage inherits Rectangle {
     // Result the keyboard highlights (Up and Down move it, Enter opens it), by the `index` of its row; -1 for none. The
     // query field keeps the typing focus, so this is an active-descendant highlight: the ring and nothing else.
     in property <int> ring: -1;
+    // Room above the header and below the body kept clear for the system bars and the on-screen keyboard; zero on a desktop.
+    in property <length> top-inset: 0px;
+    in property <length> bottom-inset: 0px;
     // Left inset of the header, the Back target and the result rows, measured from this page's left edge. The
     // inner caller sets it to half the crease plus the standard 16 px inset, and the cover leaves it at 16 px.
     in property <length> content-start-x: 16px;
@@ -162,20 +165,20 @@ export component SearchPage inherits Rectangle {
     page-content := VerticalLayout {
         // The content starts at the page's left edge.
         x: 0px;
-        // The content starts at the page's top edge.
-        y: 0px;
+        // The content starts below the top system inset.
+        y: root.top-inset;
         // The content spans the whole page width.
         width: root.width;
-        // The content spans the whole page height.
-        height: root.height;
+        // The content spans the height the top and bottom insets leave.
+        height: max(0px, root.height - root.top-inset - root.bottom-inset);
 
         // Header: Back, the query field, and Clear. Back and each result share the same left inset (D58); the row hops
         // below a lying fold's band whole (E3).
         header-fold := RowClearOfLyingFold {
             band-top: Fold.band-top(root.width, root.height);
             band-bottom: Fold.band-bottom(root.width, root.height);
-            // The header stands at the page's top edge.
-            row-top: 0px;
+            // The header stands below the top system inset, inside the shifted content.
+            row-top: root.top-inset;
             // The header row's height before any strip.
             row-height: header-row.preferred-height;
             // The whole header row is kept off the fold's band, controls included.
@@ -369,8 +372,8 @@ export component SearchPage inherits Rectangle {
                         y: root.body-top - root.header-shift - root.page-vertical-padding;
                         // The list spans the whole page width.
                         width: root.width;
-                        // The list fills the rest of the page below the header's divider.
-                        height: root.height - root.body-top;
+                        // The list fills the rest of the page below the header's divider and the insets.
+                        height: max(0px, root.height - root.top-inset - root.bottom-inset - root.body-top);
                         visible: root.rows.length > 0;
                         accessible-role: none;
                         // The page draws its own scrollbar (D22), so the ListView's own scrollbar stays off.

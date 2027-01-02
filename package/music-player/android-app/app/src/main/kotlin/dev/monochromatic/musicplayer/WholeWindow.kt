@@ -15,11 +15,7 @@ package dev.monochromatic.musicplayer
 // import { useEffect } from 'react';
 // import { AppWindowState } from './generated';
 // ```
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -97,8 +93,6 @@ internal fun wholeWindowDrawing(
 ) {
     generatedScreenHost(fold = fold, reducedMotionProperty = window.state.reducedMotion) {
         deckLabelAnswers(widthBeforeLayout = LocalWindowInfo.current.containerDpSize.width.value)
-        Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-            AppWindow(state = window.state, modifier = Modifier.fillMaxSize())
-        }
+        AppWindow(state = window.state, modifier = Modifier.fillMaxSize())
     }
 }

@@ -42,6 +42,9 @@ export component LicensesPage inherits Rectangle {
     in property <[LicenseBlock]> blocks: [];
     // Distance the page texts keep from the page's start edge: the fold clearance when an upright fold crosses here (E2).
     in property <length> start-inset: 0px;
+    // Room above the header and below the notices kept clear for the system bars; zero on a desktop.
+    in property <length> top-inset: 0px;
+    in property <length> bottom-inset: 0px;
     // True when the app ships Slint, whose Royalty-free licence asks for the "Made with Slint" mark; without it the
     // attribution band and the room it took are left out and the rows after it close up (D213).
     in property <bool> shows-about-slint: true;
@@ -81,17 +84,17 @@ export component LicensesPage inherits Rectangle {
     page := VerticalLayout {
         // The page layout fills the page so the header sits on top and the list takes the height left below.
         x: 0px;
-        y: 0px;
+        y: root.top-inset;
         width: root.width;
-        height: root.height;
+        height: max(0px, root.height - root.top-inset - root.bottom-inset);
         spacing: 0px;
 
         // The header row moves below a lying fold's band by the strip, as the Permissions row does.
         fold-header := RowClearOfLyingFold {
             band-top: Fold.band-top(root.width, root.height);
             band-bottom: Fold.band-bottom(root.width, root.height);
-            // The header stands at the page's top edge; its whole row is kept off the band.
-            row-top: 0px;
+            // The header stands below the top system inset; its whole row is kept off the band.
+            row-top: root.top-inset;
             row-height: header.height;
             text-height: header.height;
             // Shared Settings header: the Back target when not embedded and the page title (E2 clearance).

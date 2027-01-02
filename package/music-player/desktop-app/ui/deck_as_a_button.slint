@@ -60,6 +60,9 @@ export component DeckAsAButton inherits Rectangle {
     in property <length> end-inset: 0px;
     // Distance the button keeps from the window's foot for system bars or a keyboard: zero on the desktop.
     in property <length> bottom-inset: 0px;
+    // Height of the on-screen keyboard: the opened card rests above it, as the hand-written stage lifted the whole
+    // stage above the keyboard; zero on a desktop and while the keyboard is hidden.
+    in property <length> keyboard-inset: 0px;
     // How far a back gesture has pulled the deck back toward the button, from zero to one: the desktop has no back
     // gesture and leaves it zero. The drawn travel is the animated travel times the rest of the way.
     in property <float> back-gesture: 0;
@@ -145,7 +148,7 @@ export component DeckAsAButton inherits Rectangle {
     private property <length> from-y: root.height - root.foot-inset - root.button-size / 2;
     private property <length> to-x: root.deck-left + root.card-w / 2;
     // The middle of the deck in its place at the window's foot.
-    private property <length> to-y: root.height - root.card-h / 2;
+    private property <length> to-y: root.height - root.keyboard-inset - root.card-h / 2;
     private property <length> full-radius: sqrt(pow(root.card-w / 2px, 2) + pow(root.card-h / 2px, 2)) * 1px;
 
     // The four things that move, each 0 closed and 1 open. Slint reads the duration, delay and easing at the moment
