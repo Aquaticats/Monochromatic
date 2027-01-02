@@ -2419,7 +2419,11 @@ fun playerHost(
                 if (stop != null) {
                     stop.focus()
                 } else {
-                    rootFocusRequester.requestFocus()
+                    // The generated window's Search button cannot take this requester; the window returns focus
+                    // to it itself while the flag stands, so only the hand-written frame falls back to the root.
+                    if (!wholeWindowFromSlintIsOn) {
+                        rootFocusRequester.requestFocus()
+                    }
                 }
             } else if (!hostHasFocus) {
                 rootFocusRequester.requestFocus()
@@ -2527,6 +2531,12 @@ fun playerHost(
                     loading = state.loading,
                 )
                 wholeWindowFolders(window = window, model = model, pickerOpen = pickerOpen, actions = playerActions)
+                wholeWindowHeaders(
+                    window = window,
+                    actions = playerActions,
+                    hasFolders = model.sections.isNotEmpty(),
+                    returnFocusToSearch = returnFocusToSearchButton,
+                )
                 wholeWindowFrame(
                     window = window,
                     route = route,

@@ -110,7 +110,6 @@ internal fun wholeWindowFolders(
         window.state.currentFolder.setIfChanged(model.currentFolder.orEmpty())
         window.state.currentCell.setIfChanged(railCellContaining(model.sections, model.currentFolder))
         window.state.railCells.setIfChanged(slintRailCellsOf(model.sections))
-        window.state.togglePicker.f = { open -> if (open != pickerOpen) actions.onToggleFolderPicker() }
         window.state.selectFolder.f = { folder -> actions.onSelectFolder(folder) }
         window.state.openFiles.f = { actions.onOpen() }
     }
