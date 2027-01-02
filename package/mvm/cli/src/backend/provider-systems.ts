@@ -57,22 +57,18 @@ const PROVIDER_UBUNTU_RELEASE: ReadonlyMap<BackendKind, string> = new Map<Backen
 ]);
 
 /**
- Order a refusal lists providers that meet a package-system need.
+ Providers `run-commit` runs on, in the order a refusal lists them. Only a
+ `run-commit` asks for a package-system need, so a refusal names no provider it
+ cannot be sent to.
  */
 const PROVIDER_ORDER_FOR_A_SYSTEM_NEED: readonly BackendKind[] = [
   'gcloud',
   'libvirt',
-  'ovh',
   'aws',
   'auto',
   'beam',
-  'beam-container',
-  'gcloud-run',
-  'hetzner',
   'hyper-v',
-  'podman',
   'utm',
-  'windows-sandbox',
 ];
 
 /**

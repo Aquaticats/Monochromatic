@@ -110,8 +110,9 @@ await describe({
         expect(message,).toContain('--backend gcloud',);
         expect(message,).toContain('--backend libvirt',);
         expect(message,).toContain('--backend auto',);
-        expect(message,).toContain('--backend hetzner',);
-        expect(message,).toContain('--backend gcloud-run',);
+        expect(message,).toContain('--backend hyper-v',);
+        expect(message,).not.toContain('--backend hetzner',);
+        expect(message,).not.toContain('--backend windows-sandbox',);
       },
     },),
     it({

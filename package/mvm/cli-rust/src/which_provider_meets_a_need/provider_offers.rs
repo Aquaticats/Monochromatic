@@ -125,6 +125,19 @@ pub(super) const SYSTEM_NEED_RELEASES: &[(&str, &str)] = &[
 pub(super) const PROVIDER_UBUNTU_RELEASES: &[(&str, &str)] =
     &[("beam", "24.04"), ("beam-container", "22.04")];
 
+/// What:
+///     `PROVIDERS_OF_RUN_COMMIT` names the providers `run-commit` runs on.
+/// Why:
+///     Only a `run-commit` asks for a package-system need,
+///     so a refusal names no provider it cannot be sent to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PROVIDERS_OF_RUN_COMMIT = ['gcloud', 'libvirt', 'aws', 'auto', 'beam', 'hyper-v', 'utm'];
+/// ```
+pub(super) const PROVIDERS_OF_RUN_COMMIT: &[&str] =
+    &["gcloud", "libvirt", "aws", "auto", "beam", "hyper-v", "utm"];
+
 /// What one provider offers and what it lacks.
 ///
 /// In TS you'd write (pseudocode):

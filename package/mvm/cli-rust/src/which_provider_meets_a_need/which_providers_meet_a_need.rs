@@ -21,6 +21,7 @@
 use super::provider_offers::{
     PROVIDER_UBUNTU_RELEASES,
     PROVIDERS,
+    PROVIDERS_OF_RUN_COMMIT,
     SYSTEM_NEED_RELEASES,
     offers_of,
 };
@@ -297,11 +298,12 @@ fn providers_that_meet_a_need(need: &str) -> String {
         // In TS you'd write (pseudocode):
         // ```ts
         // const meets = isSystemNeed(need)
-        //   ? systemNeedReason(need, row.name) === undefined
+        //   ? PROVIDERS_OF_RUN_COMMIT.includes(row.name) && systemNeedReason(need, row.name) === undefined
         //   : row.meets.includes(need);
         // ```
         let meets: bool = if is_system_need(need) {
-            system_need_reason(need, row.name).is_none()
+            PROVIDERS_OF_RUN_COMMIT.contains(&row.name)
+                && system_need_reason(need, row.name).is_none()
         } else {
             row.meets.contains(&need)
         };
