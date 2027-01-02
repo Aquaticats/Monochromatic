@@ -269,6 +269,14 @@ export component AppWindow inherits Window {
     in property <string> first-run-loading-label: "";
     // Words assistive technology hears for the message; empty takes title and body as they are drawn.
     in property <string> first-run-spoken-label: "";
+    // Distance the message keeps from the first-run pane's left and right edges; the unfolded pane also keeps
+    // the fold clearance and the right safe edge on top of these.
+    in property <length> first-run-left-inset: 16px;
+    in property <length> first-run-right-inset: 16px;
+    // Distance from the pane's top edge to the words: puts the middle of the headline's first line on the
+    // middle of the first track title, whose top gap is 12px. The Android host writes the line heights its
+    // Material roles give.
+    in property <length> first-run-words-top: max(0px, 12px + TextSize.line-height(TextSize.track-title) / 2 - (Theme.title-large * 1.21) / 2);
 
     // True while there is no sound output; the line under the track title and the controls' description say so (D150).
     in property <bool> sound-output-missing: false;
@@ -732,6 +740,9 @@ export component AppWindow inherits Window {
             secondary-label: root.first-run-secondary-label;
             loading-label: root.first-run-loading-label;
             spoken-label: root.first-run-spoken-label;
+            left-inset: root.first-run-left-inset;
+            right-inset: root.first-run-right-inset;
+            words-top: root.first-run-words-top;
             primary => { root.first-run-primary(); }
             secondary => { root.first-run-secondary(); }
             bottom-inset: root.under-button;
@@ -893,11 +904,12 @@ export component AppWindow inherits Window {
             secondary-label: root.first-run-secondary-label;
             loading-label: root.first-run-loading-label;
             spoken-label: root.first-run-spoken-label;
+            words-top: root.first-run-words-top;
             primary => { root.first-run-primary(); }
             secondary => { root.first-run-secondary(); }
             bottom-inset: root.safe-bottom;
-            left-inset: max(16px, root.pane-clearance);
-            right-inset: 16px + root.safe-right;
+            left-inset: max(root.first-run-left-inset, root.pane-clearance);
+            right-inset: root.first-run-right-inset + root.safe-right;
         }
         if root.first-run-state == 0 : TrackListPane {
             layout-order: 4;
