@@ -118,6 +118,33 @@ async function startFakeServer({ folder, }: { readonly folder: string; }): Promi
 }
 
 /**
+ Await the fake server's first message within a bound so a call that never connects fails.
+ */
+async function answerWithin({
+  fake,
+  milliseconds,
+}: {
+  readonly fake: FakeMvmServer;
+  readonly milliseconds: number;
+},): Promise<readonly Buffer[]> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      fake.answer,
+      new Promise<never>((_resolve, reject,) => {
+        timer = setTimeout(() => {
+          reject(new Error('the shutdown call never reached the fake server',),);
+        }, milliseconds,);
+      },),
+    ],);
+  }
+  finally {
+    if (timer !== undefined)
+      clearTimeout(timer,);
+  }
+}
+
+/**
  The question of one line: trimming whitespace must leave one non-empty line.
  */
 function assertOneLine({ text, }: { readonly text: string; }): string {
@@ -171,7 +198,7 @@ await describe({
             backendWords: [],
             sandbox,
           },);
-          const fields = await fake.answer;
+          const fields = await answerWithin({ fake, milliseconds: 3000, },);
           expect(fields[0]?.toString('utf8',),).toBe('ask-to-end',);
           expect(fields[1]?.toString('utf8',),).toBe('1',);
           expect(result.exitCode,).toBe(0,);
