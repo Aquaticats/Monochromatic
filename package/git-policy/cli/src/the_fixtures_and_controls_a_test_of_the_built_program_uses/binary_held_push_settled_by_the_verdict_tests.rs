@@ -40,10 +40,16 @@ use crate::support_running_a_command_and_reading_the_answer::{
     run_wrapped,
 };
 use git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_holding_the_verdicts_and_the_promotion::record_verdict;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
+    DONE,
     HELD,
     PENDING,
     state_directory,
+};
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
+    Verdict,
+    holding_in,
 };
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::service_handoff_queued_push_notices::PUSH_QUEUED_AFTER;
@@ -210,6 +216,28 @@ fn let_the_service_look_first(setup: &Setup) {
     start_the_service(&setup.fixture, git_dir(setup).as_path());
 }
 
+/// The text of the push record of `commit` once the service settled it in done,
+/// or the empty text while it is not there yet.
+fn settled_push_record(
+    setup: &Setup,
+    commit: &str,
+) -> String {
+    let done: PathBuf = state_directory(work_directory(git_dir(setup).as_path()).as_path(), DONE);
+    let Ok(listing) = std::fs::read_dir(done) else {
+        return String::new();
+    };
+    let prefix: String = format!("push-{commit}-");
+    for entry in listing.flatten() {
+        let name: String = entry.file_name().to_string_lossy().into_owned();
+        if name.starts_with(prefix.as_str()) {
+            if let Ok(text) = std::fs::read_to_string(entry.path()) {
+                return text;
+            }
+        }
+    }
+    return String::new();
+}
+
 /// What:
 ///  Commits `content` to `a.txt` and ends the wrapper at the instant `fault` names,
 /// so the commit is on the branch and its push record is where the command left it.
@@ -254,25 +282,33 @@ fn commit_and_die_at(
 ///   The released record keeps the time it was held at,
 /// and both looks run in one command.
 /// The runtime directory is a plain file,
-/// so no service takes the record between the two looks.
+/// so no service takes the record between the two looks,
+/// and the service is stopped before the pass is written,
+/// because a running one would release a passed record as soon as it looked.
 #[test]
 fn a_released_push_is_named_once_by_the_command_that_releases_it() {
     let setup: Setup = setup("held-by-verdict-pass-said-once");
-    let _commit: String = commit_and_die_at(
-        &setup,
-        "one\n",
-        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::AFTER_THE_VERDICT,
-    );
-    let_the_service_look_first(&setup);
-    wait_until("the service took the cleared record", &|| {
-        return held_push_records(&setup).is_empty();
-    });
+    let _commit: String = commit_and_die_at(&setup, "one\n", AFTER_ANSWER);
     stop_the_service(&setup.fixture);
-    let held: PathBuf = state_directory(work_directory(git_dir(&setup).as_path()).as_path(), HELD)
-        .join(held_push_records(&setup)[0].as_str());
+    let work_dir: PathBuf = work_directory(git_dir(&setup).as_path());
+    let record_name: String = held_push_records(&setup)[0].clone();
+    let record_path: PathBuf = state_directory(work_dir.as_path(), HELD).join(record_name.as_str());
+    let record: String =
+        std::fs::read_to_string(record_path.as_path()).expect("the record is readable");
+    let written: bool = record_verdict(
+        work_dir.as_path(),
+        record_name.as_str(),
+        holding_in(record.as_str()).holder.as_str(),
+        Verdict::Passed,
+        "",
+    );
+    assert!(
+        written,
+        "the passed verdict is written as the killed command would have written it"
+    );
     std::fs::File::options()
         .write(true)
-        .open(held.as_path())
+        .open(record_path.as_path())
         .expect("the record opens")
         .set_modified(std::time::SystemTime::now() - PUSH_QUEUED_AFTER * 2)
         .expect("the record is aged");
@@ -300,18 +336,26 @@ fn a_released_push_is_named_once_by_the_command_that_releases_it() {
         text.contains("this command released it"),
         "and it is the release's own: {text}"
     );
+    assert!(
+        held_push_records(&setup).is_empty(),
+        "the record left the held state: {text}"
+    );
+    assert_eq!(
+        pending_push_records(&setup).len(),
+        1,
+        "the command made the record runnable: {text}"
+    );
     remove_settled(&setup.fixture);
 }
 
 /// What:
-///  A landed commit whose command recorded the gate's pass and then died is backed up by the next command.
+///  A landed commit whose command recorded the gate's pass and then died is backed up once the service or the next command looks.
 /// Why:
 ///   The checks cleared the commit,
 /// so the hold may end,
 /// and the words the record keeps are the only statement left that they did:
-/// the next command releases it,
-/// says the push is queued,
-/// and wakes the service that makes it.
+/// the service releases it on its own look,
+/// and the next command agrees with Git once the commit is on the remote.
 #[test]
 fn a_commit_whose_command_left_a_pass_is_backed_up_by_the_next_command() {
     let setup: Setup = setup("held-by-verdict-pass");
@@ -321,53 +365,23 @@ fn a_commit_whose_command_left_a_pass_is_backed_up_by_the_next_command() {
         git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::AFTER_THE_VERDICT,
     );
     let_the_service_look_first(&setup);
-    wait_until("the service took the cleared record", &|| {
-        return held_push_records(&setup).is_empty();
-    });
-    assert_eq!(
-        held_push_records(&setup).len(),
-        1,
-        "the command died before it promoted its record"
-    );
-    assert!(
-        pending_push_records(&setup).is_empty(),
-        "so nothing is runnable yet"
-    );
-    assert!(
-        !remote_has(&setup, commit.as_str()),
-        "nothing pushed the commit"
-    );
-    // The command's own words, as they stand in the record it left.
-    let record: String = std::fs::read_to_string(
-        state_directory(work_directory(git_dir(&setup).as_path()).as_path(), HELD)
-            .join(held_push_records(&setup)[0].as_str()),
-    )
-    .expect("the record is readable");
-    assert!(
-        record.contains("\"verdict\":\"passed\""),
-        "the record says the gate approved the backup: {record}"
-    );
-    // The next command of the worktree settles the record from those words, and the service it wakes makes the push.
-    let said: Observed = run_wrapped(&setup.fixture, setup.repo.as_path(), &["status", "--short"]);
-    let text: String = stderr_of(&said);
-    assert_eq!(said.code, Some(0), "{text}");
-    assert!(
-        text.contains(commit.as_str()),
-        "the released push is named: {text}"
-    );
-    assert!(
-        text.contains("is queued for its push from refs/heads/main"),
-        "and said to be queued: {text}"
-    );
-    wait_until("the woken service pushed the released record", &|| {
+    wait_until("the service pushed the cleared commit", &|| {
         return remote_has(&setup, commit.as_str());
+    });
+    wait_until("the pushed record settled with the gate's passed verdict", &|| {
+        return settled_push_record(&setup, commit.as_str()).contains("\"verdict\":\"passed\"");
     });
     assert!(
         held_push_records(&setup).is_empty(),
         "the record left the held state"
     );
+    assert!(
+        pending_push_records(&setup).is_empty(),
+        "and left the queue"
+    );
     // Every later command agrees with Git, and `git status` shows nothing left to push.
     let after: Observed = run_wrapped(&setup.fixture, setup.repo.as_path(), &["status", "--short"]);
+    assert_eq!(after.code, Some(0), "{}", stderr_of(&after));
     assert!(
         !stderr_of(&after).contains(commit.as_str()),
         "the commit on the remote is not said to be held: {}",
