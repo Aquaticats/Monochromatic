@@ -1538,6 +1538,7 @@ jobs:
         with:
           path: |
             ~/.dylint_drivers
+            ~/.cache/monochromatic-lint/closure/*/library-*
             ${{ runner.temp }}/closure-rule-target/dylint
           key: closure-rule-tools-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.closure-tools-key.outputs.tool-rows }}-${{ hashFiles('.cargo/config.toml', 'package/linter/monochromatic-lint-closure/.cargo/config.toml', 'package/linter/monochromatic-lint-closure/Cargo.toml', 'package/linter/monochromatic-lint-closure/Cargo.lock', 'package/linter/monochromatic-lint-closure/rust-toolchain.toml', 'package/linter/monochromatic-lint-closure/src/**') }}
       - name: Build the closure rule's tools when none are stored
@@ -1555,6 +1556,7 @@ jobs:
         with:
           path: |
             ~/.dylint_drivers
+            ~/.cache/monochromatic-lint/closure/*/library-*
             ${{ runner.temp }}/closure-rule-target/dylint
           key: closure-rule-tools-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.closure-tools-key.outputs.tool-rows }}-${{ hashFiles('.cargo/config.toml', 'package/linter/monochromatic-lint-closure/.cargo/config.toml', 'package/linter/monochromatic-lint-closure/Cargo.toml', 'package/linter/monochromatic-lint-closure/Cargo.lock', 'package/linter/monochromatic-lint-closure/rust-toolchain.toml', 'package/linter/monochromatic-lint-closure/src/**') }}
       - name: Check the selected Rust packages with the closure rule
