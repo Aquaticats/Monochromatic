@@ -13,12 +13,14 @@ package dev.monochromatic.musicplayer.wiring
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -34,6 +36,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.height
 import dev.monochromatic.musicplayer.HostKeyLocalReveal
@@ -671,5 +675,49 @@ class TrackListPaneWiringTest {
         /** Blocks of neighboring rows the fling could touch. */
         val blocks: Int = (FLING_ROWS + EXPECTED_BLOCK_ROWS - 1) / EXPECTED_BLOCK_ROWS
         assertTrue("crate calls across $FLING_ROWS rows: $calls, at most one per block ($blocks)", calls <= blocks.toLong())
+    }
+
+    /** Height in dp of one line of [style] at [fontScale]: its size on Android's text curve, times the role's own ratio. */
+    private fun lineAt(style: TextStyle, fontScale: Float): Float =
+        with(Density(density = 1f, fontScale = fontScale)) { style.fontSize.toDp().value } *
+            (style.lineHeight.value / style.fontSize.value)
+
+    // What:     `@Test fun aRowGrowsWithTheSystemTextSizeOnce()` compares a row's height at three system text sizes.
+    // Why:      The list measures its rows with one shared measurer. Made outside the generated host, that measurer
+    //           counted the system text size twice, and a row at double text was a third taller than its own lines.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("row height follows the text size once", () => { for (const s of [1.3, 2]) expect(row(s)).toBe(fixed + lines(s)); });
+    // ```
+    /** At each system text size a row is as tall as its two lines at that size, plus the room it has at 100 percent. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aRowGrowsWithTheSystemTextSizeOnce() {
+        /** System text size the pane is drawn at, changed by the case. */
+        val fontScale: MutableState<Float> = mutableStateOf(1f)
+        /** Inputs of a host that plays nothing. */
+        val inputs = HostInputs()
+        /** Source that gives every row its second line. */
+        val lines = extensionLines(8)
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = fontScale.value)) {
+                paneUnderTest(entries = flatPage(count = 8), inputs = inputs, lines = lines)
+            }
+        }
+        composeTestRule.waitForIdle()
+        /** Role of a title, and role of the line under it. */
+        val title: TextStyle = Typography().bodyLarge
+        val supporting: TextStyle = Typography().bodySmall
+        /** Room above, between and below the lines, which no text size changes. */
+        val room: Float = rowHeightPx(titleOf(1)) - lineAt(title, 1f) - lineAt(supporting, 1f)
+        for (scale in listOf(1.3f, 2f)) {
+            change { fontScale.value = scale }
+            assertEquals(
+                "height of a row at a system text size of $scale",
+                room + lineAt(title, scale) + lineAt(supporting, scale),
+                rowHeightPx(titleOf(1)),
+                HEIGHT_SLACK_PX,
+            )
+        }
     }
 }
