@@ -368,6 +368,12 @@ export component FolderPickerPane inherits Rectangle {
     in property <string> rail-ring-cell: "";
     // True while the letter rail holds keyboard focus (Android); false leaves the desktop rail without a stop.
     in property <bool> rail-focused: false;
+    // True when the host app makes the rail one Tab stop (Android); false leaves the desktop without a rail stop.
+    in property <bool> rail-stop-enabled: false;
+    // Fired when the rail's Tab stop gains or loses keyboard focus (Android).
+    callback rail-focus-changed(bool);
+    // Offers a key to the host while the rail's Tab stop holds focus; true when the host used it (Android).
+    callback rail-key(string) -> bool;
     // Name of the current folder; drawn in primary with a 2 px indicator on its bottom edge.
     in property <string> current-folder;
     // Key of the current folder's rail cell; circled unless a tapped cell overrides it, and the names open at its heading.
@@ -823,6 +829,23 @@ export component FolderPickerPane inherits Rectangle {
             }
             }
         }
+    }
+
+    // The rail's one Tab stop on Android; the desktop moves its ring through the window key scope instead.
+    rail-stop := PlayerStop {
+        visible: root.rail-stop-enabled && root.active && root.cells.length > 0;
+        x: root.rail-x;
+        y: 0px;
+        width: root.rail-width;
+        height: root.height;
+        label: "folder-rail";
+        spoken-name: "Folders";
+        accessible-role: list;
+        zone: 1;
+        activates: false;
+        gained(reason) => { root.rail-focus-changed(true); }
+        lost(reason) => { root.rail-focus-changed(false); }
+        extra-key(event) => { return root.rail-key(event.text); }
     }
 
     // D34: in light mode a 1 px boundary line separates the rail from the names; dark mode relies on the black canvas.

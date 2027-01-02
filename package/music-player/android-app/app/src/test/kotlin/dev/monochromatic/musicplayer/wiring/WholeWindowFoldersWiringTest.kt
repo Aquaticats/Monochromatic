@@ -200,8 +200,13 @@ class WholeWindowFoldersWiringTest {
         controller.openLibrary(twoFolders())
         controller.selectPage(1)
         showWindow(UNFOLDED_WIDTH_DP)
-        /** The folder names list the unfolded picker draws. */
-        val names = composeTestRule.onNode(hasScrollToIndexAction(), useUnmergedTree = true).fetchSemanticsNode()
+        /** The folder names list the unfolded picker draws, not the song list beside it. */
+        val names = composeTestRule.onNode(
+            hasScrollToIndexAction() and SemanticsMatcher("is not the song list") { node ->
+                node.config.getOrNull(SemanticsProperties.TestTag) != "track-list"
+            },
+            useUnmergedTree = true,
+        ).fetchSemanticsNode()
         /** Collection count the list reports to TalkBack. */
         val collection = names.config.getOrNull(SemanticsProperties.CollectionInfo)
         assertEquals("the names list counts both folders", 2, collection?.rowCount)
