@@ -122,7 +122,9 @@ internal class DeckLabelsHost(
         size: Float,
         weight: Int,
     ): String {
-        if (text.isEmpty() || room <= 0f) {
+        // Before layout the room and size are not known yet, so the headline stands as written, as an unwired
+        // preview leaves it; the binding runs again once the pane gives it a width.
+        if (text.isEmpty() || room.isNaN() || room <= 0f || size.isNaN() || size <= 0f) {
             return text
         }
         /** Optical size of the headline after the system text scale, matching the drawn headline. */
@@ -131,7 +133,7 @@ internal class DeckLabelsHost(
         val style = TextStyle(
             fontFamily = robotoFlexFamily(listOf("opsz" to opsz, "GRAD" to 0f)),
             fontSize = size.sp,
-            fontWeight = FontWeight(weight),
+            fontWeight = FontWeight(if (weight in 1..1000) weight else 400),
             letterSpacing = 0.sp,
             lineBreak = LineBreak.Heading,
             textMotion = TextMotion.Animated,
