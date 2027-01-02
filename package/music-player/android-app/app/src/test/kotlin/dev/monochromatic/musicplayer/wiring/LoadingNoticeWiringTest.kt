@@ -24,7 +24,7 @@ import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SessionStore
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.core.TemplateKind
-import dev.monochromatic.musicplayer.playerScreen
+import dev.monochromatic.musicplayer.playerHost
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -73,7 +73,7 @@ class LoadingNoticeWiringTest {
     private fun showScreen() {
         composeTestRule.setContent {
             MaterialTheme {
-                playerScreen(
+                playerHost(
                     controller = controller,
                     onChooseFolder = { },
                     feedback = FeedbackHostState(),
