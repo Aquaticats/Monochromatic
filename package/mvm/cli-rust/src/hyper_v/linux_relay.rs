@@ -32,15 +32,15 @@ use std::process::{
     Command,
     Stdio,
 };
-/// Import the shared buffers and thread spawner for the relay streams.
-use std::sync::{
-    Arc,
-    Mutex,
-};
 /// Import the atomic flag and ordering for showing relay errors after listening.
 use std::sync::atomic::{
     AtomicBool,
     Ordering,
+};
+/// Import the shared buffers and thread spawner for the relay streams.
+use std::sync::{
+    Arc,
+    Mutex,
 };
 /// Import the thread spawner.
 use std::thread;

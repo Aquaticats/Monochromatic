@@ -230,8 +230,11 @@ export async function startRelay({
          */
         const text = chunk.toString('utf8',);
         stderr += text;
-        if (relayListening)
-          process.stderr.write(text,);
+        if (relayListening) {
+          process
+            .stderr
+            .write(text,);
+        }
       },
       );
     /**

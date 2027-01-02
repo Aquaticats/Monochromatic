@@ -12,9 +12,8 @@ import {
 } from 'node:child_process';
 import {
   mkdir,
-  mkdtemp,
+  mkdtempDisposable,
   readFile,
-  rm,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -81,9 +80,14 @@ const MAX_CONNECTIONS_OK = 'MAX_CONNECTIONS_OK';
  Test harness compiled beside the relay C# text.
  */
 const RELAY_TEST_HARNESS = await readFile(
-  new URL('./fixture.relay-test-harness.cs', import.meta.url,),
+  new URL('fixture.relay-test-harness.cs', import.meta.url,),
   'utf8',
 );
+
+/**
+ Exit status a case records when the process ended by a signal instead of a status.
+ */
+const PROCESS_ENDED_BY_SIGNAL_STATUS = -1;
 
 /**
  Reads the C# relay source out of the PowerShell program.
@@ -158,8 +162,7 @@ function harnessScript(csharp: string, call: string,): string {
  */
 async function startGuestListener({ greeting, }: {
   readonly greeting?: string;
-},): Promise<{
-  readonly close: () => Promise<void>;
+},): Promise<AsyncDisposable & {
   readonly port: number;
 }> {
   /**
@@ -191,10 +194,10 @@ async function startGuestListener({ greeting, }: {
    Bound address of the listener.
    */
   const address = server.address();
-  if ((address === null) || (typeof address === 'string'))
+  if ((address === null) || ((typeof address) === 'string'))
     throw new Error('guest test listener has no port',);
   return {
-    close: async function close(): Promise<void> {
+    async [Symbol.asyncDispose](): Promise<void> {
       for (const socket of sockets)
         socket.destroy();
       await new Promise<void>(function closed(resolve,): void {
@@ -223,7 +226,7 @@ async function runPowerShellCase({ folder, nofileLimit, script, }: {
   readonly nofileLimit?: number;
   readonly script: string;
 },): Promise<{
-  readonly status: number | null;
+  readonly status: number;
   readonly stderr: string;
   readonly stdout: string;
 }> {
@@ -284,20 +287,19 @@ async function runPowerShellCase({ folder, nofileLimit, script, }: {
     stdio: ['ignore', 'pipe', 'pipe',],
   },);
   /**
-   Standard output text.
+   Standard output and error text collected so far.
    */
-  let stdout = '';
-  /**
-   Standard error text.
-   */
-  let stderr = '';
+  const collected = {
+    stderr: '',
+    stdout: '',
+  };
   if ((child.stdout === null) || (child.stderr === null))
     throw new Error('pwsh case has no pipes for its streams',);
   child.stdout.on('data', function got(chunk: Buffer,): void {
-    stdout += chunk.toString('utf8',);
+    collected.stdout += chunk.toString('utf8',);
   },);
   child.stderr.on('data', function got(chunk: Buffer,): void {
-    stderr += chunk.toString('utf8',);
+    collected.stderr += chunk.toString('utf8',);
   },);
   return await new Promise(function ended(resolve, reject,): void {
     /**
@@ -311,12 +313,12 @@ async function runPowerShellCase({ folder, nofileLimit, script, }: {
       clearTimeout(timer,);
       reject(error,);
     },);
-    child.once('close', function closed(status: number | null,): void {
+    child.once('close', function closed(status,) {
       clearTimeout(timer,);
       resolve({
-        status,
-        stderr,
-        stdout,
+        status: status ?? PROCESS_ENDED_BY_SIGNAL_STATUS,
+        stderr: collected.stderr,
+        stdout: collected.stdout,
       },);
     },);
   },);
@@ -330,7 +332,7 @@ async function runPowerShellCase({ folder, nofileLimit, script, }: {
  @returns text naming status and both streams
  */
 function answerText(answer: {
-  readonly status: number | null;
+  readonly status: number;
   readonly stderr: string;
   readonly stdout: string;
 },): string {
@@ -366,91 +368,73 @@ await describe({
       name: 'relay survives an accept that fails because no descriptor is free',
       skip: process.platform !== 'linux',
       fn: async () => {
-        const folder = await mkdtemp(join(scratchRoot(), 'mvm-relay-accept-',),);
-        const guest = await startGuestListener({ greeting: 'guest-banner\n', },);
-        try {
-          const script = relayScript({
-            guestAddress: '127.0.0.1',
-          },);
-          const csharp = `${relaySource(script,)}\n${RELAY_TEST_HARNESS}`;
-          const fillerPath = join(folder, 'filler.bin',);
-          const ran = await runPowerShellCase({
-            folder,
-            nofileLimit: TEST_NOFILE_LIMIT,
-            script: harnessScript(
-              csharp,
-              `[MvmRelayTest]::RunFailedAccept('127.0.0.1', ${String(guest.port,)}, ${powerShellQuoted(fillerPath,)})`,
-            ),
-          },);
-          expect(answerText(ran,),).toContain(FAILED_ACCEPT_OK,);
-          expect(ran.status,).toBe(0,);
-        }
-        finally {
-          await guest.close();
-          await rm(folder, { force: true, recursive: true, },);
-        }
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'mvm-relay-accept-',),);
+        await using guest = await startGuestListener({ greeting: 'guest-banner\n', },);
+        const script = relayScript({
+          guestAddress: '127.0.0.1',
+        },);
+        const csharp = `${relaySource(script,)}\n${RELAY_TEST_HARNESS}`;
+        const fillerPath = join(folder.path, 'filler.bin',);
+        const ran = await runPowerShellCase({
+          folder: folder.path,
+          nofileLimit: TEST_NOFILE_LIMIT,
+          script: harnessScript(
+            csharp,
+            `[MvmRelayTest]::RunFailedAccept('127.0.0.1', ${String(guest.port,)}, ${powerShellQuoted(fillerPath,)})`,
+          ),
+        },);
+        expect(answerText(ran,),).toContain(FAILED_ACCEPT_OK,);
+        expect(ran.status,).toBe(0,);
       },
     },),
     it({
       name: 'relay closes a connection whose two ends send nothing',
       fn: async () => {
-        const folder = await mkdtemp(join(scratchRoot(), 'mvm-relay-silent-',),);
-        const guest = await startGuestListener({},);
-        try {
-          const options = {
-            connectionIdleMilliseconds: TEST_CONNECTION_IDLE_MILLISECONDS,
-            guestAddress: '127.0.0.1',
-          };
-          const script = relayScript(options,);
-          const csharp = `${relaySource(script,)}\n${RELAY_TEST_HARNESS}`;
-          const ran = await runPowerShellCase({
-            folder,
-            script: harnessScript(
-              csharp,
-              `[MvmRelayTest]::RunSilentConnection('127.0.0.1', ${String(guest.port,)})`,
-            ),
-          },);
-          expect(answerText(ran,),).toContain(SILENT_CLOSED,);
-          expect(ran.status,).toBe(0,);
-        }
-        finally {
-          await guest.close();
-          await rm(folder, { force: true, recursive: true, },);
-        }
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'mvm-relay-silent-',),);
+        await using guest = await startGuestListener({},);
+        const options = {
+          connectionIdleMilliseconds: TEST_CONNECTION_IDLE_MILLISECONDS,
+          guestAddress: '127.0.0.1',
+        };
+        const script = relayScript(options,);
+        const csharp = `${relaySource(script,)}\n${RELAY_TEST_HARNESS}`;
+        const ran = await runPowerShellCase({
+          folder: folder.path,
+          script: harnessScript(
+            csharp,
+            `[MvmRelayTest]::RunSilentConnection('127.0.0.1', ${String(guest.port,)})`,
+          ),
+        },);
+        expect(answerText(ran,),).toContain(SILENT_CLOSED,);
+        expect(ran.status,).toBe(0,);
       },
     },),
     it({
       name: 'relay closes a connection above its connection bound at once',
       fn: async () => {
-        const folder = await mkdtemp(join(scratchRoot(), 'mvm-relay-bound-',),);
-        const guest = await startGuestListener({ greeting: 'g', },);
-        try {
-          const options = {
-            guestAddress: '127.0.0.1',
-            maxConnections: TEST_MAX_CONNECTIONS,
-          };
-          const script = relayScript(options,);
-          const csharp = `${relaySource(script,)}\n${RELAY_TEST_HARNESS}`;
-          const ran = await runPowerShellCase({
-            folder,
-            script: harnessScript(
-              csharp,
-              `[MvmRelayTest]::RunMaxConnections('127.0.0.1', ${String(guest.port,)}, ${String(TEST_MAX_CONNECTIONS,)})`,
-            ),
-          },);
-          expect(answerText(ran,),).toContain(MAX_CONNECTIONS_OK,);
-          expect(ran.status,).toBe(0,);
-        }
-        finally {
-          await guest.close();
-          await rm(folder, { force: true, recursive: true, },);
-        }
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'mvm-relay-bound-',),);
+        await using guest = await startGuestListener({ greeting: 'g', },);
+        const options = {
+          guestAddress: '127.0.0.1',
+          maxConnections: TEST_MAX_CONNECTIONS,
+        };
+        const script = relayScript(options,);
+        const csharp = `${relaySource(script,)}\n${RELAY_TEST_HARNESS}`;
+        const ran = await runPowerShellCase({
+          folder: folder.path,
+          script: harnessScript(
+            csharp,
+            `[MvmRelayTest]::RunMaxConnections('127.0.0.1', ${String(guest.port,)}, ${String(TEST_MAX_CONNECTIONS,)})`,
+          ),
+        },);
+        expect(answerText(ran,),).toContain(MAX_CONNECTIONS_OK,);
+        expect(ran.status,).toBe(0,);
       },
     },),
     it({
       name: 'guest ssh sends keepalives so a quiet live connection keeps bytes flowing',
       fn: async () => {
-        const options = guestSshOptions({ alias: 'a-host', port: 51234, },);
+        const options = guestSshOptions({ alias: 'a-host', port: 51_234, },);
         expect(options,).toContain('ServerAliveInterval=5',);
         expect(options,).toContain('ServerAliveCountMax=3',);
       },
