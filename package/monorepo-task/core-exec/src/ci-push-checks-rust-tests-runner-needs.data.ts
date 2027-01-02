@@ -162,6 +162,8 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   {
     folder: 'package/git-policy/cli',
     needs: [
+      // The tests that skipped for want of Btrfs run again on a Btrfs image the step mounts.
+      'apt:btrfs-progs',
       'apt:fish',
       'apt:git-lfs',
       'apt:ksh',
@@ -172,7 +174,7 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'tool:pwsh',
       'user-namespaces',
     ],
-    reason: 'its upload controls prove against git-lfs, its fault controls run under strace, its private-namespace tests re-execute under unshare, many of its tests compare it with Git, and its printed-word control reads bash, zsh, ksh, fish and pwsh',
+    reason: 'its upload controls prove against git-lfs, its fault controls run under strace, its private-namespace tests re-execute under unshare, many of its tests compare it with Git, its printed-word control reads bash, zsh, ksh, fish and pwsh, and its btrfs controls run again on a mounted btrfs image',
   },
   {
     folder: 'package/ide/app',

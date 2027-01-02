@@ -80,6 +80,11 @@ export {
   type TestableCrates,
 } from './ci-push-checks-rust-tests-targets.ts';
 export {
+  btrfsControlFilterOf,
+  btrfsSkippedTestsOf,
+  withBtrfsControlsOf,
+} from './ci-push-checks-rust-tests-btrfs.ts';
+export {
   CARGO_NEXTEST_FOLDER,
   CRATE_TEST_RESTARTED_AFTER_LOST_DIGEST,
   cargoNextestSearchPathOf,

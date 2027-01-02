@@ -31,7 +31,7 @@ import {
   type RustJobPrerequisite,
 } from './ci-push-checks-rust-job-prerequisites.data.ts';
 import { CRATE_TEST_RUNNER_NEEDS, } from './ci-push-checks-rust-tests-runner-needs.data.ts';
-import { runCrateTest, } from './ci-push-checks-rust-tests-task.ts';
+import { runCrateTestWithBtrfsControls, } from './ci-push-checks-rust-tests-btrfs.ts';
 import * as measuredTime from './ci-push-checks-measured-time.ts';
 import * as rustTimes from './ci-push-checks-rust-tests-times.data.ts';
 import {
@@ -252,7 +252,7 @@ export async function testCrates({
     .RUNNER_NAME
     ?? '',
   runNeeded = runNeededStep,
-  runTest = runCrateTest,
+  runTest = runCrateTestWithBtrfsControls,
   print = say,
   printError = sayOnStandardError,
 }: {
