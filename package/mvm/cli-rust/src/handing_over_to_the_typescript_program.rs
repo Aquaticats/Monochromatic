@@ -201,92 +201,251 @@ fn explain_missing_current_exe(error: io::Error) -> String {
     );
 }
 
-/// Find today's TypeScript program from the checkout that holds this executable.
+/// What today's program is,
+/// seen from one starting folder.
+/// Why:
+///     The nearest folder holding this crate's manifest bounds the search:
+///     a checkout without the TypeScript file is a refusal there,
+///     never a reason to walk into a folder above it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type CheckoutLookup = { found: string } | { boundary: string } | undefined;
+/// ```
+enum CheckoutLookup {
+    /// The TypeScript program of the checkout the walk found.
+    Found(PathBuf),
+    /// The checkout root the walk stopped at,
+    /// holding no TypeScript program.
+    Boundary(PathBuf),
+}
+
+/// Find the TypeScript program at or above one starting path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkoutProgramFrom(start: string): CheckoutLookup {
+///   for (const folder of ancestors(start)) {
+///     if (!isFile(join(folder, MANIFEST))) continue;
+///     const candidate = join(folder, TODAY_PROGRAM);
+///     return isFile(candidate) ? { found: candidate } : { boundary: folder };
+///   }
+/// }
+/// ```
+fn checkout_program_from(start: &Path) -> Option<CheckoutLookup> {
+    // What:     walk the starting path and each folder above it.
+    // Why:      the caller and the built program each stand inside their checkout.
+    for ancestor in start.ancestors() {
+        // What:     ask whether this ancestor holds this crate's manifest.
+        // Why:      the nearest such folder is the checkout root of this walk.
+        if !ancestor
+            .join(OWN_CRATE_MANIFEST_FROM_CHECKOUT_ROOT)
+            .is_file()
+        {
+            continue;
+        }
+        // What:     join the checkout-relative program path onto this root.
+        // Why:      a file there is today's program for this walk.
+        let candidate: PathBuf = ancestor.join(TODAY_PROGRAM_FROM_CHECKOUT_ROOT);
+        if candidate.is_file() {
+            // The helpful result is this candidate itself.
+            return Some(CheckoutLookup::Found(candidate));
+        }
+        // The boundary result names the checkout root that holds no program.
+        return Some(CheckoutLookup::Boundary(ancestor.to_path_buf()));
+    }
+    // No folder above the start holds this crate, so this walk found no checkout.
+    return None;
+}
+
+/// The checkout root whose `.cache/mvm-bin` link started this program,
+/// if any.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkoutWhoseLinkStartedThis(): string | undefined {
+///   const startedBy = process.argv[0];
+///   if (looksLikeCacheLink(startedBy)) return rootOfCacheLink(startedBy);
+///   for (const folder of splitPath(process.env.PATH)) {
+///     if (isCacheLinkFolder(folder) && realpathSync(join(folder, 'mvm')) === realpathSync(process.execPath))
+///       return rootOfCacheLink(join(folder, 'mvm'));
+///   }
+/// }
+/// ```
+fn checkout_whose_link_started_this(executable: &Path) -> Option<PathBuf> {
+    // What:     read the name this process was started under.
+    // Why:      a shell or test that starts the `.cache/mvm-bin` link names that link in argv[0].
+    let started_by: PathBuf = std::env::args_os().next().map(PathBuf::from)?;
+    // What:     take the root behind a `.cache/mvm-bin` argv[0] when it names one.
+    // Why:      that root is the main checkout whose link started this program.
+    if let Some(root) = root_of_cache_link(started_by.as_path()) {
+        return Some(root);
+    }
+    // What:     read PATH as folders when argv[0] holds no link path.
+    // Why:      a shell that found `mvm` on PATH may pass only the bare word.
+    let path_value: std::ffi::OsString = std::env::var_os("PATH")?;
+    for folder in std::env::split_paths(path_value.as_os_str()) {
+        // What:     name the `mvm` a cache-link folder on PATH holds.
+        // Why:      only that link, not any other `mvm` on PATH, names a checkout here.
+        let linked: PathBuf = folder.join("mvm");
+        // What:     compare the link's real file with this running executable.
+        // Why:      PATH may hold several cache links; only ours started this process.
+        if fs::canonicalize(linked.as_path()).ok() != Some(executable.to_path_buf()) {
+            continue;
+        }
+        // What:     take the root behind this PATH folder when it is a cache link.
+        // Why:      its program is the one this process runs.
+        if let Some(root) = root_of_cache_link(linked.as_path()) {
+            return Some(root);
+        }
+    }
+    // Neither argv[0] nor PATH names a cache link that started this program.
+    return None;
+}
+
+/// The checkout root behind a `<root>/.cache/mvm-bin/mvm` path,
+/// if it is one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function rootOfCacheLink(path: string): string | undefined {
+///   const parts = path.split('/');
+///   return parts.at(-1) === 'mvm' && parts.at(-2) === 'mvm-bin' && parts.at(-3) === '.cache'
+///     ? parts.slice(0, -3).join('/') : undefined;
+/// }
+/// ```
+fn root_of_cache_link(link: &Path) -> Option<PathBuf> {
+    // What:     take the link's folder, its parent and the folder above that.
+    // Why:      the three last names must be `mvm`, `mvm-bin` and `.cache` in that order.
+    let bin_folder: &Path = link.parent()?;
+    let cache_folder: &Path = bin_folder.parent()?;
+    let root: &Path = cache_folder.parent()?;
+    // What:     compare each last name with the cache link's own names.
+    // Why:      any other `mvm` path names no checkout by this rule.
+    if link.file_name() != Some(OsStr::new("mvm"))
+        || bin_folder.file_name() != Some(OsStr::new("mvm-bin"))
+        || cache_folder.file_name() != Some(OsStr::new(".cache"))
+    {
+        return None;
+    }
+    // What:     resolve the root's own links so the program path stands beside the checkout.
+    // Why:      the caller may name the root through a linked folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return realpathSync(root);
+    // ```
+    return Some(fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf()));
+}
+
+/// Find today's TypeScript program:
+/// the caller's checkout first,
+/// then the checkout whose cache link started this program,
+/// then the checkout holding this executable,
+/// then the checkout this executable was built in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function todayProgramPath(): string {
-///   const executable = currentExecutable();
-///   for (const folder of ancestorsOf(executable)) {
-///     const candidate = join(folder, TODAY_PROGRAM_FROM_CHECKOUT_ROOT);
-///     if (isFile(candidate)) return candidate;
-///   }
-///   throw new Error('...');
+///   const fromCaller = checkoutProgramFrom(process.cwd());
+///   if (fromCaller?.found) return fromCaller.found;
+///   if (fromCaller?.boundary) throw refusal(fromCaller.boundary);
+///   const fromLink = checkoutWhoseLinkStartedThis();
+///   if (fromLink && isFile(join(fromLink, TODAY_PROGRAM))) return join(fromLink, TODAY_PROGRAM);
+///   const fromExecutable = checkoutProgramFrom(currentExecutable());
+///   if (fromExecutable?.found) return fromExecutable.found;
+///   if (fromExecutable?.boundary) throw refusal(fromExecutable.boundary);
+///   const built = join(builtCheckoutRoot(), TODAY_PROGRAM);
+///   if (isFile(built)) return built;
+///   throw new Error('mvm: looked for ... and found none; ...');
 /// }
 /// ```
 fn today_program_path() -> Result<PathBuf, String> {
     // What:     `std::env::current_exe()` names this running executable, following symbolic links.
-    // Why:      its ancestors are the checkout's folders, wherever the caller's working folder is.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const executable = realpathSync('/proc/self/exe');
-    // ```
+    // Why:      its link start, its folder and the build fallback all compare against it.
     let executable: PathBuf = std::env::current_exe().map_err(explain_missing_current_exe)?;
-    // What:     `executable.ancestors()` walks the executable path and then each folder above it,
-    //           one borrowed `Path` at a time.
-    // Why:      the built mvm sits under `target/` inside the checkout that holds the TypeScript file.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let current = executable;
-    // while (true) { ...; const parent = dirname(current); if (parent === current) break; current = parent; }
-    // ```
-    for ancestor in executable.ancestors() {
-        // What:     ask whether this ancestor is the checkout root holding this crate's manifest.
-        // Why:      the nearest one belongs to this executable; no folder above it is its checkout.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (!isFile(join(ancestor, OWN_CRATE_MANIFEST_FROM_CHECKOUT_ROOT))) continue;
-        // ```
-        let own_manifest: PathBuf = ancestor.join(OWN_CRATE_MANIFEST_FROM_CHECKOUT_ROOT);
-        if !own_manifest.is_file() {
-            continue;
+    // What:     look up from the folder the caller stands in.
+    // Why:      a call from a checkout runs that checkout's TypeScript program.
+    if let Ok(cwd) = std::env::current_dir() {
+        match checkout_program_from(cwd.as_path()) {
+            // The caller's checkout holds the program to run.
+            Some(CheckoutLookup::Found(program)) => return Ok(program),
+            // The caller's checkout holds no program; refuse there, naming it.
+            Some(CheckoutLookup::Boundary(root)) => {
+                return Err(boundary_refusal(root.as_path(), executable.as_path()));
+            }
+            // The caller stands in no checkout of this repository.
+            None => {}
         }
-        // What:     join the checkout's relative program path onto this ancestor.
-        // Why:      a file found there is today's program.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const candidate = join(ancestor, TODAY_PROGRAM_FROM_CHECKOUT_ROOT);
-        // ```
-        let candidate: PathBuf = ancestor.join(TODAY_PROGRAM_FROM_CHECKOUT_ROOT);
-        // What:     `.is_file()` asks the filesystem whether a regular file stands at that path.
-        // Why:      only an existing file can be handed to Node.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (statSync(candidate).isFile()) return candidate;
-        // ```
+    }
+    // What:     look for the main checkout whose cache link started this program.
+    // Why:      from outside every checkout, that checkout's program is the one beside the link.
+    if let Some(root) = checkout_whose_link_started_this(executable.as_path()) {
+        // What:     join the checkout-relative program path onto that root.
+        // Why:      a file there is today's program for this link.
+        let candidate: PathBuf = root.join(TODAY_PROGRAM_FROM_CHECKOUT_ROOT);
         if candidate.is_file() {
-            // The found program is this call's answer.
+            // The link's checkout holds the program to run.
             return Ok(candidate);
         }
-        // What:     name the checkout that holds this executable and the missing TypeScript file.
-        // Why:      the caller learns what was looked for, where, and the build command.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // throw new Error(`mvm: looked for ${TODAY_PROGRAM_FROM_CHECKOUT_ROOT} in the checkout at ${ancestor} (of executable ${executable}) and found none; ...`);
-        // ```
-        return Err(format!(
-            "mvm: looked for {TODAY_PROGRAM_FROM_CHECKOUT_ROOT} in the checkout at {} (of executable {}) and found none; build mvm inside that checkout with `pants --no-pantsd export-codegen //package/mvm/cli-rust:build`",
-            ancestor.display(),
-            executable.display(),
-        ));
     }
-    // What:     `Err(format!(...))` constructs the failure value with one message.
-    // Why:      the message names the relative path, the executable and each place searched, then the fix.
+    // What:     look up from this executable's own folder.
+    // Why:      a program built inside a checkout sits under that checkout's `target/`.
+    match checkout_program_from(executable.as_path()) {
+        // The checkout holding this executable holds its program.
+        Some(CheckoutLookup::Found(program)) => return Ok(program),
+        // That checkout holds no program; refuse there, naming it.
+        Some(CheckoutLookup::Boundary(root)) => {
+            return Err(boundary_refusal(root.as_path(), executable.as_path()));
+        }
+        // This executable stands in no checkout of this repository.
+        None => {}
+    }
+    // What:     take the checkout this program was built in, baked in at compile time.
+    // Why:      an installed program keeps a way back to a checkout that holds today's program.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // throw new Error(`mvm: looked for ${TODAY_PROGRAM_FROM_CHECKOUT_ROOT} beside this executable (${executable}) and in each folder above it, and found none; ...`);
+    // const builtRoot = resolve(process.env.CARGO_MANIFEST_DIR, '../../..');
     // ```
+    let built_root: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(3)
+        .expect("this crate stands three folders below its checkout root")
+        .to_path_buf();
+    // What:     join the checkout-relative program path onto the build root.
+    // Why:      a file there is today's program of the checkout that built this program.
+    let built_program: PathBuf = built_root.join(TODAY_PROGRAM_FROM_CHECKOUT_ROOT);
+    if built_program.is_file() {
+        // The build checkout holds the program to run.
+        return Ok(built_program);
+    }
+    // What:     return one sentence naming each place looked and what to do.
+    // Why:      the caller learns what is missing and how a checkout or install supplies it.
     return Err(format!(
-        "mvm: looked for {TODAY_PROGRAM_FROM_CHECKOUT_ROOT} beside this executable ({}) and in each folder above it, and found none; build mvm inside a checkout with `pants --no-pantsd export-codegen //package/mvm/cli-rust:build`",
+        "mvm: looked for {TODAY_PROGRAM_FROM_CHECKOUT_ROOT} in the checkout you stand in, in the checkout whose .cache/mvm-bin link started this mvm, beside this executable ({}) and in the checkout this mvm was built in ({}), and found none; run mvm from inside a checkout of this repository, or build and install it from main with `pants --no-pantsd run //package/mvm/cli-rust:install -- --program <file> --commit <hash>`",
         executable.display(),
+        built_root.display(),
     ));
+}
+
+/// Refuse a checkout that holds this crate but no TypeScript program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function boundaryRefusal(root: string, executable: string): string {
+///   return `mvm: looked for ... in the checkout at ${root} (of executable ${executable}) and found none; ...`;
+/// }
+/// ```
+fn boundary_refusal(
+    root: &Path,
+    executable: &Path,
+) -> String {
+    return format!(
+        "mvm: looked for {TODAY_PROGRAM_FROM_CHECKOUT_ROOT} in the checkout at {} (of executable {}) and found none; build mvm inside that checkout with `pants --no-pantsd export-codegen //package/mvm/cli-rust:build`",
+        root.display(),
+        executable.display(),
+    );
 }
 
 /// Hand the caller's arguments to Node running today's TypeScript program.
