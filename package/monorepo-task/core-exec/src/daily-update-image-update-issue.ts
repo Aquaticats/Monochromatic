@@ -199,11 +199,13 @@ export async function reportImageUpdateFailures({
   }
   for (const outcome of outcomes) {
     effects.log(
-      `mvm image update issue ${outcome.issue.title}: ${outcome.action}${
+      `mvm image update issue ${outcome.issue
+        .title}: ${outcome.action}${
         outcome.issueNumber === undefined ? '' : ` #${outcome.issueNumber}`
       }${outcome.reason === '' ? '' : ` (${outcome.reason})`}`,
     );
-    problems.push(`${outcome.issue.title}: ${outcomeWords(outcome,)}`,);
+    problems.push(`${outcome.issue
+      .title}: ${outcomeWords(outcome,)}`,);
   }
 }
 

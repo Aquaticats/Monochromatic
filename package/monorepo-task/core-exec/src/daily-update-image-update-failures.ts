@@ -27,6 +27,11 @@ import type {
 const FAILURE_FILE_PREFIX = 'chromapm-daily-update-mvm-failure-';
 
 /**
+ Returned when no failure record was read or it cannot be read.
+ */
+export const NO_IMAGE_UPDATE_FAILURE: unique symbol = Symbol('no image update failure record was read',);
+
+/**
  Longest standard-error line kept in a failure record, in characters.
 
  A real mvm failure line measured 164 characters. Keeping the first 500 keeps
@@ -163,8 +168,10 @@ function parseImageUpdateFailure(text: string,): ParsedImageUpdateFailure {
       };
     }
     if (
-      (!('startedAt' in parsed)) && (!('endedAt' in parsed))
-        && (!('failureLines' in parsed)) && (!('lastStderrLine' in parsed))
+      (!('startedAt' in parsed))
+        && (!('endedAt' in parsed))
+        && (!('failureLines' in parsed))
+        && (!('lastStderrLine' in parsed))
     ) {
       return {
         kind: 'record',
@@ -189,13 +196,14 @@ function parseImageUpdateFailure(text: string,): ParsedImageUpdateFailure {
     /**
      Failure lines of the record, from the new field or the single older one.
      */
-    let failureLines: readonly string[];
+    let failureLines: readonly string[] = [];
     if ('failureLines' in parsed) {
       if (
         (!Array.isArray(parsed.failureLines))
-          || (!parsed.failureLines.every(function isText(line: unknown,) {
-            return (typeof line) === 'string';
-          },))
+          || (!parsed.failureLines
+            .every(function isText(line: unknown,) {
+              return (typeof line) === 'string';
+            },))
       ) {
         return {
           kind: 'invalid',
@@ -311,7 +319,8 @@ export function imageUpdateFailureProblem({
   /**
    Last failure line the run printed.
    */
-  const lastFailureLine = record.failureLines.at(-1,) ?? '';
+  const lastFailureLine = record.failureLines.at(-1,)
+    ?? '';
   /**
    The reason clause, naming the run the line came from.
    */
@@ -349,7 +358,7 @@ export async function takeImageUpdateFailure({
   readonly backend: ImageKeepingBackend;
   readonly problems: string[];
   readonly repository: string;
-},): Promise<ImageUpdateFailureRecord | undefined> {
+},): Promise<ImageUpdateFailureRecord | typeof NO_IMAGE_UPDATE_FAILURE> {
   /**
    Absolute path of the backend's record.
    */
@@ -362,7 +371,7 @@ export async function takeImageUpdateFailure({
    */
   const text = await effects.readText(file,);
   if ((text === FILE_NOT_THERE) || (text.trim() === ''))
-    return undefined;
+    return NO_IMAGE_UPDATE_FAILURE;
   await effects.removeFile(file,);
   /**
    Parsed record, or why the text cannot be read.
@@ -375,7 +384,7 @@ export async function takeImageUpdateFailure({
     const problem = `mvm images: the failure record for ${backend} could not be read: ${parsed.reason}`;
     effects.log(problem,);
     problems.push(problem,);
-    return undefined;
+    return NO_IMAGE_UPDATE_FAILURE;
   }
   /**
    Sentence naming the recorded failure.

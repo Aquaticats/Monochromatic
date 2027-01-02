@@ -295,6 +295,7 @@ async function renewRegistryImages({
       throw new Error(failures.join('\n',),);
     return;
   }
+  failures.length = 0;
   /**
    Whether any selected image is a Windows image, which alone uses the virtio-win ISO.
    */
@@ -310,47 +311,30 @@ async function renewRegistryImages({
   }
 
   for (const [name, spec,] of selectedEntries) {
-    try {
-      if ((spec.osFamily === 'windows') && (spec.devToolsLayer === true)) {
-        rl.info(`refreshing the Windows dev tools layer for ${name} when its digest changed...`,);
-        // oxlint-disable-next-line no-await-in-loop -- images refresh sequentially to avoid resource contention
-        rl.info(`dev tools template for ${name} is ${await refreshWindowsDevToolsTemplate({ spec, },)}`,);
-        continue;
-      }
-      rl.info(`refreshing cached base image for ${name}: ${spec.fileName}`,);
+    if ((spec.osFamily === 'windows') && (spec.devToolsLayer === true)) {
+      rl.info(`refreshing the Windows dev tools layer for ${name} when its digest changed...`,);
       // oxlint-disable-next-line no-await-in-loop -- images refresh sequentially to avoid resource contention
-      await refreshImage(spec,);
-      rl.info(`rebuilding template for ${name}...`,);
-      /**
-       Path of the new dated template this image's update published.
-       */
-      // oxlint-disable-next-line no-await-in-loop -- templates must build sequentially to avoid resource contention
-      const templatePath = await refreshTemplate({ spec, },);
-      rl.info(`template for ${name} rebuilt successfully at ${templatePath}`,);
+      rl.info(`dev tools template for ${name} is ${await refreshWindowsDevToolsTemplate({ spec, },)}`,);
+      continue;
     }
-    catch (error: unknown) {
-      failures.push(`renewing ${name} failed: ${oneLineOf(caughtValueText(error,))}`,);
-    }
+    rl.info(`refreshing cached base image for ${name}: ${spec.fileName}`,);
+    // oxlint-disable-next-line no-await-in-loop -- images refresh sequentially to avoid resource contention
+    await refreshImage(spec,);
+    rl.info(`rebuilding template for ${name}...`,);
+    /**
+     Path of the new dated template this image's update published.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- templates must build sequentially to avoid resource contention
+    const templatePath = await refreshTemplate({ spec, },);
+    rl.info(`template for ${name} rebuilt successfully at ${templatePath}`,);
   }
 
-  try {
-    await renewPodmanDevToolsIfUbuntuSelected({
-      rl,
-      selectedEntries,
-    },);
-  }
-  catch (error: unknown) {
-    failures.push(...failureLinesOf(error,),);
-  }
+  await renewPodmanDevToolsIfUbuntuSelected({
+    rl,
+    selectedEntries,
+  },);
   rl.info(`${String(selectedEntries.length,)} of ${String(selectedEntries.length,)} fixed-image templates updated`,);
-  try {
-    await renewReactosIfInstalled(REACTOS_IMAGE,);
-  }
-  catch (error: unknown) {
-    failures.push(`renewing the ReactOS template failed: ${oneLineOf(caughtValueText(error,))}`,);
-  }
-  if (failures.length > 0)
-    throw new Error(failures.join('\n',),);
+  await renewReactosIfInstalled(REACTOS_IMAGE,);
 }
 
 /**

@@ -165,13 +165,18 @@ function keepStderrLine({
    The line without leading spaces, which progress lines pad with two spaces.
    */
   const start = text.trimStart();
-  if ((start === '') || start.startsWith('downloading:',)
-    || start.startsWith('downloaded:',) || (!start.startsWith(FAILURE_LINE_PREFIX,)))
+  if (
+    (start === '')
+    || start.startsWith('downloading:',)
+    || start.startsWith('downloaded:',)
+    || (!start.startsWith(FAILURE_LINE_PREFIX,))
+  )
     return;
-  state.lines.push(text.slice(
+  const kept = text.slice(
     0,
     IMAGE_UPDATE_FAILURE_REASON_CHARACTERS,
-  ),);
+  );
+  state.lines.push(kept,);
 }
 
 /**
