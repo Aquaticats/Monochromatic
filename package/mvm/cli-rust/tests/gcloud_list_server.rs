@@ -1070,11 +1070,14 @@ fn five_clients_at_the_same_moment_cause_one_listing_and_get_one_answer() {
     let outputs: Vec<Output> = thread::scope(|scope| {
         let barrier: Arc<Barrier> = Arc::new(Barrier::new(6));
         let mut handles = Vec::new();
+        let sandbox_ref: &Sandbox = &sandbox;
+        let api_url: &str = server.api_url.as_str();
+        let env_ref: &[(&str, &str)] = env.as_slice();
         for _ in 0..5 {
             let start: Arc<Barrier> = Arc::clone(&barrier);
             handles.push(scope.spawn(move || {
                 start.wait();
-                return spawn_listing(&sandbox, server.api_url.as_str(), &env)
+                return spawn_listing(sandbox_ref, api_url, env_ref)
                     .wait_with_output()
                     .expect("the client answer must be readable");
             }));
@@ -1158,10 +1161,10 @@ fn a_second_listing_within_a_token_life_asks_for_no_new_token() {
         "no token may reach the server log"
     );
     assert!(
-        !first.stdout.contains(token)
-            && !first.stderr.contains(token)
-            && !second.stdout.contains(token)
-            && !second.stderr.contains(token),
+        !String::from_utf8_lossy(first.stdout.as_slice()).contains(token)
+            && !String::from_utf8_lossy(first.stderr.as_slice()).contains(token)
+            && !String::from_utf8_lossy(second.stdout.as_slice()).contains(token)
+            && !String::from_utf8_lossy(second.stderr.as_slice()).contains(token),
         "no token may reach the client's output"
     );
     thread::sleep(Duration::from_millis(1200));
@@ -1233,10 +1236,10 @@ fn a_refused_token_is_asked_for_anew_once_and_the_renewed_token_is_kept() {
             "no token may reach the server log"
         );
         assert!(
-            !first.stdout.contains(token)
-                && !first.stderr.contains(token)
-                && !second.stdout.contains(token)
-                && !second.stderr.contains(token),
+            !String::from_utf8_lossy(first.stdout.as_slice()).contains(token)
+                && !String::from_utf8_lossy(first.stderr.as_slice()).contains(token)
+                && !String::from_utf8_lossy(second.stdout.as_slice()).contains(token)
+                && !String::from_utf8_lossy(second.stderr.as_slice()).contains(token),
             "no token may reach the client's output"
         );
     }
