@@ -31,6 +31,13 @@ const BRANCH: &str = "refs/heads/feature";
 /// no process has this birth identity.
 const ENDED_IDENTITY: &str = "ended:0";
 
+/// A made-up machine identity a control gives its own host through the seam,
+/// so the control does not depend on the host having one.
+const A_MACHINE_THIS_CONTROL_GIVES_THE_HOST: &str = "00112233445566778899aabbccddeeff";
+/// A made-up boot ID this host is not in,
+/// which ends every process of the boot before it.
+const A_BOOT_THIS_MACHINE_IS_NO_LONGER_IN: &str = "fedcba9876543210fedcba9876543210";
+
 fn plain(commit: &str) -> String {
     return commit.to_string();
 }
@@ -885,19 +892,20 @@ fn a_stale_snapshot_claim_without_a_living_claimant_is_not_a_push_in_flight() {
 }
 
 /// What:
-///  A snapshot claim stamped in an earlier boot of this machine is not a push in flight,
-///  even when its copied claimant record names a process that still lives.
+///  Makes a snapshot of a claimed push of `repo` whose copied claim is stamped in `boot_id`.
 /// Why:
-///  A restart ends every process of the boot before it,
-///  so after the next start the person is told the push may not have finished rather than waiting on a file.
+///  A claim of another boot is judged beside the machine identity both readings carry,
+///  so a control gives this thread a machine identity through the seam
+///  and stamps the copied claim in a boot it names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// claim(); snapshot(); stampEarlierBoot(); expect(snapshotHasInFlightPush()).toBe(false);
+/// claim(); snapshot(); renameClaim(stampInBoot(bootId));
 /// ```
-#[test]
-fn a_snapshot_claim_of_an_earlier_boot_is_not_a_push_in_flight() {
-    let repo: Repo = repo("rescue-earlier-boot");
+fn a_snapshot_claim_stamped_in_boot(
+    repo: &Repo,
+    boot_id: &str,
+) {
     let work: PathBuf = work_directory(repo.linked.as_path());
     enqueue(work.as_path(), &item(WorkKind::Push, COMMIT)).expect("push");
     let claimed = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_next_of(
@@ -908,7 +916,7 @@ fn a_snapshot_claim_of_an_earlier_boot_is_not_a_push_in_flight() {
     .expect("claim");
     assert!(claimed.is_some());
     assert!(snapshot_linked_worktrees(repo.common.as_path()).is_empty());
-    let claimed_path: PathBuf = files_of(snapshot_of(&repo).join(WORK).as_path())
+    let claimed_path: PathBuf = files_of(snapshot_of(repo).join(WORK).as_path())
         .into_iter()
         .find(|path| return name_of(path.as_path()).starts_with("claimed-"))
         .expect("the claimed push copy");
@@ -916,10 +924,9 @@ fn a_snapshot_claim_of_an_earlier_boot_is_not_a_push_in_flight() {
     let claim: &str = old_name.strip_prefix("claimed-").expect("the state prefix");
     let (generation, _stamp) = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::parse_claim_name(claim)
         .expect("the claim's generation and stamp");
-    let earlier_boot: &str = "0123456789abcdef0123456789abcdef";
     let old_stamp: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime =
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime::read()
-            .in_boot(earlier_boot);
+            .in_boot(boot_id);
     let renamed: PathBuf = claimed_path
         .parent()
         .expect("work folder")
@@ -932,7 +939,57 @@ fn a_snapshot_claim_of_an_earlier_boot_is_not_a_push_in_flight() {
             )
         ));
     std::fs::rename(claimed_path.as_path(), renamed.as_path()).expect("the earlier boot's claim");
+}
+
+/// What:
+///  A snapshot claim stamped in an earlier boot of this machine is not a push in flight,
+///  even when its copied claimant record names a process that still lives.
+/// Why:
+///  A restart ends every process of the boot before it,
+///  so after the next start the person is told the push may not have finished rather than waiting on a file.
+///  The control gives this thread a machine identity through the seam,
+///  because a container commonly reads none and the comparison needs one on both sides.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// inject(machine); claim(); snapshot(); stampEarlierBoot(); expect(snapshotHasInFlightPush()).toBe(false);
+/// ```
+#[test]
+fn a_snapshot_claim_of_an_earlier_boot_is_not_a_push_in_flight() {
+    monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_machine_id_test_support::inject(
+        A_MACHINE_THIS_CONTROL_GIVES_THE_HOST,
+    );
+    let repo: Repo = repo("rescue-earlier-boot");
+    a_snapshot_claim_stamped_in_boot(&repo, A_BOOT_THIS_MACHINE_IS_NO_LONGER_IN);
     assert!(!snapshot_has_in_flight_push(
+        repo.common.as_path(),
+        instance_of(repo.linked.as_path()).as_str(),
+    ));
+    remove(repo.root.as_path());
+}
+
+/// What:
+///  A snapshot claim stamped in an earlier boot on a host that reads no machine identity waits for its copied
+///  claimant while that process lives.
+/// Why:
+///  Different boot IDs of an unknown machine are no proof of a restart:
+///  two hosts that share one work directory have unrelated boot IDs,
+///  so the other host's push may still run there.
+///  A container commonly reads no machine identity at all,
+///  and the seam gives this thread the empty identity such a host reads
+///  so the answer is the same on every host.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// inject(''); claim(); snapshot(); stampEarlierBoot(); expect(snapshotHasInFlightPush()).toBe(true);
+/// ```
+#[test]
+fn a_snapshot_claim_of_an_earlier_boot_on_a_host_without_a_machine_identity_waits_for_its_live_claimant()
+ {
+    monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_machine_id_test_support::inject("");
+    let repo: Repo = repo("rescue-earlier-boot-no-machine");
+    a_snapshot_claim_stamped_in_boot(&repo, A_BOOT_THIS_MACHINE_IS_NO_LONGER_IN);
+    assert!(snapshot_has_in_flight_push(
         repo.common.as_path(),
         instance_of(repo.linked.as_path()).as_str(),
     ));
