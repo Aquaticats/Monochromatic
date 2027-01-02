@@ -30,6 +30,39 @@ Entries that left this file are kept whole:
 [moved out on 2026-12-25](questions-for-the-owner-moved-out-2026-12-25/README.md),
 [sorted on 2026-12-15](questions-for-the-owner-sorted-2026-12-15/README.md).
 
+## May agents search the whole repository through Git's own store
+
+Asked on 2027-01-02;
+nothing waits for the answer.
+
+Rule RT1 of `AGENTS.md` says to search text with `rg`.
+With dozens of agents at once the disk of this computer is the narrowest place,
+and a part of that are searches over the whole repository.
+Both ways were measured in turns at 09:10 in one worktree with the same pattern;
+both found the same files.
+
+- `rg -l <pattern> package/` opened 55,357 files and folders
+  and took between 1.9 and 29 seconds.
+- `git grep -l <pattern> HEAD -- package` opened 9,355
+  and took between 1.5 and 8.2 seconds.
+  It reads the last commit,
+  so it does not see changes that are not committed yet,
+  and it does not see ignored files.
+
+The choices:
+
+- Add a sentence to RT1 (recommended):
+  a search over the whole repository or the whole of `package/` uses `git grep` on `HEAD`,
+  a search in one package stays with `rg`.
+  For it:
+  a sixth of the opened files.
+  Against it:
+  one more thing to know,
+  and a person's uncommitted lines are missed in the wide search.
+- Leave RT1 as it is.
+  Briefs of agents then name the folders to search,
+  which helps only where the folders are known.
+
 ## May a session use administrator rights on the Mac once more
 
 Asked on 2027-01-02;
