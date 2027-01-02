@@ -68,7 +68,8 @@ fn folders_from(start: &str) -> Vec<String> {
 pub fn folder_git_reads_run_in(
     folder: &str,
     current_folder: &str,
-    marker_exists: &mut dyn FnMut(&str) -> Result<bool, String> {
+    marker_exists: &mut dyn FnMut(&str) -> Result<bool, String>,
+) -> Result<String, String> {
     let resolved: String = resolve_path(folder, current_folder);
     let folders: Vec<String> = folders_from(resolved.as_str());
     let mut marked: Vec<Result<bool, String>> = Vec::new();
