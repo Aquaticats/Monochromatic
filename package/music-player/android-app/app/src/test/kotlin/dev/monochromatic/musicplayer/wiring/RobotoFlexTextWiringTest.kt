@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -65,9 +66,6 @@ import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SessionStore
 import dev.monochromatic.musicplayer.SweepProgress
-import dev.monochromatic.musicplayer.TransportDeckActions
-import dev.monochromatic.musicplayer.TransportDeckModel
-import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.core.TemplateEditorEdit
 import dev.monochromatic.musicplayer.core.TemplateEditorState
 import dev.monochromatic.musicplayer.core.TemplateKind
@@ -79,7 +77,6 @@ import dev.monochromatic.musicplayer.listNameStyle
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
 import dev.monochromatic.musicplayer.trackListPane
-import dev.monochromatic.musicplayer.transportDeck
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -90,6 +87,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+/** Longer than the pause between two questions of the window to the engine. */
+private const val ENGINE_POLL_MS: Long = 250
+
 /** Invented sample text whose width differs between the system font and Roboto Flex. */
 private const val SAMPLE_TEXT: String = "Invoiced 89 Hamburgefonstiv"
 
@@ -98,9 +98,6 @@ private const val FOLDER_NAME: String = "Aster Vale"
 
 /** Second invented folder name so the picker has another target. */
 private const val OTHER_FOLDER: String = "Another folder"
-
-/** Invented song title that fits one line in a list row. */
-private const val SONG_TITLE: String = "Hamburgefonstiv"
 
 /** Invented long Arabic title, written right to left, that needs two lines in a list row. */
 private const val LONG_ARABIC: String =
@@ -616,8 +613,22 @@ class RobotoFlexTextWiringTest {
     /** The clocks keep their width as the digits change, because Roboto Flex gives every digit one width. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theClocksKeepTheirWidthWhileTheSongRuns() {
-        val position = mutableStateOf(0.0)
-        val duration = mutableStateOf(100.0)
+        /** Engine that reports the place in the song and the song's length the case sets. */
+        val engine = ReportingAudioEngine()
+        /** Controller over that engine, with a song that plays. */
+        val controller = PlayerController(engine)
+        controller.openLibrary(alpha(count = 2))
+        controller.playIndex(0)
+        engine.durationSecValue = 100.0
+        /** Waits for the window to ask the engine again after the case moved the song on. */
+        fun afterTheEngineMoved(change: () -> Unit) {
+            composeTestRule.runOnIdle(change)
+            composeTestRule.mainClock.advanceTimeBy(ENGINE_POLL_MS)
+            composeTestRule.waitForIdle()
+        }
+        /** Bounds of the drawn piece with this tag; the window holds a second panel that is not on the screen. */
+        fun boundsOf(tag: String) = checkNotNull(composeTestRule.firstOnScreen(hasTestTag(tag))) { "no $tag on the screen" }
+            .getUnclippedBoundsInRoot()
         val probe = IntArray(4)
         composeTestRule.setContent {
             playerTheme {
@@ -632,35 +643,15 @@ class RobotoFlexTextWiringTest {
                 probe[1] = with(density) { measurer.measure(SAMPLE_TEXT, flexStyle).size.width }
                 probe[2] = with(density) { measurer.measure(SAMPLE_TEXT, systemStyle).size.width }
                 probe[3] = with(density) { measurer.measure("0:11", flexStyle).size.width }
-                transportDeck(
-                    model = TransportDeckModel(
-                        title = SONG_TITLE,
-                        subtitle = "1 of 2 mp3",
-                        positionSec = position.value,
-                        durationSec = duration.value,
-                        playing = true,
-                        mode = PlaybackMode.IN_ORDER,
-                        shuffleFolderLabel = FOLDER_NAME,
-                    ),
-                    actions = TransportDeckActions(
-                        onSeek = { },
-                        onPrevious = { },
-                        onTogglePlay = { },
-                        onNext = { },
-                        onSelectMode = { },
-                    ),
-                    modifier = Modifier.fillMaxSize(),
-                )
+                playerHost(controller = controller, feedback = FeedbackHostState(), onChooseFolder = { })
             }
         }
         composeTestRule.waitForIdle()
         val widths = mutableListOf<Float>()
         val bounds = mutableListOf<Float>()
         for (seconds in listOf(0.0, 11.0, 38.0, 59.0)) {
-            composeTestRule.runOnIdle { position.value = seconds }
-            composeTestRule.waitForIdle()
-            val box = composeTestRule.onNodeWithTag("elapsed-text", useUnmergedTree = true)
-                .getUnclippedBoundsInRoot()
+            afterTheEngineMoved { engine.positionSecValue = seconds }
+            val box = boundsOf("elapsed-text")
             widths += box.width.value
             bounds += box.left.value
             bounds += box.right.value
@@ -670,10 +661,8 @@ class RobotoFlexTextWiringTest {
         /** Widths of the total clock cell for durations of equal digit count. */
         val totalWidths = mutableListOf<Float>()
         for (seconds in listOf(100.0, 260.0, 599.0)) {
-            composeTestRule.runOnIdle { duration.value = seconds }
-            composeTestRule.waitForIdle()
-            totalWidths += composeTestRule.onNodeWithTag("total-text", useUnmergedTree = true)
-                .getUnclippedBoundsInRoot().width.value
+            afterTheEngineMoved { engine.durationSecValue = seconds }
+            totalWidths += boundsOf("total-text").width.value
         }
         assertEquals(
             "every total clock of equal digit count has the same width: $totalWidths",
@@ -685,12 +674,10 @@ class RobotoFlexTextWiringTest {
             probe[1] != probe[2],
         )
         assertEquals("the drawn clock uses Roboto Flex's equal-width digits", probe[0], probe[3])
-        val slider = composeTestRule.onNodeWithTag("slider-box", useUnmergedTree = true)
         val sliderEdges = mutableListOf<Float>()
         for (seconds in listOf(0.0, 59.0)) {
-            composeTestRule.runOnIdle { position.value = seconds }
-            composeTestRule.waitForIdle()
-            val box = slider.getUnclippedBoundsInRoot()
+            afterTheEngineMoved { engine.positionSecValue = seconds }
+            val box = boundsOf("slider-box")
             sliderEdges += box.left.value
             sliderEdges += box.right.value
         }
