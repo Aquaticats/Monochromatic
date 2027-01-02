@@ -83,21 +83,6 @@ use crate::reading_words_and_printing::shell_line_from_exec_words::{
     posix_quoted_word,
     shell_line_from_words,
 };
-/// Import who asked for a command.
-/// What:
-///     `WhoAsked` holds the caller's environment,
-///working folder and streams.
-///     Its sibling is this process's own value for other providers not moved yet.
-/// Why:
-///     Each Linux guest ssh call starts with the environment,
-///folder and output of who asked.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // package/who-asked-for-a-command/core-rust/src/lib.rs
-/// ```
-use monochromatic_who_asked_for_a_command::WhoAsked;
-
 /// Import the configured command parser for who asked.
 use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::command_from_variable_for;
 /// Import the shared pump for one started child's streams of who asked.

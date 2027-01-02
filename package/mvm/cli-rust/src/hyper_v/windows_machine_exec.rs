@@ -12,20 +12,6 @@
 //! // package/mvm/cli/src/backend/hyper-v/windows-machine-exec.ts, windows-machine-exec-attempt.ts and windows-machine-host-script.ts
 //! ```
 
-/// Import who asked for this command and its ending request.
-/// What:
-///     `WhoAsked` holds this process's ending request and answers whether a signal asked to end.
-///     Its sibling is the library's `AskedToEnd`,
-/// which holds the ending request alone.
-/// Why:
-///     The Hyper-V provider still reads this process's value until it takes the caller's.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // package/who-asked-for-a-command/core-rust/src/lib.rs
-/// ```
-use monochromatic_who_asked_for_a_command::WhoAsked;
-
 /// Import the host caller and base64 encoder.
 use crate::starting_programs_and_ssh::ssh_to_a_host::{
     HostSsh,

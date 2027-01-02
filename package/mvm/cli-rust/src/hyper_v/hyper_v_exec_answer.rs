@@ -75,35 +75,6 @@ use clap::ArgMatches;
 /// ```ts
 /// export type { SizesAnswer } from './gcloud-sizes-settings.ts';
 /// ```
-/// Import who asked for a command.
-/// What:
-///     `WhoAsked` holds the caller's words,
-///environment,
-///working folder,
-///home and output streams.
-///     Its sibling is this process's own value for other providers not moved yet.
-/// Why:
-///     Each Hyper-V exec reads its commands,
-///records,
-///hosts and settings from who asked.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // package/who-asked-for-a-command/core-rust/src/lib.rs
-/// ```
-use monochromatic_who_asked_for_a_command::WhoAsked;
-
-/// Import the answer type shared with the command line dispatcher.
-/// What:
-///     `SizesAnswer` says whether the call was answered or is handed over.
-///     Its sibling is the general answer type of the command line dispatcher.
-/// Why:
-///     The dispatcher prints the streams and status this answer carries.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export type { SizesAnswer } from './gcloud-sizes-settings.ts';
-/// ```
 use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 
 /// Import the shared refusal answer builder.
