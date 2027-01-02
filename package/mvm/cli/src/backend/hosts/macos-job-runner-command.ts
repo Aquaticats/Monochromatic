@@ -8,16 +8,7 @@
 
 //region Runner command
 
-/**
- Quotes one path as one shell word.
-
- @param word - path to quote
-
- @returns quoted word
- */
-function shellWord(word: string,): string {
-  return `'${word.replaceAll('\'', `'\\''`,)}'`;
-}
+import { posixQuote, } from './host-files.ts';
 
 /**
  Builds the line that starts `run.sh` under `sandbox-exec` with the job
@@ -28,6 +19,11 @@ function shellWord(word: string,): string {
  @param runnerFolder - folder holding `run.sh` and the runner's own files
 
  @returns shell line that starts the runner sandboxed
+
+ @example
+ ```ts
+ macosJobUserRunnerCommand({ profilePath: '/Volumes/MacData/job-users/jobuser/job-user.sb', runnerFolder: '/Volumes/MacData/job-users/jobuser/work/runner' });
+ ```
  */
 export function macosJobUserRunnerCommand({
   profilePath,
@@ -36,7 +32,7 @@ export function macosJobUserRunnerCommand({
   readonly profilePath: string;
   readonly runnerFolder: string;
 },): string {
-  return `cd ${shellWord(runnerFolder,)} && /usr/bin/sandbox-exec -f ${shellWord(profilePath,)} ./run.sh`;
+  return `cd ${posixQuote(runnerFolder,)} && /usr/bin/sandbox-exec -f ${posixQuote(profilePath,)} ./run.sh`;
 }
 
 //endregion Runner command
