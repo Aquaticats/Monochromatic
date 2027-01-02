@@ -380,12 +380,12 @@ fn offer_word(o: Offer) -> String {
 /// }
 /// ```
 fn offer_of(w: &str) -> Option<Offer> {
-    let kind = |w: &str| return KINDS.into_iter().find(|k| return k.name().to_lowercase() == w);
+    let kind = |name: &str| return KINDS.into_iter().find(|k| return k.name().to_lowercase() == name);
     if let Some(i) = WORDS.iter().position(|x| return *x == w) {
         return Some(GEAR[i]);
     }
     match w.split_once('-') {
-        Some((k, i)) => return Some(Offer::Arm(kind(k)?, i.parse().ok().filter(|i| return *i < 3)?)),
+        Some((k, i)) => return Some(Offer::Arm(kind(k)?, i.parse().ok().filter(|level| return *level < 3)?)),
         None => return kind(w).map(Offer::Plane),
     }
 }
@@ -417,7 +417,7 @@ impl Tape {
             let n = self.steps[i..].iter().take_while(|q| return **q == p).count();
             let _ = write!(s, "keys {n} {} {} {} {}{}{}", p.steer, p.climb, p.throttle, p.guns as u8, p.bombs as u8, p.swap as u8);
             let _ = match p.prime {
-                Some(i) => write!(s, " {i}"),
+                Some(prime) => write!(s, " {prime}"),
                 None => write!(s, " -"),
             };
             if let Some(a) = p.aim {
@@ -431,7 +431,7 @@ impl Tape {
                 Order::Buy(x) => offer_word(*x),
                 Order::Load { slot, load } => format!("load {slot} {} {} {} {}", load.hull, load.fuel, load.ammo, load.bombs),
                 Order::TakeOff { first, second: None } => format!("take-off {first}"),
-                Order::TakeOff { first, second: Some(s) } => format!("take-off {first} {s}"),
+                Order::TakeOff { first, second: Some(second_slot) } => format!("take-off {first} {second_slot}"),
                 Order::Gild { slot } => format!("gild {slot}"),
                 Order::FlyOther => "fly-other".into(),
             };
@@ -587,7 +587,7 @@ pub fn digest(world: &mut World) -> u64 {
     m.n(w.gold as u64);
     m.n(w.earned as u64);
     let u = *world.resource::<Upgrades>();
-    for v in u.arms.into_iter().flatten().chain(u.planes.map(|s| return s as usize)) {
+    for v in u.arms.into_iter().flatten().chain(u.planes.map(|stock| return stock as usize)) {
         m.n(v as u64);
     }
     for v in [u.bombs, u.hull, u.wings, u.stores, world.resource::<Checkpoint>().0] {
@@ -607,9 +607,9 @@ pub fn digest(world: &mut World) -> u64 {
         m.n(p.bombs as u64);
         m.n(p.gold as u64);
     }
-    for w in &world.resource::<super::works::Works>().list {
-        m.f(w.cool);
-        m.n(w.made as u64);
+    for work in &world.resource::<super::works::Works>().list {
+        m.f(work.cool);
+        m.n(work.made as u64);
     }
     for l in &world.resource::<Sites>().list {
         m.f(l.hull);
@@ -657,13 +657,13 @@ pub fn digest(world: &mut World) -> u64 {
         m.n(matches!(f.kind, FoeKind::Seeker) as u64);
     }
     for e in in_order(world.query_filtered::<(Entity, &Body), With<Shot>>().iter(world)) {
-        let (s, b) = (*world.get::<Shot>(e).unwrap(), *world.get::<Body>(e).unwrap());
+        let (shot, b) = (*world.get::<Shot>(e).unwrap(), *world.get::<Body>(e).unwrap());
         m.n(b.id as u64);
         m.v(b.pos);
-        m.v(s.vel);
-        m.f(s.life);
-        m.f(s.damage);
-        m.n(match s.sort {
+        m.v(shot.vel);
+        m.f(shot.life);
+        m.f(shot.damage);
+        m.n(match shot.sort {
             Sort::Bolt { left, .. } => 1 + left as u64 * 100,
             Sort::Flame { .. } => 2,
             Sort::Bomb { .. } => 3,
@@ -675,10 +675,10 @@ pub fn digest(world: &mut World) -> u64 {
         });
     }
     for e in in_order(world.query_filtered::<(Entity, &Body), With<Wreck>>().iter(world)) {
-        let (w, b) = (*world.get::<Wreck>(e).unwrap(), *world.get::<Body>(e).unwrap());
+        let (wreck, b) = (*world.get::<Wreck>(e).unwrap(), *world.get::<Body>(e).unwrap());
         m.n(b.id as u64);
         m.v(b.pos);
-        m.v(w.vel);
+        m.v(wreck.vel);
     }
     return m.0
 }

@@ -358,6 +358,7 @@ fn rust_settings() -> RustRuleSettings {
         rustdoc: Some(Severity::Error),
         explicit_types: None,
         tests_in_sidecars: Some(Severity::Error),
+        only_the_library_takes_connections: None,
         avoidable_closure: None,
         folder_uses_links: None,
         file_order_in_folder: None,

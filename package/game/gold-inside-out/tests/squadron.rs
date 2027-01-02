@@ -104,22 +104,22 @@ fn a_blade_cuts_what_is_close_and_as_high_and_stops_no_shots() {
     let pushed = g.plane(e).air.vel.x;
     assert!(pushed.abs() > 1.0, "the swing pushes the plane the other way");
     g.run(t::SWING_TIME);
-    for e in near {
-        assert_eq!(harm(&mut g, e), t::SWING_HARM[0]);
+    for target in near {
+        assert_eq!(harm(&mut g, target), t::SWING_HARM[0]);
     }
-    for e in not {
-        assert_eq!(harm(&mut g, e), 0.0);
+    for target in not {
+        assert_eq!(harm(&mut g, target), 0.0);
     }
     assert!(g.w().get::<Shot>(shot).is_some(), "the shot flies on");
     // Aimed down it reaches lower, up to a point.
-    let (mut g, _) = alone(Kind::Scythe, [0; 3], 0.0);
-    let low = dummy(&mut g, vec3(0.0, 618.0, HIGH - 9.0));
-    hold(&mut g, 1, None);
-    g.run(1.0);
-    assert_eq!(harm(&mut g, low), 0.0);
-    hold(&mut g, 1, Some(vec3(0.0, 18.0, -9.0)));
-    g.run(1.0);
-    assert_eq!(harm(&mut g, low), t::SWING_HARM[0]);
+    let (mut aimed, _) = alone(Kind::Scythe, [0; 3], 0.0);
+    let low = dummy(&mut aimed, vec3(0.0, 618.0, HIGH - 9.0));
+    hold(&mut aimed, 1, None);
+    aimed.run(1.0);
+    assert_eq!(harm(&mut aimed, low), 0.0);
+    hold(&mut aimed, 1, Some(vec3(0.0, 18.0, -9.0)));
+    aimed.run(1.0);
+    assert_eq!(harm(&mut aimed, low), t::SWING_HARM[0]);
 }
 
 #[test]
@@ -150,17 +150,17 @@ fn missiles_follow_only_what_the_plane_keeps_in_front() {
     g.run(2.0);
     assert!(harm(&mut g, e) >= t::MISSILE_DAMAGE[0] * 0.5, "{}", harm(&mut g, e));
     // Lost out of the cone on the way: the missile flies on straight, and misses what moved off.
-    let (mut g, p) = alone(Kind::Falcon, [0; 3], 0.0);
-    let e = dummy(&mut g, far);
-    hold(&mut g, 1, Some(vec3(26.0, 100.0, 0.0)));
-    g.run(0.1);
-    let at = g.pos(p);
-    g.w().get_mut::<Body>(p).unwrap().jump(at + Vec3::Y * 90.0);
+    let (mut lost, p) = alone(Kind::Falcon, [0; 3], 0.0);
+    let lost_foe = dummy(&mut lost, far);
+    hold(&mut lost, 1, Some(vec3(26.0, 100.0, 0.0)));
+    lost.run(0.1);
+    let at = lost.pos(p);
+    lost.w().get_mut::<Body>(p).unwrap().jump(at + Vec3::Y * 90.0);
     for i in 0..120 {
-        g.w().get_mut::<Body>(e).unwrap().jump(far + Vec3::X * (i as f32 * 0.5).min(26.0));
-        g.run(1.0 / 60.0);
+        lost.w().get_mut::<Body>(lost_foe).unwrap().jump(far + Vec3::X * (i as f32 * 0.5).min(26.0));
+        lost.run(1.0 / 60.0);
     }
-    assert_eq!(harm(&mut g, e), 0.0);
+    assert_eq!(harm(&mut lost, lost_foe), 0.0);
 }
 
 #[test]
@@ -184,18 +184,18 @@ fn an_anvil_has_no_gun_and_steers_its_bombs_to_where_you_point() {
     assert_eq!(full.ammo, 0);
     // Flat ground to drop them on.
     let spot = |aim: f32| {
-        let (mut g, e) = alone(Kind::Anvil, [0, 0, 3], 20.0);
-        let at = g.pos(e);
+        let (mut dropping, dropping_plane) = alone(Kind::Anvil, [0, 0, 3], 20.0);
+        let at = dropping.pos(dropping_plane);
         let y = (0..400).map(|i| return 200.0 + i as f32 * 5.0).find(|y| return (-12..=12).all(|k| return land.site_at(vec2(k as f32 * 3.0, y + 20.0)).is_none())).unwrap();
-        g.w().get_mut::<Body>(e).unwrap().jump(at.with_y(y));
-        g.w().resource_mut::<Scroll>().y = y;
-        hold(&mut g, 1, Some(vec3(aim, 0.55, -1.0)));
-        let w = g.w();
+        dropping.w().get_mut::<Body>(dropping_plane).unwrap().jump(at.with_y(y));
+        dropping.w().resource_mut::<Scroll>().y = y;
+        hold(&mut dropping, 1, Some(vec3(aim, 0.55, -1.0)));
+        let w = dropping.w();
         let bomb = w.query::<(Entity, &Shot)>().iter(w).find(|(_, s)| matches!(s.sort, Sort::Bomb { big: 1.., .. })).expect("a bomb").0;
         let mut last = Vec3::ZERO;
-        while let Some(b) = g.w().get::<Body>(bomb) {
+        while let Some(b) = dropping.w().get::<Body>(bomb) {
             last = b.pos;
-            g.run(1.0 / 60.0);
+            dropping.run(1.0 / 60.0);
         }
         return last.x
     };
@@ -203,13 +203,13 @@ fn an_anvil_has_no_gun_and_steers_its_bombs_to_where_you_point() {
     assert!(mid.abs() < 3.0 && left < -8.0 && right > 8.0, "{left} {mid} {right}");
     // Full of bombs it gains speed slowly, empty quickly.
     let gain = |bombs: u32| {
-        let (mut g, e) = alone(Kind::Anvil, [0; 3], 20.0);
-        g.with(e, |p| p.bombs = bombs);
+        let (mut gaining, gaining_plane) = alone(Kind::Anvil, [0; 3], 20.0);
+        gaining.with(gaining_plane, |p| p.bombs = bombs);
         for _ in 0..60 {
-            *g.w().resource_mut::<Pilot>() = Pilot { throttle: 1.0, ..default() };
-            g.run(1.0 / 60.0);
+            *gaining.w().resource_mut::<Pilot>() = Pilot { throttle: 1.0, ..default() };
+            gaining.run(1.0 / 60.0);
         }
-        return g.plane(e).air.vel.y - 20.0
+        return gaining.plane(gaining_plane).air.vel.y - 20.0
     };
     let (heavy, light) = (gain(full.bombs), gain(0));
     assert!(light > heavy * 1.25, "{light} and {heavy}");
@@ -220,7 +220,7 @@ fn every_step_of_the_new_planes_changes_what_they_do() {
     // What a second and a half of fire does: shots, their force, their way and speed, what is hit and how hard.
     let look = |kind: Kind, steps: [usize; 3]| {
         let (mut g, e) = alone(kind, steps, 0.0);
-        let ring: Vec<Entity> = (0..36).map(|i| return Quat::from_rotation_z(i as f32 * 0.5236) * Vec3::Y).enumerate().map(|(i, d)| return dummy(&mut g, vec3(0.0, 600.0, HIGH) + d * (22.0 + (i / 12) as f32 * 8.0) * if kind == Kind::Falcon { 3.0 } else { 1.0 })).collect();
+        let ring: Vec<Entity> = (0..36).map(|i| return Quat::from_rotation_z(i as f32 * std::f32::consts::FRAC_PI_6) * Vec3::Y).enumerate().map(|(i, d)| return dummy(&mut g, vec3(0.0, 600.0, HIGH) + d * (22.0 + (i / 12) as f32 * 8.0) * if kind == Kind::Falcon { 3.0 } else { 1.0 })).collect();
         let mut said = String::new();
         for i in 0..90 {
             if i % 12 == 8 {

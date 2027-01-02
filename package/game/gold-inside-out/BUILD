@@ -53,6 +53,80 @@ adhoc_tool(
     log_output=True,
 )
 
+# The clippy rules each Cargo.toml here declares. The job of the Rust linters starts every target of this name.
+adhoc_tool(
+    name="lint.clippy",
+    runnable="//:cargo",
+    args=["clippy", "--locked", "--all-targets", "--", "-D", "warnings"],
+    execution_dependencies=[":generate.art", ":lint.clippy.bake", ":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    log_output=True,
+)
+
+adhoc_tool(
+    name="lint.clippy.bake",
+    runnable="//:cargo",
+    args=["clippy", "--manifest-path", "bake/Cargo.toml", "--locked", "--all-targets", "--", "-D", "warnings"],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    log_output=True,
+)
+
+# Most of the phone's library is compiled only for Android, so its clippy needs the NDK as build.android does.
+adhoc_tool(
+    name="lint.clippy.phone",
+    runnable="//:node",
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        """
+import { execFileSync } from 'node:child_process';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+const env = process.env;
+const latestNdk = () => {
+  const sdk = env.ANDROID_HOME || env.ANDROID_SDK_ROOT;
+  if (!sdk) throw new Error('Set ANDROID_HOME to the SDK or provide ANDROID_NDK.');
+  const root = join(sdk, 'ndk');
+  const versions = readdirSync(root, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name);
+  if (!versions.length) throw new Error('Install the Android SDK component in ' + root);
+  return join(root, versions.sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).at(-1));
+};
+const bin = join(env.ANDROID_NDK || env.ANDROID_NDK_HOME || latestNdk(), 'toolchains/llvm/prebuilt/linux-x86_64/bin');
+const abi = 'aarch64-linux-android';
+const clang = join(bin, abi + '30-clang');
+env.CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER = clang;
+env.CC_aarch64_linux_android = clang;
+env.AR_aarch64_linux_android = join(bin, 'llvm-ar');
+execFileSync('cargo', ['clippy', '--manifest-path', 'phone/Cargo.toml', '--locked', '--target', abi, '--', '-D', 'warnings'], { stdio: 'inherit' });
+""",
+    ],
+    execution_dependencies=[":generate.art", ":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=[
+        "PATH",
+        "HOME",
+        "CARGO_HOME",
+        "RUSTUP_HOME",
+        "ANDROID_HOME",
+        "ANDROID_SDK_ROOT",
+        "ANDROID_NDK",
+        "ANDROID_NDK_HOME",
+    ],
+    log_output=True,
+)
+
 adhoc_tool(
     name="test.bake",
     runnable="//:cargo",

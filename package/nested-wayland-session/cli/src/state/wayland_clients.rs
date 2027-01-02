@@ -1,8 +1,10 @@
 //! The state each connected Wayland client keeps in this compositor,
-//!  and the two event-loop callbacks that register clients and dispatch their queued requests.
+//!  and the event-loop callback that dispatches its queued requests.
 //!
 //! Split out of `state.rs` to keep that file under the code-line limit.
 
+/// The compositor these callbacks hand their state to.
+use super::Compositor;
 /// The event loop's post-action,
 ///  a readable source's readiness,
 ///  and the display the source holds.
@@ -23,54 +25,19 @@ use smithay::reexports::{
 };
 /// The compositor protocol's per-client sub-state.
 use smithay::wayland::compositor::CompositorClientState;
-/// A connected client's socket,
-///  and the shared owner wayland-server keeps its per-client data behind.
-use std::{
-    os::unix::net::UnixStream,
-    sync::Arc,
-};
-
-/// The compositor these callbacks hand their state to.
-use super::Compositor;
-/// The listening socket's callback:
-///  register each new client with the display.
-///
 /// What:
-///      `fn on_new_client(stream: UnixStream, _metadata: &mut (), state: &mut Compositor)`.
-///  `insert_client` registers the connection with `Arc::new(ClientState::default())` as its per-client data
-///  (wayland-server requires `Arc`,
-///  not `Box`,
-///  because it may access the data from its own threads).
-///  A failure goes to `fail`,
-///  which ends the session with an error.
-///  The unit-typed `_metadata` is the socket source's metadata slot,
-///  which it leaves empty.
+///  `use tracing::warn;`.
+///  Structured log macro.
 /// Why:
-///       Give each client a place to keep its compositor-side state.
-///  A named function replaces the closure the socket source took.
-pub(super) fn on_new_client(
-    stream: UnixStream,
-    _metadata: &mut (),
-    state: &mut Compositor,
-) {
-    let inserted = state
-        .display_handle
-        .insert_client(stream, Arc::new(ClientState::default()));
-    if let Err(error) = inserted {
-        state.fail(
-            anyhow::Error::new(error)
-                .context("registering a connecting Wayland client with the nested display failed"),
-        );
-    }
-}
-
+///  A failure while dispatching client requests is logged and the session goes on.
+use tracing::warn;
 /// The display source's callback:
 ///  dispatch the queued requests of every connected client.
 ///
 /// What:
 ///      `fn dispatch_display_clients(_readiness: Readiness, pending_display: &mut NoIoDrop<Display<Compositor>>, state: &mut Compositor) -> std::io::Result<PostAction>`.
-///  A failure ends the event loop;
-///  `run` reports it as "event loop failed".
+///  A failure is logged rather than returned to calloop,
+///  so one client's error never ends the event loop.
 ///  `Ok(PostAction::Continue)` tells calloop the source is healthy and should keep listening.
 /// Why:
 ///       This is what actually processes client protocol messages.
@@ -83,10 +50,7 @@ pub(super) fn dispatch_display_clients(
     // SAFETY: the display is never dropped while dispatching.
     let dispatched = unsafe { pending_display.get_mut().dispatch_clients(state) };
     if let Err(error) = dispatched {
-        return Err(std::io::Error::new(
-            error.kind(),
-            format!("dispatching Wayland client requests failed: {error}"),
-        ));
+        warn!("dispatching Wayland client requests failed: {error}; continuing");
     }
     return Ok(PostAction::Continue);
 }
