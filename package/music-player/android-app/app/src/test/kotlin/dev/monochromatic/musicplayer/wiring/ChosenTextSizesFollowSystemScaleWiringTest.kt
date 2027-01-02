@@ -325,7 +325,8 @@ class ChosenTextSizesFollowSystemScaleWiringTest {
         composeTestRule.waitForIdle()
         // The heading of the unfolded folder pane carrying the pane title.
         val titleMatcher = SemanticsMatcher("pane title") { node ->
-            node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == libraryDisplayName(null) } == true &&
+            // The title speaks its whole name; what it draws is cut in the middle where it must be (D226).
+            node.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(libraryDisplayName(null)) == true &&
                 node.config.contains(SemanticsProperties.Heading)
         }
         composeTestRule.waitUntil(timeoutMillis = 5000) {

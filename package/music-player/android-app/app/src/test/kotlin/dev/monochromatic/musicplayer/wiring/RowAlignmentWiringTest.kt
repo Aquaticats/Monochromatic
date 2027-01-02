@@ -32,6 +32,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -232,7 +233,9 @@ class RowAlignmentWiringTest {
         text == LONG_HEADING -> composeTestRule.boundsInDp(composeTestRule.drawnTextNode("header-text"))
         composeTestRule.rowsTitled(text) > 0 ->
             composeTestRule.boundsInDp(composeTestRule.drawnTextNode("title-text", text))
-        else -> composeTestRule.onNode(hasText(text), useUnmergedTree = true).getUnclippedBoundsInRoot()
+        // A pane title draws its name cut in the middle where it must, and speaks it whole (D226).
+        else -> composeTestRule.onNode(hasText(text) or hasContentDescription(text), useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
     }
 
     /** The clickable row that holds [title], whose bounds are the row's box. */
