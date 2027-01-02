@@ -19,8 +19,6 @@
  @module
  */
 
-import { Buffer, } from 'node:buffer';
-
 import {
   runProgram,
   type ProgramRequest,
@@ -123,7 +121,7 @@ function programOptionsOf(args: readonly string[],): {
 async function runCaptured(request: ProgramRequest,): Promise<ProgramResult> {
   return await runProgram({
     ...request,
-    captureStdout: true,
+    captureStdout: request.captureStdout ?? true,
     captureStderr: true,
     reportStartFailure: false,
   },);
@@ -165,6 +163,7 @@ async function git({
     file: 'git',
     args,
     cwd: process.cwd(),
+    captureStdout: 'bytes',
     ...(input === undefined ? {} : { input, }),
   },);
   if (result.startErrorCode !== undefined) {
@@ -255,10 +254,8 @@ async function textsAtOf({
   /**
    The answer as bytes, because a header states its object's size in bytes.
    */
-  const bytes = Buffer.from(
-    answer.stdout,
-    'utf8',
-  );
+  const bytes = answer.stdoutBytes;
+  if (bytes === undefined) throw new Error('git cat-file --batch gave no bytes',);
   /**
    How far into the answer the reader has got.
    */

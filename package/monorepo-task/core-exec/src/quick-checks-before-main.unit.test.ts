@@ -81,7 +81,7 @@ const QUICK_CHECKS_PROGRAM_TIMEOUT_MILLISECONDS = 60_000;
 /**
  The picture's bytes: no UTF-8, with a NUL byte and a line feed among them.
  */
-const PICTURE_BYTES = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff, 0x80, 0x0a],);
+const PICTURE_BYTES = Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0xFF, 0x80, 0x0A],);
 
 /**
  Source of a Git program that logs every start and then runs the standing Git.
@@ -188,8 +188,7 @@ async function expectLedgerCheckPassedOverPicture(binaryAtBase: boolean,): Promi
   const base = fixtureGit({ repo, args: ['rev-parse', 'HEAD',], environment, },);
   await writeFile(join(repo, 'a.txt',), 'first text changed\n',);
   await writeFile(join(repo, 'c.txt',), 'docker run --rm\n',);
-  if (binaryAtBase) await unlink(join(repo, 'b.png',),);
-  else await writeFile(join(repo, 'b.png',), PICTURE_BYTES,);
+  await (binaryAtBase ? unlink(join(repo, 'b.png',),) : writeFile(join(repo, 'b.png',), PICTURE_BYTES,));
   fixtureGit({ repo, args: ['add', '--all',], environment, },);
   fixtureGit({ repo, args: ['commit', '--quiet', '--message', 'head',], environment, },);
   const result = spawnSync(process.execPath, [QUICK_CHECKS_PROGRAM, '--base', base, '--only', ledger.name,], {
