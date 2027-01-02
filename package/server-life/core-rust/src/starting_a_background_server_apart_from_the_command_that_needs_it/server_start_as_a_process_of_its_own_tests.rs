@@ -265,7 +265,7 @@ fn a_program_that_is_not_there_ends_the_start_and_leaves_its_file() {
 ///  A log that is not a plain file is refused,
 ///  and nothing is started into it.
 /// Why:
-///  A named pipe at the log's name held every commit of the Git wrapper for ever:
+///  A named pipe at the log's name held every start for ever:
 ///  the append waited for a reader that never came,
 ///  so the type is read before anything is opened or started.
 ///  The control plants a socket file and not a pipe,

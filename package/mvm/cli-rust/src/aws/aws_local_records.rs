@@ -10,18 +10,22 @@
 //! // package/mvm/cli/src/backend/aws/kept-on-this-computer.ts
 //! ```
 
-/// Import the environment reader.
+/// Import who asked for a command.
 /// What:
-///     `std::env::var` reads one UTF-8 variable.
-///     Its sibling `var_os` reads a value that need not be UTF-8 text.
+///     `WhoAsked` holds the caller's environment,
+/// working folder,
+/// home,
+/// streams and ending request.
+///     Its sibling is this process's own value,
+/// which a server builds once for each caller.
 /// Why:
-///     The AWS data folder comes from today's override and home variables.
+///     The AWS data folder comes from who asked's override and home.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.env.
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::env;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the filesystem calls that read machine records.
 /// What:
@@ -47,7 +51,10 @@ use std::fs;
 /// ```ts
 /// import { join } from 'node:path';
 /// ```
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Import the map that holds records by machine name.
 /// What:
@@ -104,12 +111,13 @@ pub(crate) struct LocalRecord {
 /// ```ts
 /// function awsDataDir(): string { const override = process.env.MVM_AWS_DATA_DIR ?? ''; return override === '' ? join(DATA_DIR, 'aws') : override; }
 /// ```
-pub(crate) fn aws_data_dir() -> Option<PathBuf> {
-    let override_text: String = env::var(AWS_DATA_DIR_ENV).unwrap_or_default();
+pub(crate) fn aws_data_dir(who: &WhoAsked) -> Option<PathBuf> {
+    let override_text: &str = who.environment_text(AWS_DATA_DIR_ENV).unwrap_or_default();
     if !override_text.is_empty() {
         return Some(PathBuf::from(override_text));
     }
-    let home: String = env::var("HOME").ok()?;
+    let home_path: &Path = who.home()?;
+    let home: &str = home_path.to_str()?;
     if home.is_empty() {
         return None;
     }
@@ -129,8 +137,8 @@ pub(crate) fn aws_data_dir() -> Option<PathBuf> {
 /// ```ts
 /// async function machineRecords(): Promise<Map<string, LocalRecord> | undefined> { ... }
 /// ```
-pub(crate) fn read_machine_records() -> Option<HashMap<String, LocalRecord>> {
-    let folder: PathBuf = aws_data_dir()?.join("machines");
+pub(crate) fn read_machine_records(who: &WhoAsked) -> Option<HashMap<String, LocalRecord>> {
+    let folder: PathBuf = aws_data_dir(who)?.join("machines");
     let entries = match fs::read_dir(folder.as_path()) {
         Ok(found) => found,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {

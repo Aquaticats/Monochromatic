@@ -177,19 +177,19 @@ use crate::beam::beam_new_call::run_beam_new;
 /// // Built in: import { name } from './module.ts';
 /// ```
 use crate::beam::beam_sizes_answer::beam_tiers_for_rental;
-/// Import the shared ending-signal check.
+/// Import who asked for this command and its ending request.
 /// What:
-///     `asked_to_end` answers whether an ending signal arrived.
-///     Its sibling is `run_beam_new`,
-/// which ends its own call on that signal.
+///     `WhoAsked` holds this process's ending request and answers whether a signal asked to end.
+///     Its sibling is the library's `AskedToEnd`,
+/// which holds the ending request alone.
 /// Why:
-///     An attempt loop checks it between steps and between tiers.
+///     An attempt loop checks this process's asker between steps and between tiers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// heard.signal !== undefined;
 /// ```
-use crate::ending_a_started_program::the_signal_that_came::asked_to_end;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// The facts one create's attempt loop needs.
 ///
@@ -247,6 +247,7 @@ pub(crate) fn run_attempts(
     let allocation_vcpus: f64 = input.allocation_vcpus;
     let allocation_memory: f64 = input.allocation_memory;
     let quota_wait_seconds: Option<u64> = input.quota_wait_seconds;
+    let who: WhoAsked = WhoAsked::of_this_process();
     let mut made: Option<CreatedMachine> = None;
     let mut made_tier: Option<String> = None;
     let mut state_level_refusals: Vec<String> = Vec::new();
@@ -255,7 +256,7 @@ pub(crate) fn run_attempts(
     let mut quota_wait: QuotaWaitState = QuotaWaitState::default();
     let quota_retry_delay: u64 = quota_retry_interval_ms();
     for &tier in tiers {
-        if asked_to_end() {
+        if who.asked_to_end() {
             break;
         }
         say_info_line(
@@ -268,7 +269,7 @@ pub(crate) fn run_attempts(
         );
         let mut try_next_tier: bool = false;
         loop {
-            if asked_to_end() {
+            if who.asked_to_end() {
                 break;
             }
             // What: how many idle seconds Beam may wait before pausing this machine.
@@ -316,7 +317,7 @@ pub(crate) fn run_attempts(
             let Some(answer) = outcome else {
                 break;
             };
-            if asked_to_end() {
+            if who.asked_to_end() {
                 break;
             }
             if !answer.timed_out && answer.status == Some(0) {
@@ -429,7 +430,7 @@ pub(crate) fn run_attempts(
         if try_next_tier {
             continue;
         }
-        if asked_to_end() || made_tier.is_some() {
+        if who.asked_to_end() || made_tier.is_some() {
             break;
         }
     }

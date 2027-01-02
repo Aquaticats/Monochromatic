@@ -153,6 +153,9 @@ monochromatic-parallel-work-within-a-budget = { path = "../../parallel-work-with
 # the program's release files start children and read their end, so it is a dependency of the program and not a
 # test-only one.
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
+# The server life library: the start of the commit service and its wait for the greeting moved out of the program watch
+# library into a crate of its own, so both this program and the browser selector use it.
+monochromatic-server-life = { path = "../../server-life/core-rust", version = "=0.1.0-alpha.1" }
 # The ECMAScript text rules shared by the Git packages and the mutation tooling: trim, Number,
 # UTF-16 order, JSON string quoting and Math.min and Math.max. Defined once in that package.
 monochromatic-javascript-text = { path = "../../javascript-text/core-rust", version = "=0.1.0-alpha.1" }
