@@ -30,7 +30,7 @@ use monochromatic_javascript_text::trim_javascript;
 /// sentences and statuses.
 /// What:
 ///     `GuestCommandOutcome` answers exited,
-/// connection-lost or never-started,
+/// connection-lost or unanswered,
 ///     `RunCommitMachineGoneReason` says why a machine is gone,
 ///     the sentence builders word a gone machine and a broke connection,
 ///     and the status numbers name today's run endings.
@@ -44,7 +44,7 @@ use monochromatic_javascript_text::trim_javascript;
 /// ```ts
 /// import { guestCommandOutcomeOf, runCommitMachineGoneSentence } from '../run-commit/connection-lost.ts';
 /// ```
-use monochromatic_mvm_run_commit::sentences_and_exit_statuses::{
+use monochromatic_mvm_command_and_machine::sentences_and_exit_statuses::{
     CONNECTION_LOST_EXIT_STATUS,
     GuestCommandOutcome,
     RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
@@ -258,18 +258,7 @@ const MACHINE_QUESTION_TIMEOUT_ENV: &str = "MVM_BEAM_MACHINE_QUESTION_TIMEOUT_MS
 /// const questionTimeoutMs = millisecondsFromEnv({ fallback: MACHINE_QUESTION_TIMEOUT_MS, name: MACHINE_QUESTION_TIMEOUT_ENV });
 /// ```
 pub(crate) fn question_timeout_ms() -> u64 {
-    // What: the override's raw text, or empty when it stands unset.
-    // Why:  an unset or unreadable override keeps today's bound.
-    let raw: String = std::env::var(MACHINE_QUESTION_TIMEOUT_ENV).unwrap_or_default();
-    let trimmed: &str = trim_javascript(raw.as_str());
-    if trimmed.is_empty() {
-        return MACHINE_QUESTION_TIMEOUT_MS;
-    }
-    let parsed: f64 = trimmed.parse::<f64>().unwrap_or(f64::NAN);
-    if parsed.is_finite() && parsed > 0.0 {
-        return parsed as u64;
-    }
-    return MACHINE_QUESTION_TIMEOUT_MS;
+    return crate::reading_words_and_printing::positive_milliseconds_from_the_environment::positive_milliseconds(MACHINE_QUESTION_TIMEOUT_ENV, MACHINE_QUESTION_TIMEOUT_MS);
 }
 
 /// Parse one guest status text into an exit status.
@@ -349,7 +338,7 @@ fn status_after_refusal(
 ///     for 121,
 /// 122 and 123,
 ///     and today's classifier for every other status.
-///     Its sibling is `guest_command_outcome_of` in run-commit-rust.
+///     Its sibling is `guest_command_outcome_of` in command-and-machine-rust.
 /// Why:
 ///     A status the run ends with on its own is never the command's answer,
 ///     while 255 stays the transport's own word for a lost connection.
@@ -402,7 +391,7 @@ pub(crate) fn send_script_once_to_beam(
     on_first_output: &mut dyn FnMut(),
 ) -> GuestCommandOutcome {
     let Some(command_words) = parse_beam_command() else {
-        return GuestCommandOutcome::NeverStarted {
+        return GuestCommandOutcome::Unanswered {
             detail: String::from("beamCommand answered no executable"),
         };
     };
@@ -443,20 +432,20 @@ pub(crate) fn send_script_once_to_beam(
     ) {
         Ok(found) => found,
         Err(message) => {
-            return GuestCommandOutcome::NeverStarted {
+            return GuestCommandOutcome::Unanswered {
                 detail: message,
             };
         }
     };
     if let Some(reason) = answer.stdout_write_error.as_deref() {
-        return GuestCommandOutcome::NeverStarted {
+        return GuestCommandOutcome::Unanswered {
             detail: standard_output_write_message(reason),
         };
     }
     let stderr_text: &str = answer.stderr_tail.as_str();
     let stdout_text: &str = answer.stdout_tail.as_str();
     if answer.timed_out {
-        return GuestCommandOutcome::NeverStarted {
+        return GuestCommandOutcome::Unanswered {
             detail: deadline_message(stderr_text, stdout_text),
         };
     }
@@ -495,7 +484,7 @@ pub(crate) fn send_script_once_to_beam(
     if is_beam_output_too_large(stderr_text) {
         return match status_after_refusal(&command_words, full_name.as_str(), question_timeout_ms) {
             Some(code) => outcome_of_code(code),
-            Option::None => GuestCommandOutcome::NeverStarted {
+            Option::None => GuestCommandOutcome::Unanswered {
                 detail: String::from(BEAM_COMMAND_STATUS_LOST_MESSAGE),
             },
         };

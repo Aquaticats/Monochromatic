@@ -6468,6 +6468,13 @@ files(
 )
 
 files(
+    name="external_inputs_package_mvm_command-and-machine-rust",
+    sources=[
+        "package/mvm/cli/src/**/*.ts",
+    ],
+)
+
+files(
     name="external_inputs_package_mvm_cli-rust",
     sources=[
         "package/mvm/cli/src/backend/beam-failure.ts",

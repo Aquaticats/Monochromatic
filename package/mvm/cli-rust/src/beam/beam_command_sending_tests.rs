@@ -15,7 +15,7 @@
 /// Import the function under test.
 use super::send_script_once_to_beam;
 /// Import the provider-neutral outcome type.
-use monochromatic_mvm_run_commit::sentences_and_exit_statuses::GuestCommandOutcome;
+use monochromatic_mvm_command_and_machine::sentences_and_exit_statuses::GuestCommandOutcome;
 /// Import the filesystem calls that write the stand-in and its listing.
 use std::fs;
 /// Import the buffered reader and write trait for captured streams.
@@ -280,9 +280,9 @@ fn child_sends_one_script() {
             gone_reason,
             detail,
         } => format!("connection-lost {code:?} {gone_reason:?} {detail}"),
-        GuestCommandOutcome::NeverStarted {
+        GuestCommandOutcome::Unanswered {
             detail,
-        } => format!("never-started {detail}"),
+        } => format!("unanswered {detail}"),
     };
     fs::write(
         outcome_path.as_str(),
@@ -511,6 +511,27 @@ fn refused_long_output_asks_the_status_file() {
     assert_eq!(ts_output.status.code(), Some(7));
     assert_eq!(ts_output.stdout.as_slice(), stdout.as_slice());
     assert_eq!(ts_output.stderr.as_slice(), output.stderr.as_slice());
+}
+
+/// A question timeout below one millisecond keeps the default bound,
+/// as every other limit does.
+#[test]
+fn a_question_timeout_below_one_millisecond_keeps_the_default() {
+    let sandbox: Sandbox = make_sandbox();
+    let script: &str = "ignored";
+    let mut env: Vec<(String, String)> = case_env(&sandbox, "refuse", "[]");
+    env.push(("MVM_STANDIN_STATUS_TEXT".to_owned(), "7\n".to_owned()));
+    env.push((
+        "MVM_BEAM_MACHINE_QUESTION_TIMEOUT_MS".to_owned(),
+        "0.5".to_owned(),
+    ));
+    let (output, outcome) = run_rust_child(&sandbox, script, &env);
+    let stdout: Vec<u8> = forwarded_stdout(output.stdout.as_slice(), CHILD_SENTINEL);
+    assert_eq!(String::from_utf8_lossy(stdout.as_slice()), "streamed out\n");
+    assert!(
+        outcome.starts_with("exited 7\n"),
+        "a bound below one millisecond must keep the default and read the status file: {outcome}"
+    );
 }
 
 /// A one-second deadline stops the sending and names the deadline.

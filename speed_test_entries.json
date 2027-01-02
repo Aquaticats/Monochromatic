@@ -338,6 +338,9 @@
   "package/music-player/theme-roles": {
     "nothing-takes-time": "each derivation converts one root accent and a fixed table of roles, so its work is bounded and grows with no input."
   },
+  "package/mvm/command-and-machine-rust": {
+    "nothing-takes-time": "it compares status numbers and formats one sentence from its arguments in one pass, so its work is bounded by the sentence it writes and grows with no other input."
+  },
   "package/mvm/guest-name": {
     "covered-by": {
       "package": "package/mcp/mvm",

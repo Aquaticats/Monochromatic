@@ -26,6 +26,8 @@ sha2 = { workspace = true }
 serde_json = { workspace = true }
 # Decomposes accented letters with NFD before folding, as JavaScript's String.prototype.normalize('NFD') does.
 unicode-normalization = { workspace = true }
+# Says what became of a command and its machine, shared with mvm/cli-rust.
+monochromatic-mvm-command-and-machine = { path = "../command-and-machine-rust", version = "=0.1.0-alpha.1" }
 # Trims text as JavaScript's String.prototype.trim does.
 monochromatic-javascript-text = { path = "../../javascript-text/core-rust", version = "=0.1.0-alpha.1" }
 

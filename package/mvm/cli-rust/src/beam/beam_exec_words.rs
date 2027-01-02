@@ -89,21 +89,26 @@ use crate::beam::beam_list_reading::{
 /// ```
 use crate::reading_words_and_printing::machine_listing_record::Machine;
 
-/// Import the provider-neutral gone reason.
+/// Import the provider-neutral gone reason and the fate statuses.
 /// What:
 ///     `RunCommitMachineGoneReason` says whether Beam took a spot machine back,
 ///     gave its own words,
-///     or gave no reason.
-///     Its sibling is the provider-owned reason wording of the TypeScript backend.
+///     or gave no reason,
+///     and the two statuses name a gone machine and a lost connection.
+///     Their sibling is the provider-owned reason wording of the TypeScript backend.
 /// Why:
-///     The provider-neutral outcome carries this reason,
-///     so no provider name belongs in it.
+///     The provider-neutral outcome carries these,
+///     so no provider name belongs in them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import type { RunCommitMachineGoneReason } from '../run-commit/machine-gone.ts';
 /// ```
-use monochromatic_mvm_run_commit::sentences_and_exit_statuses::RunCommitMachineGoneReason;
+use monochromatic_mvm_command_and_machine::sentences_and_exit_statuses::{
+    RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
+    RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
+    RunCommitMachineGoneReason,
+};
 
 /// Import the end marker the wrapper prints.
 /// What:
@@ -172,25 +177,6 @@ const STREAM_EXEC_TIMEOUT_MS: u64 = 3_600_000;
 /// ```
 const STREAM_EXEC_TIMEOUT_ENV: &str = "MVM_BEAM_STREAM_EXEC_TIMEOUT_MS";
 
-/// Exit status meaning Beam's listing no longer names the machine,
-/// copied from `RUN_COMMIT_MACHINE_GONE_EXIT_STATUS` in `package/mvm/cli/src/backend/run-commit/machine-gone.ts:26`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const RUN_COMMIT_MACHINE_GONE_EXIT_STATUS = 121;
-/// ```
-pub(crate) const RUN_COMMIT_MACHINE_GONE_EXIT_STATUS: i32 = 121;
-
-/// Exit status meaning the connection broke while the machine still runs,
-/// copied from `RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS` in
-/// `package/mvm/cli/src/backend/run-commit/connection-gave-up.ts:31`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS = 123;
-/// ```
-pub(crate) const RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS: i32 = 123;
-
 /// Last line Beam's client prints when its sandbox process manager address is unavailable,
 /// copied from `BEAM_CLIENT_PROCESS_MANAGER_ERROR_LINE` in `package/mvm/cli/src/backend/beam/beam-client-end.ts:37`.
 ///
@@ -200,15 +186,6 @@ pub(crate) const RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS: i32 = 123;
 /// ```
 const BEAM_CLIENT_PROCESS_MANAGER_ERROR_LINE: &str =
     "✗ sandbox process manager address unavailable";
-
-/// Tail every gone-machine sentence ends with,
-/// copied from `runCommitMachineGoneSentence` in `package/mvm/cli/src/backend/run-commit/machine-gone.ts:115`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const tail = "so the run cannot read the command's output or exit status any more; the command is lost with the machine";
-/// ```
-const GONE_MACHINE_TAIL: &str = "so the run cannot read the command's output or exit status any more; the command is lost with the machine";
 
 /// Counter keeping two wrapper delimiters apart inside one process.
 ///
@@ -292,58 +269,20 @@ pub(crate) fn beam_client_ends_with_gone_words(text: &str) -> bool {
     return last_line == BEAM_CLIENT_PROCESS_MANAGER_ERROR_LINE;
 }
 
-/// Build today's sentence for a gone Beam machine.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function runCommitMachineGoneSentence({ fullName, provider: 'beam', reason }): string { ... }
-/// ```
-pub(crate) fn gone_machine_sentence(
-    full_name: &str,
-    reason: Option<&str>,
-) -> String {
-    let Some(reason_text) = reason else {
-        return format!("mvm: the machine {full_name} on beam is gone, {GONE_MACHINE_TAIL}");
-    };
+/// Map Beam's listed reason words to the provider-neutral gone reason.
+pub(crate) fn beam_gone_reason_of(reason: Option<&str>) -> Option<RunCommitMachineGoneReason> {
+    let reason_text: &str = reason?;
     let trimmed: &str = trim_javascript(reason_text);
     if trimmed.is_empty() {
-        return format!(
-            "mvm: the machine {full_name} on beam is gone and no reason is known, {GONE_MACHINE_TAIL}"
-        );
+        return Some(RunCommitMachineGoneReason::Unknown);
     }
     if trimmed == "preempted" {
-        return format!(
-            "mvm: the spot machine {full_name} on beam was taken back by Beam, {GONE_MACHINE_TAIL}"
-        );
+        return Some(RunCommitMachineGoneReason::SpotTakenBack);
     }
-    let masked: String = mask_beam_text(trimmed);
-    return format!(
-        "mvm: the machine {full_name} on beam is gone because Beam reported {masked}, {GONE_MACHINE_TAIL}"
-    );
-}
-
-/// Build today's sentence for a connection that broke while the machine still runs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const connectionBrokeWhileRunningSentence = ({ fullName }) => `mvm: the connection to ${fullName} broke off while its machine still runs, so the run cannot read the command's output or exit status any more; the command may still be running in the guest`;
-/// ```
-pub(crate) fn connection_broke_while_running_sentence(full_name: &str) -> String {
-    return format!(
-        "mvm: the connection to {full_name} broke off while its machine still runs, so the run cannot read the command's output or exit status any more; the command may still be running in the guest"
-    );
-}
-
-/// Build today's sentence for a connection that broke when Beam could not be asked.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const connectionBrokeBeamUnansweredSentence = ({ fullName }) => `mvm: the connection to ${fullName} broke off and Beam could not be asked whether its machine still runs, so the run cannot read the command's output or exit status any more; the command may still be running in the guest`;
-/// ```
-pub(crate) fn connection_broke_unanswered_sentence(full_name: &str) -> String {
-    return format!(
-        "mvm: the connection to {full_name} broke off and Beam could not be asked whether its machine still runs, so the run cannot read the command's output or exit status any more; the command may still be running in the guest"
-    );
+    return Some(RunCommitMachineGoneReason::Because {
+        words: format!("Beam reported {}", mask_beam_text(trimmed)),
+        by_provider: false,
+    });
 }
 
 /// Which of the three listings answered the gone-word question.
@@ -422,14 +361,8 @@ pub(crate) fn gone_resolution(
         Some(machine) => machine.reason.as_deref(),
         None => Option::None,
     };
-    let reason: RunCommitMachineGoneReason = match machine_reason.map(trim_javascript) {
-        Some(words) if words == "preempted" => RunCommitMachineGoneReason::SpotTakenBack,
-        Some(words) if !words.is_empty() => RunCommitMachineGoneReason::Because {
-            words: format!("Beam reported {}", mask_beam_text(words)),
-            by_provider: false,
-        },
-        _other => RunCommitMachineGoneReason::Unknown,
-    };
+    let reason: RunCommitMachineGoneReason =
+        beam_gone_reason_of(machine_reason).unwrap_or(RunCommitMachineGoneReason::Unknown);
     return GoneResolution {
         status: RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
         kind: GoneKind::MachineGone,
