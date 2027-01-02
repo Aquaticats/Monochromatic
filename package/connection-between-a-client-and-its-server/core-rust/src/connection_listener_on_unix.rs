@@ -236,11 +236,11 @@ impl Stop {
 /// ```ts
 /// type Claim = { file: File }; // flock held until close
 /// ```
-struct TakeoverClaim(
+struct TakeoverClaim {
     /// The lock file whose open descriptor holds the kernel's lock;
     /// closing it releases the lock.
-    std::fs::File,
-);
+    _file: std::fs::File,
+}
 
 /// What:
 ///     Takes the takeover lock beside `path`,
@@ -266,7 +266,9 @@ fn claim_takeover(path: &Path) -> io::Result<Option<TakeoverClaim>> {
     // `flock` takes the kernel's exclusive lock without waiting; a held lock answers `WOULDBLOCK`.
     return match rustix::fs::flock(&file, rustix::fs::FlockOperation::NonBlockingLockExclusive) {
         // `Ok(())` means this process holds the takeover lock now.
-        Ok(()) => Ok(Some(TakeoverClaim(file))),
+        Ok(()) => Ok(Some(TakeoverClaim {
+            _file: file,
+        })),
         // A held lock means another process is taking over now.
         Err(error)
             if error == rustix::io::Errno::WOULDBLOCK || error == rustix::io::Errno::AGAIN =>

@@ -132,8 +132,7 @@ pub(crate) enum Bind {
     /// Linux's kernel-held abstract name.
     #[cfg(target_os = "linux")]
     Abstract(
-        /// The name text the kernel holds,
-        /// without a file to hold it.
+        /// The name text the kernel holds without a file to hold it.
         String,
     ),
     /// A socket file path,

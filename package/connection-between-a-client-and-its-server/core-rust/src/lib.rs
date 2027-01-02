@@ -31,6 +31,8 @@
 //!   how a list of fields travels.
 //! - `connection_address_on_unix.rs`:
 //!   the address made from a program's name and the account's folder.
+//! - `connection_connect_within_a_bound_on_unix.rs`:
+//!   the client's connect that ends at its caller's bound.
 //! - `connection_on_unix.rs`:
 //!   one connection,
 //!   passing open files,
@@ -62,6 +64,19 @@ use monochromatic_empty_home as _;
 #[cfg(unix)]
 #[path = "connection_address_on_unix.rs"]
 mod connection_address_on_unix;
+/// Connecting within the caller's bound on Unix.
+/// What:
+///     `#[path = "..."] mod name;` makes the named file a module under that name.
+/// Why:
+///     The bounded connect stands beside the connection it answers for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as connectionConnectWithinABound from './connection_connect_within_a_bound_on_unix.ts';
+/// ```
+#[cfg(unix)]
+#[path = "connection_connect_within_a_bound_on_unix.rs"]
+mod connection_connect_within_a_bound_on_unix;
 /// The listening side on Unix.
 #[cfg(unix)]
 #[path = "connection_listener_on_unix.rs"]
