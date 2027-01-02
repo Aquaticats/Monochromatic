@@ -1,9 +1,9 @@
-// Wiring cases of the template editor's field rows (D58, D110, D120, D130), rendered for real under Robolectric: the
-// text of a field row starts in the column of the section headings, with and without the crease inset of the right
-// pane, and the ring that lies inside the row's edge keeps its gap to that text.
+// Wiring cases of the template editor's field rows (D58, D110, D120, D130), rendered for real under Robolectric in the
+// generated window: the text of a field row starts in the column of the section headings, with and without the crease
+// inset of the right pane, and the ring that lies inside the row's edge keeps its gap to that text.
 
 // What:     `package ...wiring` groups the Robolectric Compose tests, which share the fixtures of this package.
-// Why:      The cases reach `templateEditor` and the state it draws.
+// Why:      The cases drive the real player host and read the drawn template editor.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -11,28 +11,82 @@
 // ```
 package dev.monochromatic.musicplayer.wiring
 
-import androidx.compose.material3.MaterialTheme
+// What:     Android's `Rect` types the bounds of the vertical folding feature the platform reports.
+// Why:      The crease cases hand the host a real vertical fold across the middle of the window.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Rect } from "android/graphics";
+// ```
+import android.graphics.Rect as AndroidRect
+
+// What:     Android's context gives saved templates and the window metrics the fold is placed in.
+// Why:      The host reads the stored template and the test places a fold across the window's centre.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Context } from "android/content";
+// ```
+import android.content.Context
+
+// What:     Compose's runtime and density locals supply the direction and text scale under test.
+// Why:      The cases loop both directions, both text sizes and both crease states in the real window.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { CompositionLocalProvider, mutableStateOf } from "compose/runtime";
+// import { LocalDensity, LocalLayoutDirection } from "compose/ui/platform";
+// ```
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
-import androidx.compose.ui.unit.dp
-import dev.monochromatic.musicplayer.TemplateEditorActions
+import androidx.compose.ui.unit.LayoutDirection
+
+// What:     `androidx.window.layout` reports the folding features the host reads.
+// Why:      The crease cases send a real vertical FoldingFeature through the platform tracker.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { FoldingFeature, WindowInfoTracker, WindowInfoTrackerDecorator, WindowLayoutInfo } from "@androidx/window/layout";
+// ```
+import androidx.test.core.app.ApplicationProvider
+import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowInfoTracker
+import androidx.window.layout.WindowInfoTrackerDecorator
+import androidx.window.layout.WindowLayoutInfo
+import dev.monochromatic.musicplayer.FeedbackHostState
+import dev.monochromatic.musicplayer.PlayerController
+import dev.monochromatic.musicplayer.ReportingAudioEngine
+import dev.monochromatic.musicplayer.SessionStore
+import dev.monochromatic.musicplayer.SweepProgress
+import dev.monochromatic.musicplayer.core.CREASE_FLOOR_WIDTH_PX
 import dev.monochromatic.musicplayer.core.TemplateEditorState
-import dev.monochromatic.musicplayer.templateEditor
+import dev.monochromatic.musicplayer.core.TemplateKind
+import dev.monochromatic.musicplayer.playerHost
+import dev.monochromatic.musicplayer.playerTheme
+import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,10 +96,16 @@ import org.robolectric.annotation.Config
 /** Qualifier of a 400 dp wide pane at one physical pixel per dp, so a pixel is a dp. */
 private const val EDITOR_QUALIFIER = "w400dp-h800dp-mdpi"
 
-/** Width of the pane in dp, from the qualifier above. */
-private const val EDITOR_PANE_WIDTH_DP: Float = 400f
+/** Qualifier of the unfolded 850 dp wide window at the inner display's density. */
+private const val WIDE_QUALIFIER: String = "w850dp-h800dp-390dpi"
 
-/** Slack in dp for two sizes that must be equal; layout rounds each edge to a pixel, and a pixel is a dp here. */
+/** Width of the unfolded window in dp. */
+private const val WIDE_WINDOW_WIDTH_DP: Float = 850f
+
+/** Width in physical pixels of the reported vertical fold. */
+private const val FOLD_WIDTH_PX: Int = 12
+
+/** Slack in dp for two sizes that must be equal; layout rounds each edge to a pixel. */
 private const val COLUMN_SLACK_DP: Float = 0.6f
 
 /** Depth in dp of the two focus rings inside the row's edge. */
@@ -54,8 +114,15 @@ private const val EDITOR_RING_DEPTH_DP: Float = 3f
 /** Least gap in dp from the ring's inner edge to the text (D120). */
 private const val EDITOR_RING_TEXT_GAP_DP: Float = 8f
 
-/** Crease inset of the right Settings pane at the Fold inner density: the 22.64 dp clearance less the 16 dp inset. */
-private const val CREASE_INSET_DP: Float = 6.64f
+/** A reported vertical fold and the pane columns it makes in the window. */
+private class VerticalFold(
+    /** The folding feature handed to the host. */
+    val fold: FoldingFeature,
+    /** Left edge in dp of the right Settings pane. */
+    val paneLeftDp: Float,
+    /** Start edge in dp of the editor's text inside the pane. */
+    val textInsetDp: Float,
+)
 
 // What:     `class TemplateEditorAlignmentWiringTest` groups the cases of the field rows' text column.
 // Why:      A row that pads its content for the ring puts the text right of the headings; the cases read the bounds
@@ -63,9 +130,9 @@ private const val CREASE_INSET_DP: Float = 6.64f
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// describe("template editor alignment", () => { /* cases rendered with a test renderer */ });
+// describe("template editor alignment", () => { /* cases rendered in the real host */ });
 // ```
-/** Renders [templateEditor] over the default templates and compares the field rows with the section headings. */
+/** Renders the template editor in the real host and compares the field rows with the section headings. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = EDITOR_QUALIFIER)
 class TemplateEditorAlignmentWiringTest {
@@ -73,112 +140,180 @@ class TemplateEditorAlignmentWiringTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
+    /** Application context whose stored templates and window metrics the test reads. */
+    private val context: Context = ApplicationProvider.getApplicationContext()
+
     /** Editor state on the default track rows template, previewing the invented stand-in tracks. */
     private val state: TemplateEditorState = TemplateEditorState.initial(emptyList())
 
-    /** Reading direction of the editor, changed by the wide edge case. */
+    /** Reading direction of the editor, changed by the direction case. */
     private val editorDirection = mutableStateOf(LayoutDirection.Ltr)
 
-    /** System text scale of the editor, changed by the wide edge case. */
+    /** System text scale of the editor, changed by the text-size case. */
     private val editorFontScale = mutableStateOf(1f)
 
-    /** Start inset of the embedded pane, changed by the wide edge case. */
-    private val editorStartInset = mutableStateOf(0.dp)
+    /** Starts each case with the default templates and an idle sweep. */
+    @Before
+    fun setUp() {
+        SessionStore.saveTemplate(
+            context = context,
+            kind = TemplateKind.TRACK_ROWS,
+            text = TemplateKind.TRACK_ROWS.defaultTemplate,
+        )
+        SessionStore.saveTemplate(
+            context = context,
+            kind = TemplateKind.PLAYING_TRACK,
+            text = TemplateKind.PLAYING_TRACK.defaultTemplate,
+        )
+        SessionStore.saveAutoPlayOnSelect(context, enabled = false)
+        SweepProgress.reset()
+    }
 
-    /** Shows the editor as the right Settings pane with [startInset] moved off the pane's edge. */
-    private fun show(startInset: Dp) {
-        editorStartInset.value = startInset
+    /** Restores the platform fold tracker after each case. */
+    @After
+    fun tearDown() {
+        WindowInfoTracker.reset()
+    }
+
+    /** Makes the host's crease detector read [reports] from the platform tracker. */
+    private fun trackFolds(reports: MutableStateFlow<WindowLayoutInfo>) {
+        WindowInfoTracker.overrideDecorator(object : WindowInfoTrackerDecorator {
+            override fun decorate(tracker: WindowInfoTracker): WindowInfoTracker = object : WindowInfoTracker {
+                override fun windowLayoutInfo(context: Context): Flow<WindowLayoutInfo> = reports
+                override fun windowLayoutInfo(activity: android.app.Activity): Flow<WindowLayoutInfo> = reports
+            }
+        })
+    }
+
+    /** Returns the vertical fold across this window's centre and the pane columns it gives. */
+    private fun verticalFold(): VerticalFold {
+        /** Window metrics of this test's qualifiers. */
+        val metrics = context.resources.displayMetrics
+        /** Physical pixels per dp. */
+        val density = metrics.density
+        /** Middle column of the window in pixels. */
+        val centrePx = metrics.widthPixels / 2
+        /** Left edge of the reported fold in pixels. */
+        val leftPx = centrePx - FOLD_WIDTH_PX / 2
+        /** Right edge of the reported fold in pixels. */
+        val rightPx = leftPx + FOLD_WIDTH_PX
+        /** The vertical fold the platform reports across the window. */
+        val fold = object : FoldingFeature {
+            override val bounds: AndroidRect = AndroidRect(leftPx, 0, rightPx, metrics.heightPixels)
+            override val isSeparating: Boolean = false
+            override val occlusionType: FoldingFeature.OcclusionType = FoldingFeature.OcclusionType.NONE
+            override val orientation: FoldingFeature.Orientation = FoldingFeature.Orientation.VERTICAL
+            override val state: FoldingFeature.State = FoldingFeature.State.FLAT
+        }
+        /** Left edge in dp of the right Settings pane, at the fold's centre as the Fold global rounds it. */
+        val paneLeftDp = ((leftPx + rightPx) / 2f / density).roundToInt().toFloat()
+        /** Half of the physical crease clearance in dp, which the editor text keeps from the pane edge. */
+        val halfClearanceDp = maxOf(CREASE_FLOOR_WIDTH_PX, (rightPx - leftPx).toFloat()) / 2f / density
+        return VerticalFold(
+            fold = fold,
+            paneLeftDp = paneLeftDp,
+            textInsetDp = maxOf(16f, halfClearanceDp),
+        )
+    }
+
+    /** Shows the real host in the wide window over [reports] and opens Settings. */
+    private fun showWide(reports: MutableStateFlow<WindowLayoutInfo>) {
+        trackFolds(reports)
         composeTestRule.setContent {
             val inherited = LocalDensity.current
             CompositionLocalProvider(
                 LocalDensity provides Density(inherited.density, editorFontScale.value),
                 LocalLayoutDirection provides editorDirection.value,
             ) {
-                MaterialTheme {
-                    templateEditor(
-                        state = state,
-                        actions = TemplateEditorActions(
-                            onEdit = { },
-                            onFocusChanged = { },
-                            onInsertField = { },
-                            onReset = { },
-                            onBack = { },
-                        ),
-                        embedded = true,
-                        startInset = editorStartInset.value,
-                        fold = flatCrease(),
+                playerTheme {
+                    playerHost(
+                        controller = PlayerController(ReportingAudioEngine()),
+                        feedback = FeedbackHostState(),
+                        onChooseFolder = { },
                     )
                 }
             }
         }
         composeTestRule.waitForIdle()
+        composeTestRule.openSettings()
+        composeTestRule.waitForIdle()
     }
 
-    /** Shows the editor in right-to-left reading order. */
-    private fun showRtl() {
+    /** Shows the real host in the narrow cover window, opens Settings and opens the Track rows editor. */
+    private fun showCover(direction: LayoutDirection = LayoutDirection.Ltr) {
         composeTestRule.setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                MaterialTheme {
-                    templateEditor(
-                        state = state,
-                        actions = TemplateEditorActions(
-                            onEdit = { },
-                            onFocusChanged = { },
-                            onInsertField = { },
-                            onReset = { },
-                            onBack = { },
-                        ),
-                        embedded = true,
-                        fold = flatCrease(),
+            CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                playerTheme {
+                    playerHost(
+                        controller = PlayerController(ReportingAudioEngine()),
+                        feedback = FeedbackHostState(),
+                        onChooseFolder = { },
                     )
                 }
             }
         }
+        composeTestRule.waitForIdle()
+        composeTestRule.openSettings()
+        composeTestRule.onNode(
+            hasContentDescription("Track rows", substring = true) and hasClickAction(),
+            useUnmergedTree = true,
+        ).performScrollTo().performClick()
         composeTestRule.waitForIdle()
     }
 
     /** Bounds of the text node of the first field row's label, read from the unmerged tree. */
     private fun firstFieldLabelBounds(): DpRect = composeTestRule
-        .onAllNodes(hasText(state.fields.first().label), useUnmergedTree = true)[0]
-        .getUnclippedBoundsInRoot()
+        .onAllNodes(
+            hasText(state.fields.first().label).and(hasAnyAncestor(hasTestTag("field-row"))),
+            useUnmergedTree = true,
+        )[0].getUnclippedBoundsInRoot()
 
     /** Bounds of the first field row, which is the row that holds the first field's label. */
     private fun firstFieldRowBounds(): DpRect = composeTestRule
-        .onAllNodes(androidx.compose.ui.test.hasTestTag("field-row"), useUnmergedTree = true)[0]
+        .onAllNodes(hasTestTag("field-row"), useUnmergedTree = true)[0]
         .getUnclippedBoundsInRoot()
 
-    /** Asserts the first field row's text starts where the "Fields" heading starts. */
-    private fun assertFieldTextUnderHeading(startInset: Dp) {
-        show(startInset)
-        /** Bounds of the section heading above the rows. */
-        val heading: DpRect = composeTestRule.onNode(hasText("Fields"), useUnmergedTree = true)
-            .getUnclippedBoundsInRoot()
-        assertEquals("heading column", 16f + startInset.value, heading.left.value, COLUMN_SLACK_DP)
-        assertEquals("field text column", heading.left.value, firstFieldLabelBounds().left.value, COLUMN_SLACK_DP)
-    }
+    /** Bounds in dp of the heading above the field rows. */
+    private fun fieldsHeadingBounds(): DpRect = composeTestRule
+        .onNode(hasText("Fields"), useUnmergedTree = true)
+        .getUnclippedBoundsInRoot()
+
+    /** Bounds in dp of the page title. */
+    private fun titleBounds(): DpRect = composeTestRule
+        .onNode(
+            hasText(state.kind.label) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading),
+            useUnmergedTree = true,
+        )
+        .getUnclippedBoundsInRoot()
 
     /** In the embedded editor the title, the Fields heading and the field text share one start edge in every direction. */
-    @Test
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = WIDE_QUALIFIER)
     fun titleAndFieldTextShareTheStartEdgeAtBothTextSizesAndDirections() {
-        show(0.dp)
+        /** The fold handed to the host for the crease arms. */
+        val crease = verticalFold()
+        /** Window layout reports the case changes between no fold and the upright fold. */
+        val reports = MutableStateFlow(WindowLayoutInfo(listOf(crease.fold)))
+        showWide(reports)
         for (direction in listOf(LayoutDirection.Ltr, LayoutDirection.Rtl)) {
             for (scale in listOf(1f, 2f)) {
-                for (inset in listOf(0.dp, CREASE_INSET_DP.dp)) {
+                for (withFold in listOf(false, true)) {
                     editorDirection.value = direction
                     editorFontScale.value = scale
-                    editorStartInset.value = inset
+                    reports.value = if (withFold) {
+                        WindowLayoutInfo(listOf(crease.fold))
+                    } else {
+                        WindowLayoutInfo(emptyList())
+                    }
                     composeTestRule.waitForIdle()
-                    /** Bounds in dp of the page title. */
-                    val title = composeTestRule.onAllNodes(hasText(state.kind.label), useUnmergedTree = true)[0]
-                        .getUnclippedBoundsInRoot()
-                    /** Bounds in dp of the Fields heading. */
-                    val heading = composeTestRule.onNode(hasText("Fields"), useUnmergedTree = true)
-                        .getUnclippedBoundsInRoot()
                     /** Start edge in dp of the page title. */
-                    val titleStart = startEdge(title, direction)
-                    for ((name, bounds) in listOf("Fields heading" to heading, "field text" to firstFieldLabelBounds())) {
+                    val titleStart = startEdge(titleBounds(), direction)
+                    for ((name, bounds) in listOf(
+                        "Fields heading" to fieldsHeadingBounds(),
+                        "field text" to firstFieldLabelBounds(),
+                    )) {
                         assertEquals(
-                            "$name at $direction, $scale scale, inset ${inset.value}",
+                            "$name at $direction, $scale scale, fold=$withFold",
                             titleStart,
                             startEdge(bounds, direction),
                             COLUMN_SLACK_DP,
@@ -200,7 +335,11 @@ class TemplateEditorAlignmentWiringTest {
     /** With no inset the field's label starts at the heading's x. */
     @Test(timeout = CASE_LIMIT_MS)
     fun fieldTextSitsUnderTheHeadingOnTheCover() {
-        assertFieldTextUnderHeading(0.dp)
+        showCover()
+        /** Bounds of the section heading above the rows. */
+        val heading: DpRect = fieldsHeadingBounds()
+        assertEquals("heading column", 16f, heading.left.value, COLUMN_SLACK_DP)
+        assertEquals("field text column", heading.left.value, firstFieldLabelBounds().left.value, COLUMN_SLACK_DP)
     }
 
     // What:     `fieldTextSitsUnderTheHeadingBesideTheCrease` checks the editor with the crease inset.
@@ -212,8 +351,20 @@ class TemplateEditorAlignmentWiringTest {
     // ```
     /** With the crease inset of the inner display the label starts at the heading's x. */
     @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = WIDE_QUALIFIER)
     fun fieldTextSitsUnderTheHeadingBesideTheCrease() {
-        assertFieldTextUnderHeading(CREASE_INSET_DP.dp)
+        /** The vertical fold across the window's centre. */
+        val crease = verticalFold()
+        showWide(MutableStateFlow(WindowLayoutInfo(listOf(crease.fold))))
+        /** Bounds of the section heading above the rows. */
+        val heading: DpRect = fieldsHeadingBounds()
+        assertEquals(
+            "heading column",
+            crease.paneLeftDp + crease.textInsetDp,
+            heading.left.value,
+            COLUMN_SLACK_DP,
+        )
+        assertEquals("field text column", heading.left.value, firstFieldLabelBounds().left.value, COLUMN_SLACK_DP)
     }
 
     // What:     `fieldTextKeepsItsGapToTheRingInsideTheRow` checks the room between the ring and the text.
@@ -225,8 +376,11 @@ class TemplateEditorAlignmentWiringTest {
     // ```
     /** The label starts at least 8 dp past the 3 dp ring from the row's edge. */
     @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = WIDE_QUALIFIER)
     fun fieldTextKeepsItsGapToTheRingInsideTheRow() {
-        show(CREASE_INSET_DP.dp)
+        /** The vertical fold across the window's centre. */
+        val crease = verticalFold()
+        showWide(MutableStateFlow(WindowLayoutInfo(listOf(crease.fold))))
         /** Distance from the ring's inner edge to the start of the label. */
         val gap: Float = firstFieldLabelBounds().left.value - firstFieldRowBounds().left.value - EDITOR_RING_DEPTH_DP
         assertTrue("gap from ring to text is $gap dp", gap >= EDITOR_RING_TEXT_GAP_DP)
@@ -240,14 +394,17 @@ class TemplateEditorAlignmentWiringTest {
     // ```ts
     // test("field row box spans the pane", () => { expect(row.left).toBe(0); expect(row.right).toBe(paneWidth); });
     // ```
-    /** With the crease inset the first field row still starts at x 0 and ends at the pane's end. */
+    /** With the crease inset the first field row still reaches both pane edges. */
     @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = WIDE_QUALIFIER)
     fun fieldRowBoxReachesThePaneEdgeBesideTheCrease() {
-        show(CREASE_INSET_DP.dp)
+        /** The vertical fold across the window's centre. */
+        val crease = verticalFold()
+        showWide(MutableStateFlow(WindowLayoutInfo(listOf(crease.fold))))
         /** Bounds of the first field row's box. */
         val box: DpRect = firstFieldRowBounds()
-        assertEquals("row box start", 0f, box.left.value, COLUMN_SLACK_DP)
-        assertEquals("row box end", EDITOR_PANE_WIDTH_DP, box.right.value, COLUMN_SLACK_DP)
+        assertEquals("row box start", crease.paneLeftDp, box.left.value, COLUMN_SLACK_DP)
+        assertEquals("row box end", WIDE_WINDOW_WIDTH_DP, box.right.value, COLUMN_SLACK_DP)
     }
 
     // What:     `previewTextSitsUnderTheHeadingBesideTheCrease` checks the preview rows after the inset moved.
@@ -260,8 +417,11 @@ class TemplateEditorAlignmentWiringTest {
     // ```
     /** The first preview row's title starts at the x of the `Preview` heading. */
     @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = WIDE_QUALIFIER)
     fun previewTextSitsUnderTheHeadingBesideTheCrease() {
-        show(CREASE_INSET_DP.dp)
+        /** The vertical fold across the window's centre. */
+        val crease = verticalFold()
+        showWide(MutableStateFlow(WindowLayoutInfo(listOf(crease.fold))))
         /** Bounds of the `Preview` heading. */
         val heading: DpRect = composeTestRule.onAllNodes(hasText("Preview"), useUnmergedTree = true)[0]
             .getUnclippedBoundsInRoot()
@@ -269,14 +429,19 @@ class TemplateEditorAlignmentWiringTest {
         val title: DpRect = composeTestRule
             .onAllNodes(hasText(state.previewRows.first().title), useUnmergedTree = true)[0]
             .getUnclippedBoundsInRoot()
-        assertEquals("heading column", 16f + CREASE_INSET_DP, heading.left.value, COLUMN_SLACK_DP)
+        assertEquals(
+            "heading column",
+            crease.paneLeftDp + crease.textInsetDp,
+            heading.left.value,
+            COLUMN_SLACK_DP,
+        )
         assertEquals("preview title column", heading.left.value, title.left.value, COLUMN_SLACK_DP)
     }
 
     /** The template field's floating label stands at the reading start edge in right-to-left. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theFieldLabelStandsAtTheStartEdgeInRightToLeft() {
-        showRtl()
+        showCover(direction = LayoutDirection.Rtl)
         /** Bounds of the outline box of the template field. */
         val box = composeTestRule.onAllNodes(hasSetTextAction(), useUnmergedTree = true)[0]
             .getUnclippedBoundsInRoot()
@@ -296,7 +461,7 @@ class TemplateEditorAlignmentWiringTest {
     /** The scrollbar is the thin touch bar while the last input is touch. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theScrollbarIsTheThinTouchBar() {
-        show(0.dp)
+        showCover()
         /** Bounds of the scrollbar thumb track. */
         val bar = composeTestRule.onNode(hasContentDescription("Scroll position"), useUnmergedTree = true)
             .getUnclippedBoundsInRoot()

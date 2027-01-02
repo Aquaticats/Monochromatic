@@ -12,6 +12,7 @@
 // ```
 package dev.monochromatic.musicplayer.wiring
 
+import android.content.Context
 import android.view.View
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,6 +39,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -46,22 +49,26 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
+import androidx.test.core.app.ApplicationProvider
+import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.HostKeyLocalReveal
 import dev.monochromatic.musicplayer.HostKeyLocalRevealFolder
 import dev.monochromatic.musicplayer.LocalPlayingIndex
 import dev.monochromatic.musicplayer.LocalTabletopBand
 import dev.monochromatic.musicplayer.NAME_TARGET_MIN
-import dev.monochromatic.musicplayer.TemplateEditorActions
-import dev.monochromatic.musicplayer.core.PlayingTrackFields
+import dev.monochromatic.musicplayer.PlayerController
+import dev.monochromatic.musicplayer.ReportingAudioEngine
+import dev.monochromatic.musicplayer.SessionStore
+import dev.monochromatic.musicplayer.SweepProgress
+import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.core.TabletopBand
-import dev.monochromatic.musicplayer.core.TemplateEditorEdit
-import dev.monochromatic.musicplayer.core.TemplateEditorState
-import dev.monochromatic.musicplayer.core.TrackFields
+import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.TrackListEntry
 import dev.monochromatic.musicplayer.core.TrackRowModel
 import dev.monochromatic.musicplayer.core.railFor
 import dev.monochromatic.musicplayer.folderPickerPane
-import dev.monochromatic.musicplayer.templateEditor
+import dev.monochromatic.musicplayer.playerHost
+import dev.monochromatic.musicplayer.playerTheme
 import dev.monochromatic.musicplayer.trackListPane
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -148,6 +155,9 @@ class TwoLineNamesWiringTest {
     /** Compose test rule that hosts each case's content in an empty activity. */
     @get:Rule
     val composeTestRule = createComposeRule()
+
+    /** Application context whose stored templates the host reads. */
+    private val context: Context = ApplicationProvider.getApplicationContext()
 
     /** Returns the root Compose view, from which TalkBack's Android nodes are read. */
     private fun rootView(): View {
@@ -322,43 +332,47 @@ class TwoLineNamesWiringTest {
     /** The template editor's preview title and supporting line take two lines and then an ellipsis. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theTemplateEditorPreviewTakesTwoLinesThenEllipsis() {
-        /** One invented library track with a long title. */
-        val track = PlayingTrackFields(
-            track = TrackFields(
-                title = LONG_TITLE,
-                file = "invented",
-                ext = "flac",
-                folder = "Aster Vale",
-                path = "Aster Vale/invented.flac",
-                len = 200.0,
-                peak = "−1.0 dBTP",
-            ),
-            placeInFolder = 1,
-            tracksInFolder = 2,
+        SessionStore.saveTemplate(
+            context = context,
+            kind = TemplateKind.TRACK_ROWS,
+            text = LONG_LINE,
         )
-        /** Editor state whose literal supporting line is long enough to need more than two lines. */
-        val state: TemplateEditorState = TemplateEditorState.initial(listOf(track)).withEdit(
-            TemplateEditorEdit(text = LONG_LINE, selectionStart = LONG_LINE.length, selectionEnd = LONG_LINE.length),
+        SessionStore.saveTemplate(
+            context = context,
+            kind = TemplateKind.PLAYING_TRACK,
+            text = TemplateKind.PLAYING_TRACK.defaultTemplate,
         )
-        /** Actions none of the rendered cases press. */
-        val actions = TemplateEditorActions(
-            onEdit = { },
-            onFocusChanged = { },
-            onInsertField = { },
-            onReset = { },
-            onBack = { },
+        SessionStore.saveAutoPlayOnSelect(context, enabled = false)
+        SweepProgress.reset()
+        /** Controller over a fake engine with one invented track in a folder. */
+        val controller = PlayerController(ReportingAudioEngine())
+        controller.openLibrary(
+            listOf(Track(uri = "content://invented/alpha/0", displayPath = "Aster Vale/$LONG_TITLE.flac")),
         )
         composeTestRule.setContent {
-            MaterialTheme {
-                Box(modifier = Modifier.size(411.dp, 800.dp)) {
-                    templateEditor(state = state, actions = actions, embedded = true, fold = flatCrease())
-                }
+            playerTheme {
+                playerHost(
+                    controller = controller,
+                    feedback = FeedbackHostState(),
+                    onChooseFolder = { },
+                )
             }
         }
         composeTestRule.waitForIdle()
+        composeTestRule.openSettings()
+        composeTestRule.onNode(
+            hasContentDescription("Track rows", substring = true) and hasClickAction(),
+            useUnmergedTree = true,
+        ).performScrollTo().performClick()
+        composeTestRule.waitForIdle()
         /** Layout of the preview title, the topmost drawn node carrying the long title. */
         val titleNode = composeTestRule.onAllNodes(hasText(LONG_TITLE), useUnmergedTree = true)
-            .fetchSemanticsNodes().minBy { node -> node.boundsInRoot.top }
+            .fetchSemanticsNodes()
+            .filter { node ->
+                node.layoutInfo.isPlaced &&
+                    node.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null
+            }
+            .minBy { node -> node.boundsInRoot.top }
         val title: TextLayoutResult = layoutOf(titleNode)
         assertEquals("preview title lines", 2, title.lineCount)
         assertTrue(
@@ -367,7 +381,12 @@ class TwoLineNamesWiringTest {
         )
         /** Layout of the preview supporting line, the topmost drawn node carrying that text. */
         val supportingNode = composeTestRule.onAllNodes(hasText(LONG_LINE), useUnmergedTree = true)
-            .fetchSemanticsNodes().minBy { node -> node.boundsInRoot.top }
+            .fetchSemanticsNodes()
+            .filter { node ->
+                node.layoutInfo.isPlaced &&
+                    node.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null
+            }
+            .minBy { node -> node.boundsInRoot.top }
         val supporting: TextLayoutResult = layoutOf(supportingNode)
         assertEquals("preview supporting line lines", 2, supporting.lineCount)
         assertTrue(
