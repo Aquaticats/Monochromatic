@@ -57,6 +57,10 @@ Only `pantsd` makes the store smaller,
 an hour after it starts,
 and our calls run without it:
 [a full part ends every run that has to keep a new file](../troubleshooting/pants-says-missing-digest-when-a-part-of-its-store-is-full.md).
+So the daily update throws the whole store away once it holds more than a quarter of that limit
+and no running process uses it
+(`package/monorepo-task/core-exec/src/daily-update-large-pants-store.ts`).
+The next runs fill it again.
 The same `pants.toml` sets `pantsd_max_memory_usage = "256MiB"` and `[anonymous-telemetry] enabled = false`.
 The pilot measured idle daemons at about 143 to 147 MiB PSS,
 and `list ::` took about 205 MiB RSS;
