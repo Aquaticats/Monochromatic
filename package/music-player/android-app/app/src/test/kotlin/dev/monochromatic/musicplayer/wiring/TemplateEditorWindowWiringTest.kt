@@ -247,7 +247,6 @@ class TemplateEditorWindowWiringTest {
         assertEquals("Track rows keeps its own text", TemplateKind.TRACK_ROWS.defaultTemplate, fieldText())
         composeTestRule.onNode(templateRow("Playing track")).performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { fieldText() == EDITED_TEMPLATE }
         assertEquals("Playing track keeps its draft", EDITED_TEMPLATE, fieldText())
     }
 }
