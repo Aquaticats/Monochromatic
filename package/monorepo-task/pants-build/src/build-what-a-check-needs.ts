@@ -82,7 +82,9 @@ type Identity = {
  @returns whether it says that nothing is there
  */
 function isGone(error: unknown,): boolean {
-  return (error instanceof Error) && ('code' in error) && ((error.code === 'ENOENT') || (error.code === 'ESRCH'));
+  return Error.isError(error,)
+    && ('code' in error)
+    && ((error.code === 'ENOENT') || (error.code === 'ESRCH'));
 }
 
 /**
