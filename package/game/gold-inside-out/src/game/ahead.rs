@@ -11,15 +11,96 @@
 //! or brakes and lets one pass in front.
 //! It knows only what is on the screen,
 //! and how the enemy's weapons work.
+/// What:
+///     `use super::foes::{Foe, FoeKind, turn_to};` brings three names from `src/game/foes.rs`.
+///     `Foe` is the Bevy component of one enemy machine,
+///     `FoeKind` is the enum that names its kind,
+///     and `turn_to` turns one direction towards another by at most an angle,
+///     saying how far it still is.
+/// Why:
+///     `Ahead::see` reads the position and aim of every enemy machine,
+///     and `What::meets` turns a missile or a prism's aim with `turn_to`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Foe, FoeKind, turnTo } from './foes';
+/// ```
 use super::foes::{Foe, FoeKind, turn_to};
+/// What:
+///     `use super::weapons::{Shot, Sort};` brings two names from `src/game/weapons.rs`.
+///     `Shot` is the Bevy component of one projectile with its sort,
+///     movement,
+///     harm and lifetime.
+///     `Sort` is the enum that says how that projectile moves and bursts.
+/// Why:
+///     `Ahead::see` follows each enemy shot by its sort,
+///     so its path matches the real one,
+///     and dies when the rules would remove it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Shot, Sort } from './weapons';
+/// ```
 use super::weapons::{Shot, Sort};
+/// What:
+///     `use super::*;` brings the shared rules names from `src/game/mod.rs`.
+///     That holds the `Body` component with a thing's place and number,
+///     the `Terrain` height map from `src/world/terrain.rs`,
+///     and the names imported there from Bevy's prelude,
+///     such as `Entity` and `Vec3`.
+/// Why:
+///     The look ahead reads bodies and terrain to test whether a shot crosses the land.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as game from '.';
+/// ```
 use super::*;
+/// What:
+///     `use crate::maths::Same;` brings the `Same` trait from `src/maths.rs`,
+///     which gives `f32` the deterministic `sine`,
+///     `cosine` and other curve functions of the game.
+/// Why:
+///     `from_plane` banks the plane with `sine` and `cosine`,
+///     so the hit test gives the same answer on every computer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Same } from '../maths';
+/// ```
 use crate::maths::Same;
+/// What:
+///     `use crate::tuning as t;` gives `src/tuning.rs` the short name `t`.
+///     It holds every number worth changing:
+///     distances in game units (a plane is 15 wide),
+///     times in seconds,
+///     and speeds in units per second.
+/// Why:
+///     The look ahead sizes its trails and hit tests from those shared numbers,
+///     such as the plane's width,
+///     the bank on a turn and the prism's reach.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as t from '../tuning';
+/// ```
 use crate::tuning as t;
 
 /// How far ahead it thinks:
 /// this many moments of this many seconds.
 pub const TICK: f32 = 0.1;
+/// What:
+///     `LOOK` is how many moments ahead a pilot follows what is coming,
+///     14 moments of `TICK` seconds each,
+///     which is 1.4 seconds.
+/// Why:
+///     A path and every threat trail are fixed arrays of `LOOK + 1` places,
+///     so the pilot can look a fixed short time ahead without growing memory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LOOK = 14; // moments, TICK seconds each
+/// ```
 pub const LOOK: usize = 14;
 /// Where the plane is and how it moves,
 /// now and after each moment.
@@ -31,41 +112,93 @@ const BEHIND: f32 = 70.0;
 /// Room that a pilot leaves between a shot and its plane.
 const SPARE: f32 = 0.9;
 
+/// What:
+///     `What` says how one threat of the enemy moves and how it hurts a plane.
+/// Why:
+///     Each kind of weapon needs its own prediction,
+///     so `What` tells apart a shot that flies straight,
+///     one that bursts after a time,
+///     one that follows a plane,
+///     a prism's beam and a floating mine,
+///     and `What::meets` asks each one how sure a hit is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type What =
+///   | { kind: 'Flies'; at: Vec3[]; last: number }
+///   | { kind: 'Bursts'; at: Vec3[]; last: number; blast: number }
+///   | { kind: 'Follows'; at: Vec3; way: Vec3; speed: number; top: number; turn: number; last: number }
+///   | { kind: 'Burns'; eye: Vec3; aim: Vec3; left: number }
+///   | { kind: 'Floats'; at: Vec3; vel: Vec3; near: number };
+/// ```
 #[derive(Clone, Debug)]
 enum What {
     /// Goes its way whatever you do:
     /// where it is after each moment,
     /// and for how many of them it lasts.
-    Flies { at: [Vec3; LOOK + 1], last: usize },
+    Flies { /** Where it is now and after each moment in game units */ at: [Vec3; LOOK + 1], /** How many moments it lasts up to LOOK */ last: usize },
     /// Bursts after some moments,
     /// or when you come close.
-    Bursts { at: [Vec3; LOOK + 1], last: usize, blast: f32 },
+    Bursts { /** Where it is now and after each moment in game units */ at: [Vec3; LOOK + 1], /** How many moments it lasts up to LOOK */ last: usize, /** How far its blast reaches in game units */ blast: f32 },
     /// Follows you:
     /// its nose,
     /// its speed and how that grows,
     /// how fast it turns (in radians a second),
     /// and how
     /// many moments it lasts.
-    Follows { at: Vec3, way: Vec3, speed: f32, top: f32, turn: f32, last: usize },
+    Follows { /** Where it is now in game units */ at: Vec3, /** Which way its nose points */ way: Vec3, /** How fast it goes now in game units a second */ speed: f32, /** The speed it gets as fast as in game units a second */ top: f32, /** How fast it turns in radians a second */ turn: f32, /** How many moments it lasts up to LOOK */ last: usize },
     /// A prism:
     /// its eye,
     /// where it looks,
     /// and the seconds until everything along that line burns.
-    Burns { eye: Vec3, aim: Vec3, left: f32 },
+    Burns { /** Where the prism's eye is in game units */ eye: Vec3, /** Which way the prism looks now */ aim: Vec3, /** Seconds until the beam burns */ left: f32 },
     /// Goes off when you come this close.
-    Floats { at: Vec3, vel: Vec3, near: f32 },
+    Floats { /** Where the mine is in game units */ at: Vec3, /** How it moves in game units a second */ vel: Vec3, /** How close a plane has to come for it to go off in game units */ near: f32 },
 }
+/// What:
+///     `Threat` is one danger that the enemy has on its way,
+///     with the harm it would do if it hit.
+/// Why:
+///     The pilot ranks and sums everything coming at it by one harm number,
+///     while `What` keeps the movement needed to test a hit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Threat = { what: What; harm: number };
+/// ```
 #[derive(Clone, Debug)]
 struct Threat {
+    /// How it moves and what kind of hit it is.
     what: What,
+    /// The harm it would do on a hit,
+    /// as the rules count harm.
     harm: f32,
 }
 /// Everything of the enemy's that is on its way.
 #[derive(Clone, Default, Debug)]
 pub struct Ahead {
+    /// The threats in sight now,
+    /// in order of the body number of what made each one.
     list: Vec<Threat>,
 }
 
+/// What:
+///     The `Ahead` methods build the list of threats a pilot can see,
+///     narrow it to what comes near a way,
+///     and measure the harm along a path.
+/// Why:
+///     A pilot calls these for every way it tries,
+///     so the work here stays small and ordered the same everywhere.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Ahead {
+///   static see(at: Vec3, terrain: Terrain, shots: Shot[], foes: Foe[]): Ahead { ... }
+///   near(paths: Path[]): Ahead { ... }
+///   clear(): boolean { ... }
+///   harm(path: Path, terrain: Terrain): number { ... }
+/// }
+/// ```
 impl Ahead {
     /// What there is to see for a plane that is here.
     pub fn see<'a>(at: Vec3, terrain: &Terrain, shots: impl Iterator<Item = (&'a Shot, &'a Body)>, foes: impl Iterator<Item = (&'a Foe, &'a Body)>) -> Ahead {
@@ -140,6 +273,16 @@ impl Ahead {
         };
         Ahead { list: self.list.iter().filter(|x| comes(x)).cloned().collect() }
     }
+    /// What:
+    ///     `clear` says whether nothing is coming at the plane at all.
+    /// Why:
+    ///     A pilot that sees no threat can fly straight to where it wants to be,
+    ///     without the work of dodging.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// clear(): boolean { return this.list.length === 0; }
+    /// ```
     pub fn clear(&self) -> bool {
         self.list.is_empty()
     }
@@ -153,6 +296,20 @@ impl Ahead {
     }
 }
 
+/// What:
+///     `moments` turns a time in seconds into the number of `TICK` moments it covers,
+///     rounded up,
+///     and at most `LOOK`.
+/// Why:
+///     Every threat stores how long it lasts as a count of moments,
+///     so the count fits the fixed path arrays and never runs past the look ahead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function moments(seconds: number): number {
+///   return Math.min(Math.ceil(seconds / TICK), LOOK);
+/// }
+/// ```
 fn moments(seconds: f32) -> usize {
     ((seconds / TICK).ceil().max(0.0) as usize).min(LOOK)
 }
@@ -181,6 +338,18 @@ fn least(a: Vec3, b: Vec3) -> f32 {
     (a + d * k).length()
 }
 
+/// What:
+///     The `What` methods say how surely a threat hits a plane that flies a path.
+/// Why:
+///     The pilot tries several ways to fly,
+///     and each threat must give a hit score for every path so the ways can be compared.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface What {
+///   meets(path: Path, terrain: Terrain): number;
+/// }
+/// ```
 impl What {
     /// How surely it hits a plane that flies this way,
     /// from 0 to 1.

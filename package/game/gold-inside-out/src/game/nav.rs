@@ -9,28 +9,119 @@
 //! and nothing is opened for them:
 //! where the
 //! land ends they come as near to you as it lets them.
+/// What:
+///     `use super::sites::Sites;` brings the `Sites` resource from `src/game/sites.rs`,
+///     which holds the live hull and fall state of every building.
+/// Why:
+///     `measure` checks those states to keep squares clear of standing buildings,
+///     and `look` watches how buildings fall and rise.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Sites } from './sites';
+/// ```
 use super::sites::Sites;
+/// What:
+///     `use super::*;` brings the shared rules names from `src/game/mod.rs`.
+///     That holds the `Body` component,
+///     the `Terrain` height map from `src/world/terrain.rs`,
+///     the `Clock` resource that counts steps,
+///     the `planes` module,
+///     the `Step` system sets and the Bevy prelude names.
+/// Why:
+///     The wayfinding grid is built from the land and its buildings,
+///     refreshed on a clock,
+///     and follows the lead plane.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as game from '.';
+/// ```
 use super::*;
+/// What:
+///     `use crate::world::buildings::Kind as Built;` brings the `Kind` enum,
+///     the building kinds from `src/world/buildings.rs`,
+///     under the shorter name `Built`.
+/// Why:
+///     `measure` always blocks pads and lets walls and obelisks share a square with a machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Kind as Built } from '../world/buildings';
+/// ```
 use crate::world::buildings::Kind as Built;
+/// What:
+///     `use crate::world::terrain::WATER;` brings the water surface height from `src/world/terrain.rs`,
+///     in game units.
+/// Why:
+///     `SHORE` stands a little above the water,
+///     so ground machines never choose a square that is wet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WATER } from '../world/terrain';
+/// ```
 use crate::world::terrain::WATER;
 
 /// Size of a square.
 const SIDE: f32 = 4.0;
+/// What:
+///     `WIDE` is how many squares go from one side of the machine grid to the other,
+///     across the valley.
+/// Why:
+///     Every grid array is flat,
+///     so a square is found as its row times `WIDE` plus its column.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WIDE = 32;
+/// ```
 const WIDE: usize = 32;
 /// Steps between two looks at where you are.
 const EVERY: u32 = 30;
+/// What:
+///     `FAR` is the distance value that marks a square no way reaches,
+///     the largest a `u16` holds.
+/// Why:
+///     The flow field starts with every square at `FAR`,
+///     and `next` uses it to tell a reachable square from one off the route.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FAR = 0xffff;
+/// ```
 const FAR: u16 = u16::MAX;
 /// Machines on the ground keep out of the water.
 pub const SHORE: f32 = WATER + 0.3;
 
+/// What:
+///     `Nav` is the Bevy resource that holds the machine wayfinding grid:
+///     which squares can be stood on,
+///     which piece of land each belongs to,
+///     and how far each is from where ground machines want to be.
+/// Why:
+///     Tanks and golems ask `Nav::next` where to go next,
+///     so the way to the lead plane is worked out from every square at once and shared by all of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Nav {
+///   long: number; open: boolean[]; piece: number[]; pieces: number;
+///   dist: number[]; stood: boolean[]; rings: number[][];
+/// }
+/// ```
 #[derive(Resource, Default)]
 pub struct Nav {
+    /// How many rows of squares the land has,
+    /// from the back of the valley forward.
     long: usize,
     /// Can a machine stand on a square?
     open: Vec<bool>,
     /// Which piece of land a square belongs to:
     /// no way leads from one piece to another.
     piece: Vec<u16>,
+    /// How many separate pieces of land there are,
+    /// numbered from 1.
     pieces: u16,
     /// How far it is from each square to where they want to be.
     dist: Vec<u16>,
@@ -41,15 +132,82 @@ pub struct Nav {
     rings: Vec<Vec<u32>>,
 }
 
+/// What:
+///     `plug` registers wayfinding with a Bevy app:
+///     it starts the `Nav` resource and adds `look` to the think step.
+/// Why:
+///     Ground machines need the wayfinding grid refreshed before their thinking step each time it runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function plug(app: App): void {
+///   app.initResource(Nav);
+///   app.addSystems(FixedUpdate, look, { inSet: Step.Think });
+/// }
+/// ```
+
 pub fn plug(app: &mut App) {
     app.init_resource::<Nav>().add_systems(FixedUpdate, look.in_set(Step::Think));
 }
+
+/// What:
+///     `middle` gives the middle point of a grid square in game units,
+///     across the valley and along it.
+/// Why:
+///     Ground heights are measured at square middle points,
+///     and machines steer towards them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function middle(i: number): Vec2 {
+///   return Vec2((i % WIDE) * SIDE - 62, Math.floor(i / WIDE) * SIDE + 2);
+/// }
+/// ```
 
 fn middle(i: usize) -> Vec2 {
     Vec2::new((i % WIDE) as f32 * SIDE - 62.0, (i / WIDE) as f32 * SIDE + 2.0)
 }
 
+/// What:
+///     The `Nav` methods look a ground point or square up,
+///     list the squares beside one,
+///     decide whether a square can be stood on,
+///     number the pieces of land,
+///     work out the way to a goal from everywhere,
+///     and give a machine the next place on the way.
+/// Why:
+///     Tanks and golems only move through these methods,
+///     so they all follow the same grid and reachable land.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Nav {
+///   at(p: Vec2): number | undefined { ... }
+///   beside(i: number): [number, number][] { ... }
+///   measure(terrain: Terrain, sites: Sites, i: number): boolean { ... }
+///   cut(): void { ... }
+///   flow(goal: Vec2): void { ... }
+///   next(from: Vec2): Vec2 | undefined { ... }
+///   open(p: Vec2): boolean { ... }
+/// }
+/// ```
 impl Nav {
+    /// What:
+    ///     `at` turns a ground point into the index of the square that holds it,
+    ///     or nothing when it lies off the grid.
+    /// Why:
+    ///     Machines ask `next` and `open` with their ground position,
+    ///     so those turn it into a square first.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// at(p: Vec2): number | undefined {
+    ///   const x = (p.x + 64) / SIDE;
+    ///   const y = p.y / SIDE;
+    ///   if (x < 0 || y < 0 || x >= WIDE || Math.floor(y) >= this.long) return undefined;
+    ///   return Math.floor(y) * WIDE + Math.floor(x);
+    /// }
+    /// ```
     fn at(&self, p: Vec2) -> Option<usize> {
         let (x, y) = ((p.x + 64.0) / SIDE, p.y / SIDE);
         (x >= 0.0 && y >= 0.0 && x < WIDE as f32 && (y as usize) < self.long).then(|| y as usize * WIDE + x as usize)
@@ -64,6 +222,21 @@ impl Nav {
             ok.then(|| (b as usize * WIDE + a as usize, w))
         })
     }
+    /// What:
+    ///     `measure` says whether a ground machine may stand on square `i`:
+    ///     its middle and ends are above the shore,
+    ///     the ground is level enough,
+    ///     and no building or pad stands on it.
+    /// Why:
+    ///     `look` marks every square open or closed from this test,
+    ///     so water,
+    ///     cliffs,
+    ///     buildings and pads all stay out of the wayfinding grid.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// measure(terrain: Terrain, sites: Sites, i: number): boolean { ... }
+    /// ```
     fn measure(&self, terrain: &Terrain, sites: &Sites, i: usize) -> bool {
         let c = middle(i);
         let h = |o: Vec2| terrain.surface(c + o);
