@@ -58,6 +58,13 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::th
 };
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::AFTER_THE_VERDICT;
+use git_policy_cli::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_settings_and_watches::{
+    Activation,
+    ClientConfig,
+};
+use git_policy_cli::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_wake::wake;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_for;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
 use std::ffi::{
     OsStr,
     OsString,
@@ -227,6 +234,33 @@ fn shell_path(
 /// The Git directory of the working repository.
 fn git_dir(world: &World) -> PathBuf {
     return world.repo.join(".git");
+}
+
+fn wake_service(world: &World) {
+    let config: ClientConfig = ClientConfig {
+        address: Bind::Path(socket_for(
+            service_runtime_of(&world.fixture).as_path(),
+            git_dir(world).as_path(),
+        )),
+        activation: Activation::Managed,
+        start_wait: PATIENCE,
+        heartbeat_silence: PATIENCE,
+        start_watch: None,
+        keep_fresh: None,
+        answer_ceiling: PATIENCE,
+        withdraw_ceiling: PATIENCE,
+        waiting_notice_after: PATIENCE,
+        extra_wait: PATIENCE,
+        start_ceiling: PATIENCE,
+    };
+    wake(
+        &config,
+        git_dir(world).as_path(),
+        None,
+        &[],
+        &mut std::io::sink(),
+    )
+    .expect("the service takes the wake");
 }
 
 /// The names of the records waiting in one state of a worktree's queue,
@@ -515,6 +549,10 @@ fn a_push_a_restarted_service_has_to_try_again_stops_and_names_the_command() {
     assert_ne!(origin_main(&world), commit, "the push has not been made");
     // The approved record is the one thing the killed command left behind, and no round lists the state it waits in.
     let work: PathBuf = work_directory(git_dir(&world).as_path());
+    wake_service(&world);
+    wait_until("the running service's look took the passed record", &|| {
+        return names_in(state_directory(work.as_path(), HELD).as_path()).is_empty();
+    });
     let held: Vec<String> = names_in(state_directory(work.as_path(), HELD).as_path());
     assert_eq!(
         held.len(),
