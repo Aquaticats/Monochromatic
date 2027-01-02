@@ -71,13 +71,19 @@ The talk is the freedesktop `org.freedesktop.Application` interface on the sessi
   returns `Started::Alone` and goes on as its own program.
 - A start that finds no session bus returns `Started::Alone` at once.
 
-`Open` answers at once and the received files go to a queue.
-A `Holder` hands them to the program through `deliver_to`,
-which calls the callback for every file batch that already arrived,
+`Open` and `Activate` answer at once:
+what the call named goes into an unbounded queue,
+and the bus connection's helper thread goes back to the next call without waiting for the program.
+A `Holder` hands the opens to the program through `deliver_to`,
+which starts a thread of its own that calls the callback for every batch that already arrived,
 in arrival order,
 and for every later one.
-The callback runs during the call,
-so it hands the songs on and returns at once.
+A slow or stuck callback therefore holds only that delivery thread:
+later starts still get their answer within their bound,
+and their files wait in the queue.
+If the system gives no thread for the delivery thread,
+`deliver_to` hands the opens already waiting over on its caller's thread,
+and later opens stay queued.
 The held name's connection is driven by zbus's own runtime helper thread,
 so it answers also while the program's thread does other work.
 
@@ -114,6 +120,10 @@ and giving the name up.
 `STEP_BOUND` is three seconds,
 the bound the player's notification crate already uses for its bus steps.
 A caller passes its own bound to `hand_over_or_serve`.
+A start whose connection cannot get a thread for its helper
+returns `Started::Alone` within the bound instead of panicking.
+A delivery thread the system refuses is logged,
+and `deliver_to` hands the opens already waiting over on its caller's thread.
 
 ## Speed tests
 
@@ -184,8 +194,14 @@ the steps are in the plan's list under "macOS".
 A start serves one local named pipe named for the application,
 the Windows session number and the current user's SID,
 with an SDDL permission list that allows only that person.
-The first start creates the one pipe instance and becomes the holder (D171).
-A later start connects to it within the crate's bound,
+The first start creates the pipe and becomes the holder (D171).
+The holder keeps one waiting pipe instance and creates the next waiting instance
+before it hands a connected instance to a worker thread of its own (Written by Claude).
+A later start that says nothing or stops in the middle is closed after the crate's bound
+and holds no later start up (Written by Claude).
+A refused worker thread answers that later start with the zero busy byte at once,
+and a refused waiting instance is tried again so the next later start is taken (Written by Claude).
+A later start connects within the crate's bound,
 gives the running player's process,
 and no other,
 the right to come forward

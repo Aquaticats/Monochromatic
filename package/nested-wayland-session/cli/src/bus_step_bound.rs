@@ -18,10 +18,17 @@
 //!  Every connection also carries `method_timeout`,
 //!  so a call made through a proxy ends in `ErrorKind::TimedOut` at the same bound.
 
-/// Imports `Future` from `std`,
-///  `Duration` from `std::time`.
+/// Imports `Any` from `std::any`,
+///  `Future` from `std`,
+///  the panic catcher from `std::panic`,
+///  and `Duration` from `std::time`.
 use std::{
+    any::Any,
     future::Future,
+    panic::{
+        AssertUnwindSafe,
+        catch_unwind,
+    },
     time::Duration,
 };
 
@@ -94,6 +101,52 @@ where
     };
 }
 
+/// Reads the text a caught panic carries.
+///
+/// What:
+///      `fn panic_text(payload: &(dyn Any + Send)) -> &str`.
+///  A panic carries either a borrowed text or an owned `String`.
+/// Why:
+///       The error keeps zruntime's own words about the helper thread it could not start.
+fn panic_text(payload: &(dyn Any + Send)) -> &str {
+    if let Some(text) = payload.downcast_ref::<&str>() {
+        return text;
+    }
+    if let Some(text) = payload.downcast_ref::<String>() {
+        return text.as_str();
+    }
+    return "a panic without a text";
+}
+
+/// Runs `work` through `zbus::block_on` on this thread and answers its result.
+///
+/// What:
+///      `pub fn block_on_answered<T>(step: &str, work: impl Future<Output = Result<T>>) -> Result<T>`.
+///  `step` names the action in the error text,
+///  and `T` is whatever the step answers.
+/// Why:
+///       zruntime starts the thread that keeps a connection answering with an `.expect`,
+///  so the system refusing that thread would panic;
+///  the start answers with an error naming the step instead.
+///
+/// # Errors
+///
+/// Fails with `work`'s own error,
+///  or with the panic's text when the runtime helper thread was refused.
+pub fn block_on_answered<T>(
+    step: &str,
+    work: impl Future<Output = Result<T>>,
+) -> Result<T> {
+    let outcome = catch_unwind(AssertUnwindSafe(move || return zbus::block_on(work)));
+    return match outcome {
+        Ok(result) => result,
+        Err(payload) => Err(anyhow::anyhow!(
+            "{step}: the system gave the D-Bus connection no thread to answer on: {}",
+            panic_text(payload.as_ref())
+        )),
+    };
+}
+
 /// Runs `work` to completion on the calling thread and ends it with an error after `bound`.
 ///
 /// What:
@@ -114,7 +167,7 @@ pub fn block_on_within<T, E>(
 where
     E: Into<anyhow::Error>,
 {
-    return zbus::block_on(within(bound, step, work));
+    return block_on_answered(step, within(bound, step, work));
 }
 
 /// Runs `work` as one D-Bus step with the standard bound.
@@ -179,7 +232,7 @@ pub fn build_bounded(
     builder: Builder<'_>,
     step: &str,
 ) -> Result<Connection> {
-    return zbus::block_on(connect_within_bound(builder, step));
+    return block_on_answered(step, connect_within_bound(builder, step));
 }
 
 /// Tests for the bound.
