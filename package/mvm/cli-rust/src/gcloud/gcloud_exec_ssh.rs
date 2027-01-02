@@ -19,8 +19,10 @@ mod kept_socket;
 pub(crate) use kept_socket::{
     kept_connection_folder,
     kept_connection_socket,
-    network_route,
 };
+/// Re-export the route reader for the Google Cloud route tests.
+#[cfg(test)]
+pub(crate) use kept_socket::network_route;
 
 /// Import who asked for a command.
 /// What:
