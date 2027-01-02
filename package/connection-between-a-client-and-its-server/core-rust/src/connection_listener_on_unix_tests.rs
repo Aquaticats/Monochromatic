@@ -833,6 +833,12 @@ fn no_open_file_left_turns_away_the_next_client_and_keeps_serving() -> std::io::
         let address = path_address(&socket);
         let listener = listen(&address)?.expect("a free address");
         let stop = listener.stop_handle();
+        // The reserved descriptor's number bounds the lowered limit below the listener's own descriptors.
+        let reserve_number: u64 = listener
+            .reserve
+            .as_ref()
+            .expect("the listener holds its reserved descriptor")
+            .as_raw_fd() as u64;
         // A raw connection waits in the queue without waiting for the library's answer.
         let mut raw = UnixStream::connect(&socket)?;
         raw.set_read_timeout(Some(WAIT))?;
@@ -848,8 +854,8 @@ fn no_open_file_left_turns_away_the_next_client_and_keeps_serving() -> std::io::
                 connection.finish();
             });
         });
-        // Lower the limit to the descriptors open now, so the next accept needs one too many.
-        let limit = lower_limit(rustix::process::Resource::Nofile, open_file_count() as u64);
+        // Lower the limit just past the reserve's number, so closing the reserve frees the one slot accept needs.
+        let limit = lower_limit(rustix::process::Resource::Nofile, reserve_number + 1);
         start_gate.open();
         // The server turns the queued raw client away with its full message.
         let turn_away = read_message(&mut raw);
