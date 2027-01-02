@@ -6,7 +6,6 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onRoot
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.HeldOpenEngine
 import dev.monochromatic.musicplayer.PlayerController
@@ -67,9 +66,7 @@ class OpeningCircleProbeTest {
                     "config=${node.config}\n",
             )
         }
-        // The whole unmerged tree, for any ancestor chain the lines above cannot show.
-        val tree = composeTestRule.onRoot(useUnmergedTree = true).printToString()
-        System.err.println("PROBE-BEGIN progress nodes=${nodes.size}\n$report\nTREE-BEGIN\n$tree\nPROBE-END")
+        System.err.println("PROBE-BEGIN progress nodes=${nodes.size}\n$report\nPROBE-END")
         throw AssertionError("probe report:\n$report")
     }
 }
