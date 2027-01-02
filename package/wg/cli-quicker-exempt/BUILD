@@ -714,3 +714,39 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(for_own_checks=["config/typescript", "speed-comparison-in-turns/core-rust", "terminal-recording/recorder", "test-harness/empty-home-rust"], files_of=["chromapm/cli", "monorepo-task/core-exec"])
+check_clippy()
+check_rustfmt()
+check_script("check.unit", """
+const { existsSync } = await import('node:fs')
+const { join, resolve } = await import('node:path')
+const { execFileSync } = await import('node:child_process')
+const findMonorepoRoot = (start) => {
+  let current = resolve(start)
+  while (!existsSync(join(current, 'pants.toml'))) {
+    const parent = resolve(current, '..')
+    if (parent === current) { return resolve(start) }
+    current = parent
+  }
+  return current
+}
+const monorepoRoot = findMonorepoRoot(process.cwd())
+const runWorkspaceNode = (packagePath, entryName, entryArgs) => {
+  const packageRoot = join(monorepoRoot, packagePath)
+  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')
+  const source = join(packageRoot, 'src', entryName + '.ts')
+  const entry = existsSync(built) ? built : existsSync(source) ? source : null
+  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }
+  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })
+}
+const ensureOxlintConfig = () => {
+  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])
+}
+
+
+runWorkspaceNode('package/monorepo-task/core-exec', 'lint-monochromatic-lint', ['package/wg/cli-quicker-exempt'])
+""", workdir="/")
+check("check.test.unit", "cargo nextest run --locked --offline --bins --test command_line_program")
