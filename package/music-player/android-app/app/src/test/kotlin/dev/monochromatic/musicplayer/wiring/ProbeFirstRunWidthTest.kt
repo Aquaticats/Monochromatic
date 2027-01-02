@@ -126,6 +126,12 @@ class ProbeFirstRunWidthTest {
         composeTestRule.waitForIdle()
         val pane = window?.scope_AppWindow_firstRunPaneState
         out.appendLine("pane=${pane != null}")
+        out.appendLine("window assignedWidth=${window?.assignedWidth} keyScope width=${window?.keyScope?.width?.value} height=${window?.keyScope?.height?.value}")
+        val vl = window?.verticalLayout
+        if (vl != null) {
+            val vh = vl.infoH(Float.NaN)
+            out.appendLine("verticalLayout assignedWidth=${vl.assignedWidth} assignedHeight=${vl.assignedHeight} infoH min=${vh.min} pref=${vh.preferred} max=${vh.max} width=${vl.width.value}")
+        }
         if (pane != null) {
             out.appendLine("pane width=${pane.width.value} assignedWidth=${pane.assignedWidth}")
             info(pane, "pane")
