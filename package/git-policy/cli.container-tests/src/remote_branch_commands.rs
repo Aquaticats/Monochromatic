@@ -568,6 +568,49 @@ impl RemoteBranchCommands for PlainRemoteBranchCommands {
         &self,
         request: &RentedTaskRequest,
     ) -> Result<CommandOutcome, RemoteBranchError> {
+        // What: `destroy` is the branch cleanup action and `mvm` ends the named machine itself.
+        // Why:  `mvm destroy` takes seconds and needs no rented task script on the machine.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (request.action === 'destroy') return run('mvm', [...request.backend.mvmArgumentWords, 'destroy', request.machine], ...);
+        // ```
+        if request.action == "destroy" {
+            // What: `mvm_args` holds the backend words, the destroy action and the named machine.
+            // Why:  `mvm` resolves the backend from its explicit words and ends that machine.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const mvmArgs = [...request.backend.mvmArgumentWords, 'destroy', request.machine];
+            // ```
+            let mut mvm_args: Vec<String> = request.backend.mvm_argument_words.clone();
+            mvm_args.push(String::from("destroy"));
+            mvm_args.push(request.machine.clone());
+            // What: `environment` clones the caller environment and adds the backend variable.
+            // Why:  the child sees the resolved backend without mutating the parent.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // { ...environment, MVM_BACKEND: backend.kind }
+            // ```
+            let mut environment: BranchEnvironment = request.environment.clone();
+            environment.insert("MVM_BACKEND", kind_word(request.backend.kind));
+            // What: `u64::try_from` converts the shared signed timeout constant.
+            // Why:  the runner takes an unsigned millisecond bound.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // HOST_COMMAND_TIMEOUT_MS
+            // ```
+            let deadline: u64 = u64::try_from(HOST_COMMAND_TIMEOUT_MS).unwrap_or(u64::MAX);
+            return run_bounded_command(
+                "mvm",
+                mvm_args.as_slice(),
+                request.worktree.as_str(),
+                &environment,
+                deadline,
+            );
+        }
         // What: `args` holds Cargo's words, then the task's action, backend words, machine and filters.
         // Why:  the task module owns these exact words.
         //

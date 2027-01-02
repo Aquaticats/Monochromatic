@@ -48,11 +48,10 @@ use crate::remote_machine_log_names::{
 /// The prefix every rented name begins with.
 /// Import the prefix cutter that tells which machines belong to the round of this call's machine.
 use crate::remote_machine_machines_of_a_round::prefix_of_the_machines_name;
-/// Import the step word record,
+/// Import the step record,
 /// its parser and the default host log folder.
 use crate::remote_machine_options::{
     RentedOptions,
-    RentedStep,
     default_log_dir,
     rented_options_of,
 };
