@@ -169,7 +169,8 @@ async function connectionCase({
      */
     const all = await lines('guest-ran.jsonl',);
     return all.filter(function same(entry,) {
-      return entry === command;
+      // A typed exec sends its line behind a question for the file a run-commit left on its machine.
+      return ((typeof entry) === 'string') && ((entry === command) || entry.endsWith(`; ${command}`,));
     },)
       .length;
   }
@@ -720,7 +721,7 @@ await describe({
           },
         );
         const ended = thrown(finishedInTime({ running: call, },),);
-        expect(await until(async () => (await box.lines('guest-ran.jsonl',)).includes("'sleep' '5'",),),).toBe(true,);
+        expect(await until(async () => (await box.ran("'sleep' '5'",)) > 0,),).toBe(true,);
         const child = await call.nodeChildProcess;
         child.kill('SIGINT',);
         expect(await ended,).toContain('SIGINT',);

@@ -19,6 +19,21 @@
 // Why:  the trap script and `/bin/sh` and the stand-in's execute bit are Unix calls.
 #![cfg(unix)]
 
+/// Import the shared helpers of this job.
+mod leaving_a_sandbox_as_it_is;
+/// Import the shared helpers this file uses.
+use leaving_a_sandbox_as_it_is::leave_as_it_is as keep_linux_record;
+
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
+/// Import the shared helpers of this job.
+mod reading_a_stand_in_call_log;
+/// Import the shared helpers this file uses.
+use reading_a_stand_in_call_log::calls_of;
+
+/// Ends a program that outstays a case.
+mod waiting_for_a_program_no_longer_than_a_bound;
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -94,15 +109,21 @@ const MACHINE: &str = "dev";
 /// The shell the test's Linux metadata record names.
 const SHELL: &str = "/bin/bash";
 
-/// Today's virsh deadline for a guest agent request in milliseconds,
-/// from `(agentCallTimeoutSeconds + VIRSH_MARGIN_SECONDS) * 1000`
-/// in `package/mvm/cli/src/agent-command.ts:385` with `package/mvm/cli/src/guest-exec.ts:95`.
-const AGENT_REQUEST_DEADLINE_MS: u64 = 90_000;
+/// Deadline both programs are given for one guest agent request,
+/// in milliseconds.
+/// Why:
+///     two seconds keeps the case quick while still proving the limit stops it.
+const HANGING_DEADLINE_MS: &str = "2000";
+
+/// Shortest the deadline case may take before both programs end the request:
+/// three quarters of the configured two-second deadline,
+/// chosen to catch the deadline not reaching the request.
+const LEAST_HANGING_MS: u128 = 1_500;
 
 /// Longest the deadline case may take for both programs together,
-/// twice today's deadline,
+/// far above the configured two seconds and below every limit without a setting,
 /// which fails if a wait has no end.
-const DEADLINE_CASE_BOUND_MS: u64 = 180_000;
+const DEADLINE_CASE_BOUND_MS: u128 = 30_000;
 
 /// One case's disposable folder and its stand-in state.
 struct Sandbox {
@@ -122,26 +143,6 @@ struct Sandbox {
     node_args: PathBuf,
     /// The `MVM_VIRSH_COMMAND` and `MVM_QEMU_IMG_COMMAND` JSON array naming the Virsh stand-in.
     virsh_command: String,
-}
-
-/// Find Node on this test process's `PATH`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const nodeOnPath = () => process.env.PATH.split(':').map(f => join(f, 'node')).find(isExecutable);
-/// ```
-fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
 }
 
 /// The stand-in `virsh` script both programs start.
@@ -379,26 +380,6 @@ fn reported(
     return without_markers(text.replace(root, "<sandbox>").as_str());
 }
 
-/// Read the stand-in's call log as one word list per call.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const calls = (state) => readFileSync(join(state, 'calls.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse);
-/// ```
-fn calls_of(state: &Path) -> Vec<Vec<String>> {
-    let text: String = fs::read_to_string(state.join("calls.jsonl")).unwrap_or_default();
-    let mut calls: Vec<Vec<String>> = Vec::new();
-    for line in text.lines() {
-        if line.is_empty() {
-            continue;
-        }
-        calls.push(
-            serde_json::from_str::<Vec<String>>(line).expect("each call line must be a JSON array"),
-        );
-    }
-    return calls;
-}
-
 /// The call log with every marker replaced,
 /// so two runs compare alike.
 ///
@@ -587,7 +568,7 @@ fn runs_the_command_and_keeps_its_streams_and_status() {
     );
     assert_eq!(launch.get(5), Some(&String::from("mvm-dev")));
     assert!(launch[6].contains(&format!(
-        "{{\"execute\":\"guest-exec\",\"arguments\":{{\"arg\":[\"-c\",\"printf '%s\\\\n' 'mvm-exec-marker-<marker>'\\nuname -a\"],\"capture-output\":true,\"path\":\"{SHELL}\"}}}}"
+        "{{\"execute\":\"guest-exec\",\"arguments\":{{\"arg\":[\"-c\",\"printf '%s\\\\n' 'mvm-exec-marker-<marker>'\\nf=/usr/local/lib/mvm-start-where-the-run-works; [ -x \\\"$f\\\" ] && exec \\\"$f\\\" 'uname -a'; uname -a\"],\"capture-output\":true,\"path\":\"{SHELL}\"}}}}"
     )));
 }
 
@@ -635,9 +616,14 @@ fn quotes_several_words_for_the_guest_shell() {
     let script: &str = request["arguments"]["arg"][1]
         .as_str()
         .expect("the launch carries the guest's shell words");
+    let caller_line: &str = "'printf' '%s\\n' 'a b' 'it'\\''s' '' '-n' 'line\nbreak' '\"dq\"'";
+    let quoted_line: String = format!("'{}'", caller_line.replace('\'', "'\\''"));
     assert_eq!(
         script,
-        "printf '%s\\n' 'mvm-exec-marker-<marker>'\n'printf' '%s\\n' 'a b' 'it'\\''s' '' '-n' 'line\nbreak' '\"dq\"'",
+        format!(
+            "printf '%s\\n' 'mvm-exec-marker-<marker>'\nf=/usr/local/lib/mvm-start-where-the-run-works; [ -x \"$f\" ] && exec \"$f\" {}; {}",
+            quoted_line, caller_line
+        ),
         "the caller's words must reach the guest quoted"
     );
 }
@@ -775,29 +761,38 @@ fn ends_a_request_at_its_deadline() {
         .expect("the checkout path must be UTF-8")
         .to_owned();
     let args: [&str; 4] = ["exec", MACHINE, "--", "true"];
+    let extra_env: [(&str, &str); 1] = [("MVM_VIRSH_AGENT_TIMEOUT_MS", HANGING_DEADLINE_MS)];
     let started: Instant = Instant::now();
-    let rust_child = program_command(Path::new(BIN), &[], args.as_slice(), &rust_sandbox, &[])
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("the Rust program must start");
+    let rust_child = program_command(
+        Path::new(BIN),
+        &[],
+        args.as_slice(),
+        &rust_sandbox,
+        extra_env.as_slice(),
+    )
+    .stdout(Stdio::piped())
+    .stderr(Stdio::piped())
+    .spawn()
+    .expect("the Rust program must start");
     let ts_child = program_command(
         node.as_path(),
         &[cli_text.as_str()],
         args.as_slice(),
         &ts_sandbox,
-        &[],
+        extra_env.as_slice(),
     )
     .stdout(Stdio::piped())
     .stderr(Stdio::piped())
     .spawn()
     .expect("the TypeScript program must start");
-    let rust_output: Output = rust_child
-        .wait_with_output()
-        .expect("the Rust program must end");
-    let ts_output: Output = ts_child
-        .wait_with_output()
-        .expect("the TypeScript program must end");
+    let rust_output: Output = waiting_for_a_program_no_longer_than_a_bound::wait_bounded(
+        rust_child,
+        DEADLINE_CASE_BOUND_MS,
+    );
+    let ts_output: Output = waiting_for_a_program_no_longer_than_a_bound::wait_bounded(
+        ts_child,
+        DEADLINE_CASE_BOUND_MS,
+    );
     let elapsed: Duration = started.elapsed();
     assert!(
         !rust_sandbox.node_marker.exists(),
@@ -819,16 +814,16 @@ fn ends_a_request_at_its_deadline() {
     assert_eq!(rust_output.status.code(), Some(1));
     let stderr: String = String::from_utf8_lossy(rust_output.stderr.as_slice()).into_owned();
     assert!(
-        stderr.starts_with("mvm: virsh did not finish within 90 seconds and was stopped; libvirt's session daemon is missing or not answering.\nCommand did not finish within 90000 ms and was stopped: "),
+        stderr.starts_with("mvm: virsh did not finish within 2 seconds and was stopped; libvirt's session daemon is missing or not answering.\nCommand did not finish within 2000 ms and was stopped: "),
         "the sentence must name the deadline: {stderr:?}"
     );
     assert!(
-        elapsed.as_millis() >= (AGENT_REQUEST_DEADLINE_MS as u128),
-        "both programs must wait for today's deadline, took {} ms",
+        elapsed.as_millis() >= LEAST_HANGING_MS,
+        "both programs must wait for the configured deadline, took {} ms",
         elapsed.as_millis()
     );
     assert!(
-        elapsed.as_millis() <= (DEADLINE_CASE_BOUND_MS as u128),
+        elapsed.as_millis() <= DEADLINE_CASE_BOUND_MS,
         "the wait must end at the deadline, took {} ms",
         elapsed.as_millis()
     );
@@ -898,9 +893,6 @@ fn refuses_a_result_without_the_marker() {
         "the sentence must list the discarded result: {rust_stderr:?}"
     );
 }
-
-/// Keep the Linux metadata record a hand-over case starts from.
-fn keep_linux_record(_sandbox: &Sandbox) {}
 
 /// A Windows metadata record prepares a hand-over case.
 fn write_windows_record(sandbox: &Sandbox) {

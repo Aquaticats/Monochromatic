@@ -43,6 +43,15 @@ const NAME = 'gone-01';
 const FULL_NAME = `mvm-${NAME}`;
 
 /**
+ Longest measured time from the command stream breaking to the operations
+ listing showing the preempted record, in milliseconds: on 2027-01-02 the
+ listing query that first showed it ended 12.56 to 14.15 s after the stream
+ broke on machines le-gone2603 to le-gone2608, with insertTime 9.75 to 11.83 s
+ after the break.
+ */
+const RECORD_VISIBLE_AFTER_LOSS_MS = 15_000;
+
+/**
  Answers one request with JSON.
 
  @param response - HTTP response
@@ -208,10 +217,21 @@ await describe({
       },
     },),
     it({
-      name: 'leaves the reason unknown when the operations question fails',
-      fn: async () => {
+      name: 'leaves the reason unknown when every operations question fails inside the bound, and says the first failure at info once',
+      fn: async (ctx,) => {
         await using fixture = await prepareGcloudHttpsFixture({},);
+        /**
+         Lines the logger printed.
+         */
+        const printed: string[] = [];
+        ctx.sinon.stub(console, 'info',).callsFake(function capture(word: unknown,): void {
+          printed.push(String(word,),);
+        },);
         const asked = await reasonAgainst({
+          extra: {
+            MVM_GCLOUD_ANSWER_PAUSE_MS: '1',
+            MVM_GCLOUD_GONE_OPERATION_WAIT_MS: '100',
+          },
           fixture,
           serverAnswer: function failed(response,) {
             answerJson(
@@ -222,6 +242,69 @@ await describe({
           },
         },);
         expect(asked.reason,).toEqual({ kind: 'unknown', },);
+        /**
+         Lines about a failed operations question.
+         */
+        const failures = printed.filter(function aboutFailedQuestion(line,) {
+          return line.includes('could not ask Google Cloud\'s operations why the machine is gone',);
+        },);
+        expect(failures,).toHaveLength(1,);
+        expect(failures[0],).toContain('HTTP 500',);
+        expect(await fixture.calls(),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'keeps asking after a question fails and names the reason when the record shows at the measured time',
+      fn: async (ctx,) => {
+        await using fixture = await prepareGcloudHttpsFixture({},);
+        /**
+         Lines the logger printed.
+         */
+        const printed: string[] = [];
+        ctx.sinon.stub(console, 'info',).callsFake(function capture(word: unknown,): void {
+          printed.push(String(word,),);
+        },);
+        /**
+         Number of operations requests answered so far.
+         */
+        let seen = 0;
+        /**
+         Moment the ask started, before the first question.
+         */
+        const startedAt = Date.now();
+        const asked = await reasonAgainst({
+          fixture,
+          serverAnswer: function lateAfterFailure(response,) {
+            seen += 1;
+            if (seen === 1) {
+              answerJson(
+                response,
+                500,
+                { error: { message: 'unavailable', }, },
+              );
+              return;
+            }
+            if ((Date.now() - startedAt) < RECORD_VISIBLE_AFTER_LOSS_MS) {
+              answerJson(response, 200, { items: [], },);
+              return;
+            }
+            answerJson(
+              response,
+              200,
+              { items: [{ operationType: 'compute.instances.preempted', targetLink: targetLinkOf(fixture.project, FULL_NAME), },], },
+            );
+          },
+        },);
+        expect(asked.reason,).toEqual({ kind: 'spot-taken-back', },);
+        /**
+         Lines about a failed operations question.
+         */
+        const failures = printed.filter(function aboutFailedQuestion(line,) {
+          return line.includes('could not ask Google Cloud\'s operations why the machine is gone',);
+        },);
+        expect(failures,).toHaveLength(1,);
+        expect(failures[0],).toContain('HTTP 500',);
+        expect(seen,).toBeGreaterThan(1,);
         expect(await fixture.calls(),).toEqual([],);
       },
     },),

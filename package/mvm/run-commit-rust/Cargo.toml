@@ -20,10 +20,17 @@ repository = "https://github.com/Aquaticats/Monochromatic.git"
 description = "What one run-commit of mvm decides, sends and says, without knowing any provider."
 
 [dependencies]
-# Parses the lock text the caller hands in; the TypeScript reader used JSON.parse.
-serde_json = { workspace = true }
-# The two template digests are sha256 of the lock text and the pinned rows.
+# Trim and read numbers exactly as JavaScript's String.prototype.trim and Number(text) do.
+monochromatic-javascript-text = { path = "../../javascript-text/core-rust", version = "=0.1.0-alpha.1" }
+# Reads the lock text and reads and writes the record file as JavaScript's JSON.parse and JSON.stringify do: preserve_order
+# keeps the order of keys another program wrote, float_roundtrip keeps the exact nearest number.
+serde_json = { workspace = true, features = ["preserve_order", "float_roundtrip"] }
+# Derive the record types' JSON fields and read stored records back.
+serde = { workspace = true, features = ["derive"] }
+# Hashes the job key, the recipe's digests, the worktree path and a shortened --name as Node's createHash('sha256') does.
 sha2 = { workspace = true }
+# Decomposes accented letters with NFD before folding, as JavaScript's String.prototype.normalize('NFD') does.
+unicode-normalization = { workspace = true }
 
 [dev-dependencies]
 # Lets the comparison test print and read the lock reading as JSON, the shape node prints.
@@ -57,3 +64,4 @@ path = "src/lib.rs"
 serde = ">=1.0.230"
 serde_json = ">=1.0.158"
 sha2 = ">=0.11.3"
+unicode-normalization = ">=0.1.26"

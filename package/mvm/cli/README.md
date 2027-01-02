@@ -193,11 +193,19 @@ and `sizes` lists and prices only the kind asked for.
 the same as `--rental on-demand`;
 beside `--rental spot` it is refused in one sentence naming both words.
 
+`run-commit` may be started in any folder of the worktree:
+it reads the worktree from its top,
+and `--pull` writes its files into the folder it was started in.
+
 Before a `run-commit` machine is rented,
 `mvm` prints one line on standard error naming in plain words what the machine will carry for the command:
 rust (Rust and a C compiler),
 npm (the repository's npm packages),
-android (the Android SDK and Java) and pinned-tools (the repository's pinned build tools),
+android (the Android SDK and Java),
+java (only the JDK),
+pinned-tools (the repository's pinned build tools),
+windows-target (the Windows Rust target and its linker) and
+qml (the Qt QML runtime),
 with the word of the command,
 the package folder it names,
 or the `--needs` value that asked for each one.
@@ -206,8 +214,13 @@ the line says so first.
 Add a missing need by name with `--needs rust`,
 `--needs npm`,
 `--needs android`,
-`--needs pinned-tools`
-or `--needs <package folder>`.
+`--needs java`,
+`--needs pinned-tools`,
+`--needs windows-target`,
+`--needs qml`
+or `--needs <package folder>`,
+once for each need:
+a second word without its own `--needs` is refused.
 
 `run-commit --as-normal-user` runs the command line as an ordinary account that
 can use `sudo` without a password instead of root.
@@ -359,6 +372,10 @@ Making a machine:
   Windows and ReactOS
 - [Virtual machines inside a rented machine](doc/virtual-machines-inside-a-rented-machine.md)
 - [A graphics card on a rented machine](doc/a-graphics-card-on-a-rented-machine.md)
+
+A Google Cloud machine type with graphics cards built in is never chosen,
+listed by `sizes` or priced unless `--needs-vm graphics-card` is asked for,
+and it stays out even then while its price has no cards in it.
 
 Working with it:
 

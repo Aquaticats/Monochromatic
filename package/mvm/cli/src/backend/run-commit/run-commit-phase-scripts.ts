@@ -11,6 +11,7 @@ import { dirname, } from 'node:path';
 
 import { DEV_TOOLS_RUSTUP_HOME, } from '../../dev-tools-recipe-paths.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
+import { startFileLinesOf, } from './start-file.ts';
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
 import { runCommitCheckoutLinesOf, } from './commit-checkout-lines.ts';
 import { RUN_COMMIT_REPOSITORY_DIR, } from './commit-checkout.ts';
@@ -22,7 +23,9 @@ import { commandStatusPathIn, } from './run-commit-command-status.ts';
 import {
   normalUserAccountLinesOf,
   normalUserCommandLineOf,
+  normalUserManagerLinesOf,
   normalUserOwnershipLinesOf,
+  RUN_COMMIT_NORMAL_ACCOUNT,
 } from './normal-user.ts';
 import {
   exportedNamesOf,
@@ -287,6 +290,7 @@ export function runCommitSetupScriptOf({
     ...((asNormalUser)
       ? [
         ...normalUserAccountLinesOf(),
+        ...normalUserManagerLinesOf(),
         ...normalUserOwnershipLinesOf({
           checkoutDirectory: repositoryDir,
           gitConfigPath,
@@ -301,6 +305,10 @@ export function runCommitSetupScriptOf({
         },),
       ]
       : []),
+    ...startFileLinesOf({
+      account: asNormalUser ? RUN_COMMIT_NORMAL_ACCOUNT : 'root',
+      directory: repositoryDir,
+    },),
     ...recordExportedValuesLinesOf({
       names: exportedNamesOf(preparation,),
       path: phaseQuotedWord(exportedValuesPathOf(gitConfigPath,),),

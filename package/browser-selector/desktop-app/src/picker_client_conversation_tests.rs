@@ -2,16 +2,6 @@
 //! against a server of the test's own that follows a script.
 //! The real server and client are tested together in the nested compositor.
 
-/// How often a link is asked.
-/// What:
-///     `super::` starts a path at the module that declares this one.
-/// Why:
-///     The bound on the asks is checked against it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ASKS_PER_LINK } from './picker_client_conversation.ts';
-/// ```
 use super::ASKS_PER_LINK;
 /// The function under test.
 /// What:
@@ -24,39 +14,17 @@ use super::ASKS_PER_LINK;
 /// import { haveThePickerShown } from './picker_client_conversation.ts';
 /// ```
 use super::have_the_picker_shown;
-/// The socket between the two sides.
+/// How often a link is asked.
 /// What:
-///     The shared crate's connection module.
+///     `super::` starts a path at the module that declares this one.
 /// Why:
-///     The scripted server listens with it.
+///     The bound on the asks is checked against it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import * as connection from '@monochromatic-dev/browser-selector-shared/connection';
+/// import { ASKS_PER_LINK } from './picker_client_conversation.ts';
 /// ```
-use browser_selector_shared_by_client_and_server::connection_between_client_and_server as connection;
-/// Read one message.
-/// What:
-///     `read_message` of the message format.
-/// Why:
-///     The scripted server reads the request and the reports.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readMessage } from '@monochromatic-dev/browser-selector-shared/messages';
-/// ```
-use browser_selector_shared_by_client_and_server::messages_between_client_and_server::read_message;
-/// Send one message.
-/// What:
-///     `write_message` of the message format.
-/// Why:
-///     The scripted server answers with it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { writeMessage } from '@monochromatic-dev/browser-selector-shared/messages';
-/// ```
-use browser_selector_shared_by_client_and_server::messages_between_client_and_server::write_message;
+use browser_selector_shared_by_client_and_server::command_line_of_the_server_program::SERVER_PROGRAM_NAME;
 /// The server's answers.
 /// What:
 ///     `Answer` of the shared crate.
@@ -101,6 +69,39 @@ use browser_selector_shared_by_client_and_server::requests_and_answers_of_client
 /// import type { Request } from '@monochromatic-dev/browser-selector-shared/requests-and-answers';
 /// ```
 use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Request;
+/// The socket between the two sides.
+/// What:
+///     The shared crate's connection module.
+/// Why:
+///     The scripted server listens with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as connection from '@monochromatic-dev/browser-selector-shared/connection';
+/// ```
+use connection_between_a_client_and_its_server::connection;
+/// Read one message.
+/// What:
+///     `read_message` of the message format.
+/// Why:
+///     The scripted server reads the request and the reports.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readMessage } from '@monochromatic-dev/browser-selector-shared/messages';
+/// ```
+use connection_between_a_client_and_its_server::messages::read_message;
+/// Send one message.
+/// What:
+///     `write_message` of the message format.
+/// Why:
+///     The scripted server answers with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeMessage } from '@monochromatic-dev/browser-selector-shared/messages';
+/// ```
+use connection_between_a_client_and_its_server::messages::write_message;
 /// A borrowed path.
 /// What:
 ///     `Path` views text as a path.
@@ -195,7 +196,8 @@ fn scripted_server(
         "/nonexistent/browser-selector-conversation-{}-{name}",
         std::process::id()
     );
-    let address = connection::address_for_runtime_folder(Path::new(&folder)).expect("an address");
+    let address =
+        connection::address_for(SERVER_PROGRAM_NAME, Path::new(&folder)).expect("an address");
     let listener = connection::listen(&address)
         .expect("listen")
         .expect("a free address");

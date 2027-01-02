@@ -6,8 +6,8 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `beam_create_signals.rs`:
-//!   Watches the signals that stop a Beam create.
+//! - `beam_new_call.rs`:
+//!   Runs one `beam vm new` call that its deadline and an ending signal can end.
 //! - `beam_list_command.rs`:
 //!   Runs Beam calls with today's configured command,
 //!   words and deadlines.
@@ -61,12 +61,19 @@
 //!   age and expiry words.
 //! - `beam_leftovers_answer.rs`:
 //!   Answers mvm --backend beam leftovers from Beam's machine and template listings.
+//! - `beam_run_commit_port.rs`:
+//!   Answers the run-commit core's template and machine questions through Beam.
+//! - `answer_the_commands_it_names.rs`:
+//!   Answers the commands this folder names and returns nothing for any other command.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // beam/index.ts: one export per file in this folder.
 //! ```
 
+/// Answers the commands this folder names,
+/// and returns nothing for any other command.
+pub(crate) mod answer_the_commands_it_names;
 /// Answers mvm --backend beam create <name> from Beam's create answers.
 pub(crate) mod beam_create_answer;
 /// Tries Beam's tiers for one create.
@@ -83,8 +90,6 @@ pub(crate) mod beam_create_quota_holders;
 pub(crate) mod beam_create_quota_wait;
 /// Reads a Beam create's kept price list.
 pub(crate) mod beam_create_setup;
-/// Watches the signals that stop a Beam create.
-pub(crate) mod beam_create_signals;
 /// Splits stored templates into fresh and expired.
 pub(crate) mod beam_create_template_choice;
 /// Reads Beam's stored template listing into rows and stored dev-tools template views.
@@ -112,9 +117,16 @@ pub(crate) mod beam_list_command;
 /// Reads Beam's machine list answer into owned machines,
 /// keeping today's failure wording and incompl...
 pub(crate) mod beam_list_reading;
+/// Runs one `beam vm new` call that its deadline and an ending signal can end.
+pub(crate) mod beam_new_call;
 /// Answers mvm --backend beam remove-template <name> from Beam's template.
 pub(crate) mod beam_remove_template_answer;
+/// Answers the run-commit core's template and machine questions through Beam.
+pub(crate) mod beam_run_commit_port;
 /// Answers mvm --backend beam sizes from the dated Beam price list the program keeps on disk,
 pub(crate) mod beam_sizes_answer;
 /// Strips the guest script's end marker from one streaming Beam exec's standard error,
 pub(crate) mod beam_streamed_stderr;
+/// Answers the commands this folder names,
+/// and returns nothing for any other command.
+pub(crate) use answer_the_commands_it_names::answer;

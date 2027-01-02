@@ -16,6 +16,11 @@
 // Why:  the stand-ins, signals and `/bin/sh` are Unix calls.
 #![cfg(unix)]
 
+/// Import the shared helpers of this job.
+mod the_checkout_program_path;
+/// Import the shared helpers this file uses.
+use the_checkout_program_path::cli_path_text;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -88,15 +93,6 @@ fn wait_for(
         thread::sleep(Duration::from_millis(20));
     }
     assert!(path.exists(), "{what} must exist before the deadline");
-}
-
-/// The checkout's TypeScript program path as text.
-fn cli_path_text() -> String {
-    return fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"))
-        .expect("the checkout's TypeScript program must resolve")
-        .to_str()
-        .expect("the checkout path must be UTF-8")
-        .to_owned();
 }
 
 /// A command's exit status and both streams are forwarded unchanged.
@@ -213,7 +209,12 @@ fn a_kept_connection_carries_the_command_and_starts_no_other_program() {
     let carried: Vec<String> = without_message_file(rust_calls[1].as_slice());
     assert_eq!(
         carried[12..],
-        ["-T", "mvm-kept", "--", "printf 'kept\\n'; exit 3"],
+        [
+            "-T",
+            "mvm-kept",
+            "--",
+            "f=/usr/local/lib/mvm-start-where-the-run-works; [ -x \"$f\" ] && exec \"$f\" 'printf '\\''kept\\n'\\''; exit 3'; printf 'kept\\n'; exit 3",
+        ],
         "the second call carries the command over the kept socket"
     );
     let rust_ran: Vec<String> = guest_commands(&sandbox);
@@ -247,7 +248,9 @@ fn a_kept_connection_carries_the_command_and_starts_no_other_program() {
         rust_ran,
         vec![
             String::from("true"),
-            String::from("printf 'kept\\n'; exit 3"),
+            String::from(
+                "f=/usr/local/lib/mvm-start-where-the-run-works; [ -x \"$f\" ] && exec \"$f\" 'printf '\\''kept\\n'\\''; exit 3'; printf 'kept\\n'; exit 3",
+            ),
         ]
     );
     assert!(gcloud_calls(&sandbox).is_empty());

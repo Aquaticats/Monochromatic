@@ -13,7 +13,7 @@
 /// What:
 ///     `BeamCommand` holds the configured command,
 ///     `run_with` runs one call with a deadline,
-///     and `LIST_TIMEOUT_MS` is today's listing bound.
+///     and `list_timeout_ms()` is today's listing bound.
 ///     Their sibling is the cleanup module that deletes failed machines.
 /// Why:
 ///     The wait reads the listing to name the processors held now.
@@ -24,7 +24,7 @@
 /// ```
 use crate::beam::beam_list_command::{
     BeamCommand,
-    LIST_TIMEOUT_MS,
+    list_timeout_ms,
     run_with,
 };
 
@@ -112,7 +112,7 @@ use crate::beam::beam_create_quota::{
 
 /// Import the signal check and the quota holder reader.
 /// What:
-///     `interrupted_signal` answers whether an ending signal arrived,
+///     `asked_to_end` answers whether an ending signal arrived,
 ///     and `read_quota_holders` counts processors with the holder module.
 ///     Their sibling is the wait that checks and reads them.
 /// Why:
@@ -133,7 +133,7 @@ use crate::beam::beam_create_quota_holders::read_quota_holders;
 /// ```ts
 /// // Built in: import { name } from './module.ts';
 /// ```
-use crate::beam::beam_create_signals::interrupted_signal;
+use crate::ending_a_started_program::the_signal_that_came::asked_to_end;
 
 /// What follows the quota refusal when its deadline has passed.
 ///
@@ -176,7 +176,7 @@ fn report_quota_wait(
     // What: processors held now, or why the listing could not be read.
     // Why:  the line names who holds processors now.
     let holders = read_quota_holders(name, &|| {
-        return run_with(command, &["vm", "list"], LIST_TIMEOUT_MS);
+        return run_with(command, &["vm", "list"], list_timeout_ms());
     });
     // What: the line this report prints, full the first time and short later.
     // Why:  today's first line carries the full facts and later ones only changes.
@@ -302,7 +302,7 @@ pub(crate) fn handle_account_quota_refusal(
             state,
         );
     }
-    if interrupted_signal().is_some() {
+    if asked_to_end() {
         return Ok(QuotaNext::Interrupted);
     }
     // What: milliseconds left before this wait's deadline, or one retry interval when none.
@@ -322,7 +322,7 @@ pub(crate) fn handle_account_quota_refusal(
         // Why:  the sleep ends early when an ending signal arrives.
         let started_sleep: i64 = wait_now_ms();
         loop {
-            if interrupted_signal().is_some() {
+            if asked_to_end() {
                 return Ok(QuotaNext::Interrupted);
             }
             let slept: i64 = wait_now_ms() - started_sleep;
@@ -333,7 +333,7 @@ pub(crate) fn handle_account_quota_refusal(
             std::thread::sleep(std::time::Duration::from_millis(left.min(5)));
         }
     }
-    if interrupted_signal().is_some() {
+    if asked_to_end() {
         return Ok(QuotaNext::Interrupted);
     }
     if let Some(deadline) = state.deadline_at_ms

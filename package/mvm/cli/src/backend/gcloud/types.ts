@@ -98,6 +98,7 @@ export type GcloudMachine = {
  @example
  ```ts
  const type: GcloudMachineType = {
+   accelerators: [],
    memoryGiB: 8,
    name: 'n4-highcpu-4',
    region: 'northamerica-northeast1',
@@ -111,6 +112,11 @@ export type GcloudMachineType = {
    Machine type name.
    */
   readonly name: string;
+  /**
+   Accelerator types built into the machine itself, as Compute Engine names
+   them under `accelerators`; empty when the type carries none.
+   */
+  readonly accelerators: readonly string[];
   /**
    Architecture Compute Engine reports for the type, such as `ARM64`, or absent
    when gcloud omits the field (an X86_64 type).

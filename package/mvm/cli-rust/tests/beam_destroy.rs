@@ -18,6 +18,38 @@
 // Why:  the trap script, the stand-in and `/bin/sh` are Unix calls.
 #![cfg(unix)]
 
+/// Import the shared helpers of this job.
+mod building_a_beam_stand_in_world;
+/// Import the shared helpers this file uses.
+use building_a_beam_stand_in_world::with_field;
+use building_a_beam_stand_in_world::world;
+use building_a_beam_stand_in_world::world_text;
+
+/// Import the shared helpers of this job.
+mod leaving_a_sandbox_as_it_is;
+/// Import the shared helpers this file uses.
+use leaving_a_sandbox_as_it_is::leave_as_it_is;
+
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
+/// Import the shared helpers of this job.
+mod normalizing_program_output;
+/// Import the shared helpers this file uses.
+use normalizing_program_output::normalized_info_times;
+
+/// Import the shared helpers of this job.
+mod reading_a_stand_in_call_log;
+/// Import the shared helpers this file uses.
+use reading_a_stand_in_call_log::calls_log;
+
+/// Import the shared helpers of this job.
+mod snapshotting_a_folder;
+/// Import the shared helpers this file uses.
+use snapshotting_a_folder::record_folder_snapshot;
+
+/// Ends a program that outstays a case.
+mod waiting_for_a_program_no_longer_than_a_bound;
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -127,15 +159,21 @@ const TRAP_NODE_STATUS: i32 = 23;
 /// copied from `PROVIDER_RECORD_VERSION` in `package/mvm/cli/src/backend/provider-record-types.ts:24`.
 const PROVIDER_RECORD_VERSION: i64 = 1;
 
+/// Deadline both programs are given for a delete that never answers,
+/// in milliseconds.
+/// Why:
+///     two seconds keeps the case quick while still proving the limit stops it.
+const HANGING_DEADLINE_MS: &str = "2000";
+
 /// Shortest a hanging delete may run before the Rust program ends it:
-/// half of today's two-minute deadline in `package/mvm/cli/src/backend/beam/machine-presence.ts:54`,
-/// chosen to catch a deadline shortened to a few seconds.
-const LEAST_HANGING_MILLIS: u128 = 60_000;
+/// three quarters of the configured two-second deadline,
+/// chosen to catch the deadline not reaching the delete start.
+const LEAST_HANGING_MILLIS: u128 = 1_500;
 
 /// Longest the Rust program may take to end a delete that never answers:
-/// twice today's two-minute deadline,
+/// far above the configured two seconds and below every limit without a setting,
 /// chosen to catch a missing deadline while keeping the case bounded.
-const MOST_HANGING_MILLIS: u128 = 240_000;
+const MOST_HANGING_MILLIS: u128 = 30_000;
 
 /// One case's disposable folder and its stand-in state.
 struct Sandbox {
@@ -153,33 +191,6 @@ struct Sandbox {
     node_args: PathBuf,
     /// The provider-record folder both programs read through `MVM_PROVIDER_RECORDS_DIR`.
     records: PathBuf,
-}
-
-/// Find Node on this test process's `PATH`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const nodeOnPath = () => process.env.PATH.split(':').map(f => join(f, 'node')).find(isExecutable);
-/// ```
-fn node_on_path() -> PathBuf {
-    // What: the PATH value this test process carries.
-    // Why:  Node and the stand-in runtime are found there.
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        // What: this PATH folder's `node` candidate.
-        // Why:  an executable regular file is the Node to start.
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            // The first executable candidate is the Node this test runs directly.
-            return candidate;
-        }
-    }
-    // What: `panic!` stops the test when no Node exists.
-    // Why:  every case needs a real Node to run today's program.
-    panic!("no executable node on PATH");
 }
 
 /// Build one machine record the stand-in's world holds.
@@ -214,51 +225,6 @@ fn stand_in_machine(
     record.insert("status".to_owned(), Value::from(status));
     record.insert("spec".to_owned(), Value::Object(spec));
     return Value::Object(record);
-}
-
-/// Build one stand-in world from machine records.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const world = (machines) => ({ machines });
-/// ```
-fn world(machines: Vec<(&str, Value)>) -> Value {
-    // What: the map from full machine name to record.
-    // Why:  the stand-in keys its world machines by their names.
-    let mut machine_map = serde_json::Map::new();
-    for (name, machine) in machines {
-        machine_map.insert(name.to_owned(), machine);
-    }
-    // What: the world object holding the machines map.
-    // Why:  the stand-in reads `world.json` with a top-level `machines` field.
-    let mut root = serde_json::Map::new();
-    root.insert("machines".to_owned(), Value::Object(machine_map));
-    return Value::Object(root);
-}
-
-/// Add one field to a built world object.
-/// What:
-///     `fn with_field` puts a named JSON value beside `machines`.
-///     Its sibling is building every possible field in `world` itself.
-/// Why:
-///     Each failure scenario adds only the one scenario field it needs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const withField = (value, key, field) => ({ ...value, [key]: field });
-/// ```
-fn with_field(
-    mut value: Value,
-    key: &str,
-    field: Value,
-) -> Value {
-    // What: the world's top-level object, borrowed mutably to add one field.
-    // Why:  a built world always has a top-level object.
-    let object = value
-        .as_object_mut()
-        .expect("a built world is always an object");
-    object.insert(key.to_owned(), field);
-    return value;
 }
 
 /// Build a sandbox with a trap `node`,
@@ -365,96 +331,6 @@ fn program_command(
     command.env("MVM_PROVIDER_RECORDS_DIR", sandbox.records.as_os_str());
     command.env("MVM_BEAM_DESTROY_POLL_MS", "1");
     return file_sink_off::with_file_sink_off(command);
-}
-
-/// Replace the timestamp of every info line with `TIME`.
-/// What:
-///     `fn normalized_info_times` keeps every byte of a stream except the clock reading inside `[info] [<ISO>]`,
-/// which two runs at different moments cannot share.
-///     Its sibling is comparing the other fields exactly.
-/// Why:
-///     Today's logger prints the moment it logged at,
-///     so both programs' lines are compared byte for byte outside that one token.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const normalize = (text) => text.replace(/^\[info\] \[[^\]]+\] /gm, '[info] [TIME] ');
-/// ```
-fn normalized_info_times(text: &str) -> String {
-    // What: the text rebuilt line by line.
-    // Why:  only lines that start with the logger's info prefix change.
-    let mut out = String::new();
-    for line in text.split_inclusive('\n') {
-        if let Some(rest) = line.strip_prefix("[info] [")
-            && let Some(end) = rest.find("] ")
-        {
-            // Keep the logger level, put `TIME` where the clock stood and append the message.
-            out.push_str("[info] [TIME] ");
-            out.push_str(&rest[end + 2..]);
-            continue;
-        }
-        out.push_str(line);
-    }
-    return out;
-}
-
-/// Read the sorted file names and bytes left in one provider-record folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const snapshot = (dir) => { try { return readdirSync(dir).sort().map(n => [n, readFileSync(join(dir, n), 'base64')]); } catch (e) { if (e.code === 'ENOENT') return []; throw e; } };
-/// ```
-fn record_folder_snapshot(records: &Path) -> Vec<(String, Vec<u8>)> {
-    let entries = match fs::read_dir(records) {
-        Ok(found) => found,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Vec::new(),
-        Err(error) => panic!("the record folder must be readable: {error}"),
-    };
-    // What: the names read so far.
-    // Why:  folder order is not fixed, so the comparison sorts them.
-    let mut names: Vec<String> = Vec::new();
-    for entry in entries {
-        let item = entry.expect("a record folder entry must be readable");
-        if item
-            .file_type()
-            .expect("a record entry's type must be readable")
-            .is_file()
-        {
-            names.push(item.file_name().to_string_lossy().into_owned());
-        }
-    }
-    names.sort();
-    // What: each file's name and bytes, sorted by name.
-    // Why:  both programs' folders must hold the same bytes.
-    let mut snapshot: Vec<(String, Vec<u8>)> = Vec::with_capacity(names.len());
-    for name in names {
-        let bytes: Vec<u8> = fs::read(records.join(name.as_str()))
-            .expect("a record file left behind must be readable");
-        snapshot.push((name, bytes));
-    }
-    return snapshot;
-}
-
-/// Read the stand-in's call log,
-/// or empty text when it was never called.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const calls = (state) => { try { return readFileSync(join(state, 'calls.jsonl'), 'utf8'); } catch { return ''; } };
-/// ```
-fn calls_log(state: &Path) -> String {
-    return fs::read_to_string(state.join("calls.jsonl")).unwrap_or_default();
-}
-
-/// Read the stand-in's world file text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const worldText = (state) => readFileSync(join(state, 'world.json'), 'utf8');
-/// ```
-fn world_text(state: &Path) -> String {
-    return fs::read_to_string(state.join("world.json"))
-        .expect("the stand-in world must stay readable");
 }
 
 /// Write one valid Beam provider record into a sandbox's own record folder.
@@ -586,14 +462,6 @@ fn check_both(
     );
     return (rust_sandbox, ts_sandbox, rust_output);
 }
-
-/// Leave a case's provider-record folder as `make_sandbox` made it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const leaveAsItIs = (_sandbox) => {};
-/// ```
-fn leave_as_it_is(_sandbox: &Sandbox) {}
 
 /// Write one valid Beam provider record named for the machine `dev`.
 ///
@@ -793,40 +661,42 @@ fn stops_a_delete_that_never_answers_at_the_deadline() {
         make_sandbox("mvm-beam-destroy-hang-ts-", world_value, &leave_as_it_is);
     // What: start both programs before waiting on either, timing the Rust one.
     // Why:  their deadlines run at the same time and the test waits one deadline, not two.
-    let rust_started: Instant = Instant::now();
-    let rust_child = program_command(
+    let mut rust_command = program_command(
         Path::new(BIN),
         &[],
         &["destroy", "dev"],
         &rust_sandbox,
         node.as_path(),
-    )
-    .stdout(Stdio::piped())
-    .stderr(Stdio::piped())
-    .spawn()
-    .expect("the Rust program must start");
-    let ts_child = program_command(
+    );
+    rust_command.env("MVM_BEAM_RM_TIMEOUT_MS", HANGING_DEADLINE_MS);
+    let rust_started: Instant = Instant::now();
+    let rust_child = rust_command
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the Rust program must start");
+    let mut ts_command = program_command(
         node.as_path(),
         &[cli_text.as_str()],
         &["destroy", "dev"],
         &ts_sandbox,
         node.as_path(),
-    )
-    .stdout(Stdio::piped())
-    .stderr(Stdio::piped())
-    .spawn()
-    .expect("the TypeScript program must start");
+    );
+    ts_command.env("MVM_BEAM_RM_TIMEOUT_MS", HANGING_DEADLINE_MS);
+    let ts_child = ts_command
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the TypeScript program must start");
     // What: the two programs' finished answers.
     // Why:  both children and their hanging stand-ins end at their deadlines before either wait returns.
-    let rust_output: Output = rust_child
-        .wait_with_output()
-        .expect("the Rust program must finish");
+    let rust_output: Output =
+        waiting_for_a_program_no_longer_than_a_bound::wait_bounded(rust_child, MOST_HANGING_MILLIS);
     // What: how long the Rust program took to end its hanging delete.
     // Why:  a deadline shortened or widened must turn this case red.
     let rust_elapsed: u128 = rust_started.elapsed().as_millis();
-    let ts_output: Output = ts_child
-        .wait_with_output()
-        .expect("the TypeScript program must finish");
+    let ts_output: Output =
+        waiting_for_a_program_no_longer_than_a_bound::wait_bounded(ts_child, MOST_HANGING_MILLIS);
     assert!(
         !rust_sandbox.node_marker.exists(),
         "the Rust program must answer a hanging delete without starting Node"

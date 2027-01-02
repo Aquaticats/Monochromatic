@@ -55,6 +55,34 @@ const l = tagged({ tag: 'mvm', },);
 export const VIRSH_DEADLINE_MS = 120_000;
 
 /**
+ Environment variable overriding {@link VIRSH_DEADLINE_MS}, in milliseconds, for
+ a test that cannot wait a real two minutes; invalid or non-positive values keep the
+ default.
+ */
+export const VIRSH_TIMEOUT_ENV = 'MVM_VIRSH_TIMEOUT_MS';
+
+/**
+ Reads the deadline of one virsh call from {@link VIRSH_TIMEOUT_ENV} or
+ {@link VIRSH_DEADLINE_MS}.
+
+ @returns milliseconds
+
+ @example
+ ```ts
+ virshDeadlineMs(); // 120_000 without the variable
+ ```
+ */
+export function virshDeadlineMs(): number {
+  /**
+   Milliseconds the variable holds, or NaN when it holds anything else.
+   */
+  const configured = Math.trunc(Number(process.env[VIRSH_TIMEOUT_ENV] ?? '',),);
+  return ((Number.isFinite(configured,)) && (configured > 0))
+    ? configured
+    : VIRSH_DEADLINE_MS;
+}
+
+/**
  What one `virsh` call answered: the command line it ran, what it wrote, and the
  failure when it exited nonzero.
 
@@ -234,7 +262,7 @@ async function runVirsh({
  */
 export async function virsh({
   args,
-  deadlineMs = VIRSH_DEADLINE_MS,
+  deadlineMs = virshDeadlineMs(),
 }: {
   readonly args: readonly string[];
   readonly deadlineMs?: number;
@@ -278,7 +306,7 @@ export async function virsh({
  */
 export async function virshAnswer({
   args,
-  deadlineMs = VIRSH_DEADLINE_MS,
+  deadlineMs = virshDeadlineMs(),
 }: {
   readonly args: readonly string[];
   readonly deadlineMs?: number;
