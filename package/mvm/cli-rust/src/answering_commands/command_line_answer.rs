@@ -257,7 +257,7 @@ struct IssuedCommandLine {
 /// a refusal,
 /// or a hand-over.
 /// What:
-///     `pub(crate) fn answer(arguments: &[OsString]) -> Answer` reads the words,
+///     `pub(crate) fn answer(who: &WhoAsked) -> Answer` reads the caller's words,
 ///     lets clap parse them,
 ///     and checks the backend word only after clap accepts the call.
 ///     Its sibling would return the rendered text itself and lose clap's stream choice.
@@ -304,7 +304,7 @@ pub(crate) fn answer(who: &WhoAsked) -> Answer {
         .map(is_scan_a_branch)
         .unwrap_or(false)
     {
-        return match scan_a_branch_answer(&issued.kept_words[1..]) {
+        return match scan_a_branch_answer(who, &issued.kept_words[1..]) {
             ScanAnswer::HandOver => Answer::HandOver,
             ScanAnswer::Answered {
                 stdout,
@@ -378,7 +378,7 @@ pub(crate) fn answer(who: &WhoAsked) -> Answer {
             // ```
             if matches.subcommand_name() == Some("spot-providers") {
                 return Answer::Answered {
-                    stdout: spot_providers_answer(),
+                    stdout: spot_providers_answer(who),
                     stderr: String::new(),
                     status: 0,
                 };
@@ -397,7 +397,7 @@ pub(crate) fn answer(who: &WhoAsked) -> Answer {
                 Some(sentence) => Answer::Backend {
                     sentence,
                 },
-                None => match backend_refusal(issued.backend_value.as_str()) {
+                None => match backend_refusal(who, issued.backend_value.as_str()) {
                     Some(sentence) => Answer::Backend {
                         sentence,
                     },

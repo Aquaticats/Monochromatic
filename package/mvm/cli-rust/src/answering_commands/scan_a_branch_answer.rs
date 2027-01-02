@@ -23,19 +23,19 @@
 /// ```
 use std::collections::HashSet;
 
-/// Import the call that names the folder the scan was started in.
+/// Import who asked for a command.
 /// What:
-///     `std::env::current_dir` asks the operating system for the process's working folder.
-///     Its sibling `std::env::args_os` reads the command line,
-/// which this module never reads.
+///     `WhoAsked` holds the caller's working folder and environment.
+///     Its sibling is this process's own value for providers not moved yet.
 /// Why:
-///     The folder Git reads run in is found by walking up from the folder the scan was started in.
+///     The folder Git reads run in and the environment Git starts with come from the caller,
+/// not from this process.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.cwd().
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::env;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the error kind that names a folder read as a file.
 /// What:
@@ -52,18 +52,21 @@ use std::env;
 /// ```
 use std::io::ErrorKind;
 
-/// Import the owned filesystem path type.
+/// Import the borrowed and owned filesystem path types.
 /// What:
-///     `PathBuf` owns one filesystem path.
-///     Its sibling `&Path` borrows one and `String` cannot join path segments.
+///     `PathBuf` owns one filesystem path and `Path` borrows one.
+///     Their sibling `String` cannot join path segments.
 /// Why:
-///     The working folder and the checkout top the Git reads name are owned paths.
+///     The caller's working folder is borrowed and the listing path is joined under it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { resolve } from 'node:path';
 /// ```
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Import the crate's finding,
 /// class,
@@ -291,7 +294,7 @@ struct ScanOutcome {
 }
 
 /// What:
-///     `pub(crate) fn answer(words: &[String]) -> ScanAnswer`
+///     `pub(crate) fn answer(who: &WhoAsked, words: &[String]) -> ScanAnswer`
 ///     reads one `scan-a-branch` command line and answers it or asks for a hand-over.
 /// Why:
 ///     `command_line_answer` reaches the scan here without starting Node for a handed listing.
@@ -300,7 +303,10 @@ struct ScanOutcome {
 /// ```ts
 /// function answer(words: string[]): ScanAnswer
 /// ```
-pub(crate) fn answer(words: &[String]) -> ScanAnswer {
+pub(crate) fn answer(
+    who: &WhoAsked,
+    words: &[String],
+) -> ScanAnswer {
     let options: ScanOptions = match parse(words) {
         Ok(parsed) => parsed,
         Err(message) => return refusal(message),
@@ -319,7 +325,7 @@ pub(crate) fn answer(words: &[String]) -> ScanAnswer {
     let Some(live_listing_path) = options.live_listing.as_deref() else {
         return ScanAnswer::HandOver;
     };
-    return match run_scan(&options, live_listing_path) {
+    return match run_scan(who, &options, live_listing_path) {
         Ok(outcome) => ScanAnswer::Answered {
             stdout: outcome.stdout,
             stderr: outcome.stderr,
@@ -348,26 +354,49 @@ fn refusal(message: String) -> ScanAnswer {
 }
 
 /// What:
-///     `fn run_scan(options: &ScanOptions, live_listing_path: &str) -> Result<ScanOutcome, String>`
-///     reads the listing and the branch and builds the lines and status the scan prints.
+///     `fn run_scan(who: &WhoAsked, options: &ScanOptions, live_listing_path: &str) -> Result<ScanOutcome, String>`
+///     reads the listing and the branch of who asked and builds the lines and status the scan prints.
 /// Why:
-///     The whole scan runs here with no process or provider to control.
+///     The whole scan runs here with no provider to control,
+/// read from the caller's folder and environment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// async function runBranchScan({ argv, cwd, dependencies }): Promise<number>
 /// ```
 fn run_scan(
+    who: &WhoAsked,
     options: &ScanOptions,
     live_listing_path: &str,
 ) -> Result<ScanOutcome, String> {
+    // What: the caller's working folder, when the request names one.
+    // Why:  the listing path and the branch's Git reads resolve against it.
+    let working_folder: Option<&Path> = who.working_folder();
+    // What: the listing path joined under the caller's folder when it is relative.
+    // Why:  a relative listing is the caller's relative path, not the server's.
+    let listing_path: PathBuf = match Path::new(live_listing_path).is_absolute() {
+        // An absolute listing path stands on its own.
+        true => PathBuf::from(live_listing_path),
+        // A relative listing path resolves against the caller's folder when one is known.
+        false => match working_folder {
+            // The caller's folder holds the relative listing.
+            Some(folder) => folder.join(live_listing_path),
+            // Without a known folder the path stands as written.
+            None => PathBuf::from(live_listing_path),
+        },
+    };
     // What: `?` unwraps an `Ok` answer and returns an `Err` early.
     // Why:  a refusal message stops the scan with today's status two.
-    let live_names: Vec<String> = names_in_a_handed_listing(live_listing_path)?;
-    let cwd: PathBuf = match env::current_dir() {
-        Ok(folder) => folder,
-        Err(error) => return Err(error.to_string()),
+    let live_names: Vec<String> =
+        names_in_a_handed_listing(live_listing_path, listing_path.as_path())?;
+    // What: the caller's folder, or a refusal when the request names none.
+    // Why:  the checkout top is found from the caller's folder.
+    let Some(folder) = working_folder else {
+        return Err(String::from(
+            "the working folder of this call is unknown, so the branch's Git reads cannot run",
+        ));
     };
+    let cwd: PathBuf = folder.to_path_buf();
     // What: the checkout top every Git read names with `-C`.
     // Why:  this repository's Git wrapper allows a read only at the top of the checkout.
     let repo: PathBuf = folder_git_reads_run_in(cwd.as_path());
@@ -376,6 +405,7 @@ fn run_scan(
     let repo_text: String = repo.to_string_lossy().into_owned();
     // The same early return for the branch's Git answers.
     let branch = git_what_the_branch_adds(
+        who,
         options.base.as_str(),
         options.head.as_str(),
         repo_text.as_str(),
@@ -391,6 +421,7 @@ fn run_scan(
     additions.extend(new_file_names_in(branch.names.as_str()));
     additions.extend(commit_message_lines_in(branch.log.as_str()));
     let tree_places: Vec<TreeLabelPlace> = places_holding_live_names(
+        who,
         live_names.as_slice(),
         repo_text.as_str(),
         options.head.as_str(),
@@ -528,7 +559,7 @@ fn place_key(location: &ScanLocation) -> String {
 }
 
 /// What:
-///     `fn names_in_a_handed_listing(path: &str) -> Result<Vec<String>, String>` reads the labels one per line.
+///     `fn names_in_a_handed_listing(reported_path: &str, path: &Path) -> Result<Vec<String>, String>` reads the labels one per line.
 /// Why:
 ///     A listing file holds a label per line with notes starting with `#` and blank lines skipped.
 ///
@@ -536,13 +567,16 @@ fn place_key(location: &ScanLocation) -> String {
 /// ```ts
 /// async function namesInAHandedListing({ path }): Promise<string[]>
 /// ```
-fn names_in_a_handed_listing(path: &str) -> Result<Vec<String>, String> {
+fn names_in_a_handed_listing(
+    reported_path: &str,
+    path: &Path,
+) -> Result<Vec<String>, String> {
     let text: String = match std::fs::read_to_string(path) {
         Ok(read) => read,
         Err(error) => {
             return Err(format!(
-                "no listing could be read at {path}: {}",
-                listing_read_error_text(path, &error)
+                "no listing could be read at {reported_path}: {}",
+                listing_read_error_text(reported_path, &error)
             ));
         }
     };
