@@ -27,6 +27,17 @@
 //! expect(await wrapped(['merge', '--no-enforce-worktree', '--abort'])).toExit(0);
 //! ```
 
+/// Owned and borrowed operating-system text for the fixture paths.
+/// What:
+///     `OsStr` borrows raw path text and `PathBuf`/`Path` hold paths.
+/// Why:
+///     Fixture repositories are opened by the borrowed name `repo`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OsStr } from 'node:os';
+/// ```
+use std::ffi::OsStr;
 use super::support::bounded_for;
 /// What:
 ///  The corpus and fixtures of the word-level second merge pass.
