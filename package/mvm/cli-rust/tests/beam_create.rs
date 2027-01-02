@@ -870,6 +870,50 @@ fn sigterm_while_beam_creates_answers_alike() {
     );
 }
 
+/// SIGHUP while Beam is creating removes the machine it made,
+/// prints the interruption lines,
+/// and ends the Rust program by SIGHUP.
+#[test]
+fn sighup_while_beam_creates_cleans_up_and_ends_by_sighup() {
+    let node: PathBuf = node_on_path();
+    let sandbox: Sandbox = make_sandbox(
+        "mvm-beam-create-sighup-",
+        with_field(world(Vec::new()), "newHangs", Value::from(true)),
+    );
+    let args: [&str; 2] = ["create", "dev-sighup"];
+    let mut rust = start_running(program_command(
+        Path::new(BIN),
+        &[],
+        &args,
+        &sandbox,
+        node.as_path(),
+    ));
+    wait_for_path(sandbox.state.join("new-started").as_path());
+    rust.signal(libc::SIGHUP);
+    let outcome: Outcome = rust.finish();
+    use std::os::unix::process::ExitStatusExt as _;
+    assert_eq!(
+        outcome.status.signal(),
+        Some(libc::SIGHUP),
+        "Rust must end by SIGHUP"
+    );
+    let stdout: String = String::from_utf8_lossy(outcome.stdout.as_slice()).into_owned();
+    let stderr: String = String::from_utf8_lossy(outcome.stderr.as_slice()).into_owned();
+    assert!(
+        stdout.contains("received SIGHUP while creating mvm-dev-sighup"),
+        "Rust must say it is cleaning up after SIGHUP; stdout={stdout:?} stderr={stderr:?}"
+    );
+    assert!(
+        stderr.contains("mvm: the create of mvm-dev-sighup was interrupted by SIGHUP."),
+        "Rust must name SIGHUP as the interruption; stdout={stdout:?} stderr={stderr:?}"
+    );
+    let world: String = world_text(sandbox.state.as_path());
+    assert!(
+        !world.contains("mvm-dev-sighup"),
+        "the made machine must be removed after SIGHUP; world={world:?}"
+    );
+}
+
 /// Ctrl-C while waiting for quota room ends both programs by SIGINT with today's lines.
 #[test]
 fn ctrl_c_while_waiting_for_room_answers_alike() {
