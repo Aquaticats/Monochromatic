@@ -20,6 +20,8 @@ import type { PackageTestOutcome, } from './ci-push-checks-package-tests-one-pac
 import {
   failingLinesOf,
   redReasonOf,
+} from './ci-push-checks-package-tests-judge.ts';
+import {
   runStreamed,
   type PackageTestRun,
 } from './ci-push-checks-package-tests-task.ts';

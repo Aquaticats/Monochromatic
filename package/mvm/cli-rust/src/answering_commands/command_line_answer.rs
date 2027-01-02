@@ -141,6 +141,7 @@ const INTERNAL_WORDS: &[&str] = &[
     "--internal-run-owned-machine-sweep",
     "--internal-gcloud-gone-run-sweep",
     "--internal-aws-bake",
+    "--internal-beam-run-commit-template-sweep",
 ];
 
 /// What one command line asks this program to do.

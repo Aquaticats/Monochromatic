@@ -20,16 +20,20 @@ repository = "https://github.com/Aquaticats/Monochromatic.git"
 description = "What one run-commit of mvm decides, sends and says, without knowing any provider."
 
 [dependencies]
+# Hashes the canonical worktree path and a shortened --name with SHA-256, as Node's createHash('sha256') does.
+sha2 = { workspace = true }
 # Parses the lock text the caller hands in; the TypeScript reader used JSON.parse.
 serde_json = { workspace = true }
-# The two template digests are sha256 of the lock text and the pinned rows.
-sha2 = { workspace = true }
+# Decomposes accented letters with NFD before folding, as JavaScript's String.prototype.normalize('NFD') does.
+unicode-normalization = { workspace = true }
 
 [dev-dependencies]
 # Lets the comparison test print and read the lock reading as JSON, the shape node prints.
 serde = { workspace = true, features = ["derive"] }
 # Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
 monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
+# Builds the JSON cases and reads the JSON answers of today's program in the comparison tests.
+serde_json = { workspace = true }
 # The speed test times this crate over long commands and many packages.
 monochromatic-time-growth-with-input-size = { path = "../../time-growth-with-input-size/core-rust", version = "=0.1.0" }
 
@@ -55,3 +59,4 @@ path = "src/lib.rs"
 serde = ">=1.0.230"
 serde_json = ">=1.0.158"
 sha2 = ">=0.11.3"
+unicode-normalization = ">=0.1.26"

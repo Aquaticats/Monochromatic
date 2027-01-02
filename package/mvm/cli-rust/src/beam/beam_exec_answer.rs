@@ -93,7 +93,7 @@ use crate::checking_and_wording_a_destroy::destroy_text::refused;
 ///     `BeamCommand` and `parse_beam_command` read the configured command once,
 ///     `run_with` makes the gone listing call,
 ///     `names_host` and `names_verbose` spot calls handed over before Beam,
-///     and `LIST_TIMEOUT_MS` is today's listing deadline.
+///     and `list_timeout_ms()` is today's listing deadline.
 ///     Their sibling is this module's streaming runner.
 /// Why:
 ///     A gone command asks Beam once whether the machine still runs with today's deadline,
@@ -106,7 +106,7 @@ use crate::checking_and_wording_a_destroy::destroy_text::refused;
 use crate::beam::beam_list_command::{
     BEAM_REMEDY,
     BeamCommand,
-    LIST_TIMEOUT_MS,
+    list_timeout_ms,
     parse_beam_command,
     run_with,
 };
@@ -253,7 +253,7 @@ fn gone_answer(
     full_name: &str,
     command: &BeamCommand,
 ) -> SizesAnswer {
-    let answer = match run_with(command, &["vm", "list"], LIST_TIMEOUT_MS) {
+    let answer = match run_with(command, &["vm", "list"], list_timeout_ms()) {
         Ok(found) => found,
         Err(_cannot_start) => {
             return SizesAnswer::Answered {

@@ -16,7 +16,7 @@ import { DEV_TOOLS_RUSTUP_HOME, } from '../../dev-tools-recipe-paths.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import { startFileLinesOf, } from './start-file.ts';
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
-import { runCommitFetchLinesOf, } from './commit-fetch-retry.ts';
+import { runCommitCheckoutLinesOf, } from './commit-checkout-lines.ts';
 import {
   normalUserAccountLinesOf,
   normalUserCommandLineOf,
@@ -28,7 +28,6 @@ import {
   RUN_METRICS_MARK_ENV,
 } from '../run-report/guest-metrics.ts';
 import type { CommitSource, } from './commit-source.ts';
-import { removeIgnoredFilesNoToolChecksLineOf, } from './remove-ignored-files-no-tool-checks.ts';
 
 //region Constants
 
@@ -157,35 +156,13 @@ export function runCommitScriptOf({
     'export GIT_LFS_SKIP_SMUDGE=1',
     // A kept disk may hold a checkout an earlier run gave to the normal account, and Git refuses a checkout of another owner.
     `chown --recursive "$(id --user):$(id --group)" ${dir} 2>/dev/null || true`,
-    `if ! test -d ${dir}/.git; then`,
-    `  rm --recursive --force ${dir}`,
-    `  mkdir --parents ${dir}`,
-    `  git -C ${dir} init --quiet`,
-    'fi',
-    `if ! git -C ${dir} remote get-url origin > /dev/null 2>&1; then`,
-    `  git -C ${dir} remote add origin ${url}`,
-    'else',
-    `  git -C ${dir} remote set-url origin ${url}`,
-    'fi',
-    `if test "$(git -C ${dir} rev-parse HEAD 2>/dev/null || true)" != ${commit}; then`,
-    ...runCommitFetchLinesOf({
+    ...runCommitCheckoutLinesOf({
       commit,
       dir,
+      ...((fetchLowSpeedLimitBytesPerSecond === undefined) ? {} : { fetchLowSpeedLimitBytesPerSecond, }),
       git: 'git',
-      ...((fetchLowSpeedLimitBytesPerSecond === undefined) ? {} : { lowSpeedLimitBytesPerSecond: fetchLowSpeedLimitBytesPerSecond, }),
+      url,
     },),
-    `  git -C ${dir} checkout --quiet --force --detach ${commit}`,
-    'fi',
-    `git -C ${dir} reset --hard --quiet ${commit}`,
-    `git -C ${dir} clean --force -d --quiet`,
-    removeIgnoredFilesNoToolChecksLineOf({
-      dir,
-      git: 'git',
-    },),
-    `if test "$(git -C ${dir} rev-parse HEAD)" != ${commit}; then`,
-    `  rm --recursive --force ${dir}`,
-    '  exit 1',
-    'fi',
     `cd ${dir}`,
     `if [ -n "\${MVM_RUN_METRICS_CHECKOUT:-}" ]; then`,
     '  mvm_metrics_checkout_up=0.00',
@@ -230,6 +207,81 @@ export function runCommitScriptOf({
     'run_commit_status=$?',
     `printf '%s\\n' "$run_commit_status" > ${statusPath}`,
     'exit "$run_commit_status"',
+    '',
+  ].join('\n',);
+}
+
+/**
+ The guest script that brings a kept machine's existing checkout to the asked
+ commit, without the toolchain preparation a first run gave the machine.
+
+ The script runs as the account that starts it and first gives the checkout
+ to that account, so a checkout an `--as-normal-user` command left to the
+ normal account comes back to this script's account.
+ The script does not give the checkout back to the normal account:
+ giving it back is the caller's work, through `normalUserOwnershipLinesOf`
+ in `normal-user.ts`, as the setup phase of `runCommitSetupScriptOf` runs
+ those lines when it asks for `--as-normal-user`.
+ A caller that refreshes a kept checkout and then runs its command as the
+ normal account runs `runCommitSetupScriptOf` with `asNormalUser` after this
+ script and before the command script, so the ownership lines stand between
+ refresh and command.
+
+ @param source - commit hash and anonymous remote URL
+
+ @param repositoryDir - folder inside the machine holding the checkout
+
+ @param home - home folder the script gives Git, `/root` when omitted
+
+ @param fetchLowSpeedLimitBytesPerSecond - Git's low-speed abort for this
+ machine's fetch, the rented data-centre value when omitted
+
+ @returns the script, one line per step
+
+ @example
+ ```ts
+ runCommitRefreshScriptOf({ source, repositoryDir: '/root/work/repository' });
+ ```
+ */
+export function runCommitRefreshScriptOf({
+  fetchLowSpeedLimitBytesPerSecond,
+  source,
+  repositoryDir = RUN_COMMIT_REPOSITORY_DIR,
+  home = '/root',
+}: {
+  readonly fetchLowSpeedLimitBytesPerSecond?: number;
+  readonly source: CommitSource;
+  readonly repositoryDir?: string;
+  readonly home?: string;
+},): string {
+  /**
+   Quoted repository folder.
+   */
+  const dir = posixQuotedWord(repositoryDir,);
+  /**
+   Quoted full commit hash.
+   */
+  const commit = posixQuotedWord(source.commit,);
+  /**
+   Quoted anonymous remote URL.
+   */
+  const url = posixQuotedWord(source.remoteUrl,);
+  return [
+    'set -eu',
+    `export GIT_ASKPASS=${posixQuotedWord('',)}`,
+    `export HOME=${posixQuotedWord(home,)}`,
+    'export GIT_TERMINAL_PROMPT=0',
+    'export GIT_CONFIG_GLOBAL=/dev/null',
+    'export GIT_CONFIG_NOSYSTEM=1',
+    'export GIT_LFS_SKIP_SMUDGE=1',
+    `chown --recursive "$(id --user):$(id --group)" ${dir} 2>/dev/null || true`,
+    ...runCommitCheckoutLinesOf({
+      commit,
+      dir,
+      ...((fetchLowSpeedLimitBytesPerSecond === undefined) ? {} : { fetchLowSpeedLimitBytesPerSecond, }),
+      git: 'git',
+      url,
+    },),
     '',
   ].join('\n',);
 }
