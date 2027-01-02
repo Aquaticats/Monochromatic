@@ -134,15 +134,18 @@ private data class TraversalStop(
     }
 
     /**
-     * Reading-order number of the nearest traversal group this stop or an ancestor stands in, or null when the
-     * page groups nothing: the hand-drawn unfolded pages and the generated window both number their regions, so
-     * the number names the region a listener hears the stop in.
+     * Reading-order number of the nearest numbered traversal group this stop or an ancestor stands in, or null
+     * when the page groups nothing: the hand-drawn unfolded pages and the generated window both number their
+     * regions, and a list's own group that carries no number is passed over.
      */
     fun traversalGroupIndex(): Int? {
         var current: SemanticsNode? = node
         while (current != null) {
             if (current.config.getOrNull(SemanticsProperties.IsTraversalGroup) == true) {
-                return current.config.getOrNull(SemanticsProperties.TraversalIndex)?.toInt() ?: 0
+                val index: Float? = current.config.getOrNull(SemanticsProperties.TraversalIndex)
+                if (index != null) {
+                    return index.toInt()
+                }
             }
             current = current.parent
         }
