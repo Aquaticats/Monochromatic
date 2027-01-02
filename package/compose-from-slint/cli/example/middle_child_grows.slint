@@ -244,10 +244,8 @@ export component MiddleLayoutGrows inherits Window {
 }
 
 // The page's field block shape: a fold row holds a field block whose support area follows a hidden help layout.
-export component PageShapeGrows inherits Window {
+component PageShapeBody inherits Rectangle {
     in-out property <bool> grown: false;
-    width: 360px;
-    height: 400px;
     background: white;
     property <length> supporting-text-height: root.grown ? help-block.preferred-height : 0px;
     property <length> supporting-height: max(64px, root.supporting-text-height);
@@ -308,6 +306,21 @@ export component PageShapeGrows inherits Window {
                 accessible-label: "After";
             }
         }
+    }
+}
+
+// The page-shaped body sits in a window with the parent giving it its size, as the editor page does.
+export component PageShapeGrows inherits Window {
+    in-out property <bool> grown: false;
+    width: 360px;
+    height: 400px;
+    background: white;
+    PageShapeBody {
+        x: 0px;
+        y: 0px;
+        width: 360px;
+        height: 400px;
+        grown: root.grown;
     }
 }
 
