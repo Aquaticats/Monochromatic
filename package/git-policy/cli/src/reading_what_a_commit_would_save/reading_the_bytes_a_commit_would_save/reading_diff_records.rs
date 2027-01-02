@@ -120,7 +120,8 @@ fn record_failure(
 }
 
 /// What:
-///  Turn one metadata token and its path token into a record.
+///  Turn one metadata token and its path token into a record,
+///  with the base-side object name for a path that is not an addition.
 ///       `Result<T, E>` is "a value or a failure".
 /// Why:
 ///   Only the statuses a listing without rename detection can print are interpreted:
@@ -130,16 +131,18 @@ fn record_failure(
 ///  `U` is a conflicted index entry,
 ///  which has no single content to check.
 ///  Anything else is refused.
+///  The previous object lets the copy note read a modified file's parent version
+///  from the same object reader without another Git process.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function parseRecord(position: number, metadata: Buffer, path: Buffer): CandidateRecord;
+/// function parseRecord(position: number, metadata: Buffer, path: Buffer): [CandidateRecord, ObjectId | undefined];
 /// ```
 fn parse_record(
     position: usize,
     metadata: &[u8],
     path: &[u8],
-) -> Result<CandidateRecord, CandidateError> {
+) -> Result<(CandidateRecord, Option<ObjectId>), CandidateError> {
     // What: `.strip_prefix(b":")` is `Some(rest)` when the token starts with a colon;
     //       `let Some(..) = .. else { .. }` unwraps it or leaves with a failure.
     // Why:  Every raw record starts with a colon; its absence means the tokens are out of step.
@@ -191,7 +194,7 @@ fn parse_record(
         ));
     };
     // Both names are validated even though a deleted path keeps neither: a bad one means the output is not raw records.
-    let (Some(_old_object), Some(new_object)) =
+    let (Some(old_object), Some(new_object)) =
         (parse_object_id(fields[2]), parse_object_id(fields[3]))
     else {
         return Err(record_failure(
@@ -202,13 +205,22 @@ fn parse_record(
     };
     // `None` is the "absent" variant; `Some(...)` is the "present" variant.
     let object: Option<ObjectId> = if deleted { None } else { Some(new_object) };
+    // An addition has the all-zero name on its base side, which names no parent object.
+    let previous: Option<ObjectId> = if status == b"A" {
+        None
+    } else {
+        Some(old_object)
+    };
     // `Ok(...)` is the success variant; `.to_vec()` copies the borrowed path bytes into an owned list.
-    return Ok(CandidateRecord {
-        path: path.to_vec(),
-        mode,
-        change: change_of(status),
-        object,
-    });
+    return Ok((
+        CandidateRecord {
+            path: path.to_vec(),
+            mode,
+            change: change_of(status),
+            object,
+        },
+        previous,
+    ));
 }
 
 /// Map an already accepted status letter to its change kind:
@@ -243,19 +255,49 @@ fn change_of(status: &[u8]) -> CandidateChange {
 /// function parseRawRecords(output: Buffer): CandidateRecord[];
 /// ```
 pub fn parse_raw_records(output: &[u8]) -> Result<Vec<CandidateRecord>, CandidateError> {
-    // `Vec::new()` is an empty growable list; `mut` lets the loop append to it.
     let mut records: Vec<CandidateRecord> = Vec::new();
+    for (record, _previous) in parse_raw_record_pairs(output)? {
+        records.push(record);
+    }
+    return Ok(records);
+}
+
+/// What:
+///  Parse complete raw `-z` output into records with each record's base-side object.
+///  `&[u8]` borrows the output;
+///  `Vec<(CandidateRecord, Option<ObjectId>)>` owns one pair per record.
+/// Why:
+///  A changed-path listing already prints the old object,
+///  and keeping it lets the copy note read a modified file's parent version through the same reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function parseRawRecordsWithPrevious(output: Buffer): [CandidateRecord, bigint | undefined][];
+/// ```
+pub(crate) fn parse_raw_records_with_previous(
+    output: &[u8]
+) -> Result<Vec<(CandidateRecord, Option<ObjectId>)>, CandidateError> {
+    return parse_raw_record_pairs(output);
+}
+
+/// What:
+///  Parse complete raw `-z` output into pairs of a record and its base-side object.
+///  `&[u8]` borrows the output;
+///  `Vec<(CandidateRecord, Option<ObjectId>)>` owns the pairs.
+/// Why:
+///  Both public readers share one token check and one record parser.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function parseRawRecordPairs(output: Buffer): [CandidateRecord, bigint | undefined][];
+/// ```
+fn parse_raw_record_pairs(
+    output: &[u8]
+) -> Result<Vec<(CandidateRecord, Option<ObjectId>)>, CandidateError> {
+    let mut records: Vec<(CandidateRecord, Option<ObjectId>)> = Vec::new();
     if output.is_empty() {
         return Ok(records);
     }
-    // What: `.strip_suffix(&[0_u8])` is `Some(rest)` when the output ends with a NUL byte
-    //       (`0_u8` is the number zero typed as one byte).
-    // Why:  Removing the final terminator leaves tokens separated by single NULs.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (output.at(-1) !== 0) throw malformed();
-    // ```
     let Some(body) = output.strip_suffix(&[0_u8]) else {
         return Err(record_failure(
             CandidateFailure::ListingMalformed,
@@ -264,14 +306,6 @@ pub fn parse_raw_records(output: &[u8]) -> Result<Vec<CandidateRecord>, Candidat
         ));
     };
     let tokens: Vec<&[u8]> = body.split(is_nul_byte).collect();
-    // What: `.as_chunks::<2>()` splits the tokens into pairs (arrays of exactly two) plus
-    //       whatever is left over when the count is odd; `::<2>` is the pair size.
-    // Why:  A leftover token is a record without its pathname.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (tokens.length % 2 !== 0) throw malformed();
-    // ```
     let (pairs, leftover): (&[[&[u8]; 2]], &[&[u8]]) = tokens.as_chunks::<2>();
     if !leftover.is_empty() {
         return Err(record_failure(
@@ -280,9 +314,7 @@ pub fn parse_raw_records(output: &[u8]) -> Result<Vec<CandidateRecord>, Candidat
             "has no pathname token",
         ));
     }
-    // `.iter().enumerate()` visits each pair with its zero-based position.
     for (position, pair) in pairs.iter().enumerate() {
-        // A trailing `?` returns the failure to our caller, or unwraps the record.
         records.push(parse_record(position, pair[0], pair[1])?);
     }
     return Ok(records);

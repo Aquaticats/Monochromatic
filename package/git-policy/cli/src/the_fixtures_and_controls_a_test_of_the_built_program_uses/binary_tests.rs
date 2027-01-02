@@ -693,6 +693,10 @@ mod commit_form_refusal;
 #[path = "binary_commit_message_closing_keyword_tests.rs"]
 mod commit_message_closing_keyword;
 
+/// A commit names both places of a function it brings whose body stands word for word elsewhere.
+#[path = "binary_copied_function_notes_tests.rs"]
+mod copied_function_notes;
+
 /// A commit whose policies correct many files at once:
 /// one blob write and one entry write for the pass,
 /// and the corrected tree in both the commit and the worktree.

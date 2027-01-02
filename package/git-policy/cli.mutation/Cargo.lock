@@ -1458,6 +1458,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-copied-functions"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "rustc-stable-hash",
+]
+
+[[package]]
 name = "monochromatic-dependent-version-bump-check"
 version = "0.1.0"
 dependencies = [
@@ -1503,6 +1510,7 @@ dependencies = [
  "libc",
  "miniz_oxide",
  "monochromatic-cargo-build-folder-copy",
+ "monochromatic-copied-functions",
  "monochromatic-dependent-version-bump-check",
  "monochromatic-fix-packages-after-copying-a-folder",
  "monochromatic-javascript-text",
@@ -2308,6 +2316,12 @@ name = "rustc-literal-escaper"
 version = "0.0.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8be87abb9e40db7466e0681dc8ecd9dcfd40360cb10b4c8fe24a7c4c3669b198"
+
+[[package]]
+name = "rustc-stable-hash"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "781442f29170c5c93b7185ad559492601acdc71d5bb0706f5868094f45cfcd08"
 
 [[package]]
 name = "rustix"

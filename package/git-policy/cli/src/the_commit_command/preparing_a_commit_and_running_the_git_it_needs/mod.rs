@@ -276,6 +276,15 @@
 //! - `service_prepare_the_commit_index.rs`:
 //!   the commit's own index,
 //!   from the change a retry captured or from the working copy the command line selects.
+//! - `copied_function_index_file.rs`:
+//!   the repository's one functions index read at its place,
+//!   and the query of that index for the commit's functions.
+//! - `copied_function_verification.rs`:
+//!   checking one indexed place in the committer's own tree,
+//!   and wording the sentence for one copy.
+//! - `copied_function_notes.rs`:
+//!   the note lines a commit earns for bringing copied functions,
+//!   capped at ten with one line counting the rest.
 //! - `service_prepare.rs`:
 //!   the answers service prepare holds.
 //!
@@ -546,6 +555,15 @@ pub mod service_prepare_the_ready_shape;
 
 /// The policies a preparation runs over the commit's own index.
 pub mod service_prepare_the_policies;
+
+/// The repository's one functions index read at its place.
+pub mod copied_function_index_file;
+
+/// Checking one indexed place in the committer's tree and wording one note.
+pub mod copied_function_verification;
+
+/// The note lines a commit earns for bringing copied functions.
+pub mod copied_function_notes;
 
 pub mod service_prepare;
 

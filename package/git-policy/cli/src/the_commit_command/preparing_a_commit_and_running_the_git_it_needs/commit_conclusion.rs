@@ -14,6 +14,37 @@
 //! ```
 
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::PolicyEvent;
+/// What:
+///  The conclusion a commit command makes,
+///  which says whether a merge or cherry-pick stays open.
+/// Why:
+///  The preparation asks this one rule what state the landing must remove.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Conclusion } from './transaction_journal.ts';
+/// ```
+use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::Conclusion;
+
+/// What:
+///  The conclusion state a commit of named paths leaves for the landing to remove,
+///  or nothing.
+/// Why:
+///  Only a named commit over a merge or cherry-pick leaves that operation in progress.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const leavesOpen = (named: boolean, conclusion: Conclusion) => named && (conclusion === 'merge' || conclusion === 'cherry-pick') ? conclusion : undefined;
+/// ```
+pub(crate) fn leaves_open_for(
+    named: bool,
+    conclusion: Conclusion,
+) -> Option<Conclusion> {
+    if named && matches!(conclusion, Conclusion::Merge | Conclusion::CherryPick) {
+        return Some(conclusion);
+    }
+    return None;
+}
 
 /// What:
 ///  The settled pass's events with the fix summary the corrections earned.
