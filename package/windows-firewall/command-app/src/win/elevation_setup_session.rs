@@ -78,6 +78,17 @@ use crate::win::elevation::{
     open_raised,
     read_message,
 };
+/// What:
+///     `crate::raised_copy_answer_wait::raised_copy_silent_message` writes the plain sentence
+///     for a raised copy that stayed silent past the bound.
+/// Why:
+///     Setup shows the same plain words as the other commands when its raised copy stops answering.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { raisedCopySilentMessage } from '../raised_copy_answer_wait.ts';
+/// ```
+use crate::raised_copy_answer_wait::raised_copy_silent_message;
 
 /// What:
 ///     `SetupSessionStart` is what starting setup through the permission window produced:
@@ -186,6 +197,10 @@ pub fn launch_setup_session(steps: &[wfwc_rule_core::screen::SetupStep]) -> Setu
                         return SetupSessionStart::Failed(
                             "the raised part cancelled its answer".to_string(),
                         );
+                    }
+                    Err(RaisedError::Silent) => {
+                        finish_session(session);
+                        return SetupSessionStart::Failed(raised_copy_silent_message());
                     }
                     Err(RaisedError::Failed(error)) => {
                         finish_session(session);

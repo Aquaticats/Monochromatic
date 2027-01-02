@@ -70,8 +70,8 @@ use wfwc_service_messages::MAX_MESSAGE_BYTES;
 /// Why:
 ///     It is the same ten-second bound the package already gives one service client message or reply:
 ///     after the consent window closes the raised part asks the person nothing,
-///     every setup heartbeat arrives every two seconds,
-///     and any service answer arrives within this bound or the raised part sends its own answer,
+///     long setup and change or removal work sends a heartbeat every two seconds,
+///     and each service reply read is itself bounded by this same limit,
 ///     so a silence this long means the raised copy stopped answering.
 ///
 /// In TS you'd write (pseudocode):
@@ -160,7 +160,11 @@ pub fn change_answer_from_raised_error(error: RaisedError) -> ChangeAnswer {
     return match error {
         RaisedError::Cancelled => ChangeAnswer::PermissionDenied,
         RaisedError::NoAnswer => ChangeAnswer::NoAnswer,
-        RaisedError::Silent => ChangeAnswer::NoAnswer,
+        RaisedError::Silent => {
+            ChangeAnswer::Refused {
+                reason: raised_copy_silent_message(),
+            }
+        }
         RaisedError::Failed(message) => {
             ChangeAnswer::Refused {
                 reason: message,
@@ -242,6 +246,7 @@ fn read_exact_with_wait<R: Read>(
     // `match` turns `read_exact`'s result into the raised ending kinds.
     return match stream.read_exact(buffer) {
         Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::TimedOut => Err(RaisedError::Silent),
         Err(_) => Err(RaisedError::NoAnswer),
     };
 }

@@ -93,15 +93,39 @@ use crate::win::elevation_pipe::{
     wait_for_process_exit,
 };
 /// What:
-///     `crate::win::elevation_pipe_io::PipeStream` is the connected stream both ends read and write.
+///     `crate::win::elevation_pipe_io::{ DeadlineReader, PipeStream }` are the connected stream
+///     and its bounded answer reader.
 /// Why:
-///     The shared frame reader and writer work over this stream.
+///     Frames are written over the stream and each answer waits through the deadline reader.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PipeStream } from './elevation_pipe_io.ts';
+/// import { DeadlineReader, PipeStream } from './elevation_pipe_io.ts';
 /// ```
-use crate::win::elevation_pipe_io::PipeStream;
+use crate::win::elevation_pipe_io::{
+    DeadlineReader,
+    PipeStream,
+};
+/// What:
+///     `std::time::Instant` is one point on the monotonic clock.
+/// Why:
+///     Each answer frame sets its deadline from the current instant.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a `performance.now()` timestamp.
+/// ```
+use std::time::Instant;
+/// What:
+///     `crate::raised_copy_answer_wait::ANSWER_WAIT_LIMIT` is how long one answer frame may take.
+/// Why:
+///     The answer read and the wait for the raised process to end use one bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ANSWER_WAIT_LIMIT } from '../raised_copy_answer_wait.ts';
+/// ```
+use crate::raised_copy_answer_wait::ANSWER_WAIT_LIMIT;
 /// What:
 ///     `crate::raised_copy_answer_wait::{ RaisedError, change_answer_from_raised_error }`
 ///     are the raised endings and the mapping into a change answer.
@@ -284,16 +308,42 @@ fn write_message(
 }
 
 /// What:
-///     `read_message` reads one framed answer from the raised part.
+///     `read_message` reads one framed answer from the raised part under the answer bound.
 /// Why:
-///     A closed pipe or a broken frame becomes a plain missing answer.
+///     A passed deadline is silence,
+///     while a closed pipe or a broken frame stays a plain missing answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function readMessage(stream: PipeStream): Result<ElevatedResult, RaisedError>
 /// ```
 pub(super) fn read_message(stream: &mut PipeStream) -> Result<ElevatedResult, RaisedError> {
-    return crate::raised_copy_answer_wait::read_message(stream);
+    // `deadline` limits this one frame's prefix and body together.
+    let deadline: Instant = Instant::now() + ANSWER_WAIT_LIMIT;
+    // `reader` reads through the shared pipe with that deadline.
+    let mut reader: DeadlineReader<'_> = DeadlineReader::new(stream, deadline);
+    return crate::raised_copy_answer_wait::read_message(&mut reader);
+}
+
+/// What:
+///     `read_answer` reads frames until one is not a heartbeat.
+/// Why:
+///     A long change or removal sends heartbeats that show the raised copy is alive,
+///     while each frame still has its own silence bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readAnswer(stream: PipeStream): Result<ElevatedResult, RaisedError>
+/// ```
+pub(super) fn read_answer(stream: &mut PipeStream) -> Result<ElevatedResult, RaisedError> {
+    // `loop` reads again after each heartbeat until an answer arrives or the bound passes.
+    loop {
+        // `match` skips one heartbeat and hands every other frame to the caller.
+        match read_message(stream)? {
+            ElevatedResult::Heartbeat => continue,
+            answer => return Ok(answer),
+        }
+    }
 }
 
 /// What:
@@ -314,9 +364,12 @@ fn close_process(process: HANDLE) {
 
 /// What:
 ///     `finish_session` closes the pipe,
-///     waits for the raised part to end and closes its handle.
+///     waits a bounded time for the raised part to end and closes its handle.
 /// Why:
-///     No raised process or handle stays after the command ends.
+///     A raised part waiting on the pipe or writing an answer sees the pipe close and ends at once,
+///     so a normal exchange waits only a moment;
+///     a raised part stuck elsewhere is not killed,
+///     and the command stops waiting for it after the same bound so it always ends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -327,8 +380,11 @@ pub(super) fn finish_session(session: RaisedSetup) {
         stream,
         process,
     } = session;
+    // `drop(stream)` closes the console's pipe end, so the raised copy's next read or write fails.
     drop(stream);
-    wait_for_process_exit(process);
+    // `wait_millis` narrows the answer bound to the millisecond count Win32 waits take.
+    let wait_millis: u32 = u32::try_from(ANSWER_WAIT_LIMIT.as_millis()).unwrap_or(u32::MAX);
+    wait_for_process_exit(process, wait_millis);
     close_process(process);
 }
 
@@ -401,7 +457,7 @@ pub fn send_change(
         finish_session(session);
         return Err(RaisedError::Failed(message));
     }
-    let answer: Result<ElevatedResult, RaisedError> = read_message(&mut session.stream);
+    let answer: Result<ElevatedResult, RaisedError> = read_answer(&mut session.stream);
     finish_session(session);
     return answer;
 }
@@ -435,8 +491,8 @@ pub fn launch_elevated(action: &ElevatedAction) -> Result<ElevatedResult, Raised
     // `match` connects and reads one answer, closing the session on every path.
     return match open_raised(action) {
         OpenStart::Opened(mut session) => {
-            // `read_message` reads the one answer for a change or uninstall.
-            let result: Result<ElevatedResult, RaisedError> = read_message(&mut session.stream);
+            // `read_answer` skips heartbeats and reads the one answer for a change or uninstall.
+            let result: Result<ElevatedResult, RaisedError> = read_answer(&mut session.stream);
             finish_session(session);
             return result;
         }

@@ -81,16 +81,20 @@ use crate::win::elevation::{
 /// ```
 use wfwc_rule_core::screen::SetupStep;
 /// What:
-///     `crate::raised_copy_answer_wait::change_answer_from_raised_error` maps one raised ending
-///     to the command's change answer.
+///     `crate::raised_copy_answer_wait::{ change_answer_from_raised_error, raised_copy_silent_message }`
+///     map one raised ending to the command's change answer and write the silent-copy sentence.
 /// Why:
-///     Windows and the Linux tests share one mapping of raised endings to screens.
+///     Windows and the Linux tests share one mapping of raised endings to screens,
+///     and removal shows the same plain sentence when its raised copy stays silent.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { changeAnswerFromRaisedError } from '../raised_copy_answer_wait.ts';
+/// import { changeAnswerFromRaisedError, raisedCopySilentMessage } from '../raised_copy_answer_wait.ts';
 /// ```
-use crate::raised_copy_answer_wait::change_answer_from_raised_error;
+use crate::raised_copy_answer_wait::{
+    change_answer_from_raised_error,
+    raised_copy_silent_message,
+};
 
 /// What:
 ///     `perform_raised_change` sends one confirmed change through the waiting raised part or a new one.
@@ -339,6 +343,7 @@ pub fn perform_raised_uninstall(keep_decisions: bool) -> UninstallOutcome {
         Err(RaisedError::NoAnswer) => {
             return UninstallOutcome::Failed("the raised part did not answer".to_string());
         }
+        Err(RaisedError::Silent) => return UninstallOutcome::Failed(raised_copy_silent_message()),
         Err(RaisedError::Failed(message)) => return UninstallOutcome::Failed(message),
     }
 }
