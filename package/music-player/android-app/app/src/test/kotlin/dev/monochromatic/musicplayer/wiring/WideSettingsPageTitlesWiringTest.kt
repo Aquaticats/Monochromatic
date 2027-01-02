@@ -59,15 +59,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 // ```
 import androidx.compose.ui.Modifier
 
-// What:     `import androidx.compose.ui.geometry.Rect` is the clipped rectangle of a drawn node in root pixels.
-// Why:      The clipped rectangle is compared with the unclipped one to tell a whole title from a cut one.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { Rect } from 'compose/ui/geometry';
-// ```
-import androidx.compose.ui.geometry.Rect
-
 // What:     `import androidx.compose.ui.platform.LocalDensity` reads and replaces the composition's pixel density and
 //           font scale.
 // Why:      The test pins the tablet's density and sets doubled text through it.
@@ -159,15 +150,6 @@ import androidx.compose.ui.test.hasText
 // import { createComposeRule } from 'compose/ui/test/junit4';
 // ```
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-
-// What:     `import androidx.compose.ui.test.onNode` finds one matched node a case measures or presses.
-// Why:      The cases look up the title headings and the Settings rows by their semantics.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { onNode } from 'compose/ui/test';
-// ```
-import androidx.compose.ui.test.onNode
 
 // What:     `import androidx.compose.ui.test.onNodeWithContentDescription` presses the Settings button by its spoken
 //           name.
