@@ -22,17 +22,14 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::shared_notice_stream::SharedNoticeStream;
-#[cfg(target_os = "linux")]
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair::repair_copied_folder;
-#[cfg(target_os = "linux")]
+#[cfg(all(test, target_os = "linux"))]
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::WhatTheRepairDid;
 #[cfg(target_os = "linux")]
-#[cfg(target_os = "linux")]
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::{
-    RepairEnvironment,
-    RepairRequest,
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_new_worktree_hand_over::{
+    NewWorktreePackageAnswer,
+    NewWorktreePackageHandOver,
+    hand_over_new_worktree_packages,
 };
-#[cfg(target_os = "linux")]
 #[cfg(target_os = "linux")]
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::running_the_real_git_program::what_one_ignored_file_copy_is_handed_and_answers::worktree_copy::Invocation;
@@ -59,6 +56,9 @@ pub(crate) struct AfterLock {
     /// none for a bare repository,
     /// which copies nothing.
     pub(crate) source_root: Option<PathBuf>,
+    /// The repository's common Git directory,
+    /// where the service's queue lives.
+    pub(crate) common_dir: PathBuf,
     /// The roots of every worktree the command created,
     /// a snapshot's included;
     /// empty after a failed copy.
@@ -93,53 +93,22 @@ fn repair_created(
     after: &AfterLock,
     stderr: &mut dyn Write,
 ) {
-    if after.source_root.is_none() {
+    if invocation.repair.no_checkout {
         return;
     }
-    // What: the environment this command hands every repair it starts.
-    // Why:  one add repairs every worktree it created, and each is handed the one value, so the process's directory is
-    //       read once per environment built here and no file of the repair reads it.
-    let environment: RepairEnvironment =
-        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_job::the_environment_of_this_process();
+    let Some(source_root) = after.source_root.as_ref() else {
+        return;
+    };
     for root in &after.created {
-        // What: the person's switches, which tell the repair whether the worktree has a checkout to repair.
-        // Why:  a `--no-checkout` add's repair returns before it reads the common directory, so the ask below stays unasked.
-        let switch: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch = invocation.repair;
-        // What: the one ask the repair makes for the repository's common Git directory,
-        //       written here because this folder is where the Git call belongs and the repair runs none.
-        // Why:  the facts are copied into the closure, so the wait it makes borrows nothing of this frame.
-        let the_git = invocation.context.clone();
-        let the_destination: PathBuf = root.clone();
-        let common_directory_ask = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::boxed_common_directory_ask(move || {
-            let git = the_git.clone();
-            let destination: PathBuf = the_destination.clone();
-            return Box::pin(async move {
-                return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
-                    &git,
-                    destination.as_path(),
-                )
-                .await;
-            })
-                as std::pin::Pin<
-                    Box<dyn std::future::Future<Output = Result<PathBuf, String>> + Send>,
-                >;
-        });
-        let common_directory: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::CommonDirectoryAskedAtMostOnce =
-            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::CommonDirectoryAskedAtMostOnce::of(common_directory_ask);
-        let request: RepairRequest<'_> = RepairRequest {
-            common_directory: &common_directory,
-            git_program: invocation.context.real_git.as_path(),
-            destination: root.as_path(),
-            switch,
-            environment: &environment,
-        };
-        // What: the program's own part of the repair, which the commit service's hand-over and the notice of a given-up
-        //       relink are asked of.
-        // Why:  one repair has one program's part, and the library names no file of the program.
-        let the_program: std::sync::Arc<
-            dyn monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
-        > = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_hand_over::the_repair_served_by_this_program();
-        note_the_steps_the_repair_measured(repair_copied_folder(&request, stderr, &the_program));
+        let _answer: NewWorktreePackageAnswer =
+            hand_over_new_worktree_packages(NewWorktreePackageHandOver {
+                real_git: invocation.context.real_git.as_path(),
+                common_dir: after.common_dir.as_path(),
+                destination: root.as_path(),
+                source: source_root.as_path(),
+                quiet: invocation.quiet,
+                notices: &mut *stderr,
+            });
     }
 }
 
@@ -157,7 +126,7 @@ fn repair_created(
 /// ```ts
 /// function noteTheStepsTheRepairMeasured(did: WhatTheRepairDid) { for (const [name, spent] of did.steps) addTiming.noteWork(name, spent); }
 /// ```
-#[cfg(target_os = "linux")]
+#[cfg(all(test, target_os = "linux"))]
 pub(crate) fn note_the_steps_the_repair_measured(did: WhatTheRepairDid) {
     for (name, spent) in did.steps {
         // What: `name.as_str()` lends the owned `String` as the `&str` the recorder takes.

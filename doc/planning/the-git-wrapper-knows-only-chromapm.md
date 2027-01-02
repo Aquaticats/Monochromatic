@@ -1268,6 +1268,50 @@ Remaining for this part:
 the wrapper's call to `chromapm install --background`,
 and the removal wait for chromapm's worker.
 
+Done by Claude unapproved and non-final on 2027-01-01T13:55:13-05:00:
+the new worktree half of part 8 is built.
+After the fill the add writes one relink record naming its folder and the source folder it may borrow from,
+and the commit service calls
+`chromapm install --frozen-lockfile --folder <folder> --same-allowance-as <source> --background`
+once there;
+the add runs no relink of its own and starts no library repair.
+A missing chromapm,
+a chromapm that exits 2 for the unknown `--background` option,
+and one that fails each leave the worktree made,
+write one notice in that worktree naming the wrapper's command
+`pants --no-pantsd run //:chromapm.install` and the chromapm folder command,
+and settle the record once without a retry.
+The wrapper adds no lock around the service call;
+chromapm's own lock covers its worker.
+The merge still uses the library in `worktree_packages_follow_the_lock_a_merge_brought.rs`
+(`RelinkTool::Pnpm`,
+`manual_command`,
+`is_inside_the_worktree`,
+`RepairEnvironment`,
+`hand_over_to_the_service`)
+and its old relink record runs the library's pnpm tool in `package_repair_relink_job.rs`.
+Controls changed because their subject moved to chromapm:
+`pnpm_runs_in_the_new_worktree_only` and `real_pnpm_relinks_a_global_virtual_store_install` were removed
+(the copied-folder relink now lives in `package/chromapm/cli/tests/background_package_relink.rs`);
+`pnpm_runs_after_the_snapshot_rung` became `an_add_after_the_snapshot_rung_calls_chromapm`;
+`a_failing_pnpm_never_fails_the_add` and `a_missing_pnpm_never_fails_the_add` became
+`a_failing_chromapm_never_fails_the_add`,
+`a_missing_chromapm_never_fails_the_add` and `an_old_chromapm_never_fails_the_add`;
+the common-directory controls became `no_add_asks_git_for_the_common_directory`;
+`quiet_runs_the_repair_and_says_nothing_about_success` became
+`quiet_hands_the_worktree_to_chromapm_and_says_nothing_about_success`;
+the two wake controls that checked the add relinking the worktree itself were removed
+because the add relinks nothing now.
+The new controls are `a_new_worktrees_record_calls_chromapm_once_with_the_folder_and_flags`,
+`a_new_worktrees_record_where_nothing_is_stale_settles_done`,
+the three failing-case controls in `package_repair_relink_job_tests.rs`,
+`an_add_calls_chromapm_once_with_the_folder_and_flags_after_the_fill`
+and `an_add_where_nothing_is_stale_still_calls_chromapm_once`.
+Left for part 8:
+the merge's call to the same install,
+the removal wait for chromapm's worker (another writer),
+and the paired timing runs of new and old wrapper add.
+
 ### Part 9: the guard asks chromapm for cache folders
 
 Result:
