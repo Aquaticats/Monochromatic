@@ -1293,18 +1293,22 @@ fn two_clients_while_no_open_file_is_left_both_hear_full() -> std::io::Result<()
 }
 
 /// What:
-///     A server whose reserve was given away and could not be reopened waits for room and serves again.
+///     A server whose reserve was given away waits for room,
+///     refuses the waiting client in words,
+///     keeps its number as the next reserve and serves the client after it.
 /// Why:
 ///     Losing the reserve must not end the accepting loop;
-///     the next client after descriptors return is served.
+///     the client that waited while all files were taken hears "full" in words,
+///     and once room returns the next client is served.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('a server without its reserve keeps serving', () => { });
+/// test('a server without its reserve refuses the waiting client and serves again', () => { });
 /// ```
 #[cfg(target_os = "linux")]
 #[test]
-fn a_server_without_its_reserve_keeps_serving_after_no_open_file_is_left() -> std::io::Result<()> {
+fn a_server_without_its_reserve_refuses_the_waiting_client_and_serves_again()
+-> std::io::Result<()> {
     let mut server = start_test_server("emfile-no-reserve", true)?;
     let (saved, _count, _before, _after) = lower_open_file_limit_to_open_count(&server)?;
     std::fs::write(server.directory.join("go"), b"go")?;
@@ -1325,11 +1329,99 @@ fn a_server_without_its_reserve_keeps_serving_after_no_open_file_is_left() -> st
         )));
     }
     restored?;
-    let mut next = outcome?;
+    let refused = outcome
+        .err()
+        .expect("the waiting client is refused in words");
+    assert_eq!(
+        refused.kind(),
+        ErrorKind::WouldBlock,
+        "the waiting client hears full: {refused}"
+    );
+    let mut next = connect(&server.address, PATIENCE)?;
     next.set_read_limit(WAIT)?;
     let mut answer = Vec::new();
     next.read_to_end(&mut answer)?;
     assert_eq!(answer, b"answer");
+    return Ok(());
+}
+
+/// What:
+///     A client that connects while every open file is taken is refused in words within a bound,
+///     also after the reserve was lost once,
+///     and the next client while all files stay taken is refused at once.
+/// Why:
+///     A lost reserve must not leave the next client waiting in silence;
+///     the waiting client's own number,
+///     taken as soon as one accept succeeds,
+///     becomes the next reserve.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a client is refused in words within a bound after the reserve was lost once', () => { });
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+fn a_client_is_refused_in_words_within_a_bound_after_the_reserve_was_lost_once()
+-> std::io::Result<()> {
+    let server = start_test_server("emfile-lost", true)?;
+    let (saved, _count, _before, _after) = lower_open_file_limit_to_open_count(&server)?;
+    std::fs::write(server.directory.join("go"), b"go")?;
+    let address = server.address.clone();
+    let connecting = std::thread::spawn(move || return connect(&address, WAIT));
+    // The client waits while every open file is taken and the reserve is lost.
+    std::thread::sleep(Duration::from_millis(150));
+    if connecting.is_finished() {
+        let outcome = connecting.join().expect("the connecting thread ran");
+        let heard = match outcome {
+            Ok(_connection) => String::from("a connection"),
+            Err(error) => format!("{error}"),
+        };
+        restore_open_file_limit(&server, saved)?;
+        return Err(std::io::Error::other(format!(
+            "the client heard an answer while every open file was taken and the reserve was lost: {heard}"
+        )));
+    }
+    // Freeing one descriptor gives the accept room to take the waiting client.
+    std::fs::write(server.directory.join("free"), b"free")?;
+    let outcome = connecting.join().expect("the connecting thread ran");
+    if let Err(error) = &outcome {
+        if error.kind() == ErrorKind::TimedOut {
+            restore_open_file_limit(&server, saved)?;
+            return Err(std::io::Error::other(format!(
+                "the client heard nothing within its bound after the reserve was lost: {error}"
+            )));
+        }
+    }
+    let refused = match outcome {
+        Ok(_connection) => {
+            restore_open_file_limit(&server, saved)?;
+            return Err(std::io::Error::other(
+                "the waiting client was served while every open file was taken and the reserve was lost",
+            ));
+        }
+        Err(error) => error,
+    };
+    assert_eq!(
+        refused.kind(),
+        ErrorKind::WouldBlock,
+        "the waiting client hears full in words: {refused}"
+    );
+    // The connection's own number became the reserve, so the next client hears full at once.
+    let second = connect(&server.address, WAIT);
+    restore_open_file_limit(&server, saved)?;
+    let second_refused = match second {
+        Ok(_connection) => {
+            return Err(std::io::Error::other(
+                "the next client was served after the waiting client's number became the reserve",
+            ));
+        }
+        Err(error) => error,
+    };
+    assert_eq!(
+        second_refused.kind(),
+        ErrorKind::WouldBlock,
+        "the next client hears full in words: {second_refused}"
+    );
     return Ok(());
 }
 
