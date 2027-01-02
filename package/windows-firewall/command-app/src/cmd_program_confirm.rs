@@ -310,6 +310,32 @@ fn blocked_folder_for(
 }
 
 /// What:
+///     `service_answers_or_report` reads the service answers or shows the matching failure screen.
+/// Why:
+///     Both confirmations read the same answers,
+///     and report silence,
+///     a refusal or still-working work the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function serviceAnswersOrReport(env: Environment): AnswersView | undefined
+/// ```
+fn service_answers_or_report(env: &mut dyn Environment) -> Option<AnswersView> {
+    let answer: ReadAnswer<AnswersView> = env.service_answers();
+    return match answer {
+        ReadAnswer::Value(value) => Some(value),
+        ReadAnswer::Refused(reason) => {
+            show_screen(env, &change_failed_screen(reason.as_str()));
+            None
+        }
+        ReadAnswer::NoAnswer => {
+            show_screen(env, &service_not_answering_screen());
+            None
+        }
+    };
+}
+
+/// What:
 ///     `confirm_program_change` shows the program with its full path and applies the confirmed answer.
 /// Why:
 ///     Every program change shows the full path before asking `y` and sends the seen fact as data.
@@ -329,21 +355,8 @@ pub(crate) fn confirm_program_change(
         signer: program.signer.clone(),
         limit: None,
     };
-    let answers_answer: ReadAnswer<AnswersView> = env.service_answers();
-    // The service reply is matched: a value goes on, a refusal names its reason on a failure screen,
-    // and silence gets the not-answering screen; both failures end the command with code 1.
-    let answers: AnswersView = match answers_answer {
-        ReadAnswer::Value(value) => value,
-        ReadAnswer::Refused(reason) => {
-            let screen: Screen = change_failed_screen(reason.as_str());
-            show_screen(env, &screen);
-            return 1;
-        }
-        ReadAnswer::NoAnswer => {
-            let screen: Screen = service_not_answering_screen();
-            show_screen(env, &screen);
-            return 1;
-        }
+    let Some(answers): Option<AnswersView> = service_answers_or_report(env) else {
+        return 1;
     };
     let (managed_names, removable): (Vec<String>, Vec<OtherRule>) =
         whole_program_blocks_for_allow(env, action, &program);
@@ -453,19 +466,8 @@ pub(crate) fn confirm_folder_change(
         }
     };
     let program_count: usize = programs.len();
-    let answers_answer: ReadAnswer<AnswersView> = env.service_answers();
-    let answers: AnswersView = match answers_answer {
-        ReadAnswer::Value(value) => value,
-        ReadAnswer::Refused(reason) => {
-            let screen: Screen = change_failed_screen(reason.as_str());
-            show_screen(env, &screen);
-            return 1;
-        }
-        ReadAnswer::NoAnswer => {
-            let screen: Screen = service_not_answering_screen();
-            show_screen(env, &screen);
-            return 1;
-        }
+    let Some(answers): Option<AnswersView> = service_answers_or_report(env) else {
+        return 1;
     };
     let folder: WhatAFolderIs = env.what_a_folder_is(&path);
     // Windows names programs by their real path,

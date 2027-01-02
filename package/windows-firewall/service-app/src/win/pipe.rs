@@ -11,7 +11,7 @@
 //! ```
 
 /// What:
-///     `std::sync::{ Arc, atomic::{ AtomicUsize, Ordering }, mpsc::Sender }` cap workers and share the runtime queue.
+///     `std::sync::{ Arc, mpsc::Sender }` share the runtime queue and connection state.
 /// Why:
 ///     A flood of silent clients must not consume unbounded service threads.
 ///
@@ -25,24 +25,17 @@
 /// // Built in: new Map().
 /// ```
 /// What:
-///     `std::sync::{ Arc, OnceLock, atomic, mpsc::Sender }` share counters,
-///     the stop event and the runtime queue.
+///     `std::sync::{ Arc, OnceLock, mpsc::Sender }` share the stop event and the runtime queue.
 /// Why:
-///     Listener and worker threads share connection limits,
-///     the stop event and send events to the runtime.
+///     Listener and worker threads share the stop event and send events to the runtime.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Shared counters and event sender.
+/// // Shared event sender and stop flag.
 /// ```
 use std::sync::{
     Arc,
     OnceLock,
-    atomic::{
-        AtomicBool,
-        AtomicUsize,
-        Ordering,
-    },
     mpsc::Sender,
 };
 /// What:
@@ -61,6 +54,24 @@ use std::time::{
 };
 
 /// What:
+///     `crate::pipe_instance_order::{ REQUEST_QUEUED, request_is_taken, request_not_taken_refusal, take_request, withdraw_request }`
+///     decide whether a queued request was taken or withdrawn.
+/// Why:
+///     A request the loop never took is withdrawn so it cannot run later.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { REQUEST_QUEUED, requestIsTaken, requestNotTakenRefusal, takeRequest, withdrawRequest } from '../pipe_instance_order';
+/// ```
+use crate::pipe_instance_order::{
+    REQUEST_QUEUED,
+    STILL_WORKING_QUIET_SECONDS,
+    TAKING_REQUEST_LIMIT_SECONDS,
+    request_is_taken,
+    request_not_taken_refusal,
+    withdraw_request,
+};
+/// What:
 ///     `crate::win::pipe_connection::{ TimedPipe, client_has_raised_rights, create_pipe_instance, refused_message, request_allowed_on_channel, send_reply }`
 ///     are the connected-pipe operations used by the listener and worker.
 /// Why:
@@ -76,6 +87,25 @@ use crate::win::pipe_connection::{
     refused_message,
     request_allowed_on_channel,
     send_reply,
+};
+/// What:
+///     `std::sync::atomic::{ AtomicBool, AtomicU8, AtomicUsize, Ordering }` hold one request's queued,
+///     taken or withdrawn state,
+///     whether its client left,
+///     the raw client handle and the memory ordering.
+/// Why:
+///     The runtime and its worker decide without a lock who answers for a request,
+///     and a change is dropped when its client left before it was applied.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Shared atomic state byte, cancellation flag and raw handle value.
+/// ```
+use std::sync::atomic::{
+    AtomicBool,
+    AtomicU8,
+    AtomicUsize,
+    Ordering,
 };
 /// What:
 ///     `wfwc_service_messages::{ ClientMessage, FrameError, MESSAGE_TIME_LIMIT_SECONDS, PROTOCOL_VERSION, Reply, Request, ServerMessage, decode_client_message, read_frame }`
@@ -240,7 +270,7 @@ pub enum JobReply {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PipeJob = { kind: 'pipe'; channel: ChannelKind; request: Request; reply: Sender<JobReply>; cancelled: AtomicBool };
+/// type PipeJob = { kind: 'pipe'; channel: ChannelKind; request: Request; reply: Sender<JobReply>; taking: AtomicU8; cancelled: AtomicBool; clientHandle: AtomicUsize };
 /// ```
 pub struct PipeJob {
     /// The channel that received the request.
@@ -249,9 +279,11 @@ pub struct PipeJob {
     pub request: Request,
     /// The sender the runtime uses for progress and the final reply.
     pub reply: Sender<JobReply>,
+    /// Whether the runtime loop took the request or the worker withdrew it.
+    pub taking: Arc<AtomicU8>,
     /// Whether the client left before the change began.
     pub cancelled: Arc<AtomicBool>,
-    /// The raw connected handle so the runtime can check the client is still there.
+    /// The raw connected handle for checking the client is still there.
     pub client_handle: Arc<AtomicUsize>,
 }
 
@@ -348,9 +380,12 @@ unsafe impl Send for SendHandle {}
 
 /// What:
 ///     `serve_client` checks elevation on the changing pipe,
-///     reads one frame and writes one reply.
+///     reads one frame and writes its progress frames,
+///     still-working words and final reply.
 /// Why:
-///     Each connection carries one request and one reply and failures stay inside this worker.
+///     Each connection carries one request;
+///     a taken request hears it is still worked on until its real answer arrives,
+///     and failures stay inside this worker.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -400,13 +435,19 @@ pub(crate) fn serve_client(
         );
         return;
     }
+    let taking: Arc<AtomicU8> = Arc::new(AtomicU8::new(REQUEST_QUEUED));
+    // What: `cancelled` records that the client left before its change began.
+    // Why: A change whose client left while its target is still observed changes nothing.
     let cancelled: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
+    // What: `client_handle` holds the raw connected handle for one more client check before applying.
+    // Why: A client can leave between the worker's check and the runtime's apply.
     let client_handle: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(handle.0 as usize));
     let (reply_sender, reply_receiver) = std::sync::mpsc::channel::<JobReply>();
     let job = PipeJob {
         channel,
         request: message.request,
         reply: reply_sender,
+        taking: taking.clone(),
         cancelled: cancelled.clone(),
         client_handle,
     };
@@ -418,11 +459,16 @@ pub(crate) fn serve_client(
     {
         return;
     }
+    let not_taken_by: Instant = Instant::now() + Duration::from_secs(TAKING_REQUEST_LIMIT_SECONDS);
+    let still_working_after: Duration = Duration::from_secs(STILL_WORKING_QUIET_SECONDS);
+    let mut taken: bool = false;
+    let mut quiet_since: Instant = Instant::now();
     loop {
         match reply_receiver.recv_timeout(Duration::from_millis(50)) {
             Ok(JobReply::Progress {
                 reply,
             }) => {
+                quiet_since = Instant::now();
                 pipe.deadline = Instant::now() + limit;
                 send_reply(
                     &mut pipe,
@@ -448,8 +494,41 @@ pub(crate) fn serve_client(
             Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return,
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
                 if !client_still_connected(handle) {
+                    // What: Mark the request cancelled before returning on a client that left.
+                    // Why: Its observation stops and its ready change is never applied.
                     cancelled.store(true, Ordering::SeqCst);
+                    if !taken && !request_is_taken(&taking) {
+                        let _ = withdraw_request(&taking);
+                    }
                     return;
+                }
+                let now: Instant = Instant::now();
+                if !taken {
+                    if request_is_taken(&taking) {
+                        taken = true;
+                        quiet_since = now;
+                    } else if now >= not_taken_by {
+                        if withdraw_request(&taking) {
+                            pipe.deadline = now + limit;
+                            send_reply(&mut pipe, refused_message(request_not_taken_refusal()));
+                            return;
+                        }
+                        taken = true;
+                        quiet_since = now;
+                    }
+                }
+                if taken && now.duration_since(quiet_since) >= still_working_after {
+                    // What: Send one still-working word and reset its quiet interval.
+                    // Why: The client keeps waiting for the real answer however many intervals it takes.
+                    pipe.deadline = now + limit;
+                    send_reply(
+                        &mut pipe,
+                        ServerMessage {
+                            version: PROTOCOL_VERSION,
+                            reply: Reply::StillWorking,
+                        },
+                    );
+                    quiet_since = now;
                 }
             }
         }
