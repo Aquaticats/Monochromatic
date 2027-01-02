@@ -4,8 +4,8 @@
 
  The create passes `--no-service-account --no-scopes` so the guest receives no
  project credential, places only the host's public key in the instance metadata
- for the fixed `ubuntu` account, and either asks for no external address on the
- IAP route or leaves the ephemeral external address for the `external-ip` route.
+ for the fixed `ubuntu` account, and leaves Compute Engine's ephemeral external
+ address in place on both routes.
 
  @module
  */
@@ -16,7 +16,6 @@ import {
   GCLOUD_DEFAULT_IMAGE_PROJECT,
   GCLOUD_GUEST_ACCOUNT,
   GCLOUD_PLAIN_IMAGE_NAME,
-  type GcloudNetworkRoute,
 } from './config.ts';
 import {
   GCLOUD_CACHYOS_GUEST_ACCOUNT,
@@ -350,24 +349,21 @@ export function gcloudImageArgs({
 }
 
 /**
- The network flags one create passes: the default network and subnet, the
- `mvm-ssh` target tag, and no external address on the `iap-nat` route; the
- other routes leave Compute Engine's ephemeral external address in place.
-
- @param route - the network route the backend uses
+ The network flags one create passes: the default network and subnet, and the
+ `mvm-ssh` target tag; Compute Engine's ephemeral external address stays in place
+ on both routes.
 
  @returns the network flags
 
  @example
  ```ts
- gcloudNetworkArgs('iap-nat'); // ['--network=default', '--subnet=default', '--no-address', '--tags=mvm-ssh']
+ gcloudNetworkArgs(); // ['--network=default', '--subnet=default', '--tags=mvm-ssh']
  ```
  */
-export function gcloudNetworkArgs(route: GcloudNetworkRoute,): readonly string[] {
+export function gcloudNetworkArgs(): readonly string[] {
   return [
     '--network=default',
     '--subnet=default',
-    ...((route === 'iap-nat') ? ['--no-address',] : []),
     '--tags=mvm-ssh',
   ];
 }
@@ -507,7 +503,7 @@ export function gcloudMaintenanceArgs({
 /**
  The complete `gcloud compute instances create` command after `gcloud`: the full
  machine name, which the guest also calls itself, machine type, image or snapshot, boot disk, credential-less service
- account, network route, labels, metadata, provisioning model, zone and project.
+ account, labels, metadata, provisioning model, zone and project.
 
  @param attempt - zone and type attempt being made
 
@@ -525,15 +521,13 @@ export function gcloudMaintenanceArgs({
 
  @param publicKey - trimmed host public key line
 
- @param route - the network route the backend uses
-
  @param snapshot - snapshot name a clone boots from, or omitted for a fresh image
 
  @returns the words after `gcloud`
 
  @example
  ```ts
- const args = gcloudCreateArgs({ attempt, fullName: 'mvm-dev-01', labels: 'mvm=true', model: 'SPOT', projectArgs: [], publicKey, route: 'iap-nat' });
+ const args = gcloudCreateArgs({ attempt, fullName: 'mvm-dev-01', labels: 'mvm=true', model: 'SPOT', projectArgs: [], publicKey });
  ```
  */
 export function gcloudCreateArgs({
@@ -547,7 +541,6 @@ export function gcloudCreateArgs({
   model,
   projectArgs,
   publicKey,
-  route,
   snapshot,
 }: {
   readonly attempt: GcloudCreateAttempt;
@@ -560,7 +553,6 @@ export function gcloudCreateArgs({
   readonly model: GcloudProvisioningModel;
   readonly projectArgs: readonly string[];
   readonly publicKey: string;
-  readonly route: GcloudNetworkRoute;
   readonly snapshot?: string;
 },): readonly string[] {
   return [
@@ -581,7 +573,7 @@ export function gcloudCreateArgs({
     `--boot-disk-type=${attempt.bootDiskType}`,
     '--no-service-account',
     '--no-scopes',
-    ...gcloudNetworkArgs(route,),
+    ...gcloudNetworkArgs(),
     `--labels=${labels}`,
     gcloudMetadataArg({
       ...(labelListNamesCachyos(labels,) ? { account: GCLOUD_CACHYOS_GUEST_ACCOUNT, } : {}),
