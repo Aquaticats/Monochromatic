@@ -1,14 +1,216 @@
 //! Start-up:
 //! reads the options,
 //! opens the window and puts the parts together.
-use bevy::prelude::*;
-use bevy::render::view::screenshot::{Screenshot, save_to_disk};
-use bevy::time::TimeUpdateStrategy;
-use bevy::window::{MonitorSelection, PresentMode, WindowMode, WindowResolution};
-use gold_inside_out::game::{Body, Goals, Mode, Scroll, Upgrades, Wallet, bot, flight, planes, tape, weapons};
-use gold_inside_out::render::{Quality, SmallPictures, Want};
-use std::time::Duration;
+//!
+//! What:
+//!     The desktop program of the game:
+//!     it reads the command line into options,
+//!     builds the window and the app with the library's plugins,
+//!     adds the systems each option asks for,
+//!     and runs the app.
+//! Why:
+//!     A player starts the game with this program,
+//!     and the headless tools and the tests import the library instead.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // main.ts: read the command line, build the app with the options' systems and run it.
+//! ```
+//!
+//! The parts beside this file,
+//! each built on the ones before it:
+//! `holding_a_plane_still.rs` holds `Pose` and the systems that hold one plane still for pictures;
+//! `lining_up_planes_for_pictures.rs` holds `line_worn` and `line_up`,
+//! which line planes and enemies up around that plane;
+//! `saving_film_frames.rs` holds `Film` and `shoot_film`,
+//! which save the frames of `--film`.
 
+/// What:
+///     `mod holding_a_plane_still;` declares the part `holding_a_plane_still.rs` beside this file under `src/`.
+/// Why:
+///     The `Pose` resource of a plane held still,
+///     and the systems `hold_from`,
+///     `hold` and `trigger` that hold it there and point its guns.
+mod holding_a_plane_still;
+/// What:
+///     `mod lining_up_planes_for_pictures;` declares the part `lining_up_planes_for_pictures.rs` beside this file under `src/`.
+/// Why:
+///     The systems `line_worn` and `line_up`,
+///     which line planes and enemies up around the held plane.
+mod lining_up_planes_for_pictures;
+/// What:
+///     `mod saving_film_frames;` declares the part `saving_film_frames.rs` beside this file under `src/`.
+/// Why:
+///     The `Film` resource and the `shoot_film` system that save the frames of `--film`.
+mod saving_film_frames;
+
+/// What:
+///     `use bevy::prelude::*;` brings Bevy's most used names into this file:
+///     the types `Window`,
+///     `AppExit`,
+///     `State` and `MessageReader`,
+///     the resources and queries `Res`,
+///     `ResMut`,
+///     `Local` and `Query`,
+///     the schedule labels `Update`,
+///     `Startup`,
+///     `First`,
+///     `FixedUpdate`,
+///     `FixedPostUpdate`,
+///     `Last`,
+///     `OnEnter` and `OnExit`,
+///     the `default()` helper,
+///     and the methods that add systems and fix their order,
+///     such as `add_systems`,
+///     `run_if` and `in_state`.
+/// Why:
+///     `main` builds the window and the app,
+///     and adds the systems each option asks for in one of those schedules,
+///     ordered against the rules' steps and each other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AppExit, First, FixedPostUpdate, FixedUpdate, Last, Local, MessageReader, OnEnter, OnExit, Query, Res, ResMut, Startup, State, Update, Window, default } from 'bevy';
+/// ```
+use bevy::prelude::*;
+/// What:
+///     `TimeUpdateStrategy` is Bevy's setting for how the clock of the app moves forward:
+///     `ManualDuration` makes every frame advance the game clock by exactly the length given.
+/// Why:
+///     `--film` sets one frame to one thirtieth of a second however long it takes to draw,
+///     so the same film comes out on every computer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TimeUpdateStrategy } from '@bevy/time';
+/// ```
+use bevy::time::TimeUpdateStrategy;
+/// What:
+///     Four names of Bevy's window module:
+///     `WindowResolution` is the size of the game's picture in pixels,
+///     `PresentMode` says whether drawing waits for the screen,
+///     `WindowMode` chooses between a window and full screen,
+///     and `MonitorSelection` picks the screen that full screen uses.
+/// Why:
+///     `main` builds the window from `--size`,
+///     `--no-vsync` and `--fullscreen`,
+///     and passes it to the library that opens it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MonitorSelection, PresentMode, WindowMode, WindowResolution } from '@bevy/window';
+/// ```
+use bevy::window::{MonitorSelection, PresentMode, WindowMode, WindowResolution};
+/// What:
+///     These names come from the game's library,
+///     `gold_inside_out`:
+///     `Mode` is what the player is doing,
+///     `Wallet` is the gold in the purse,
+///     `Upgrades` is what gold bought,
+///     `Goals` is what the run wrecked and needs,
+///     `planes` is the module of your planes with `KINDS` and `Plane`,
+///     and `tape` is the module of recordings with `Tape`,
+///     `Recorder`,
+///     `Player`,
+///     `skip` and `digest`.
+/// Why:
+///     `main` starts the game with a plane from `--with`,
+///     gear from `--gear`,
+///     gold from `--gold`,
+///     goes to the flight mode for `--demo` and `--shop`,
+///     records and replays a tape,
+///     and `say_end` prints the goals,
+///     the wallet and the tape's digest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Goals, Mode, Upgrades, Wallet } from 'gold_inside_out/game';
+/// import * as planes from 'gold_inside_out/game/planes';
+/// import * as tape from 'gold_inside_out/game/tape';
+/// ```
+use gold_inside_out::game::{Goals, Mode, Upgrades, Wallet, planes, tape};
+/// What:
+///     Two names come from the library's render module:
+///     `Want` is the three-way choice for a picture effect (on,
+///     off,
+///     or decided from the graphics card),
+///     and `SmallPictures` is the marker resource that asks for half-size plane pictures.
+/// Why:
+///     `main` turns `--no-reflections` and `--no-glow` into `Want::Off`,
+///     `--all` into `Want::On`,
+///     and `--phone` and `--small-pictures` into `SmallPictures`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SmallPictures, Want } from 'gold_inside_out/render';
+/// ```
+use gold_inside_out::render::{SmallPictures, Want};
+/// What:
+///     `Duration` is the standard library's length of time in seconds and nanoseconds.
+/// Why:
+///     `--film` gives `TimeUpdateStrategy::ManualDuration` one frame as a `Duration` of one thirtieth of a second.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: measured in milliseconds, e.g. 1000 / 30.
+/// ```
+use std::time::Duration;
+/// What:
+///     Four names come from the part `src/holding_a_plane_still.rs`:
+///     `Pose` is the resource of the plane held still,
+///     `hold_from` counts the frames and sets the scale around the held frame,
+///     `hold` puts the plane at the pose and `trigger` holds the trigger down.
+/// Why:
+///     `--pose` and `--fire` build a `Pose` from their values and register the three systems in the schedules they need.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Pose, hold, holdFrom, trigger } from './holding_a_plane_still';
+/// ```
+use holding_a_plane_still::{Pose, hold, hold_from, trigger};
+/// What:
+///     Two names come from the part `src/lining_up_planes_for_pictures.rs`:
+///     `line_worn` lines up planes whole,
+///     at half hull and nearly gone,
+///     and `line_up` lines up every kind of enemy.
+/// Why:
+///     `--worn` registers `line_worn` and `--parade` and `--rivals` register `line_up`,
+///     each after `hold` so the held plane is in place first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { lineUp, lineWorn } from './lining_up_planes_for_pictures';
+/// ```
+use lining_up_planes_for_pictures::{line_up, line_worn};
+/// What:
+///     Two names come from the part `src/saving_film_frames.rs`:
+///     `Film` is the resource of a film to save,
+///     and `shoot_film` saves its frames and ends the program after the last.
+/// Why:
+///     `--film` builds a `Film` from its four values and registers `shoot_film` on the last schedule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Film, shootFilm } from './saving_film_frames';
+/// ```
+use saving_film_frames::{Film, shoot_film};
+
+/// What:
+///     `const HELP: &str` is the whole help text of the program:
+///     its name and what it is,
+///     then one line for each option with an example value and what it does.
+/// Why:
+///     `--help` prints it,
+///     and an option the program does not know prints it under the message that names the option,
+///     so a person can see every option in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const HELP = `
+/// Gold Inside Out: a faux 3D plane shooter
+///   --fullscreen          start in full screen
+///   ...`;
+/// ```
 const HELP: &str = "\
 Gold Inside Out: a faux 3D plane shooter
 
@@ -32,16 +234,40 @@ Gold Inside Out: a faux 3D plane shooter
   --help                show this text
 ";
 
-#[derive(Resource, Clone)]
-struct Film {
-    dir: String,
-    /// First and last frame to keep.
-    from: u32,
-    to: u32,
-    every: u32,
-    at: u32,
-}
-
+/// What:
+///     `fn main` is the program's entry point:
+///     it reads the command line into one variable per option,
+///     builds the window from `--size`,
+///     `--no-vsync` and `--fullscreen`,
+///     refuses to start on Linux without a Wayland desktop,
+///     builds the app with the library's start-up and the picture choices,
+///     and adds the systems and resources each option asks for:
+///     `--film` and `--pose`,
+///     `--worn` and `--parade`,
+///     `--shop` and `--demo`,
+///     `--left`,
+///     `--with`,
+///     `--gear`,
+///     `--hurt`,
+///     `--used` and `--gold`,
+///     `--record` and `--replay`,
+///     then runs the app until it ends.
+/// Why:
+///     Every way of starting the game,
+///     for playing,
+///     for testing a rule or taking a picture,
+///     is one command line,
+///     and this function turns that line into the app it asks for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function main(): void {
+///   const args = process.argv.slice(2);
+///   // parse each option into a variable
+///   // build the window and the app, add the systems the options ask for
+///   app.run();
+/// }
+/// ```
 fn main() {
     let mut args = std::env::args().skip(1).peekable();
     let (mut quality, mut full, mut auto) = gold_inside_out::settings::load();
@@ -293,160 +519,50 @@ fn main() {
     app.run();
 }
 
+/// What:
+///     `say_end` prints one line when the game is won or lost:
+///     which of the two it was,
+///     the seconds flown,
+///     the steps taken,
+///     the planes lost,
+///     the gold left,
+///     and the tape's digest of the state in sixteen hexadecimal digits.
+/// Why:
+///     `--record` and `--replay` run the same game twice,
+///     and two computers that print the same line,
+///     digest included,
+///     prove the game ended the same to the last digit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sayEnd(world: World): void {
+///   const [g, state] = [world.resource(Goals), tape.digest(world)];
+///   const how = world.resource(State<Mode>).get() === Mode.Won ? 'Won' : 'Lost';
+///   console.log(`${how} after ${g.seconds} s, ... state ${state}`);
+/// }
+/// ```
 fn say_end(world: &mut World) {
     let (g, state) = (*world.resource::<Goals>(), tape::digest(world));
     let how = if *world.resource::<State<Mode>>().get() == Mode::Won { "Won" } else { "Lost" };
     println!("{how} after {:.0} s, {} steps, {} planes lost, {} gold left, state {state:016x}", g.seconds, world.resource::<gold_inside_out::game::Clock>().0, g.planes_lost, world.resource::<Wallet>().gold);
 }
 
-#[derive(Resource)]
-struct Pose {
-    at: Vec3,
-    from: u32,
-    now: u32,
-    fire: Option<f32>,
-    rivals: bool,
-}
-fn hold_from(mut commands: Commands, mut p: ResMut<Pose>, mut q: ResMut<Quality>, mut full: Local<f32>) {
-    if p.now == 0 {
-        *full = q.scale;
-        q.scale = if p.from > 0 { 0.2 } else { q.scale };
-    }
-    p.now += 1;
-    if p.now == p.from {
-        q.scale = *full;
-        commands.remove_resource::<bot::Bot>();
-    }
-}
-fn hold(mut commands: Commands, shots: Query<Entity, With<weapons::Shot>>, p: Res<Pose>, up: Res<Upgrades>, mut planes: Query<(&mut planes::Plane, &mut Body)>, mut scroll: ResMut<Scroll>) {
-    if p.now < p.from {
-        return;
-    }
-    for e in shots.iter().filter(|_| p.fire.is_none()) {
-        commands.entity(e).despawn();
-    }
-    for (mut q, mut b) in &mut planes {
-        if q.lead {
-            q.status = planes::Status::Flying;
-            (q.air, q.ahead, q.hull, q.safe) = (flight::Air::default(), 0.0, planes::full_hull(q.kind, &up), 0.0);
-            b.jump(p.at);
-        }
-    }
-    *scroll = Scroll { y: p.at.y, prev: p.at.y, ..default() };
-}
-
-fn trigger(p: Res<Pose>, mut pilot: ResMut<gold_inside_out::game::Pilot>) {
-    if let Some(up) = p.fire.filter(|_| p.now >= p.from) {
-        *pilot = gold_inside_out::game::Pilot { guns: true, aim: Some(Vec2::new(0.0, up)), ..default() };
-    }
-}
-
-/// Planes of both sides around the one that is held still:
-/// whole,
-/// at half their hull,
-/// and nearly gone.
-fn line_worn(mut commands: Commands, p: Res<Pose>, up: Res<Upgrades>, mut foes: Query<(Entity, &mut gold_inside_out::game::foes::Foe, &mut Body)>, mut planes: Query<(Entity, &mut planes::Plane, &mut Body), Without<gold_inside_out::game::foes::Foe>>, mut made: Local<Vec<(Entity, Vec3)>>) {
-    use planes::Kind as P;
-    use gold_inside_out::game::foes::{Foe, FoeKind as K};
-    if p.now < p.from.max(4) {
-        return;
-    }
-    const LEFT: [f32; 3] = [1.0, 0.5, 0.08];
-    if made.is_empty() {
-        let rows = [(K::Rival(P::Scythe), 40.0), (K::Scarab, 66.0)];
-        for (k, y) in rows {
-            for (i, left) in LEFT.into_iter().enumerate() {
-                let at = p.at + Vec3::new((i as f32 - 1.0) * 26.0, y, -2.0);
-                let mut f = Foe { yaw: std::f32::consts::PI, ..Foe::new(k) };
-                f.hull *= left;
-                let id = 900 + made.len() as u32;
-                made.push((commands.spawn((f, Body { id, ..Body::at(at) })).id(), at));
-            }
-        }
-        for (kind, y, gold) in [(P::Kestrel, -3.0, false), (P::Kestrel, 18.0, true)] {
-            for (i, left) in LEFT.into_iter().enumerate() {
-                let at = p.at + Vec3::new((i as f32 - 1.0) * 26.0, y, 0.0);
-                let mut q = planes::Plane { gold, status: planes::Status::Parked(0), ..planes::Plane::full(kind, &up) };
-                q.hull *= left;
-                let id = 40 + made.len() as u32;
-                made.push((commands.spawn((q, Body { id, ..Body::at(at) })).id(), at));
-            }
-        }
-    }
-    for (e, mut f, mut b) in &mut foes {
-        match made.iter().find(|m| m.0 == e) {
-            Some(m) => {
-                (f.vel, f.lean, f.yaw, f.charge, f.cool) = (Vec3::ZERO, Vec2::ZERO, std::f32::consts::PI, 0.0, 1.0);
-                b.jump(m.1);
-            }
-            None => commands.entity(e).despawn(),
-        }
-    }
-    // The one you fly is out of the picture.
-    for (e, mut q, mut b) in &mut planes {
-        match made.iter().find(|m| m.0 == e) {
-            Some(m) => {
-                (q.air, q.status) = (flight::Air::default(), planes::Status::Flying);
-                b.jump(m.1);
-            }
-            None => b.jump(p.at - Vec3::Y * 60.0),
-        }
-    }
-}
-
-/// Every kind of enemy in front of the plane that is held still:
-/// as it stood in the valley,
-/// and as a factory builds it.
-fn line_up(mut commands: Commands, p: Option<Res<Pose>>, mut foes: Query<(Entity, &mut gold_inside_out::game::foes::Foe, &mut Body)>, mut made: Local<Vec<(Entity, Vec3)>>) {
-    use gold_inside_out::game::foes::{Foe, FoeKind as K};
-    let Some(p) = p.filter(|p| p.now >= p.from.max(4)) else { return };
-    if made.is_empty() {
-        let kinds = [K::Tank, K::Golem, K::Boat, K::Mine, K::Crystal { site: 0 }, K::Prism { site: 0 }, K::Wraith, K::Scarab, K::Manta, K::Rival(planes::Kind::Tempest), K::Rival(planes::Kind::Cinder)];
-        let copies: Vec<K> = planes::KINDS.into_iter().filter(|k| k.copied()).map(K::Rival).collect();
-        for (i, k) in copies.iter().copied().enumerate().filter(|_| p.rivals) {
-            for plain in [false, true] {
-                let at = p.at + Vec3::new((i as f32 - (copies.len() - 1) as f32 * 0.5) * 21.0, if plain { 48.0 } else { 26.0 }, -4.0);
-                let f = Foe { number: if plain { 71 + 137 * i as u32 } else { 0 }, yaw: std::f32::consts::PI, ..Foe::new(k) };
-                made.push((commands.spawn((f, Body::at(at))).id(), at));
-            }
-        }
-        for (i, k) in kinds.into_iter().enumerate().filter(|_| !p.rivals) {
-            for plain in [false, true] {
-                let at = p.at + Vec3::new((i % 5) as f32 * 21.0 - if i < 5 { 42.0 } else { 31.0 }, 34.0 + if i < 5 { 0.0 } else { 44.0 } + if plain { 0.0 } else { 22.0 }, -14.0);
-                let mut f = Foe { number: if plain { [7, 23, 104, 56, 38, 41, 9, 62, 185, 71, 208][i] } else { 0 }, ..Foe::new(k) };
-                f.yaw = std::f32::consts::PI;
-                made.push((commands.spawn((f, Body::at(at))).id(), at));
-            }
-        }
-    }
-    for (e, mut f, mut b) in &mut foes {
-        match made.iter().find(|m| m.0 == e) {
-            Some(m) => {
-                (f.vel, f.lean, f.yaw, f.charge, f.cool) = (Vec3::ZERO, Vec2::ZERO, std::f32::consts::PI, 0.0, 1.0);
-                f.aim = Vec3::new(0.0, -1.0, 0.1).normalize();
-                b.jump(m.1);
-            }
-            None => commands.entity(e).despawn(),
-        }
-    }
-}
-
+/// What:
+///     `go` waits three frames and then asks the state machine to go from the title screen to `Mode::Fly`.
+/// Why:
+///     `--demo` and `--pose` start a flight without a player pressing a key,
+///     and the title screen's startup systems must have run on the first frames before it leaves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function go(next: NextState<Mode>, n: Local<number>): void {
+///   n.value += 1;
+///   if (n.value > 3) next.set(Mode.Fly);
+/// }
+/// ```
 fn go(mut next: ResMut<NextState<Mode>>, mut n: Local<u32>) {
     *n += 1;
     if *n > 3 {
         next.set(Mode::Fly);
-    }
-}
-
-fn shoot_film(mut commands: Commands, mut f: ResMut<Film>, mut exit: MessageWriter<AppExit>, waiting: Query<(), With<Screenshot>>, view: Res<gold_inside_out::render::View>, shots: Query<(&gold_inside_out::game::weapons::Shot, &gold_inside_out::game::Body)>) {
-    f.at += 1;
-    if f.at >= f.from && f.at <= f.to && (f.at - f.from) % f.every == 0 {
-        commands.spawn(Screenshot::primary_window()).observe(save_to_disk(format!("{}/{:05}.png", f.dir, f.at)));
-        // Where the enemy's shots are in that picture, to measure how well they show.
-        let list: Vec<String> = shots.iter().filter(|(s, _)| s.foe).map(|(s, b)| (s, view.project(b.pos))).map(|(s, (p, z))| format!("{:?} {:.4} {:.4} {z:.1}", s.sort, p.x, p.y).replace(", ", ",").replace(" {", "{").replace("{ ", "{").replace(" }", "}").replace(": ", ":")).collect();
-        let _ = std::fs::write(format!("{}/{:05}.txt", f.dir, f.at), list.join("\n"));
-    }
-    if f.at > f.to + 3 && waiting.is_empty() {
-        exit.write(AppExit::Success);
     }
 }
