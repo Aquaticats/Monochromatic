@@ -1107,6 +1107,7 @@ dependencies = [
  "image",
  "libc",
  "monochromatic-empty-home",
+ "monochromatic-open-file-kept-in-reserve",
  "monochromatic-speed-comparison-in-turns",
  "serde_json",
  "smithay",
@@ -1116,6 +1117,13 @@ dependencies = [
  "zbus",
  "zbus_xml",
  "zruntime",
+]
+
+[[package]]
+name = "monochromatic-open-file-kept-in-reserve"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "libc",
 ]
 
 [[package]]

@@ -203,6 +203,41 @@ fn giving_up_twice_says_no_reserve_was_held_the_second_time() {
 }
 
 /// What:
+///  Giving up the reserve and taking it back while one descriptor number is free holds it again.
+/// Why:
+///  A door that gave the reserve up for an accept that found nobody waiting restores it without waiting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a reserve given up is taken back while one place is free', () => {});
+/// ```
+#[test]
+fn a_reserve_given_up_is_taken_back_while_one_place_is_free() {
+    let reserve: OpenFileInReserve = OpenFileInReserve::open().expect("a reserve can be opened");
+    assert!(reserve.give_up(), "the reserve is given up for the look");
+    assert!(
+        !reserve.is_held(),
+        "the reserve is not held after giving it up"
+    );
+    assert!(
+        reserve
+            .take_back()
+            .expect("taking the reserve back reports no unrelated error"),
+        "a free place lets the reserve stand again"
+    );
+    assert!(
+        reserve.is_held(),
+        "the reserve is held after taking it back"
+    );
+    assert!(
+        reserve
+            .take_back()
+            .expect("taking a held reserve back reports no unrelated error"),
+        "a reserve that is already held stays held"
+    );
+}
+
+/// What:
 ///  With the file table full and another open taking the freed number on purpose,
 ///  a new client is still accepted and answered and the reserve stands again.
 /// Why:
@@ -390,6 +425,23 @@ fn a_new_client_is_answered_and_the_reserve_survives_when_another_open_takes_the
         lost.raw_os_error(),
         Some(libc::EMFILE),
         "the stolen number leaves EMFILE: {lost}"
+    );
+    // What: `take_back` asks for one free number back while the thief still holds it.
+    // Why:  no reserve can be taken back while every place is taken.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(reserve.takeBack()).toBe(false);
+    // ```
+    assert!(
+        !reserve
+            .take_back()
+            .expect("taking the reserve back reports no unrelated error"),
+        "the stolen number leaves no place to take the reserve back"
+    );
+    assert!(
+        !reserve.is_held(),
+        "the reserve is not held while its place is taken"
     );
     // What: `tokio::runtime::Builder` makes a small runtime for the recovery future.
     // Why:  `win_back` is async although the accept loop of a caller is sync or async.
