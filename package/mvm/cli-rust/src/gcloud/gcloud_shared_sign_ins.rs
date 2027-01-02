@@ -5,28 +5,171 @@
 //!     Two callers with different accounts or credential files never share one token,
 //!     and a token still valid or refused once behaves the same for every listing.
 
+/// Import the clock that reads the current moment.
+/// What:
+///     `system_clock_ms` answers wall-clock milliseconds since 1970.
+///     Its sibling `Instant` measures elapsed time and does not follow wall-clock changes.
+/// Why:
+///     A cached token's expiry is a wall-clock moment compared with now.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Date.now().
+/// ```
 use crate::files_and_records_of_this_computer::clock_and_cache_folders::system_clock_ms;
+
+/// Import the RFC 3339 moment parser for a stored token expiry.
+/// What:
+///     `parse_moment` turns RFC 3339 text into milliseconds since 1970.
+///     Its sibling `format_iso_millis` writes moments back as text.
+/// Why:
+///     gcloud's token database stores the expiry as a timestamp without a zone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Date.parse(iso).
+/// ```
 use crate::files_and_records_of_this_computer::spot_machine_log::parse_moment;
+
+/// Import the gcloud configuration readers.
+/// What:
+///     `GcloudCoreConfiguration` holds one caller's account and auth setting,
+///     `active_configuration_name` reads its active configuration name and
+///     `gcloud_configuration_folder` names its configuration folder.
+///     Their sibling is today's token database reader,
+/// which takes the account and folder.
+/// Why:
+///     A token record is shared only by callers with the same folder,
+/// configuration and account.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readGcloudCoreConfiguration } from './gcloud-configuration.ts';
+/// ```
 use crate::gcloud::gcloud_configuration::{
     GcloudCoreConfiguration,
     active_configuration_name,
     gcloud_configuration_folder,
 };
+
+/// Import the shared bounded program runner for who asked.
+/// What:
+///     `run_program_for` starts a program with who asked's environment and folder,
+/// its words and optional deadline,
+/// and answers its streams and status.
+///     Its sibling is today's `spawn`,
+/// which trims and raises typed errors.
+/// Why:
+///     Asking gcloud for a new token starts `gcloud auth print-access-token` with a deadline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runProviderCommand } from '../run-provider-command.ts';
+/// ```
 use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::run_program_for;
+
+/// Import the JavaScript whitespace trim the token check uses.
+/// What:
+///     `trim_javascript` removes the whitespace `String.prototype.trim` removes.
+///     Its sibling `str::trim` follows Unicode White_Space and differs at two code points.
+/// Why:
+///     Today's token command trims its printed newline before checking the token.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: text.trim().
+/// ```
 use monochromatic_javascript_text::trim_javascript;
+
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+///     home folder and output width.
+///     Its sibling is this process's own value for commands not moved yet.
+/// Why:
+///     The token command runs with who asked's environment and home folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { WhoAsked } from '@monochromatic-dev/who-asked-for-a-command';
+/// ```
 use monochromatic_who_asked_for_a_command::WhoAsked;
+
+/// Import the read-only SQLite connection and its value types.
+/// What:
+///     `Connection` opens gcloud's token database,
+/// `OpenFlags` chooses read-only mode and `ValueRef` reads a column.
+///     Their sibling is a read-write connection,
+/// which could create a journal in gcloud's folder.
+/// Why:
+///     The listing reads gcloud's cached token without changing its database.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DatabaseSync } from 'node:sqlite';
+/// ```
 use rusqlite::{
     Connection,
     OpenFlags,
     types::ValueRef,
 };
+
+/// Import the hash map that maps one sign-in identity to its token record.
+/// What:
+///     `HashMap` looks up a token record by its sign-in identity in expected constant time.
+///     Its sibling `BTreeMap` keeps identities sorted instead of hashed.
+/// Why:
+///     The server finds one caller's token record by account and credential files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const tokenPool = new Map<SignInIdentity, TokenState>();
+/// ```
 use std::collections::HashMap;
+
+/// Import the owned path type of a gcloud configuration folder.
+/// What:
+///     `PathBuf` owns a filesystem path that may be joined with a file name.
+///     Its sibling `Path` borrows a path and cannot outlive its source.
+/// Why:
+///     A sign-in identity keeps the credential folder past the request that read it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: string paths.
+/// ```
 use std::path::PathBuf;
+
+/// Import the shared pointer,
+/// lock and one-time initializer of the token pool.
+/// What:
+///     `Arc` shares one token record across listings,
+///     `Mutex` guards its token and `OnceLock` builds the pool once.
+///     Their sibling `Rc` is single-threaded and cannot cross connection threads.
+/// Why:
+///     Every listing of one sign-in uses the same token record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a shared object with one lock and a module-level Map.
+/// ```
 use std::sync::{
     Arc,
     Mutex,
     OnceLock,
 };
+
+/// Import the zero length used as SQLite's busy timeout.
+/// What:
+///     `Duration::ZERO` is a span of zero milliseconds.
+///     Its sibling `Duration::from_millis` names another span.
+/// Why:
+///     Today's token reader refuses to wait on a locked database and renews through gcloud at once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// new DatabaseSync(path, { readOnly: true, timeout: 0 });
+/// ```
 use std::time::Duration;
 
 /// Longest the token command may run,

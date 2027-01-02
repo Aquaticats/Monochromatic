@@ -5,11 +5,87 @@
 //!     A provider can change at any moment and this cut keeps no record of changes,
 //!     so only a listing still under way is shared and a finished one is asked anew.
 
+/// Import the project,
+/// account and auth-setting holder of a Google Cloud caller.
+/// What:
+///     `GcloudCoreConfiguration` holds the account,
+///     auth setting and project read from gcloud's configuration.
+///     Its sibling is a plain string read from the environment.
+/// Why:
+///     Two callers with different accounts or auth settings never share one listing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GcloudCoreConfiguration } from './gcloud-configuration.ts';
+/// ```
 use crate::gcloud::gcloud_configuration::GcloudCoreConfiguration;
+
+/// Import the answer type a listing returns to its caller.
+/// What:
+///     `SizesAnswer` is either the printed answer or a request to hand the command over.
+///     Its sibling is a raw exit code returned by a command line program.
+/// Why:
+///     Every caller of one shared listing copies the same answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { SizesAnswer } from '../reading-words-and-printing/answer-of-a-command.ts';
+/// ```
 use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
+
+/// Import the type holding who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+///     home folder and output width.
+///     Its sibling is this process's own environment for commands not moved yet.
+/// Why:
+///     The listing key copies every input of who asked that changes the answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { WhoAsked } from '@monochromatic-dev/who-asked-for-a-command';
+/// ```
 use monochromatic_who_asked_for_a_command::WhoAsked;
+
+/// Import the hash map that maps a listing key to its slot.
+/// What:
+///     `HashMap` looks up a value by key in expected constant time.
+///     Its sibling `BTreeMap` keeps entries sorted instead of hashed.
+/// Why:
+///     Each caller finds its running listing quickly without ordering the keys.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Map<Uint8Array, ListingSlot>.
+/// ```
 use std::collections::HashMap;
+
+/// Import the one-time initializer of the listing map.
+/// What:
+///     `OnceLock` holds a value that the first caller fills and later callers read.
+///     Its sibling `LazyLock` fills it on first dereference instead of an explicit call.
+/// Why:
+///     The map is built once and shared by every connection thread without a global initializer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let listings: Map<string, ListingSlot> | undefined;
+/// ```
 use std::sync::OnceLock;
+
+/// Import the shared pointer,
+/// wait signal and lock of one listing slot.
+/// What:
+///     `Arc` shares one slot across threads,
+///     `Mutex` guards its state and `Condvar` wakes waiting callers.
+///     Their sibling `Rc` is single-threaded and cannot cross connection threads.
+/// Why:
+///     Many callers in one server wait for one listing and all read its answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a shared object with one lock and waiters.
+/// ```
 use std::sync::{
     Arc,
     Condvar,
