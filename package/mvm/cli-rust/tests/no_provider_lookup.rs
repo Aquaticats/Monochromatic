@@ -1,7 +1,8 @@
 //! What:
 //!  Refuses a direct lookup of this process's environment,
-//!  working folder or output streams inside the folders that read who asked,
-//!  and any ask for this process's value inside the command folders.
+//!  working folder or output streams,
+//!  and a call to a shared reader that lacks a `_for` or `_to` sibling,
+//!  inside the folders that read who asked.
 //! Why:
 //!  A server answers many commands in one process,
 //!  and each command's environment,
@@ -32,28 +33,32 @@ use std::path::{
 /// the pieces it refuses there.
 /// Why:
 ///     Every folder moved onto `WhoAsked` is listed here,
-/// so a new process lookup in one of them fails this control.
-const FOLDERS: [&str; 8] = [
+/// so a new process lookup or old shared call in one of them fails this control.
+const FOLDERS: [&str; 11] = [
     "src/podman",
     "src/aws",
     "src/libvirt",
     "src/utm",
     "src/hyper_v",
     "src/gcloud",
+    "src/windows_sandbox",
+    "src/answering_host_commands",
+    "src/bringing_back_what_a_command_left",
     "src/answering_commands",
     "src/checking_and_wording_a_destroy",
 ];
 
 /// A piece of code that reads this process instead of who asked,
-/// or writes this process's streams.
+/// or writes this process's streams,
+/// or calls a shared reader that still reads this process.
 /// What:
 ///     `FORBIDDEN` lists the source pieces that must not stand in a moved folder.
 ///     Its sibling is `lookup_found_in`,
 /// which searches one source text.
 /// Why:
 ///     These folders take every fact from `WhoAsked`,
-/// so a new process lookup fails this control.
-const FORBIDDEN: [&str; 10] = [
+/// so a new process lookup or old shared call fails this control.
+const FORBIDDEN: [&str; 24] = [
     "std::env",
     "env::var",
     "env::current_dir",
@@ -64,17 +69,39 @@ const FORBIDDEN: [&str; 10] = [
     "print!(",
     "println!(",
     "eprintln!(",
+    "SshSettings::load(",
+    "socket_folder(",
+    "socket_path(",
+    "select_hosts(",
+    "worktrees_for_listing(",
+    "show_rows(",
+    "logging_differs_from_plain(",
+    "host_root_folder(",
+    "note_file_path(",
+    "warning_line(",
+    "run_program(",
+    "run_program_with_stdin_file(",
+    "run_streaming(",
+    "start_streaming_program(",
 ];
 
-/// The two command folders that never build this process's value.
+/// The moved folders that never build this process's value.
 /// What:
-///     `ANSWERING_FOLDERS` names the dispatcher's folder and the shared destroy folder.
+///     `NO_PROCESS_VALUE_FOLDERS` names every moved folder that has no call to this process's value.
 ///     Their sibling is `FOLDERS`,
-/// which also holds the provider folders.
+/// which also holds the folders that still keep one process call for a pending provider.
 /// Why:
 ///     Only `main` builds this process's value,
-/// so no file of these two folders may name `of_this_process`.
-const ANSWERING_FOLDERS: [&str; 2] = [
+/// so no file of these folders may name `of_this_process`.
+const NO_PROCESS_VALUE_FOLDERS: [&str; 10] = [
+    "src/podman",
+    "src/aws",
+    "src/libvirt",
+    "src/utm",
+    "src/gcloud",
+    "src/windows_sandbox",
+    "src/answering_host_commands",
+    "src/bringing_back_what_a_command_left",
     "src/answering_commands",
     "src/checking_and_wording_a_destroy",
 ];
@@ -85,7 +112,8 @@ const ANSWERING_FOLDERS: [&str; 2] = [
 ///     Its sibling is `FORBIDDEN`,
 /// the list most folders are searched for.
 /// Why:
-///     A comment may name the old lookup while the code reads who asked.
+///     A comment may name the old lookup while the code reads who asked,
+/// and a definition of a kept process wrapper is no call to it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -116,8 +144,21 @@ fn lookup_found_in(
             // No line comment on this line, so the whole line is code.
             None => line,
         };
+        // What: the part of this line that is a use rather than a definition.
+        // Why:  a process wrapper kept for `beam` names itself in its declaration.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const used = /(^| )fn /.test(code.trimStart()) ? '' : code;
+        // ```
+        let trimmed: &str = code.trim_start();
+        let used: &str = if trimmed.starts_with("fn ") || trimmed.contains(" fn ") {
+            ""
+        } else {
+            code
+        };
         for token in forbidden {
-            if code.contains(token) {
+            if used.contains(token) {
                 return Some(token);
             }
         }
@@ -185,9 +226,23 @@ fn the_scanner_finds_code_and_ignores_comments() {
         ),
         None
     );
+    assert_eq!(
+        lookup_found_in(
+            "let rows = show_rows(machines, prefix, true, worktrees);",
+            &FORBIDDEN
+        ),
+        Some("show_rows(")
+    );
+    assert_eq!(
+        lookup_found_in(
+            "let rows = show_rows_for(who, machines, prefix, true, worktrees);",
+            &FORBIDDEN
+        ),
+        None
+    );
 }
 
-/// No file of a moved folder reads this process or writes its streams directly.
+/// No file of a moved folder reads this process or calls a process-reading shared reader.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -214,7 +269,7 @@ fn no_moved_provider_file_reads_this_process() {
     }
 }
 
-/// No file of the command folders builds this process's value.
+/// No file of the moved folders without a process value builds this process's value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -222,10 +277,10 @@ fn no_moved_provider_file_reads_this_process() {
 /// ```
 #[test]
 fn no_answering_file_names_of_this_process() {
-    // What: the one piece these two folders may never name.
+    // What: the one piece these folders may never name.
     // Why:  only `main` builds this process's value.
     let forbidden: [&str; 1] = ["::of_this_process"];
-    for folder_name in ANSWERING_FOLDERS {
+    for folder_name in NO_PROCESS_VALUE_FOLDERS {
         for path in rust_files_in(folder_name) {
             // What: this command file's source text.
             // Why:  the scanner reads its code lines.

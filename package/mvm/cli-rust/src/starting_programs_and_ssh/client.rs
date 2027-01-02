@@ -105,19 +105,6 @@ use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{
     run_program_for,
 };
 
-/// Import who asked for a command.
-/// What:
-///     `WhoAsked` holds the caller's environment and working folder.
-///     Its sibling is this process's own value for providers not moved yet.
-/// Why:
-///     Every ssh call starts with its caller's environment and folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // package/who-asked-for-a-command/core-rust/src/lib.rs
-/// ```
-use monochromatic_who_asked_for_a_command::WhoAsked;
-
 /// Import the SSH settings.
 /// What:
 ///     `SshSettings` holds the configured executable and leading words.
