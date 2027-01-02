@@ -92,6 +92,7 @@ class KeystoreNoticeWiringTest {
     private fun reportAnswer(answer: PeakKeystoreAnswer) {
         KeystoreNotices.reportKeystoreAnswer(answer)
         shadowOf(Looper.getMainLooper()).idle()
+        org.junit.Assert.assertEquals("keystore decision after reporting", answer !is PeakKeystoreAnswer.Opened, KeystoreNotices.decision.noKeyring)
     }
 
     /** Shows the real host with the no-keystore line according to [showNoKeystoreNotice], then opens Settings. */
