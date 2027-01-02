@@ -1221,6 +1221,12 @@ delete it.
 A tool we already have does it:
 use that.
 
+TBG:
+A package whose checks take too long after a change:
+move its code into several packages,
+each with its own tests and pages.
+Never write a program that picks test files.
+
 IMM:
 Prefer immutable patterns.
 
