@@ -256,7 +256,7 @@ pub fn changed_packages_of<G: GitQueries + ?Sized>(
     let mut packages: BTreeSet<String> = BTreeSet::new();
     for changed_path in changed_paths {
         if let Some(package) =
-            package_of_changed_path(worktree_root, changed_path.as_str(), manifest_paths.as_ref())
+            package_of_changed_path(worktree_root, changed_path.as_str(), &manifest_paths)
         {
             packages.insert(package);
         }
