@@ -74,7 +74,9 @@
   },
   "dependencies": {
     "@monochromatic-dev/desktop-notification-core": "workspace:*",
+    "@monochromatic-dev/mvm-dev-tools-recipe": "workspace:*",
     "@monochromatic-dev/mvm-guest-name": "workspace:*",
+    "@monochromatic-dev/mvm-machine-traces": "workspace:*",
     "@monochromatic-dev/cachyos-image-core": "workspace:*",
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/container-limit-core": "workspace:*",
