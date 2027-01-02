@@ -281,7 +281,7 @@ hold({
 /**
  What a run of the recipe's own `create` asked `mvm` for, when its caller names needs of a virtual machine: the one the
  wrapper's gate and guest checks pass to every create (`GUEST_VM_NEED_WORDS` in
- `package/git-policy/cli.container-tests/src/guest_options_backend.rs`), which this recipe asks for by itself as well,
+ `package/git-policy/rented-try/src/guest_options_backend.rs`), which this recipe asks for by itself as well,
  and one more.
  */
 const needingRun = await runTheGuestRecipe({

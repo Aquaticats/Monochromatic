@@ -480,7 +480,7 @@ with the owner's answer "Claim files always" (`SPEC.md` lines 21387-21389).
 (`SPEC.md` lines 20530-20560),
 keeps the racy stat times of the index (`SPEC.md` lines 20542-20550),
 saves files by a crash-safe folder and rename path
-(`package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file`),
+(`package/waits-logs-and-checksums/core-rust/src/saving_files_so_a_crash_leaves_no_half_file`),
 and bounds reads with measured ceilings (`SPEC.md` lines 14253-14465).
 The branch's step 5 models and components do not exist on `main`.
 
@@ -520,7 +520,7 @@ handover lines 540-543).
 `main` does some of step 6 in another form:
 it has a commit timing log and measured ceilings
 (`SPEC.md` lines 13590-13625 and 14353-14465;
-`package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`),
+`package/waits-logs-and-checksums/core-rust/src/how_long_the_program_waits_for_git_steps/longest_waits.rs`),
 a summary line after a landing (`SPEC.md` lines 20603-20608),
 an amend note naming the branch,
 the landed commit and that earlier commits were left as they are

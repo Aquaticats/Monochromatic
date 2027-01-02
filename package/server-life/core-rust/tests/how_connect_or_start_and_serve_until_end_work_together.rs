@@ -19,6 +19,7 @@ use monochromatic_empty_home as _;
 /// What:
 ///     `Build` is the identity both halves compare,
 ///     `ServerSettings` and `WorkInFlight` configure the serving call,
+///     `WorkNotice` lets a work tell the server its running state changed,
 ///     `RunningServer` is the handle a handler receives,
 ///     and `connect_or_start` returns the client's connection or starts the server.
 /// Why:
@@ -34,6 +35,7 @@ use monochromatic_server_life::{
     ServerEnd,
     ServerSettings,
     WorkInFlight,
+    WorkNotice,
     ask_the_server_to_end,
     connect_or_start,
     serve_until_end,
@@ -211,10 +213,6 @@ const LOOK_EVERY: Duration = Duration::from_millis(10);
 /// Why:
 ///     A long idle time keeps the server alive until a control stops it.
 const SERVER_IDLE: Duration = Duration::from_millis(60_000);
-/// How often the server's watchdog looks at its clock.
-/// Why:
-///     The server must not spin while it waits.
-const SERVER_LOOK_EVERY: Duration = Duration::from_millis(5);
 /// How long a client may take to send its first message.
 /// Why:
 ///     Every client of these controls sends at once,
@@ -299,6 +297,15 @@ impl WorkInFlight for NoWorkInFlight {
     /// Says no work outside taken connections runs.
     fn is_running(&self) -> bool {
         return false;
+    }
+
+    /// Says this work tells its server,
+    /// because no work outside connections ever runs.
+    fn tell_when_running_changes(
+        &self,
+        _notice: WorkNotice,
+    ) -> bool {
+        return true;
     }
 }
 
@@ -687,7 +694,6 @@ fn the_server_process_built_on_serve_until_end() -> io::Result<()> {
     });
     let settings = ServerSettings {
         idle: Duration::from_millis(idle_ms),
-        look_every: SERVER_LOOK_EVERY,
         handshake_limit: SERVER_HANDSHAKE_LIMIT,
         most_connections,
         build: build.clone(),

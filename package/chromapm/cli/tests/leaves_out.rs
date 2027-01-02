@@ -361,9 +361,8 @@ fn every_kind_fixture() -> Fixture {
 /// What:
 /// The answer names only folders that can hold leave-outs and opens no folder whose contents cannot change it.
 /// Why:
-/// A walk over tracked-only folders,
-/// answer folders and untracked folders must not pay for folders
-/// that cannot hold a different answer.
+/// The candidate walk looks only where a tracked package or configuration file stands,
+/// so a cache under an untracked folder is copied along and opened no more.
 #[test]
 fn only_folders_whose_contents_can_change_the_answer_are_opened() {
     let fixture: Fixture = Fixture::new();
@@ -415,12 +414,14 @@ fn only_folders_whose_contents_can_change_the_answer_are_opened() {
         String::from_utf8_lossy(&output.stderr)
     );
     let named: Vec<String> = named_paths(&output);
+    // A cache in a folder whose tracked files hold no package or configuration marker
+    // is copied along rather than named.
     assert!(
-        named.contains(&String::from("answers/a0/.cache")),
+        !named.contains(&String::from("answers/a0/.cache")),
         "{named:?}"
     );
     assert!(
-        named.contains(&String::from("answers/a0/.gradle")),
+        !named.contains(&String::from("answers/a0/.gradle")),
         "{named:?}"
     );
     assert!(
@@ -432,7 +433,7 @@ fn only_folders_whose_contents_can_change_the_answer_are_opened() {
         "{named:?}"
     );
     assert!(
-        named.contains(&String::from("untracked/inner/a/b/.cache")),
+        !named.contains(&String::from("untracked/inner/a/b/.cache")),
         "{named:?}"
     );
     let limit: usize = if filesystem_counts_subdirectories(fixture.directory.path()) {
@@ -448,37 +449,27 @@ fn only_folders_whose_contents_can_change_the_answer_are_opened() {
 
 /// What:
 /// Over a tree holding every kind of folder,
-/// both answers equal the program of `origin/main`,
-/// except one folder it named for a lone Cargo profile lock file,
-/// which a copy now carries along.
+/// the answer names the folders beside tracked markers and the Cargo folders,
+/// and copies along caches in untracked folders and a lone Cargo profile lock file.
 /// Why:
-/// The walk may open fewer folders and must not drop build state;
-/// a lock file without `deps`,
-/// `build` or `.fingerprint` is no build state worth leaving out.
+/// The candidate walk must not drop build state beside a tracked package,
+/// while a cache in a folder with no tracked package or configuration file,
+/// and a profile lock file without `deps`,
+/// `build` or `.fingerprint`,
+/// are not build state worth leaving out.
 #[test]
-fn every_kind_of_folder_gives_the_old_answer_except_a_lone_profile_lock() {
+fn every_kind_of_folder_keeps_tracked_package_state_and_copies_untracked_caches_along() {
     let fixture: Fixture = every_kind_fixture();
-    // The answer the program of origin/main, commit 354b14169115efe727bb4d5227377a9c6468dd47,
-    // built and run on this fixture on 2027-01-01, printed without --whole-build-folders.
+    // The old walk's answer minus the caches its walk reached only through untracked folders:
+    // `.claude/...`, `pkg/...`, `plain/...`, `test-results/.cache`,
+    // `tracked/node_modules/inner/.cache` and `workspace/profile/...`.
     let parts: Vec<String> = expected_paths(&[
         ".cache/sub/.cache",
-        ".claude/cli-git-trash/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/.gradle",
         ".pnpm-store",
         "kept/target/debug/build/kept",
         "kept/target/debug/incremental",
         "node_modules/.cache",
         "node_modules/package/.cache",
-        "pkg/.cache",
-        "pkg/.gradle",
-        "pkg/.kotlin",
-        "pkg/.zig-cache",
-        "plain/target/.cache",
-        "plain/target/debug/incremental",
-        "plain/target/zig-global-cache",
-        "test-results/.cache",
-        "tracked/node_modules/inner/.cache",
-        "workspace/profile/debug/build/member",
-        "workspace/profile/debug/incremental",
         "workspace/target/debug/build/dep",
         "workspace/target/debug/build/gone",
         "workspace/target/debug/build/member",
@@ -493,27 +484,17 @@ fn every_kind_of_folder_gives_the_old_answer_except_a_lone_profile_lock() {
         String::from_utf8_lossy(&without_whole.stderr)
     );
     assert_eq!(named_paths(&without_whole), parts);
-    // The same program's answer with --whole-build-folders,
-    // without `workspace/profile-only`, which the old program named because of its lone lock file.
-    // A copy carries that folder and its lock file along, and loses no build state.
+    // The same answer with --whole-build-folders,
+    // without the untracked folders the old walk reached and without `workspace/profile-only`,
+    // which the old program named because of its lone lock file.
+    // A copy carries those folders and their lock files along, and loses no build state.
     let whole: Vec<String> = expected_paths(&[
         ".cache/sub/.cache",
-        ".claude/cli-git-trash/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/.gradle",
         ".pnpm-store",
         "kept/target/debug/build/kept",
         "kept/target/debug/incremental",
         "node_modules/.cache",
         "node_modules/package/.cache",
-        "pkg/.cache",
-        "pkg/.gradle",
-        "pkg/.kotlin",
-        "pkg/.zig-cache",
-        "plain/target/.cache",
-        "plain/target/debug/incremental",
-        "plain/target/zig-global-cache",
-        "test-results/.cache",
-        "tracked/node_modules/inner/.cache",
-        "workspace/profile/debug",
         "workspace/target",
     ]);
     let with_whole: Output = fixture.leave_out_with(true);
@@ -593,20 +574,13 @@ fn the_answer_lists_store_cache_and_cargo_leave_outs_and_skips_other_checkouts_a
     assert_eq!(
         named_paths(&output),
         [
-            ".claude/cli-git-trash/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/.gradle",
-            ".claude/worktrees/.cli-git-worktree-copy-abc/.pnpm-store",
             ".pnpm-store",
-            "package/x/.cache",
-            "package/x/.gradle",
-            "package/x/.kotlin",
-            "package/x/.zig-cache",
             "target/debug/build/gone",
             "target/debug/build/oldlib/hash",
             "target/debug/build/own",
             "target/debug/incremental",
             "target/debug/zig-global-cache",
             "target/zig-global-cache",
-            "test-results/.cache",
         ]
     );
 }
@@ -891,9 +865,11 @@ fn an_empty_checkout_names_nothing() {
 }
 
 /// What:
-/// A path in the tracked-paths file that is a file keeps its folder out only when needed.
+/// A cache in a folder whose only tracked path is a plain file is copied along,
+/// and a tracked-paths file may name no path.
 /// Why:
-/// The command reads the caller's file rather than asking Git.
+/// The command reads the caller's file rather than asking Git,
+/// and names output only beside a tracked package or configuration file.
 #[test]
 fn the_tracked_paths_file_is_read_and_may_name_no_path() {
     let fixture: Fixture = Fixture::new();
@@ -906,7 +882,11 @@ fn the_tracked_paths_file_is_read_and_may_name_no_path() {
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
-    assert_eq!(named_paths(&output), [String::from("a/.gradle")]);
+    assert!(
+        named_paths(&output).is_empty(),
+        "{:?}",
+        named_paths(&output)
+    );
     let missing = Command::new(env!("CARGO_BIN_EXE_chromapm"))
         .env_clear()
         .env("HOME", fixture.directory.path().join("home"))
@@ -985,4 +965,175 @@ fn whole_build_folders_names_a_whole_target_but_never_one_holding_a_tracked_file
         "{named:?}"
     );
     assert!(!named.contains(&String::from("plain/target")), "{named:?}");
+}
+
+/// What:
+/// The folders opened follow the tracked packages and not the folders of the checkout.
+/// Why:
+/// Many untracked folders cost no open,
+/// because no tracked package or configuration file names them,
+/// while a cache below a tracked package's `node_modules` is named.
+#[test]
+fn opened_folders_follow_tracked_packages_and_not_the_folders_of_the_checkout() {
+    let fixture: Fixture = Fixture::new();
+    fixture.write(
+        "Cargo.toml",
+        b"[package]\nname = \"own\"\nversion = \"0.1.0\"\n",
+    );
+    fixture.write(
+        "Cargo.lock",
+        b"[[package]]\nname = \"own\"\nversion = \"0.1.0\"\n",
+    );
+    fixture.write("pkg/package.json", b"{}\n");
+    fixture.mkdir("pkg/node_modules/inner/.cache");
+    for index in 0..40 {
+        fixture.mkdir(format!("untracked/shelf_{index}/tray").as_str());
+    }
+    fixture.track(&["Cargo.toml", "Cargo.lock", "pkg/package.json"]);
+
+    let (output, opened): (Output, usize) = fixture.leave_out_counting_opened_folders(true);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let named: Vec<String> = named_paths(&output);
+    assert!(
+        named.contains(&String::from("pkg/node_modules/inner/.cache")),
+        "{named:?}"
+    );
+    // Only `pkg/node_modules` and its `inner` folder are opened;
+    // the untracked shelves and their trays cost none.
+    assert!(
+        opened <= 4,
+        "opened {opened} folders for three tracked paths: {named:?}"
+    );
+}
+
+/// What:
+/// A folder holding a tracked file or a person's untracked work is never named.
+/// Why:
+/// A copy must never leave out tracked state or work no tool can rebuild,
+/// even when an untracked package folder lies beside a tracked one.
+#[test]
+fn a_folder_holding_tracked_files_or_a_persons_work_is_never_named() {
+    let fixture: Fixture = Fixture::new();
+    fixture.write("pkg/package.json", b"{}\n");
+    fixture.write("pkg/.cache/kept.txt", b"kept\n");
+    fixture.write("pkg/notes.txt", b"untracked work\n");
+    fixture.mkdir("pkg/src/.cache");
+    fixture.write("pkg/src/work.txt", b"untracked work\n");
+    fixture.write(
+        "person/Cargo.toml",
+        b"[package]\nname = \"person\"\nversion = \"0.1.0\"\n",
+    );
+    fixture.mkdir("person/src/.cache");
+    fixture.write("person/src/work.txt", b"untracked work\n");
+    fixture.write("person/target/debug/.cargo-build-lock", b"");
+    fixture.mkdir("person/target/debug/incremental");
+    fixture.track(&["pkg/package.json", "pkg/.cache/kept.txt"]);
+
+    let output: Output = fixture.leave_out_with(true);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let named: Vec<String> = named_paths(&output);
+    assert!(!named.contains(&String::from("pkg/.cache")), "{named:?}");
+    assert!(
+        !named
+            .iter()
+            .any(|path| return path == "pkg" || path.starts_with("pkg/")),
+        "{named:?}"
+    );
+    assert!(
+        !named
+            .iter()
+            .any(|path| return path == "person" || path.starts_with("person/")),
+        "{named:?}"
+    );
+}
+
+/// What:
+/// Every package and build configuration marker names the caches beside it,
+/// and a `.cargo/config.toml` names the target folder it declares.
+/// Why:
+/// The candidate walk must look at the same markers the package managers write output beside,
+/// while a cache with no marker beside it is copied along.
+#[test]
+fn each_package_or_configuration_marker_names_its_output_folder() {
+    let fixture: Fixture = Fixture::new();
+    fixture.write("node/package.json", b"{}\n");
+    fixture.write("local/tsconfig.build.json", b"{}\n");
+    fixture.write("gradle/build.gradle.kts", b"\n");
+    fixture.write("zig/build.zig.zon", b".{}\n");
+    fixture.write("pnpm/pnpm-workspace.yaml", b"packages: []\n");
+    fixture.write(
+        "cargo/Cargo.toml",
+        b"[package]\nname = \"cargo\"\nversion = \"0.1.0\"\n",
+    );
+    fixture.write(
+        "cargo/Cargo.lock",
+        b"[[package]]\nname = \"cargo\"\nversion = \"0.1.0\"\n",
+    );
+    fixture.write(
+        "tool/.cargo/config.toml",
+        b"[build]\ntarget-dir = \"out\"\n",
+    );
+    fixture.write(
+        "tool/Cargo.toml",
+        b"[package]\nname = \"tool\"\nversion = \"0.1.0\"\n",
+    );
+    fixture.write(
+        "tool/Cargo.lock",
+        b"[[package]]\nname = \"tool\"\nversion = \"0.1.0\"\n",
+    );
+    fixture.mkdir("node/.cache/typescript");
+    fixture.mkdir("local/.zig-cache");
+    fixture.mkdir("gradle/build/central-consumer/.gradle");
+    fixture.mkdir("zig/.zig-cache");
+    fixture.mkdir("pnpm/.pnpm-store/v11");
+    fixture.mkdir("cargo/target/debug/incremental");
+    fixture.write("tool/out/debug/.cargo-build-lock", b"");
+    fixture.mkdir("tool/out/debug/incremental");
+    fixture.mkdir("untracked/.cache");
+    fixture.track(&[
+        "node/package.json",
+        "local/tsconfig.build.json",
+        "gradle/build.gradle.kts",
+        "zig/build.zig.zon",
+        "pnpm/pnpm-workspace.yaml",
+        "cargo/Cargo.toml",
+        "cargo/Cargo.lock",
+        "tool/Cargo.toml",
+        "tool/Cargo.lock",
+        "tool/.cargo/config.toml",
+    ]);
+
+    let output: Output = fixture.leave_out_with(true);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let named: Vec<String> = named_paths(&output);
+    for expected in [
+        "node/.cache",
+        "local/.zig-cache",
+        "gradle/build/central-consumer/.gradle",
+        "zig/.zig-cache",
+        "pnpm/.pnpm-store",
+        "cargo/target",
+        "tool/out/debug",
+    ] {
+        assert!(named.contains(&String::from(expected)), "{named:?}");
+    }
+    assert!(
+        !named.contains(&String::from("untracked/.cache")),
+        "{named:?}"
+    );
 }

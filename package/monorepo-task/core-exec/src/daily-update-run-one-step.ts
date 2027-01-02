@@ -7,6 +7,7 @@
  @module
  */
 
+import type { FileText, } from './daily-update-file-absence.ts';
 import { oneAfterAnother, } from './daily-update-one-after-another.ts';
 import {
   atStepStart,
@@ -22,6 +23,7 @@ import { commandFailureText, } from './daily-update-peer-hold.ts';
 import { runWithHold, } from './daily-update-run-with-hold.ts';
 import type { holdRecordOf, } from './daily-update-hold-record.ts';
 import {
+  runHoldingFailedTools,
   runHoldingTools,
   runSettlingTheHold,
 } from './daily-update-run-held.ts';
@@ -39,12 +41,14 @@ import {
 
  @param record - what the record says the machine already held back
 
+ @param snapshot - the text each file had before the group began
+
  @returns a problem text when a command failed, empty when every command succeeded, the family a hold put back, the
    sentences the owner reads about what a command held, and the tools this step held
 
  @example
  ```ts
- const run = await runStep({ effects, step, group, record, },);
+ const run = await runStep({ effects, step, group, record, snapshot, },);
  ```
  */
 export async function runStep({
@@ -52,11 +56,13 @@ export async function runStep({
   step,
   group,
   record,
+  snapshot,
 }: {
   readonly effects: DailyUpdateEffects;
   readonly step: UpdateStep;
   readonly group: UpdateGroup;
   readonly record: ReturnType<typeof holdRecordOf>;
+  readonly snapshot: ReadonlyMap<string, FileText>;
 },): Promise<CommandRun> {
   /**
    The tools this step's commands held, one entry per command that held any.
@@ -98,6 +104,18 @@ export async function runStep({
           command,
           held,
           told,
+        },);
+      }
+      // The install of a toolchain reads each failed row from the command's own machine-readable answer and puts that
+      // row back alone; a plan-ahead refusal inside it is still the earlier hold's echo.
+      if (command.putsFailedToolsBackIn !== undefined) {
+        return await runHoldingFailedTools({
+          effects,
+          group,
+          command,
+          held,
+          told,
+          snapshot,
         },);
       }
       // The command that settles the toolchain refuses a plan a hold left ahead of the lock, and that refusal is the

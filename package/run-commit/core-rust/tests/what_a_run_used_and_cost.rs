@@ -21,7 +21,7 @@
 use monochromatic_empty_home as _;
 
 /// Import the public functions this test calls.
-use monochromatic_mvm_run_commit::what_a_run_used_and_cost::{
+use monochromatic_run_commit::what_a_run_used_and_cost::{
     CreatedMachineFacts,
     GuestMetricsReading,
     HourlyPrice,
@@ -739,7 +739,7 @@ fn rust_value(
 /// The built report as a JSON object,
 /// in the order the TypeScript report stands in.
 fn built_value(
-    built: &monochromatic_mvm_run_commit::what_a_run_used_and_cost::BuiltRunReport
+    built: &monochromatic_run_commit::what_a_run_used_and_cost::BuiltRunReport
 ) -> serde_json::Value {
     let mut fields: Vec<(&str, serde_json::Value)> = Vec::new();
     if let Some(advice) = &built.advice_line {
