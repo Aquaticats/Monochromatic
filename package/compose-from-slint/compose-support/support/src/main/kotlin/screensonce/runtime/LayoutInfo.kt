@@ -121,3 +121,53 @@ interface SlintLayoutInfoSource {
     // ```
     fun infoV(assignedWidth: Float): LayoutInfo
 }
+
+// What: `object SlintLayoutInfoEvaluation` counts layout-info work nesting on the current thread.
+// Why: a nested layout info is worked out directly inside the outer one, and a layout being measured asks
+// for its cells' info directly, so every state read is observed by the reader that depends on it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const depth = { value: 0 };
+// ```
+internal object SlintLayoutInfoEvaluation {
+    // What: `private val depth` holds how many layout-info solves are active on this thread.
+    // Why: a nested call must bypass the kept derived size and read its states directly.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const depth = new ThreadLocal<number>(() => 0);
+    // ```
+    private val depth: ThreadLocal<Int> = ThreadLocal.withInitial { 0 }
+
+    // What: `fun isNested()` says whether a layout-info solve is already running on this thread.
+    // Why: nested solves read states directly instead of reading a child's kept derived size.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function isNested(): boolean { return depth.get() > 0; }
+    // ```
+    fun isNested(): Boolean = depth.get() > 0
+
+    // What: `fun enter()` marks one more active layout-info solve on this thread.
+    // Why: layout measurement needs its cell reads observed against the states they depend on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function enter() { depth.set(depth.get() + 1); }
+    // ```
+    fun enter() {
+        depth.set(depth.get() + 1)
+    }
+
+    // What: `fun leave()` ends one active layout-info solve on this thread.
+    // Why: the nesting count returns to what it was before the solve.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function leave() { depth.set(depth.get() - 1); }
+    // ```
+    fun leave() {
+        depth.set(depth.get() - 1)
+    }
+}

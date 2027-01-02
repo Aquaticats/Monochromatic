@@ -175,6 +175,8 @@ fun SlintFlexboxLayout(
             scope.content()
         },
     ) { measurables, constraints ->
+        SlintLayoutInfoEvaluation.enter()
+        try {
         // Collect each child's SlintBoxCell parent data before any child is measured.
         val cells = ArrayList<SlintBoxCell>(measurables.size)
         for (measurable in measurables) {
@@ -276,6 +278,9 @@ fun SlintFlexboxLayout(
                     placement.y.dp.roundToPx(),
                 )
             }
+        }
+        } finally {
+            SlintLayoutInfoEvaluation.leave()
         }
     }
 }
