@@ -28,7 +28,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.core.KeyActivateRow
 import dev.monochromatic.musicplayer.core.KeyJumpToLetter
@@ -167,6 +169,10 @@ internal fun wholeWindowFolders(
     val density = LocalDensity.current
     /** Pixels per dp. */
     val densityValue: Float = density.density
+    /** True when the window reads right to left, so the rail stands at the pane's end edge. */
+    val rightToLeft: Boolean = LocalLayoutDirection.current == LayoutDirection.Rtl
+    /** Width the light-mode rail boundary takes before the names; dark mode draws no boundary. */
+    val namesStartExtra: Float = if (isPlayerInDarkTheme()) 0f else 1f
     /** First letter whose rows touch the viewport, or -1. */
     var firstLetterInView: Int by remember { mutableIntStateOf(-1) }
     /** Last letter whose rows touch the viewport, or -1. */
@@ -262,6 +268,14 @@ internal fun wholeWindowFolders(
         window.state.foldedTriggerShown.setIfChanged(model.sections.isNotEmpty() || model.folderOpen)
         window.state.libraryName.setIfChanged(model.libraryName)
         window.state.foldersHostDrawn.setIfChanged(true)
+        window.state.folderPickerUnfolded.railAtEnd.setIfChanged(rightToLeft)
+        window.state.folderPickerUnfolded.namesStartExtra.setIfChanged(namesStartExtra)
+        /** Picker of the narrow window, present while the folder list stands in place of the songs. */
+        val foldedPicker = window.state.scope_AppWindow_folderPickerFoldedState
+        if (foldedPicker != null) {
+            foldedPicker.railAtEnd.setIfChanged(rightToLeft)
+            foldedPicker.namesStartExtra.setIfChanged(namesStartExtra)
+        }
         window.state.currentFolder.setIfChanged(model.currentFolder.orEmpty())
         window.state.currentCell.setIfChanged(railCellContaining(model.sections, model.currentFolder))
         window.state.railCells.setIfChanged(slintRailCellsOf(model.sections))
