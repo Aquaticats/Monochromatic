@@ -845,7 +845,6 @@ fn the_scan_reads_the_release_sources_and_their_functions() {
 /// so the reader of literals cannot end a body early and the scan cannot fall out of step.
 #[test]
 fn a_file_with_braces_in_its_literals_still_splits_into_functions() {
-    let root = source_root();
     let files: [&str; 4] = [
         "saving_copies_of_what_a_command_would_throw_away/keeping_the_copies_and_audit_of_discarded_work/branch_delete_audit.rs",
         "package/waits-logs-and-checksums/core-rust/src/why_the_engine_failed_and_where_a_policy_runs/messages_as_json_lines.rs",

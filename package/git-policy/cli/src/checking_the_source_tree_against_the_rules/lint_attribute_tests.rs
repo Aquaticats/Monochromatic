@@ -294,7 +294,7 @@ fn the_release_code_sets_a_lint_level_only_where_this_pin_names_it() {
     let mut found: Vec<(String, String)> = Vec::new();
     for (file, text) in both_release_sources_with_text().expect("the release sources") {
         for anchor in anchors(text.as_str()) {
-            found.push((file, anchor));
+            found.push((file.clone(), anchor));
         }
     }
     let mut named: Vec<(String, String)> = LINT_LEVELS
