@@ -35,16 +35,7 @@
  @module
  */
 
-import {
-  bashOutputFilterHandler,
-  bashOutputFilterParser,
-  bashOutputFilterWriter,
-} from '@monochromatic-dev/claude-code-plugin-source/handler/bash-output-filter';
 import { runHookPlugin, } from '@monochromatic-dev/claude-code-plugin-source/runtime';
+import { BASH_OUTPUT_FILTER_HOOK, } from '@monochromatic-dev/claude-code-plugin-source/runtime/hook-entries';
 
-await runHookPlugin({
-  name: 'bash-output-filter',
-  parser: bashOutputFilterParser,
-  handler: bashOutputFilterHandler,
-  writer: bashOutputFilterWriter,
-},);
+await runHookPlugin(BASH_OUTPUT_FILTER_HOOK,);
