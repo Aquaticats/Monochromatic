@@ -35,7 +35,7 @@ use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_wor
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_staged_entries::listing_arguments;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::git_directory;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_metadata::path_from_git_bytes;
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::{
+use monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::{
     is_nul_byte,
     is_space_byte,
 };

@@ -44,7 +44,7 @@ use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_wo
 /// which the block lists.
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_verdicts::Merged;
 /// The shared byte questions the record parser asks of its separators.
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::{
+use monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::{
     is_line_feed_byte,
     is_nul_byte,
 };
