@@ -94,8 +94,8 @@ function gitIn({
       },
     },
   );
-  expect(ran.stderr, 'git told the case nothing',).toBe('',);
-  expect(ran.status, 'git ended well',).toBe(0,);
+  expect(ran.stderr,).toBe('',);
+  expect(ran.status,).toBe(0,);
   return ran.stdout.trim();
 }
 
@@ -343,7 +343,7 @@ await describe({
           commit: fixture.commit,
           remoteUrl: fixture.bare,
         },);
-        expect(first.status, 'the first refresh ends well',).toBe(0,);
+        expect(first.status,).toBe(0,);
         expect(gitIn({
           args: [
             'rev-parse',
@@ -352,7 +352,7 @@ await describe({
           ],
           root: fixture.root,
           work: repository,
-        },), 'the checkout is detached',).toBe('HEAD',);
+        },),).toBe('HEAD',);
         await put({
           below: fixture.work,
           content: 'two\n',
@@ -366,7 +366,7 @@ await describe({
           commit: secondCommit,
           remoteUrl: fixture.bare,
         },);
-        expect(second.status, 'the second refresh ends well',).toBe(0,);
+        expect(second.status,).toBe(0,);
         expect(gitIn({
           args: [
             'rev-parse',
@@ -392,7 +392,7 @@ await describe({
         expect(refresh({
           commit: fixture.commit,
           remoteUrl: fixture.bare,
-        },).status, 'the first refresh ends well',).toBe(0,);
+        },).status,).toBe(0,);
         await put({
           below: repository,
           content: 'changed by the last command\n',
@@ -402,7 +402,7 @@ await describe({
           commit: fixture.commit,
           remoteUrl: fixture.bare,
         },);
-        expect(again.status, 'the refresh at the same commit ends well',).toBe(0,);
+        expect(again.status,).toBe(0,);
         expect(await readOf({
           below: repository,
           name: 'file.txt',
@@ -420,7 +420,7 @@ await describe({
         expect(refresh({
           commit: fixture.commit,
           remoteUrl: fixture.bare,
-        },).status, 'the first refresh ends well',).toBe(0,);
+        },).status,).toBe(0,);
         await put({
           below: repository,
           content: 'untracked\n',
@@ -435,15 +435,15 @@ await describe({
           commit: fixture.commit,
           remoteUrl: fixture.bare,
         },);
-        expect(again.status, 'the refresh at the same commit ends well',).toBe(0,);
+        expect(again.status,).toBe(0,);
         expect(await stands({
           below: repository,
           name: 'left-by-the-last-command.txt',
-        },), 'the untracked file is gone',).toBe(false,);
+        },),).toBe(false,);
         expect(await stands({
           below: repository,
           name: 'left-folder/inner.txt',
-        },), 'the untracked folder is gone',).toBe(false,);
+        },),).toBe(false,);
       },
     },),
     it({
@@ -457,7 +457,7 @@ await describe({
         expect(refresh({
           commit: fixture.commit,
           remoteUrl: fixture.bare,
-        },).status, 'the first refresh ends well',).toBe(0,);
+        },).status,).toBe(0,);
         await put({
           below: repository,
           content: 'ignored\n',
@@ -472,15 +472,15 @@ await describe({
           commit: fixture.commit,
           remoteUrl: fixture.bare,
         },);
-        expect(again.status, 'the refresh at the same commit ends well',).toBe(0,);
+        expect(again.status,).toBe(0,);
         expect(await stands({
           below: repository,
           name: 'dist/left.txt',
-        },), 'the ignored file outside the build folders is gone',).toBe(false,);
+        },),).toBe(false,);
         expect(await stands({
           below: repository,
           name: 'target/build-kept.txt',
-        },), 'the ignored file inside target/ stays',).toBe(true,);
+        },),).toBe(true,);
       },
     },),
     it({
@@ -494,7 +494,7 @@ await describe({
         expect(refresh({
           commit: fixture.commit,
           remoteUrl: fixture.bare,
-        },).status, 'the first refresh ends well',).toBe(0,);
+        },).status,).toBe(0,);
         expect(await readOf({
           below: repository,
           name: 'swap',
@@ -519,7 +519,7 @@ await describe({
           commit: secondCommit,
           remoteUrl: fixture.bare,
         },);
-        expect(second.status, 'the refresh to the new commit ends well',).toBe(0,);
+        expect(second.status,).toBe(0,);
         expect(await readOf({
           below: repository,
           name: 'swap/inner.txt',
@@ -536,7 +536,7 @@ await describe({
         expect(refresh({
           commit: fixture.commit,
           remoteUrl: fixture.bare,
-        },).status, 'the first refresh ends well',).toBe(0,);
+        },).status,).toBe(0,);
         const again = refresh({
           commit: fixture.commit,
           remoteUrl: join(
@@ -544,8 +544,8 @@ await describe({
             'no-such-remote.git',
           ),
         },);
-        expect(again.status, 'a refresh that fetched nothing ends well',).toBe(0,);
-        expect(again.stderr, 'nothing was fetched, so nothing was announced',).toBe('',);
+        expect(again.status,).toBe(0,);
+        expect(again.stderr,).toBe('',);
       },
     },),
     it({
@@ -597,11 +597,11 @@ await describe({
             root: fixture.root,
             work: fixture.work,
           },),
-          'the commit holds the pointer',).toContain('version https://git-lfs.github.com/spec/',);
+        ).toContain('version https://git-lfs.github.com/spec/',);
         expect(refresh({
           commit,
           remoteUrl: fixture.bare,
-        },).status, 'the crash-free first refresh ends well',).toBe(0,);
+        },).status,).toBe(0,);
         for (const [
           key,
           value,
@@ -629,7 +629,7 @@ await describe({
           commit,
           remoteUrl: fixture.bare,
         },);
-        expect(again.status, 'the refresh at the same commit ends well',).toBe(0,);
+        expect(again.status,).toBe(0,);
         expect(await readOf({
           below: repository,
           name: 'img.png',
