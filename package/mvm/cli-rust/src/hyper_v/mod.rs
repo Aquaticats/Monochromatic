@@ -68,3 +68,8 @@ pub(crate) mod windows_exec_attempt_bounds;
 /// Answers the commands this folder names,
 /// and returns nothing for any other command.
 pub(crate) use answer_the_commands_it_names::answer;
+
+/// Controls for two Hyper-V commands at once in one process.
+#[cfg(test)]
+#[path = "who_asked_tests.rs"]
+mod who_asked_tests;
