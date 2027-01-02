@@ -8566,3 +8566,19 @@ Within 1s all fine."
   without a profile recorded for the new window.
 - Scrolling has no such allowance:
   a frame that comes late is seen.
+
+### D229. The template field grows its padding with the label (2027-01-02T03:23:52-05:00)
+
+This is **written by Claude**;
+the owner has not been asked.
+
+- The word "Template" stands on the outline of its field,
+  so its lower half reaches into the field.
+  The text keeps half a label line of room from the outline,
+  and never less than 8.
+  At normal text that is the 8 it had.
+  At 200 percent the label touched the text before.
+- The folder list of the generated window keeps what the one drawn by hand had:
+  one dp of room beside the letter strip in the light theme,
+  the strip at the right edge in right-to-left reading,
+  and its place after the screen is turned.
