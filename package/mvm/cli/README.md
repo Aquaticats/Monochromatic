@@ -221,6 +221,22 @@ and what the image's own services use stay root's;
 mvm's own checkout,
 tool and cache steps still run as root.
 
+`run-commit --push <path>` copies one local file to the machine after the checkout stands and before the command starts,
+at Beam and at Google Cloud;
+`--push <local path>=<target>` writes it at the target,
+where `=` or `\` in a name is written `\=` or `\\`,
+and a bare path goes to the same place in the checkout;
+both may stand several times,
+a relative guest target starts at the checkout root,
+and a target outside the checkout must lie below `/tmp`,
+`/var/tmp` or `/home/ubuntu`.
+A missing local file,
+a folder,
+an unwritable outside target and the same target twice are refused before anything is rented,
+and other providers refuse `--push` in one sentence.
+The file is removed after the command and its `--pull` files are read and before the template is kept;
+a run whose machine was taken away or interrupted before that can leave a pushed file in Google Cloud's kept disk.
+
 `create`,
 `run-commit` and `sizes` take `--disk-gib <GiB>` to ask for a disk of at least
 that many gibibytes.

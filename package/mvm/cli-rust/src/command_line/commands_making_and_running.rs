@@ -261,6 +261,7 @@ pub(crate) fn run_commit_command() -> Command {
         .arg(ranged_integer_option("memory", "GIB", "Least memory a fresh machine may have, in gibibytes", MINIMUM_COUNT))
         .arg(ranged_integer_option("disk-gib", "GIB", "Least disk a fresh machine may have, in gibibytes", MINIMUM_COUNT))
         .arg(value_option("pull", "PATH", "Copy this guest file to the caller's working folder before the machine is destroyed; repeat for more files, and a relative path starts at the checkout root").action(Append))
+        .arg(value_option("push", "PATH", "Copy this local file to the machine after the checkout and before the command starts; a bare path goes to the same place in the checkout, local=target writes it at the target (write = or \\ in a name as \\= or \\\\), repeat for more files, and a target outside the checkout must lie below /tmp, /var/tmp or /home/ubuntu").action(Append))
         .arg(no_run_report_option())
         .arg(repeated_argument("command", "COMMAND"))
         ;

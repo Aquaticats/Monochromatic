@@ -25,8 +25,8 @@ import { removeRunCommitPushedFiles, } from './run-commit-pushes.ts';
 import { reportRunCommit, } from './run-commit-report.ts';
 import {
   runChosenPortCommand,
-  saveRunCommitTemplateAfterCommand,
 } from './run-commit-guest-phases.ts';
+import { saveRunCommitTemplateAfterCommand, } from './run-commit-template-save.ts';
 import {
   runCommitEndLine,
   type RunCommitTemplateState,
@@ -328,6 +328,7 @@ export async function runOnChosenPort({
         machineName,
         port,
         rl,
+        savingLate: pushes.length > 0,
         signal: abort.signal,
         templateName,
         templatePresent: chosen.templatePresent,
