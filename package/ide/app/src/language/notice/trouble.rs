@@ -2,7 +2,10 @@
 //!  and how a failure is worded.
 
 /// A failed request is described in the words the interface uses for it.
-use crate::language::reply::RequestFailure;
+use crate::language::{
+    reply::RequestFailure,
+    status::sentence,
+};
 
 /// What:
 ///  The last failure of each request the worker makes on its own,
@@ -28,6 +31,60 @@ pub(in crate::language) struct Trouble {
     pub(in crate::language) hover: Option<RequestFailure>,
 }
 
+/// What the entry forgets when a server has finished its work.
+impl Trouble {
+    /// What:
+    ///  Forget the requests that only ran out of time.
+    ///  `&mut self` lends the kept failures for modification.
+    /// Why:
+    ///  A server that indexes a large project answers nothing meanwhile.
+    ///  When that work ends the old timeout says nothing about the server any more.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// forgetTimeouts(): void
+    /// ```
+    pub(in crate::language) fn forget_timeouts(&mut self) {
+        for kept in [&mut self.hints, &mut self.hover] {
+            if *kept == Some(RequestFailure::Timeout) {
+                *kept = None;
+            }
+        }
+    }
+}
+
+/// What:
+///  One line about a failed request.
+///  `progress` is the title of the work the server reports as running,
+///  or nothing.
+/// Why:
+///  A request that ran out of time while the server loads the project has not failed:
+///  it waits,
+///  and "failed" sent the reader looking for a fault.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function requestLine(server: string, request: string, failure: RequestFailure, progress?: string): string
+/// ```
+pub(super) fn request_line(
+    server: &str,
+    request: &str,
+    failure: &RequestFailure,
+    progress: Option<&str>,
+) -> String {
+    if *failure == RequestFailure::Timeout
+        && let Some(work) = progress
+    {
+        return format!(
+            "{server} is still working on the project ({work}) and has not answered the {request} request yet."
+        );
+    }
+    return sentence(&format!(
+        "The {request} request to {server} failed: {}",
+        failure_text(failure)
+    ));
+}
+
 /// What:
 ///  Describe a failed request in words that follow "answer" or "request".
 ///  `&RequestFailure` is a borrowed value.
@@ -38,7 +95,7 @@ pub(in crate::language) struct Trouble {
 /// ```ts
 /// function failureText(failure: RequestFailure): string
 /// ```
-pub(super) fn failure_text(failure: &RequestFailure) -> String {
+fn failure_text(failure: &RequestFailure) -> String {
     return match failure {
         RequestFailure::Rpc {
             code,

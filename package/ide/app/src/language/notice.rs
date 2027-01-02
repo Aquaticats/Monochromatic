@@ -45,7 +45,7 @@ mod trouble;
 /// The failures kept for one server process.
 pub(super) use trouble::Trouble;
 /// The wording of a kept failure.
-use trouble::failure_text;
+use trouble::request_line;
 
 /// What:
 ///  The line that explains one server that is not usable for the displayed file,
@@ -126,14 +126,6 @@ fn offers_hover(row: &ServerStatus) -> bool {
     };
 }
 
-/// True when the server reported that it offers inlay hints.
-fn offers_hints(row: &ServerStatus) -> bool {
-    return match row.features {
-        Some(found) => found.inlay_hints,
-        None => false,
-    };
-}
-
 /// What:
 ///  The lines of the entry for the displayed file,
 ///  or none when nothing is wrong or the servers are still starting.
@@ -201,11 +193,9 @@ pub(super) fn lines(
             "Hover is not offered by {names}, so none is shown."
         ));
     }
-    if !offering(&ready, offers_hints) {
-        lines.push(format!(
-            "Inlay hints are not offered by {names}, so none are shown."
-        ));
-    }
+    // A running server without inlay hints gets no line: most languages have none at all,
+    //  nobody can repair that,
+    //  and the line stood over line 1 of every Markdown, TOML, JSON and Slint file.
     for row in &ready {
         let mut found_trouble = None;
         for (known, trouble) in troubles {
@@ -218,18 +208,20 @@ pub(super) fn lines(
             continue;
         };
         if let Some(failure) = &trouble.hints {
-            lines.push(sentence(&format!(
-                "The inlay hint request to {} failed: {}",
-                row.server.name,
-                failure_text(failure)
-            )));
+            lines.push(request_line(
+                &row.server.name,
+                "inlay hint",
+                failure,
+                row.progress.as_deref(),
+            ));
         }
         if let Some(failure) = &trouble.hover {
-            lines.push(sentence(&format!(
-                "The hover request to {} failed: {}",
-                row.server.name,
-                failure_text(failure)
-            )));
+            lines.push(request_line(
+                &row.server.name,
+                "hover",
+                failure,
+                row.progress.as_deref(),
+            ));
         }
     }
     // The servers that are not usable explain what the running ones do not cover.

@@ -1000,6 +1000,7 @@ or a Java major line such as `21`).
   `cargo-clippy`,
   `cargo-fmt`,
   `clippy-driver`,
+  `rust-analyzer`,
   `rust-gdb`,
   `rust-gdbgui`,
   `rust-lldb`,
@@ -1014,13 +1015,16 @@ or a Java major line such as `21`).
   `rust-gdb`,
   `rust-gdbgui` and `rust-lldb` from `rustc`,
   `cargo-clippy` and `clippy-driver` from `clippy`,
-  and `cargo-fmt` and `rustfmt` from `rustfmt`.
+  `cargo-fmt` and `rustfmt` from `rustfmt`,
+  and `rust-analyzer`,
+  which the IDE starts for Rust files,
+  from `rust-analyzer`.
   The `cargo` and `rustc` components are not in `rustComponents`:
   they are what rustup's profile installs before any declared component,
   which on a machine set to the `minimal` profile
   (the setting this repository's measurements were taken under) is `rustc`,
   `cargo` and `rust-std`,
-  so six of those ten programs arrive that way
+  so only those of the `cargo` and `rustc` components arrive that way
   and no formatter does;
   this repository's own tasks run both
   (`cargo fmt`,

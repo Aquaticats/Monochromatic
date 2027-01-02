@@ -187,6 +187,15 @@ GTK's 6 px on the tree side would cover the scroll bar's thumb in columns `W-6` 
 Three columns on each side would still clear the thumb and the arrow buttons;
 four would cover the buttons' last column.
 
+### Path above the source
+
+The header draws the displayed path as two texts,
+the folder and the file's name (`src/native/file_label.rs`),
+because a text can only be cut at its end.
+A path longer than the header loses the end of its folder and keeps its name whole;
+the name is cut only when it alone is wider than the header.
+Assistive tools read the whole path as one text.
+
 ### Differences from editord
 
 editord's `<file-tree>` starts at `16rem`,
@@ -1120,6 +1129,17 @@ stays a zombie until the application exits.
 with the reaping and with the fixed 50 ms pause it replaced;
 `doc/troubleshooting/tokio-dropped-child-zombie-after-last-park.md` has the source trace and the measurements.
 
+### `BUILD` files of Pants
+
+Helix reads a file named `BUILD` as Starlark and configures `starpls` (Bazel) and `buck2` for it.
+Neither knows the targets of Pants:
+`starpls` answered this package's own `BUILD` with 95 errors such as `"adhoc_tool" is not defined`
+(measured on 2027-01-02),
+and Pants has no language server.
+In a folder with a `pants.toml` at or above it Starlark files therefore have no server configured
+(`src/language/config/pants.rs`),
+and show no notice about one.
+
 ### Servers from the toolchain
 
 When the project folder sits in a worktree that carries a `chromapm.plan.jsonc` at or above it,
@@ -1127,8 +1147,7 @@ the language servers are looked up in the tool directories that the worktree's `
 and started from there;
 a folder without one keeps the plain `PATH` lookup.
 The desktop launcher's `PATH` is a snapshot of the login session:
-it holds neither the machine's toolchain root nor the worktree's tool directory,
-and a leftover mise shim run inside the sandbox stops with "No version is set for shim".
+it holds neither the machine's toolchain root nor the worktree's tool directory.
 The plan file name and the program path are published (`package/chromapm/cli/README.md`) and named in the code;
 no tool list and no server name is.
 `src/language/toolchain.rs` has the decision,
@@ -1199,8 +1218,7 @@ The application never installs a tool or runs one.
 
 The toolchain's directories lead the lookup,
 then the application's `PATH`;
-the first executable regular file that is not a leftover mise shim wins.
-A shim is a symbolic link whose final target is named `mise`.
+the first executable regular file wins.
 The `PATH` inside the sandbox is the same list (the toolchain's directories,
 then the definition's or the application's `PATH`),
 so a Node launcher's `#!/usr/bin/env node` finds the project's `node`.
@@ -1217,7 +1235,6 @@ Variables a tool would add to its environment (`GOROOT`,
 #### When the lookup fails
 
 The servers are looked up on `PATH` as before,
-leftover shims are skipped,
 and every file with servers gets this in its language support notice:
 that the toolchain lookup could not be used for the folder,
 the remedy,
@@ -1253,7 +1270,6 @@ read-only mounts,
 the project never an option),
 the time limit,
 the lookup order,
-the shim refusal,
 the retry rule and the notice text.
 `inspect:language-toolchain` runs the production setup on disposable worktrees with the launcher's `PATH`,
 built from the plan file and the program link this checkout itself holds:
@@ -1505,13 +1521,17 @@ and the remedy:
   and,
   when displaying the file again can help,
   that servers are looked up again when a file is displayed;
-- a server runs but offers no hover or no inlay hints:
-  `Inlay hints are not offered by slint-lsp, so none are shown.`
-  `slint-lsp` and `qmlls` both announce no inlay hints on this host;
+- a server runs but offers no hover:
+  `Hover is not offered by NAME, so none is shown.`
+  A server without inlay hints gets no entry,
+  because most languages have none and nobody can repair that;
 - a server runs and a request failed:
   `The inlay hint request to typescript-native failed: the server answered with error -32603: ...`,
   or `the server did not answer in time` after the retries the worker makes on its own.
   The failure is kept for that server process until a later answer clears it.
+  While the server reports work in progress a request that ran out of time is not called failed:
+  `rust-analyzer is still working on the project (Indexing) and has not answered the hover request yet.`
+  It is forgotten when that work ends.
 
 Nothing is drawn while a server is still starting,
 for a file without a recognized language or without a configured server,
@@ -1548,9 +1568,10 @@ A server that ends after it was ready is reported as crashed,
 not stopped,
 with the same lines in its reason.
 The log record of the ended server is unchanged because the hand-over reads a copy of the kept lines.
-For `rust-analyzer` on this host the lines read `info: falling back to ".../mise/shims/rust-analyzer"`
-and `error: infinite recursion detected`
-(`doc/troubleshooting/rustup-proxy-mise-shim-rust-analyzer-recursion.md`).
+For `rust-analyzer` without its rustup component the line reads
+`error: Unknown binary 'rust-analyzer' in official toolchain`:
+rustup puts a program of that name on `PATH` whether or not the component is installed.
+`chromapm.plan.jsonc` declares the component in its row `rust`.
 
 Causes outside the IDE that the entry now names:
 a language server that is not installed,

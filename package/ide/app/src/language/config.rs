@@ -58,6 +58,8 @@ use std::{
     time::Instant,
 };
 
+/// A Pants project's `BUILD` files get no Bazel or Buck server.
+mod pants;
 /// rust-analyzer hears about file changes from the IDE instead of watching the project itself.
 mod rust_analyzer;
 /// The TypeScript family is served by the project's own tsrs server.
@@ -211,6 +213,7 @@ fn build(
         typescript_launcher.as_deref().ok(),
     );
     rust_analyzer::watch_through_client(&mut configuration);
+    pants::leave_build_files_without_servers(&mut configuration, root);
     // Helix gives servers its own spelling of the root, when it differs from the canonical one.
     let spellings = tools::spellings(root);
     let decoded = started.elapsed();
