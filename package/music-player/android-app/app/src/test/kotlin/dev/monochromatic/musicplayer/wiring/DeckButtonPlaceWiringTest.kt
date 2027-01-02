@@ -270,15 +270,25 @@ class DeckButtonPlaceWiringTest {
     private fun placed(tag: String): Boolean =
         rule.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().any { node -> node.layoutInfo.isPlaced }
 
+    /** Whether the player panel stands on the screen, whichever frame drew it. */
+    private fun deckPlaced(): Boolean = rule.firstOnScreen(hasOneTagOf(DECK_TAGS)) != null
+
+    /** Bounds of the player panel that stands on the screen. */
+    private fun deckOnScreen(): Rect {
+        /** The panel, or null while none stands on the screen. */
+        val panel = rule.firstOnScreen(hasOneTagOf(DECK_TAGS)) ?: error("no player panel stands on the screen")
+        return panel.fetchSemanticsNode().boundsInRoot
+    }
+
     private fun openDeck() {
         rule.onNode(hasContentDescription("Opens the playback controls")).performClick()
         rule.mainClock.advanceTimeBy(SETTLE_MS)
-        assertTrue("the deck opened", placed(TRANSPORT_DECK_TAG))
+        assertTrue("the deck opened", deckPlaced())
     }
 
     private fun assertClosed() {
         rule.mainClock.advanceTimeBy(SETTLE_MS)
-        assertTrue("the deck closed", !placed(TRANSPORT_DECK_TAG) && roundButtonPlaced())
+        assertTrue("the deck closed", !deckPlaced() && roundButtonPlaced())
     }
 
     private fun deckPixels(): IntArray {
@@ -676,7 +686,7 @@ class DeckButtonPlaceWiringTest {
         openDeck()
         val open: Rect = bounds(FEEDBACK_MESSAGE_TAG)
         assertEquals("the same place", closed, open)
-        assertTrue("beside the deck, not over it", open.left >= bounds(TRANSPORT_DECK_TAG).right)
+        assertTrue("beside the deck, not over it", open.left >= deckOnScreen().right)
         val window: Rect = rule.onRoot().fetchSemanticsNode().boundsInRoot
         assertEquals("at the bottom", window.bottom - FEEDBACK_EDGE_INSET.value, open.bottom, 1f)
     }
@@ -687,7 +697,7 @@ class DeckButtonPlaceWiringTest {
         val feedback: FeedbackHostState = showHostWithAMessage()
         openDeck()
         val message: Rect = bounds(FEEDBACK_MESSAGE_TAG)
-        assertTrue("the message stands above the open deck", message.bottom <= bounds(TRANSPORT_DECK_TAG).top)
+        assertTrue("the message stands above the open deck", message.bottom <= deckOnScreen().top)
         rule.onNodeWithTag(FEEDBACK_MESSAGE_TAG, useUnmergedTree = true)
             .performTouchInput { down(Offset(2f, centerY)); up() }
         assertClosed()

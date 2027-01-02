@@ -565,7 +565,9 @@ export component HeaderActions inherits Rectangle {
 
     // The row stands in a plain box, not in a layout root, so the accessible group the window writes on this
     // element has a node of its own on Android; a layout root carries no semantics there.
-    HorizontalLayout {
+    // The box is as wide as its buttons need, so a screen reader meets the buttons where they stand.
+    preferred-width: row.preferred-width;
+    row := HorizontalLayout {
         width: root.width;
         height: root.height;
         padding-right: root.end-padding;

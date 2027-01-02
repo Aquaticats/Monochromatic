@@ -38,13 +38,17 @@ import kotlinx.coroutines.delay
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// class WholeWindowTrackList implements TrackListPaneApp { entries: TrackListEntry[] = []; TrackListPane(state, modifier) { ... } }
+// class WholeWindowTrackList implements TrackListPaneApp {
+//   entries: TrackListEntry[] = [];
+//   TrackListPane(state, modifier) { ... }
+// }
 // ```
 /** The song list the app draws inside the generated window. */
 internal class WholeWindowTrackList : TrackListPaneApp {
     /** Rows and headings of the open folder, in playing order. */
     var entries: List<TrackListEntry> by mutableStateOf(emptyList())
 
+    /** Draws the song list where the window has its place for it, or an empty box while that place is hidden. */
     @Composable
     override fun TrackListPane(state: TrackListPaneState, modifier: Modifier) {
         if (!state.active.value) {
@@ -94,12 +98,15 @@ private fun slintRowsOf(entries: List<TrackListEntry>): List<S_TrackListRow> = e
     }
 }
 
-// What:     `fun wholeWindowTracks(window, model, currentIndex, trackName, actions)` hands the songs over and takes the press on one.
+// What:     `fun wholeWindowTracks(window, model, currentIndex, trackName, actions)` hands the songs over and takes
+//           the press on one.
 // Why:      The window needs the rows too, for what stands round the list.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function wholeWindowTracks(window, model, currentIndex, trackName, actions): void { useEffect(() => { /* write each property that differs */ }); }
+// function wholeWindowTracks(window, model, currentIndex, trackName, actions): void {
+//   useEffect(() => { /* write each property that differs */ });
+// }
 // ```
 /** Hands the songs of [model] to [window] and sends a press on a song to the host. */
 @Composable
@@ -130,7 +137,10 @@ internal fun wholeWindowTracks(
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function useOpeningLongEnoughToShow(index: number | null): number | null { useEffect(() => later(() => setWaited(index)), [index]); return waited === index ? waited : null; }
+// function useOpeningLongEnoughToShow(index: number | null): number | null {
+//   useEffect(() => later(() => setWaited(index)), [index]);
+//   return waited === index ? waited : null;
+// }
 // ```
 /** Returns [openingIndex] when that song has been opening for [LOADING_NOTICE_DELAY_MS], else null. */
 @Composable

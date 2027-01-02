@@ -117,12 +117,15 @@ private fun railCellContaining(sections: List<RailSection>, folder: String?): St
         .firstOrNull { cell -> folder in cell.names }?.key.orEmpty()
 }
 
-// What:     `fun wholeWindowFolders(window, model, pickerOpen, actions)` hands the folders over and takes the choice of one.
+// What:     `fun wholeWindowFolders(window, model, pickerOpen, actions)` hands the folders over and takes the choice
+//           of one.
 // Why:      The host knows the library and which folder is open.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function wholeWindowFolders(window, model, pickerOpen, actions): void { useEffect(() => { /* write each property that differs */ }); }
+// function wholeWindowFolders(window, model, pickerOpen, actions): void {
+//   useEffect(() => { /* write each property that differs */ });
+// }
 // ```
 /** Hands the folders of [model] to [window] and sends its folder presses to the host. */
 @Composable
@@ -232,6 +235,10 @@ internal fun wholeWindowFolders(
         window.state.folderPickerUnfolded.followRail()
         window.state.scope_AppWindow_folderPickerFoldedState?.followRail()
     }
+    /** Whether the strip has the keyboard, read here so a change draws the ring again. */
+    val ringShown: Boolean = railFocused
+    /** Letter the ring is on, read here for the same reason. */
+    val ringLetter: String = railRingKey.orEmpty()
     handToWindow {
         window.folderNames.cells = cells
         window.folderNames.currentFolder = model.currentFolder
@@ -243,7 +250,11 @@ internal fun wholeWindowFolders(
         window.state.pickerOpen.setIfChanged(pickerOpen)
         window.state.folderTitle.setIfChanged(model.folderTitle)
         window.state.foldedTitle.setIfChanged(
-            if (model.sections.isNotEmpty()) model.folderTitle else model.libraryName.takeIf { model.folderOpen }.orEmpty(),
+            if (model.sections.isNotEmpty()) {
+                model.folderTitle
+            } else {
+                model.libraryName.takeIf { model.folderOpen }.orEmpty()
+            },
         )
         window.state.libraryName.setIfChanged(model.libraryName)
         window.state.foldersHostDrawn.setIfChanged(true)
@@ -253,8 +264,8 @@ internal fun wholeWindowFolders(
         window.state.selectFolder.f = { folder -> actions.onSelectFolder(folder) }
         window.state.openFiles.f = { actions.onOpen() }
         window.state.foldersRailStop.setIfChanged(true)
-        window.state.foldersRailFocused.setIfChanged(railFocused)
-        window.state.foldersRailRingCell.setIfChanged(railRingKey.orEmpty())
+        window.state.foldersRailFocused.setIfChanged(ringShown)
+        window.state.foldersRailRingCell.setIfChanged(ringLetter)
         window.state.folderRailFocusChanged.f = { focused ->
             railFocused = focused
             if (focused && cells.none { cell -> cell.key == railRingKey }) {

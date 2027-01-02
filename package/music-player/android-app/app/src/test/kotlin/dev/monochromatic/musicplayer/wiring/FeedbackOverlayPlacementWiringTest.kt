@@ -75,6 +75,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 // ```ts
 // import { hasTestTag } from "compose/ui/test";
 // ```
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.hasTestTag
 
 // What:     `import androidx.compose.ui.test.junit4.v2.createComposeRule` gives each case an empty activity to render in.
@@ -191,14 +194,12 @@ import dev.monochromatic.musicplayer.FEEDBACK_DECK_GAP
 import dev.monochromatic.musicplayer.FEEDBACK_EDGE_INSET
 import dev.monochromatic.musicplayer.FEEDBACK_MESSAGE_TAG
 import dev.monochromatic.musicplayer.FEEDBACK_OVERLAY_TAG
-import dev.monochromatic.musicplayer.FOLDER_PICKER_TAG
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SessionStore
 import dev.monochromatic.musicplayer.SweepProgress
 import dev.monochromatic.musicplayer.TRACK_LIST_TAG
-import dev.monochromatic.musicplayer.TRANSPORT_DECK_TAG
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.core.FeedbackKind
 import dev.monochromatic.musicplayer.core.PaneClearance
@@ -365,26 +366,13 @@ class FeedbackOverlayPlacementWiringTest {
     private fun boundsOf(tag: String): DpRect =
         composeTestRule.onNode(hasTestTag(tag), useUnmergedTree = true).getUnclippedBoundsInRoot()
 
-    /**
-     * Bounds of the one node among [tags] that the frame on screen carries: the hand-written frame and the
-     * generated window name the same deck and folder names area differently, while both stand for the same part a
-     * listener sees. A case measuring the deck's top edge or the folder browser's box holds that part still in either
-     * frame.
-     */
-    private fun boundsOfAny(vararg tags: String): DpRect {
-        /** Matcher for any of the frame's names for the part. */
-        val matcher = tags.map { tag -> hasTestTag(tag) }.reduce { first, next -> first or next }
-        return composeTestRule.onNode(matcher, useUnmergedTree = true).getUnclippedBoundsInRoot()
-    }
+    /** The player panel's bounds in the frame on screen. */
+    private fun deckBounds(): DpRect =
+        composeTestRule.onNode(hasOneTagOf(DECK_TAGS), useUnmergedTree = true).getUnclippedBoundsInRoot()
 
-    /** The deck's bounds in the frame on screen: the hand-written deck or the generated window's deck slot. */
-    private fun deckBounds(): DpRect = boundsOfAny(TRANSPORT_DECK_TAG, "deck", "side-deck", "card-deck")
-
-    /**
-     * The folder browser's bounds in the frame on screen: the hand-written picker row, or in the window the folder
-     * names column the shared picker gives the tag `list-stop`, which spans the browser's height in both.
-     */
-    private fun folderPickerBounds(): DpRect = boundsOfAny(FOLDER_PICKER_TAG, "list-stop")
+    /** The folder names area's bounds in the frame on screen. */
+    private fun folderPickerBounds(): DpRect =
+        composeTestRule.onNode(hasOneTagOf(FOLDER_PICKER_TAGS), useUnmergedTree = true).getUnclippedBoundsInRoot()
 
     // What:     `private fun assertBoundsEqual(what, before, after)` compares one node's box before and after a show.
     // Why:      D83 forbids a message from resizing the list, the folder browser or the deck, so every edge must stay
@@ -545,6 +533,38 @@ class FeedbackOverlayPlacementWiringTest {
         ).performClick()
         composeTestRule.waitForIdle()
         assertBoundsEqual("folder browser after the message left", pickerBefore, folderPickerBounds())
+    }
+
+    // What:     `performTouchInput { click(place) }` presses and lifts a finger at a place inside the node, in its pixels.
+    // Why:      The message lies over the song list. A tap on its words must not start the song it hides (D227), and the
+    //           same tap without the message must start one, or the case would prove nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // tapAt(words); expect(chosen).toBeNull(); dismiss(); tapAt(words); expect(chosen).not.toBeNull();
+    // ```
+    /** A tap on the words of a message stays on the message, and the song under it is not chosen. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aTapOnTheWordsOfAMessageStaysOnTheMessage() {
+        controller.openLibrary(alpha(count = 40))
+        showHost()
+        showTrashUndo()
+        /** Bounds of the message in the window's pixels. */
+        val message = composeTestRule.onNode(hasTestTag(FEEDBACK_MESSAGE_TAG), useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        /** A place on the message's words, left of its buttons. */
+        val words = Offset(message.left + message.width / 4f, message.center.y)
+        composeTestRule.onRoot().performTouchInput { click(words) }
+        composeTestRule.waitForIdle()
+        assertEquals("no song was chosen", null, controller.uiState.currentIndex)
+        composeTestRule.onNodeWithContentDescription(
+            feedbackDismissDescription(FeedbackKind.UNDO),
+            useUnmergedTree = true,
+        ).performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onRoot().performTouchInput { click(words) }
+        composeTestRule.waitForIdle()
+        assertTrue("a song lies under the message", controller.uiState.currentIndex != null)
     }
 
     /** Crease width the Fold reports for its inner display, in physical pixels. */

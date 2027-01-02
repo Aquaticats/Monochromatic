@@ -8511,6 +8511,13 @@ each point follows an answer the owner gave before.
 - Tab goes through the top of the window in the order D106 gave the desktop.
 - Android keeps its own line heights,
   and shows the keys beside a menu's rows only while a keyboard is in use.
+- The player panel has the desktop's measures on Android too:
+  circles of 40 for the three transport buttons where Android drew 48
+  (the place that takes the finger stays 48),
+  an empty clock instead of `0:00` while no length is known,
+  a heading that takes a second line only when a name needs it,
+  and the line for a missing sound output as the desktop draws it.
+  The owner's goal is that the two apps become one (D211).
 
 ### D227. Four looks and one release the owner chose (2027-01-01T21:21:46-05:00)
 
@@ -8539,3 +8546,23 @@ in both apps:
   the place of its list of suggestions
   and the keyboard for menus that open over a window.
   The checks at GitHub that type Chinese into the player need it.
+
+### D228. The Android app may take up to a second to open (2027-01-01T22:28:52-05:00)
+
+The generated window opens later than the one drawn by hand:
+about 540 ms against about 390 ms until the first frame,
+on a Samsung Galaxy Tab S4 (Snapdragon 835),
+both compiled ahead in full.
+Told that an agent was starting on this,
+the owner said:
+"Window starting speed:
+Within 1s all fine."
+
+- Nobody works on the time to open while it stays under a second on a device of that kind.
+- The second also holds for the first start after an install,
+  before Android has compiled the app;
+  that is **written by Claude**.
+  That one took 976 to 1,074 ms on the same day,
+  without a profile recorded for the new window.
+- Scrolling has no such allowance:
+  a frame that comes late is seen.

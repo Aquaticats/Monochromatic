@@ -7,7 +7,7 @@ package dev.monochromatic.musicplayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
@@ -27,7 +27,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -88,6 +90,8 @@ fun transportDeck(
     val containerColor = deckContainerColorOf(LocalThemeRoles.current)
     /** Device density and system text scale of this window. */
     val density = LocalDensity.current
+    /** Whether the device reads right to left, which the seek bar follows. */
+    val rightToLeft: Boolean = LocalLayoutDirection.current == LayoutDirection.Rtl
     /** The window's widening hinge band, or null when the window is not half-opened. */
     val tabletopBand = LocalTabletopBand.current
     /** Room the pane keeps free of an upright fold at its start edge. */
@@ -119,6 +123,7 @@ fun transportDeck(
             stackedGap.value = DECK_STACKED_GAP_DP
             talkbackSteps.value = true
             this.readerOnSlider.value = readerOnSlider
+            this.rightToLeft.value = rightToLeft
             sideInset.value = DECK_HORIZONTAL_PADDING.value
             this.startClearance.value = startClearance
             this.endClearance.value = endClearance
@@ -174,6 +179,7 @@ fun transportDeck(
         if (state.windowTop.value != windowTopDp) state.windowTop.value = windowTopDp
         if (state.talkbackSteps.value != true) state.talkbackSteps.value = true
         if (state.readerOnSlider.value != readerOnSlider) state.readerOnSlider.value = readerOnSlider
+        if (state.rightToLeft.value != rightToLeft) state.rightToLeft.value = rightToLeft
         if (state.stackedGap.value != DECK_STACKED_GAP_DP) state.stackedGap.value = DECK_STACKED_GAP_DP
         if (DeckState.disabled.value != !model.enabled) DeckState.disabled.value = !model.enabled
         state.seek.f = { seconds -> actions.onSeek(seconds.toDouble()) }
@@ -184,8 +190,8 @@ fun transportDeck(
         state.revealFolder.f = { actions.onRevealFolder?.invoke() }
         state.revealPlaying.f = { actions.onRevealPlaying?.invoke() }
     }
-    /** Distance the lying fold's strip moves the deck's groups, in logical pixels. */
-    val foldShift: Float = state.deckHeading.foldShift.value + state.foldControls.shift.value
+    /** Width of the deck's root in logical pixels, or false before the first bounded measure assigned it. */
+    val widthKnown: Boolean = state.assignedWidth.isFinite() && state.assignedWidth > 0f
     // What:     `BoxWithConstraints` reports the pane's width during composition, before the deck's first measure.
     // Why:      the generated deck reads its root width to pick the mode control's rows; without a known width the
     //           first frame lays the four play orders out at zero width and jumps to their rows one frame later.
@@ -198,9 +204,10 @@ fun transportDeck(
     // ```
     BoxWithConstraints(
         modifier = modifier
-            // The strip grows the deck upward in its bottom-anchored slot; moving the box down by the same
-            // distance keeps its top and lets the crossed group hop clear of the band in the window.
-            .offset(y = foldShift.dp)
+            // The panel's box keeps the height of its rows with no fold strip, so a crossed row hops inside its
+            // scrollable content instead of growing the box past the screen's foot (E3). Before the root width is
+            // known the layout's own height stands, as it first did, so the first frame keeps the deck's place.
+            .then(if (widthKnown) Modifier.height(state.plainHeight.value.dp) else Modifier)
             .testTag(TRANSPORT_DECK_TAG)
             .background(color = containerColor)
             .windowInsetsPadding(WindowInsets.systemGestures.only(WindowInsetsSides.Horizontal))

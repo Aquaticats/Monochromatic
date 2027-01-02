@@ -723,7 +723,9 @@ fun playerHost(
     val settingsPageHolder: SettingsAccess = remember { SettingsAccess() }
     /** Holds the open Memory for track levels page's state so another Settings row can apply its open draft first. */
     val memoryPageHolder: MemoryAccess = remember { MemoryAccess() }
-    /** The generated window while the switch is on, kept as long as this host stands; null in the hand-written pages. */
+    /**
+     * The generated window while the switch is on, kept as long as this host stands; null in the hand-written pages.
+     */
     val wholeWindowState: WholeWindow? = if (wholeWindowFromSlintIsOn) remember { WholeWindow() } else null
     /** Device memory in whole megabytes read from the system, remembered for this host composition. */
     val detectedDeviceMemoryMb: Int = remember { deviceMemoryMegabytes(context) }
@@ -2418,7 +2420,9 @@ fun playerHost(
             if (searchButtonFocus.returnRequested) {
                 withFrameNanos { }
                 searchButtonFocus.returnRequested = false
-                /** Focus stop of the header's Search button as the returned player drew it, or null when it drew none. */
+                /**
+                 * Focus stop of the header's Search button as the returned player drew it, or null when it drew none.
+                 */
                 val stop: PlayerStopState? = searchButtonFocus.stop
                 if (stop != null) {
                     stop.focus()

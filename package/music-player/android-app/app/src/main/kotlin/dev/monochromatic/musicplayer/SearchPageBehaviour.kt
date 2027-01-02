@@ -1,5 +1,5 @@
-// What the Search page does beside its drawing: where its caret stands, who has the keyboard, which rows are in view and
-// what the arrow keys do. The page in its own frame and the page inside the generated window share it.
+// What the Search page does beside its drawing: where its caret stands, who has the keyboard, which rows are in view
+// and what the arrow keys do. The page in its own frame and the page inside the generated window share it.
 
 // What:     `package dev.monochromatic.musicplayer` places the page's behaviour beside the two hosts that call it.
 // Why:      Both hosts use one copy, so Search works the same in either.
@@ -56,12 +56,18 @@ internal data class SearchVisit(
     val complete: Boolean,
 )
 
-// What:     `@Composable fun searchVisit(searchHost, query)` begins a visit and asks for the words each time they change.
-// Why:      Opening Search starts a fresh visit, and the newest answer keeps the page current as songs are found (D111).
+// What:     `@Composable fun searchVisit(searchHost, query)` begins a visit and asks for the words each time they
+//           change.
+// Why:      Opening Search starts a fresh visit, and the newest answer keeps the page current as songs are found
+//           (D111).
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function useSearchVisit(host, query): SearchVisit { useEffect(() => host?.beginVisit(), [host]); useEffect(() => host?.ask(query), [host, query]); return ...; }
+// function useSearchVisit(host, query): SearchVisit {
+//   useEffect(() => host?.beginVisit(), [host]);
+//   useEffect(() => host?.ask(query), [host, query]);
+//   return ...;
+// }
 // ```
 /** Returns what [searchHost] answers for [query] while the page is open. */
 @Composable
@@ -113,7 +119,8 @@ internal class SearchCaret(
     }
 }
 
-// What:     `rememberSaveable { ... }` keeps a value through a recreation of the screen, `remember` only while it stands.
+// What:     `rememberSaveable { ... }` keeps a value through a recreation of the screen, `remember` only while it
+//           stands.
 // Why:      The four values are saved by the system, and the class round them is made again.
 //
 // In TS you'd write (pseudocode):
@@ -222,7 +229,9 @@ internal fun searchPageBehaviour(
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function searchKeyMovesTheRing(props): boolean { switch (props.event.key) { case 'ArrowDown': props.onRing(next); return true; } return false; }
+// function searchKeyMovesTheRing(props): boolean {
+//   switch (props.event.key) { case 'ArrowDown': props.onRing(next); return true; } return false;
+// }
 // ```
 /**
  * Moves the mark among the results or opens the marked one.
@@ -268,7 +277,9 @@ internal fun searchKeyMovesTheRing(
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function takeRowShape(page: SearchPageState, content: SearchPageContent): void { page.titleLineHeight = content.titleLineHeight; }
+// function takeRowShape(page: SearchPageState, content: SearchPageContent): void {
+//   page.titleLineHeight = content.titleLineHeight;
+// }
 // ```
 /** Gives the page the line heights, the padding and the reading direction of [content]. */
 internal fun SearchPageState.takeRowShape(content: SearchPageContent) {

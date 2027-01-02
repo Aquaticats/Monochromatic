@@ -13,6 +13,7 @@ package dev.monochromatic.musicplayer.wiring
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -66,19 +67,29 @@ private val TWO_ROW_WIDTH_DP: Dp = 411.dp
 /** Width of the rendered deck whose mode control is too narrow for two segments in a row. */
 private val FOUR_ROW_WIDTH_DP: Dp = 220.dp
 
+/** Width of the reporting phone at 100 percent text, where the old drawing took two rows and the shared one took four. */
+private val NARROW_PHONE_WIDTH_DP: Dp = 320.dp
+
+/** Invented folder names the narrow-phone case browses through, from D1's reference name to a long one. */
+private val BROWSED_FOLDERS: List<String> = listOf(
+    "Camellia",
+    "Aster Vale",
+    "ExtraordinarilyLongDirectory",
+)
+
 /** Vertical distance in pixels beyond which two segment centers are in different rows. */
 private const val ROW_CENTER_TOLERANCE_PX: Float = PIXELS_PER_DP * 24f
 
-/** A deck snapshot with an invented song and the play-in-order mode selected. */
-private fun deckModel(): TransportDeckModel = TransportDeckModel(
+/** A deck snapshot with an invented song, the folder named [folderLabel], and the play-in-order mode selected. */
+private fun deckModel(folderLabel: String = "Album One"): TransportDeckModel = TransportDeckModel(
     title = "Title",
     subtitle = "1 of 2",
     positionSec = 0.0,
     durationSec = 12.0,
     playing = false,
     mode = PlaybackMode.IN_ORDER,
-    shuffleFolderLabel = "Album One",
-    folderLabel = "Album One",
+    shuffleFolderLabel = folderLabel,
+    folderLabel = folderLabel,
 )
 
 /** Deck actions that change nothing, since these cases read the accessibility tree alone. */
@@ -108,6 +119,35 @@ private fun showDeck(
     /** Root semantics node of the rendered screen. */
     val root = rule.onRoot().fetchSemanticsNode()
     return (root.root as ViewRootForTest).view
+}
+
+/**
+ * Counts the rows the four drawn play-order segments named by [labels] stand in,
+ * by the vertical gap between their centers.
+ */
+private fun drawnRowCount(
+    rule: androidx.compose.ui.test.junit4.ComposeContentTestRule,
+    labels: List<String>,
+): Int {
+    /** Sorted vertical centers of the four drawn segments, which count the rows they stand in. */
+    val centers: List<Float> = labels.map { label ->
+        /** Placed nodes with this name, leaving out the hidden probe measurements SubcomposeLayout keeps. */
+        val placed = rule.onAllNodesWithContentDescription(label).fetchSemanticsNodes()
+            .filter { node -> node.layoutInfo.isPlaced }
+        assertEquals("one drawn segment speaks $label", 1, placed.size)
+        placed.single().boundsInRoot.center.y
+    }.sorted()
+    /** Rows counted by a gap larger than [ROW_CENTER_TOLERANCE_PX] between neighbouring centers. */
+    var countedRows: Int = 1
+    /** Last center seen, to compare the next segment with. */
+    var lastCenter: Float = centers.first()
+    for (center in centers.drop(1)) {
+        if (center - lastCenter > ROW_CENTER_TOLERANCE_PX) {
+            countedRows++
+        }
+        lastCenter = center
+    }
+    return countedRows
 }
 
 /** Returns the virtual ids Android lists as the children of [info], in the order it lists them. */
@@ -189,24 +229,8 @@ class PlayOrderPlacesWiringTest {
     private fun checkPlaces(widthDp: Dp, rows: Int) {
         /** Compose view Android answers accessibility requests from. */
         val view: View = showDeck(composeTestRule, widthDp)
-        /** Sorted vertical centers of the four drawn segments, which count the rows they stand in. */
-        val centers: List<Float> = PLAY_ORDER_LABELS.map { label ->
-            /** Placed nodes with this name, leaving out the hidden probe measurements SubcomposeLayout keeps. */
-            val placed = composeTestRule.onAllNodesWithContentDescription(label).fetchSemanticsNodes()
-                .filter { node -> node.layoutInfo.isPlaced }
-            assertEquals("one drawn segment speaks $label", 1, placed.size)
-            placed.single().boundsInRoot.center.y
-        }.sorted()
-        /** Rows counted by a gap larger than [ROW_CENTER_TOLERANCE_PX] between neighbouring centers. */
-        var countedRows: Int = 1
-        /** Last center seen, to compare the next segment with. */
-        var lastCenter: Float = centers.first()
-        for (center in centers.drop(1)) {
-            if (center - lastCenter > ROW_CENTER_TOLERANCE_PX) {
-                countedRows++
-            }
-            lastCenter = center
-        }
+        /** Rows the four drawn play-order segments stand in. */
+        val countedRows: Int = drawnRowCount(composeTestRule, PLAY_ORDER_LABELS)
         assertEquals("the four play orders stand in $rows rows", rows, countedRows)
         /** All nodes Android gives TalkBack at this arrangement. */
         val tree: List<TalkBackNode> = talkBackNodes(view)
@@ -280,5 +304,44 @@ class PlayOrderPlacesWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     fun theFourPlayOrdersTellTheirPlacesInFourRows() {
         checkPlaces(FOUR_ROW_WIDTH_DP, 4)
+    }
+
+    /**
+     * D1 and D18:
+     * at the reporting phone's narrow width and 100 percent text,
+     * the complete labels at the Camellia width do not fit a cell,
+     * so the four segments take four rows for every folder name,
+     * and a wider name is cut inside its cell instead of moving the control to another arrangement.
+     */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theNarrowPhoneKeepsFourRowsWhateverTheFolderIsCalled() {
+        /** Folder name the deck is browsing, changed between checked frames. */
+        val folder = mutableStateOf(BROWSED_FOLDERS.first())
+        composeTestRule.setContent {
+            playerTheme {
+                transportDeck(
+                    model = deckModel(folder.value),
+                    actions = quietActions(),
+                    modifier = Modifier.width(NARROW_PHONE_WIDTH_DP),
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+        for (name in BROWSED_FOLDERS) {
+            composeTestRule.runOnIdle { folder.value = name }
+            composeTestRule.waitForIdle()
+            /** Spoken names of the four segments for this folder name, in control order. */
+            val labels: List<String> = listOf(
+                "Repeat track",
+                "Play in order",
+                "Shuffle $name",
+                "Shuffle all folders",
+            )
+            assertEquals(
+                "$NARROW_PHONE_WIDTH_DP at 100 percent text with folder $name stays in four rows",
+                4,
+                drawnRowCount(composeTestRule, labels),
+            )
+        }
     }
 }

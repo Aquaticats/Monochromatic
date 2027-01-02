@@ -62,7 +62,9 @@ private fun wholeWindowPermissionStatusText(allowed: Boolean): String =
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function wholeWindowPermissions(window, isOpen, settingsIsWide, onGo): void { useEffect(() => { /* write each property that differs */ }); }
+// function wholeWindowPermissions(window, isOpen, settingsIsWide, onGo): void {
+//   useEffect(() => { /* write each property that differs */ });
+// }
 // ```
 /** Hands the Permissions page's states to [window] and carries out its presses. */
 @Composable

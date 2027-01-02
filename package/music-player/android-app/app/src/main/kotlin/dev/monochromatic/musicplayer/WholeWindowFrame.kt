@@ -64,12 +64,15 @@ private fun windowRouteOf(route: PlayerRoute, settingsIsWide: Boolean): Int = wh
     PlayerRoute.Permissions -> WINDOW_ROUTE_PERMISSIONS
 }
 
-// What:     `fun wholeWindowFrame(window, route, settingsIsWide, actions, onGo)` hands the open page over and takes the presses that open another.
+// What:     `fun wholeWindowFrame(window, route, settingsIsWide, actions, onGo)` hands the open page over and takes
+//           the presses that open another.
 // Why:      The host keeps the page in saved state and answers Android's Back, so the window only shows it.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function wholeWindowFrame(window, route, settingsIsWide, actions, onGo): void { useEffect(() => { /* write each property that differs */ }); }
+// function wholeWindowFrame(window, route, settingsIsWide, actions, onGo): void {
+//   useEffect(() => { /* write each property that differs */ });
+// }
 // ```
 /** Hands the open page to [window] and sends its page presses to the host. */
 @Composable

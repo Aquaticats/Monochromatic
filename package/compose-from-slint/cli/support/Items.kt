@@ -343,6 +343,23 @@ open class ItemState : SlintLayoutInfoSource {
             }
             // Count the Compose state read recorded by this width read.
             SlintMeasurement.recordStateRead()
+            // What:     The written width when Compose has not measured this element yet.
+            // Why:      a parent binding reads a component's height for width before that component's own
+            //           composable runs, and Slint already has the width the caller or layout gave it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (Number.isNaN(this.assignedWidthValue)) {
+            //   const written = this.width.value;
+            //   if (Number.isFinite(written) && written > 0) return written;
+            // }
+            // ```
+            if (assignedWidthValue.isNaN()) {
+                val written = width.value
+                if (written.isFinite() && written > 0f) {
+                    return written
+                }
+            }
             return state.value
         }
         set(newValue) {

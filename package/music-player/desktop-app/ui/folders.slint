@@ -690,6 +690,8 @@ export component FolderPickerPane inherits Rectangle {
     // Rail column: one 48 px target per cell with a 32 px circle behind the current cell. Its pointer drag runs in the cell
     // targets so a press held on the rail is known at once; the wheel still scrolls this flickable.
     rail := Flickable {
+        // Without a letter there is nothing to show, press or stop on.
+        visible: root.cells.length > 0;
         // The rail keeps its 48 px column at the pane's start edge, or its end edge in right-to-left reading (Android).
         x: root.rail-x;
         // The rail is one 48 px target wide.

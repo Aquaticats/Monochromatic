@@ -1822,7 +1822,8 @@ the track list's rows and subfolder headers,
 the folder grid's cells,
 the alphabet rail's cells,
 and the deck,
-which does not scroll and so moves its three groups whole rather than laying its texts over each other.
+whose heading,
+seek row and controls group each hop whole rather than laying their texts over each other.
 The band reaches every surface through the `LocalTabletopBand` composition local
 ([`TrackListPane.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackListPane.kt)),
 which [`PlayerContent.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayerContent.kt)
@@ -3391,8 +3392,14 @@ row heights and insets grow with the letters and no letter is enlarged twice.
 The generated `TransportDeck` is drawn by `transportDeck` in `GeneratedTransportDeck.kt`,
 which passes the playback snapshot and actions,
 seeds the root width before the first frame,
-moves the deck by a lying fold's strip,
+keeps the panel's foldless height while a crossed row hops below a lying fold's band inside its scroll,
 and answers the deck's heading and Shuffle-cut callbacks through `DeckLabelsHost.kt`.
+It hands the reading direction to the shared deck,
+and the generated window hands the same direction to its deck,
+so in right-to-left reading the seek bar fills from the elapsed clock on,
+its handle and end dot stand on that side,
+a finger reads its place from that edge,
+and the Left and Right keys follow the direction.
 The shared `SongRow` and `HeadingRow` take their drawn font sizes through the same `Sp` table
 and keep each Material role's line-to-size ratio,
 so the rows and their letters scale as one.

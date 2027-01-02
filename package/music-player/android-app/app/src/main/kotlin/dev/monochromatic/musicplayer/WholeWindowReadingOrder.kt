@@ -24,7 +24,9 @@ import androidx.compose.runtime.Composable
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function wholeWindowReadingOrder(window): void { useEffect(() => { window.state.coveredPaneStaysAccessible = false; }); }
+// function wholeWindowReadingOrder(window): void {
+//   useEffect(() => { window.state.coveredPaneStaysAccessible = false; });
+// }
 // ```
 /**
  * Tells [window] that a pane another page covers is not a stop for a listener, and that the message overlay names

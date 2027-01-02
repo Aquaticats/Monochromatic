@@ -1578,15 +1578,27 @@ fun SlintTextInput(
     } else if (roleNone) {
         Modifier.clearAndSetSemantics { }
     } else {
-        Modifier.semantics(mergeDescendants = true) {
-            if (label != null) {
-                contentDescription = label
-            }
-            val spokenValue = value ?: description
-            if (spokenValue != null) {
-                stateDescription = spokenValue
+        // What:     `remember(text, label, value, description) { { ... } }` keeps one block for the field's words and makes
+        //           a new one when one of the four changes.
+        // Why:      Compose asks the field for its words again only when it is given another block. A text that the app
+        //           writes while another control has the keyboard was drawn and still read out as the old one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const words = useMemo(() => () => ({ label, value: value ?? description }), [text, label, value, description]);
+        // ```
+        val words: SemanticsPropertyReceiver.() -> Unit = remember(state.text, label, value, description) {
+            {
+                if (label != null) {
+                    contentDescription = label
+                }
+                val spokenValue = value ?: description
+                if (spokenValue != null) {
+                    stateDescription = spokenValue
+                }
             }
         }
+        Modifier.semantics(mergeDescendants = true, properties = words)
     }
     val fieldModifier = modifier
         .focusRequester(focusRequester)

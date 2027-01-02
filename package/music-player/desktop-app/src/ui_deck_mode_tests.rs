@@ -200,6 +200,34 @@ const CJK_FOLDER: &str = "青い港";
 const ONE_CHARACTER_FOLDER: &str = "港";
 
 /// What:
+/// `CONTENT_PADDING_FLOOR_PX` is the least horizontal padding on each side of a segment's content that D1 allows.
+/// Why:
+/// D1 keeps every segment at 12 dp of padding and adds rows instead of crossing it,
+/// so the drawn content boxes must stay this far from both segment edges.
+const CONTENT_PADDING_FLOOR_PX: f32 = 12.0;
+
+/// What:
+/// `PIXEL_ROUNDING_PX` is the half-pixel a centered content group may shift by when Slint rounds its start edge.
+/// Why:
+/// D1 allows the 12 dp floor at every drawn pixel,
+/// and rounding a centered group to a whole pixel can move one side from 12 to 11.5 without crossing the floor.
+const PIXEL_ROUNDING_PX: f32 = 0.5;
+
+/// What:
+/// `REPORTING_PHONE_WINDOW_PX` is the reporting phone's width in logical pixels.
+/// Why:
+/// D1's 2×2 capture at 100 percent text and its four-row capture at 200 percent text are drawn at a phone this wide,
+/// so the tests pin the rows there.
+const REPORTING_PHONE_WINDOW_PX: f32 = 411.0;
+
+/// What:
+/// `NARROW_PHONE_WINDOW_PX` is the narrower phone width the measured captures compare.
+/// Why:
+/// at this width the old drawing cut into two rows and the shared drawing's complete-label rule takes four,
+/// so the tests hold the rows independent of the folder name there.
+const NARROW_PHONE_WINDOW_PX: f32 = 320.0;
+
+/// What:
 /// `base_text_scale` is the text scale the searches start from:
 /// the deck's own 100 percent,
 /// or the size `MUSIC_PLAYER_DECK_TESTS_TEXT_SCALE` names.
@@ -1537,6 +1565,69 @@ fn selecting_a_mode_never_moves_a_segment() {
                     unselected[index].2
                 );
             }
+        }
+    }
+}
+
+/// D1:
+/// every mode segment keeps at least 12 px of horizontal padding once one row has a row of its own,
+/// where the three fixed segments hug their labels and show the pad directly.
+#[test]
+fn every_mode_segment_keeps_at_least_12_px_of_padding() {
+    let placement = one_row();
+    for mode in 0..4 {
+        let deck = deck_at(placement, REFERENCE_FOLDER, mode);
+        let cells = segments(&deck);
+        let labels = all(&deck, "ModeSegment::label-text");
+        let checks = all(&deck, "ModeSegment::check-mark");
+        assert_eq!(labels.len(), 4, "one drawn label per segment");
+        assert_eq!(
+            checks.len(),
+            1,
+            "only the selected segment draws the check mark"
+        );
+        let cell = cells[mode as usize];
+        let check = box_of(&checks[0]);
+        let label = box_of(&labels[mode as usize]);
+        let left_pad = check.0 - cell.0;
+        let right_pad = cell.0 + cell.2 - (label.0 + label.2);
+        assert!(
+            left_pad >= CONTENT_PADDING_FLOOR_PX - PIXEL_ROUNDING_PX,
+            "{}: mode {mode} keeps {left_pad} px of padding at its start edge, below the 12 px floor (cell {cell:?}, check {check:?})",
+            describe(placement)
+        );
+        assert!(
+            right_pad >= CONTENT_PADDING_FLOOR_PX - PIXEL_ROUNDING_PX,
+            "{}: mode {mode} keeps {right_pad} px of padding at its end edge, below the 12 px floor (cell {cell:?}, label {label:?})",
+            describe(placement)
+        );
+    }
+}
+
+/// D1 and D18:
+/// the rows follow the window and the text size and never the folder name,
+/// taking the 2×2 block at the reporting phone's 100 percent text and four rows at 200 percent and at the narrow width,
+/// whatever the folder is called.
+#[test]
+fn the_rows_follow_the_window_and_text_size_never_the_folder_name() {
+    let cases = [
+        (REPORTING_PHONE_WINDOW_PX, 1.0, 2),
+        (REPORTING_PHONE_WINDOW_PX, LARGE_TEXT_SCALE, 4),
+        (NARROW_PHONE_WINDOW_PX, 1.0, 4),
+    ];
+    for (window_px, text_scale, expected_rows) in cases {
+        let placement = Placement {
+            window_px,
+            text_scale,
+        };
+        for folder in [REFERENCE_FOLDER, WIDER_FOLDER, LONG_FOLDER] {
+            let deck = deck_at(placement, folder, 1);
+            assert_eq!(
+                rows_of(&deck),
+                expected_rows,
+                "{} with folder {folder} must take {expected_rows} rows",
+                describe(placement)
+            );
         }
     }
 }

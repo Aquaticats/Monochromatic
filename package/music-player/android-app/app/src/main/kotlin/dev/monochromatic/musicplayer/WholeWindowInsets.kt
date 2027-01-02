@@ -1,5 +1,7 @@
-// What:     `package dev.monochromatic.musicplayer` places the window's system clearances beside the host that calls it.
-// Why:      the window reads the bars, camera cutout and keyboard from its generated properties; Android measures them from
+// What:     `package dev.monochromatic.musicplayer` places the window's system clearances beside the host that calls
+//           it.
+// Why:      the window reads the bars, camera cutout and keyboard from its generated properties; Android measures them
+//           from
 //           window insets, and the desktop leaves them all zero.
 //
 // In TS you'd write (pseudocode):
@@ -10,7 +12,8 @@ package dev.monochromatic.musicplayer
 
 // What:     `import androidx.compose.foundation.layout.WindowInsets`, `displayCutout`, `ime`, `navigationBars`,
 //           `safeDrawing` and `union` name the system areas the window keeps clear of.
-// Why:      the shared window has no Compose modifiers of its own, so the host measures each edge and the keyboard here.
+// Why:      the shared window has no Compose modifiers of its own, so the host measures each edge and the keyboard
+//           here.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -58,8 +61,10 @@ import androidx.compose.ui.platform.LocalDensity
 // ```
 import androidx.compose.ui.platform.LocalLayoutDirection
 
-// What:     `@Composable internal fun wholeWindowInsets(window)` hands the window its four safe edges and the keyboard height.
-// Why:      every pane and page of the shared window pads itself with these properties where the hand-written frame did;
+// What:     `@Composable internal fun wholeWindowInsets(window)` hands the window its four safe edges and the keyboard
+//           height.
+// Why:      every pane and page of the shared window pads itself with these properties where the hand-written frame
+//           did;
 //           the desktop leaves the defaults at zero.
 //
 // In TS you'd write (pseudocode):
@@ -90,7 +95,8 @@ internal fun wholeWindowInsets(
     /** Room the status bar and camera cutout keep at the top. */
     val safeTop: Float = WindowInsets.safeDrawing.getTop(density) / density.density
     /** Room the navigation bar and cutout keep at the bottom, without the keyboard. */
-    val safeBottom: Float = WindowInsets.navigationBars.union(WindowInsets.displayCutout).getBottom(density) / density.density
+    val safeBottom: Float =
+        WindowInsets.navigationBars.union(WindowInsets.displayCutout).getBottom(density) / density.density
     /** Room the system bars and cutout keep at the reading start edge. */
     val safeLeft: Float = WindowInsets.safeDrawing.getLeft(density, direction) / density.density
     /** Room the system bars and cutout keep at the reading end edge. */

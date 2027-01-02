@@ -29,7 +29,9 @@ import dev.monochromatic.musicplayer.generated.TextSize
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function wholeWindowTextSizes(window, sizes, onSizesChange, settingsIsWide, onGo): void { useEffect(() => { /* write each property that differs */ }); }
+// function wholeWindowTextSizes(window, sizes, onSizesChange, settingsIsWide, onGo): void {
+//   useEffect(() => { /* write each property that differs */ });
+// }
 // ```
 /** Hands [sizes] to [window] and sends the Text size page's changes to the host. */
 @Composable
