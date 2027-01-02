@@ -30,22 +30,23 @@
 use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the connection library's address builder,
-/// connect-or-start library call and bounded message codecs.
+/// connection type and runtime folder reader.
 /// What:
 ///     `address_of_this_login` names the account's server,
 ///     `runtime_folder` names the folder its log stands under,
-///     `connect_or_start` returns a connection or starts the server,
-///     and `read_message` and `write_message` carry one bounded field list each.
+///     `Connection` is one client conversation,
+///     and the library's start call returns one.
 /// Why:
 ///     The client and the server find each other and exchange their messages through the shared libraries.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { addressOfThisLogin, runtimeFolder } from 'connection-between-a-client-and-its-server/connection';
+/// import { addressOfThisLogin, runtimeFolder, type Connection } from 'connection-between-a-client-and-its-server/connection';
 /// import { readMessage, writeMessage } from 'connection-between-a-client-and-its-server/messages';
 /// import { connectOrStart } from 'monochromatic-server-life';
 /// ```
 use connection_between_a_client_and_its_server::connection::{
+    Connection,
     address_of_this_login,
     runtime_folder,
 };
@@ -227,6 +228,18 @@ pub(crate) const SERVER_SWITCH_ENV: &str = "MVM_SERVER";
 /// ```
 pub(crate) const SERVER_IDLE_MS_ENV: &str = "MVM_TEST_SERVER_IDLE_MS";
 
+/// Environment variable that shortens the client's wait for the server for a test.
+/// What:
+///     `MVM_TEST_SERVER_WAIT_MS` gives the client's wait for the server's first answer word in milliseconds.
+/// Why:
+///     A test of a slow server must use a short bound instead of waiting ten seconds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SERVER_WAIT_MS_ENV = 'MVM_TEST_SERVER_WAIT_MS';
+/// ```
+pub(crate) const SERVER_WAIT_MS_ENV: &str = "MVM_TEST_SERVER_WAIT_MS";
+
 /// Environment variable that names the build's identity for a test.
 /// What:
 ///     `MVM_TEST_SERVER_BUILD_ID` makes two test calls announce different builds.
@@ -287,6 +300,44 @@ const REQUEST_WORD: &[u8] = b"command";
 /// const ANSWERED_WORD = Buffer.from('status');
 /// ```
 pub(crate) const ANSWERED_WORD: &[u8] = b"status";
+
+/// The field the server sends before it runs anything.
+/// What:
+///     `ready` says the server has read the request and will run nothing until the client sends its word to go.
+/// Why:
+///     A server that runs only after the client's word can never answer a command the client gave up on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const READY_WORD = Buffer.from('ready');
+/// ```
+pub(crate) const READY_WORD: &[u8] = b"ready";
+
+/// The field the client sends to let the server run the command.
+/// What:
+///     `go` tells the server the client still stands and will wait for the answer,
+///     so the command may run now.
+/// Why:
+///     Once the write of `go` succeeds the client never answers the command itself,
+///     and a write that fails leaves nothing run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const GO_WORD = Buffer.from('go');
+/// ```
+pub(crate) const GO_WORD: &[u8] = b"go";
+
+/// The sentence the client prints when the server ended after it took the command.
+/// What:
+///     `SERVER_LOST_SENTENCE` names what is not known and how to look with `mvm list`.
+/// Why:
+///     A person whose command may or may not have run must learn the outcome is unknown and how to see it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SERVER_LOST_SENTENCE = 'mvm: the server stopped after it took this command, so whether it finished is not known; run `mvm list` to see the current state.';
+/// ```
+pub(crate) const SERVER_LOST_SENTENCE: &str = "mvm: the server stopped after it took this command, so whether it finished is not known; run `mvm list` to see the current state.";
 
 /// The only field of the server's answer when the command stays for today's program.
 /// What:
@@ -362,6 +413,31 @@ pub(crate) const SERVER_WAIT: Duration = Duration::from_secs(10);
 /// const SERVER_PROTOCOL = 1;
 /// ```
 const SERVER_PROTOCOL: u32 = 1;
+
+/// What the server's door answered for one command.
+/// What:
+///     `Answered` carries the status the server named,
+///     `NotTaken` says the server did not run the command,
+///     and `LostAfterTaking` says the client gave its word to go and then the server ended before answering.
+/// Why:
+///     Before the client gives its word it may answer locally,
+///     and after it does the client must wait or report the lost answer instead of running the command again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ServerAnswer = { kind: 'answered'; status: number } | { kind: 'notTaken' } | { kind: 'lostAfterTaking' };
+/// ```
+pub(crate) enum ServerAnswer {
+    /// The server answered the command with this status.
+    Answered(
+        /// The command's exit status as the server named it.
+        i32,
+    ),
+    /// The server did not run the command.
+    NotTaken,
+    /// The client gave its word to go and the server ended before answering.
+    LostAfterTaking,
+}
 
 /// What the client sends to the server:
 /// one command line,
@@ -469,6 +545,28 @@ pub(crate) fn server_idle(who: &WhoAsked) -> Duration {
         return Duration::from_millis(milliseconds);
     }
     return SERVER_IDLE;
+}
+
+/// The client's wait for the server's first answer word,
+/// or the test's shortened one.
+/// What:
+///     `server_wait` reads `MVM_TEST_SERVER_WAIT_MS` from who asked when it holds a positive whole number.
+/// Why:
+///     The bound covers the start and the wait for the server's first word,
+/// and a test sets a short one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const serverWait = (who) => { const ms = Number(who.environment.get(SERVER_WAIT_MS_ENV)); return Number.isInteger(ms) && ms > 0 ? ms : SERVER_WAIT; };
+/// ```
+pub(crate) fn server_wait(who: &WhoAsked) -> Duration {
+    if let Some(text) = who.environment_text(SERVER_WAIT_MS_ENV)
+        && let Ok(milliseconds) = text.trim().parse::<u64>()
+        && milliseconds > 0
+    {
+        return Duration::from_millis(milliseconds);
+    }
+    return SERVER_WAIT;
 }
 
 /// Put one request's words,
@@ -602,40 +700,105 @@ pub(crate) fn received_streams(files: Vec<OwnedFd>) -> Option<(OwnedFd, OwnedFd)
     return Some((output, error));
 }
 
+/// Read the server's first answer word within `wait`.
+/// What:
+///     `read_first_answer` reads one message on a thread while the caller waits at most `wait`,
+///     and answers the connection and the message only when both arrived within the bound.
+/// Why:
+///     The connection has no call to put a read timeout back to none,
+///     so a thread bounded by `recv_timeout` bounds only this first word and lets later reads wait as long as the server lives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readFirstAnswer(connection: Connection, wait: number): [Connection, Uint8Array[]] | undefined {
+///   const watcher = connection.tryClone();
+///   const [sender, receiver] = channel();
+///   const reader = spawnThread(() => { const message = readMessage(connection); sender.send([connection, message]); });
+///   const received = receiver.recvTimeout(wait);
+///   if (received.kind === 'timeout') { watcher.finish(); reader.join(); return undefined; }
+///   reader.join();
+///   const [answered, message] = received.value;
+///   return message.ok?.length ? [answered, message.value] : undefined;
+/// }
+/// ```
+fn read_first_answer(
+    connection: Connection,
+    wait: Duration,
+) -> Option<(Connection, Vec<Vec<u8>>)> {
+    let watcher: Connection = connection.try_clone().ok()?;
+    let (sender, receiver) = std::sync::mpsc::channel();
+    let reader = std::thread::Builder::new()
+        .name("server-ready".to_owned())
+        .spawn(move || {
+            let mut answer_reader = connection;
+            let answer = read_message(&mut answer_reader);
+            let _ = sender.send((answer_reader, answer));
+        })
+        .ok()?;
+    match receiver.recv_timeout(wait) {
+        Ok((answered_connection, Ok(Some(fields)))) => {
+            let _ = reader.join();
+            return Some((answered_connection, fields));
+        }
+        Ok((_answered_connection, _)) => {
+            let _ = reader.join();
+            return None;
+        }
+        Err(_) => {
+            watcher.finish();
+            let _ = reader.join();
+            return None;
+        }
+    }
+}
+
 /// Answer one command through the account's server,
 /// or ask the caller to answer locally.
 /// What:
 ///     `answer_on_server` finds or starts the server through `connect_or_start`,
 ///     passes the open output and error and the request fields,
-///     and answers the server's status,
-///     or nothing when no server could be reached or the command stays for the client.
+///     waits within the bound for the server's `ready` word,
+///     sends the word to go,
+///     then waits as long as the server lives for its status,
+///     or reports the answer lost when the server ends after the word to go.
 /// Why:
 ///     The client hands over its words,
 ///     environment,
 ///     folder and open streams,
-///     and falls back to the same code inside itself where no server can run.
+///     and falls back to the same code inside itself only where the server runs nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function answerOnServer(who, streams): Promise<number | undefined> {
+/// function answerOnServer(who, streams): ServerAnswer {
 ///   const build = buildOf(streams.executable, who);
 ///   const address = addressOfThisLogin('mvm');
-///   const connection = connectOrStart(address, serverOf(streams.executable), build, SERVER_WAIT);
+///   const connection = connectOrStart(address, serverOf(streams.executable), build, wait);
 ///   connection.sendOpenFiles([streams.output, streams.error]);
 ///   writeMessage(connection, encodeRequest(who));
-///   const answer = readMessage(connection);
-///   return answer[0] === 'status' ? Number(answer[1]) : undefined;
+///   const first = readFirstAnswer(connection, wait);
+///   if (first?.[0] !== 'ready') return { kind: 'notTaken' };
+///   if (writeMessage(first[1], ['go']) failed) return { kind: 'notTaken' };
+///   const answer = readMessage(first[1]);
+///   return answer?.[0] === 'status' ? { kind: 'answered', status: Number(answer[1]) } : { kind: 'lostAfterTaking' };
 /// }
 /// ```
 pub(crate) fn answer_on_server(
     who: &WhoAsked,
     streams: ClientStreams<'_>,
-) -> Option<i32> {
-    let build: Build = build_of(streams.executable.as_path(), who)?;
-    let address = address_of_this_login(SERVER_PROGRAM_NAME).ok()?;
-    let runtime: PathBuf = runtime_folder().ok()?;
+) -> ServerAnswer {
+    let Some(build) = build_of(streams.executable.as_path(), who) else {
+        return ServerAnswer::NotTaken;
+    };
+    let Ok(address) = address_of_this_login(SERVER_PROGRAM_NAME) else {
+        return ServerAnswer::NotTaken;
+    };
+    let Ok(runtime) = runtime_folder() else {
+        return ServerAnswer::NotTaken;
+    };
     let log_folder: PathBuf = runtime.join(SERVER_LOG_FOLDER_NAME);
-    std::fs::create_dir_all(log_folder.as_path()).ok()?;
+    if std::fs::create_dir_all(log_folder.as_path()).is_err() {
+        return ServerAnswer::NotTaken;
+    }
     let named_runtime: Option<PathBuf> = who.environment_text("XDG_RUNTIME_DIR").map(PathBuf::from);
     let bus_address: Option<&str> = who.environment_text("DBUS_SESSION_BUS_ADDRESS");
     let manager: Option<PathBuf> =
@@ -646,27 +809,47 @@ pub(crate) fn answer_on_server(
         log: log_folder.join(SERVER_LOG_FILE_NAME),
         manager,
     };
-    let mut connection = connect_or_start(&address, &server, &build, SERVER_WAIT).ok()?;
+    let wait: Duration = server_wait(who);
+    let Ok(mut connection) = connect_or_start(&address, &server, &build, wait) else {
+        return ServerAnswer::NotTaken;
+    };
     let files = [streams.output, streams.error];
-    connection.send_open_files(&files).ok()?;
+    if connection.send_open_files(&files).is_err() {
+        return ServerAnswer::NotTaken;
+    }
     let request_fields: Vec<Vec<u8>> = encode_request(who);
     let mut borrowed: Vec<&[u8]> = Vec::with_capacity(request_fields.len());
     for field in request_fields.iter() {
         borrowed.push(field.as_slice());
     }
-    write_message(&mut connection, borrowed.as_slice()).ok()?;
-    connection.set_read_limit(SERVER_WAIT).ok()?;
-    let answer_fields: Vec<Vec<u8>> = match read_message(&mut connection) {
-        Ok(Some(loaded)) => loaded,
-        Ok(None) => return None,
-        Err(_) => return None,
-    };
-    match answer_fields.as_slice() {
-        [word, status] if word.as_slice() == ANSWERED_WORD => {
-            let text: &str = std::str::from_utf8(status.as_slice()).ok()?;
-            return text.parse::<i32>().ok();
-        }
-        [word] if word.as_slice() == HAND_OVER_WORD => return None,
-        _ => return None,
+    if write_message(&mut connection, borrowed.as_slice()).is_err() {
+        return ServerAnswer::NotTaken;
     }
+    let Some((mut answered_connection, first_fields)) = read_first_answer(connection, wait) else {
+        return ServerAnswer::NotTaken;
+    };
+    match first_fields.as_slice() {
+        [word] if word.as_slice() == READY_WORD => {}
+        _ => return ServerAnswer::NotTaken,
+    }
+    if write_message(&mut answered_connection, &[GO_WORD]).is_err() {
+        return ServerAnswer::NotTaken;
+    }
+    let answer_fields: Vec<Vec<u8>> = match read_message(&mut answered_connection) {
+        Ok(Some(loaded)) => loaded,
+        _ => return ServerAnswer::LostAfterTaking,
+    };
+    return match answer_fields.as_slice() {
+        [word, status_bytes] if word.as_slice() == ANSWERED_WORD => {
+            let Ok(text) = std::str::from_utf8(status_bytes.as_slice()) else {
+                return ServerAnswer::LostAfterTaking;
+            };
+            match text.parse::<i32>() {
+                Ok(status) => ServerAnswer::Answered(status),
+                Err(_) => ServerAnswer::LostAfterTaking,
+            }
+        }
+        [word] if word.as_slice() == HAND_OVER_WORD => ServerAnswer::NotTaken,
+        _ => ServerAnswer::LostAfterTaking,
+    };
 }
