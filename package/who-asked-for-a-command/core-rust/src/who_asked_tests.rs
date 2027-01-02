@@ -270,6 +270,53 @@ fn from_parts_answers_every_part() {
         .expect("a request from parts installs no process handler");
 }
 
+/// A command starts with no input and reads the bytes attached to it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('standard input comes from the caller', () => { ... });
+/// ```
+#[test]
+fn standard_input_comes_from_the_caller() {
+    // What: the output's shared bytes and writer.
+    // Why:  the value needs both destinations.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [bytes, writer] = sharedBytes();
+    // ```
+    let (_output_bytes, output_writer): (Arc<Mutex<Vec<u8>>>, Box<dyn Write + Send>) =
+        shared_bytes();
+    // What: the error's shared bytes and writer.
+    // Why:  the value needs both destinations.
+    let (_error_bytes, error_writer): (Arc<Mutex<Vec<u8>>>, Box<dyn Write + Send>) = shared_bytes();
+    // What: a caller made from parts without input.
+    // Why:  reading it answers no bytes instead of this process's input.
+    let empty_who: WhoAsked = WhoAsked::from_parts(WhoAskedParts {
+        words: Vec::new(),
+        environment: HashMap::new(),
+        working_folder: Option::None,
+        home: Option::None,
+        output: output_writer,
+        error: error_writer,
+        output_columns: Option::None,
+        ending: AskedToEnd::new(),
+    });
+    assert_eq!(
+        empty_who
+            .read_standard_input()
+            .expect("reading no input cannot fail"),
+        Vec::new()
+    );
+    // What: the same caller with one reader of its own.
+    // Why:  reading it answers exactly that caller's bytes.
+    let who: WhoAsked = empty_who.with_standard_input(Box::new(std::io::Cursor::new(b"hello")));
+    assert_eq!(
+        who.read_standard_input().expect("input must be readable"),
+        b"hello".to_vec()
+    );
+}
+
 /// A clone writes to the same destinations as the original.
 ///
 /// In TS you'd write (pseudocode):

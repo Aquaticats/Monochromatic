@@ -9,8 +9,18 @@
 //! // package/logger/core/src/sink/console.ts
 //! ```
 
-/// Import the environment readers that decide whether warnings are printed.
-use std::env;
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     Each command reads its own logger suppression settings from who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the clock that stamps the warning line.
 use crate::files_and_records_of_this_computer::clock_and_cache_folders::system_clock_ms;
@@ -37,12 +47,30 @@ pub(crate) fn warning_line(
     prefix: &str,
     message: &str,
 ) -> Option<String> {
-    let warned: String = env::var("MONOCHROMATIC_WARN").unwrap_or_default();
-    if warned == "false" {
+    return warning_line_for(&WhoAsked::of_this_process(), prefix, message);
+}
+
+/// Format one warning line for who asked.
+/// What:
+///     `warning_line_for` answers nothing when who asked drops warnings or silences the logger,
+///     and otherwise today's logger line ending in a newline.
+///     Its sibling `warning_line` keeps the process value for providers not moved yet.
+/// Why:
+///     Two commands in one server may suppress warnings differently.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function warningLineFor(who, prefix, message) { ... }
+/// ```
+pub(crate) fn warning_line_for(
+    who: &WhoAsked,
+    prefix: &str,
+    message: &str,
+) -> Option<String> {
+    if who.environment_text("MONOCHROMATIC_WARN") == Some("false") {
         return None;
     }
-    let destination: String = env::var("MONOCHROMATIC_LOG_CONSOLE").unwrap_or_default();
-    if destination == "off" {
+    if who.environment_text("MONOCHROMATIC_LOG_CONSOLE") == Some("off") {
         return None;
     }
     // What: the current moment in milliseconds, as the logger stamps it.

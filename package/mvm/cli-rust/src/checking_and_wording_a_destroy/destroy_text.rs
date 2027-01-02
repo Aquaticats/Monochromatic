@@ -194,7 +194,27 @@ pub(crate) fn say_info_line(
     tag: &str,
     message: String,
 ) {
-    return write_info_line(format!("[mvm] [{tag}]").as_str(), message);
+    return say_info_line_for(&WhoAsked::of_this_process(), tag, message);
+}
+
+/// Write one today's logger info line with the `mvm` root tag for who asked.
+/// What:
+///     `say_info_line_for` writes the line with the ISO moment,
+///     the `mvm` tag and the caller's tag to who asked's output.
+///     Its sibling `say_info_line` keeps the process value for providers not moved yet.
+/// Why:
+///     Two commands in one server print their info lines to their own outputs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sayInfoLineFor(who, tag, message) { who.output.write(`[info] [${new Date().toISOString()}] [mvm] [${tag}] ${message}\n`); }
+/// ```
+pub(crate) fn say_info_line_for(
+    who: &WhoAsked,
+    tag: &str,
+    message: String,
+) {
+    return write_info_line_for(who, format!("[mvm] [{tag}]").as_str(), message);
 }
 
 /// Write one today's logger info line carrying only the `mvm` root tag.

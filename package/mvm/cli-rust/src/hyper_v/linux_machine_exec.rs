@@ -83,14 +83,14 @@ use crate::reading_words_and_printing::shell_line_from_exec_words::{
     posix_quoted_word,
     shell_line_from_words,
 };
-/// Import the configured command parser.
-use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::command_from_variable;
-/// Import the shared pump for one started child's streams.
+/// Import the configured command parser for who asked.
+use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::command_from_variable_for;
+/// Import the shared pump for one started child's streams of who asked.
 use crate::starting_programs_and_ssh::running_a_program_with_streamed_output::{
     StartedProgram,
     StderrSink,
     StdoutSink,
-    start_streaming_program,
+    start_streaming_program_for,
     stream_started_program,
 };
 
@@ -143,8 +143,8 @@ const HYPER_V_GUEST_USER: &str = "ubuntu";
 const SIGINT_EXIT_STATUS: i32 = 130;
 
 /// Read the configured local guest ssh command.
-pub(crate) fn guest_ssh_command() -> Option<(String, Vec<String>)> {
-    return command_from_variable(HYPER_V_GUEST_SSH_COMMAND_ENV, "ssh");
+pub(crate) fn guest_ssh_command(who: &WhoAsked) -> Option<(String, Vec<String>)> {
+    return command_from_variable_for(who, HYPER_V_GUEST_SSH_COMMAND_ENV, "ssh");
 }
 
 /// Build the local ssh options that reach the guest through the host relay.
@@ -261,7 +261,7 @@ fn run_guest_ssh(
             options,
         } => options,
     };
-    let Some(data_folder) = hyper_v_data_dir() else {
+    let Some(data_folder) = hyper_v_data_dir(&host.who) else {
         return Err(String::from("no home folder holds the Hyper-V data folder"));
     };
     let key_path = Path::new(data_folder.as_str())
@@ -278,7 +278,8 @@ fn run_guest_ssh(
     args.push(String::from("-T"));
     args.push(guest_target);
     args.push(remote_command);
-    let child = match start_streaming_program(
+    let child = match start_streaming_program_for(
+        &host.who,
         guest_tool.0.as_str(),
         guest_tool.1.as_slice(),
         args.as_slice(),
@@ -299,9 +300,9 @@ fn run_guest_ssh(
         deadline_ms: Option::None,
         quiet_wait_ms: Option::None,
         abort: Some(&mut should_abort),
-        stdout: StdoutSink::Forward,
+        stdout: StdoutSink::ForwardTo(host.who.clone()),
         stderr: StderrSink::Collected {
-            forward: true,
+            forward_to: Some(host.who.clone()),
         },
     });
     let exit_code: i32 = if answer.aborted || answer.wait_failure.is_some() {

@@ -1,6 +1,6 @@
 //! What:
 //!  Refuses a direct lookup of this process's environment,
-//!  working folder or output streams inside `src/podman/` and `src/aws/`.
+//!  working folder or output streams inside the provider folders that read who asked.
 //! Why:
 //!  A server answers many commands in one process,
 //!  and each command's environment,
@@ -8,7 +8,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // a scanner over the provider source folders moved onto WhoAsked.
+//! // a scanner over the provider source folders.
 //! ```
 
 /// Gives this test binary an empty home before main.
@@ -23,14 +23,31 @@ use std::path::{
     PathBuf,
 };
 
+/// The provider source folders whose files must read who asked.
+/// What:
+///     `FOLDERS` names each folder under `src/` that this control scans.
+///     Its sibling is `FORBIDDEN`,
+/// the pieces it refuses there.
+/// Why:
+///     Every provider moved onto `WhoAsked` is listed here,
+/// so a new process lookup in one of them fails this control.
+const FOLDERS: [&str; 6] = [
+    "src/podman",
+    "src/aws",
+    "src/libvirt",
+    "src/utm",
+    "src/hyper_v",
+    "src/gcloud",
+];
+
 /// A piece of code that reads this process instead of who asked,
 /// or writes this process's streams.
 /// What:
-///     `FORBIDDEN` lists the source pieces that must not stand in a moved provider file.
+///     `FORBIDDEN` lists the source pieces that must not stand in a provider file.
 ///     Its sibling is `lookup_found_in`,
 /// which searches one source text.
 /// Why:
-///     The Podman and Amazon folders take every fact from `WhoAsked`,
+///     These provider folders take every fact from `WhoAsked`,
 /// so a new process lookup fails this control.
 const FORBIDDEN: [&str; 10] = [
     "std::env",
@@ -106,29 +123,21 @@ fn the_scanner_finds_code_and_ignores_comments() {
     );
 }
 
-/// No file of the Podman or Amazon folders reads this process or writes its streams directly.
+/// No file of a moved provider folder reads this process or writes its streams directly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('no process lookup stands in src/podman and src/aws', () => { ... });
+/// test('no process lookup stands in a moved provider folder', () => { ... });
 /// ```
 #[test]
 fn no_moved_provider_file_reads_this_process() {
-    // What: the provider source folders inside this crate that moved onto who asked.
-    // Why:  every file of these folders is checked for a process lookup.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const folders = ['src/podman', 'src/aws'].map((name) => join(__dirname, '..', name));
-    // ```
-    let folders: [&str; 2] = ["src/podman", "src/aws"];
-    for folder_name in folders {
-        // What: one provider source folder inside this crate.
-        // Why:  every provider file is checked for a process lookup.
+    for folder_name in FOLDERS {
+        // What: one moved provider source folder inside this crate.
+        // Why:  every file of it is checked for a process lookup.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const folder = join(__dirname, '../src/podman');
+        // const folder = join(__dirname, '../src', folderName);
         // ```
         let folder: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join(folder_name);
         // What: every entry in this provider source folder.
@@ -143,39 +152,19 @@ fn no_moved_provider_file_reads_this_process() {
         for source_entry in entries {
             // What: this directory entry.
             // Why:  its file name decides whether it is Rust source.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const entry = entries.next().value;
-            // ```
             let entry = source_entry.expect("the provider source folder must be readable");
             // What: the entry's path.
             // Why:  only a `.rs` file holds provider code.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const path = join(folder, entry.name);
-            // ```
             let path: PathBuf = entry.path();
             if path.extension().and_then(std::ffi::OsStr::to_str) != Some("rs") {
                 continue;
             }
             // What: this provider file's source text.
             // Why:  the scanner reads its code lines.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const source = readFileSync(path, 'utf8');
-            // ```
             let source: String = fs::read_to_string(path.as_path())
                 .expect("a provider source file must be readable");
             // What: the forbidden lookup this file holds, if any.
             // Why:  a hit names the file and the piece to replace with who asked.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const found = lookupFoundIn(source);
-            // ```
             let found: Option<&'static str> = lookup_found_in(source.as_str());
             assert_eq!(
                 found,

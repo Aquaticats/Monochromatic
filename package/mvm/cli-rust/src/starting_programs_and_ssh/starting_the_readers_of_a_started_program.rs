@@ -36,10 +36,10 @@ use super::{
 use crate::starting_programs_and_ssh::streaming_a_programs_output::{
     READ_CHUNK_BYTES,
     ReaderProgress,
+    StdoutStream,
     read_pipe_chunk,
-    stream_stdout,
     stream_stdout_for,
-    write_stderr_bytes,
+    write_stderr_bytes_for,
 };
 
 /// Import who asked for a command.
@@ -129,8 +129,8 @@ pub(super) fn start_readers(
                 let stream = match forward_who {
                     // This command writes to the output of who asked.
                     Some(who) => stream_stdout_for(&who, pipe, thread_progress.as_ref()),
-                    // This process's own output stands for providers not moved yet.
-                    None => stream_stdout(pipe, thread_progress.as_ref()),
+                    // A non-line sink always names who asked; no stream is forwarded otherwise.
+                    None => StdoutStream::default(),
                 };
                 let _ = stdout_sender.send(StdoutEvent::Forwarded(stream));
             });
@@ -150,7 +150,7 @@ pub(super) fn start_readers(
                 });
             }
             StderrSink::Collected {
-                forward,
+                forward_to,
             } => {
                 let thread_progress: Arc<ReaderProgress> = Arc::clone(&stderr_progress);
                 let thread_activity: Arc<AtomicU64> = Arc::clone(&activity);
@@ -169,8 +169,8 @@ pub(super) fn start_readers(
                         thread_activity.fetch_add(1, Ordering::SeqCst);
                         let chunk: &[u8] = &buffer[..count];
                         bytes.extend_from_slice(chunk);
-                        if forward {
-                            write_stderr_bytes(chunk);
+                        if let Some(who) = forward_to.as_ref() {
+                            write_stderr_bytes_for(who, chunk);
                         }
                     }
                     let text: String = String::from_utf8_lossy(bytes.as_slice()).into_owned();
