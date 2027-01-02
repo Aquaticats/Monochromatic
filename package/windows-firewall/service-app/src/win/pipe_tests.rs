@@ -598,18 +598,85 @@ fn a_request_the_runtime_never_takes_is_refused_and_withdrawn() {
     );
 }
 
-/// A request the loop took that stays quiet tells the client it is still being worked on.
+/// Opens one identified client on the pipe and sends one request without reading its answer.
+fn open_and_send_on_pipe(
+    name: &str,
+    request: Request,
+) -> std::fs::File {
+    let mut file = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .security_qos_flags(windows::Win32::Storage::FileSystem::SECURITY_IDENTIFICATION.0)
+        .open(name)
+        .expect("the client opens");
+    let message = ClientMessage {
+        version: PROTOCOL_VERSION,
+        request,
+    };
+    let body: Vec<u8> = encode_client_message(&message).expect("encode the request");
+    write_frame(&mut file, body.as_slice()).expect("write the request frame");
+    return file;
+}
+
+/// Reads frames from one pipe client until a reply other than StillWorking arrives.
+fn replies_until_final_on_pipe(
+    name: &str,
+    request: Request,
+) -> Vec<(wfwc_service_messages::Reply, PipeInstant)> {
+    let mut file = open_and_send_on_pipe(name, request);
+    let started = PipeInstant::now();
+    let mut replies: Vec<(wfwc_service_messages::Reply, PipeInstant)> = Vec::new();
+    loop {
+        let body = wfwc_service_messages::read_frame(&mut file).expect("a reply frame arrives");
+        let server = wfwc_service_messages::decode_server_message(body.as_slice())
+            .expect("the reply frame decodes");
+        let at: PipeInstant = started.elapsed();
+        let final_reply: bool = !matches!(
+            server.reply,
+            wfwc_service_messages::Reply::StillWorking
+        );
+        replies.push((server.reply, at));
+        if final_reply {
+            return replies;
+        }
+    }
+}
+
+/// Removes the test answer's Windows rules and folders when its control ends or panics.
+struct AnswerCleanup {
+    answer_id: String,
+    folders: Vec<std::path::PathBuf>,
+}
+
+impl Drop for AnswerCleanup {
+    fn drop(&mut self) {
+        if let Ok(present) = wfwc_windows_access::firewall_rules() {
+            let prefix: String = format!("wfwc {} ", self.answer_id);
+            let matching: Vec<wfwc_windows_access::FirewallRule> = present
+                .into_iter()
+                .filter(|rule| return rule.name.starts_with(prefix.as_str()))
+                .collect();
+            if !matching.is_empty() {
+                let _ = wfwc_windows_access::apply_firewall_changes(&[], matching.as_slice());
+            }
+        }
+        for folder in &self.folders {
+            let _ = std::fs::remove_dir_all(folder);
+        }
+    }
+}
+
+/// A request the loop took keeps saying it is still worked on and then gets the real answer.
 #[test]
-fn a_taken_request_that_takes_long_hears_it_is_still_worked_on() {
+fn a_taken_request_keeps_saying_still_working_and_then_gives_the_real_answer() {
     let pipe_name: &'static str = r"\\.\pipe\wfwc-review-still-working-test";
     let (sender, receiver) = std::sync::mpsc::channel::<crate::win::runtime::RuntimeEvent>();
     start_pipe_server(pipe_name, false, sender).expect("read pipe server starts");
     std::thread::sleep(std::time::Duration::from_millis(300));
     let (reply_sender, reply_receiver) = std::sync::mpsc::channel();
     let _client = std::thread::spawn(move || {
-        let started = PipeInstant::now();
-        let reply = honest_call_on_pipe(pipe_name, Request::ReadState);
-        let _ = reply_sender.send((reply, started.elapsed()));
+        let replies = replies_until_final_on_pipe(pipe_name, Request::ReadState);
+        let _ = reply_sender.send(replies);
     });
     let event = receiver
         .recv_timeout(std::time::Duration::from_secs(TAKING_REQUEST_LIMIT_SECONDS))
@@ -628,22 +695,185 @@ fn a_taken_request_that_takes_long_hears_it_is_still_worked_on() {
         job.taking.load(std::sync::atomic::Ordering::SeqCst),
         REQUEST_TAKEN
     );
-    let (reply, elapsed) = reply_receiver
+    std::thread::sleep(std::time::Duration::from_secs(
+        STILL_WORKING_QUIET_SECONDS * 2 + 1,
+    ));
+    let final_reply = wfwc_service_messages::Reply::Refused {
+        reason: "the real answer after a long wait".to_string(),
+    };
+    let _ = job.reply.send(crate::win::pipe::JobReply::Final {
+        reply: final_reply.clone(),
+    });
+    let replies = reply_receiver
         .recv_timeout(std::time::Duration::from_secs(
             TAKING_REQUEST_LIMIT_SECONDS + 4,
         ))
-        .expect("a client whose taken request takes long hears it is still worked on");
-    assert_eq!(
-        reply,
-        Ok(wfwc_service_messages::Reply::StillWorking),
-        "got {reply:?}"
+        .expect("the client hears the real answer however long it takes");
+    assert!(
+        replies.len() >= 3,
+        "the client hears still working at each quiet interval and then the real answer, got {replies:?}"
+    );
+    let (last_reply, last_at) = replies.last().expect("a last reply");
+    assert_eq!(last_reply, &final_reply, "got {replies:?}");
+    assert!(
+        replies[..replies.len() - 1]
+            .iter()
+            .all(|(reply, _)| return *reply == wfwc_service_messages::Reply::StillWorking),
+        "every earlier reply is still working, got {replies:?}"
     );
     assert!(
-        elapsed >= std::time::Duration::from_secs(STILL_WORKING_QUIET_SECONDS)
-            && elapsed < std::time::Duration::from_secs(TAKING_REQUEST_LIMIT_SECONDS),
-        "the still-working answer comes after its quiet bound and before the not-taken bound, after {elapsed:?}"
+        *last_at >= std::time::Duration::from_secs(STILL_WORKING_QUIET_SECONDS * 2),
+        "the real answer came after two quiet intervals, at {last_at:?}"
     );
     assert!(request_is_taken(&job.taking), "the request stays taken");
+}
+
+/// The shared client waits through repeated still-working words and returns the real answer.
+#[test]
+fn the_shared_client_waits_through_still_working_for_the_real_answer() {
+    let pipe_name: &'static str = r"\\.\pipe\wfwc-review-client-still-working-test";
+    let (sender, receiver) = std::sync::mpsc::channel::<crate::win::runtime::RuntimeEvent>();
+    start_pipe_server(pipe_name, false, sender).expect("read pipe server starts");
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    let (reply_sender, reply_receiver) = std::sync::mpsc::channel();
+    let _client = std::thread::spawn(move || {
+        let reply = wfwc_service_messages::client::call_read(Request::ReadState);
+        let _ = reply_sender.send(reply);
+    });
+    let event = receiver
+        .recv_timeout(std::time::Duration::from_secs(TAKING_REQUEST_LIMIT_SECONDS))
+        .expect("the runtime loop receives the request");
+    let crate::win::runtime::RuntimeEvent::Pipe {
+        job,
+    } = event
+    else {
+        panic!("expected a pipe job");
+    };
+    assert!(
+        take_request(&job.taking),
+        "the runtime loop takes the request"
+    );
+    std::thread::sleep(std::time::Duration::from_secs(
+        STILL_WORKING_QUIET_SECONDS * 2 + 1,
+    ));
+    let final_reply = wfwc_service_messages::Reply::Refused {
+        reason: "the real answer after repeated still working".to_string(),
+    };
+    let _ = job.reply.send(crate::win::pipe::JobReply::Final {
+        reply: final_reply.clone(),
+    });
+    let reply = reply_receiver
+        .recv_timeout(std::time::Duration::from_secs(
+            TAKING_REQUEST_LIMIT_SECONDS + 4,
+        ))
+        .expect("the shared client returns the real answer");
+    assert_eq!(reply, Ok(final_reply), "got {reply:?}");
+}
+
+/// A client that leaves before its observed change is applied leaves the firewall unchanged.
+#[test]
+fn a_client_that_leaves_before_its_change_is_applied_leaves_the_firewall_unchanged() {
+    let pipe_name: &'static str = r"\\.\pipe\wfwc-review-leaves-before-apply-test";
+    let id: String = format!("leave{}", std::process::id());
+    let root_folder: std::path::PathBuf = std::path::PathBuf::from(format!(
+        r"C:\wfwc-folder-tests\leaves-before-apply-{}",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(root_folder.as_path()).expect("the looked-at folder is made");
+    std::fs::write(root_folder.join("app.exe"), "MZ").expect("the program is written");
+    let state_folder: std::path::PathBuf = std::path::PathBuf::from(format!(
+        r"C:\wfwc-folder-tests\leaves-before-apply-state-{}",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(state_folder.as_path()).expect("the state folder is made");
+    let _cleanup = AnswerCleanup {
+        answer_id: id.clone(),
+        folders: Vec::from([root_folder.clone(), state_folder.clone()]),
+    };
+    let root: wfwc_rule_core::WindowsPath =
+        wfwc_rule_core::WindowsPath::new(root_folder.to_str().expect("the folder path is text"));
+    let request = Request::PutAnswer {
+        seen: wfwc_service_messages::SeenTarget::Folder {
+            path: root.clone(),
+        },
+        answer: wfwc_rule_core::Rule::new(
+            id.as_str(),
+            wfwc_rule_core::Action::Allow,
+            wfwc_rule_core::Target::Folder {
+                path: root,
+            },
+            wfwc_rule_core::Expiry::Forever,
+        ),
+    };
+    let (sender, receiver) = std::sync::mpsc::channel::<crate::win::runtime::RuntimeEvent>();
+    let mut runtime = crate::win::runtime::Runtime {
+        core: crate::core::ServiceCore::new(crate::data::ServiceData::new()),
+        state_path: state_folder.join("service-state.json"),
+        sender: sender.clone(),
+        boot_id: 0,
+        watcher: None,
+        last_reconcile_unix: 0,
+        last_save_unix: 0,
+        dirty: false,
+        scan_in_progress: false,
+        refusals_seeded: false,
+        troubles: crate::trouble::Troubles::default(),
+        active_popup: None,
+        permission_launcher: None,
+        pending_popup_start: None,
+        pending_popup_answer: None,
+        checked_unknown_origins: Vec::new(),
+    };
+    start_pipe_server(pipe_name, true, sender).expect("change pipe server starts");
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    let (sent_sender, sent_receiver) = std::sync::mpsc::channel();
+    let (close_sender, close_receiver) = std::sync::mpsc::channel();
+    let _client = std::thread::spawn(move || {
+        let held = open_and_send_on_pipe(pipe_name, request);
+        let _ = sent_sender.send(());
+        let _ = close_receiver.recv();
+        drop(held);
+    });
+    sent_receiver
+        .recv_timeout(std::time::Duration::from_secs(TAKING_REQUEST_LIMIT_SECONDS))
+        .expect("the client sent its change");
+    let event = receiver
+        .recv_timeout(std::time::Duration::from_secs(TAKING_REQUEST_LIMIT_SECONDS))
+        .expect("the runtime loop receives the change");
+    let crate::win::runtime::RuntimeEvent::Pipe {
+        job,
+    } = event
+    else {
+        panic!("expected a pipe job");
+    };
+    crate::win::runtime_requests::handle_pipe_job(&mut runtime, *job);
+    let change = loop {
+        match receiver
+            .recv_timeout(std::time::Duration::from_secs(TAKING_REQUEST_LIMIT_SECONDS + 4))
+            .expect("the observation ends")
+        {
+            crate::win::runtime::RuntimeEvent::ChangeReady {
+                change,
+            } => break change,
+            _ => {}
+        }
+    };
+    close_sender.send(()).expect("the client is told to leave");
+    _client.join().expect("the client thread ends");
+    std::thread::sleep(std::time::Duration::from_millis(400));
+    crate::win::runtime_requests::apply_ready_change(&mut runtime, *change);
+    assert!(
+        runtime.core.data.rules.is_empty(),
+        "a client that left before the change was applied must change nothing"
+    );
+    let present = wfwc_windows_access::firewall_rules().expect("the firewall rules are readable");
+    let prefix: String = format!("wfwc {} ", id);
+    assert!(
+        !present
+            .iter()
+            .any(|rule| return rule.name.starts_with(prefix.as_str())),
+        "no firewall rule was made for the dropped change"
+    );
 }
 
 /// A refused client without a place for its refusal is closed at once,
