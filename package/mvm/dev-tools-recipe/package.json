@@ -4,7 +4,7 @@
   "description": "The repository's dev-tools image recipe: pins from the lock, shell and PowerShell scripts, and the folder writer.",
   "type": "module",
   "private": true,
-  "version": "0.0.1",
+  "version": "0.0.2",
   "module": "dist/final/node/index.mjs",
   "exports": {
     ".": {
