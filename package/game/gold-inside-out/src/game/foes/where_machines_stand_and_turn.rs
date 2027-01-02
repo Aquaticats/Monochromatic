@@ -85,7 +85,8 @@ pub(super) fn around(terrain: &Terrain, p: Vec2) -> f32 {
     /// worked out once.
     static RING: std::sync::LazyLock<[Vec2; 16]> = std::sync::LazyLock::new(|| {
         return std::array::from_fn(|k| {
-            let a = k as f32 * 0.7854;
+            // The same value as 0.7854, kept bit for bit so the land keeps the same places.
+            let a = k as f32 * (7854.0 / 10000.0);
             return Vec2::new(a.cosine(), a.sine()) * if k < 8 { 3.0 } else { 6.0 }
         })
     });
