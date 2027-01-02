@@ -2408,8 +2408,7 @@ const MAINTENANCE_FILLER_BYTES: usize = 16 * 1024 * 1024;
 ///     Bytes that repeat compress in a moment,
 ///     while these keep a repack busy long enough to see.
 ///     The constants are copied from `STREAM_MULTIPLIER`,
-///     `STREAM_ADDEND` and `STREAM_SEED`
-///     of `package/git-policy/cli`'s maintenance control (`binary_commit_tests.rs`).
+///     `STREAM_ADDEND` and `STREAM_SEED` of `package/git-policy/cli`'s maintenance control (`binary_commit_tests.rs`).
 const STREAM_MULTIPLIER: u64 = 6_364_136_223_846_793_005;
 const STREAM_ADDEND: u64 = 1_442_695_040_888_963_407;
 const STREAM_SEED: u64 = 0x2545_f491_4f6c_dd1d;
@@ -2418,8 +2417,7 @@ const STREAM_SEED: u64 = 0x2545_f491_4f6c_dd1d;
 ///     How long the maintenance control waits for the detached maintenance to appear,
 ///     and how often it looks.
 /// Why:
-///     A bounded wait makes the failure certain before the service is stopped
-///     without being a repair of the fixture.
+///     A bounded wait makes the failure certain before the service is stopped without being a repair of the fixture.
 const MAINTENANCE_START_WAIT: Duration = Duration::from_secs(2);
 const MAINTENANCE_START_POLL: Duration = Duration::from_millis(10);
 
