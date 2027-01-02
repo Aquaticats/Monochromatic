@@ -136,9 +136,9 @@ fn search_path(fixture: &shell_hooks::Fixture) -> String {
         PathBuf::from("/usr/bin"),
         PathBuf::from("/bin"),
     ])
-        .expect("join the search path")
-        .into_string()
-        .expect("the search path is text");
+    .expect("join the search path")
+    .into_string()
+    .expect("the search path is text");
 }
 
 /// What:
