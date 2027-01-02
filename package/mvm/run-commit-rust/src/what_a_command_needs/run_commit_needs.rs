@@ -144,6 +144,12 @@ pub struct RunCommitNeeds {
     pub needs_workspace: bool,
     /// Whether the Android SDK and JDK must be installed.
     pub needs_android_sdk: bool,
+    /// Whether only the JDK must be installed.
+    pub needs_java: bool,
+    /// Whether the Windows Rust target and its linker must be installed.
+    pub needs_windows_target: bool,
+    /// Whether the Qt QML runtime must be installed.
+    pub needs_qml_runtime: bool,
     /// Whether any pinned toolchain is needed.
     pub needs_toolchain: bool,
     /// What asked for each thing the machine carries.
@@ -166,7 +172,10 @@ fn needs_without_a_lock() -> RunCommitNeeds {
         lock_root: None,
         needs_android_sdk: false,
         needs_c_compiler: false,
+        needs_java: false,
+        needs_qml_runtime: false,
         needs_toolchain: false,
+        needs_windows_target: false,
         needs_workspace: false,
         reasons: NeedReasons::default(),
     };
@@ -249,15 +258,24 @@ pub fn run_commit_needs_of(
     let needs_c_compiler = !reasons.rust.is_empty();
     let needs_workspace = !reasons.npm.is_empty();
     let needs_android_sdk = !reasons.android.is_empty();
+    let needs_java = !reasons.java.is_empty();
+    let needs_windows_target = !reasons.windows_target.is_empty();
+    let needs_qml_runtime = !reasons.qml.is_empty();
     let needs_toolchain = needs_android_sdk
         || needs_c_compiler
+        || needs_java
+        || needs_qml_runtime
+        || needs_windows_target
         || needs_workspace
         || !reasons.pinned_tools.is_empty();
     return Ok(RunCommitNeeds {
         lock_root: Some(lock_root),
         needs_android_sdk,
         needs_c_compiler,
+        needs_java,
+        needs_qml_runtime,
         needs_toolchain,
+        needs_windows_target,
         needs_workspace,
         reasons,
     });

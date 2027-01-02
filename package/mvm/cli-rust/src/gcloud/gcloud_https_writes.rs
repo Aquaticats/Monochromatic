@@ -33,8 +33,9 @@ use crate::gcloud::gcloud_https_pages::{
     ask_until_answers,
 };
 
-/// Import the delete request and wait step.
+/// Import the delete requests and wait step.
 use crate::gcloud::gcloud_https_write_requests::{
+    delete_disk_step,
     delete_instance_step,
     new_request_id,
 };
@@ -42,12 +43,30 @@ use crate::gcloud::gcloud_https_write_requests::{
 /// Import the instance listing that settles an unanswered delete at its bound.
 use crate::gcloud::gcloud_list_requests::read_instances;
 
+/// Import the disk listing that settles an unanswered disk delete at its bound.
+/// What:
+///     `read_disks` lists every disk in the named zones over HTTPS.
+///     Its sibling is `read_instances` for machines.
+/// Why:
+///     An unanswered disk delete is settled by one read of the disks listing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { listGcloudDisks } from './machine-presence.ts';
+/// ```
+use crate::gcloud::gcloud_disk_reading::read_disks;
+
 /// Import the info line writer for the HTTPS write's success line.
 use crate::checking_and_wording_a_destroy::destroy_text::say_mvm_info_line;
 
 /// Longest one `gcloud compute instances delete` may take before mvm treats it as unconfirmed,
 /// copied from `DELETE_TIMEOUT_MS` in `package/mvm/cli/src/backend/gcloud/config.ts:558`.
 const DELETE_TIMEOUT_MS: u64 = 180_000;
+
+/// Longest one `gcloud compute disks delete` may take before mvm treats it as unconfirmed,
+/// copied from `LIST_TIMEOUT_MS` in `package/mvm/cli/src/backend/gcloud-command-config.ts:94`,
+/// which `deleteGcloudRunCommitDisk` passes as its deadline.
+const DISK_DELETE_TIMEOUT_MS: u64 = 60_000;
 
 /// Why one write answer is one that got no answer,
 /// or nothing when the provider answered the call.
@@ -149,40 +168,66 @@ fn instance_is_gone(
         .any(|machine| return machine.full_name == full_name);
 }
 
-/// Send one instance delete until it answers,
-/// asking an unanswered call again with the same request id.
+/// Whether one disk listing shows a deleted disk gone.
 /// What:
-///     `pub(crate) fn delete_instance(base, project, zone, full_name) -> GcloudAnswer`
-///     asks the delete again after growing pauses with one request id,
-///     treats not-found on a repeat as done,
-///     and settles an unanswered bound by one listing read.
-///     Its sibling is today's `deleteGcloudInstance` with `sendGcloudWriteUntilItAnswers`.
+///     `fn disk_is_gone(project, zone, name, base) -> bool` reads the zone's disks
+///     and answers whether the listing names no such disk.
+///     Its sibling is today's `writeResourceIsGone` for disks.
 /// Why:
-///     The destroy retries exactly where today's program retries and never makes a second delete.
+///     One listing read settles a disk delete that stayed unanswered until the bound.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function deleteInstance(base, project, zone, fullName): Promise<GcloudAnswer> { ... }
+/// async function diskIsGone(project, zone, name, base): Promise<boolean> { try { const disks = await listGcloudDisks({ project, zones: [zone] }); return !disks.some(d => d.name === name); } catch { return false; } }
 /// ```
-pub(crate) fn delete_instance(
+fn disk_is_gone(
+    project: &str,
+    zone: &str,
+    name: &str,
+    base: &GcloudReadContext,
+) -> bool {
+    let zones: [String; 1] = [zone.to_owned()];
+    let disks = match read_disks(project, zones.as_slice(), base) {
+        Ok(found) => found,
+        Err(_) => return false,
+    };
+    return !disks.iter().any(|disk| return disk.name == name);
+}
+
+/// Send one zonal resource delete until it answers.
+/// What:
+///     `fn delete_until_answers` asks one delete step again after growing pauses with one request id,
+///     treats not-found on a repeat as done,
+///     and settles an unanswered bound by one listing read.
+///     Its sibling is today's `sendGcloudWriteUntilItAnswers`.
+/// Why:
+///     Instance and disk deletes retry the same way and differ only in their step,
+/// bound and text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function deleteUntilAnswers({ base, project, zone, name, step, timeoutMs, infoMessage, what, isGone }): Promise<GcloudAnswer> { ... }
+/// ```
+fn delete_until_answers(
     base: &GcloudReadContext,
     project: &str,
     zone: &str,
-    full_name: &str,
+    name: &str,
+    timeout_ms: u64,
+    info_message: &str,
+    what: &str,
+    step: impl Fn(&GcloudReadContext, &str, &str, &str, &str) -> GcloudAnswer,
+    is_gone: impl Fn(&str, &str, &str, &GcloudReadContext) -> bool,
 ) -> GcloudAnswer {
     let request_id: String = new_request_id();
     let mut last: Option<GcloudAnswer> = None;
     let mut attempt: u64 = 0;
-    let what: String = format!("deleting Google Cloud instance {full_name} in {zone}");
-    let result = ask_until_answers(what.as_str(), || {
-        let context: GcloudReadContext = base.for_deadline(DELETE_TIMEOUT_MS);
+    let result = ask_until_answers(what, || {
+        let context: GcloudReadContext = base.for_deadline(timeout_ms);
         let current_attempt: u64 = attempt;
         attempt += 1;
-        let answer: GcloudAnswer =
-            delete_instance_step(&context, project, zone, full_name, request_id.as_str());
-        say_mvm_info_line(String::from(
-            "the Google Cloud write compute instances delete went over HTTPS",
-        ));
+        let answer: GcloudAnswer = step(&context, project, zone, name, request_id.as_str());
+        say_mvm_info_line(String::from(info_message));
         if current_attempt > 0 && answer.status != Some(0) && write_answer_says_not_found(&answer) {
             let done: GcloudAnswer = write_done_answer(&answer);
             last = Some(done.clone());
@@ -202,7 +247,7 @@ pub(crate) fn delete_instance(
         Err(error) => error,
     };
     let last_answer: Option<GcloudAnswer> = last;
-    if instance_is_gone(project, zone, full_name, base) {
+    if is_gone(project, zone, name, base) {
         return match last_answer {
             Some(answer) => write_done_answer(&answer),
             None => GcloudAnswer {
@@ -226,4 +271,82 @@ pub(crate) fn delete_instance(
             api_unanswered: true,
         },
     };
+}
+
+/// Send one instance delete until it answers,
+/// asking an unanswered call again with the same request id.
+/// What:
+///     `pub(crate) fn delete_instance(base, project, zone, full_name) -> GcloudAnswer`
+///     asks the delete again after growing pauses with one request id,
+///     treats not-found on a repeat as done,
+///     and settles an unanswered bound by one listing read.
+///     Its sibling is today's `deleteGcloudInstance` with `sendGcloudWriteUntilItAnswers`.
+/// Why:
+///     The destroy retries exactly where today's program retries and never makes a second delete.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function deleteInstance(base, project, zone, fullName): Promise<GcloudAnswer> { ... }
+/// ```
+pub(crate) fn delete_instance(
+    base: &GcloudReadContext,
+    project: &str,
+    zone: &str,
+    full_name: &str,
+) -> GcloudAnswer {
+    let what: String = format!("deleting Google Cloud instance {full_name} in {zone}");
+    return delete_until_answers(
+        base,
+        project,
+        zone,
+        full_name,
+        DELETE_TIMEOUT_MS,
+        "the Google Cloud write compute instances delete went over HTTPS",
+        what.as_str(),
+        |context, project_id, zone_id, name, request_id| {
+            return delete_instance_step(context, project_id, zone_id, name, request_id);
+        },
+        |project_id, zone_id, name, context| {
+            return instance_is_gone(project_id, zone_id, name, context);
+        },
+    );
+}
+
+/// Send one disk delete until it answers,
+/// asking an unanswered call again with the same request id.
+/// What:
+///     `pub(crate) fn delete_disk(base, project, zone, disk_name) -> GcloudAnswer`
+///     asks the delete again after growing pauses with one request id,
+///     treats not-found on a repeat as done,
+///     and settles an unanswered bound by one listing read.
+///     Its sibling is today's `deleteGcloudRunCommitDisk` with `sendGcloudWriteUntilItAnswers`.
+/// Why:
+///     A template removal retries exactly where today's program retries and never makes a second delete.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function deleteDisk(base, project, zone, diskName): Promise<GcloudAnswer> { ... }
+/// ```
+pub(crate) fn delete_disk(
+    base: &GcloudReadContext,
+    project: &str,
+    zone: &str,
+    disk_name: &str,
+) -> GcloudAnswer {
+    let what: String = format!("deleting Google Cloud disk {disk_name} in {zone}");
+    return delete_until_answers(
+        base,
+        project,
+        zone,
+        disk_name,
+        DISK_DELETE_TIMEOUT_MS,
+        "the Google Cloud write compute disks delete went over HTTPS",
+        what.as_str(),
+        |context, project_id, zone_id, name, request_id| {
+            return delete_disk_step(context, project_id, zone_id, name, request_id);
+        },
+        |project_id, zone_id, name, context| {
+            return disk_is_gone(project_id, zone_id, name, context);
+        },
+    );
 }

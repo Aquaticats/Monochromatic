@@ -319,7 +319,8 @@ The start line says it starts from what was kept for the template on that provid
 or that it starts from nothing and why.
 The end line says what it kept for the next run of this name and until when,
 or that it kept nothing and why.
-On Beam the template is kept until it is removed with `mvm --backend beam remove-template <template name>`.
+On Beam the template expires 24 hours after it was made and the next `run-commit` at Beam removes it beside its work,
+or sooner with `mvm --backend beam remove-template <template name>`.
 On Google Cloud the boot disk is kept 24 hours after it was made and removed sooner with `mvm --backend gcloud remove-template <template name>`.
 On Amazon,
 Hyper-V,
@@ -380,7 +381,11 @@ Before a machine is rented,
 `mvm` prints one line on standard error naming in plain words what the machine will carry for the command:
 rust (Rust and a C compiler),
 npm (the repository's npm packages),
-android (the Android SDK and Java) and pinned-tools (the repository's pinned build tools),
+android (the Android SDK and Java),
+java (only the JDK),
+pinned-tools (the repository's pinned build tools),
+windows-target (the Windows Rust target and its linker) and
+qml (the Qt QML runtime),
 with the word of the command,
 the package folder it names,
 or the `--needs` value that asked for each one.
@@ -392,9 +397,12 @@ a command hidden in an encoded script is not seen.
 Add a missing need by name,
 without naming a tool in the hidden command itself:
 `--needs android`,
+`--needs java`,
 `--needs rust`,
 `--needs npm`,
 `--needs pinned-tools`,
+`--needs windows-target`,
+`--needs qml`,
 or `--needs <package folder>`,
 such as `--needs package/music-player/android-app`,
 which adds what that package needs.

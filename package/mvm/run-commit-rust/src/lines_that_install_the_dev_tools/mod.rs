@@ -43,6 +43,26 @@
 //!   the command that lets pacman run hooks in a rootless container.
 //! - `pacman_keyring.rs`:
 //!   the lines that clear pacman's keyring from a bake.
+//! - `dev_tools_release_pins.rs`:
+//!   the releases the recipe pins without the lock.
+//! - `recipe_pins_reading.rs`:
+//!   the recipe pins read from one lock text for one architecture.
+//! - `cargo_shadow_lines.rs`:
+//!   the locked `cargo-shadow` release,
+//!   its install lines,
+//!   its ready checks,
+//!   its main build lines
+//!   and its main-use link lines.
+//! - `compiled_program_key.rs`:
+//!   the compiled-program key,
+//!   its cache folder,
+//!   its base words
+//!   and its delivery names.
+//! - `lines_installing_a_compiled_program.rs`:
+//!   the lines that verify and extract a finished Git or OpenSSH archive.
+//!
+//! It also replaces `dev-tools-recipe-cargo-shadow.ts` and
+//! `dev-tools-compiled-program-key.ts` from `package/mvm/cli/src/`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -147,9 +167,13 @@ mod pacman_keyring;
 /// ```
 pub use package_lists::{
     DEV_TOOLS_CACHYOS_PACKAGES,
+    DEV_TOOLS_CACHYOS_QML_PACKAGES,
     DEV_TOOLS_CACHYOS_VIRTUALIZATION_PACKAGES,
+    DEV_TOOLS_CACHYOS_WINDOWS_TARGET_PACKAGES,
     DEV_TOOLS_PACKAGES,
+    DEV_TOOLS_QML_PACKAGES,
     DEV_TOOLS_VIRTUALIZATION_PACKAGES,
+    DEV_TOOLS_WINDOWS_TARGET_PACKAGES,
 };
 
 /// What:
@@ -171,6 +195,7 @@ pub use paths_inside_a_dev_tools_image::{
     DEV_TOOLS_CARGO_SHADOW_DIR,
     DEV_TOOLS_DIGEST_PLACEHOLDER,
     DEV_TOOLS_DOWNLOAD_PATH,
+    DEV_TOOLS_DYLINT_LINK_DIR,
     DEV_TOOLS_FILE_ENFORCER_DIR,
     DEV_TOOLS_GIT_LFS_PREFIX,
     DEV_TOOLS_GIT_PREFIX,
@@ -272,3 +297,172 @@ pub use pacman_keyring::{
     PacmanKeyringMaker,
     pacman_keyring_removal_lines_of,
 };
+
+/// What:
+///     The release pins module,
+///     declared eighth because it uses the systems file.
+/// Why:
+///     The recipe pins reader and the compiled lines build on its rows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as releasePins from './dev-tools-recipe-pins.ts';
+/// ```
+mod dev_tools_release_pins;
+
+/// What:
+///     The recipe pins reader module,
+///     declared ninth because it reads the release pins and the lock folder.
+/// Why:
+///     The recipe script reads one pins record from one lock text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as recipePins from './dev-tools-recipe-pins.ts';
+/// ```
+mod recipe_pins_reading;
+
+/// What:
+///     The `cargo-shadow` release and lines module,
+///     declared after the paths and systems it reads.
+/// Why:
+///     The recipe script calls its lines and the pins read its lock row.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as cargoShadow from './dev-tools-recipe-cargo-shadow.ts';
+/// ```
+mod cargo_shadow_lines;
+
+/// What:
+///     The compiled-program key module,
+///     declared after the systems and
+///     the crate's shared sha256 helper it reads.
+/// Why:
+///     The recipe and the image bakers name compiled-program keys,
+///     folders and delivery files here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as compiledProgramKey from './dev-tools-compiled-program-key.ts';
+/// ```
+mod compiled_program_key;
+
+/// What:
+///     The compiled program lines module,
+///     declared after the release pins,
+///     the paths and the compiled-program key.
+/// Why:
+///     The recipe installs finished Git and OpenSSH archives with these lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as compiledLines from './dev-tools-recipe-compiled-lines.ts';
+/// ```
+mod lines_installing_a_compiled_program;
+
+/// What:
+///     The `cargo-shadow` release row,
+///     source folders and lines re-exported at the folder's face.
+/// Why:
+///     The recipe script reads the lines and the pins read the lock row
+///     without naming the file that holds them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { CARGO_SHADOW_ROW, CARGO_SHADOW_SOURCE_FOLDERS, cargoShadowBuildFromMainLinesOf, cargoShadowInstallLinesOf, cargoShadowReadyLinesOf, cargoShadowReleaseInLock, cargoShadowUseMainLinesOf } from './dev-tools-recipe-cargo-shadow.ts';
+/// ```
+pub use cargo_shadow_lines::{
+    CARGO_SHADOW_ROW,
+    CARGO_SHADOW_SOURCE_FOLDERS,
+    cargo_shadow_build_from_main_lines_of,
+    cargo_shadow_install_lines_of,
+    cargo_shadow_ready_lines_of,
+    cargo_shadow_release_in_lock,
+    cargo_shadow_use_main_lines_of,
+};
+
+/// What:
+///     The compiled-program key and delivery names re-exported at the
+///     folder's face.
+/// Why:
+///     The recipe and the image bakers read the key,
+///     folder and delivery rows without naming the file that holds them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { COMPILED_PROGRAM_BUILDER_ENV, COMPILED_PROGRAM_BUILD_VERSION, COMPILED_PROGRAM_DELIVERY_FILES, COMPILED_PROGRAM_GUEST_DIR, CompiledProgramDeliveryFile, CompiledProgramName, DevToolsCompiledProgramInput, compiledBaseOfCachyosFileName, compiledBaseOfCachyosImage, compiledProgramFolderOf, compiledProgramKey, compiledProgramsRoot, compiledSystemOfBase, devToolsCompiledBaseOf } from './dev-tools-compiled-program-key.ts';
+/// ```
+pub use compiled_program_key::{
+    COMPILED_PROGRAM_BUILD_VERSION,
+    COMPILED_PROGRAM_BUILDER_ENV,
+    COMPILED_PROGRAM_DELIVERY_FILES,
+    COMPILED_PROGRAM_GUEST_DIR,
+    CompiledProgramDeliveryFile,
+    CompiledProgramName,
+    DevToolsCompiledProgramInput,
+    compiled_base_of_cachyos_file_name,
+    compiled_base_of_cachyos_image,
+    compiled_program_folder_of,
+    compiled_program_key,
+    compiled_programs_root,
+    compiled_system_of_base,
+    dev_tools_compiled_base_of,
+};
+
+/// What:
+///     The recipe pins shapes re-exported at the folder's face.
+/// Why:
+///     The recipe script and its tests name these rows without naming
+///     the file that holds them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { type DevToolsRecipePins, type DevToolsRustPins } from './dev-tools-recipe-pins.ts';
+/// ```
+pub use dev_tools_release_pins::DevToolsRecipePins;
+
+/// What:
+///     The Rust toolchain rows type re-exported at the folder's face.
+/// Why:
+///     A caller names the `rust` field of a pins record by this type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { type DevToolsRustPins } from './dev-tools-recipe-pins.ts';
+/// ```
+pub use dev_tools_release_pins::DevToolsRustPins;
+
+/// What:
+///     The recipe pins reader re-exported at the folder's face.
+/// Why:
+///     The recipe script calls it by that one name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { devToolsPinsOf } from './dev-tools-recipe-pins.ts';
+/// ```
+pub use recipe_pins_reading::dev_tools_pins_of;
+
+/// What:
+///     The compiled program line builders re-exported at the folder's face.
+/// Why:
+///     The recipe tool lines call them without naming the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { gitCompiledLinesOf, opensshCompiledLinesOf } from './dev-tools-recipe-compiled-lines.ts';
+/// ```
+pub use lines_installing_a_compiled_program::git_compiled_lines_of;
+
+/// What:
+///     The OpenSSH compiled program line builder re-exported at the folder's
+///     face.
+/// Why:
+///     The recipe tool lines call it without naming the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { opensshCompiledLinesOf } from './dev-tools-recipe-compiled-lines.ts';
+/// ```
+pub use lines_installing_a_compiled_program::openssh_compiled_lines_of;

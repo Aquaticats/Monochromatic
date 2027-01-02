@@ -13,6 +13,7 @@
 
 import {
   DEV_TOOLS_CARGO_SHADOW_BIN_DIR,
+  DEV_TOOLS_GIT_POLICY_CLI_BIN_DIR,
   DEV_TOOLS_MANIFEST_PATH,
   DEV_TOOLS_RUSTUP_HOME,
 } from '../../dev-tools-recipe-paths.ts';
@@ -92,6 +93,8 @@ function workspaceLinesOf({
 
  @param needsAndroidSdk - whether the Android SDK and JDK must be installed
 
+ @param needsPinnedTools - whether the command asked for the repository's pinned tools and so our Git program first on PATH
+
  @param needsWorkspace - whether the workspace dependencies must be installed
 
  @param pins - releases and digests to install
@@ -110,7 +113,12 @@ function workspaceLinesOf({
 export async function runCommitPreparationScriptOf({
   androidDigest = '',
   architecture = 'x64',
+  javaDigest = androidDigest,
   needsAndroidSdk = false,
+  needsJava = false,
+  needsQmlRuntime = false,
+  needsWindowsTarget = false,
+  needsPinnedTools = false,
   needsWorkspace,
   pins,
   root,
@@ -118,7 +126,12 @@ export async function runCommitPreparationScriptOf({
 }: {
   readonly androidDigest?: string;
   readonly architecture?: DevToolsArchitecture;
+  readonly javaDigest?: string;
   readonly needsAndroidSdk?: boolean;
+  readonly needsJava?: boolean;
+  readonly needsQmlRuntime?: boolean;
+  readonly needsWindowsTarget?: boolean;
+  readonly needsPinnedTools?: boolean;
   readonly needsWorkspace: boolean;
   readonly pins: ToolchainPins;
   readonly root: string;
@@ -129,6 +142,10 @@ export async function runCommitPreparationScriptOf({
    */
   const recipe = await devToolsRecipeOf({
     architecture,
+    needs: [
+      ...((needsQmlRuntime) ? ['qml',] as const : []),
+      ...((needsWindowsTarget) ? ['windows-target',] as const : []),
+    ],
     root,
   },);
   /**
@@ -153,10 +170,12 @@ export async function runCommitPreparationScriptOf({
     `MVM_DEV_TOOLS_PREPARATION=1 sh ${recipeScriptPath}`,
     `rm --force ${recipeScriptPath}`,
     ...cargoShadowReadyLinesOf(),
-    ...(needsAndroidSdk
+    ...((needsAndroidSdk || needsJava)
       ? await androidSdkInstallLinesOf({
         androidDigest,
         home,
+        javaDigest,
+        javaOnly: !needsAndroidSdk,
         pins,
       },)
       : []),
@@ -165,6 +184,9 @@ export async function runCommitPreparationScriptOf({
         architecture,
         home,
       },)
+      : []),
+    ...(needsPinnedTools
+      ? [`export PATH=${quotedWord(DEV_TOOLS_GIT_POLICY_CLI_BIN_DIR,)}:$PATH`,]
       : []),
   ];
 }

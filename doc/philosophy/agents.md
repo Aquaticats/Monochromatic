@@ -449,6 +449,16 @@ moved rules keep their codes there.
    so one commit made 8,254 lines of programs and tests out of 1,298 lines of workflow.
    Then an agent was about to move them all into a package of their own,
    after measuring what they import and not whether anybody needs them.
+- `TBG`:
+   The owner,
+   2027-01-02,
+   asked whether big packages should keep choosing single test files:
+   "large packages who wants to run fewer tests should be split apart anyway."
+   And,
+   on a sentence that sounded as if Pants did the splitting:
+   "Packages code and whatever should be split."
+   The programs that picked test files had 3,500 lines
+   ([decision](../decision/pants-decides-which-checks-run-and-remembers-what-passed.md)).
 - `RNT`:
    The Git wrapper's rented gate leaves its machine up after a run,
    because its images shorten the next one.
