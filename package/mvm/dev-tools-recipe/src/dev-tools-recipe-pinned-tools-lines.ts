@@ -36,6 +36,11 @@ const PINNED_TOOLS_ROOT = '/opt/mvm-dev-tools/pinned-tools';
  */
 const CARGO_BINSTALL_RESOLUTION_TIMEOUT_SECONDS = 120;
 
+/**
+ Marker saying the artifact URL names a single program rather than an archive.
+ */
+const NOT_AN_ARCHIVE: unique symbol = Symbol('the URL names a single program, not an archive',);
+
 //endregion Constants
 
 //region Shapes
@@ -51,6 +56,11 @@ export type PinnedToolsBinSourcedTool = {
   readonly sha256: string;
   readonly url: string;
 };
+
+/**
+ Archive kind one artifact URL names, or {@link NOT_AN_ARCHIVE}.
+ */
+type ArchiveKind = 'tar.gz' | 'tar.xz' | 'zip' | typeof NOT_AN_ARCHIVE;
 
 //endregion Shapes
 
@@ -70,6 +80,49 @@ function isRecord(value: unknown,): value is Record<string, unknown> {
 }
 
 /**
+ The aliases of one lock row's options.
+
+ @param options - options object of the lock row
+
+ @returns the alias map, empty when the row declares none
+
+ @example
+ ```ts
+ aliasesOf({ binAliases: { bunx: 'bun' } }); // { bunx: 'bun' }
+ ```
+ */
+function aliasesOf(options: unknown,): Record<string, unknown> {
+  if (!isRecord(options,))
+    return {};
+  if (!isRecord(options.binAliases,))
+    return {};
+  return options.binAliases;
+}
+
+/**
+ Archive kind one artifact URL names, or nothing for a single program.
+
+ @param url - artifact URL of the lock row
+
+ @returns the archive kind, or {@link NOT_AN_ARCHIVE}
+
+ @example
+ ```ts
+ archiveKindOf('https://example.invalid/bun.zip'); // 'zip'
+ ```
+ */
+function archiveKindOf(url: string,): ArchiveKind {
+  if (url.endsWith('.zip',))
+    return 'zip';
+  if (url.endsWith('.tar.gz',)
+    || url.endsWith('.tgz',))
+    return 'tar.gz';
+  if (url.endsWith('.tar.xz',))
+    return 'tar.xz';
+  return NOT_AN_ARCHIVE;
+}
+
+/**
  Reads every `bin-sourced` tool row of the lock for one architecture.
 
  @param architecture - architecture whose archive the row names
@@ -81,6 +134,11 @@ function isRecord(value: unknown,): value is Record<string, unknown> {
  @returns one row per `bin-sourced` tool
 
  @throws Error when the lock cannot be read or a row lacks its artifact
+
+ @example
+ ```ts
+ await pinnedToolsBinSourcedToolsOf({ root: '/work' });
+ ```
  */
 export async function pinnedToolsBinSourcedToolsOf({
   architecture = 'x64',
@@ -91,19 +149,26 @@ export async function pinnedToolsBinSourcedToolsOf({
   readonly lockText?: string;
   readonly root: string;
 },): Promise<readonly PinnedToolsBinSourcedTool[]> {
-  /** Parsed lock. */
+  /**
+   Parsed lock.
+   */
   const lock: unknown = JSON.parse(
-    lockText ?? await readFile(
-      join(
-        root,
-        TOOLCHAIN_LOCK_FILE_NAME,
+    lockText
+      ?? await readFile(
+        join(
+          root,
+          TOOLCHAIN_LOCK_FILE_NAME,
+        ),
+        'utf8',
       ),
-      'utf8',
-    ),
   );
-  /** Artifact row the lock's downloads name. */
+  /**
+   Artifact row the lock's downloads name.
+   */
   const artifact = LOCK_ARTIFACT_OF[architecture];
-  /** Every tool row of the lock. */
+  /**
+   Every tool row of the lock.
+   */
   const tools = walkOf({
     names: ['tools',],
     value: lock,
@@ -111,23 +176,44 @@ export async function pinnedToolsBinSourcedToolsOf({
   },);
   if (!isRecord(tools,))
     throw new Error('the lock tools are not an object',);
-  /** Rows collected so far. */
+  /**
+   Rows collected so far.
+   */
   const rows: PinnedToolsBinSourcedTool[] = [];
   for (const [id, row,] of Object.entries(tools,)) {
-    if ((!isRecord(row,)) || (!Array.isArray(row.bins,)) || (row.route !== 'bin-sourced'))
+    if ((!isRecord(row,))
+      || (!Array.isArray(row.bins,))
+      || (row.route !== 'bin-sourced'))
       continue;
-    /** Aliases of the row, which name another program of the row. */
-    const aliases = (isRecord(row.options,) && isRecord(row.options.binAliases,))
-      ? row.options.binAliases
-      : {};
-    /** First program that is not an alias. */
-    const program = row.bins.find(function notAlias(name: unknown,): boolean {
-      return ((typeof name) === 'string') && (!Object.hasOwn(aliases, name));
-    },);
+    /**
+     The row's declared program names.
+     */
+    const bins = row.bins as readonly unknown[];
+    /**
+     Aliases of the row, which name another program of the row.
+     */
+    const aliases = aliasesOf(row.options,);
+    /**
+     First program that is not an alias.
+     */
+    const program = bins
+      .find(function notAlias(name: unknown,): boolean {
+        return ((typeof name) === 'string')
+          && (!Object.hasOwn(
+            aliases,
+            name,
+          ));
+      },);
     if ((typeof program) !== 'string')
       continue;
-    /** Release, address and digest of the row's artifact. */
-    const { release, sha256, url, } = downloadInLock({
+    /**
+     Release, address and digest of the row's artifact.
+     */
+    const {
+      release,
+      sha256,
+      url,
+    } = downloadInLock({
       artifact,
       lock,
       row: id,
@@ -153,28 +239,47 @@ export async function pinnedToolsBinSourcedToolsOf({
  The recipe script runs in the checked-out repository, which holds
  `package/monorepo-task/core-exec/src/chromapm.ts` and `chromapm.lock.json`;
  chromapm checks every archive against the lock's sha256 and compiles nothing.
+ Bin-sourced rows are installed here from the lock's own archive, because
+ chromapm's route asks the GitHub API and a rented machine's shared address is
+ rate limited.
+
+ @param binSourcedTools - bin-sourced lock rows the recipe installs from their own archives
 
  @returns shell lines
 
  @example
  ```ts
- pinnedToolsLinesOf();
+ pinnedToolsLinesOf([]);
  ```
  */
 export function pinnedToolsLinesOf(binSourcedTools: readonly PinnedToolsBinSourcedTool[]): readonly string[] {
-  /** Home folder of the pinned tools' store. */
+  /**
+   Home folder of the pinned tools' store.
+   */
   const home = PINNED_TOOLS_ROOT;
-  /** Data home under which the toolchain store and the package managers live. */
+  /**
+   Data home under which the toolchain store and the package managers live.
+   */
   const dataHome = `${home}/.local/share`;
-  /** Root of chromapm's toolchain store for this data home. */
+  /**
+   Root of chromapm's toolchain store for this data home.
+   */
   const toolchainRoot = `${dataHome}/monochromatic-dev/toolchain`;
-  /** Folder holding chromapm's bin-sourced programs. */
+  /**
+   Folder holding chromapm's bin-sourced programs.
+   */
   const binDir = `${toolchainRoot}/bin`;
-  /** Temporary archive and unpacking folder for one bin-sourced tool. */
+  /**
+   Temporary archive and unpacking folder for one bin-sourced tool.
+   */
   const archivePath = `${dataHome}/bin-download`;
-  /** Folder one archive is unpacked into. */
+  /**
+   Folder one archive is unpacked into.
+   */
   const stageDir = `${dataHome}/bin-stage`;
-  /** System path of each declared program. */
+  /**
+   Record chromapm reads to see the bin-sourced tools as installed.
+   */
   const binConfig = {
     default_path: binDir,
     bins: Object.fromEntries(binSourcedTools.map(function entryOf(tool: PinnedToolsBinSourcedTool,) {
@@ -189,29 +294,33 @@ export function pinnedToolsLinesOf(binSourcedTools: readonly PinnedToolsBinSourc
       ] as const;
     },),),
   };
-  /** Environment giving chromapm that shared home and data home. */
+  /**
+   Environment giving chromapm that shared home and data home.
+   */
   const chromapmEnv = `HOME=${home} XDG_DATA_HOME=${dataHome}`;
-  /** Lines installing each bin-sourced tool from the lock's own archive. */
+  /**
+   Lines installing each bin-sourced tool from the lock's own archive.
+   */
   const installLines: string[] = [];
   for (const tool of binSourcedTools) {
-    /** Archive kind the URL names, or nothing for a single program. */
-    const archiveKind = tool.url.endsWith('.zip',)
-      ? 'zip'
-      : (tool.url.endsWith('.tar.gz',) || tool.url.endsWith('.tgz',))
-      ? 'tar.gz'
-      : (tool.url.endsWith('.tar.xz',) ? 'tar.xz' : undefined);
+    /**
+     Archive kind the URL names, or {@link NOT_AN_ARCHIVE} for a single program.
+     */
+    const archiveKind = archiveKindOf(tool.url,);
     installLines.push(
       `curl --fail --location --retry 2 --max-time 600 --output ${archivePath} ${tool.url}`,
       String.raw`printf '%s  %s\n' ${tool.sha256} ${archivePath} | sha256sum --check --strict -`,
     );
-    if (archiveKind === undefined) {
+    if (archiveKind === NOT_AN_ARCHIVE) {
       installLines.push(
         `install --mode=0755 ${archivePath} ${binDir}/${tool.program}`,
         `rm --force ${archivePath}`,
       );
     }
     else {
-      /** Command that unpacks the archive into the staging folder. */
+      /**
+       Command that unpacks the archive into the staging folder.
+       */
       const extract = (archiveKind === 'zip')
         ? `unzip -q -o ${archivePath} -d ${stageDir}`
         : `tar --extract --${(archiveKind === 'tar.gz') ? 'gzip' : 'xz'} --file ${archivePath} --directory ${stageDir}`;
