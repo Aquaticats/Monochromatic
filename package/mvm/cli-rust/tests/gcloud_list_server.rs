@@ -9,7 +9,12 @@
 //!     a newer build must get a new server,
 //!     a server must end after its idle time,
 //!     a client that goes away must leave the server and another command alone,
-//!     and the server must keep no folder or open file of a client once its command ended.
+//!     the server must keep no folder or open file of a client once its command ended,
+//!     five clients listing together must cause one listing at the provider,
+//!     a second listing must ask for no new token while a token is valid,
+//!     a refused token must be asked for anew once,
+//!     callers with different accounts or credential files must never share a token,
+//!     and a listing that begins after a change must not answer from before it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -45,6 +50,19 @@ use std::os::unix::process::{
     ExitStatusExt,
 };
 
+/// Import the permission-bit setter that marks a stand-in script executable.
+/// What:
+///     `PermissionsExt::from_mode` builds permission bits from an octal mode.
+///     Its sibling `set_readonly` only removes write permission.
+/// Why:
+///     The kernel starts a stand-in `gcloud` script only when its mode allows execution.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: chmodSync(path, 0o700).
+/// ```
+use std::os::unix::fs::PermissionsExt as _;
+
 /// Import the borrowed path type the server's log is found by on Linux.
 #[cfg(target_os = "linux")]
 use std::path::Path;
@@ -65,6 +83,7 @@ use std::process::{
 /// Import the shared stop flag and the recorded connections and requests.
 use std::sync::{
     Arc,
+    Barrier,
     Mutex,
     atomic::{
         AtomicBool,
@@ -117,6 +136,10 @@ struct ServerLog {
     connections: usize,
     /// Request targets seen since the last reset.
     requests: Vec<String>,
+    /// Authorization header values seen since the last reset.
+    authorizations: Vec<String>,
+    /// Number of requests answered with 401 since the last reset.
+    unauthorized: usize,
 }
 
 /// A running local HTTP stand-in that keeps connections open between requests.
@@ -130,6 +153,11 @@ struct TestServer {
     handle: Option<thread::JoinHandle<()>>,
     /// Recorded connections and requests.
     log: Arc<Mutex<ServerLog>>,
+    /// Machine name the instances answer currently lists.
+    machine_name: Arc<Mutex<String>>,
+    /// Authorization header value the stand-in accepts,
+    /// or nothing to accept every token.
+    accepted_authorization: Arc<Mutex<Option<String>>>,
 }
 
 impl Drop for TestServer {
@@ -142,10 +170,10 @@ impl Drop for TestServer {
     }
 }
 
-/// Build the instances answer with one running machine.
-fn instances_body() -> String {
+/// Build the instances answer with one running machine named `machine_name`.
+fn instances_body(machine_name: &str) -> String {
     let mut instance = serde_json::Map::new();
-    instance.insert("name".to_owned(), Value::from("mvm-ms-01"));
+    instance.insert("name".to_owned(), Value::from(machine_name));
     instance.insert("status".to_owned(), Value::from("RUNNING"));
     instance.insert(
         "machineType".to_owned(),
@@ -199,9 +227,16 @@ fn start_server(delay: Duration) -> TestServer {
     let log: Arc<Mutex<ServerLog>> = Arc::new(Mutex::new(ServerLog {
         connections: 0,
         requests: Vec::new(),
+        authorizations: Vec::new(),
+        unauthorized: 0,
     }));
+    let machine_name: Arc<Mutex<String>> = Arc::new(Mutex::new(String::from("mvm-ms-01")));
+    let accepted_authorization: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
     let worker_stop: Arc<AtomicBool> = Arc::clone(&stop);
     let worker_log: Arc<Mutex<ServerLog>> = Arc::clone(&log);
+    let worker_machine_name: Arc<Mutex<String>> = Arc::clone(&machine_name);
+    let worker_accepted_authorization: Arc<Mutex<Option<String>>> =
+        Arc::clone(&accepted_authorization);
     let handle: thread::JoinHandle<()> = thread::spawn(move || {
         while !worker_stop.load(Ordering::SeqCst) {
             match listener.accept() {
@@ -214,8 +249,19 @@ fn start_server(delay: Duration) -> TestServer {
                     }
                     let stop_for_connection: Arc<AtomicBool> = Arc::clone(&worker_stop);
                     let log_for_connection: Arc<Mutex<ServerLog>> = Arc::clone(&worker_log);
+                    let machine_name_for_connection: Arc<Mutex<String>> =
+                        Arc::clone(&worker_machine_name);
+                    let accepted_for_connection: Arc<Mutex<Option<String>>> =
+                        Arc::clone(&worker_accepted_authorization);
                     thread::spawn(move || {
-                        handle_connection(stream, stop_for_connection, log_for_connection, delay);
+                        handle_connection(
+                            stream,
+                            stop_for_connection,
+                            log_for_connection,
+                            machine_name_for_connection,
+                            accepted_for_connection,
+                            delay,
+                        );
                     });
                 }
                 Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
@@ -230,6 +276,8 @@ fn start_server(delay: Duration) -> TestServer {
         stop,
         handle: Some(handle),
         log,
+        machine_name,
+        accepted_authorization,
     };
 }
 
@@ -239,6 +287,8 @@ fn handle_connection(
     mut stream: TcpStream,
     stop: Arc<AtomicBool>,
     log: Arc<Mutex<ServerLog>>,
+    machine_name: Arc<Mutex<String>>,
+    accepted_authorization: Arc<Mutex<Option<String>>>,
     delay: Duration,
 ) {
     use std::io::{
@@ -278,15 +328,51 @@ fn handle_connection(
             .and_then(|line| return line.split_whitespace().nth(1))
             .unwrap_or("")
             .to_owned();
+        let authorization: String = text
+            .lines()
+            .find(|line| {
+                return line.to_ascii_lowercase().starts_with("authorization:");
+            })
+            .and_then(|line| return line.split_once(':'))
+            .map(|(_name, value)| return value.trim().to_owned())
+            .unwrap_or_default();
         {
             let mut held = log.lock().unwrap_or_else(|error| return error.into_inner());
             held.requests.push(target.clone());
+            held.authorizations.push(authorization.clone());
+        }
+        let required: Option<String> = accepted_authorization
+            .lock()
+            .unwrap_or_else(|error| return error.into_inner())
+            .clone();
+        if let Some(expected) = required
+            && authorization != expected
+        {
+            {
+                let mut held = log.lock().unwrap_or_else(|error| return error.into_inner());
+                held.unauthorized += 1;
+            }
+            let body: String = String::from(
+                "{\"error\":{\"message\":\"the stand-in refused this token\",\"status\":\"UNAUTHENTICATED\"}}",
+            );
+            let response: String = format!(
+                "HTTP/1.1 401 Unauthorized\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+                body.len()
+            );
+            thread::sleep(delay);
+            let _ = stream.write_all(response.as_bytes());
+            let _ = stream.flush();
+            continue;
         }
         let path: &str = target.split('?').next().unwrap_or("");
+        let listed_name: String = machine_name
+            .lock()
+            .unwrap_or_else(|error| return error.into_inner())
+            .clone();
         let (status, body): (u16, String) = if path.ends_with("/machineTypes") {
             (200, machine_types_body())
         } else if path.contains("/instances") {
-            (200, instances_body())
+            (200, instances_body(listed_name.as_str()))
         } else {
             (404, String::from("{\"error\":{\"message\":\"not found\"}}"))
         };
@@ -748,6 +834,621 @@ fn the_server_holds_no_folder_or_open_file_of_a_client_after_its_command_ends() 
             .iter()
             .any(|target| return target.contains(PROJECT)),
         "the server must not use the project of a client whose command ended: requests={requests:?}"
+    );
+    thread::sleep(Duration::from_millis(1700));
+}
+
+/// One stand-in gcloud configuration folder and its stand-in token command.
+/// What:
+///     `GcloudStandIn` names the configuration folder,
+///     the folder holding the stand-in `gcloud`,
+///     and the file that records its calls.
+///     Its sibling is `write_gcloud_stand_in`,
+/// which creates the files this stand-in describes.
+/// Why:
+///     A test counts token asks at the stand-in of Google and gives each caller its own sign-in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type GcloudStandIn = { config: string; bin: string; calls: string };
+/// ```
+struct GcloudStandIn {
+    /// The gcloud configuration folder `CLOUDSDK_CONFIG` names.
+    config: PathBuf,
+    /// The folder first on `PATH` holding the stand-in `gcloud`.
+    bin: PathBuf,
+    /// The file the stand-in writes one line per call to.
+    calls: PathBuf,
+}
+
+/// Write one stand-in gcloud configuration folder and token script.
+/// What:
+///     `write_gcloud_stand_in` writes a configuration file carrying one account,
+///     a stand-in `gcloud` that prints a new made-up token on each `auth print-access-token` call,
+///     and a call log file.
+///     Its sibling is the stand-in struct `GcloudStandIn`.
+/// Why:
+///     Every test of sign-ins and tokens counts real starts of the stand-in token command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const writeStandIn = (sandbox, label, account) => { mkdirSync(...); writeFileSync(...); chmodSync(..., 0o700); return { config, bin, calls }; };
+/// ```
+fn write_gcloud_stand_in(
+    sandbox: &Sandbox,
+    label: &str,
+    account: &str,
+) -> GcloudStandIn {
+    // What: the folder holding this stand-in's files.
+    // Why:  two callers need two separate credential files in one sandbox.
+    let root: PathBuf = sandbox._root.path().join(format!("gcloud-{label}"));
+    // What: the gcloud configuration folder.
+    // Why:  the token database and active configuration stand under it.
+    let config: PathBuf = root.join("config");
+    fs::create_dir_all(config.join("configurations").as_path())
+        .expect("the gcloud configurations folder must be creatable");
+    fs::write(config.join("active_config").as_path(), "default\n")
+        .expect("the active config must be writable");
+    fs::write(
+        config
+            .join("configurations")
+            .join("config_default")
+            .as_path(),
+        format!("[core]\nproject = {PROJECT}\naccount = {account}\n"),
+    )
+    .expect("the gcloud configuration file must be writable");
+    // What: the folder first on PATH of callers using this stand-in.
+    // Why:  it holds the stand-in `gcloud` and nothing else of ours.
+    let bin: PathBuf = root.join("bin");
+    fs::create_dir_all(bin.as_path()).expect("the stand-in bin folder must be creatable");
+    // What: the file recording every call of the stand-in `gcloud`.
+    // Why:  the test counts token asks from its lines.
+    let calls: PathBuf = root.join("gcloud-calls");
+    // What: the file holding the count of tokens the stand-in printed.
+    // Why:  each ask prints a token with a different made-up suffix.
+    let counter: PathBuf = root.join("token-count");
+    let script: PathBuf = bin.join("gcloud");
+    fs::write(
+        script.as_path(),
+        format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nif [ \"$1\" = \"auth\" ] && [ \"$2\" = \"print-access-token\" ]; then\n  n=0\n  if [ -f '{}' ]; then\n    n=$(cat '{}')\n  fi\n  n=$((n + 1))\n  printf '%s\\n' \"$n\" > '{}'\n  printf 'stand-in-token-{}-%s\\n' \"$n\"\n  exit 0\nfi\nexit 1\n",
+            calls.display(),
+            counter.display(),
+            counter.display(),
+            counter.display(),
+            label,
+        ),
+    )
+    .expect("the stand-in gcloud must be writable");
+    fs::set_permissions(script.as_path(), fs::Permissions::from_mode(0o700))
+        .expect("the stand-in gcloud must be executable");
+    return GcloudStandIn {
+        config,
+        bin,
+        calls,
+    };
+}
+
+/// Read the non-empty lines of one text file,
+/// or none when it does not exist.
+/// What:
+///     `lines_of` reads the file and splits its non-empty lines.
+///     Its sibling `server_log_text` reads a whole log as one text.
+/// Why:
+///     A test counts the calls its stand-in recorded.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const linesOf = (path) => existsSync(path) ? readFileSync(path, 'utf8').split('\n').filter(Boolean) : [];
+/// ```
+fn lines_of(path: &PathBuf) -> Vec<String> {
+    let text: String = match fs::read_to_string(path.as_path()) {
+        Ok(text) => text,
+        Err(_) => return Vec::new(),
+    };
+    return text
+        .lines()
+        .filter(|line| return !line.is_empty())
+        .map(|line| return line.to_owned())
+        .collect();
+}
+
+/// Read every authorization header the stand-in recorded.
+/// What:
+///     `recorded_authorizations` clones the authorization list under its lock.
+///     Its sibling `unauthorized_count` reads the number of 401 answers.
+/// Why:
+///     A test checks which token a listing sent to the stand-in of Google.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const recordedAuthorizations = (log) => [...log.authorizations];
+/// ```
+fn recorded_authorizations(log: &Arc<Mutex<ServerLog>>) -> Vec<String> {
+    let held = log.lock().unwrap_or_else(|error| return error.into_inner());
+    return held.authorizations.clone();
+}
+
+/// Read the number of requests the stand-in answered with 401.
+/// What:
+///     `unauthorized_count` reads the 401 counter under its lock.
+///     Its sibling `recorded_authorizations` reads the sent token headers.
+/// Why:
+///     A test proves one refused token caused one renewal and no more.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unauthorizedCount = (log) => log.unauthorized;
+/// ```
+fn unauthorized_count(log: &Arc<Mutex<ServerLog>>) -> usize {
+    let held = log.lock().unwrap_or_else(|error| return error.into_inner());
+    return held.unauthorized;
+}
+
+/// Wait until the stand-in recorded at least `count` requests,
+/// up to twenty seconds.
+/// What:
+///     `wait_for_requests` polls the recorded request count with a deadline.
+///     Its sibling `stand_in_was_asked` checks for one request.
+/// Why:
+///     A test starts a second client only while the first listing is under way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const waitForRequests = (log, count) => { while (log.requests.length < count) sleep(10); };
+/// ```
+fn wait_for_requests(
+    log: &Arc<Mutex<ServerLog>>,
+    count: usize,
+) {
+    let deadline: std::time::Instant = std::time::Instant::now() + Duration::from_secs(20);
+    loop {
+        let held = log.lock().unwrap_or_else(|error| return error.into_inner());
+        if held.requests.len() >= count {
+            return;
+        }
+        drop(held);
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the stand-in must receive {count} requests before the deadline"
+        );
+        thread::sleep(Duration::from_millis(10));
+    }
+}
+
+/// Read the server's log file as one text,
+/// or the empty text when it does not exist yet.
+/// What:
+///     `server_log_text` reads the file the server's standard error goes to.
+///     Its sibling `lines_of` reads non-empty lines of a call log.
+/// Why:
+///     A test proves no token reaches the server's log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const serverLogText = (sandbox) => existsSync(log) ? readFileSync(log, 'utf8') : '';
+/// ```
+fn server_log_text(sandbox: &Sandbox) -> String {
+    return fs::read_to_string(server_log_path(sandbox).as_path()).unwrap_or_default();
+}
+
+/// Start one listing child with captured output.
+/// What:
+///     `spawn_listing` builds the program command and starts it with piped streams.
+///     Its sibling `run` waits for a whole answer at once.
+/// Why:
+///     The change and going-away tests start a second client while the first runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const spawnListing = (sandbox, apiUrl, env) => spawn(BIN, ['--backend', 'gcloud', 'list'], { env, stdio: 'pipe' });
+/// ```
+fn spawn_listing(
+    sandbox: &Sandbox,
+    api_url: &str,
+    extra_env: &[(&str, &str)],
+) -> Child {
+    let mut command: Command = program_command(sandbox, api_url, extra_env);
+    command.stdout(Stdio::piped());
+    command.stderr(Stdio::piped());
+    return command.spawn().expect("the built program must start");
+}
+
+/// Five clients that list at the same moment cause one listing at the provider
+/// and get the same answer.
+#[test]
+fn five_clients_at_the_same_moment_cause_one_listing_and_get_one_answer() {
+    let server: TestServer = start_server(Duration::from_millis(300));
+    let sandbox: Sandbox = make_sandbox("mvm-gcloud-list-server-together-");
+    let baseline: Output = run(&sandbox, server.api_url.as_str(), &[]);
+    let _: (usize, Vec<String>) = take_counts(&server.log);
+    let env: [(&str, &str); 3] = [
+        (SERVER_SWITCH_ENV, "1"),
+        (SERVER_IDLE_MS_ENV, "1000"),
+        (SERVER_BUILD_ID_ENV, "build-together"),
+    ];
+    let outputs: Vec<Output> = thread::scope(|scope| {
+        let barrier: Arc<Barrier> = Arc::new(Barrier::new(6));
+        let mut handles = Vec::new();
+        for _ in 0..5 {
+            let start: Arc<Barrier> = Arc::clone(&barrier);
+            handles.push(scope.spawn(move || {
+                start.wait();
+                return spawn_listing(&sandbox, server.api_url.as_str(), &env)
+                    .wait_with_output()
+                    .expect("the client answer must be readable");
+            }));
+        }
+        barrier.wait();
+        let mut outputs: Vec<Output> = Vec::new();
+        for handle in handles {
+            outputs.push(handle.join().expect("the client thread must not panic"));
+        }
+        return outputs;
+    });
+    for output in outputs.as_slice() {
+        assert_same_answer(output, &baseline, "one of five clients together");
+    }
+    let (_connections, requests): (usize, Vec<String>) = take_counts(&server.log);
+    let instances: usize = requests
+        .iter()
+        .filter(|target| return target.contains("/instances"))
+        .count();
+    let types: usize = requests
+        .iter()
+        .filter(|target| return target.contains("/machineTypes"))
+        .count();
+    assert_eq!(
+        instances, 1,
+        "five clients at the same moment must cause one instances listing: requests={requests:?}"
+    );
+    assert_eq!(
+        types, 1,
+        "five clients at the same moment must cause one machine-types listing: requests={requests:?}"
+    );
+    thread::sleep(Duration::from_millis(1200));
+}
+
+/// A second listing within the life of an access token asks for no new token.
+#[test]
+fn a_second_listing_within_a_token_life_asks_for_no_new_token() {
+    let server: TestServer = start_server(Duration::ZERO);
+    let sandbox: Sandbox = make_sandbox("mvm-gcloud-list-server-token-");
+    let stand_in: GcloudStandIn =
+        write_gcloud_stand_in(&sandbox, "one", "account-one@example.invalid");
+    let config_text: String = stand_in.config.to_string_lossy().into_owned();
+    let path_text: String = format!("{}:/usr/bin:/bin", stand_in.bin.display());
+    let env: [(&str, &str); 5] = [
+        (SERVER_SWITCH_ENV, "1"),
+        (SERVER_IDLE_MS_ENV, "1000"),
+        (SERVER_BUILD_ID_ENV, "build-token"),
+        ("CLOUDSDK_CONFIG", config_text.as_str()),
+        ("PATH", path_text.as_str()),
+    ];
+    let first: Output = run(&sandbox, server.api_url.as_str(), &env);
+    assert_eq!(
+        first.status.code(),
+        Some(0),
+        "the first listing must succeed: stderr={}",
+        String::from_utf8_lossy(first.stderr.as_slice())
+    );
+    let second: Output = run(&sandbox, server.api_url.as_str(), &env);
+    assert_same_answer(&second, &first, "the second listing in one token's life");
+    let calls: Vec<String> = lines_of(&stand_in.calls);
+    assert_eq!(
+        calls.len(),
+        1,
+        "two listings within one token's life must ask gcloud for one token: calls={calls:?}"
+    );
+    let authorizations: Vec<String> = recorded_authorizations(&server.log);
+    assert!(
+        !authorizations.is_empty(),
+        "the listings must reach the stand-in"
+    );
+    for authorization in authorizations.as_slice() {
+        assert_eq!(
+            authorization.as_str(),
+            "Bearer stand-in-token-one-1",
+            "both listings must send the token asked for once"
+        );
+    }
+    let token: &str = "stand-in-token-one-1";
+    assert!(
+        !server_log_text(&sandbox).contains(token),
+        "no token may reach the server log"
+    );
+    assert!(
+        !first.stdout.contains(token)
+            && !first.stderr.contains(token)
+            && !second.stdout.contains(token)
+            && !second.stderr.contains(token),
+        "no token may reach the client's output"
+    );
+    thread::sleep(Duration::from_millis(1200));
+}
+
+/// A token the provider refuses is asked for anew once,
+/// and the renewed token is then kept.
+#[test]
+fn a_refused_token_is_asked_for_anew_once_and_the_renewed_token_is_kept() {
+    let server: TestServer = start_server(Duration::ZERO);
+    let sandbox: Sandbox = make_sandbox("mvm-gcloud-list-server-renew-");
+    let stand_in: GcloudStandIn =
+        write_gcloud_stand_in(&sandbox, "renew", "account-renew@example.invalid");
+    {
+        let mut accepted = server
+            .accepted_authorization
+            .lock()
+            .unwrap_or_else(|error| return error.into_inner());
+        *accepted = Some(String::from("Bearer stand-in-token-renew-2"));
+    }
+    let config_text: String = stand_in.config.to_string_lossy().into_owned();
+    let path_text: String = format!("{}:/usr/bin:/bin", stand_in.bin.display());
+    let env: [(&str, &str); 5] = [
+        (SERVER_SWITCH_ENV, "1"),
+        (SERVER_IDLE_MS_ENV, "1000"),
+        (SERVER_BUILD_ID_ENV, "build-renew"),
+        ("CLOUDSDK_CONFIG", config_text.as_str()),
+        ("PATH", path_text.as_str()),
+    ];
+    let first: Output = run(&sandbox, server.api_url.as_str(), &env);
+    assert_eq!(
+        first.status.code(),
+        Some(0),
+        "the listing must succeed after one token renewal: stderr={}",
+        String::from_utf8_lossy(first.stderr.as_slice())
+    );
+    let second: Output = run(&sandbox, server.api_url.as_str(), &env);
+    assert_same_answer(&second, &first, "the second listing after one renewal");
+    let calls: Vec<String> = lines_of(&stand_in.calls);
+    assert_eq!(
+        calls.len(),
+        2,
+        "one refused token must be asked for anew once and no more: calls={calls:?}"
+    );
+    assert_eq!(
+        unauthorized_count(&server.log),
+        1,
+        "the stand-in must refuse one request with 401"
+    );
+    let authorizations: Vec<String> = recorded_authorizations(&server.log);
+    assert_eq!(
+        authorizations
+            .iter()
+            .filter(|value| value.as_str() == "Bearer stand-in-token-renew-1")
+            .count(),
+        1,
+        "only the first request may send the refused token: {authorizations:?}"
+    );
+    assert!(
+        authorizations
+            .iter()
+            .any(|value| value.as_str() == "Bearer stand-in-token-renew-2"),
+        "later requests must send the renewed token: {authorizations:?}"
+    );
+    let log_text: String = server_log_text(&sandbox);
+    for token in ["stand-in-token-renew-1", "stand-in-token-renew-2"] {
+        assert!(
+            !log_text.contains(token),
+            "no token may reach the server log"
+        );
+        assert!(
+            !first.stdout.contains(token)
+                && !first.stderr.contains(token)
+                && !second.stdout.contains(token)
+                && !second.stderr.contains(token),
+            "no token may reach the client's output"
+        );
+    }
+    thread::sleep(Duration::from_millis(1200));
+}
+
+/// Two callers with different accounts or credential files never share one token.
+#[test]
+fn callers_with_different_accounts_or_credentials_never_share_a_token() {
+    let server: TestServer = start_server(Duration::ZERO);
+    let sandbox: Sandbox = make_sandbox("mvm-gcloud-list-server-signins-");
+    let first: GcloudStandIn =
+        write_gcloud_stand_in(&sandbox, "account-a", "account-a@example.invalid");
+    let other_account: GcloudStandIn =
+        write_gcloud_stand_in(&sandbox, "account-b", "account-b@example.invalid");
+    let other_file: GcloudStandIn =
+        write_gcloud_stand_in(&sandbox, "account-c", "account-a@example.invalid");
+    let env_base: [(&str, &str); 4] = [
+        (SERVER_SWITCH_ENV, "1"),
+        (SERVER_IDLE_MS_ENV, "2000"),
+        (SERVER_BUILD_ID_ENV, "build-signins"),
+        ("MVM_GCLOUD_PROJECT", PROJECT),
+    ];
+    let run_with = |stand_in: &GcloudStandIn| -> Output {
+        let config_text: String = stand_in.config.to_string_lossy().into_owned();
+        let path_text: String = format!("{}:/usr/bin:/bin", stand_in.bin.display());
+        let mut env: Vec<(&str, &str)> = env_base.to_vec();
+        env.push(("CLOUDSDK_CONFIG", config_text.as_str()));
+        env.push(("PATH", path_text.as_str()));
+        return run(&sandbox, server.api_url.as_str(), env.as_slice());
+    };
+    let answer_a: Output = run_with(&first);
+    assert_eq!(
+        answer_a.status.code(),
+        Some(0),
+        "the first account's listing must succeed"
+    );
+    let answer_a_again: Output = run_with(&first);
+    assert_same_answer(&answer_a_again, &answer_a, "the first account again");
+    assert_eq!(
+        lines_of(&first.calls).len(),
+        1,
+        "the first account's second listing must reuse its token"
+    );
+    let answer_b: Output = run_with(&other_account);
+    assert_eq!(
+        answer_b.status.code(),
+        Some(0),
+        "the other account's listing must succeed"
+    );
+    assert_eq!(
+        lines_of(&other_account.calls).len(),
+        1,
+        "another account must ask for its own token"
+    );
+    let answer_c: Output = run_with(&other_file);
+    assert_eq!(
+        answer_c.status.code(),
+        Some(0),
+        "the listing with another credential file must succeed"
+    );
+    assert_eq!(
+        lines_of(&other_file.calls).len(),
+        1,
+        "another credential file must ask for its own token"
+    );
+    assert_eq!(
+        lines_of(&first.calls).len(),
+        1,
+        "the first account must not ask again for another caller's listing"
+    );
+    let authorizations: Vec<String> = recorded_authorizations(&server.log);
+    for token in [
+        "Bearer stand-in-token-account-a-1",
+        "Bearer stand-in-token-account-b-1",
+        "Bearer stand-in-token-account-c-1",
+    ] {
+        assert!(
+            authorizations.iter().any(|value| return value == token),
+            "each sign-in must send its own token {token}: {authorizations:?}"
+        );
+    }
+    thread::sleep(Duration::from_millis(2200));
+}
+
+/// A listing that begins after a change is never answered from before that change,
+/// and a finished listing is never kept for the next one.
+#[test]
+fn a_listing_that_begins_after_a_change_is_never_answered_from_before_it() {
+    let server: TestServer = start_server(Duration::from_millis(400));
+    let sandbox: Sandbox = make_sandbox("mvm-gcloud-list-server-change-");
+    let env: [(&str, &str); 3] = [
+        (SERVER_SWITCH_ENV, "1"),
+        (SERVER_IDLE_MS_ENV, "1000"),
+        (SERVER_BUILD_ID_ENV, "build-change"),
+    ];
+    let mut first: Child = spawn_listing(&sandbox, server.api_url.as_str(), &env);
+    wait_for_requests(&server.log, 1);
+    let mut second: Child = spawn_listing(&sandbox, server.api_url.as_str(), &env);
+    let first_answer: Output = first
+        .wait_with_output()
+        .expect("the first client answer must be readable");
+    let second_answer: Output = second
+        .wait_with_output()
+        .expect("the second client answer must be readable");
+    assert_eq!(first_answer.status.code(), Some(0));
+    assert_same_answer(
+        &second_answer,
+        &first_answer,
+        "two clients before the change",
+    );
+    assert!(
+        first_answer
+            .stdout
+            .windows(8)
+            .any(|window| return window == b"mvm-ms-01"),
+        "the first listing must show the machine of the moment: {}",
+        String::from_utf8_lossy(first_answer.stdout.as_slice())
+    );
+    let (_connections, requests): (usize, Vec<String>) = take_counts(&server.log);
+    assert_eq!(
+        requests
+            .iter()
+            .filter(|target| return target.contains("/instances"))
+            .count(),
+        1,
+        "the two clients before the change must cause one listing: requests={requests:?}"
+    );
+    {
+        let mut name = server
+            .machine_name
+            .lock()
+            .unwrap_or_else(|error| return error.into_inner());
+        *name = String::from("mvm-ms-02");
+    }
+    let third: Output = run(&sandbox, server.api_url.as_str(), &env);
+    assert_eq!(
+        third.status.code(),
+        Some(0),
+        "the listing after the change must succeed"
+    );
+    assert!(
+        third
+            .stdout
+            .windows(8)
+            .any(|window| return window == b"mvm-ms-02")
+            && !third
+                .stdout
+                .windows(8)
+                .any(|window| return window == b"mvm-ms-01"),
+        "the listing after the change must show the changed machine: {}",
+        String::from_utf8_lossy(third.stdout.as_slice())
+    );
+    let (_later_connections, later_requests): (usize, Vec<String>) = take_counts(&server.log);
+    assert_eq!(
+        later_requests
+            .iter()
+            .filter(|target| return target.contains("/instances"))
+            .count(),
+        1,
+        "the listing after the change must ask the provider again: requests={later_requests:?}"
+    );
+    thread::sleep(Duration::from_millis(1200));
+}
+
+/// A caller that goes away leaves the shared listing to the others.
+#[test]
+fn a_caller_that_goes_away_leaves_the_shared_listing_to_the_others() {
+    let server: TestServer = start_server(Duration::from_millis(400));
+    let sandbox: Sandbox = make_sandbox("mvm-gcloud-list-server-going-");
+    let baseline: Output = run(&sandbox, server.api_url.as_str(), &[]);
+    let _: (usize, Vec<String>) = take_counts(&server.log);
+    let env: [(&str, &str); 3] = [
+        (SERVER_SWITCH_ENV, "1"),
+        (SERVER_IDLE_MS_ENV, "1500"),
+        (SERVER_BUILD_ID_ENV, "build-going"),
+    ];
+    let mut command: Command = program_command(&sandbox, server.api_url.as_str(), &env);
+    command.process_group(0);
+    command.stdout(Stdio::piped());
+    command.stderr(Stdio::null());
+    let mut interrupted: Child = command.spawn().expect("the interrupted client must start");
+    wait_for_requests(&server.log, 1);
+    let mut second: Child = spawn_listing(&sandbox, server.api_url.as_str(), &env);
+    let group = rustix::process::Pid::from_raw(interrupted.id() as i32)
+        .expect("the client's process number must fit the process group type");
+    rustix::process::kill_process_group(group, rustix::process::Signal::INT)
+        .expect("the signal must reach the client's own group");
+    let ended = interrupted
+        .wait()
+        .expect("the interrupted client must be waited for");
+    assert_eq!(
+        ended.signal(),
+        Some(rustix::process::Signal::INT.as_raw()),
+        "the client must end by the interrupt it was sent"
+    );
+    let second_answer: Output = second
+        .wait_with_output()
+        .expect("the second client answer must be readable");
+    assert_same_answer(
+        &second_answer,
+        &baseline,
+        "the answer a caller keeps when another goes away",
+    );
+    let (_connections, requests): (usize, Vec<String>) = take_counts(&server.log);
+    assert_eq!(
+        requests
+            .iter()
+            .filter(|target| return target.contains("/instances"))
+            .count(),
+        1,
+        "a client that goes away must leave one shared listing: requests={requests:?}"
     );
     thread::sleep(Duration::from_millis(1700));
 }
