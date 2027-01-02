@@ -6457,9 +6457,11 @@ files(
     name="external_inputs_package_mvm_cli",
     sources=[
         "doc/troubleshooting/libvirt-undefine-leaves-an-active-domain-running.md",
+        "package/cargo-shadow/cli/Cargo.lock",
+        "package/cargo-shadow/cli/Cargo.toml",
         "package/gradle/switch-library-sites/switch-library-sites.gradle.kts",
         "package/monorepo-task/core-exec/src/processor-allowance.ts",
-        "package/mvm/cli-rust/src/backend_refusal.rs",
+        "package/mvm/cli-rust/src/answering_commands/backend_refusal.rs",
         "package/mvm/cli-rust/tests/refusal_answering.rs",
         "package/zfs/request-to-openzfs-kernel-device/e2e/prepare-the-ubuntu-guest-install.ts",
     ],
@@ -6471,6 +6473,9 @@ files(
         "package/mvm/cli/src/backend/beam-failure.ts",
         "package/mvm/cli/src/backend/beam/fixture.beam-cli-stand-in.ts",
         "package/mvm/cli/src/cli.ts",
+        "package/mvm/cli/src/backend/run-commit/commit-checkout.ts",
+        "package/mvm/cli/src/backend/run-commit/read-what-the-command-left.ts",
+        "package/mvm/cli/src/backend/run-commit/run-commit-results.ts",
         "package/mvm/cli/src/fixture.fake-virsh.ts",
         "package/mvm/cli/src/fixture.fake-podman.ts",
         "package/mvm/cli/src/backend/hosts/fixture.ssh-stand-in.ts",
@@ -6479,7 +6484,13 @@ files(
 
 files(
     name="external_inputs_package_mvm_run-commit-rust",
-    sources=["package/mvm/cli/src/**/*.ts"],
+    sources=[
+        "package/linter/kotlin/**",
+        "package/linter/kotlin/gradlew",
+        "package/music-player/android-app/**",
+        "package/music-player/android-app/BUILD",
+        "package/mvm/cli/src/**/*.ts",
+    ],
 )
 
 files(

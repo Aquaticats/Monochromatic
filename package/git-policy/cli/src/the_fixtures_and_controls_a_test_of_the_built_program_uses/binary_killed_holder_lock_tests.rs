@@ -967,6 +967,125 @@ fn every_lock_file_a_killed_command_can_leave_is_cleared_on_the_same_proof() {
     super::commit::remove_settled(&fixture);
 }
 
+/// What:
+///  Every command that writes a reference clears a reference lock a dead holder left,
+///  and keeps a reference lock a living holder holds,
+///  while a lock-shaped file in a hidden drawn copy is never searched.
+/// Why:
+///  A killed Git leaves `refs/heads/main.lock` or `refs/tags/v1.lock`,
+///  and the next commit,
+///  branch,
+///  tag or update-ref must clear it and go on,
+///  while a live holder's lock protects its writer's work and stays.
+///  The narrowed walk looks only at the Git directory's top level,
+///  its `refs` and its reftable list,
+///  so the hidden drawn copies of worktrees and the wrapper's own folders are never searched for a lock that could stop
+///  the command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const [command, lock] of referenceWriters) { plantDead(lock); expect(run(command).code).toBe(0); expect(lock).not.toExist(); expect(hidden).toExist(); plantLive(lock); expect(run(command)). ...; expect(lock).toExist(); }
+/// ```
+#[test]
+fn reference_writing_commands_clear_a_dead_reference_lock_and_keep_a_living_one() {
+    // The commands whose answer writes a reference, with the lock each one meets.
+    let cases: &[(&[&str], &str)] = &[
+        (
+            &["commit", "--message", "next", "--", "staged.txt"],
+            "refs/heads/main.lock",
+        ),
+        (
+            &["update-ref", "refs/heads/topic", "HEAD"],
+            "refs/heads/topic.lock",
+        ),
+        // The wrapper refuses branch creation in a worktree unless its own hatch is given.
+        (
+            &["branch", "--no-enforce-worktree-branch", "topic"],
+            "refs/heads/topic.lock",
+        ),
+        (&["tag", "v1"], "refs/tags/v1.lock"),
+    ];
+    for (index, (arguments, lock_name)) in cases.iter().enumerate() {
+        // The dead arm: the dead holder's reference lock is cleared and the command writes its reference.
+        let (fixture, repo): (Fixture, PathBuf) =
+            staged_fixture(format!("dead-reference-writer-{index}").as_str());
+        let (pid, identity): (i64, String) = a_dead_holder();
+        plant_lock(
+            repo.as_path(),
+            lock_name,
+            pid,
+            Some(&identity),
+            format!("dead-reference-writer-{index}").as_str(),
+        );
+        // A lock-shaped file under a hidden drawn copy, explained by the same dead record.
+        let hidden: String =
+            format!("monochromatic-git-policy-cli-shadow-drawn/worktree-x/drawn-1/{lock_name}");
+        plant_lock(repo.as_path(), hidden.as_str(), pid, None, "unused");
+        let observed: Observed = match arguments.first() {
+            Some(&"commit") => super::commit::run_commit(&fixture, repo.as_path(), arguments),
+            _ => run_wrapped(&fixture, repo.as_path(), arguments),
+        };
+        let said: String = stderr_of(&observed);
+        assert_eq!(
+            observed.code,
+            Some(0),
+            "{lock_name}: a dead holder's reference lock is cleared and `{arguments:?}` goes on: {said}"
+        );
+        assert!(
+            !repo.join(".git").join(lock_name).exists(),
+            "{lock_name}: the reference lock of a proven dead holder is cleared: {said}"
+        );
+        assert!(
+            said.contains("cleared"),
+            "{lock_name}: the removal is told: {said}"
+        );
+        assert!(
+            repo.join(".git").join(hidden.as_str()).exists(),
+            "{lock_name}: the hidden drawn copy is never searched for a lock that stops the command: {said}"
+        );
+        super::commit::remove_settled(&fixture);
+        // The living arm: the living holder's reference lock stays and nothing says it was cleared.
+        let (living_fixture, living_repo): (Fixture, PathBuf) =
+            staged_fixture(format!("live-reference-writer-{index}").as_str());
+        let mut holder: Child = spawn_owned(quiet("sleep").arg("600")).expect("a live holder");
+        let living_pid: i64 = i64::from(holder.id());
+        let living_identity: String =
+            identity_of_process(living_pid).expect("the live holder's identity");
+        plant_lock(
+            living_repo.as_path(),
+            lock_name,
+            living_pid,
+            Some(&living_identity),
+            format!("live-reference-writer-{index}").as_str(),
+        );
+        let living_observed: Observed = match arguments.first() {
+            Some(&"commit") => {
+                super::commit::run_commit(&living_fixture, living_repo.as_path(), arguments)
+            }
+            _ => run_wrapped(&living_fixture, living_repo.as_path(), arguments),
+        };
+        let living_said: String = stderr_of(&living_observed);
+        assert!(
+            living_repo.join(".git").join(lock_name).exists(),
+            "{lock_name}: a living holder's reference lock stays: {living_said}"
+        );
+        assert!(
+            !living_said.contains("cleared"),
+            "{lock_name}: nothing may claim a living holder's lock was cleared: {living_said}"
+        );
+        let _killed = holder.kill();
+        // What: the killed holder is reaped under the crate's stop grace.
+        // Why:  a `Child::wait` here waits with no end, and a holder that would not die must fail this control.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const waited = waitWithin(holder, STOP_GRACE);
+        // ```
+        let _waited: std::io::Result<ExitStatus> = wait_within(holder, STOP_GRACE);
+        super::commit::remove_settled(&living_fixture);
+    }
+}
+
 /// The same dead process can explain the numbers beside a saved file and a Git lock.
 /// A command that takes a lock must clear the reference lock and preserve both saved files byte for byte.
 #[test]

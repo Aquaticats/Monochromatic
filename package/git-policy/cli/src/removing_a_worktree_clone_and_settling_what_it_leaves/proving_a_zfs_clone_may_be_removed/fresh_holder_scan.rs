@@ -243,7 +243,7 @@ pub(super) fn the_root_scan_for_the_receipt(
     nonce: &RequestNonce,
     source: &str,
 ) -> String {
-    return match the_other_mounts_at_unmount(files, dataset, nonce, source) {
+    return match the_other_mounts_at_unmount(files, dataset, nonce, source, true) {
         Ok(Some(report)) | Err(report) => report,
         Ok(None) => the_scan_named_no_other_namespace(files, dataset, source),
     };
@@ -266,7 +266,7 @@ pub(super) fn check_the_root_scan_before_a_delete(
     nonce: &RequestNonce,
     source: &str,
 ) -> Result<(), String> {
-    return match the_other_mounts_at_unmount(files, dataset, nonce, source)? {
+    return match the_other_mounts_at_unmount(files, dataset, nonce, source, false)? {
         Some(report) => Err(report),
         None => Ok(()),
     };
@@ -337,6 +337,7 @@ fn the_other_mounts_at_unmount(
     dataset: DatasetGuid,
     nonce: &RequestNonce,
     source: &str,
+    include_own_path_holders: bool,
 ) -> Result<Option<String>, String> {
     let scan = match files.read_the_scan_file(dataset, nonce) {
         Ok(scan) if scan.source == source => scan,
@@ -370,7 +371,11 @@ fn the_other_mounts_at_unmount(
     let mut lines = Vec::new();
     // Put open files and current directories in sight before the list of
     // propagated mount copies, which can include every system service.
-    add_own_namespace_path_holders(&mut lines, &scan, Path::new(PROC_ROOT));
+    // After a successful unmount no process of this namespace can keep the clone:
+    // an open file or a working folder there would have made the unmount answer EBUSY.
+    if include_own_path_holders {
+        add_own_namespace_path_holders(&mut lines, &scan, Path::new(PROC_ROOT));
+    }
     // What: the copies that follow the host's unmount and that nothing uses, counted and left out of the list.
     // Why:  they hold nothing, and listing them buries what does.
     //

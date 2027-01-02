@@ -393,7 +393,7 @@ pub(crate) fn a_typed_removal_of_git_work_refused(
 /// const refusal = aTypedRemovalOfGitWorkRefusedWithMounts(realGit, overlay, facts, mounts);
 /// ```
 #[cfg(all(unix, target_os = "linux"))]
-pub(super) fn a_typed_removal_of_git_work_refused_with_mounts(
+pub(crate) fn a_typed_removal_of_git_work_refused_with_mounts(
     real_git: &Path,
     overlay: &[(OsString, OsString)],
     facts: &CopyFacts,
@@ -419,15 +419,16 @@ pub(super) fn a_typed_removal_of_git_work_refused_with_mounts(
     // if (question === 'keeps-the-bound-routes-answer') return undefined;
     // if (question === 'only-when-unplanned' && facts.removePlan !== undefined) return undefined;
     // ```
-    match the_bound_copy_question(facts, mounts) {
+    let asks_for_the_bound_copy: bool = match the_bound_copy_question(facts, mounts) {
         TheBoundCopysQuestion::KeepsTheBoundRoutesAnswer => return None,
         TheBoundCopysQuestion::OnlyWhenUnplanned => {
             if facts.remove_plan.is_some() {
                 return None;
             }
+            false
         }
-        TheBoundCopysQuestion::AsksForTheBoundCopy => {}
-    }
+        TheBoundCopysQuestion::AsksForTheBoundCopy => true,
+    };
     let target: &Path = facts.removal_target.as_deref()?;
     let common: &Path = facts
         .common_dir
@@ -498,6 +499,9 @@ pub(super) fn a_typed_removal_of_git_work_refused_with_mounts(
             target,
             found.as_str(),
         ),
+        // A mounted bound clone has its own record and its cleanliness proof stays the last look, so the plain
+        // worktree's half-removed question is not asked for it.
+        None if asks_for_the_bound_copy => return None,
         None => crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_of_a_plain_worktree_old::old_half_removed_plain_worktree(
             &context,
             common,

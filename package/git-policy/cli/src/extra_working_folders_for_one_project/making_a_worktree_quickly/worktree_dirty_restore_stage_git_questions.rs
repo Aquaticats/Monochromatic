@@ -379,27 +379,6 @@ fn status_questions_of(
 }
 
 /// What:
-///  The stage's ignored paths and tracked-file answer from one status run.
-/// Why:
-///  The restore of a snapshot asks only these two questions,
-///  and its answer that the index equals the target commit needs the status's HEAD report.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const [ignored, trackedAgrees] = stageStatusQuestions({ context, target, stage });
-/// ```
-pub(crate) fn stage_status_questions(
-    context: &GitContext,
-    target: &Target,
-    stage: &Path,
-) -> Result<(Vec<Vec<u8>>, bool), String> {
-    return status_questions_of(
-        ask(context, target, stage, STAGE_STATUS_WORDS),
-        target.commit.as_str(),
-    );
-}
-
-/// What:
 ///  The stage's untracked paths,
 ///  ignored paths and tracked-file answer from one untracked listing and one status run.
 /// Why:

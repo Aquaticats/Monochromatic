@@ -41,7 +41,18 @@ use crate::saving_copies_of_what_a_command_would_throw_away::the_facts_one_workt
     removal_facts,
     removal_target,
 };
-use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::worktree_root;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::{
+    common_directory,
+    worktree_root,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
+    home_folder,
+    slot_of,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::{
+    BindingReading,
+    read_binding_reading,
+};
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -83,11 +94,20 @@ pub fn record_audited(
             };
             let target: PathBuf =
                 removal_target(&context, removal.target.as_os_str(), directory.as_path());
+            // A mounted bound clone asks about its files in its own proof before it unmounts,
+            //  rightly so the audit status does not walk them again;
+            //  the common directory is the identity's, so no pointer file is read again for it.
+            let its_files_are_read_by_their_own_proof: bool =
+                match common_directory(&location.identity) {
+                    Some(common) => a_proof_of_its_own_reads_its_files(common, target.as_path()),
+                    None => false,
+                };
             let read: Vec<AuditFact> = removal_facts(
                 &context,
                 target.as_path(),
                 removal.target.as_os_str(),
                 removal.force,
+                its_files_are_read_by_their_own_proof,
             );
             record_audit_with_facts(
                 &location.identity,
@@ -124,6 +144,33 @@ pub fn record_audited(
             }
         }
     }
+}
+
+/// What:
+///  Whether a proof of the worktree at `target` reads its files already:
+///  the worktree holds a binding record under its slot name in the repository
+///  whose common Git directory is `common`.
+/// Why:
+///  A mounted bound clone runs that proof before it unmounts,
+///  so the audit line pays for no second walk over the same files;
+///  a worktree with no such record is counted as before.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aProofOfItsOwnReadsItsFiles(common: string, target: string): boolean;
+/// ```
+fn a_proof_of_its_own_reads_its_files(
+    common: &Path,
+    target: &Path,
+) -> bool {
+    let Ok(slot): Result<String, String> = slot_of(target) else {
+        return false;
+    };
+    let home: PathBuf = home_folder(common);
+    return !matches!(
+        read_binding_reading(home.as_path(), slot.as_str()),
+        BindingReading::Absent
+    );
 }
 
 /// What:

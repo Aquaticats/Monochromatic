@@ -261,8 +261,10 @@ fn a_record_of_a_process_that_ended_is_removed_where_the_walk_stopped_at_its_bou
     let root: PathBuf = fixture("record-swept-past-the-bound");
     let repository_root: PathBuf = repository(root.as_path(), "repo");
     let git_dir: PathBuf = repository_root.join(".git");
-    // The one folder that makes the fixture's Git directory past the walk's bound, made once here.
-    let filler: PathBuf = git_dir.join("filler");
+    // The one folder under `refs` that makes the fixture's walk past its bound, made once here:
+    // the walk reads only the Git directory's top level, `refs` below it and `reftable`,
+    // so a filler Git writes no lock beside still stops the walk there.
+    let filler: PathBuf = git_dir.join("refs/heads/filler");
     std::fs::create_dir_all(filler.as_path()).expect("the filler folder");
     for index in 0..FILLER_ENTRIES {
         let entry: PathBuf = filler.join(format!("entry-{index}"));
@@ -272,7 +274,7 @@ fn a_record_of_a_process_that_ended_is_removed_where_the_walk_stopped_at_its_bou
     let stopped: Walked = walked(std::slice::from_ref(&git_dir));
     assert!(
         !stopped.complete,
-        "the fixture's Git directory holds one entry past MOST_ENTRIES, so this walk cannot see every folder"
+        "the fixture's refs folder holds one entry past MOST_ENTRIES, so this walk cannot see every folder it searches"
     );
     // A helper this control owns, whose birth identity is read while it waits, and which is then ended and collected.
     let mut helper: Child =
@@ -610,15 +612,15 @@ fn a_saved_cargo_lock_is_not_a_git_lock_but_a_ref_lock_under_the_same_folder_nam
 /// ```
 #[test]
 fn git_storage_names_in_branches_still_have_reference_locks() {
+    use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::HOLDER_FOLDER;
     use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::WORK_DIRECTORY;
     let root = fixture("git-locks-below-storage-names");
     let git = repository(root.as_path(), "repo").join(".git");
     let mut expected = Vec::new();
-    for storage in super::SKIPPED_FOLDERS
-        .iter()
-        .copied()
-        .chain([WORK_DIRECTORY])
-    {
+    // The storage folders the walk once skipped are only private at the Git directory's root;
+    // a branch may carry the same name and its lock still needs proof.
+    let storage_names: &[&str] = &["objects", "logs", "rr-cache", HOLDER_FOLDER];
+    for storage in storage_names.iter().copied().chain([WORK_DIRECTORY]) {
         let private = git.join(storage);
         let branch = git.join("refs/heads").join(storage);
         for folder in [&private, &branch] {
@@ -653,6 +655,9 @@ fn saved_files_and_linked_worktree_jobs_are_not_git_locks() {
     let root = fixture("private-copies-and-queued-jobs");
     let git = repository(root.as_path(), "repo").join(".git");
     let mut expected = Vec::new();
+    // A lock the walk finds outside `refs` and the Git directory's own top level stands where
+    // Git writes no lock a person's command can meet,
+    // so the walk reads no folder of `other` either.
     let linked = Path::new(super::LINKED_WORKTREES_FOLDER).join("linked");
     let mut private = vec![
         PathBuf::from(WORKTREE_COPY_RECORD_FOLDER.current),
@@ -676,7 +681,7 @@ fn saved_files_and_linked_worktree_jobs_are_not_git_locks() {
             std::fs::create_dir_all(&folder).expect("a folder holding a saved file or a Git lock");
             let lock = folder.join("topic.lock");
             std::fs::write(&lock, b"").expect("a name that ends in .lock");
-            if parent != git {
+            if parent == git.join("refs/heads") {
                 expected.push(lock);
             }
         }
@@ -686,7 +691,103 @@ fn saved_files_and_linked_worktree_jobs_are_not_git_locks() {
     expected.sort();
     assert_eq!(
         found.locks, expected,
-        "only private copies and queues are outside the lock walk"
+        "only the locks below refs stand where Git writes a lock; private copies, queues and other folders are never searched"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A walk finds the locks Git writes beside the files a person's command writes:
+///  the Git directory's own top level,
+///  every `refs` below it,
+///  the reftable backend's list,
+///  `info/sparse-checkout`,
+///  the sequencer's `todo` and `head`,
+///  and the `rebase-merge` and `rebase-apply` state folders,
+///  and no lock below a folder Git writes no such lock in.
+/// Why:
+///  The common Git directory holds the wrapper's own record folders,
+///  the hidden drawn copies of worktrees,
+///  Git's large-file cache and hundreds of folders of other work,
+///  and no lock below any of them can refuse the person's command:
+///  Git puts a reference lock beside the reference,
+///  `index.lock`,
+///  `config.lock`,
+///  `shallow.lock`,
+///  `HEAD.lock` and `packed-refs.lock` at the top level,
+///  beside `MERGE_RR.lock` there,
+///  and `logs` holds none;
+///  it holds `info/sparse-checkout.lock` while `builtin/sparse-checkout.c` writes the patterns through
+///  `dir.c`'s `get_sparse_checkout_filename`,
+///  `sequencer/todo.lock` and `sequencer/head.lock` through `sequencer.c`'s `save_todo` and `save_head`,
+///  `rebase-merge/*.lock` through `sequencer.c`'s `write_message` and `write_update_refs_state`,
+///  and `rebase-apply/patch-merge-index.lock` through `builtin/am.c`'s `fall_back_threeway`
+///  and `apply.c`'s `build_fake_ancestor`.
+///  A walk that descends the whole common directory therefore pays for folders a command's lock never stands in,
+///  and on this repository those were about 560 folders before the first Git program started.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(walked([gitDir]).locks).toEqual([gitDir + '/index.lock', gitDir + '/refs/heads/main.lock', gitDir + '/reftable/tables.list.lock', gitDir + '/info/sparse-checkout.lock', gitDir + '/sequencer/todo.lock', gitDir + '/rebase-merge/git-rebase-todo.lock', gitDir + '/rebase-apply/patch-merge-index.lock']);
+/// ```
+#[test]
+fn a_walk_finds_only_the_locks_a_persons_command_can_meet() {
+    let root = fixture("walk-only-locks-a-command-can-meet");
+    let git = repository(root.as_path(), "repo").join(".git");
+    // Every lock a person's command can meet, where Git writes it.
+    let mut expected = vec![
+        git.join("index.lock"),
+        git.join("HEAD.lock"),
+        git.join("packed-refs.lock"),
+        git.join("config.lock"),
+        git.join("shallow.lock"),
+        git.join("MERGE_RR.lock"),
+        git.join("refs/heads/main.lock"),
+        git.join("refs/remotes/origin/main.lock"),
+        git.join("refs/worktree/topic.lock"),
+        git.join("reftable/tables.list.lock"),
+        git.join("info/sparse-checkout.lock"),
+        git.join("sequencer/todo.lock"),
+        git.join("sequencer/head.lock"),
+        git.join("rebase-merge/git-rebase-todo.lock"),
+        git.join("rebase-merge/message.lock"),
+        git.join("rebase-apply/patch-merge-index.lock"),
+    ];
+    // A lock-shaped file in each folder a person's Git lock never stands in:
+    // the wrapper's record folder and data folder,
+    // its hidden drawn copies and scratch,
+    // Git's large-file cache and object pack locks,
+    // the rerere cache,
+    // the logs,
+    // another worktree's registration,
+    // and any other folder of the common directory.
+    let mut elsewhere = vec![
+        git.join("cli-git-lock-holders/topic.lock"),
+        git.join("monochromatic-git-policy-cli/work/topic.lock"),
+        git.join(
+            "monochromatic-git-policy-cli-shadow-drawn/worktree-x/drawn-1/refs/heads/topic.lock",
+        ),
+        git.join("monochromatic-git-policy-cli-scratch/topic.lock"),
+        git.join("lfs/cache/locks/refs/heads/topic.lock"),
+        git.join("objects/pack/topic.lock"),
+        git.join("rr-cache/topic/preimage.lock"),
+        git.join("logs/HEAD.lock"),
+        git.join("worktrees/other/index.lock"),
+        git.join("other/topic.lock"),
+    ];
+    let mut planted = expected.clone();
+    planted.append(&mut elsewhere);
+    for lock in &planted {
+        std::fs::create_dir_all(lock.parent().expect("the lock's folder"))
+            .expect("the lock's folder");
+        std::fs::write(lock, b"").expect("a planted lock");
+    }
+    let found = walked(std::slice::from_ref(&git));
+    assert!(found.complete, "the walk reached every folder it searched");
+    expected.sort();
+    assert_eq!(
+        found.locks, expected,
+        "only the locks beside the files a person's command writes are found"
     );
     remove(root.as_path());
 }

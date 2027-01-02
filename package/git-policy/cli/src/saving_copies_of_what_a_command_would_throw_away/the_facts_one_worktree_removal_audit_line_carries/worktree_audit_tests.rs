@@ -127,8 +127,13 @@ fn real_git_answers_the_head_and_the_tracked_changes() {
     );
     let reading: GitContext = context(repo.as_path());
     assert_eq!(changed_paths(&reading, linked.as_path()), Some(1));
-    let facts: Vec<AuditFact> =
-        removal_facts(&reading, linked.as_path(), OsStr::new("../linked"), true);
+    let facts: Vec<AuditFact> = removal_facts(
+        &reading,
+        linked.as_path(),
+        OsStr::new("../linked"),
+        true,
+        false,
+    );
     assert_eq!(value(&facts, "worktree"), "../linked");
     assert_eq!(value(&facts, "force"), "true");
     assert_eq!(value(&facts, "head"), "refs/heads/topic");
@@ -147,6 +152,7 @@ fn real_git_answers_the_head_and_the_tracked_changes() {
         &reading,
         Path::new("/nonexistent"),
         OsStr::new("/nonexistent"),
+        false,
         false,
     );
     assert_eq!(value(&missing, "changed"), "");
@@ -421,8 +427,13 @@ fn a_read_of_the_tracked_changes_past_its_bound_leaves_the_count_out() {
     assert_eq!(changed_paths(&prompt, linked.as_path()), Some(1));
     let late: GitContext = a_git_whose_status_is_late(root.as_path(), 6);
     let began: std::time::Instant = std::time::Instant::now();
-    let facts: Vec<AuditFact> =
-        removal_facts(&late, linked.as_path(), OsStr::new("../linked"), true);
+    let facts: Vec<AuditFact> = removal_facts(
+        &late,
+        linked.as_path(),
+        OsStr::new("../linked"),
+        true,
+        false,
+    );
     let took: std::time::Duration = began.elapsed();
     assert_eq!(
         value(&facts, "changed"),
@@ -478,8 +489,13 @@ fn a_read_whose_git_ignores_the_request_to_end_holds_the_removal_only_to_its_bou
     assert_eq!(changed_paths(&prompt, linked.as_path()), Some(1));
     let stubborn: GitContext = a_git_whose_status_ignores_the_request_to_end(root.as_path());
     let began: std::time::Instant = std::time::Instant::now();
-    let facts: Vec<AuditFact> =
-        removal_facts(&stubborn, linked.as_path(), OsStr::new("../linked"), true);
+    let facts: Vec<AuditFact> = removal_facts(
+        &stubborn,
+        linked.as_path(),
+        OsStr::new("../linked"),
+        true,
+        false,
+    );
     let took: std::time::Duration = began.elapsed();
     assert_eq!(
         value(&facts, "changed"),

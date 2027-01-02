@@ -37,10 +37,8 @@ import type {
   PackageTargetsReader,
   PackageTestOutcome,
 } from './ci-push-checks-package-tests-one-package.ts';
-import {
-  failingLinesOf,
-  type PackageTestRun,
-} from './ci-push-checks-package-tests-task.ts';
+import { failingLinesOf, } from './ci-push-checks-package-tests-judge.ts';
+import type { PackageTestRun, } from './ci-push-checks-package-tests-task.ts';
 
 //region One suite
 

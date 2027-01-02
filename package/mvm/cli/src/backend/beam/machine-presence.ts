@@ -53,6 +53,62 @@ export const LIST_TIMEOUT_MS = 60_000;
  */
 export const RM_TIMEOUT_MS = 120_000;
 
+/**
+ Environment variable overriding {@link LIST_TIMEOUT_MS}, in milliseconds, for
+ a test that cannot wait a real minute; invalid or non-positive values keep the
+ default.
+ */
+export const LIST_TIMEOUT_ENV = 'MVM_BEAM_LIST_TIMEOUT_MS';
+
+/**
+ Environment variable overriding {@link RM_TIMEOUT_MS}, in milliseconds, for
+ a test that cannot wait a real two minutes; invalid or non-positive values
+ keep the default.
+ */
+export const RM_TIMEOUT_ENV = 'MVM_BEAM_RM_TIMEOUT_MS';
+
+/**
+ Reads the deadline of one listing command from {@link LIST_TIMEOUT_ENV} or
+ {@link LIST_TIMEOUT_MS}.
+
+ @returns milliseconds
+
+ @example
+ ```ts
+ beamListTimeoutMs(); // 60_000 without the variable
+ ```
+ */
+export function beamListTimeoutMs(): number {
+  /**
+   Milliseconds the variable holds, or NaN when it holds anything else.
+   */
+  const configured = Math.trunc(Number(process.env[LIST_TIMEOUT_ENV] ?? '',),);
+  return ((Number.isFinite(configured,)) && (configured > 0))
+    ? configured
+    : LIST_TIMEOUT_MS;
+}
+
+/**
+ Reads the deadline of one delete command from {@link RM_TIMEOUT_ENV} or
+ {@link RM_TIMEOUT_MS}.
+
+ @returns milliseconds
+
+ @example
+ ```ts
+ beamRmTimeoutMs(); // 120_000 without the variable
+ ```
+ */
+export function beamRmTimeoutMs(): number {
+  /**
+   Milliseconds the variable holds, or NaN when it holds anything else.
+   */
+  const configured = Math.trunc(Number(process.env[RM_TIMEOUT_ENV] ?? '',),);
+  return ((Number.isFinite(configured,)) && (configured > 0))
+    ? configured
+    : RM_TIMEOUT_MS;
+}
+
 //endregion Constants
 
 //region Reading the listing
@@ -61,7 +117,7 @@ export const RM_TIMEOUT_MS = 120_000;
  Every mvm-owned Beam machine, read from one `beam vm list` call.
 
  @param deadlineMs - milliseconds the listing command may take, defaulting to
- {@link LIST_TIMEOUT_MS}
+ {@link beamListTimeoutMs}
 
  @returns every machine whose name begins mvm's prefix
 
@@ -74,7 +130,7 @@ export const RM_TIMEOUT_MS = 120_000;
  ```
  */
 export async function listBeamMachines({
-  deadlineMs = LIST_TIMEOUT_MS,
+  deadlineMs = beamListTimeoutMs(),
 }: {
   readonly deadlineMs?: number;
 } = {},): Promise<readonly BeamMachine[]> {
@@ -339,7 +395,7 @@ export async function discardBeamMachine({
       'rm',
       fullName,
     ],
-    deadlineMs: RM_TIMEOUT_MS,
+    deadlineMs: beamRmTimeoutMs(),
   },);
   if (answer.timedOut || (answer.status !== 0)) {
     /**
