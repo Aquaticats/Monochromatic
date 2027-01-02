@@ -6,8 +6,6 @@
 #      package/mvm/cli-rust.
 #      A line matches only while the use is still made and its two files are still in one loop.
 #      A line that matches nothing is a finding, so a round that untangles a use deletes its line.
-file-uses src/answering_commands auto_exec_answer.rs -> which_backend_answers_a_command.rs
-file-uses src/answering_commands which_backend_answers_a_command.rs -> auto_exec_answer.rs
 file-uses src/starting_programs_and_ssh connection_failures.rs -> ssh_to_a_host.rs
 file-uses src/starting_programs_and_ssh direct_call.rs -> connection_failures.rs
 file-uses src/starting_programs_and_ssh direct_call.rs -> reach.rs

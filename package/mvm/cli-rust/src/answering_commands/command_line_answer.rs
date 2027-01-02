@@ -128,6 +128,21 @@ use crate::answering_commands::spot_providers_answer::answer as spot_providers_a
 /// ```
 use crate::answering_commands::which_backend_answers_a_command::answer_of_the_backend;
 
+/// Import the auto backend's answer.
+/// What:
+///     `answer` answers an exec from the ready provider record of its machine,
+///     and returns nothing for any other command.
+///     Its sibling is each provider folder's own answer.
+/// Why:
+///     The auto backend chooses the recorded provider at run time,
+///     so its arm stands here beside the lookup of the backend word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { answer as autoExecAnswer } from './answering_commands/auto_exec_answer.ts';
+/// ```
+use crate::answering_commands::auto_exec_answer::answer as auto_exec_answer;
+
 /// Import what an answer module returns.
 /// What:
 ///     `SizesAnswer` is either an answer with both streams and a status or the wish to hand the call over.
@@ -476,13 +491,29 @@ fn command_answer_of(
     // module never answers here.
     // Why:  each backend reads its own files or calls its own provider and hands
     // over on its own rule.
-    let found: SizesAnswer = answer_of_the_backend(
-        subcommand.0,
-        backend_word.as_str(),
-        subcommand.1,
-        issued.raw_words.as_slice(),
-        who,
-    )?;
+    // What: the auto backend's answer from a ready provider record, or the named provider's answer.
+    // Why:  the auto backend is answered here so the provider table names no answering command.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const found = backendWord === 'auto' ? autoExecAnswer(command, matches, rawWords, who) : answerOfTheBackend(command, backendWord, matches, rawWords, who);
+    // ```
+    let found: SizesAnswer = if backend_word == "auto" {
+        auto_exec_answer(
+            subcommand.0,
+            subcommand.1,
+            issued.raw_words.as_slice(),
+            who,
+        )?
+    } else {
+        answer_of_the_backend(
+            subcommand.0,
+            backend_word.as_str(),
+            subcommand.1,
+            issued.raw_words.as_slice(),
+            who,
+        )?
+    };
     return match found {
         // The kept files were missing or old, so today's program answers.
         SizesAnswer::HandOver => None,

@@ -81,9 +81,6 @@ pub(crate) fn answer_of_the_backend(
         "hyper-v" => crate::hyper_v::answer(command, matches, raw_words, who),
         "utm" => crate::utm::answer(command, matches, raw_words, who),
         "windows-sandbox" => crate::windows_sandbox::answer(command, matches, raw_words, who),
-        "auto" => {
-            crate::answering_commands::auto_exec_answer::answer(command, matches, raw_words, who)
-        }
         // What: a backend word no folder here answers.
         // Why:  the call goes to today's program unchanged.
         _ => None,
