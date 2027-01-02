@@ -742,7 +742,20 @@ internal fun generatedScreenHost(
     /** Density outside the generated screen this one stands in, or null when this is the outer one. */
     val standing: Density? = LocalStandingHostDensity.current
     if (standing != null) {
-        // The outer host gave every answer; only its text scale of one is set again for the generated part.
+        // The outer host gave every answer; only its text scale of one is set again for the generated part, and a
+        // nested screen's own reduced-motion property still follows the system's motion scales.
+        /** Whether big movements move in this window, as BigMotion.kt reads the three system scales. */
+        val bigMotion: Boolean = rememberBigMotion().value
+        remember(reducedMotionProperty, bigMotion) {
+            if (reducedMotionProperty != null) {
+                Snapshot.withoutReadObservation {
+                    if (reducedMotionProperty.value != !bigMotion) {
+                        reducedMotionProperty.value = !bigMotion
+                    }
+                }
+            }
+            bigMotion
+        }
         CompositionLocalProvider(LocalDensity provides remember(standing) { Density(standing.density, 1f) }) {
             content()
         }

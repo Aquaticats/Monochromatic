@@ -54,9 +54,10 @@ import android.provider.DocumentsContract
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { SemanticsProperties } from "compose/ui/semantics";
+// import { SemanticsProperties, getOrNull } from "compose/ui/semantics";
 // ```
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 
 // What:     `import androidx.compose.ui.test.SemanticsMatcher` builds the seek bar's expected state matcher.
 // Why:      The spoken position is checked through the accessibility state description.
@@ -79,7 +80,6 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -480,12 +480,19 @@ class UndoTrashedSongWiringTest {
         composeTestRule.waitForIdle()
     }
 
-    /** Finds whether [text] is drawn inside the deck or one of its descendants. */
+    /**
+     * Finds whether the deck says [text] inside its tag: as drawn text, as the subtitle line speaks it, or in a
+     * control's description, as the heading's touch targets speak the folder and title they reveal.
+     */
     private fun deckHas(text: String): Boolean =
         composeTestRule.onAllNodes(
-            hasText(text) and hasAnyAncestor(hasTestTag(TRANSPORT_DECK_TAG)),
+            hasAnyAncestor(hasTestTag(TRANSPORT_DECK_TAG)),
             useUnmergedTree = true,
-        ).fetchSemanticsNodes().isNotEmpty()
+        ).fetchSemanticsNodes().any { node ->
+            val texts: List<String> = node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+            val descriptions: List<String> = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+            texts.any { it == text } || descriptions.any { it.contains(text) }
+        }
 
     /** Waits until [title] is the marked current row of the track list. */
     private fun awaitChosenRow(title: String) {

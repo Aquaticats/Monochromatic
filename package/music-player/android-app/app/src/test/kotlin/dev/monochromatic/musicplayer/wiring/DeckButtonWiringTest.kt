@@ -48,6 +48,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -61,7 +62,6 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import dev.monochromatic.musicplayer.DECK_BUTTON_TAG
 import dev.monochromatic.musicplayer.DeckButtonState
 import dev.monochromatic.musicplayer.DeckFace
 import dev.monochromatic.musicplayer.LocalDeckButton
@@ -199,14 +199,19 @@ class DeckButtonWiringTest {
         .fetchSemanticsNodes()
         .any { node -> node.layoutInfo.isPlaced }
 
-    private fun buttonIsPlaced(): Boolean = rule.onAllNodes(androidx.compose.ui.test.hasTestTag(DECK_BUTTON_TAG))
+    /** Whether the round button stands on screen; the deck's transport buttons share its tag but not its description. */
+    private fun buttonIsPlaced(): Boolean = rule.onAllNodes(hasContentDescription("Opens the playback controls"))
         .fetchSemanticsNodes()
         .any { node -> node.layoutInfo.isPlaced }
 
     private fun bounds(tag: String): Rect = rule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
 
+    /** Bounds of the round button, found by what it says; the deck's transport buttons share its tag. */
+    private fun roundButtonBounds(): Rect =
+        rule.onNode(hasContentDescription("Opens the playback controls")).fetchSemanticsNode().boundsInRoot
+
     private fun openDeck() {
-        rule.onNodeWithTag(DECK_BUTTON_TAG).performClick()
+        rule.onNode(hasContentDescription("Opens the playback controls")).performClick()
         rule.mainClock.advanceTimeBy(SETTLED_MS)
         assertTrue("the deck opened", deckIsPlaced())
     }
@@ -230,7 +235,7 @@ class DeckButtonWiringTest {
         show()
         assertTrue(buttonIsPlaced())
         assertTrue(!deckIsPlaced())
-        assertTrue("in the left pane", bounds(DECK_BUTTON_TAG).right < bounds(TRACK_LIST_TAG).left)
+        assertTrue("in the left pane", roundButtonBounds().right < bounds(TRACK_LIST_TAG).left)
     }
 
     @Test
@@ -254,10 +259,10 @@ class DeckButtonWiringTest {
     @Test
     fun theButtonIsOneTargetThatSaysWhatItStandsFor() {
         show()
-        val button: Rect = bounds(DECK_BUTTON_TAG)
+        val button: Rect = roundButtonBounds()
         assertEquals(DeckButtonValues.DIAMETER_DP.toFloat(), button.width, 1f)
         assertEquals(DeckButtonValues.DIAMETER_DP.toFloat(), button.height, 1f)
-        val spoken: String = rule.onNodeWithTag(DECK_BUTTON_TAG).fetchSemanticsNode()
+        val spoken: String = rule.onNode(hasContentDescription("Opens the playback controls")).fetchSemanticsNode()
             .config[SemanticsProperties.ContentDescription].joinToString()
         assertEquals(
             "Playback controls. Playing: Harbour, Night Tide. Play in order., Opens the playback controls",
@@ -269,7 +274,7 @@ class DeckButtonWiringTest {
     fun theButtonGrowsWithLargeTextAndStaysInTheCorner() {
         fontScale = 2f
         show()
-        val button: Rect = bounds(DECK_BUTTON_TAG)
+        val button: Rect = roundButtonBounds()
         val screen: Rect = rule.onRoot().fetchSemanticsNode().boundsInRoot
         val margin: Float = DeckButtonValues.MARGIN_DP.toFloat()
         assertTrue("the button grows with its letters: ${button.width}", button.width > DeckButtonValues.DIAMETER_DP)
@@ -281,7 +286,7 @@ class DeckButtonWiringTest {
     @Test
     fun nothingIsDrawnBetweenTheQuarters() {
         show()
-        val pixels = rule.onNodeWithTag(DECK_BUTTON_TAG).captureToImage().toPixelMap()
+        val pixels = rule.onNode(hasContentDescription("Opens the playback controls")).captureToImage().toPixelMap()
         // Above the upper quarters and left of the start quarters, on both middle lines and just beside them.
         val middle: Int = pixels.width / 2
         val near: Int = DeckButtonValues.QUARTER_GAP_DP * 2
@@ -303,7 +308,7 @@ class DeckButtonWiringTest {
 
     /** The drawn round button, row by row. */
     private fun buttonPixels(): IntArray {
-        val pixels = rule.onNodeWithTag(DECK_BUTTON_TAG).captureToImage().toPixelMap()
+        val pixels = rule.onNode(hasContentDescription("Opens the playback controls")).captureToImage().toPixelMap()
         return IntArray(pixels.width * pixels.height) { at -> pixels[at % pixels.width, at / pixels.width].hashCode() }
     }
 
@@ -438,14 +443,14 @@ class DeckButtonWiringTest {
         rule.onNodeWithTag(TRACK_LIST_TAG).performTouchInput { swipeUp() }
         rule.waitForIdle()
         val last: Rect = rule.onNode(rowNamed(titleOf(59))).fetchSemanticsNode().boundsInRoot
-        assertTrue("last row ends at ${last.bottom}", last.bottom <= bounds(DECK_BUTTON_TAG).top)
+        assertTrue("last row ends at ${last.bottom}", last.bottom <= roundButtonBounds().top)
     }
 
     @Test
     fun messagesKeepAboveTheButtonAndTheOpenDeck() {
         show()
         val screen: Float = bounds(TRACK_LIST_TAG).bottom
-        assertEquals(screen - bounds(DECK_BUTTON_TAG).top, occupiedDp, 1f)
+        assertEquals(screen - roundButtonBounds().top, occupiedDp, 1f)
         openDeck()
         assertEquals(screen - bounds(TRANSPORT_DECK_TAG).top, occupiedDp, 1f)
     }
@@ -453,7 +458,7 @@ class DeckButtonWiringTest {
     @Test
     fun aRightToLeftScreenPutsTheButtonOnTheLeft() {
         show(direction = LayoutDirection.Rtl)
-        assertEquals(DeckButtonValues.MARGIN_DP.toFloat(), bounds(DECK_BUTTON_TAG).left, 1f)
+        assertEquals(DeckButtonValues.MARGIN_DP.toFloat(), roundButtonBounds().left, 1f)
     }
 
     @Test
@@ -507,7 +512,7 @@ class DeckButtonWiringTest {
     /** Presses the button and expects the deck in the next frames, with no button left on the way. */
     private fun assertOpensAtOnce() {
         rule.mainClock.autoAdvance = false
-        rule.onNodeWithTag(DECK_BUTTON_TAG).performClick()
+        rule.onNode(hasContentDescription("Opens the playback controls")).performClick()
         rule.mainClock.advanceTimeByFrame()
         rule.mainClock.advanceTimeByFrame()
         assertTrue("open at once", deckIsPlaced() && !buttonIsPlaced())
@@ -619,7 +624,7 @@ class DeckButtonWiringTest {
         }
         rule.mainClock.advanceTimeBy(SETTLED_MS)
         rule.mainClock.autoAdvance = false
-        rule.onNodeWithTag(DECK_BUTTON_TAG).performClick()
+        rule.onNode(hasContentDescription("Opens the playback controls")).performClick()
         rule.waitForIdle()
         rule.mainClock.advanceTimeByFrame()
         rule.mainClock.advanceTimeByFrame()

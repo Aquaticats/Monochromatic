@@ -71,8 +71,9 @@ private val GENERATED_BUTTON_CLASSES: List<String> = listOf(
     "dev.monochromatic.musicplayer.generated.QuarterMarkKt",
     "dev.monochromatic.musicplayer.generated.QuarterMarkState",
     "dev.monochromatic.musicplayer.generated.QuarterMarks",
-    "dev.monochromatic.musicplayer.generated.DeckLabels",
 )
+// `DeckLabels` is not in this list: the player panel itself reads it in a tall window, so only the round
+// button's own classes wait for the first short window.
 
 // What:     `class DeckButtonFirstShowWiringTest` groups the case of what the first short window loads.
 // Why:      The generated button's startup cost belongs to the first short window, never to a tall one.

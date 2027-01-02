@@ -49,7 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import dev.monochromatic.musicplayer.DECK_BUTTON_TAG
+import androidx.compose.ui.test.hasContentDescription
 import dev.monochromatic.musicplayer.DeckButtonState
 import dev.monochromatic.musicplayer.FEEDBACK_EDGE_INSET
 import dev.monochromatic.musicplayer.FEEDBACK_MESSAGE_TAG
@@ -257,18 +257,27 @@ class DeckButtonPlaceWiringTest {
 
     private fun bounds(tag: String): Rect = rule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
 
+    /** Whether the round button stands on screen; the deck's transport buttons share its tag but not its description. */
+    private fun roundButtonPlaced(): Boolean =
+        rule.onAllNodes(hasContentDescription("Opens the playback controls"))
+            .fetchSemanticsNodes().any { node -> node.layoutInfo.isPlaced }
+
+    /** Bounds of the round button, found by what it says; the deck's transport buttons share its tag. */
+    private fun roundButtonBounds(): Rect =
+        rule.onNode(hasContentDescription("Opens the playback controls")).fetchSemanticsNode().boundsInRoot
+
     private fun placed(tag: String): Boolean =
         rule.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().any { node -> node.layoutInfo.isPlaced }
 
     private fun openDeck() {
-        rule.onNodeWithTag(DECK_BUTTON_TAG).performClick()
+        rule.onNode(hasContentDescription("Opens the playback controls")).performClick()
         rule.mainClock.advanceTimeBy(SETTLE_MS)
         assertTrue("the deck opened", placed(TRANSPORT_DECK_TAG))
     }
 
     private fun assertClosed() {
         rule.mainClock.advanceTimeBy(SETTLE_MS)
-        assertTrue("the deck closed", !placed(TRANSPORT_DECK_TAG) && placed(DECK_BUTTON_TAG))
+        assertTrue("the deck closed", !placed(TRANSPORT_DECK_TAG) && roundButtonPlaced())
     }
 
     private fun deckPixels(): IntArray {
@@ -276,8 +285,12 @@ class DeckButtonPlaceWiringTest {
         return IntArray(pixels.width * pixels.height) { at -> pixels[at % pixels.width, at / pixels.width].toArgb() }
     }
 
-    /** Fails unless the opened deck is the tall deck's picture plus only the shared card's one pixel edge line. */
-    private fun assertSamePicture(expected: IntArray, actual: IntArray) {
+    /**
+     * Fails unless [actual] is [expected] picture, plus the shared card's one pixel edge line when [edgeLine].
+     *
+     * The docked decks of the player and Search pages carry no card edge line, so their comparison is strict.
+     */
+    private fun assertSamePicture(expected: IntArray, actual: IntArray, edgeLine: Boolean = true) {
         assertEquals("the same number of pixels", expected.size, actual.size)
         val deck: Rect = bounds(TRANSPORT_DECK_TAG)
         val width: Int = deck.width.toInt()
@@ -286,8 +299,8 @@ class DeckButtonPlaceWiringTest {
         val differ: List<Int> = expected.indices.filter { at ->
             val x = at % width
             val y = at / width
-            val onTopEdge: Boolean = y == 0
-            val onEndEdge: Boolean = hasEndEdge && x == width - 1
+            val onTopEdge: Boolean = edgeLine && y == 0
+            val onEndEdge: Boolean = edgeLine && hasEndEdge && x == width - 1
             if (onTopEdge || onEndEdge) {
                 assertEquals("the shared edge at x $x, y $y", edge, actual[at])
                 false
@@ -353,7 +366,7 @@ class DeckButtonPlaceWiringTest {
         search = true
         rule.waitForIdle()
         assertEquals(place, deckPlace())
-        assertSamePicture(pixels, deckPixels())
+        assertSamePicture(pixels, deckPixels(), edgeLine = false)
         resize(SIDEWAYS_DP)
         openDeck()
         assertEquals(place, deckPlace())
@@ -384,13 +397,13 @@ class DeckButtonPlaceWiringTest {
         resize(SHORT_DP + KEYBOARD_PX / 2)
         assertEquals(
             bounds(SCREEN_TAG).bottom - KEYBOARD_PX - DeckButtonValues.MARGIN_DP,
-            bounds(DECK_BUTTON_TAG).bottom,
+            roundButtonBounds().bottom,
             0f,
         )
     }
 
     private fun assertButtonInTheLowerEndCorner(end: Float) {
-        val button: Rect = bounds(DECK_BUTTON_TAG)
+        val button: Rect = roundButtonBounds()
         assertEquals(end - DeckButtonValues.MARGIN_DP, button.right, 1f)
         assertEquals(bounds(SCREEN_TAG).bottom - DeckButtonValues.MARGIN_DP, button.bottom, 1f)
     }
@@ -425,7 +438,7 @@ class DeckButtonPlaceWiringTest {
         heightDp = SIDEWAYS_DP
         show(direction = LayoutDirection.Rtl)
         val paneLeft: Float = bounds(TRACK_LIST_TAG).right
-        assertEquals(paneLeft + DeckButtonValues.MARGIN_DP, bounds(DECK_BUTTON_TAG).left, 1f)
+        assertEquals(paneLeft + DeckButtonValues.MARGIN_DP, roundButtonBounds().left, 1f)
         openDeck()
         assertEquals(paneLeft, bounds(TRANSPORT_DECK_TAG).left, 0f)
         assertEquals(bounds(SCREEN_TAG).right, bounds(TRANSPORT_DECK_TAG).right, 0f)
@@ -438,7 +451,7 @@ class DeckButtonPlaceWiringTest {
         insets(bottomBarPx = BAR_PX, keyboardPx = 0)
         assertEquals(
             bounds(SCREEN_TAG).bottom - BAR_PX - DeckButtonValues.MARGIN_DP,
-            bounds(DECK_BUTTON_TAG).bottom,
+            roundButtonBounds().bottom,
             0f,
         )
     }
@@ -497,7 +510,7 @@ class DeckButtonPlaceWiringTest {
             rule.mainClock.advanceTimeByFrame()
             rule.waitForIdle()
             assertEquals(before, deckPlace())
-            assertTrue("no button on the way", !placed(DECK_BUTTON_TAG))
+            assertTrue("no button on the way", !roundButtonPlaced())
         }
         assertTrue("the list made room", bounds(TRACK_LIST_TAG).bottom == bounds(SCREEN_TAG).bottom)
         assertTrue(
@@ -537,7 +550,7 @@ class DeckButtonPlaceWiringTest {
         val last: Rect = rule.onNodeWithText(titleOf(MANY - 1)).fetchSemanticsNode().boundsInRoot
         assertTrue(
             "the track list keeps its whole height: the last row ends at ${last.bottom}",
-            last.bottom > bounds(DECK_BUTTON_TAG).top,
+            last.bottom > roundButtonBounds().top,
         )
         repeat(8) {
             rule.onNodeWithTag(SCREEN_TAG).performTouchInput {
@@ -548,7 +561,7 @@ class DeckButtonPlaceWiringTest {
         }
         rule.waitForIdle()
         val folder: Rect = rule.onNodeWithText(folderName(MANY - 1)).fetchSemanticsNode().boundsInRoot
-        assertTrue("the last folder ends at ${folder.bottom}", folder.bottom <= bounds(DECK_BUTTON_TAG).top)
+        assertTrue("the last folder ends at ${folder.bottom}", folder.bottom <= roundButtonBounds().top)
         assertTrue("and is in view", folder.height > 0f)
     }
 

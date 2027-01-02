@@ -27,7 +27,8 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -35,7 +36,13 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import dev.monochromatic.musicplayer.LocalThemePalette
+import dev.monochromatic.musicplayer.LocalThemeRoles
 import dev.monochromatic.musicplayer.MODE_SLIDE_MILLIS
+import dev.monochromatic.musicplayer.TRANSPORT_DECK_TAG
+import dev.monochromatic.musicplayer.theme.RoleSet
+import dev.monochromatic.musicplayer.theme.Srgb8
+import dev.monochromatic.musicplayer.theme.ThemePalette
 import dev.monochromatic.musicplayer.TransportDeckActions
 import dev.monochromatic.musicplayer.TransportDeckModel
 import dev.monochromatic.musicplayer.queue.PlaybackMode
@@ -259,6 +266,27 @@ class PhoneBarsWiringTest {
 // ```ts
 // describe("own-row mode control", () => { /* rendered in a window that stacks the two groups */ });
 // ```
+/** Palette whose ink roles are magenta, matching the own-row scheme, so the generated panel paints the same ink. */
+private val OWN_ROW_PALETTE: ThemePalette = ThemePalette(
+    dark = ownRowRoles(dark = true),
+    light = ownRowRoles(dark = false),
+)
+
+/** Baseline roles of one appearance with the magenta ink roles of the own-row scheme. */
+private fun ownRowRoles(dark: Boolean): RoleSet {
+    val base = if (dark) dev.monochromatic.musicplayer.FALLBACK_BASELINE_PALETTE.dark else dev.monochromatic.musicplayer.FALLBACK_BASELINE_PALETTE.light
+    val magenta = Srgb8.fromRgbInt(0xFFFF00FF.toInt())
+    return RoleSet(
+        canvas = base.canvas, deck = base.deck, currentRow = base.currentRow, surfaceHigh = base.surfaceHigh,
+        onSurface = magenta, onSurfaceVariant = base.onSurfaceVariant, outline = base.outline,
+        outlineVariant = base.outlineVariant, primary = base.primary, onPrimary = base.onPrimary,
+        secondaryContainer = base.secondaryContainer, secondaryContainerHovered = base.secondaryContainerHovered,
+        secondaryContainerPressed = base.secondaryContainerPressed, onSecondaryContainer = magenta,
+        matchFill = base.matchFill, error = base.error, errorContainer = base.errorContainer,
+        onErrorContainer = base.onErrorContainer,
+    )
+}
+
 /** Renders the deck in a window wide enough for one mode row and too narrow for the shared transport line. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -279,6 +307,10 @@ class DeckOwnRowWiringTest {
             MaterialTheme(colorScheme = scheme) {
                 CompositionLocalProvider(
                     LocalDensity provides Density(density = 1f, fontScale = ORDINARY_TEXT_SCALE),
+                    // The generated panel reads its colours from the palette, so the palette carries the scheme's
+                    // magenta ink roles the way the scheme does.
+                    LocalThemePalette provides OWN_ROW_PALETTE,
+                    LocalThemeRoles provides OWN_ROW_PALETTE.light,
                 ) {
                     transportDeck(
                         model = TransportDeckModel(
@@ -314,15 +346,19 @@ class DeckOwnRowWiringTest {
         .single { node -> node.layoutInfo.isPlaced }
         .boundsInRoot
 
+    /** Bounds of the deck's own [tag] column: the heading glyphs are drawn, not spoken as text. */
+    private fun headingColumnBounds(tag: String): Rect = composeTestRule
+        .onAllNodes(hasTestTag(tag) and hasAnyAncestor(hasTestTag(TRANSPORT_DECK_TAG)), useUnmergedTree = true)
+        .fetchSemanticsNodes().single { node -> node.layoutInfo.isPlaced }
+        .boundsInRoot
+
     @Test
     fun theFullHeadingTextAlignsWithTheModeRowInsideTheClickTargets() {
         renderDeck { PlaybackMode.IN_ORDER }
-        val folder = composeTestRule.onNode(hasText(PLAYING_FOLDER))
-            .getUnclippedBoundsInRoot()
-        val title = composeTestRule.onNode(hasText(fullTitle))
-            .getUnclippedBoundsInRoot()
-        assertEquals(placedBounds("Repeat track").left, folder.left.value, EDGE_SLACK_DP)
-        assertEquals(placedBounds("Shuffle all folders").right, title.right.value, EDGE_SLACK_DP)
+        val folder = headingColumnBounds("folder-text")
+        val title = headingColumnBounds("title-text")
+        assertEquals(placedBounds("Repeat track").left, folder.left, EDGE_SLACK_DP)
+        assertEquals(placedBounds("Shuffle all folders").right, title.right, EDGE_SLACK_DP)
     }
 
     @Test

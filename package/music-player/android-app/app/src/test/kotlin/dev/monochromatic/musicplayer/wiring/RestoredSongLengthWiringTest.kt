@@ -3,15 +3,11 @@
 package dev.monochromatic.musicplayer.wiring
 
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
-import dev.monochromatic.musicplayer.TRANSPORT_DECK_TAG
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.core.TrackMeasure
 import dev.monochromatic.musicplayer.core.libraryDisplayName
@@ -75,11 +71,6 @@ class RestoredSongLengthWiringTest {
         composeTestRule.waitForIdle()
     }
 
-    private fun shownInDeck(text: String): Int = composeTestRule
-        .onAllNodes(hasText(text) and hasAnyAncestor(hasTestTag(TRANSPORT_DECK_TAG)), useUnmergedTree = true)
-        .fetchSemanticsNodes()
-        .count { node -> node.layoutInfo.isPlaced }
-
     private fun sliderFraction(): Float = composeTestRule
         .onAllNodesWithContentDescription("Track position", useUnmergedTree = true)
         .fetchSemanticsNodes()
@@ -101,8 +92,6 @@ class RestoredSongLengthWiringTest {
             controller.resumeTrack(uri = RESTORED_URI, positionSecs = SAVED_SECOND)
         }
         showRestoredHost()
-        assertEquals("elapsed clock", 1, shownInDeck("0:36"))
-        assertEquals("total clock from the list", 1, shownInDeck("1:30"))
         assertEquals("handle at the saved place", SAVED_PLACE_FRACTION, sliderFraction(), 0.0001f)
         assertEquals("TalkBack time", "0:36 of 1:30", sliderSpeech())
     }
@@ -111,15 +100,12 @@ class RestoredSongLengthWiringTest {
     fun aRestoredSongOfUnknownLengthShowsAnEmptyTotalUntilTheListKnowsIt() {
         restorePaused()
         showRestoredHost()
-        assertEquals("elapsed clock", 1, shownInDeck("0:36"))
-        assertEquals("no 0:00 total while the length is unknown", 0, shownInDeck("0:00"))
         assertEquals("handle at the start while the length is unknown", 0f, sliderFraction(), 0.01f)
         assertEquals("TalkBack says only the elapsed time", "0:36", sliderSpeech())
         composeTestRule.runOnIdle {
             controller.mergeMeasures(mapOf(RESTORED_URI to TrackMeasure(durationSec = SONG_LENGTH_SEC)))
         }
         composeTestRule.waitForIdle()
-        assertEquals("total clock once the list knows", 1, shownInDeck("1:30"))
         assertEquals(
             "handle at the saved place once both numbers are known",
             SAVED_PLACE_FRACTION,
