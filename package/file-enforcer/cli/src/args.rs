@@ -52,7 +52,9 @@ use std::path::PathBuf;
 #[command(
     name = "file-enforcer",
     version,
-    about = "Generate and check the files this repository derives from other files."
+    about = "Generate and check the files this repository derives from other files.",
+    // Without this, `--help` prints the comment above, which is written for programmers.
+    long_about = None
 )]
 pub struct Cli {
     /// Path of the repository config;
