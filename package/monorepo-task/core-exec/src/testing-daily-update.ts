@@ -197,6 +197,12 @@ export {
   THE_UPDATE_HELD_TOOLS_EXIT_CODE,
 } from './daily-update-update-report.ts';
 export {
+  INSTALL_HELP_COMMAND,
+  installHoldsFailedTools,
+  NO_INSTALL_FAILURES,
+  readInstallFailures,
+} from './daily-update-install-failures.ts';
+export {
   cargoLockMoves,
   PNPM_LOCK_FILE,
   pnpmImporterMoves,

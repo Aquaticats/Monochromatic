@@ -64,13 +64,24 @@ export function heldToolsSentence({
   readonly unread: readonly string[];
 },): string {
   /**
+   Whether every tool was held because its install failed rather than because its lookup failed.
+   */
+  const failedToInstall = (tools.length > 0) && tools.every(function isInstallFailure(tool,) {
+    return tool.heldBy === 'install';
+  },);
+  /**
    The lines the owner reads, in the order that survives a shortened notification.
    */
   const lines = [
-    `${groupName}: \`${commandLabel}\` held ${
-      tools.length === 1 ? 'one tool whose lookup failed' : `${String(tools.length,)} tools whose lookups failed`
-    }, so the lock keeps the row it already holds for each of them and every other tool is resolved. The next night tries `
-      + 'them again by itself, with nothing to delete.',
+    failedToInstall
+      ? `${groupName}: \`${commandLabel}\` could not install ${
+        tools.length === 1 ? 'one tool' : `${String(tools.length,)} tools`
+      }, so the lock went back to the row it held before this night for each of them and every tool that installed kept `
+        + 'its new version. The next night tries them again by itself, with nothing to delete.'
+      : `${groupName}: \`${commandLabel}\` held ${
+        tools.length === 1 ? 'one tool whose lookup failed' : `${String(tools.length,)} tools whose lookups failed`
+      }, so the lock keeps the row it already holds for each of them and every other tool is resolved. The next night tries `
+        + 'them again by itself, with nothing to delete.',
     ...tools.map(heldToolLine,),
   ];
   if (unread.length > 0) {
