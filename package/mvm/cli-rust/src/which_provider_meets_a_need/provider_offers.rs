@@ -126,7 +126,7 @@ pub(super) const PROVIDERS: &[ProviderOffers] = &[
     ProviderOffers {
         name: "gcloud",
         lacks: &[],
-        meets: &["kvm", "graphics-card"],
+        meets: &["kvm", "graphics-card", "desktop", "pinned-tools", "qml"],
         cannot_choose_disk: None,
         sells: BOTH_RENTALS,
         runs_on: None,
@@ -137,7 +137,7 @@ pub(super) const PROVIDERS: &[ProviderOffers] = &[
             "graphics-card",
             "the local libvirt backend was left out because the job needs a graphics card, and mvm's libvirt backend has not built graphics-card machines",
         )],
-        meets: &["kvm"],
+        meets: &["kvm", "desktop", "pinned-tools", "qml"],
         cannot_choose_disk: None,
         sells: &[],
         runs_on: Some("on this computer"),
@@ -161,7 +161,7 @@ pub(super) const PROVIDERS: &[ProviderOffers] = &[
             "graphics-card",
             "Amazon was left out because the job needs a graphics card, and mvm's Amazon backend has not built graphics-card machines",
         )],
-        meets: &["kvm"],
+        meets: &["kvm", "desktop", "pinned-tools", "qml"],
         cannot_choose_disk: None,
         sells: BOTH_RENTALS,
         runs_on: None,
@@ -169,7 +169,7 @@ pub(super) const PROVIDERS: &[ProviderOffers] = &[
     ProviderOffers {
         name: "auto",
         lacks: &[],
-        meets: &["kvm", "graphics-card"],
+        meets: &["kvm", "graphics-card", "desktop", "pinned-tools", "qml"],
         cannot_choose_disk: None,
         sells: &[],
         runs_on: None,
@@ -185,8 +185,12 @@ pub(super) const PROVIDERS: &[ProviderOffers] = &[
                 "graphics-card",
                 "Beam was left out because the job needs a graphics card, and mvm's Beam backend has not built graphics-card machines",
             ),
+            (
+                "desktop",
+                "beam was left out because the job needs the desktop, and its image runs Ubuntu 24.04 while that need wants Ubuntu 26.04",
+            ),
         ],
-        meets: &[],
+        meets: &["pinned-tools", "qml"],
         cannot_choose_disk: Some(
             "Beam cannot choose a disk size, so --disk-gib cannot be honoured there",
         ),
@@ -195,10 +199,24 @@ pub(super) const PROVIDERS: &[ProviderOffers] = &[
     },
     ProviderOffers {
         name: "beam-container",
-        lacks: &[(
-            "graphics-card",
-            "Beam container sandboxes were left out because the job needs a graphics card, and mvm has not built graphics-card sandboxes",
-        )],
+        lacks: &[
+            (
+                "graphics-card",
+                "Beam container sandboxes were left out because the job needs a graphics card, and mvm has not built graphics-card sandboxes",
+            ),
+            (
+                "desktop",
+                "beam-container was left out because the job needs the desktop, and its image runs Ubuntu 22.04 while that need wants Ubuntu 26.04",
+            ),
+            (
+                "pinned-tools",
+                "beam-container was left out because the job needs the pinned tools, and its image runs Ubuntu 22.04 while that need wants Ubuntu 24.04",
+            ),
+            (
+                "qml",
+                "beam-container was left out because the job needs the qml, and its image runs Ubuntu 22.04 while that need wants Ubuntu 24.04",
+            ),
+        ],
         meets: &[],
         cannot_choose_disk: Some(
             "Beam container sandboxes cannot choose a disk size, so --disk-gib cannot be honoured there",
@@ -241,7 +259,7 @@ pub(super) const PROVIDERS: &[ProviderOffers] = &[
     ProviderOffers {
         name: "hyper-v",
         lacks: &[],
-        meets: &[],
+        meets: &["desktop", "pinned-tools", "qml"],
         cannot_choose_disk: None,
         sells: &[],
         runs_on: Some("on the Windows computer"),
@@ -249,7 +267,7 @@ pub(super) const PROVIDERS: &[ProviderOffers] = &[
     ProviderOffers {
         name: "podman",
         lacks: &[],
-        meets: &[],
+        meets: &["desktop", "pinned-tools", "qml"],
         cannot_choose_disk: Some(
             "Podman containers share this workstation's disk and cannot choose a disk size, so --disk-gib cannot be honoured there",
         ),
@@ -259,7 +277,7 @@ pub(super) const PROVIDERS: &[ProviderOffers] = &[
     ProviderOffers {
         name: "utm",
         lacks: &[],
-        meets: &[],
+        meets: &["desktop", "pinned-tools", "qml"],
         cannot_choose_disk: None,
         sells: &[],
         runs_on: Some("on the Mac"),
