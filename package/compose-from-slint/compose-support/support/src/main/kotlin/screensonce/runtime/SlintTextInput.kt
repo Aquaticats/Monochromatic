@@ -1581,6 +1581,7 @@ fun SlintTextInput(
         Modifier.clearAndSetSemantics { }
     } else {
         Modifier.semantics(mergeDescendants = true) {
+            println("FieldProbe SEMANTICS text=" + state.text)
             if (label != null) {
                 contentDescription = label
             }
