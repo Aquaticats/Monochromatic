@@ -353,7 +353,7 @@ fun rememberSlintTextMetrics(fontFamily: FontFamily? = null): SlintTextMetrics {
     // The default variation settings of the window.
     val defaultVariations: List<String> = LocalSlintDefaultFontVariations.current
     // The cache that keeps one family per name and axes.
-    val familyCache: SlintFontFamilyCache? = LocalSlintFontFamilyCache.current
+    val familyCache: SlintFontFamilyCache? = rememberSlintFontFamilyCache()
     // The local density and font scale.
     val density = LocalDensity.current
     // What: `resolveFamily` answers the family of a text's written name and variations, or null for the base style.

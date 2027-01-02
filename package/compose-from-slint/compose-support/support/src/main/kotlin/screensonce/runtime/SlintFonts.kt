@@ -46,6 +46,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
+import java.lang.ref.WeakReference
+import java.util.WeakHashMap
 
 // What: `data class SlintFontAxis` is one OpenType axis tag and its numeric value.
 // Why: the generated screen passes CSS variation settings and the host needs the axis values separately.
@@ -158,6 +160,44 @@ class SlintFontFamilyCache(
 // ```
 val LocalSlintFontFamilyCache = staticCompositionLocalOf<SlintFontFamilyCache?> { null }
 
+// What: `familyCaches` finds the cache of a host again. A `WeakHashMap` forgets an entry once nobody else holds its key,
+// and a `WeakReference` does not keep what it points at, so a host that is gone leaves nothing behind.
+// Why: a window measures its texts before the cache it publishes below itself exists, and both have to be the same one,
+// or every family would be made twice.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const familyCaches = new WeakMap<SlintFontHost, WeakRef<SlintFontFamilyCache>>();
+// ```
+private val familyCaches = WeakHashMap<SlintFontHost, WeakReference<SlintFontFamilyCache>>()
+
+// What: `fun familyCacheOf(host)` returns the one cache of a host and makes it when there is none.
+// Why: see `familyCaches`. `synchronized` lets one thread at a time look and add.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function familyCacheOf(host) { const kept = familyCaches.get(host)?.deref(); if (kept) return kept; const made = new SlintFontFamilyCache(host); familyCaches.set(host, new WeakRef(made)); return made; }
+// ```
+private fun familyCacheOf(host: SlintFontHost): SlintFontFamilyCache = synchronized(familyCaches) {
+    familyCaches[host]?.get() ?: SlintFontFamilyCache(host).also { made -> familyCaches[host] = WeakReference(made) }
+}
+
+// What: `@Composable fun rememberSlintFontFamilyCache()` returns the cache in force here, or null without a host.
+// Why: drawing, measuring and the window's own provider all ask here, so they share one cache.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function useSlintFontFamilyCache() { const host = useContext(Host); return useContext(Cache) ?? useMemo(() => host && familyCacheOf(host), [host]); }
+// ```
+@Composable
+internal fun rememberSlintFontFamilyCache(): SlintFontFamilyCache? {
+    // The host answer in force.
+    val host = LocalSlintFontHost.current
+    // The host's one cache, kept as long as this caller stands.
+    val own = remember(host) { host?.let(::familyCacheOf) }
+    return LocalSlintFontFamilyCache.current ?: own
+}
+
 // What: `fun parseSlintFontVariations(settings)` turns CSS-style variation strings into axis values.
 // Why: Slint writes `["'opsz' 16", "'GRAD' 150"]`, while the host wants each axis tag and number.
 //
@@ -245,12 +285,8 @@ fun ProvideSlintFontDefaults(
     val effectiveVariations = if (variations.isEmpty()) inheritedVariations else variations
     // Share one family cache for this subtree while reusing any cache from above.
     val inheritedCache = LocalSlintFontFamilyCache.current
-    // The host answer in force.
-    val host = LocalSlintFontHost.current
-    // A cache of our own when no parent published one.
-    val ownCache = if (inheritedCache == null) remember(host) { host?.let { SlintFontFamilyCache(it) } } else null
     // The cache every text below this window shares.
-    val cache = inheritedCache ?: ownCache
+    val cache = rememberSlintFontFamilyCache()
     // A nested component whose parent already published the same values needs no second provider.
     if (effectiveFamily == inheritedFamily && effectiveVariations == inheritedVariations && cache == inheritedCache) {
         content()
@@ -298,14 +334,10 @@ fun rememberSlintFontFamily(
     val density = LocalDensity.current
     // The request whose name and resolved axes identify the family.
     val request = SlintFontRequest(effectiveFamily, resolveOpsz(effectiveVariations, density))
-    // The cache shared by the screen, or one remembered here when used outside a window.
-    val inheritedCache = LocalSlintFontFamilyCache.current
-    // A cache of our own for a standalone caller.
-    val ownCache = remember(host) { SlintFontFamilyCache(host) }
     // The cache asked for this family.
-    val cache = inheritedCache ?: ownCache
+    val cache = rememberSlintFontFamilyCache()
     // Keep the made family while the request values stay the same.
-    return remember(cache, request) { cache.familyFor(request) }
+    return remember(cache, request) { cache?.familyFor(request) }
 }
 
 // What: `fun resolveOpsz(variations, density)` scales each `opsz` axis to its drawn logical size.
@@ -356,7 +388,7 @@ internal fun resolveSlintFontFamily(
 ): FontFamily? {
     if (host == null) return null
     if (familyName.isEmpty() && variations.isEmpty()) return null
-    val familyCache = cache ?: SlintFontFamilyCache(host)
+    if (cache == null) return null
     val request = SlintFontRequest(familyName, resolveOpsz(variations, density))
-    return familyCache.familyFor(request)
+    return cache.familyFor(request)
 }

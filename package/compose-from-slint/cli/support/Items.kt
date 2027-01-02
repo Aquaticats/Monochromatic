@@ -965,21 +965,21 @@ open class TextState : ItemState() {
     val fontFamily = Prop("")
     // The written OpenType variation settings, empty to use the enclosing window's default.
     val fontVariations = Prop<List<String>>(emptyList())
-    // The family the text composable installed, kept as the fallback when no host answers a request.
+    // The family the text composable installed, or null before it ran.
     private var installedFontFamily: FontFamily? by mutableStateOf(null)
-    // What: `var resolvedFontFamily` reads the host's family for this text's written name and variations.
+    // What: `var resolvedFontFamily` reads the family this text is drawn with.
     // Why: a parent layout measures this text before its composable runs, and that measurement must use the
-    // drawn font instead of the metrics base style's family; a family the composable installed still answers
-    // when the metrics carry no host.
+    // drawn font instead of the metrics base style's family. Once the composable has installed the family, no
+    // measurement asks for it again.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // get resolvedFontFamily(): FontFamily | null {
-    //   return this.metrics?.resolve(this.fontFamily, this.fontVariations) ?? this.installedFontFamily;
+    //   return this.installedFontFamily ?? this.metrics?.resolve(this.fontFamily, this.fontVariations) ?? null;
     // }
     // ```
     var resolvedFontFamily: FontFamily?
-        get() = metrics?.fontFamilyResolver(fontFamily.value, fontVariations.value) ?: installedFontFamily
+        get() = installedFontFamily ?: metrics?.fontFamilyResolver(fontFamily.value, fontVariations.value)
         set(value) {
             installedFontFamily = value
         }

@@ -337,8 +337,8 @@ open class TextInputState : ItemState() {
             letterSpacing = letterSpacing.value,
             singleLine = singleLine.value,
             wrap = wrap.value,
-            fontFamily = installed.fontFamilyResolver(field.fontFamily, field.fontVariations)
-                ?: field.resolvedFontFamily,
+            fontFamily = field.resolvedFontFamily
+                ?: installed.fontFamilyResolver(field.fontFamily, field.fontVariations),
         )
     }
 
@@ -366,8 +366,8 @@ open class TextInputState : ItemState() {
             lineHeightFactor = lineHeightFactor.value,
             singleLine = singleLine.value,
             wrap = wrap.value,
-            fontFamily = installed.fontFamilyResolver(field.fontFamily, field.fontVariations)
-                ?: field.resolvedFontFamily,
+            fontFamily = field.resolvedFontFamily
+                ?: installed.fontFamilyResolver(field.fontFamily, field.fontVariations),
         )
     }
 

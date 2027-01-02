@@ -79,14 +79,6 @@ component IconTarget inherits Rectangle {
     in property <string> stop-name;
     // Invoked when the button is tapped or pressed from the keyboard.
     callback clicked();
-    // Bumped to give this button the keyboard from outside, so a page it opened can hand focus back to it (D79).
-    in-out property <int> focus-asked-tick: 0;
-    changed focus-asked-tick => {
-        // Zero is the initial value, which Slint reports once when the element is made, and it asks for no focus.
-        if (root.focus-asked-tick > 0) {
-            stop.focus();
-        }
-    }
 
     // A least 48 by 48 target, sized by the 12 px padding around its 24 px glyph in the content row.
     horizontal-stretch: 0;
@@ -530,13 +522,6 @@ export component HeaderActions inherits HorizontalLayout {
     callback settings();
     // Invoked when the search button is pressed.
     callback search();
-    // Bumped to give the Search button the keyboard, so leaving Search returns focus to the button that opened it (D79).
-    in-out property <int> search-focus-tick: 0;
-    public function focus-search() {
-        if (root.show-search) {
-            root.search-focus-tick += 1;
-        }
-    }
 
     // End padding of the band and the gap between neighboring action targets.
     property <length> end-padding: 8px;
@@ -551,7 +536,6 @@ export component HeaderActions inherits HorizontalLayout {
         min-width: 0px;
     }
     if root.show-search : IconTarget {
-        focus-asked-tick: root.search-focus-tick;
         label: "Search music";
         stop-name: "search";
         tip: "Search music (" + Keys.texts.search + ")";

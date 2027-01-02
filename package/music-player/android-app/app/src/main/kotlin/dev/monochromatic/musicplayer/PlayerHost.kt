@@ -2535,7 +2535,6 @@ fun playerHost(
                     window = window,
                     actions = playerActions,
                     hasFolders = model.sections.isNotEmpty(),
-                    returnFocusToSearch = returnFocusToSearchButton,
                 )
                 wholeWindowFrame(
                     window = window,
