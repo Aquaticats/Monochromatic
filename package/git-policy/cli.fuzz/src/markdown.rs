@@ -44,7 +44,7 @@ use git_policy_cli::running_every_check_in_order::fixing_markdown_in_process::ma
 };
 /// Import the bound on a fixed file,
 /// which the wrapper also uses for reading plain files and keeps in a file of its own.
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_largest_fixed_file_the_wrapper_accepts::max_fixed_bytes::MAX_FIXED_BYTES;
+use monochromatic_waits_logs_and_checksums::the_largest_fixed_file_the_wrapper_accepts::max_fixed_bytes::MAX_FIXED_BYTES;
 /// Import the finding event and its renderer.
 use git_policy_cli::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::{FindingEvent, PolicyEvent};
 use git_policy_cli::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::events_of_a_policy_pass::render_policy_event;
@@ -53,7 +53,7 @@ use git_policy_cli::understanding_the_git_command_you_typed::the_control_words_p
     PolicyId,
     Severity,
 };
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 /// Import the JSONC parser and value model,
 /// used as an independent reader.
 use monochromatic_jsonc_edit::{

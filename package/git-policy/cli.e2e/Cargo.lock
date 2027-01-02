@@ -685,6 +685,7 @@ dependencies = [
  "monochromatic-git-policy-cli",
  "monochromatic-javascript-text",
  "monochromatic-starting-and-watching-programs",
+ "monochromatic-waits-logs-and-checksums",
  "rustix",
  "serde",
  "serde_json",
