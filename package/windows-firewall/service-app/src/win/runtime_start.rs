@@ -170,12 +170,12 @@ pub fn run_runtime(
         wfwc_service_messages::READ_PIPE_NAME,
         false,
         event_sender.clone(),
-    );
+    )?;
     pipe::start_pipe_server(
         wfwc_service_messages::CHANGE_PIPE_NAME,
         true,
         event_sender.clone(),
-    );
+    )?;
     start_refusal_reader(event_sender);
     if let Some(sender) = ready {
         let _ = sender.send(());

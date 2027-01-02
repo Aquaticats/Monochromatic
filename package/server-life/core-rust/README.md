@@ -8,6 +8,22 @@ This crate stands at `0.1.0-alpha.1` and no release is registered for it.
 
 ## What it holds
 
+`src/connecting_to_or_starting_the_server/`:
+
+Connects to a server of this build,
+or starts it when no server answers,
+within the caller's bound:
+
+- `connect_or_start` connects bounded through the connection library,
+sends the `Build` as the first message,
+waits out a full server and another build's giving way,
+takes one starter claim on a kernel lock beside the server's log,
+tries the manager then the plain start,
+and names the log when a start ended or never answered within the bound;
+- `Build` is the protocol number and identity a client asks for and a server compares;
+a server of another build closes its listener,
+answers that it has another build and finishes its running work while the client waits for and starts the new one.
+
 `src/starting_a_background_server_apart_from_the_command_that_needs_it/`:
 
 Starts a server apart from the command that asks for it.
@@ -87,8 +103,11 @@ built on this call in the crate's tests.
 
 ## What comes here later
 
-The call that connects or starts the server (`connect_or_start`)
-and the idle end wait move here and use the same module.
+The connection package is now beside this crate,
+and `connect_or_start` stands in `connecting_to_or_starting_the_server/`.
+The call that serves until the server ends (`serve_until_end`) and the idle end wait still move here later.
+
+The idle end wait moves here later.
 
 ## What the two existing servers do that this does not
 
@@ -152,6 +171,7 @@ Its own `BUILD` file holds the same targets as its siblings.
 
 Written by Claude and unapproved and non-final:
 what this page says was checked when the folder moved here from `starting-and-watching-programs`
-on 2027-01-01T22:25:49-05:00;
-the Git program and the browser selector use it,
+on 2027-01-01T22:25:49-05:00,
+and `connect_or_start` was added to it on 2027-01-02T02:25:23-05:00;
+the Git program and the browser selector use the start folder,
 and only the project's owner declares the cut finished.

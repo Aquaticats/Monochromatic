@@ -14,8 +14,20 @@ import {
   join,
   resolve,
 } from 'node:path';
+import {
+  renderUnit,
+} from '@monochromatic-dev/installing-a-user-unit-core-ts/ts';
 import { OOM_POLICY_OF_A_UNIT, } from './oom-policy-of-a-unit.ts';
 import type { RunCommand, } from './run-command.ts';
+
+export {
+  INTERPRETER_NAME,
+  UNIT_FOLDER_PARTS,
+  pathNamedOnPath,
+  renderUnit,
+  requireMainCheckout,
+  unitFolderOf,
+} from '@monochromatic-dev/installing-a-user-unit-core-ts/ts';
 
 //region The names and paths of the units
 
@@ -44,15 +56,6 @@ export const PATH_UNIT_NAME = 'pi-plugins-refresh.path';
  */
 export const INSTALL_COMMAND
   = 'pants --no-pantsd run //:node -- package/pi-shared/subagent-driver/src/install-the-pi-plugins-rebuild-unit.ts --install';
-
-/**
- The folder of an account's own units inside its home, which the units are written into and removed from.
- */
-export const UNIT_FOLDER_PARTS: readonly string[] = [
-  '.config',
-  'systemd',
-  'user',
-];
 
 /**
  Git's reflog of the branch `main`, below the Git directory every worktree of the checkout shares: the file Git appends one line to at
@@ -98,94 +101,11 @@ export const SERVICE_LIMITS: Readonly<Record<string, string>> = {
   TIMEOUT_START: '360s',
 };
 
-/**
- The name of the interpreter the service runs the program with, as the installing `PATH` names it, never resolved through a link: a
- toolchain launcher keeps its name across a toolchain update, where the versioned program behind it does not.
- */
-export const INTERPRETER_NAME = 'node';
-
 //endregion
 
 //region Rendering one unit
 
-/**
- Replaces every `@NAME@` placeholder of a unit template.
-
- @param template - the unit text, with placeholders
-
- @param values - placeholder name, without the at signs, to the text that replaces it
-
- @returns the rendered unit
-
- @throws Error when the at signs do not pair up or a placeholder has no value, so a unit is never installed half rendered
-
- @example
- ```ts
- renderUnit({ template: 'WorkingDirectory=@REPOSITORY@', values: { REPOSITORY: '/r', }, },); // 'WorkingDirectory=/r'
- ```
- */
-export function renderUnit({
-  template,
-  values,
-}: {
-  readonly template: string;
-  readonly values: Readonly<Record<string, string>>;
-},): string {
-  /**
-   Text between at signs: even positions are plain text, odd positions are placeholder names.
-   */
-  const pieces = template.split('@',);
-  if ((pieces.length % 2) === 0) {
-    throw new Error('the unit template has an at sign that does not pair with another',);
-  }
-  return pieces.map(function substitute(
-    piece,
-    index,
-  ) {
-    if ((index % 2) === 0) {
-      return piece;
-    }
-    /**
-     What this placeholder stands for.
-     */
-    const value = values[piece];
-    if (value === undefined) {
-      throw new Error(`the unit template has a placeholder @${piece}@ with no value`,);
-    }
-    return value;
-  },)
-    .join('',);
-}
-
-/**
- The folder an account's own units live in, which is the one path `--home` decides.
-
- `$XDG_CONFIG_HOME` is deliberately not read: a home given on the command line has to name every path the units land in, or a person
- installing into a home of their own would write into the one their environment names.
-
- @param home - the account's home folder
-
- @param unitDirectory - the folder named on the command line, when one was
-
- @returns the folder the units are written into
-
- @example
- ```ts
- unitFolderOf({ home: '~', },); // '~/.config/systemd/user'
- ```
- */
-export function unitFolderOf({
-  home,
-  unitDirectory,
-}: {
-  readonly home: string;
-  readonly unitDirectory?: string;
-},): string {
-  return unitDirectory ?? join(
-    home,
-    ...UNIT_FOLDER_PARTS,
-  );
-}
+// `renderUnit` and `unitFolderOf` live in `@monochromatic-dev/installing-a-user-unit-core-ts` and are re-exported above.
 
 //endregion
 
@@ -242,76 +162,6 @@ export async function reflogOf({
     ),
     ...REFLOG_FILE_PARTS,
   );
-}
-
-/**
- Refuses a directory that is not the main checkout, since the units name that checkout's absolute path and a worktree's path is removed
- with the worktree.
-
- @param repository - the checkout named on the command line
-
- @param run - how a command is run
-
- @throws Error when the directory is a linked worktree or not a checkout at all
-
- @example
- ```ts
- await requireMainCheckout({ repository: '/repo', run, },);
- ```
- */
-export async function requireMainCheckout({
-  repository,
-  run,
-}: {
-  readonly repository: string;
-  readonly run: RunCommand;
-},): Promise<void> {
-  /**
-   What git answered about this directory's own Git directory and the one every worktree of the checkout shares.
-   */
-  const [own, common,] = await Promise.all([
-    run({
-      command: 'git',
-      words: [
-        'rev-parse',
-        '--absolute-git-dir',
-      ],
-      folder: repository,
-    },),
-    run({
-      command: 'git',
-      words: [
-        'rev-parse',
-        '--git-common-dir',
-      ],
-      folder: repository,
-    },),
-  ],);
-  /**
-   The Git directory of this checkout.
-   */
-  const ownDirectory = own.stdout
-    .trim();
-  /**
-   The Git directory every worktree of it shares.
-   */
-  const commonDirectory = common.stdout
-    .trim();
-  if ((own.status !== 0) || (common.status !== 0)
-    || (ownDirectory.length === 0)
-    || (commonDirectory.length === 0)) {
-    throw new Error(`${repository} is not a Git checkout (${common.stderr
-      .trim()
-      || own.stderr
-        .trim()
-      || 'git said nothing'})`,);
-  }
-  if (ownDirectory !== resolve(
-    repository,
-    commonDirectory,
-  )) {
-    throw new Error(`${repository} is a linked worktree; run this from the main checkout, whose absolute path the units name`,);
-  }
 }
 
 /**
@@ -406,37 +256,6 @@ export async function renderedUnitsOf({
     ];
   },),);
   return new Map(rendered,);
-}
-
-/**
- The path `PATH` names for a program, with no link resolved.
-
- @param found - what `which` answered for the program
-
- @returns the path, which is the first line of the answer that holds anything
-
- @throws Error when the answer holds no path, since the service would then name an interpreter nothing runs
-
- @example
- ```ts
- pathNamedOnPath({ found: '/usr/bin/node\n', },); // '/usr/bin/node'
- ```
- */
-export function pathNamedOnPath({ found, }: { readonly found: string },): string {
-  /**
-   The first line of the answer that holds anything.
-   */
-  const first = found.split('\n',)
-    .map(function trimmed(line,) {
-      return line.trim();
-    },)
-    .find(function holdsSomething(line,) {
-      return line.length > 0;
-    },);
-  if (first === undefined) {
-    throw new Error(`${INTERPRETER_NAME} is not on PATH, so the service would name an interpreter nothing runs`,);
-  }
-  return first;
 }
 
 //endregion

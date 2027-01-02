@@ -9,7 +9,7 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import type { DevToolsSystem, } from '../../dev-tools-recipe-systems.ts';
+import type { DevToolsSystem, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
 import { updatePodmanDevToolsImage, } from './default-image.ts';
 import { listPodmanDevToolsImages, } from './dev-tools-image-listing.ts';
 

@@ -60,7 +60,7 @@ libc = ">=0.2.192"
 objc2-foundation = ">=0.3.2"
 tracing = ">=0.1.45"
 trash = ">=5.4.1"
-zbus = ">=6.11.1"
+zbus = ">=6.12.0"
 
 # Declares the cfg name of `#[cfg_attr(dylint_lib = ..)]` suppressions, enforced by file-enforcer.
 [lints.rust.unexpected_cfgs]

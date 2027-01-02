@@ -161,7 +161,7 @@ strip = true
 [workspace.dependencies]
 clap = ">=4.6.10"
 flate2 = ">=1.2.0"
-jiff = { version = ">=1.1.1", default-features = false }
+jiff = { version = ">=1.2.0", default-features = false }
 libc = ">=0.2.192"
 rusqlite = { version = ">=0.44.0", default-features = false }
 rustc-stable-hash = ">=0.1.2"
