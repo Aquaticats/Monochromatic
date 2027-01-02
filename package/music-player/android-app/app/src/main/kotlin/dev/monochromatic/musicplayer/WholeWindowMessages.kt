@@ -20,6 +20,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import dev.monochromatic.musicplayer.core.FeedbackKind
 import dev.monochromatic.musicplayer.core.FeedbackMessage
 import dev.monochromatic.musicplayer.generated.S_FeedbackItem
@@ -62,6 +64,8 @@ internal fun wholeWindowMessages(
 ) {
     /** The messages that stand now. */
     val messages: List<FeedbackMessage> = feedback.queue.visible()
+    /** Whether the reading order is right to left, so the messages' start edge is the window's right one. */
+    val rightToLeft: Boolean = LocalLayoutDirection.current == LayoutDirection.Rtl
     /** The overlay inside the window, whose nested state the host writes. */
     val overlay = window.state.feedbackOverlay
     /** Messages of this frame in the shared record type. */
@@ -82,6 +86,9 @@ internal fun wholeWindowMessages(
     }
     SideEffect {
         window.state.feedbackItems.setIfChanged(items)
+        // Android's messages keep 16 dp from the edges they float over, and their start edge follows reading order.
+        window.state.feedbackEdgeInset.setIfChanged(FEEDBACK_EDGE_INSET.value)
+        window.state.feedbackRightToLeft.setIfChanged(rightToLeft)
         window.state.feedbackDismiss.f = { id -> feedback.dismiss(id) }
         window.state.feedbackAction.f = { id -> latestAction.value(id) }
         window.state.feedbackPillInUse.f = { id, inUse ->

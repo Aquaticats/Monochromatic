@@ -72,8 +72,21 @@ export component AppWindow inherits Window {
     property <length> player-height: root.height - (root.route == 1 ? root.keyboard-height : 0px);
     // Room a docked deck keeps at its foot: the keyboard is already taken off the height that lifts the deck.
     property <length> deck-bottom-inset: root.route == 1 && root.unfolded ? max(0px, root.safe-bottom - root.keyboard-height) : root.safe-bottom;
-    // Side inset of the feedback messages: today's 12 px, raised by the fold clearance when an upright fold crosses a pane (E2).
-    property <length> feedback-side-inset: max(12px, root.unfolded ? root.pane-clearance : 0px);
+    // Side inset the feedback messages keep from each edge: 12 px on the desktop, 16 px on Android, whose messages
+    // have always stood that far from the edges they float over.
+    in property <length> feedback-edge-inset: 12px;
+    // True in a right-to-left reading order, so the messages' start edge is the window's right one, as on Android;
+    // the desktop leaves it false.
+    in property <bool> feedback-right-to-left: false;
+    // Start inset of the feedback messages in reading order: the edge inset, raised by the fold clearance when an
+    // upright fold crosses a pane (E2) and by the safe inset on the reading start side.
+    property <length> feedback-start-inset: max(root.feedback-edge-inset, root.unfolded ? root.pane-clearance : 0px, root.feedback-right-to-left ? root.safe-right : root.safe-left);
+    // End inset of the feedback messages, with the safe inset on the reading end side.
+    property <length> feedback-end-inset: max(root.feedback-edge-inset, root.feedback-right-to-left ? root.safe-left : root.safe-right);
+    // Physical left edge and width of the pane the feedback messages stand over: the track pane when wide, the whole
+    // window when folded; in a right-to-left reading order the track pane is the left one.
+    property <length> feedback-pane-x: root.unfolded && !root.feedback-right-to-left ? root.pane-split-x : 0px;
+    property <length> feedback-pane-width: root.unfolded ? root.width - root.pane-split-x : root.width;
     // Top edge of the track list pane in window coordinates, so the song list's tabletop band is measured from the window.
     out property <length> track-pane-top: root.unfolded ? unfolded-track-header.height : folded-header.height;
     // Reports a change of the unfolded flag, so the host can fold a template editor page that a widening window
@@ -1329,8 +1342,9 @@ export component AppWindow inherits Window {
     FeedbackOverlay {
         band-top: Fold.band-top(root.width, root.height);
         band-bottom: Fold.band-bottom(root.width, root.height);
-        // The messages stay over the track pane when wide and over the whole window when folded, inside the side inset.
-        x: root.unfolded ? root.pane-split-x + root.feedback-side-inset : max(root.feedback-side-inset, root.safe-left);
+        // The messages stay over the track pane when wide and over the whole window when folded, inside the edge
+        // insets; in a right-to-left reading order their start edge is the pane's right edge.
+        x: root.feedback-pane-x + (root.feedback-right-to-left ? root.feedback-end-inset : root.feedback-start-inset);
         // In the smallest window the deck leaves no room above itself, so a message stops just under the window's top
         // edge and lies over the header and the deck's title lines, above the playback buttons. The stack's height
         // leaves out the fold strip, so a strip moves the messages down instead of moving their bottom edge up.
@@ -1339,9 +1353,8 @@ export component AppWindow inherits Window {
                 : root.deck-open && !root.unfolded ? deck-button.card-y
                 : root.unfolded ? root.height : root.height - deck-button.button-room)
             - self.content-height - Theme.feedback-owner-separation - (root.unfolded ? root.safe-bottom : 0px));
-        // Today's 12 px end inset; the start inset adds the fold clearance through feedback-side-inset.
-        width: (root.unfolded ? root.width - root.pane-split-x : root.width) - root.feedback-side-inset - max(12px, root.safe-right);
-        available-width: (root.unfolded ? root.width - root.pane-split-x : root.width) - root.feedback-side-inset - max(12px, root.safe-right);
+        width: root.feedback-pane-width - root.feedback-start-inset - root.feedback-end-inset;
+        available-width: root.feedback-pane-width - root.feedback-start-inset - root.feedback-end-inset;
         items: root.feedback-items;
         dismiss(id) => { root.feedback-dismiss(id); }
         action(id) => { root.feedback-action(id); }
