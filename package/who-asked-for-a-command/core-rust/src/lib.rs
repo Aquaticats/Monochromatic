@@ -857,6 +857,59 @@ impl WhoAsked {
         return self.environment_variable(name).and_then(OsStr::to_str);
     }
 
+    /// Answer a copy of who asked with some environment entries set to new values.
+    /// What:
+    ///     `with_environment_entries` copies the environment map and sets each named entry to its text value,
+    ///     keeping every other entry and every other part of who asked.
+    ///     Its sibling is `environment_entries`,
+    /// which reads the entries without a copy.
+    /// Why:
+    ///     A provider call started from a record needs the record's placement in its environment without changing this process or the caller's own value.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return new WhoAsked({ ...who, env: new Map([...who.env, ...entries]) });
+    /// ```
+    pub fn with_environment_entries(
+        &self,
+        entries: &[(&str, &str)],
+    ) -> Self {
+        // What: a copy of this caller's environment map, or the shared one when nothing changes.
+        // Why:  setting an entry must not touch the map the original caller reads.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const environment = new Map(who.environment); for (const [name, value] of entries) environment.set(name, value);
+        // ```
+        let environment: Arc<HashMap<OsString, OsString>> = if entries.is_empty() {
+            // No entry changes, so the copy shares the original map.
+            Arc::clone(&self.environment)
+        } else {
+            // One or more entries change, so a fresh map holds the caller's entries with the changes.
+            let mut changed: HashMap<OsString, OsString> = self.environment.as_ref().clone();
+            for (name, value) in entries {
+                changed.insert(OsString::from(*name), OsString::from(*value));
+            }
+            Arc::new(changed)
+        };
+        // What: the changed caller carrying the same words, folder, home, streams and ending request.
+        // Why:  only the environment entries differ from the value this method was called on.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return new WhoAsked({ ...who, env: environment });
+        // ```
+        return WhoAsked {
+            words: self.words.clone(),
+            environment,
+            working_folder: self.working_folder.clone(),
+            home: self.home.clone(),
+            output: Arc::clone(&self.output),
+            error: Arc::clone(&self.error),
+            ending: self.ending.clone(),
+        };
+    }
+
     /// Answer the folder the command resolves relative paths against.
     ///
     /// In TS you'd write (pseudocode):

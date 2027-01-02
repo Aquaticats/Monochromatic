@@ -386,3 +386,75 @@ fn of_this_process_answers_this_process() {
     who.watch_for_ending()
         .expect("the process ending-signal handlers must install");
 }
+
+/// A copy with changed environment entries answers them and leaves the original as it was.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('withEnvironmentEntries changes its own copy', () => { ... });
+/// ```
+#[test]
+fn with_environment_entries_changes_its_own_copy_only() {
+    // What: the output's shared bytes and writer.
+    // Why:  the test reads what both values write to standard output.
+    let (output_bytes, output_writer) = shared_bytes();
+    // What: the error stream's writer; nothing writes to it here.
+    // Why:  `from_parts` needs one.
+    let (_error_bytes, error_writer) = shared_bytes();
+    // What: the environment this caller holds before the change.
+    // Why:  one entry is kept and one is replaced by the change.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const environment = new Map([['KEPT', 'first'], ['CHANGED', 'before']]);
+    // ```
+    let mut environment: HashMap<OsString, OsString> = HashMap::new();
+    environment.insert(OsString::from("KEPT"), OsString::from("first"));
+    environment.insert(OsString::from("CHANGED"), OsString::from("before"));
+    // What: the caller with its words, folder, home and streams.
+    // Why:  the change must keep every part except the environment entries.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const who = WhoAsked.fromParts({ words: ['list'], environment, ... });
+    // ```
+    let who: WhoAsked = WhoAsked::from_parts(WhoAskedParts {
+        words: vec![OsString::from("list")],
+        environment,
+        working_folder: Some(PathBuf::from("/caller")),
+        home: Some(PathBuf::from("/home/caller")),
+        output: output_writer,
+        error: error_writer,
+        output_columns: Some(90),
+        ending: AskedToEnd::new(),
+    });
+    // What: the same caller with two entries set.
+    // Why:  a provider call reads them here without changing this process or the original caller.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const changed = who.withEnvironmentEntries([['CHANGED', 'after'], ['ADDED', 'new']]);
+    // ```
+    let changed: WhoAsked = who.with_environment_entries(&[("CHANGED", "after"), ("ADDED", "new")]);
+    // The changed copy answers its new entries and keeps the untouched one.
+    assert_eq!(changed.environment_text("CHANGED"), Some("after"));
+    assert_eq!(changed.environment_text("ADDED"), Some("new"));
+    assert_eq!(changed.environment_text("KEPT"), Some("first"));
+    // The original caller keeps both of its entries.
+    assert_eq!(who.environment_text("CHANGED"), Some("before"));
+    assert_eq!(who.environment_text("ADDED"), Option::None);
+    // Every other part is the one the original caller gave.
+    assert_eq!(changed.words(), who.words());
+    assert_eq!(changed.working_folder(), who.working_folder());
+    assert_eq!(changed.home(), who.home());
+    assert_eq!(
+        changed.output_terminal_columns(),
+        who.output_terminal_columns()
+    );
+    // Both values write into one shared output and read one shared ending request.
+    changed.write_output(b"a").expect("output must be writable");
+    who.write_output(b"b").expect("output must be writable");
+    assert_eq!(text_of(&output_bytes), "ab");
+    changed.ask_to_end(15);
+    assert!(who.asked_to_end());
+}
