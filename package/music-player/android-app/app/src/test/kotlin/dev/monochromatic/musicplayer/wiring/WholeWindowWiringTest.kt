@@ -299,8 +299,20 @@ class WholeWindowWiringTest {
         val readout: List<String> = stops.map { stop ->
             "${stop.label}@${stop.bounds.left.toInt()},${stop.bounds.top.toInt()}"
         }
+        /** Every unmerged node that speaks one of the header words, with its place and whether the provider calls it focusable. */
+        val places = composeTestRule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("any") { true }, useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .filter { node ->
+                val words = node.config.getOrNull(SemanticsProperties.Text)?.map { item -> item.text }.orEmpty() +
+                    node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                words.any { word -> word.contains("folder", ignoreCase = true) || word.contains("library", ignoreCase = true) || word == "Alpha" }
+            }
+            .map { node ->
+                val info = composeView().accessibilityNodeProvider.createAccessibilityNodeInfo(node.id)
+                "${node.config.getOrNull(SemanticsProperties.Text)?.map { it.text } ?: node.config.getOrNull(SemanticsProperties.ContentDescription)}@${node.boundsInRoot}:focusable=${info?.isScreenReaderFocusable},visible=${info?.isVisibleToUser}"
+            }
         assertTrue(
-            "the Open folder stop is a TalkBack stop, found stops $readout; words=${allWords().filter { word -> word.contains("folder") || word.contains("Open") || word.contains("Alpha") || word.contains("library") || word.contains("Folders") }}",
+            "the Open folder stop is a TalkBack stop, found stops $readout; header nodes=$places",
             open >= 0,
         )
         assertTrue("the letter strip is a TalkBack stop, found stops ${stops.map { it.label }}", rail >= 0)
