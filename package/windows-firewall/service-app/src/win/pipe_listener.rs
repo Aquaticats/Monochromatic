@@ -310,11 +310,13 @@ fn create_replacement(
         || return create_pipe_instance(pipe_name, sddl, false),
         || return unsafe { WaitForSingleObject(stop_event, 0) } == WAIT_OBJECT_0,
         || thread::sleep(Duration::from_millis(20)),
-        |action| match action {
-            crate::trouble::TroubleAction::Began(text) => eventlog::error(text.as_str()),
-            crate::trouble::TroubleAction::Ended(key) => {
-                eventlog::notice(&format!("{key} recovered"));
-            }
+        |action| {
+            return match action {
+                crate::trouble::TroubleAction::Began(text) => eventlog::error(text.as_str()),
+                crate::trouble::TroubleAction::Ended(key) => {
+                    eventlog::notice(&format!("{key} recovered"));
+                }
+            };
         },
     );
 }

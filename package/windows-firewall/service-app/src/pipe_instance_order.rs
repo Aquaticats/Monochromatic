@@ -93,7 +93,7 @@ pub enum ConnectionAnswer<T> {
 /// ```
 pub fn answer_connection<T>(place: Option<T>) -> ConnectionAnswer<T> {
     return match place {
-        Some(place) => ConnectionAnswer::Serve(place),
+        Some(acquired) => ConnectionAnswer::Serve(acquired),
         None => ConnectionAnswer::Refuse(BUSY_REFUSAL),
     };
 }
