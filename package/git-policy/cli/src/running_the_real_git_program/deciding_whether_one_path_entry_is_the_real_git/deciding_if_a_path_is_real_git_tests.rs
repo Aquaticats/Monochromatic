@@ -62,6 +62,43 @@ use std::path::{
     PathBuf,
 };
 
+/// What:
+///  Hold pipes so the account's pipe pages sit just below the soft limit,
+///  leaving room for a sixteen-page pipe and a two-page pipe to be made one after the other.
+/// Why:
+///  The planted state reproduces a tee whose second pipe was made after the account crossed the limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const held = holdTheAccountsPipesAtTheSoftLimit();
+/// ```
+#[cfg(target_os = "linux")]
+fn hold_the_accounts_pipes_at_the_soft_limit() -> Vec<(std::io::PipeReader, std::io::PipeWriter)> {
+    use std::os::fd::AsRawFd;
+    let soft_text: String = std::fs::read_to_string("/proc/sys/fs/pipe-user-pages-soft")
+        .expect("read the pipe soft limit");
+    let soft_pages: usize = soft_text.trim().parse().expect("parse the pipe soft limit");
+    if soft_pages == 0 {
+        return Vec::new();
+    }
+    let mut held: Vec<(std::io::PipeReader, std::io::PipeWriter)> = Vec::new();
+    loop {
+        let (reader, writer) = std::io::pipe().expect("make a planted pipe");
+        let capacity = unsafe { libc::fcntl(reader.as_raw_fd(), libc::F_GETPIPE_SZ) };
+        let pages: usize = usize::try_from(capacity).expect("positive pipe capacity") / 4096;
+        if pages == 16 {
+            held.push((reader, writer));
+            continue;
+        }
+        assert_eq!(pages, 2, "a pipe after the soft limit holds two pages");
+        drop(reader);
+        drop(writer);
+        held.pop().expect("one sixteen-page pipe");
+        held.pop().expect("another sixteen-page pipe");
+        return held;
+    }
+}
+
 /// Classify a candidate created with the given content against a fixed own executable.
 fn classify_content(
     root: &Path,
@@ -186,6 +223,8 @@ fn typescript_wrapper_launchers_are_wrappers() {
 ///  one byte more is unusable.
 #[test]
 fn script_inspection_bound_is_exact() {
+    #[cfg(target_os = "linux")]
+    let _held_pipes = hold_the_accounts_pipes_at_the_soft_limit();
     let root: PathBuf = fixture("classify-bound");
     executable(root.join("own").as_path(), b"\x7fELF own");
     let at_bound: Vec<u8> = vec![b'#'; MAX_SCRIPT_INSPECTION_BYTES];
