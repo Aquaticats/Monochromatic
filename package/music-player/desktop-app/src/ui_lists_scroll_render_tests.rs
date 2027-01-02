@@ -583,3 +583,34 @@ fn no_first_frame_after_a_shorter_list_or_taller_rows_shows_an_empty_or_wrong_ro
         "first frame after the list got shorter",
     );
 }
+
+/// Every list of the markup leaves its scrollbar to the one the pages share.
+///
+/// The Licenses page once showed two bars side by side:
+/// the shared one and the one `ListView` draws by itself.
+#[test]
+fn no_list_draws_a_scrollbar_beside_the_shared_one() {
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("ui");
+    let mut lists_found = 0;
+    for entry in std::fs::read_dir(&folder).expect("the ui folder is there") {
+        let path = entry.expect("a folder entry").path();
+        if path
+            .extension()
+            .and_then(|extension| return extension.to_str())
+            != Some("slint")
+        {
+            continue;
+        }
+        let text = std::fs::read_to_string(&path).expect("a markup file is text");
+        for list in text.split(":= ListView {").skip(1) {
+            lists_found += 1;
+            // The list's own properties stand before the rows it repeats.
+            let properties = list.split(" for ").next().unwrap_or(list);
+            assert!(
+                properties.contains("vertical-scrollbar-policy: ScrollBarPolicy.always-off;"),
+                "a list in {path:?} draws a scrollbar of its own beside the shared one"
+            );
+        }
+    }
+    assert!(lists_found > 0, "the markup in {folder:?} has lists to look at");
+}

@@ -208,6 +208,9 @@ export component LicensesPage inherits Rectangle {
                 y: 0px;
                 width: parent.width;
                 height: parent.height;
+                // The page draws its own scrollbar (D22), so the ListView's own scrollbar stays off.
+                vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+                horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
 
                 // Each block is a row of its own, so a lying fold moves only the block whose text would touch its band
                 // below the band; the taller row pushes the blocks after it down as the ListView stacks them.
