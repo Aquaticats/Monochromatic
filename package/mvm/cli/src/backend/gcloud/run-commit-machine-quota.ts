@@ -6,7 +6,10 @@
  @module
  */
 
-import { gcloudFamilyQuotaRefusalLine, } from './create-failure-messages.ts';
+import {
+  gcloudFamilyQuotaRefusalLine,
+  gcloudQuotaRefusalWords,
+} from './create-failure-messages.ts';
 import {
   GcloudCreateFailureError,
   type GcloudRegionQuotaRefusal,
@@ -177,7 +180,12 @@ export async function recordGcloudRunCommitFamilyQuotaRefusal({
    */
   const region = (quota.region === '') ? attempt.region : quota.region;
   refusals
-    .push(`${model} in ${attempt.zone}: Quota '${quota.metric}' is full in region ${region}`,);
+    .push(`${model} in ${attempt.zone}: ${
+      gcloudQuotaRefusalWords({
+        quota,
+        region,
+      },)
+    }`,);
   if (!quiet) {
     rl.info(gcloudFamilyQuotaRefusalLine({
       attempt,

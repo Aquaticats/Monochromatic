@@ -106,19 +106,20 @@ use monochromatic_starting_and_watching_programs::which_programs_are_running_and
 /// ```
 use serde_json::Value;
 
-/// Import the JSON object map a parsed record's fields are read from.
+/// Import the JSONC parser that keeps escaped lone surrogates.
 /// What:
-///     `Map<String, Value>` holds a JSON object's fields by name.
-///     Its sibling `Value` holds any JSON value,
-/// including objects and arrays.
+///     `parse_jsonc` parses JSON and JSON with comments into the crate's own value model,
+///     keeping escaped unpaired UTF-16 surrogates that `serde_json` refuses.
+///     Its sibling `parse_jsonc_as` reads the document straight into a serde type.
 /// Why:
-///     Validation reads each named field without copying the whole object.
+///     Today's `JSON.parse` accepts a record holding a lone surrogate while `serde_json` refuses it,
+///     so the reader hands that valid record over instead of skipping it as corrupt.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: Record<string, unknown>.
+/// // Built in: JSON.parse(text) accepts "\uD800" inside a string.
 /// ```
-use serde_json::Map;
+use monochromatic_jsonc_edit::parse_jsonc;
 
 /// Import the environment reader for the folder override and HOME.
 /// What:
@@ -227,54 +228,6 @@ const TEMP_FILE_PREFIX: char = '.';
 /// ```
 const RECORD_FILE_SUFFIX: &str = ".json";
 
-/// Record format version today's reader accepts,
-/// copied from `PROVIDER_RECORD_VERSION` in `package/mvm/cli/src/backend/provider-record-types.ts:24`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PROVIDER_RECORD_VERSION = 1;
-/// ```
-const PROVIDER_RECORD_VERSION: f64 = 1.0;
-
-/// Provider words a record may carry and today's reader accepts,
-/// copied from `RECORD_PROVIDER_NAMES` in `package/mvm/cli/src/backend/provider-record-types.ts:138`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const RECORD_PROVIDER_NAMES = ['libvirt', 'beam', 'gcloud', 'aws', 'podman', 'beam-container', 'gcloud-run', 'hetzner', 'ovh', 'hyper-v', 'utm'];
-/// ```
-const RECORD_PROVIDER_NAMES: [&str; 11] = [
-    "libvirt",
-    "beam",
-    "gcloud",
-    "aws",
-    "podman",
-    "beam-container",
-    "gcloud-run",
-    "hetzner",
-    "ovh",
-    "hyper-v",
-    "utm",
-];
-
-/// Optional record fields `isProviderRecord` requires to be text,
-/// copied from the checks in `package/mvm/cli/src/backend/provider-record-types.ts:490`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// for (const field of ['computer', 'processNamespace', 'worktree', 'host']) if (field in value && typeof value[field] !== 'string') return false;
-/// ```
-const OPTIONAL_TEXT_FIELDS: [&str; 4] = ["computer", "processNamespace", "worktree", "host"];
-
-/// State words a record may carry and today's reader accepts,
-/// copied from the checks in `package/mvm/cli/src/backend/provider-record-types.ts:507`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// ['creating', 'ready', 'refused'].includes(value.state);
-/// ```
-const RECORD_STATE_NAMES: [&str; 3] = ["creating", "ready", "refused"];
-
 /// PID namespace number of a Linux computer's first namespace,
 /// copied from `INITIAL_PID_NAMESPACE_LINK` in `package/mvm/cli/src/backend/process-owner.ts:31`.
 ///
@@ -302,71 +255,24 @@ const COMPUTER_MARK_FILE: &str = "/etc/machine-id";
 /// ```
 const HOSTNAME_FILE: &str = "/proc/sys/kernel/hostname";
 
-/// One provider record,
-/// keeping only the fields a listing and a sweep read.
+/// Import the record type and reading shared with this folder's callers.
 /// What:
-///     `ProviderRecord` holds the machine's unprefixed name,
-///     provider word,
-///     whether a run owns it,
-///     its computer mark and worktree,
-///     and the owner process facts.
-///     Its sibling is today's full `ProviderRecord`,
-/// which also carries zone,
-/// project,
-/// host and notes this answer never reads.
+///     `ProviderRecord` is one machine's record,
+///     `RecordReading` says whether a value is a plain record or not,
+///     and `record_of_value` validates one parsed value as today's check does.
+///     Their sibling is the record writer in the same folder.
 /// Why:
-///     A listing looks up worktrees and a sweep checks run-owned owners on this computer.
+///     Destroy and listing code imports them through this module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ProviderRecord = { readonly name: string; readonly provider: string; readonly owner?: 'run'; readonly computer?: string; readonly worktree?: string; readonly pid: number; readonly processStart: string; readonly processNamespace?: string };
+/// export { isProviderRecord, type ProviderRecord } from './provider-record-types.ts';
 /// ```
-pub(crate) struct ProviderRecord {
-    /// Machine name without mvm's prefix.
-    pub(crate) name: String,
-    /// Provider word the record carries.
-    pub(crate) provider: String,
-    /// Whether the record names a machine a run made for itself.
-    pub(crate) run_owned: bool,
-    /// Mark of the computer the record was written on,
-    /// or nothing when the record carries none.
-    pub(crate) computer: Option<String>,
-    /// Worktree words the record names,
-    /// or nothing when the record carries none.
-    pub(crate) worktree: Option<String>,
-    /// Process number of the record's owner.
-    pub(crate) pid: i64,
-    /// Start field of the owner process in the record's spelling.
-    pub(crate) process_start: String,
-    /// PID namespace link of the owner process,
-    /// or nothing when an older record carries none.
-    pub(crate) process_namespace: Option<String>,
-}
-
-/// What reading one parsed JSON value answered.
-/// What:
-///     `Plain` is one record every read field has the plain shape this reader knows,
-///     `NotARecord` is a value `isProviderRecord` refuses,
-///     and `Uncertain` is a valid record in a shape this reader will not judge.
-///     Its sibling is today's `isProviderRecord` boolean and record pair.
-/// Why:
-///     A skipped non-record keeps today's listing while an uncertain record hands the call over.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type RecordReading = { kind: 'plain'; record: ProviderRecord } | { kind: 'not-a-record' } | { kind: 'uncertain' };
-/// ```
-pub(crate) enum RecordReading {
-    /// One record with every needed field in the plain shape.
-    Plain {
-        /// The record fields this answer reads.
-        record: ProviderRecord,
-    },
-    /// A value today's `isProviderRecord` refuses silently.
-    NotARecord,
-    /// A valid record whose value this reader cannot judge safely.
-    Uncertain,
-}
+pub(crate) use crate::files_and_records_of_this_computer::provider_record::{
+    ProviderRecord,
+    RecordReading,
+    record_of_value,
+};
 
 /// Find the provider-record folder today's program reads.
 /// What:
@@ -500,141 +406,22 @@ pub(crate) fn records_in(records_dir: &Path) -> Option<Vec<ProviderRecord>> {
             Err(_) => return None,
         };
         let Ok(value) = serde_json::from_str::<Value>(contents.as_str()) else {
+            // What: whether today's parser can read text this parser refused.
+            // Why:  a record with an escaped lone surrogate is valid to today's program and must be handed over.
+            if parse_jsonc(contents.as_str()).is_ok() {
+                return None;
+            }
             continue;
         };
         match record_of_value(&value) {
             RecordReading::Plain {
                 record,
-            } => records.push(record),
+            } => records.push(*record),
             RecordReading::NotARecord => {}
             RecordReading::Uncertain => return None,
         }
     }
     return Some(records);
-}
-
-/// Turn one parsed JSON value into a record reading.
-/// What:
-///     `fn record_of_value(value: &Value) -> RecordReading` checks the same required
-///     and optional field types as today's `isProviderRecord`,
-///     keeps only the fields this answer reads,
-///     and calls a valid record uncertain when its process number is not a whole number in `i32` range.
-///     Its sibling is today's `isProviderRecord`.
-/// Why:
-///     A non-record is skipped like today's reader while an uncertain record hands the call over.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function recordOfValue(value) { if (!isProviderRecord(value)) return { kind: 'not-a-record' }; const pid = toWholeI32(value.pid); if (pid === undefined) return { kind: 'uncertain' }; return { kind: 'plain', record: { ... } }; }
-/// ```
-pub(crate) fn record_of_value(value: &Value) -> RecordReading {
-    let Some(object) = value.as_object() else {
-        return RecordReading::NotARecord;
-    };
-    if object.get("version").and_then(Value::as_f64) != Some(PROVIDER_RECORD_VERSION) {
-        return RecordReading::NotARecord;
-    }
-    let Some(provider) = object.get("provider").and_then(Value::as_str) else {
-        return RecordReading::NotARecord;
-    };
-    if !RECORD_PROVIDER_NAMES.contains(&provider) {
-        return RecordReading::NotARecord;
-    }
-    if object.contains_key("owner") && object.get("owner").and_then(Value::as_str) != Some("run") {
-        return RecordReading::NotARecord;
-    }
-    if let Some(rental) = object.get("rental") {
-        let text: Option<&str> = rental.as_str();
-        if text != Some("spot") && text != Some("on-demand") {
-            return RecordReading::NotARecord;
-        }
-    }
-    for field in OPTIONAL_TEXT_FIELDS {
-        if let Some(found) = object.get(field)
-            && found.as_str().is_none()
-        {
-            return RecordReading::NotARecord;
-        }
-    }
-    let Some(state) = object.get("state").and_then(Value::as_str) else {
-        return RecordReading::NotARecord;
-    };
-    if !RECORD_STATE_NAMES.contains(&state) {
-        return RecordReading::NotARecord;
-    }
-    let Some(process_start) = object.get("processStart").and_then(Value::as_str) else {
-        return RecordReading::NotARecord;
-    };
-    if object.get("name").and_then(Value::as_str).is_none()
-        || object.get("attempt").and_then(Value::as_str).is_none()
-        || object.get("createdAt").and_then(Value::as_str).is_none()
-    {
-        return RecordReading::NotARecord;
-    }
-    let Some(pid_value) = object.get("pid") else {
-        return RecordReading::NotARecord;
-    };
-    if !pid_value.is_number() {
-        return RecordReading::NotARecord;
-    }
-    let Some(pid) = pid_value.as_i64() else {
-        return RecordReading::Uncertain;
-    };
-    if i32::try_from(pid).is_err() {
-        return RecordReading::Uncertain;
-    }
-    return RecordReading::Plain {
-        record: ProviderRecord {
-            name: text_field(object, "name"),
-            provider: provider.to_owned(),
-            run_owned: object.contains_key("owner"),
-            computer: optional_text_field(object, "computer"),
-            worktree: optional_text_field(object, "worktree"),
-            pid,
-            process_start: process_start.to_owned(),
-            process_namespace: optional_text_field(object, "processNamespace"),
-        },
-    };
-}
-
-/// Answer one required text field of a validated record.
-/// What:
-///     `fn text_field` answers the text of a field whose presence and type were checked before.
-///     Its sibling `optional_text_field` answers nothing for an absent field.
-/// Why:
-///     The caller has already refused a record whose required fields are not text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const textField = (object, field) => object[field];
-/// ```
-fn text_field(
-    object: &Map<String, Value>,
-    field: &str,
-) -> String {
-    return object
-        .get(field)
-        .and_then(Value::as_str)
-        .expect("a validated required text field must be text")
-        .to_owned();
-}
-
-/// Answer one optional text field of a validated record.
-/// What:
-///     `fn optional_text_field` answers the field's text or nothing when the field is absent.
-///     Its sibling `text_field` answers a field that must be present.
-/// Why:
-///     The validated record may carry any of these optional fields.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const optionalTextField = (object, field) => field in object ? object[field] : undefined;
-/// ```
-fn optional_text_field(
-    object: &Map<String, Value>,
-    field: &str,
-) -> Option<String> {
-    return object.get(field).and_then(Value::as_str).map(str::to_owned);
 }
 
 /// Read this computer's stable mark.
@@ -688,9 +475,34 @@ pub(crate) fn computer_mark() -> Option<String> {
 /// async function ownerIsAlive(record) { ...see ownerProcessIsAlive... }
 /// ```
 pub(crate) fn owner_is_alive(record: &ProviderRecord) -> Option<bool> {
+    return process_of_an_owner_is_alive(
+        record.pid,
+        record.process_start.as_str(),
+        record.process_namespace.as_deref(),
+    );
+}
+
+/// Whether one process still lives,
+/// told by its number,
+/// its start and its namespace.
+/// What:
+///     `pub(crate) fn process_of_an_owner_is_alive(pid, process_start, process_namespace) -> Option<bool>`
+///     makes the three checks `owner_is_alive` names.
+/// Why:
+///     A run-commit lock names its owner with these three fields and is no provider record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function ownerProcessIsAlive({ pid, processStart, processNamespace }): Promise<boolean> { ... }
+/// ```
+pub(crate) fn process_of_an_owner_is_alive(
+    pid: i64,
+    process_start: &str,
+    process_namespace: Option<&str>,
+) -> Option<bool> {
     let current_scope: &str = current_pid_scope()?;
     let current_link: String = format!("pid:[{current_scope}]");
-    match record.process_namespace.as_deref() {
+    match process_namespace {
         Some(namespace) if !namespace.is_empty() => {
             if namespace != current_link.as_str() {
                 return Some(true);
@@ -702,18 +514,18 @@ pub(crate) fn owner_is_alive(record: &ProviderRecord) -> Option<bool> {
             }
         }
     }
-    if let Ok(false) = signal_probe(record.pid) {
+    if let Ok(false) = signal_probe(pid) {
         return Some(false);
     }
-    match process_birth_identity(record.pid) {
+    match process_birth_identity(pid) {
         Ok(Some(identity)) => {
             // What: the bare start tick, or nothing from this function when the spelling is not Linux's.
             // Why:  the call hands over on any identity spelling this reader cannot compare.
             let tick: &str = identity.strip_prefix(LINUX_IDENTITY_PREFIX)?;
-            if record.process_start.is_empty() {
+            if process_start.is_empty() {
                 return Some(true);
             }
-            return Some(tick == record.process_start.as_str());
+            return Some(tick == process_start);
         }
         Ok(None) => return None,
         Err(_) => return Some(true),

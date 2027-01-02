@@ -77,6 +77,7 @@ export const execTool: ToolEntry = defineTool({
          */
         const result = await backend.exec({
           name,
+          startWhereRunWorked: true,
           // The tool takes one string, and one word is the whole shell line the
           // guest's shell reads, so what this tool sends is unchanged.
           words: [command,],
