@@ -24,6 +24,13 @@ export const POLICY_STOP_TEXT: string = 'This content was flagged for possible c
   + 'before retrying.';
 
 /**
+ The block sentence OpenRouter answered with on 2027-01-01, before its request id, which is not recorded.
+ The capture is in `doc/captures.md`, "A provider's content block by label": both runs carry the
+ same 95-character message under `summary.json`'s `modelError`, ending `Request ID: …`.
+ */
+export const BLOCKED_BY_LABEL_STOP_TEXT: string = "Response content blocked by label 'Jailbreak'.";
+
+/**
  Serialize provider events as the OpenAI SDK's server-sent-event body reads them.
 
  @param events - Events the adapter consumes in order

@@ -40,6 +40,20 @@ use clap::ArgMatches;
 /// ```
 use crate::beam_sizes_answer::answer as beam_sizes_answer;
 
+/// Import the beam create answer.
+/// What:
+///     `answer` answers the plain `mvm --backend beam create <name>` from Beam,
+///     its kept price list and stored templates.
+///     Its sibling is the TypeScript command that stays for every other form.
+/// Why:
+///     The plain create makes the same machine and lines without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamCreate } from './backend/beam/create.ts';
+/// ```
+use crate::beam_create_answer::answer as beam_create_answer;
+
 /// Import the gcloud sizes answer and its hand-over marker.
 /// What:
 ///     `answer` answers `mvm --backend gcloud sizes` from the kept files,
@@ -70,6 +84,18 @@ use crate::gcloud_sizes_answer::{
 /// ```
 use crate::beam_list_answer::answer as beam_list_answer;
 
+/// Import the beam leftovers answer.
+/// What:
+///     `answer` answers `mvm --backend beam leftovers` from Beam's listings and this host's folders.
+///     Its sibling is the TypeScript `beamLeftovers` that stays for hand-overs.
+/// Why:
+///     The command answers without Node while no provider record or other read stands in its way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamLeftovers } from './backend/beam/destroy-and-list.ts';
+/// ```
+use crate::beam_leftovers_answer::answer as beam_leftovers_answer;
 /// Import the beam remove-template answer.
 /// What:
 ///     `answer` answers `mvm --backend beam remove-template <name>` from Beam's template and machine listings,
@@ -97,6 +123,18 @@ use crate::beam_remove_template_answer::answer as beam_remove_template_answer;
 /// import { beamDestroy } from './backend/beam/destroy-and-list.ts';
 /// ```
 use crate::beam_destroy_answer::answer as beam_destroy_answer;
+/// Import the plain Podman create answer.
+/// What:
+///     `answer` answers `mvm --backend podman create <name>` for the plain image and sizes.
+///     Its sibling is the Podman destroy answer below.
+/// Why:
+///     The dispatcher sends a Podman create that fits to this module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { podmanCreate } from './backend/podman/create.ts';
+/// ```
+use crate::podman_create_answer::answer as podman_create_answer;
 /// Import the podman destroy answer.
 /// What:
 ///     `answer` answers `mvm --backend podman destroy <name>` from Podman's delete,
@@ -110,6 +148,19 @@ use crate::beam_destroy_answer::answer as beam_destroy_answer;
 /// import { podmanDestroy } from './backend/podman/lifecycle.ts';
 /// ```
 use crate::podman_destroy_answer::answer as podman_destroy_answer;
+
+/// Import the auto exec answer.
+/// What:
+///     `answer` answers `mvm --backend auto exec` from this computer's provider record.
+///     Its sibling is today's `execOverChain`.
+/// Why:
+///     A ready record names the provider whose exec answer this program answers itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { execOverChain } from './backend/asks-each-place-in-turn/operations-followup.ts';
+/// ```
+use crate::auto_exec_answer::answer as auto_exec_answer;
 
 /// Import the beam exec answer.
 /// What:
@@ -387,6 +438,12 @@ pub(crate) fn answer_of_the_backend(
         } else {
             return None;
         }
+    } else if command == "leftovers" {
+        if backend_word == "beam" {
+            beam_leftovers_answer(raw_words)
+        } else {
+            return None;
+        }
     } else if command == "list" || command == "ls" {
         if backend_word == "beam" {
             beam_list_answer(matches, raw_words)
@@ -427,6 +484,14 @@ pub(crate) fn answer_of_the_backend(
         } else {
             return None;
         }
+    } else if command == "create" {
+        if backend_word == "podman" {
+            podman_create_answer(matches, raw_words)
+        } else if backend_word == "beam" {
+            beam_create_answer(matches, raw_words)
+        } else {
+            return None;
+        }
     } else if command == "remove-template" {
         if backend_word == "beam" {
             beam_remove_template_answer(matches, raw_words)
@@ -446,6 +511,8 @@ pub(crate) fn answer_of_the_backend(
             utm_exec_answer(matches, raw_words)
         } else if backend_word == "hyper-v" {
             hyper_v_exec_answer(matches, raw_words)
+        } else if backend_word == "auto" {
+            auto_exec_answer(matches, raw_words)
         } else {
             return None;
         }

@@ -65,6 +65,17 @@ use crate::support_fixture_directories::{
 /// ```
 use crate::support_fixture_service::Fixture;
 /// What:
+///  `give_repository_a_chromapm_plan` commits the plan file a chromapm folder holds,
+///  so the add queues the new worktree's install.
+/// Why:
+///  A folder without `chromapm.plan.jsonc` queues nothing and the add's relink never starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { giveRepositoryAChromapmPlan } from './binary_package_repair_tests';
+/// ```
+use super::package_repair::give_repository_a_chromapm_plan;
+/// What:
 ///  `observe` runs a command to its end after the service's work settled,
 ///  and `Observed` is its exit code and output.
 /// Why:
@@ -1089,6 +1100,7 @@ fn relinked_package_files_keep_no_landed_worktree() {
         repo.as_path(),
         &["commit", "--quiet", "--message=package locks"],
     );
+    give_repository_a_chromapm_plan(&fixture, repo.as_path());
     std::fs::create_dir_all(repo.join("node_modules/dep").as_path()).expect("node_modules");
     std::fs::write(
         repo.join("node_modules/dep/index.js").as_path(),
@@ -1109,13 +1121,8 @@ fn relinked_package_files_keep_no_landed_worktree() {
     .expect("the launcher record");
     a_relink_tool(
         &fixture,
-        "pnpm",
-        "#!/bin/sh\nset -eu\nmkdir -p node_modules\nprintf 'relinked\\n' > node_modules/relinked.txt\nprintf 'relinked\\n' > node_modules/dep/index.js\nexit 0\n",
-    );
-    a_relink_tool(
-        &fixture,
         "chromapm",
-        "#!/bin/sh\nset -eu\nif [ \"$1\" = \"cache-folders\" ]; then exit 0; fi\nmkdir -p .cache/chromapm-launchers\nprintf 'relinked\\n' > .cache/chromapm-launchers/relinked.txt\nprintf '{\"toolId\":\"cargo:own\",\"lockFile\":\"%s/chromapm.lock.json\",\"real\":\"/tools/own\",\"scope\":\"repo\"}' \"$MONOCHROMATIC_WORKTREE_ROOT\" > \"$MONOCHROMATIC_WORKTREE_ROOT/.cache/chromapm-launchers/own.launch\"\nprintf 'chromapm install: 1 installed, 0 unchanged, 0 failed\\n'\nexit 0\n",
+        "#!/bin/sh\nset -eu\nif [ \"$1\" != \"install\" ]; then exit 0; fi\nroot=\"\"\nprevious=\"\"\nfor word in \"$@\"; do\n  if [ \"$previous\" = \"--folder\" ]; then root=\"$word\"; fi\n  previous=\"$word\"\ndone\nmkdir -p \"$root/node_modules/dep\" \"$root/.cache/chromapm-launchers\"\nprintf 'relinked\\n' > \"$root/node_modules/relinked.txt\"\nprintf 'relinked\\n' > \"$root/node_modules/dep/index.js\"\nprintf 'relinked\\n' > \"$root/.cache/chromapm-launchers/relinked.txt\"\nprintf '{\"toolId\":\"cargo:own\",\"lockFile\":\"%s/chromapm.lock.json\",\"real\":\"/tools/own\",\"scope\":\"repo\"}' \"$root\" > \"$root/.cache/chromapm-launchers/own.launch\"\nprintf 'chromapm install: 1 installed, 0 unchanged, 0 failed\\n'\nexit 0\n",
     );
     let topic: PathBuf = fixture.root.join(TOPIC);
     let added: Observed = run_wrapped(
@@ -1134,7 +1141,7 @@ fn relinked_package_files_keep_no_landed_worktree() {
     settle_service_work(repo.as_path());
     assert!(
         topic.join("node_modules/relinked.txt").exists(),
-        "the pnpm relink wrote in the worktree: {}",
+        "the chromapm relink wrote the package files in the worktree: {}",
         stderr_of(&added)
     );
     assert!(
