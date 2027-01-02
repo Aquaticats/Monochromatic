@@ -112,16 +112,7 @@ import androidx.compose.ui.platform.LocalInputModeManager
 // ```
 import androidx.compose.ui.platform.LocalDensity
 
-// What:     `import androidx.compose.ui.platform.LocalLayoutDirection` reads the reading direction.
-// Why:      the host reports right-to-left to generated expressions that ask for it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { LocalLayoutDirection } from '@compose/ui/platform';
-// ```
-import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 
 // What:     `import dev.monochromatic.musicplayer.generated.support.SlintTextScaleArea` is the shared text-scale host
