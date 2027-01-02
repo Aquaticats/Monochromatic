@@ -264,11 +264,23 @@ object PlayerHostModel {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // function restoredEditor(stored: Record<TemplateKind, string>): EditorState { /* drafts = lastValid = stored */ }
+    // function restoredEditor(stored: Record<TemplateKind, string>): EditorState {
+    //   const restored = { ...initial([]), drafts: stored, lastValid: stored };
+    //   return open(restored, restored.kind);
+    // }
     // ```
-    /** Starts the template editor with each template's stored text as both its draft and its last applied text. */
-    fun restoredEditor(stored: Map<TemplateKind, String>): TemplateEditorState =
-        TemplateEditorState.initial(emptyList()).copy(drafts = stored, lastValid = stored)
+    /**
+     * Starts the template editor with each template's stored text as both its draft and its last applied text.
+     *
+     * Opening the template puts the caret behind its stored text. The caret of a fresh editor stands behind the default
+     * text, which a stored text need not be as long as.
+     */
+    fun restoredEditor(stored: Map<TemplateKind, String>): TemplateEditorState {
+        /** The editor with the stored texts, whose caret still belongs to the default text. */
+        val restored: TemplateEditorState =
+            TemplateEditorState.initial(emptyList()).copy(drafts = stored, lastValid = stored)
+        return restored.open(restored.kind)
+    }
 
     // What:     `fun editorWithPreview(...)` sets the editor's preview to the example tracks of the library.
     // Why:      The editor previews the user's own tracks, and D138 makes the examples the first tracks inside a

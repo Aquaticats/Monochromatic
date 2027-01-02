@@ -446,6 +446,17 @@ class PlayerHostModelTest {
         assertEquals("a in Album", rows.first().supportingLine)
     }
 
+    /** A stored template of another length than the default one opens with the caret behind its own text. */
+    @Test
+    fun aStoredTemplateOpensWithTheCaretBehindIt() {
+        /** A template shorter than the default one. */
+        val stored: Map<TemplateKind, String> = defaultTemplates() + (TemplateKind.TRACK_ROWS to "\$mi(ext)\$")
+        /** The editor as the app starts with it. */
+        val editor: TemplateEditorState = PlayerHostModel.restoredEditor(stored)
+        assertEquals(stored.getValue(editor.kind).length, editor.selectionStart)
+        assertEquals(stored.getValue(editor.kind).length, editor.selectionEnd)
+    }
+
     // What:     `fun editorPreviewUsesStandInsWhenPageIsEmpty()` checks the stand-in preview for an empty page.
     // Why:      Stand-in values show only while no track is available to preview (D95).
     //
