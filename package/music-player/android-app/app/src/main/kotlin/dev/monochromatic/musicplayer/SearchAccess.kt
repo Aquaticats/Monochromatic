@@ -1,11 +1,13 @@
-// The Android side of the generated Search page: builds its rows from the shared Search state, answers its callbacks
-// from the player host, keeps its state across a fold change and a recreation, and carries the Android frame around it.
+// The rows and words of the generated Search page: wraps the shared Search state's result names for the page's width
+// and answers the status block of the shared state.
 
 package dev.monochromatic.musicplayer
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextMeasurer
@@ -18,6 +20,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.core.SEARCH_FOLDER_LINE_HEIGHT_DP
+import dev.monochromatic.musicplayer.core.SEARCH_RESULT_VERTICAL_PADDING_DP
 import dev.monochromatic.musicplayer.core.SEARCH_ROW_ICON_SLOT_DP
 import dev.monochromatic.musicplayer.core.SEARCH_TITLE_LINE_HEIGHT_DP
 import dev.monochromatic.musicplayer.core.SearchHighlight

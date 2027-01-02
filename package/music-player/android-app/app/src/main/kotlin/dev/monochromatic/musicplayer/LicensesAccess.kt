@@ -1,7 +1,5 @@
-// The Android side of the Licenses page (D132): reads the notices packed into the APK as
-// assets/THIRD-PARTY-LICENSES.txt off the main thread, cuts them into the blocks the shared page lists through the
-// shared license-notice-blocks crate, and wraps the generated page in the frame that keeps the status bar, the
-// navigation bar, the start inset and the pane title.
+// Reads the notices packed into the APK as assets/THIRD-PARTY-LICENSES.txt off the main thread and cuts them into the
+// blocks the generated Licenses page lists through the shared license-notice-blocks crate (D132).
 
 package dev.monochromatic.musicplayer
 

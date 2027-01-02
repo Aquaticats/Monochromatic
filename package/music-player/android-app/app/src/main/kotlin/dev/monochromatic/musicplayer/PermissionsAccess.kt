@@ -1,13 +1,6 @@
-// The Android side of the Permissions page (D152): reads whether each permission is allowed, anew at every resume,
-// and carries out a press with the system's prompt or the matching page of Android's settings.
+// Reads whether each permission the generated Permissions page shows is allowed, and names the system page where the
+// listener switches notifications on (D152).
 
-// What:     `package` places this file beside the page and the other Android wrappers.
-// Why:      `hasAudioPermission`, `appDetailsSettingsIntent` and `SessionStore` are used without imports.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // Module identity comes from the file path.
-// ```
 package dev.monochromatic.musicplayer
 
 import android.Manifest

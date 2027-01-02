@@ -1,4 +1,7 @@
-// What:     `package dev.monochromatic.musicplayer` places the folder picker beside the other player composables.
+// The folder names list inside the generated window: its flat rail cells, the values the wrapper reads and reports,
+// and the app-drawn names list the shared FolderNames component is given (D214).
+
+package dev.monochromatic.musicplayer
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
