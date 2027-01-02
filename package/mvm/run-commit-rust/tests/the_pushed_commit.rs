@@ -32,10 +32,7 @@ use monochromatic_mvm_run_commit::the_pushed_commit::{
     remote_url_of,
 };
 /// Imports JSON for the Node exchange and process and file handling for fixtures.
-use serde_json::{
-    Value,
-    json,
-};
+use serde_json::Value;
 use std::cell::RefCell;
 use std::ffi::OsString;
 use std::io::Write as _;
@@ -53,6 +50,30 @@ use std::time::{
     Duration,
     Instant,
 };
+
+/// Builds one JSON object from names and values.
+/// What:
+///     `object!({"kind": "hash", "text": text})` turns each value into JSON and answers the object.
+/// Why:
+///     `serde_json::json!` unwraps inside,
+///     and the repository's Clippy settings refuse an unwrap.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const value = { kind: 'hash', text };
+/// ```
+macro_rules! object {
+    ({ $($name:literal: $value:expr),* $(,)? }) => {
+        Value::Object(
+            [$((
+                $name.to_owned(),
+                serde_json::to_value(&$value).expect("the value is one JSON can hold"),
+            )),*]
+            .into_iter()
+            .collect(),
+        )
+    };
+}
 
 /// The TypeScript source folder of the program being replaced.
 fn cli_src() -> PathBuf {
@@ -829,7 +850,7 @@ fn pure_answers_match_typescript() {
     let mut cases: Vec<Value> = Vec::new();
     let mut expected: Vec<String> = Vec::new();
     for (url, _kind) in urls.iter() {
-        cases.push(json!({"kind": "anon", "url": url}));
+        cases.push(object!({"kind": "anon", "url": url}));
         expected.push(match anonymous_remote_url_of(url) {
             AnonymousRemoteUrl::Anonymous {
                 url: rewritten,
@@ -852,7 +873,7 @@ fn pure_answers_match_typescript() {
         "a".repeat(10_000),
     ];
     for text in hashes.iter() {
-        cases.push(json!({"kind": "hash", "text": text}));
+        cases.push(object!({"kind": "hash", "text": text}));
         expected.push(is_full_commit_hash_of(text).to_string());
     }
     for (remote, commit, branch) in [
@@ -860,11 +881,11 @@ fn pure_answers_match_typescript() {
         ("origin", "abc", ""),
         ("up stream", "c\"x", "café-日本"),
     ] {
-        cases.push(json!({"kind": "push", "remote": remote, "commit": commit, "branch": branch}));
+        cases.push(object!({"kind": "push", "remote": remote, "commit": commit, "branch": branch}));
         expected.push(push_command_of(remote, commit, branch));
     }
     for name in ["dev-01", "", "a b\"c"] {
-        cases.push(json!({"kind": "full", "name": name}));
+        cases.push(object!({"kind": "full", "name": name}));
         expected.push(full_machine_name_of(name, "mvm-"));
     }
     for (status, stderr, ended) in [
@@ -882,7 +903,7 @@ fn pure_answers_match_typescript() {
         (1, String::new(), Some(0)),
     ] {
         cases.push(
-            json!({"kind": "fail", "status": status, "stderr": stderr, "endedAfterMs": ended}),
+            object!({"kind": "fail", "status": status, "stderr": stderr, "endedAfterMs": ended}),
         );
         expected.push(git_failure_words_of(&GitAnswer {
             status,
@@ -891,14 +912,14 @@ fn pure_answers_match_typescript() {
             ended_after_ms: ended,
         }));
     }
-    cases.push(json!({"kind": "consts"}));
+    cases.push(object!({"kind": "consts"}));
     expected.push(format!(
         "{}/{}",
         monochromatic_mvm_run_commit::the_pushed_commit::GIT_QUERY_TIMEOUT_MS,
         monochromatic_mvm_run_commit::the_pushed_commit::GIT_STATUS_TIMEOUT_MS
     ));
     let script = "const { readFileSync } = await import('node:fs'); const { pathToFileURL } = await import('node:url'); const base = pathToFileURL(process.env.CLI_SRC).href; const remote = await import(base + '/backend/run-commit/commit-remote.ts'); const gq = await import(base + '/backend/run-commit/commit-git-query.ts'); const cs = await import(base + '/backend/run-commit/commit-source.ts'); const input = JSON.parse(readFileSync(0, 'utf8')); const out = input.cases.map((c) => { if (c.kind === 'anon') { const r = remote.anonymousRemoteUrlOf(c.url); return r.kind === 'anonymous' ? 'anonymous:' + r.url : 'refused'; } if (c.kind === 'hash') return String(remote.isFullCommitHashOf(c.text)); if (c.kind === 'push') return remote.pushCommandOf({ remote: c.remote, commit: c.commit, branch: c.branch }); if (c.kind === 'full') return cs.fullBeamNameOf(c.name); if (c.kind === 'consts') return gq.GIT_QUERY_TIMEOUT_MS + '/' + gq.GIT_STATUS_TIMEOUT_MS; return gq.gitFailureWordsOf({ status: c.status, stdout: '', stderr: c.stderr, ...(c.endedAfterMs === null ? {} : { endedAfterMs: c.endedAfterMs }) }); }); process.stdout.write(JSON.stringify(out));";
-    let actual = run_node(script, &json!({"cases": cases}), &[]);
+    let actual = run_node(script, &object!({"cases": cases}), &[]);
     let got: Vec<String> = actual
         .as_array()
         .expect("array")
@@ -1114,7 +1135,7 @@ fn commit_source_matches_typescript_recorded_git() {
     let scenario_file = folder.join("scenario.json");
     let calls_file = folder.join("calls.jsonl");
     let scenarios = scenarios();
-    let input_rules: Vec<Value> = scenarios.iter().map(|scenario| json!({"root": scenario.root, "revision": scenario.revision, "rules": scenario.rules.iter().map(|entry| json!({"args": entry.args, "status": entry.status, "stdout": entry.stdout, "stderr": entry.stderr})).collect::<Vec<Value>>()})).collect();
+    let input_rules: Vec<Value> = scenarios.iter().map(|scenario| object!({"root": scenario.root, "revision": scenario.revision, "rules": scenario.rules.iter().map(|entry| object!({"args": entry.args, "status": entry.status, "stdout": entry.stdout, "stderr": entry.stderr})).collect::<Vec<Value>>()})).collect();
     let script = "const fs = await import('node:fs'); const { pathToFileURL } = await import('node:url'); const base = pathToFileURL(process.env.CLI_SRC).href; const cs = await import(base + '/backend/run-commit/commit-source.ts'); const input = JSON.parse(fs.readFileSync(0, 'utf8')); const out = []; for (const sc of input.scenarios) { fs.writeFileSync(process.env.SCENARIO_FILE, JSON.stringify(sc.rules)); fs.writeFileSync(process.env.CALLS_FILE, ''); let result; try { const found = await cs.commitSourceOf({ root: sc.root, ...(sc.revision === null ? {} : { commit: sc.revision }) }); result = { ok: { commit: found.commit, remoteUrl: found.remoteUrl } }; } catch (error) { result = { err: error.message }; } const calls = fs.readFileSync(process.env.CALLS_FILE, 'utf8').split('\\n').filter((line) => line !== '').map((line) => { const call = JSON.parse(line); return { root: call.root === sc.root ? 'work' : 'temp', args: call.args }; }); out.push({ result, calls }); } process.stdout.write(JSON.stringify(out));";
     let mut path_value = bin.as_os_str().to_owned();
     path_value.push(":");
@@ -1130,7 +1151,11 @@ fn commit_source_matches_typescript_recorded_git() {
             calls_file.as_os_str().to_owned(),
         ),
     ];
-    let actual = run_node(script, &json!({"scenarios": input_rules}), envs.as_slice());
+    let actual = run_node(
+        script,
+        &object!({"scenarios": input_rules}),
+        envs.as_slice(),
+    );
     let actual_list = actual.as_array().expect("scenario array");
     assert_eq!(actual_list.len(), scenarios.len());
     for (scenario, node_result) in scenarios.iter().zip(actual_list.iter()) {
@@ -1160,10 +1185,10 @@ fn commit_source_matches_typescript_recorded_git() {
             &ask,
         ) {
             Ok(CommitSourceOutcome::Taken(source)) => {
-                json!({"ok": {"commit": source.commit, "remoteUrl": source.remote_url}})
+                object!({"ok": object!({"commit": source.commit, "remoteUrl": source.remote_url})})
             }
-            Ok(CommitSourceOutcome::NotPlainAddress) => json!({"notPlain": true}),
-            Err(words) => json!({"err": words}),
+            Ok(CommitSourceOutcome::NotPlainAddress) => object!({"notPlain": true}),
+            Err(words) => object!({"err": words}),
         };
         assert_eq!(
             rust_result, node_result["result"],
@@ -1298,7 +1323,7 @@ fn folder_git_reads_run_in_matches_typescript() {
         format!("{}/package/../package/.", text(&checkout)),
     ];
     let script = "const { readFileSync } = await import('node:fs'); const { pathToFileURL } = await import('node:url'); const base = pathToFileURL(process.env.CLI_SRC).href; const mod = await import(base + '/folder-git-reads-run-in.ts'); const input = JSON.parse(readFileSync(0, 'utf8')); const out = []; for (const folder of input.folders) { try { out.push(await mod.folderGitReadsRunIn({ folder })); } catch (error) { out.push('ERR:' + error.message); } } process.stdout.write(JSON.stringify(out));";
-    let actual = run_node(script, &json!({"folders": cases}), &[]);
+    let actual = run_node(script, &object!({"folders": cases}), &[]);
     let got: Vec<String> = actual
         .as_array()
         .expect("array")
