@@ -172,8 +172,12 @@ and gets a small cap apart from honest clients;
 when even that is unknown all such clients share one small key.
 A slow folder search or signature read runs off the state thread,
 reports `still searching` with the number found so far,
-and keeps answering other clients;
-a client that leaves before the change begins leaves nothing changed.
+and keeps answering other clients.
+A request the runtime loop does not take within five seconds is refused and withdrawn,
+so it never runs later.
+A taken request that stays quiet for two seconds is answered that it is still being worked on;
+a taken change may still happen and is never called refused,
+and it runs to its end although its client has gone.
 
 ## The pop-up window
 

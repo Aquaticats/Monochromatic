@@ -596,25 +596,43 @@ active (`package/windows-firewall/service-app/README.md:1-12`).
 
 - All work stuck:
   the listener thread accepts independently of the runtime thread
-  (`src/win/pipe_listener.rs:213-315`),
-  and a worker sends the decoded request to the runtime and waits for its reply
-  (`src/win/pipe.rs:403-456`).
-  With the runtime stuck,
-  workers wait in `recv_timeout` with no answer to the client;
-  at the global cap of 32 places,
-  or the per-user cap of 8 (`src/win/pipe.rs:288`,
-  `:298`),
+  (`src/win/pipe_listener.rs:177-327`),
+  and a worker reads one request and sends it to the runtime with a take state
+  (`src/win/pipe.rs:379-438`).
+  The runtime marks a request taken with one compare-and-exchange
+  (`src/win/runtime_requests.rs:158-164`;
+  `src/pipe_instance_order.rs:110-114`).
+  With the runtime stuck before it takes the request,
+  the worker withdraws it after 5 s
+  (`src/win/pipe.rs:439-494`;
+  `src/pipe_instance_order.rs:87`,
+  `:126-130`),
+  so the runtime skips it later,
+  and answers `Reply::Refused` with a plain sentence naming the bound and the withdrawal
+  (`src/pipe_instance_order.rs:155-159`).
+  With the runtime having taken the request and then staying quiet,
+  the worker answers `Reply::StillWorking` after 2 s
+  (`src/win/pipe.rs:495-505`;
+  `src/pipe_instance_order.rs:98`);
+  `wfwc` shows that answer as still being worked on,
+  and for a change says what may have happened and points at `wfwc rules` and `wfwc`
+  (`package/windows-firewall/rule-core-rust/src/screen/command_states.rs:186-235`),
+  never as a refusal.
+  A taken change runs to its end although its client has gone
+  (`src/win/runtime_requests.rs:276-300`).
+  At the global cap of 32 places,
+  or the per-user cap of 8 (`src/win/pipe.rs:308`,
+  `:318`),
   `answer_connection` gives the client the busy refusal
-  (`package/windows-firewall/service-app/src/pipe_instance_order.rs:57`,
-  `:94-99`),
+  (`package/windows-firewall/service-app/src/pipe_instance_order.rs:226-231`),
   which `refuse_connection` writes as the shared `Reply::Refused` message kind
   on a thread of its own before closing the connection
   (`src/win/pipe_listener.rs:431-472`).
 - Silent or partial clients:
   a connected client has 10 s to send or read a reply
-  (`src/win/pipe.rs:364-365`;
+  (`src/win/pipe.rs:384`;
   `package/windows-firewall/service-messages-rust/src/frame.rs:109`).
-  A malformed or timed-out frame is answered with a refusal (`src/win/pipe.rs:369-378`);
+  A malformed or timed-out frame is answered with a refusal (`src/win/pipe.rs:389-422`);
   a client that closed before sending one gets nothing,
   and a silent client holds one of the places until the timer fires.
   When all places are taken,
@@ -628,13 +646,13 @@ active (`package/windows-firewall/service-app/README.md:1-12`).
   after a connection,
   the next waiting pipe instance is created before the current is handed on
   (`src/win/pipe_listener.rs:281-294`;
-  `package/windows-firewall/service-app/src/pipe_instance_order.rs:38-46`).
+  `package/windows-firewall/service-app/src/pipe_instance_order.rs:170-178`).
   When a later instance cannot be made,
   `create_replacement` retries every 20 ms,
   logging one event log line when the trouble begins and one when it ends
   (`src/win/pipe_listener.rs:337-349`,
   `:360-367`;
-  `package/windows-firewall/service-app/src/pipe_instance_order.rs:111-153`).
+  `package/windows-firewall/service-app/src/pipe_instance_order.rs:243-285`).
   The pipe name keeps the current connected instance throughout that retry.
   A first instance that cannot be made,
   because another program holds the name,
@@ -659,23 +677,28 @@ active (`package/windows-firewall/service-app/README.md:1-12`).
   A client opened while the service starts is taken by the waiting instance,
   then `serve_client` reads its request;
   the pipe sends nothing until a request arrives
-  (`src/win/pipe.rs:369-378`).
+  (`src/win/pipe.rs:384-422`).
 - Ending while waiting:
-  `signal_stop` sets the stop event (`src/win/pipe.rs:164-171`),
+  `signal_stop` sets the stop event (`src/win/pipe.rs:186-194`),
   which cancels the pending connect and closes the instance
   (`src/win/pipe_listener.rs:272-278`).
   Workers are detached and answer a missing client or dropped reply sender in their own loop
-  (`src/win/pipe.rs:421-455`),
+  (`src/win/pipe.rs:444-508`),
   and the runtime returns after `signal_stop`
   (`src/win/runtime.rs:210-231`;
   `src/win/runtime_start.rs:169-183`),
   so the service does not wait with a connection accepted and unanswered.
 - Smallest change:
-  none remains in this server;
-  the pure refusal and retry decisions stand in `package/windows-firewall/service-app/src/pipe_instance_order.rs`,
-  and `src/win/pipe_tests.rs:442`,
-  `:464`,
-  `:486` and `:519` name the Windows controls for the repository's Windows job.
+  done:
+  the worker answers a request the loop never took and withdraws it,
+  answers a taken request that takes long that it is still being worked on,
+  and a taken change runs to its end although its client has gone;
+  the pure take and withdraw decisions stand in `package/windows-firewall/service-app/src/pipe_instance_order.rs:87-159`,
+  and `src/win/pipe_tests.rs:460`,
+  `:482`,
+  `:504`,
+  `:537`,
+  `:564` and `:601` name the Windows controls for the repository's Windows job.
 
 ## `wfwc` command elevation pipe
 
