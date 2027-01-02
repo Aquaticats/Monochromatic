@@ -743,7 +743,10 @@ fn a_held_commit(label: &str) -> HeldScene {
     let worktree_git_dir: PathBuf = common.join("worktrees/linked");
     let record: Held = Held {
         seq: SEQ,
-        journal: fixture.root.join("journal"),
+        journal: crate::support_fixture_service_start::journal_of_a_worktree(
+            &fixture,
+            worktree_git_dir.as_path(),
+        ),
         repository: linked.clone(),
         common_dir: common.clone(),
         git_dir: worktree_git_dir.clone(),
@@ -1485,7 +1488,10 @@ fn a_held_commit_a_merge_lands(label: &str) -> HeldScene {
     let worktree_git_dir: PathBuf = common.join(LINKED_REGISTRATION);
     let record_of_the_hold: Held = Held {
         seq: SEQ,
-        journal: fixture.root.join("journal"),
+        journal: crate::support_fixture_service_start::journal_of_a_worktree(
+            &fixture,
+            worktree_git_dir.as_path(),
+        ),
         repository: linked.clone(),
         common_dir: common.clone(),
         git_dir: worktree_git_dir.clone(),

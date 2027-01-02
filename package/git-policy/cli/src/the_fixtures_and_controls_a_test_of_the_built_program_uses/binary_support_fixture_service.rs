@@ -88,15 +88,19 @@ pub enum ServiceEnd {
 /// The commit services of one fixture,
 /// one per worktree as in production,
 /// stopped with the fixture.
+/// Clones are handles to the same services,
+/// so the fixture and a control that started a service hold that one service.
+#[derive(Clone)]
 pub struct FixtureService {
     /// The running service of each worktree,
     /// by the worktree's own Git directory.
     ///  It is `pub(super)` so the sibling file that starts this fixture's services reads it.
-    pub(crate) children: std::sync::Mutex<std::collections::HashMap<PathBuf, Child>>,
+    pub(crate) children:
+        std::sync::Arc<std::sync::Mutex<std::collections::HashMap<PathBuf, Child>>>,
     /// The end of the channel of every copy of a service's stream this fixture started,
     /// so a read of the log can wait for the copy instead of the clock.
     ///  It is `pub(super)` so the sibling file that starts this fixture's services reads it.
-    pub(crate) log_copies: std::sync::Mutex<Vec<std::sync::mpsc::Receiver<()>>>,
+    pub(crate) log_copies: std::sync::Arc<std::sync::Mutex<Vec<std::sync::mpsc::Receiver<()>>>>,
     /// What:
     ///  The worktrees whose service the command starts itself,
     ///  so the fixture's stop retires whatever answers at their addresses.
@@ -104,15 +108,29 @@ pub struct FixtureService {
     ///  A service a command started answers under this fixture's runtime directory as well,
     ///  and a stop that left it listening would keep the worktree served by a service the fixture did not start.
     ///  It is `pub(super)` so the sibling file that starts this fixture's services reads it.
-    pub(crate) started_by_the_command: std::sync::Mutex<Vec<PathBuf>>,
+    pub(crate) started_by_the_command: std::sync::Arc<std::sync::Mutex<Vec<PathBuf>>>,
     /// How long a start waits for an ended service's address to fall silent.
     /// A control that shows the wait's fault gives a shorter one here.
     pub(crate) patience_for_silence: std::time::Duration,
     /// The runtime directory the wrapper finds the services' sockets in.
     pub runtime: PathBuf,
+    /// The last handle to the service ends its children and removes its runtime directory.
+    _lifetime: std::sync::Arc<FixtureServicesLifetime>,
 }
 
-impl Drop for FixtureService {
+/// What holds a fixture's services until the last handle to them goes.
+/// Why:
+///  A control and the fixture share one service,
+///  so a handle dropped while another stands must end nothing.
+struct FixtureServicesLifetime {
+    /// The running service of each worktree,
+    /// which the last handle ends.
+    children: std::sync::Arc<std::sync::Mutex<std::collections::HashMap<PathBuf, Child>>>,
+    /// The runtime directory the last handle removes.
+    runtime: PathBuf,
+}
+
+impl Drop for FixtureServicesLifetime {
     fn drop(&mut self) {
         if let Ok(mut children) = self.children.lock() {
             for child in children.values_mut() {
@@ -169,6 +187,38 @@ pub fn kill_with_everything_it_started(child: &mut Child) {
 }
 
 impl FixtureService {
+    /// What:
+    ///  Makes the handle of a fixture's services in `runtime`,
+    ///  with `patience_for_silence` as the bound a start waits for an ended address.
+    /// Why:
+    ///  The fields of a handle are shared through reference counts,
+    ///  and only this constructor makes the lifetime that ends them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const service = fixtureService(runtime, SOCKET_RELEASE_PATIENCE);
+    /// ```
+    pub(crate) fn in_runtime(
+        runtime: PathBuf,
+        patience_for_silence: std::time::Duration,
+    ) -> FixtureService {
+        let children: std::sync::Arc<std::sync::Mutex<std::collections::HashMap<PathBuf, Child>>> =
+            std::sync::Arc::new(std::sync::Mutex::new(std::collections::HashMap::new()));
+        let lifetime: std::sync::Arc<FixtureServicesLifetime> =
+            std::sync::Arc::new(FixtureServicesLifetime {
+                children: std::sync::Arc::clone(&children),
+                runtime: runtime.clone(),
+            });
+        return FixtureService {
+            children,
+            log_copies: std::sync::Arc::new(std::sync::Mutex::new(Vec::new())),
+            started_by_the_command: std::sync::Arc::new(std::sync::Mutex::new(Vec::new())),
+            patience_for_silence,
+            runtime,
+            _lifetime: lifetime,
+        };
+    }
+
     /// What:
     ///  Waits,
     ///  bounded,
