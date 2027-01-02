@@ -17,6 +17,7 @@ package dev.monochromatic.musicplayer
 // ```
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
@@ -32,6 +33,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import dev.monochromatic.musicplayer.core.CreaseState
 import dev.monochromatic.musicplayer.generated.AppWindow
 import dev.monochromatic.musicplayer.generated.AppWindowState
+import dev.monochromatic.musicplayer.generated.Focus
 import dev.monochromatic.musicplayer.generated.support.Prop
 
 // What:     `internal var wholeWindowFromSlintIsOn` says whether the host draws the generated window.
@@ -135,6 +137,12 @@ internal fun wholeWindowDrawing(
             window.state.offerHeight(size.height.value)
         }
         size
+    }
+    DisposableEffect(window) {
+        onDispose {
+            // One answer for the whole app says whether a page covers the player; without this window none does.
+            Focus.playerActive.setIfChanged(true)
+        }
     }
     generatedScreenHost(fold = fold, reducedMotionProperty = window.state.reducedMotion) {
         deckLabelAnswers(widthBeforeLayout = LocalWindowInfo.current.containerDpSize.width.value)
