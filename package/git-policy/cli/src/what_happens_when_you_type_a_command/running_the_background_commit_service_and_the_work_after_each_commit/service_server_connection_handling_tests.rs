@@ -1069,7 +1069,12 @@ fn a_client_is_greeted_and_beaten_while_every_place_of_the_pool_is_held() {
         let (service, client_stream) = UnixStream::pair().expect("a connected pair");
         let (client_read, mut client_write) = client_stream.into_split();
         let mut client = BufReader::new(client_read);
-        let serving = tokio::spawn(handle_connection(service, shared, a_retirement_of_its_own()));
+        let serving = tokio::spawn(handle_connection(
+            service,
+            shared,
+            a_retirement_of_its_own(),
+            std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        ));
         let greeting = tokio::time::timeout(HEARTBEAT_SILENCE, a_line(&mut client)).await.expect("the service greets the client while every place is held");
         assert!(matches!(greeting, ServiceMessage::Welcome { .. }), "the greeting is the first line, whatever the pool is doing");
         client_write.write_all(request_line.as_bytes()).await.expect("the client sends its request");

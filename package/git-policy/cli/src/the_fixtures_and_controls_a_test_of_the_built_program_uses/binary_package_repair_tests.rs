@@ -1189,7 +1189,15 @@ fn a_repository_whose_linked_worktree_merges_a_lock_change(
 fn a_merge_whose_service_is_busy_past_the_greeting_wait_prints_the_manual_install_command_too() {
     let fixture: Fixture = fixture("merge-relink-service-busy");
     let (repo, one, record) = a_repository_whose_linked_worktree_merges_a_lock_change(&fixture);
-    let runtime: PathBuf = crate::support_fixture_service_start::short_runtime_directory(&fixture);
+    let service: crate::support_fixture_service::FixtureService =
+        crate::support_fixture_service_start::start_fixture_service(&fixture);
+    // What: The fixture starts no service for a worktree while the stand-in answers at the wrapper's address.
+    // Why:  A real service of the linked worktree watches the same common work queue and claims the relink record.
+    *fixture.service_launch.lock().expect("the service launch") = ServiceLaunch {
+        the_command_starts_it: true,
+        ..ServiceLaunch::default()
+    };
+    let runtime: PathBuf = service.runtime.clone();
     let stand_in: StandIn = stand_in_at(runtime.as_path(), repo.as_path());
     let mut command: Command = wrapped(&fixture);
     command
@@ -1217,9 +1225,8 @@ fn a_merge_whose_service_is_busy_past_the_greeting_wait_prints_the_manual_instal
                 .collect();
         })
         .unwrap_or_default();
-    // The stand-in keeps the address until the queue is read:
-    // the merge started a real service that waits for it,
-    // and on a busy machine that one had claimed the record before this test looked.
+    // The stand-in keeps the address until the queue is read,
+    // so the busy service is still the one the merge met when it looked.
     stand_in.finish();
     assert_eq!(
         queued.len(),

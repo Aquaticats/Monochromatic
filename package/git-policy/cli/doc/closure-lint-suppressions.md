@@ -17,10 +17,12 @@ with no allow-list of callees,
 and lowering the severity would also let a replaceable closure in
 (`AGENTS.md` LN7).
 
-## Standard-library functions that accept only a callable
+## Functions that accept only a callable
 
-Every suppression in this crate is one of these five functions,
-read from the sysroot source of `nightly-2026-11-10` and from the locked `tokio` 1.54.1:
+Every suppression in this crate is one of these functions,
+read from the sysroot source of `nightly-2026-11-10`,
+from the locked `tokio` 1.54.1,
+and from the locked `monochromatic-open-file-kept-in-reserve` crate:
 
 - `std::thread::scope`:
   `F: for<'scope> FnOnce(&'scope Scope<'scope, 'env>) -> T`
@@ -47,6 +49,10 @@ read from the sysroot source of `nightly-2026-11-10` and from the locked `tokio`
   (`tokio-1.54.1/src/task/task_local.rs`).
   It passes only the task-local's value,
   so the closure must carry the arguments and the function it applies.
+- `monochromatic_open_file_kept_in_reserve::OpenFileInReserve::win_back`:
+  `F: FnMut() -> Fut` (`package/open-file-kept-in-reserve/core-rust/src/lib.rs:370`).
+  It passes no argument,
+  so the closure must carry the silent connections whose longest one it ends.
 
 No named function can replace these closures,
 because none of these functions passes the caller's state as an argument,
@@ -80,6 +86,10 @@ and no loop can run work on another thread.
   That push is `gated_merge_push` for a person's explicit `git push`,
   which starts Git synchronously and is refused from inside the runtime,
   so it runs on a plain thread beside the one reconcile loop.
+- `src/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/service_server_accept_connections_as_tasks.rs`,
+  `win_the_reserve_back`:
+  `OpenFileInReserve::win_back`,
+  carrying the silent connections whose longest connection it ends.
 
 Every other closure the rule found in this crate was replaced:
 by a named function,

@@ -140,6 +140,9 @@ test-only-switches = []
 # exactly because a published manifest keeps the version; the handler's modes that make requests arrive in steps 6 to 9,
 # and the two modes this step wires refuse first.
 monochromatic-zfs-request-to-openzfs-kernel-device = { path = "../../zfs/request-to-openzfs-kernel-device", version = "=0.1.0-alpha.1" }
+# Keeps one open file in reserve so the commit service still answers a client when no descriptor is left,
+# and keeps the refused connection's number as the next reserve with `dup2` of a file that always stands open.
+monochromatic-open-file-kept-in-reserve = { path = "../../open-file-kept-in-reserve/core-rust", version = "=0.1.0-alpha.1" }
 # The native tool uses the already adopted comment-preserving JSONC foundation.
 monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.2.1" }
 # The job budget library: the parallel runner, the process's one runtime and its bound on blocking jobs, which round
