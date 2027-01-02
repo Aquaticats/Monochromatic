@@ -569,7 +569,7 @@ function toolchainLockTextOf(): string {
           ANDROID_SDK_ROOT: 'android-sdk/24.0',
         },
         options: {
-          androidPackages: ['platforms/android-37.2', 'platform-tools',],
+          androidPackages: ['platforms/android-37.2', 'build-tools/37.0.0', 'build-tools/36.0.0', 'platform-tools',],
         },
         version: '24.0',
       },
@@ -1468,7 +1468,8 @@ await describe({
               needsToolchain: true,
               needsWindowsTarget: false,
               needsWorkspace: false,
-              reasons: { android: [], java: [], npm: [], pinnedTools: ['pants',], qml: [], rust: ['package/rust-crate',], windowsTarget: [], },
+              needsAndroidNdk: false,
+              reasons: { android: [], androidNdk: [], java: [], npm: [], pinnedTools: ['pants',], qml: [], rust: ['package/rust-crate',], windowsTarget: [], },
             },);
             const jsNeeds = await runCommitNeedsOf({
               root,
@@ -1483,7 +1484,8 @@ await describe({
               needsToolchain: true,
               needsWindowsTarget: false,
               needsWorkspace: true,
-              reasons: { android: [], java: [], npm: ['package/js-package',], pinnedTools: ['pants',], qml: [], rust: [], windowsTarget: [], },
+              needsAndroidNdk: false,
+              reasons: { android: [], androidNdk: [], java: [], npm: ['package/js-package',], pinnedTools: ['pants',], qml: [], rust: [], windowsTarget: [], },
             },);
             await mkdir(join(root, 'package', 'rust-crate-with-typescript'), { recursive: true, },);
             await writeFile(join(root, 'package', 'rust-crate-with-typescript', 'Cargo.toml',), '',);
@@ -1504,7 +1506,8 @@ await describe({
               needsToolchain: true,
               needsWindowsTarget: false,
               needsWorkspace: true,
-              reasons: { android: [], java: [], npm: ['package/rust-crate-with-typescript',], pinnedTools: ['pants',], qml: [], rust: ['package/rust-crate-with-typescript',], windowsTarget: [], },
+              needsAndroidNdk: false,
+              reasons: { android: [], androidNdk: [], java: [], npm: ['package/rust-crate-with-typescript',], pinnedTools: ['pants',], qml: [], rust: ['package/rust-crate-with-typescript',], windowsTarget: [], },
             },);
             const plainPackageNeeds = await runCommitNeedsOf({
               root,
@@ -1519,7 +1522,8 @@ await describe({
               needsToolchain: true,
               needsWindowsTarget: false,
               needsWorkspace: false,
-              reasons: { android: [], java: [], npm: [], pinnedTools: ['pants',], qml: [], rust: [], windowsTarget: [], },
+              needsAndroidNdk: false,
+              reasons: { android: [], androidNdk: [], java: [], npm: [], pinnedTools: ['pants',], qml: [], rust: [], windowsTarget: [], },
             },);
             const plain = await runCommitNeedsOf({
               root,
@@ -1534,7 +1538,8 @@ await describe({
               needsToolchain: false,
               needsWindowsTarget: false,
               needsWorkspace: false,
-              reasons: { android: [], java: [], npm: [], pinnedTools: [], qml: [], rust: [], windowsTarget: [], },
+              needsAndroidNdk: false,
+              reasons: { android: [], androidNdk: [], java: [], npm: [], pinnedTools: [], qml: [], rust: [], windowsTarget: [], },
             },);
             const tsrsNeeds = await runCommitNeedsOf({
               root,
@@ -1549,7 +1554,8 @@ await describe({
               needsToolchain: true,
               needsWindowsTarget: false,
               needsWorkspace: true,
-              reasons: { android: [], java: [], npm: ['tsrs',], pinnedTools: [], qml: [], rust: [], windowsTarget: [], },
+              needsAndroidNdk: false,
+              reasons: { android: [], androidNdk: [], java: [], npm: ['tsrs',], pinnedTools: [], qml: [], rust: [], windowsTarget: [], },
             },);
             const noLock = await runCommitNeedsOf({
               root: sandbox.home,
@@ -1563,7 +1569,8 @@ await describe({
               needsToolchain: false,
               needsWindowsTarget: false,
               needsWorkspace: false,
-              reasons: { android: [], java: [], npm: [], pinnedTools: [], qml: [], rust: [], windowsTarget: [], },
+              needsAndroidNdk: false,
+              reasons: { android: [], androidNdk: [], java: [], npm: [], pinnedTools: [], qml: [], rust: [], windowsTarget: [], },
             },);
           },
         },),
@@ -1578,28 +1585,32 @@ await describe({
             await writeFile(join(root, 'package', 'linter', 'kotlin', 'gradlew',), '#!/bin/sh\n',);
             await writeFile(
               join(root, 'package', 'music-player', 'android-app', 'BUILD',),
-              'extra_env_vars=["ANDROID_HOME"]\n',
+              'extra_env_vars=["ANDROID_HOME", "ANDROID_NDK_HOME"]\n',
             );
             const gradleNeeds = await runCommitNeedsOf({
               root,
               words: ['pants', '--no-pantsd', 'export-codegen', '//package/linter/kotlin:test',],
             },);
             expect(gradleNeeds.needsAndroidSdk,).toBe(true,);
+            expect(gradleNeeds.needsAndroidNdk,).toBe(false,);
             const androidAppNeeds = await runCommitNeedsOf({
               root,
               words: ['pants', '--no-pantsd', 'export-codegen', '//package/music-player/android-app:test.unit',],
             },);
             expect(androidAppNeeds.needsAndroidSdk,).toBe(true,);
+            expect(androidAppNeeds.needsAndroidNdk,).toBe(true,);
             const toolNeeds = await runCommitNeedsOf({
               root,
               words: ['adb', 'devices',],
             },);
             expect(toolNeeds.needsAndroidSdk,).toBe(true,);
+            expect(toolNeeds.needsAndroidNdk,).toBe(false,);
             const plainNeeds = await runCommitNeedsOf({
               root,
               words: ['uname', '-a',],
             },);
             expect(plainNeeds.needsAndroidSdk,).toBe(false,);
+            expect(plainNeeds.needsAndroidNdk,).toBe(false,);
           },
         },),
         it({
@@ -1675,10 +1686,14 @@ await describe({
             expect(pins.androidSdk.sdkRoot,).toBe('android-sdk/24.0',);
             expect(pins.androidSdk.url,).toBe('https://example.invalid/android-commandlinetools.zip',);
             expect(pins.androidSdk.sha256,).toBe('e'.repeat(64,),);
-            expect(pins.androidSdk.packages,).toEqual(['platforms/android-37.2', 'platform-tools',],);
+            expect(pins.androidSdk.packages,).toEqual([
+              'platforms/android-37.2',
+              'build-tools/37.0.0',
+              'build-tools/36.0.0',
+              'platform-tools',
+            ],);
             expect(androidDigest,).toHaveLength(32,);
             const androidText = (await runCommitPreparationScriptOf({
-              androidDigest,
               needsAndroidSdk: true,
               needsWorkspace: false,
               pins,
@@ -1686,14 +1701,14 @@ await describe({
             },)).join('\n',);
             expect(androidText,).toContain('https://example.invalid/java.tar.gz',);
             expect(androidText,).toContain('https://example.invalid/android-commandlinetools.zip',);
-            expect(androidText,).toContain(`printf '%s  %s\\n' ${'d'.repeat(64,)} /root/mvm-java.tar.gz`,);
-            expect(androidText,).toContain(`printf '%s  %s\\n' ${'e'.repeat(64,)} /root/mvm-android-commandlinetools.zip`,);
-            expect(androidText,).toContain("sdk install 'platforms/android-37.2' 'platform-tools'",);
-            expect(androidText,).toContain("chmod 0755 '/root/.mvm/toolchain/android-sdk/24.0/cmdline-tools/24.0/bin'/*",);
-            expect(androidText,).toContain("export ANDROID_HOME='/root/.mvm/toolchain/android-sdk/24.0'",);
-            expect(androidText,).toContain("export ANDROID_SDK_ROOT='/root/.mvm/toolchain/android-sdk/24.0'",);
-            expect(androidText,).toContain('export JAVA_HOME=',);
-            expect(androidText,).toContain(`android_sdk_digest='${androidDigest}'`,);
+            expect(androidText,).toContain(`printf '%s  %s\\n' ${'d'.repeat(64,)} /root/mvm-dev-tools-download`,);
+            expect(androidText,).toContain(`printf '%s  %s\\n' ${'e'.repeat(64,)} /root/mvm-dev-tools-download`,);
+            expect(androidText,).toContain("sdk install 'platforms/android-37.2' 'build-tools/37.0.0' 'build-tools/36.0.0' 'platform-tools'",);
+            expect(androidText,).toContain("chmod 0755 '/opt/mvm-dev-tools/android-sdk/24.0/cmdline-tools/24.0/bin'/*",);
+            expect(androidText,).toContain("export ANDROID_HOME='/opt/mvm-dev-tools/android-sdk/24.0'",);
+            expect(androidText,).toContain("export ANDROID_SDK_ROOT='/opt/mvm-dev-tools/android-sdk/24.0'",);
+            expect(androidText,).toContain("export JAVA_HOME='/opt/mvm-dev-tools/java/temurin-21.0.13.1+2.0.LTS'",);
+            expect(androidText,).not.toContain('/root/.mvm/toolchain',);
             const withoutAndroid = (await runCommitPreparationScriptOf({
               needsAndroidSdk: false,
               needsWorkspace: false,
@@ -1703,6 +1718,15 @@ await describe({
             expect(withoutAndroid,).not.toContain('https://example.invalid/android-commandlinetools.zip',);
             expect(withoutAndroid,).not.toContain('https://example.invalid/java.tar.gz',);
             expect(withoutAndroid,).not.toContain('sdk install');
+            const ndkText = (await runCommitPreparationScriptOf({
+              needsAndroidNdk: true,
+              needsAndroidSdk: true,
+              needsWorkspace: false,
+              pins,
+              root,
+            },)).join('\n',);
+            expect(ndkText,).toContain('actions/runner-images/releases?per_page=50',);
+            expect(ndkText,).toContain('sdk install "ndk/$ndk_version"',);
           },
         },),
         it({

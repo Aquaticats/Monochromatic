@@ -32,6 +32,10 @@ export type RunCommitNeeds = {
    */
   readonly needsAndroidSdk: boolean;
   /**
+   Whether the highest Android NDK must be installed.
+   */
+  readonly needsAndroidNdk: boolean;
+  /**
    Whether only the JDK must be installed.
    */
   readonly needsJava: boolean;
@@ -70,6 +74,7 @@ export type RunCommitNeeds = {
  */
 export function needsWithoutToolchainOf(): RunCommitNeeds {
   return {
+    needsAndroidNdk: false,
     needsAndroidSdk: false,
     needsCCompiler: false,
     needsJava: false,
@@ -79,6 +84,7 @@ export function needsWithoutToolchainOf(): RunCommitNeeds {
     needsWorkspace: false,
     reasons: {
       android: [],
+      androidNdk: [],
       java: [],
       npm: [],
       pinnedTools: [],

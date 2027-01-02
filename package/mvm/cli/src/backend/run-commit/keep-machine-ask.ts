@@ -101,6 +101,7 @@ export function keepMachineAskOf({
    */
   const {
     android,
+    androidNdk,
     java,
     npm,
     pinnedTools,
@@ -114,6 +115,8 @@ export function keepMachineAskOf({
   const needNames: string[] = [];
   if (android.length > 0)
     needNames.push('android',);
+  if (androidNdk.length > 0)
+    needNames.push('android-ndk',);
   if (java.length > 0)
     needNames.push('java',);
   if (npm.length > 0)

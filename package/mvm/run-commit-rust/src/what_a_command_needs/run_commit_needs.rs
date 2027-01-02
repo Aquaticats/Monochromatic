@@ -67,6 +67,7 @@ use super::need_reasons::{
     NeedReasons,
     UnknownNeed,
     android_marker_reasons,
+    android_ndk_marker_reasons,
     is_known_need_name,
     reasons_of_words,
     unknown_need_error,
@@ -84,6 +85,7 @@ use super::need_reasons::{
 /// // C_COMPILER_WORDS and JAVASCRIPT_TOOL_WORDS above
 /// ```
 use super::tool_words::{
+    ANDROID_NDK_TOOL_WORDS,
     ANDROID_TOOL_WORDS,
     C_COMPILER_WORDS,
     JAVASCRIPT_TOOL_WORDS,
@@ -103,6 +105,7 @@ use super::tool_words::{
 /// ```
 use super::what_a_package_folder_holds::{
     package_kind_of,
+    package_needs_android_ndk,
     package_needs_android_sdk,
 };
 /// What:
@@ -144,6 +147,8 @@ pub struct RunCommitNeeds {
     pub needs_workspace: bool,
     /// Whether the Android SDK and JDK must be installed.
     pub needs_android_sdk: bool,
+    /// Whether the Android NDK must be installed.
+    pub needs_android_ndk: bool,
     /// Whether only the JDK must be installed.
     pub needs_java: bool,
     /// Whether the Windows Rust target and its linker must be installed.
@@ -171,6 +176,7 @@ fn needs_without_a_lock() -> RunCommitNeeds {
     return RunCommitNeeds {
         lock_root: None,
         needs_android_sdk: false,
+        needs_android_ndk: false,
         needs_c_compiler: false,
         needs_java: false,
         needs_qml_runtime: false,
@@ -233,6 +239,10 @@ pub fn run_commit_needs_of(
         if package_needs_android_sdk(path.as_str(), lock_root.as_str(), answers) {
             reasons.add_android(path.clone());
         }
+        if package_needs_android_ndk(path.as_str(), lock_root.as_str(), answers) {
+            reasons.add_android(path.clone());
+            reasons.add_android_ndk(path.clone());
+        }
     }
     for reason in reasons_of_words(tokens.as_slice(), &C_COMPILER_WORDS) {
         reasons.add_rust(reason);
@@ -243,11 +253,19 @@ pub fn run_commit_needs_of(
     for reason in reasons_of_words(tokens.as_slice(), &ANDROID_TOOL_WORDS) {
         reasons.add_android(reason);
     }
+    for reason in reasons_of_words(tokens.as_slice(), &ANDROID_NDK_TOOL_WORDS) {
+        reasons.add_android(reason.clone());
+        reasons.add_android_ndk(reason);
+    }
     for reason in reasons_of_words(tokens.as_slice(), &TOOLCHAIN_ONLY_WORDS) {
         reasons.add_pinned_tool(reason);
     }
     for reason in android_marker_reasons(text.as_str(), tokens.as_slice()) {
         reasons.add_android(reason);
+    }
+    for reason in android_ndk_marker_reasons(text.as_str(), tokens.as_slice()) {
+        reasons.add_android(reason.clone());
+        reasons.add_android_ndk(reason);
     }
     if package_paths.is_empty() {
         for reason in reasons_of_words(tokens.as_slice(), &TASK_RUNNER_WORDS) {
@@ -257,7 +275,8 @@ pub fn run_commit_needs_of(
     apply_added_needs(added_needs, lock_root.as_str(), &mut reasons, answers)?;
     let needs_c_compiler = !reasons.rust.is_empty();
     let needs_workspace = !reasons.npm.is_empty();
-    let needs_android_sdk = !reasons.android.is_empty();
+    let needs_android_ndk = !reasons.android_ndk.is_empty();
+    let needs_android_sdk = !reasons.android.is_empty() || needs_android_ndk;
     let needs_java = !reasons.java.is_empty();
     let needs_windows_target = !reasons.windows_target.is_empty();
     let needs_qml_runtime = !reasons.qml.is_empty();
@@ -271,6 +290,7 @@ pub fn run_commit_needs_of(
     return Ok(RunCommitNeeds {
         lock_root: Some(lock_root),
         needs_android_sdk,
+        needs_android_ndk,
         needs_c_compiler,
         needs_java,
         needs_qml_runtime,

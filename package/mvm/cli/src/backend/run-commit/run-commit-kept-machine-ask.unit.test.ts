@@ -34,6 +34,7 @@ import { it, } from '../../fixture.test-limits.ts';
  */
 function needsWith(reasons: {
   readonly android?: readonly string[];
+  readonly androidNdk?: readonly string[];
   readonly java?: readonly string[];
   readonly npm?: readonly string[];
   readonly pinnedTools?: readonly string[];
@@ -43,6 +44,7 @@ function needsWith(reasons: {
 } = {},) {
   return {
     lockRoot: '/work',
+    needsAndroidNdk: (reasons.androidNdk?.length ?? 0) > 0,
     needsAndroidSdk: (reasons.android?.length ?? 0) > 0,
     needsCCompiler: (reasons.rust?.length ?? 0) > 0,
     needsJava: (reasons.java?.length ?? 0) > 0,
@@ -52,6 +54,7 @@ function needsWith(reasons: {
     needsWorkspace: (reasons.npm?.length ?? 0) > 0,
     reasons: {
       android: reasons.android ?? [],
+      androidNdk: reasons.androidNdk ?? [],
       java: reasons.java ?? [],
       npm: reasons.npm ?? [],
       pinnedTools: reasons.pinnedTools ?? [],

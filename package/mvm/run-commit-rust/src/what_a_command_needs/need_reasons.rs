@@ -36,7 +36,10 @@ use std::fmt;
 /// ```ts
 /// import { ANDROID_MARKERS } from './run-commit-package-needs.ts';
 /// ```
-use super::what_a_package_folder_holds::ANDROID_MARKERS;
+use super::what_a_package_folder_holds::{
+    ANDROID_MARKERS,
+    ANDROID_NDK_MARKERS,
+};
 
 /// What:
 ///     Bring in the list helper that keeps one text once in command order.
@@ -63,10 +66,11 @@ use super::words_of_a_command::push_once;
 /// ```ts
 /// const RUN_COMMIT_NEED_NAMES = ['rust', 'npm', 'android', 'pinned-tools'] as const;
 /// ```
-const RUN_COMMIT_NEED_NAMES: [&str; 7] = [
+const RUN_COMMIT_NEED_NAMES: [&str; 8] = [
     "rust",
     "npm",
     "android",
+    "android-ndk",
     "pinned-tools",
     "java",
     "windows-target",
@@ -152,6 +156,8 @@ impl std::error::Error for UnknownNeed {}
 pub struct NeedReasons {
     /// What asked for the Android SDK and Java.
     pub android: Vec<String>,
+    /// What asked for the Android NDK.
+    pub android_ndk: Vec<String>,
     /// What asked for only the JDK.
     pub java: Vec<String>,
     /// What asked for the repository's npm packages.
@@ -192,6 +198,24 @@ impl NeedReasons {
         reason: String,
     ) {
         push_once(&mut self.android, reason);
+    }
+
+    /// What:
+    ///     Add one reason for the Android NDK,
+    ///     keeping first-asked order.
+    /// Why:
+    ///     A package folder with native code,
+    ///     a native tool name and `--needs android-ndk` all ask for the NDK.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// reasons.androidNdk.add(reason);
+    /// ```
+    pub(crate) fn add_android_ndk(
+        &mut self,
+        reason: String,
+    ) {
+        push_once(&mut self.android_ndk, reason);
     }
 
     /// What:
@@ -403,6 +427,59 @@ pub(crate) fn android_marker_reasons(
     for token in tokens {
         let mut mentions_marker = false;
         for marker in ANDROID_MARKERS {
+            if token.contains(marker) {
+                mentions_marker = true;
+            }
+        }
+        if mentions_marker {
+            marker_reasons.push(token.clone());
+        }
+    }
+    if marker_reasons.is_empty() {
+        return vec![String::from(mentioned)];
+    }
+    return marker_reasons;
+}
+/// What:
+///     The tokens or marker text that asked for the Android NDK.
+///     Its sibling is `android_marker_reasons`,
+///     which asks for the wider Android SDK and Java set;
+///     this one names only the NDK markers.
+/// Why:
+///     A command naming `ANDROID_NDK_HOME`,
+///     `cargo-ndk` or `ndk-build` asks for the NDK group.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// androidNdkMarkerReasons({ tokens: ['ANDROID_NDK_HOME'], text: 'ANDROID_NDK_HOME' }); // ['ANDROID_NDK_HOME']
+/// ```
+pub(crate) fn android_ndk_marker_reasons(
+    text: &str,
+    tokens: &[String],
+) -> Vec<String> {
+    // The first NDK marker the command line mentions, when it mentions one.
+    let mut mentioned_marker: Option<&str> = None;
+    for marker in ANDROID_NDK_MARKERS {
+        if text.contains(marker) {
+            mentioned_marker = Some(marker);
+            break;
+        }
+    }
+    // What: stop when the command line mentions no NDK marker at all.
+    // Why: a marker ran across punctuation that the tokens dropped is still a mention of the marker.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (mentionedMarker === undefined) return [];
+    // ```
+    let Some(mentioned) = mentioned_marker else {
+        return Vec::new();
+    };
+    // The tokens that mention an NDK marker, in command order.
+    let mut marker_reasons: Vec<String> = Vec::new();
+    for token in tokens {
+        let mut mentions_marker = false;
+        for marker in ANDROID_NDK_MARKERS {
             if token.contains(marker) {
                 mentions_marker = true;
             }
