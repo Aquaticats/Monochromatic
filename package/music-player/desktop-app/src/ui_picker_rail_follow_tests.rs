@@ -653,8 +653,8 @@ fn a_listener_meets_the_letter_centered_in_its_whole_cell() {
     settle();
     advance(400);
     let names_box = box_of(&on_screen(&app, "FolderPickerPane::names-flick"));
-    let heading_seen: bool = ElementHandle::find_by_element_id(&app, "FolderPickerPane::heading-label")
-        .any(|element| {
+    let heading_seen: bool =
+        ElementHandle::find_by_element_id(&app, "FolderPickerPane::heading-label").any(|element| {
             return element.accessible_label().as_deref() == Some(chosen_label.as_str())
                 && overlaps_vertically(box_of(&element), names_box);
         });
