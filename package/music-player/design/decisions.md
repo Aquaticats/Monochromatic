@@ -8559,9 +8559,9 @@ the owner said:
 Within 1s all fine."
 
 - Nobody works on the time to open while it stays under a second on a device of that kind.
-- **Written by Claude**:
-  the second also holds for the first start after an install,
-  before Android has compiled the app.
+- The second also holds for the first start after an install,
+  before Android has compiled the app;
+  that is **written by Claude**.
   That one took 976 to 1,074 ms on the same day,
   without a profile recorded for the new window.
 - Scrolling has no such allowance:
