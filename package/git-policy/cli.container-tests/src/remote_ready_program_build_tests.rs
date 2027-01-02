@@ -4,6 +4,14 @@
 
 /// Import the build and its bounds.
 use super::*;
+/// Import the ordered environment map the disk-weight switch is set in.
+use std::collections::BTreeMap;
+/// Import the disk-weight switch and the two weight words its arguments carry.
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_constants::{
+    DISK_WEIGHT_OFF,
+    DISK_WEIGHT_SWITCH,
+    LOWEST_DISK_WEIGHT,
+};
 /// Import the gate's image-build memory and its process count for a number of processors.
 use crate::container_image_gate_limits::{
     GATE_BUILD_MEMORY,
@@ -168,8 +176,18 @@ fn both_containers_of_the_program_build_carry_their_bounds() {
     assert_eq!(build_words[0], memory);
     assert!(holds(image, &build_words), "{image:?}");
 
-    let run_words: Vec<String> =
-        run_limit_arguments(&build_bounds(), true, &mut DiskWeightOptions::default());
+    let environment: BTreeMap<String, String> = BTreeMap::from([(
+        String::from(DISK_WEIGHT_SWITCH),
+        String::from(DISK_WEIGHT_OFF),
+    )]);
+    let mut options: DiskWeightOptions<'_> = DiskWeightOptions {
+        environment: Some(&environment),
+        control_group_root: None,
+        user_id: None,
+        rootful: None,
+        stderr: None,
+    };
+    let run_words: Vec<String> = run_limit_arguments(&build_bounds(), true, &mut options);
     let processes: u64 = processes_for_test_threads(f64::from(PROGRAM_BUILD_CPUS));
     assert_eq!(
         run_words[..3],
@@ -180,6 +198,9 @@ fn both_containers_of_the_program_build_carry_their_bounds() {
         ]
     );
     assert!(holds(run, &run_words), "{run:?}");
+    let weight: String = format!("--blkio-weight={LOWEST_DISK_WEIGHT}");
+    let conf: String = format!("--cgroup-conf=io.weight={LOWEST_DISK_WEIGHT}");
+    assert_eq!(run.contains(&weight), run.contains(&conf), "{run:?}");
     // A word after the image belongs to the program in the container, not to podman.
     let image_at: usize = run
         .iter()

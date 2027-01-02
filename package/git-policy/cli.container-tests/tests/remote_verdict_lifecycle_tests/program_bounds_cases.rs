@@ -1,7 +1,12 @@
 //! Container bounds,
 //! identity and image helper tests of the gate program.
 
-use std::path::PathBuf;
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight::DiskWeightOptions;
 
@@ -24,25 +29,66 @@ use git_policy_cli_container_tests::remote_verdict_script_constants::GATE_SNAPSH
 
 use crate::remote_verdict_support::scratch_dir;
 
-#[test]
-fn container_bounds_follow_shared_limits_and_filter_disk_weight() {
-    let scratch = scratch_dir("program-bounds");
-    let missing_root: PathBuf = scratch.path().join("missing-cgroup-root");
-    let profile = SyscallProfile {
-        arguments: vec![
-            String::from("--env"),
-            String::from("CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1"),
-        ],
-        lines: Vec::new(),
+/// Write one file of a made-up control-group hierarchy.
+fn write_control_group_file(
+    path: &Path,
+    text: &str,
+) {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).expect("control-group directory is created");
+    }
+    fs::write(path, text).expect("control-group file is written");
+}
+
+/// Build a made-up rootful hierarchy with or without the disk controller.
+fn cgroup_root(
+    scratch: &Path,
+    with_io_controller: bool,
+) -> PathBuf {
+    let root: PathBuf = scratch.join(if with_io_controller {
+        "with-io-controller"
+    } else {
+        "without-io-controller"
+    });
+    let controllers: &str = if with_io_controller {
+        "cpu io\n"
+    } else {
+        "cpu memory\n"
     };
-    let mut options = DiskWeightOptions {
-        environment: None,
-        control_group_root: Some(missing_root.as_path()),
-        user_id: None,
-        rootful: None,
-        stderr: None,
+    write_control_group_file(root.join("cgroup.controllers").as_path(), controllers);
+    if with_io_controller {
+        write_control_group_file(root.join("cgroup.subtree_control").as_path(), "cpu io\n");
+        write_control_group_file(root.join("io.cost.model").as_path(), "");
+        write_control_group_file(
+            root.join("machine.slice").join("cgroup.controllers").as_path(),
+            "cpu io\n",
+        );
+        write_control_group_file(
+            root.join("machine.slice").join("io.weight").as_path(),
+            "default 100\n",
+        );
+    }
+    return root;
+}
+
+/// Build the disk-weight options a made-up control-group hierarchy answers.
+fn disk_weight_options<'options>(
+    environment: &'options BTreeMap<String, String>,
+    root: &'options Path,
+    sink: &'options mut Vec<u8>,
+) -> DiskWeightOptions<'options> {
+    return DiskWeightOptions {
+        environment: Some(environment),
+        control_group_root: Some(root),
+        user_id: Some(1000),
+        rootful: Some(true),
+        stderr: Some(sink),
     };
-    let shared: Vec<String> = vec![
+}
+
+/// The shared arguments every gate container carries.
+fn shared_arguments() -> Vec<String> {
+    return vec![
         String::from("--rm"),
         String::from("--init"),
         String::from("--network=none"),
@@ -51,50 +97,64 @@ fn container_bounds_follow_shared_limits_and_filter_disk_weight() {
         String::from("--env"),
         String::from("CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1"),
     ];
-    let mut suite_expected: Vec<String> = shared.clone();
-    suite_expected.extend([
+}
+
+/// The two disk-weight words.
+fn disk_weight_words() -> Vec<String> {
+    return vec![
+        String::from("--blkio-weight=10"),
+        String::from("--cgroup-conf=io.weight=10"),
+    ];
+}
+
+#[test]
+fn container_bounds_follow_shared_limits_and_filter_disk_weight() {
+    let scratch = scratch_dir("program-bounds");
+    let profile = SyscallProfile {
+        arguments: vec![
+            String::from("--env"),
+            String::from("CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1"),
+        ],
+        lines: Vec::new(),
+    };
+    let environment: BTreeMap<String, String> = BTreeMap::new();
+    let shared: Vec<String> = shared_arguments();
+    let mut base_suite: Vec<String> = shared.clone();
+    base_suite.extend([
         String::from("--memory=4g"),
         String::from("--cpus=4"),
         String::from("--pids-limit=1024"),
-        String::from("--blkio-weight=10"),
-        String::from("--cgroup-conf=io.weight=10"),
     ]);
-    let mut clippy_expected: Vec<String> = shared.clone();
-    clippy_expected.extend([
+    let mut base_clippy: Vec<String> = shared.clone();
+    base_clippy.extend([
         String::from("--memory=8g"),
         String::from("--cpus=4"),
         String::from("--pids-limit=1024"),
-        String::from("--blkio-weight=10"),
-        String::from("--cgroup-conf=io.weight=10"),
     ]);
-    let complete: ProgramContainerBounds =
-        container_bounds_for_cpus(4, true, &profile, &mut options);
-    assert_eq!(complete.suite, suite_expected);
-    assert_eq!(complete.clippy, clippy_expected);
-    let filtered: ProgramContainerBounds =
-        container_bounds_for_cpus(4, false, &profile, &mut options);
-    let stripped_suite: Vec<String> = suite_expected
-        .into_iter()
-        .filter(|word| {
-            return !word.starts_with("--blkio-weight=")
-                && !word.starts_with("--cgroup-conf=io.weight=");
-        })
-        .collect();
-    let stripped_clippy: Vec<String> = clippy_expected
-        .into_iter()
-        .filter(|word| {
-            return !word.starts_with("--blkio-weight=")
-                && !word.starts_with("--cgroup-conf=io.weight=");
-        })
-        .collect();
-    assert_eq!(filtered.suite, stripped_suite);
-    assert_eq!(filtered.clippy, stripped_clippy);
+    for with_io_controller in [true, false] {
+        let root: PathBuf = cgroup_root(scratch.path(), with_io_controller);
+        let mut sink: Vec<u8> = Vec::new();
+        let mut options = disk_weight_options(&environment, root.as_path(), &mut sink);
+        let mut expected_suite: Vec<String> = base_suite.clone();
+        let mut expected_clippy: Vec<String> = base_clippy.clone();
+        if with_io_controller {
+            expected_suite.extend(disk_weight_words());
+            expected_clippy.extend(disk_weight_words());
+        }
+        let complete: ProgramContainerBounds =
+            container_bounds_for_cpus(4, true, &profile, &mut options);
+        assert_eq!(complete.suite, expected_suite);
+        assert_eq!(complete.clippy, expected_clippy);
+        let filtered: ProgramContainerBounds =
+            container_bounds_for_cpus(4, false, &profile, &mut options);
+        assert_eq!(filtered.suite, base_suite);
+        assert_eq!(filtered.clippy, base_clippy);
+    }
 }
 
 #[test]
 fn eight_processors_grow_the_rented_gate_containers_and_suite_memory() {
     let scratch = scratch_dir("program-bounds-eight");
-    let missing_root: PathBuf = scratch.path().join("missing-cgroup-root");
     let profile = SyscallProfile {
         arguments: vec![
             String::from("--env"),
@@ -102,42 +162,37 @@ fn eight_processors_grow_the_rented_gate_containers_and_suite_memory() {
         ],
         lines: Vec::new(),
     };
-    let mut options = DiskWeightOptions {
-        environment: None,
-        control_group_root: Some(missing_root.as_path()),
-        user_id: None,
-        rootful: None,
-        stderr: None,
-    };
-    let shared: Vec<String> = vec![
-        String::from("--rm"),
-        String::from("--init"),
-        String::from("--network=none"),
-        String::from("--security-opt"),
-        String::from("apparmor=unconfined"),
-        String::from("--env"),
-        String::from("CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1"),
-    ];
-    let mut suite_expected: Vec<String> = shared.clone();
-    suite_expected.extend([
+    let environment: BTreeMap<String, String> = BTreeMap::new();
+    let shared: Vec<String> = shared_arguments();
+    let mut base_suite: Vec<String> = shared.clone();
+    base_suite.extend([
         String::from("--memory=8g"),
         String::from("--cpus=8"),
         String::from("--pids-limit=2048"),
-        String::from("--blkio-weight=10"),
-        String::from("--cgroup-conf=io.weight=10"),
     ]);
-    let mut clippy_expected: Vec<String> = shared.clone();
-    clippy_expected.extend([
+    let mut base_clippy: Vec<String> = shared.clone();
+    base_clippy.extend([
         String::from("--memory=8g"),
         String::from("--cpus=8"),
         String::from("--pids-limit=2048"),
-        String::from("--blkio-weight=10"),
-        String::from("--cgroup-conf=io.weight=10"),
     ]);
-    let complete: ProgramContainerBounds =
-        container_bounds_for_cpus(8, true, &profile, &mut options);
-    assert_eq!(complete.suite, suite_expected);
-    assert_eq!(complete.clippy, clippy_expected);
+    for with_io_controller in [true, false] {
+        let root: PathBuf = cgroup_root(scratch.path(), with_io_controller);
+        for include_disk_weight in [true, false] {
+            let mut sink: Vec<u8> = Vec::new();
+            let mut options = disk_weight_options(&environment, root.as_path(), &mut sink);
+            let mut expected_suite: Vec<String> = base_suite.clone();
+            let mut expected_clippy: Vec<String> = base_clippy.clone();
+            if with_io_controller && include_disk_weight {
+                expected_suite.extend(disk_weight_words());
+                expected_clippy.extend(disk_weight_words());
+            }
+            let complete: ProgramContainerBounds =
+                container_bounds_for_cpus(8, include_disk_weight, &profile, &mut options);
+            assert_eq!(complete.suite, expected_suite);
+            assert_eq!(complete.clippy, expected_clippy);
+        }
+    }
 }
 
 #[test]
@@ -148,13 +203,9 @@ fn the_gate_program_bounds_read_this_machines_processor_count() {
         arguments: Vec::new(),
         lines: Vec::new(),
     };
-    let mut options = DiskWeightOptions {
-        environment: None,
-        control_group_root: Some(missing_root.as_path()),
-        user_id: None,
-        rootful: None,
-        stderr: None,
-    };
+    let environment: BTreeMap<String, String> = BTreeMap::new();
+    let mut sink: Vec<u8> = Vec::new();
+    let mut options = disk_weight_options(&environment, missing_root.as_path(), &mut sink);
     let count: u32 = rented_machine_processor_count();
     let system_threads: usize =
         std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get);

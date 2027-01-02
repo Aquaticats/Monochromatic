@@ -171,3 +171,30 @@ fn a_rootless_v2_hierarchy_with_delegated_io_is_available() {
         DiskWeightSupport::Available
     );
 }
+
+#[test]
+fn this_machines_control_groups_say_what_disk_weight_they_take() {
+    let support: DiskWeightSupport = disk_weight_support_of(Path::new(CGROUP_ROOT), None, None);
+    let environment: BTreeMap<String, String> = BTreeMap::new();
+    let mut sink: Vec<u8> = Vec::new();
+    let mut options: DiskWeightOptions<'_> = DiskWeightOptions {
+        environment: Some(&environment),
+        control_group_root: None,
+        user_id: None,
+        rootful: None,
+        stderr: Some(&mut sink),
+    };
+    let arguments: Vec<String> = disk_weight_arguments(&mut options);
+    let both: Vec<String> = vec![
+        format!("--blkio-weight={LOWEST_DISK_WEIGHT}"),
+        format!("--cgroup-conf=io.weight={LOWEST_DISK_WEIGHT}"),
+    ];
+    println!(
+        "this machine's control groups answer {support} and its disk-weight arguments are {arguments:?}"
+    );
+    if support == DiskWeightSupport::Absent {
+        assert_eq!(arguments, Vec::<String>::new());
+    } else {
+        assert_eq!(arguments, both);
+    }
+}
