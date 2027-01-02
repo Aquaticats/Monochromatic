@@ -15,8 +15,19 @@ import { join, } from 'node:path';
 
 import type { CachyosLevel, } from '@monochromatic-dev/cachyos-image-core/ts';
 
+import {
+  COMPILED_PROGRAM_BUILD_VERSION,
+  type CompiledProgramRecipeEntries,
+} from '@monochromatic-dev/mvm-dev-tools-recipe/ts/compiled-program-recipe.ts';
 import { CACHE_DIR, } from './config.ts';
 import type { DevToolsSystem, } from './dev-tools-recipe-systems.ts';
+
+export {
+  COMPILED_PROGRAM_BUILD_VERSION,
+  COMPILED_PROGRAM_GUEST_DIR,
+  type CompiledProgramRecipeEntries,
+  type CompiledProgramRecipeEntry,
+} from '@monochromatic-dev/mvm-dev-tools-recipe/ts/compiled-program-recipe.ts';
 
 //region Constants
 
@@ -26,12 +37,6 @@ import type { DevToolsSystem, } from './dev-tools-recipe-systems.ts';
  source address, source sha256 and destination path.
  */
 export const COMPILED_PROGRAM_BUILDER_ENV = 'MVM_DEV_TOOLS_COMPILED_BUILDER';
-
-/**
- Version of the remote build recipe, part of each cache key so a changed build
- recipe makes a fresh archive.
- */
-export const COMPILED_PROGRAM_BUILD_VERSION = 1;
 
 /**
  Folder names and guest paths of each program the recipe compiles.
@@ -44,11 +49,6 @@ export const COMPILED_PROGRAMS = {
     archivePath: '/root/mvm-compiled-openssh.tar.gz',
   },
 } as const;
-
-/**
- Folder inside a baked image where the recipe reads the finished archives.
- */
-export const COMPILED_PROGRAM_GUEST_DIR = '/root/mvm-dev-tools-compiled';
 
 /**
  Names of the finished archive and its checksum for one program, on this host,
@@ -156,24 +156,6 @@ export type CompiledProgramBuilder = (input: {
   readonly key: string;
   readonly program: DevToolsCompiledProgramInput;
 },) => Promise<void>;
-
-/**
- What the recipe needs to install one program from a finished archive.
- */
-export type CompiledProgramRecipeEntry = {
-  /**
-   Sha256 of the finished archive.
-   */
-  readonly sha256: string;
-};
-
-/**
- Recipe entries for the compiled archives, one optional per program.
- */
-export type CompiledProgramRecipeEntries = {
-  readonly git?: CompiledProgramRecipeEntry;
-  readonly openssh?: CompiledProgramRecipeEntry;
-};
 
 /**
  One finished archive or checksum file a seed ISO carries into the guest.

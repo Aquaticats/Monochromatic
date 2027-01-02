@@ -533,6 +533,7 @@ fn a_claimed_push_is_reported_and_other_work_is_not() {
     .expect("claim");
     assert!(claimed.is_some());
     snapshot_linked_worktrees(repo.common.as_path());
+    end_snapshot_claimants(snapshot_of(&repo).as_path());
     std::fs::remove_dir_all(&repo.linked).expect("Git removes the worktree");
     settle_removals(repo.common.as_path());
     let texts: Vec<String> = shown(&repo);
@@ -754,13 +755,187 @@ fn a_push_record_that_moved_between_states_is_found_where_it_is() {
         .expect("read")
         .expect("found where it moved to");
     assert_eq!(moved.0, CLAIMED);
-    assert_eq!(moved.1, pending.1, "the same record");
+    assert_eq!(id_of_entry(moved.1.as_str()), pending.1, "the same record");
     assert!(
         locate_push_record(work.as_path(), "push-finished")
             .expect("read")
             .is_none(),
         "a record in neither state has finished"
     );
+    remove(repo.root.as_path());
+}
+
+/// What:
+///  Makes every claimant record copied into `snapshot` name a process that is not running.
+/// Why:
+///  A control needs a snapshot whose claim's process has ended without waiting for a process to end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const folder of readdirSync(join(snapshot, 'work', 'claimants'))) writeFileSync(join(folder, 'process'), deadOwner.token());
+/// ```
+fn end_snapshot_claimants(snapshot: &Path) {
+    let root: PathBuf = snapshot.join(WORK).join("claimants");
+    let Ok(listing) = std::fs::read_dir(root.as_path()) else {
+        return;
+    };
+    // What: the owner record of a process whose number no live process has.
+    // Why:  the claim then has no process that still runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const dead = { pid: 2147483647, birthIdentity: 'linux:1', pidNamespace: currentPidNamespace() };
+    // ```
+    let dead = crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner {
+        pid: i64::from(i32::MAX),
+        birth_identity: String::from("linux:1"),
+        pid_namespace: crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace(),
+    };
+    for folder in listing.flatten() {
+        std::fs::write(folder.path().join("process"), dead.token().as_bytes())
+            .expect("the claim's process record");
+    }
+}
+
+/// What:
+///  A claimed push whose snapshot keeps its live claimant is neither called lost nor removed from the snapshot,
+///  and once that process is dead the next command reports it as today.
+/// Why:
+///  A snapshot's claimed push is a push in flight only while the process the claim names still runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// claim(); snapshot(); rmWorktree(); expect(settle()).not.toContainLost(); endClaimant(); expect(settle()).toContainLost();
+/// ```
+#[test]
+fn a_snapshot_claimed_push_is_lost_only_after_its_process_ends() {
+    let repo: Repo = repo("rescue-live-claimant");
+    let work: PathBuf = work_directory(repo.linked.as_path());
+    enqueue(work.as_path(), &item(WorkKind::Push, COMMIT)).expect("push");
+    let claimed = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_next_of(
+        work.as_path(),
+        &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime::read(),
+        &[WorkKind::Push],
+    )
+    .expect("claim");
+    assert!(claimed.is_some());
+    assert!(snapshot_linked_worktrees(repo.common.as_path()).is_empty());
+    assert!(snapshot_has_in_flight_push(
+        repo.common.as_path(),
+        instance_of(repo.linked.as_path()).as_str(),
+    ));
+    std::fs::remove_dir_all(&repo.linked).expect("Git removes the worktree");
+    assert!(settle_removals(repo.common.as_path()).is_empty());
+    assert!(
+        shown(&repo).is_empty(),
+        "a live claimed push is not called lost"
+    );
+    assert!(
+        snapshot_of(&repo).exists(),
+        "the snapshot stays while the claim's process lives"
+    );
+    end_snapshot_claimants(snapshot_of(&repo).as_path());
+    assert!(!snapshot_has_in_flight_push(
+        repo.common.as_path(),
+        instance_of(repo.linked.as_path()).as_str(),
+    ));
+    assert!(settle_removals(repo.common.as_path()).is_empty());
+    let texts: Vec<String> = shown(&repo);
+    assert_eq!(texts.len(), 1, "{texts:?}");
+    assert!(texts[0].contains(COMMIT), "{texts:?}");
+    assert!(!snapshot_of(&repo).exists(), "the settled snapshot is gone");
+    remove(repo.root.as_path());
+}
+
+/// What:
+///  A stale snapshot whose claimed push names no living process is not a push in flight.
+/// Why:
+///  A snapshot of a worktree that was not removed can hold a claimed push whose push arrived long ago,
+///  and it must not keep the service alive when that worktree is truly removed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// snapshot(); rmSnapshotClaimants(); expect(snapshotHasInFlightPush()).toBe(false);
+/// ```
+#[test]
+fn a_stale_snapshot_claim_without_a_living_claimant_is_not_a_push_in_flight() {
+    let repo: Repo = repo("rescue-stale-snapshot");
+    let work: PathBuf = work_directory(repo.linked.as_path());
+    enqueue(work.as_path(), &item(WorkKind::Push, COMMIT)).expect("push");
+    let claimed = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_next_of(
+        work.as_path(),
+        &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime::read(),
+        &[WorkKind::Push],
+    )
+    .expect("claim");
+    assert!(claimed.is_some());
+    assert!(snapshot_linked_worktrees(repo.common.as_path()).is_empty());
+    std::fs::remove_dir_all(snapshot_of(&repo).join(WORK).join("claimants"))
+        .expect("the stale snapshot holds no claimant record");
+    assert!(!snapshot_has_in_flight_push(
+        repo.common.as_path(),
+        instance_of(repo.linked.as_path()).as_str(),
+    ));
+    std::fs::remove_dir_all(&repo.linked).expect("Git removes the worktree");
+    assert!(settle_removals(repo.common.as_path()).is_empty());
+    let texts: Vec<String> = shown(&repo);
+    assert_eq!(texts.len(), 1, "the dead claim is reported: {texts:?}");
+    assert!(texts[0].contains(COMMIT), "{texts:?}");
+    remove(repo.root.as_path());
+}
+
+/// What:
+///  A snapshot claim stamped in an earlier boot of this machine is not a push in flight,
+///  even when its copied claimant record names a process that still lives.
+/// Why:
+///  A restart ends every process of the boot before it,
+///  so after the next start the person is told the push may not have finished rather than waiting on a file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// claim(); snapshot(); stampEarlierBoot(); expect(snapshotHasInFlightPush()).toBe(false);
+/// ```
+#[test]
+fn a_snapshot_claim_of_an_earlier_boot_is_not_a_push_in_flight() {
+    let repo: Repo = repo("rescue-earlier-boot");
+    let work: PathBuf = work_directory(repo.linked.as_path());
+    enqueue(work.as_path(), &item(WorkKind::Push, COMMIT)).expect("push");
+    let claimed = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_next_of(
+        work.as_path(),
+        &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime::read(),
+        &[WorkKind::Push],
+    )
+    .expect("claim");
+    assert!(claimed.is_some());
+    assert!(snapshot_linked_worktrees(repo.common.as_path()).is_empty());
+    let claimed_path: PathBuf = files_of(snapshot_of(&repo).join(WORK).as_path())
+        .into_iter()
+        .find(|path| return name_of(path.as_path()).starts_with("claimed-"))
+        .expect("the claimed push copy");
+    let old_name: String = name_of(claimed_path.as_path());
+    let claim: &str = old_name.strip_prefix("claimed-").expect("the state prefix");
+    let (generation, _stamp) = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::parse_claim_name(claim)
+        .expect("the claim's generation and stamp");
+    let earlier_boot: &str = "0123456789abcdef0123456789abcdef";
+    let old_stamp: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime =
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime::read()
+            .in_boot(earlier_boot);
+    let renamed: PathBuf = claimed_path
+        .parent()
+        .expect("work folder")
+        .join(format!(
+            "claimed-{}",
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::claim_file_name(
+                id_of_entry(claim),
+                generation,
+                &old_stamp
+            )
+        ));
+    std::fs::rename(claimed_path.as_path(), renamed.as_path()).expect("the earlier boot's claim");
+    assert!(!snapshot_has_in_flight_push(
+        repo.common.as_path(),
+        instance_of(repo.linked.as_path()).as_str(),
+    ));
     remove(repo.root.as_path());
 }
 

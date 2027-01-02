@@ -12,6 +12,11 @@ import { once, } from 'node:events';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import {
+  CommandArgumentTooLongError,
+  isArgumentTooLong,
+} from '../spawn-errors.ts';
+
 /**
  Logger root for mvm after removing the package log shim.
  */
@@ -197,23 +202,32 @@ export async function runCommandKeepingItsOutput({
   /**
    The started command.
    */
-  const child: ChildProcess = spawn(
-    executable,
-    args,
-    {
-      detached,
-      ...(cwd === undefined ? {} : { cwd, }),
-      env: {
-        ...process.env,
-        ...env,
-      },
-      stdio: [
-        stdinMode,
-        'pipe',
-        'pipe',
-      ],
-    },
-  );
+  const child: ChildProcess = (function startChild(): ChildProcess {
+    try {
+      return spawn(
+        executable,
+        args,
+        {
+          detached,
+          ...(cwd === undefined ? {} : { cwd, }),
+          env: {
+            ...process.env,
+            ...env,
+          },
+          stdio: [
+            stdinMode,
+            'pipe',
+            'pipe',
+          ],
+        },
+      );
+    }
+    catch (error: unknown) {
+      if (isArgumentTooLong(error,))
+        throw new CommandArgumentTooLongError();
+      throw error;
+    }
+  })();
   try {
     await once(
       child,
@@ -222,6 +236,8 @@ export async function runCommandKeepingItsOutput({
   }
   catch (error: unknown) {
     child.kill(killSignal,);
+    if (isArgumentTooLong(error,))
+      throw new CommandArgumentTooLongError();
     throw error;
   }
   if ((child.stdout === null) || (child.stderr === null))

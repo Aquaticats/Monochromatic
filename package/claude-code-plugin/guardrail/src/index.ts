@@ -22,27 +22,7 @@
  @module
  */
 
-import {
-  guardrailParser,
-  guardrailWriter,
-  type GuardrailOutput,
-} from '@monochromatic-dev/claude-code-plugin-source/handler/guardrail';
 import { runHookPlugin, } from '@monochromatic-dev/claude-code-plugin-source/runtime';
+import { GUARDRAIL_HOOK, } from '@monochromatic-dev/claude-code-plugin-source/hook-entry/hook-entries';
 
-import { guardrailWithHeavyWorkNote, } from './guardrail-with-heavy-work-note.ts';
-
-await runHookPlugin({
-  name: 'guardrail',
-  deadlineAnswer: function deadlineAnswer({ deadlineMs, },): GuardrailOutput {
-    return {
-      hookSpecificOutput: {
-        hookEventName: 'PreToolUse',
-        permissionDecision: 'deny',
-        permissionDecisionReason: `guardrail met its ${String(deadlineMs,)} ms bound before it finished judging this call, so the call was refused and did not run. Run the call again.`,
-      },
-    };
-  },
-  parser: guardrailParser,
-  handler: guardrailWithHeavyWorkNote,
-  writer: guardrailWriter,
-},);
+await runHookPlugin(GUARDRAIL_HOOK,);

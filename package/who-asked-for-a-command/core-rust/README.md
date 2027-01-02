@@ -22,6 +22,8 @@ signal state or output streams by itself.
 `WhoAsked::of_this_process()` makes a value from a program's own process as it stands at that call,
 `WhoAsked::from_parts` makes one from parts a server or a test gives it,
 and `with_standard_input` attaches one caller's input to that value.
+`WhoAsked::with_environment_text` copies one with one variable set,
+so a provider call can carry a record's placement without changing the process or the caller's own value.
 
 `WhoAsked` knows nothing about any program's machines,
 providers or command line.

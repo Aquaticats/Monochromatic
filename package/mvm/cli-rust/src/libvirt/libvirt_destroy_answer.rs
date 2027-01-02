@@ -226,7 +226,7 @@ use crate::libvirt::libvirt_tool::tool_command;
 
 /// Import the record-folder finder and the provider-record removal.
 /// What:
-///     `provider_records_dir` answers the trimmed override or the folder under HOME,
+///     `provider_records_dir_for` answers the trimmed override or the folder under HOME,
 ///     `record_wants_removal` decides whether the valid record is this backend's,
 ///     and `remove_record` unlinks it and its temporary files.
 ///     Their sibling is today's provider-record store.
@@ -243,7 +243,7 @@ use crate::files_and_records_of_this_computer::provider_record_removal::{
 };
 /// Import the provider-record folder finder.
 /// What:
-///     `provider_records_dir` answers the trimmed `MVM_PROVIDER_RECORDS_DIR` override or the folder under HOME.
+///     `provider_records_dir_for` answers the trimmed `MVM_PROVIDER_RECORDS_DIR` override or the folder under HOME.
 ///     Its sibling is the record reader that uses the folder.
 /// Why:
 ///     An unresolvable folder is handed over before libvirt changes anything.

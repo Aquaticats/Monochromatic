@@ -127,7 +127,7 @@ use std::time::{
 /// What:
 ///     `write_info_line_for` writes one line with the ISO moment and the tags to the caller's output,
 ///     and ignores a failed write or flush.
-///     Its siblings are `say_info_line` and `say_mvm_info_line_for`,
+///     Its siblings are `say_info_line_for` and `say_mvm_info_line_for`,
 /// which build the tags.
 /// Why:
 ///     Each info line reaches the output of the caller this command serves.
@@ -155,32 +155,12 @@ pub(crate) fn write_info_line_for(
     let _ = who.write_output(line.as_bytes());
 }
 
-/// Write one today's logger info line with the `mvm` root tag and a caller's tag.
-/// What:
-///     `pub(crate) fn say_info_line(tag: &str, message: String)` writes the line with the ISO moment,
-///     the `mvm` tag and the caller's tag to standard output.
-///     Its sibling is `say_mvm_info_line_for`,
-/// for a line carrying only the root tag.
-/// Why:
-///     Today's destroy prints each line when it becomes true,
-///     and a reader whose pipe is closed still leaves the machine to be ended.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function sayInfoLine(tag: string, message: string): void { process.stdout.write(`[info] [${new Date().toISOString()}] [mvm] [${tag}] ${message}\n`); }
-/// ```
-pub(crate) fn say_info_line(
-    tag: &str,
-    message: String,
-) {
-    return say_info_line_for(&WhoAsked::of_this_process(), tag, message);
-}
-
 /// Write one today's logger info line with the `mvm` root tag for who asked.
 /// What:
 ///     `say_info_line_for` writes the line with the ISO moment,
 ///     the `mvm` tag and the caller's tag to who asked's output.
-///     Its sibling `say_info_line` keeps the process value for providers not moved yet.
+///     Its sibling is `say_mvm_info_line_for`,
+/// for a line carrying only the root tag.
 /// Why:
 ///     Two commands in one server print their info lines to their own outputs.
 ///

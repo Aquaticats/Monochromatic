@@ -46,7 +46,11 @@ import {
 import { waitForBakeMachineHalt, } from './stored-image-bake-halt.ts';
 import { throwIfAborted, } from './stored-image-bake-failure.ts';
 import { removeBakeResources, } from './stored-image-bake-removal.ts';
-import { storedImageBakeRecipeOf, } from './stored-image-bake-recipe.ts';
+import {
+  NO_STORED_RECIPE_IMAGE,
+  newestStoredImageOfRecipe,
+  storedImageBakeRecipeOf,
+} from './stored-image-bake-recipe.ts';
 import {
   bakeMachineNameOf,
   storedImageLabels,
@@ -122,6 +126,12 @@ export type GcloudStoredImageBakeOutcome =
      */
     readonly digest: string;
   }
+    | {
+      /**
+       A fresh stored image already carries this bake's recipe digest.
+       */
+      readonly state: 'already-baked';
+    }
     | {
       /**
        Another bake already held the backend's bake lock.
@@ -364,6 +374,20 @@ export async function bakeGcloudDevToolsImage({
     ...((signal === undefined) ? {} : { signal }),
     step: 'reading the recipe',
   },);
+  /**
+   Name of the fresh stored image of this bake's recipe, when one stands.
+   */
+  const currentImage = await newestStoredImageOfRecipe({
+    digest: recipe.digest,
+    nowMs,
+    project,
+    rl,
+    system,
+  },);
+  if (currentImage !== NO_STORED_RECIPE_IMAGE) {
+    rl.info(`the newest Google Cloud ${(system === 'cachyos') ? 'CachyOS dev-tools' : 'dev-tools'} image ${currentImage} was made from this bake's recipe digest ${recipe.digest} and is under 24 hours old, so no bake is needed`,);
+    return { state: 'already-baked', };
+  }
   /**
    Plain CachyOS image the CachyOS bake's machine starts from, made now when no
    fresh one is stored; absent for the Ubuntu bake.
