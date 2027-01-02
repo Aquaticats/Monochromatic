@@ -44,7 +44,6 @@ pub use place_name_limits::PlaceNameLimits;
 pub use worktree_words::{
     WorktreeWordsInput,
     run_commit_words_of,
-    worktree_top_of,
 };
 pub use digests_and_legacy_names::{
     legacy_worktree_machine_name_of,

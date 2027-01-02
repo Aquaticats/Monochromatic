@@ -34,7 +34,6 @@ use monochromatic_mvm_run_commit::names_of_a_run::{
     validate_rfc1123_template_name,
     words_of,
     worktree_digest_of,
-    worktree_top_of,
 };
 /// Import the JSON builder and reader for the Node answers.
 use serde_json::{
@@ -618,7 +617,13 @@ fn names_match_typescript() {
         .collect();
     assert_eq!(machine_rust, machine_ts, "machine_name_for differs");
     // The refusal sentence itself, not just the thrown value.
-    let refused = worktree_top_of("no-such-folder", None);
+    let refused = run_commit_words_of(&WorktreeWordsInput {
+        root: "no-such-folder",
+        top_stdout: None,
+        branch_stdout: None,
+        package_folders: &[],
+        prefix: None,
+    });
     assert_eq!(
         refused,
         Err(String::from(

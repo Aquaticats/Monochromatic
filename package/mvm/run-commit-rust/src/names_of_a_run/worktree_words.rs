@@ -62,7 +62,7 @@ pub struct WorktreeWordsInput<'a> {
 /// ```ts
 /// function worktreeTopOf(root: string, answer: GitAnswer): string
 /// ```
-pub fn worktree_top_of(
+fn worktree_top_of(
     root: &str,
     top_stdout: Option<&str>,
 ) -> Result<String, String> {
