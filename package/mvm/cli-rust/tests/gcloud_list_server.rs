@@ -719,8 +719,10 @@ fn the_server_holds_no_folder_or_open_file_of_a_client_after_its_command_ends() 
         "the server must hold no file of the client after its command ended: {held:?}"
     );
     let other_project: &str = "green-example-project";
-    let other_env: [(&str, &str); 2] = [
+    let other_env: [(&str, &str); 4] = [
         (SERVER_SWITCH_ENV, "1"),
+        (SERVER_IDLE_MS_ENV, "1500"),
+        (SERVER_BUILD_ID_ENV, "build-holds"),
         ("MVM_GCLOUD_PROJECT", other_project),
     ];
     let _ = take_counts(&server.log);
