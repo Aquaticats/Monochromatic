@@ -372,7 +372,7 @@ fn the_picker_server_answers_a_new_client_in_every_state() {
     };
     let said_something = |connection: &mut dyn ServerConnection| -> ServerAnswer {
         let mut word: [u8; 1] = [0; 1];
-        match connection.read(&mut word) {
+        return match connection.read(&mut word) {
             Ok(0) => return ServerAnswer::ClosedWithoutWord,
             Ok(_) => return ServerAnswer::SaidSomething,
             Err(error)
@@ -382,7 +382,7 @@ fn the_picker_server_answers_a_new_client_in_every_state() {
                 return ServerAnswer::ClosedWithoutWord;
             }
             Err(_) => return ServerAnswer::SaidNothing,
-        }
+        };
     };
     let waiting_for_end: Arc<Mutex<Option<UnixStream>>> = Arc::new(Mutex::new(None));
     let stick_name = name.clone();
