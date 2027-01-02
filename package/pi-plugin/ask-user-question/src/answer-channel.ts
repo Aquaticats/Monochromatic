@@ -114,18 +114,37 @@ export async function createAnswerChannel(): Promise<AnswerChannel> {
       );
     },
   );
+  /**
+   Deferred listen outcome; opening errors become plain tool failures.
+   */
+  const listening = Promise.withResolvers<void>();
+  server.on(
+    'error',
+    function handleServerError(error: Error,): void {
+      if (server.listening) {
+        l.warn(`answer channel accept failed: ${String(error,)}`,);
+        return;
+      }
+      listening.reject(new Error(
+        'The answer channel could not open a local listener for the answer helper. Retry the question; restart Pi if it keeps failing.',
+        { cause: error, },
+      ),);
+    },
+  );
   // The listening server stays referenced because it is not unref'd, so a detached
   // terminal launch cannot let an otherwise idle requester exit before the helper
   // connects or the caller cancels.
-  server.listen({
-    host: LOOPBACK_HOST,
-    port: 0,
-    exclusive: true,
-  },);
-  await once(
-    server,
-    'listening',
+  server.listen(
+    {
+      host: LOOPBACK_HOST,
+      port: 0,
+      exclusive: true,
+    },
+    function reportListening(): void {
+      listening.resolve();
+    },
   );
+  await listening.promise;
   /**
    Bound endpoint assigned by operating system.
    */

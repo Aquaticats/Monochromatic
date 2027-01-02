@@ -133,30 +133,15 @@ const VERBOSE_ENV: &str = "MONOCHROMATIC_VERBOSE";
 /// ```
 const LOG_CONSOLE_ENV: &str = "MONOCHROMATIC_LOG_CONSOLE";
 
-/// Whether the logger would print debug lines or route lines elsewhere.
+/// Whether the logger would print debug lines or route lines elsewhere for who asked.
 /// What:
-///     `pub(crate) fn logging_differs_from_plain() -> bool` checks `MONOCHROMATIC_VERBOSE` for `true`
-///     and `MONOCHROMATIC_LOG_CONSOLE` for `off` or `stderr`.
+///     `logging_differs_from_plain_for` checks who asked's `MONOCHROMATIC_VERBOSE` for `true`
+///     and its `MONOCHROMATIC_LOG_CONSOLE` for `off` or `stderr`.
 ///     Its sibling is `info_line`,
 /// which prints only the plain stdout info line.
 /// Why:
 ///     Debug lines and other destinations belong to today's logger,
 /// so this program must hand over.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function loggingDiffersFromPlain(): boolean { return process.env.MONOCHROMATIC_VERBOSE === 'true' || ['off', 'stderr'].includes(process.env.MONOCHROMATIC_LOG_CONSOLE ?? ''); }
-/// ```
-pub(crate) fn logging_differs_from_plain() -> bool {
-    return logging_differs_from_plain_for(&monochromatic_mvm::who_asked_for_this_process());
-}
-
-/// Whether the logger would print debug lines or route lines elsewhere for who asked.
-/// What:
-///     `logging_differs_from_plain_for` reads the same two logger settings from who asked.
-///     Its sibling `logging_differs_from_plain` keeps the process value for providers not moved yet.
-/// Why:
-///     Two commands in one server keep their own logger settings.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -226,29 +211,12 @@ pub(crate) fn valid_record_name(name: &str) -> bool {
     return gcloud_name_error(name).is_none();
 }
 
-/// Read the HOME folder today's data folder and host folders stand under.
-/// What:
-///     `pub(crate) fn home_folder() -> Option<PathBuf>` answers HOME when it is set
-///     and not empty,
-/// and nothing otherwise.
-///     Its sibling is `provider_records_dir`,
-/// which reads the same variable.
-/// Why:
-///     An unset HOME is not the plain case,
-/// so the call is handed over before anything changes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function homeFolder(): string | undefined { const home = process.env.HOME ?? ''; return home === '' ? undefined : home; }
-/// ```
-pub(crate) fn home_folder() -> Option<PathBuf> {
-    return home_folder_for(&monochromatic_mvm::who_asked_for_this_process());
-}
-
 /// Read the HOME folder of who asked.
 /// What:
-///     `home_folder_for` answers who asked's home when it is text and not empty.
-///     Its sibling `home_folder` keeps the process value for providers not moved yet.
+///     `home_folder_for` answers who asked's home when it is text and not empty,
+/// and nothing otherwise.
+///     Its sibling is `provider_records_dir_for`,
+/// which reads the same folder.
 /// Why:
 ///     Two commands in one server have homes of their own.
 ///

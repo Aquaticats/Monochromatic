@@ -23,17 +23,13 @@ use std::fs;
 /// What:
 /// The standard library's part for reading and writing.
 /// Why:
-/// Lines pass between the helpers and files are written into memory.
+/// A failure of the name lookup answers its operating system error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: streams and buffers.
+/// // Built in: Error.
 /// ```
-use std::io::{
-    self,
-    Read,
-    Write,
-};
+use std::io;
 
 /// What:
 /// Addresses of connections.
@@ -46,11 +42,8 @@ use std::io::{
 /// ```
 use std::net::{
     Ipv4Addr,
-    SocketAddr,
     SocketAddrV4,
     TcpListener,
-    TcpStream,
-    ToSocketAddrs,
 };
 
 /// What:
@@ -104,21 +97,6 @@ use std::path::{
 use std::time::Duration;
 
 /// What:
-/// The parser of a site's name and port.
-/// Why:
-/// A line from the other helper names the site and port,
-/// and its checked parts keep the brackets out of the address.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { parseSite } from './a_site_at_the_door.ts';
-/// ```
-use crate::starting_programs::a_site_at_the_door::{
-    SiteAtTheDoor,
-    parse_site,
-};
-
-/// What:
 /// Calls to the system about mounts and namespaces.
 /// Why:
 /// Only these calls can enter the container's network and keep the mounts private.
@@ -162,6 +140,17 @@ use crate::starting_programs::limits_of_the_door::{
     LONGEST_INNER_MESSAGE,
     REQUEST_SOCKET_MESSAGE,
 };
+
+/// What:
+/// Answering one request from the other helper on a thread of its own.
+/// Why:
+/// The helper inside the container hands each request to the code in a file of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { answerTheRequestOnItsOwnThread } from './answering_requests_from_the_helper_inside.ts';
+/// ```
+use crate::starting_programs::answering_requests_from_the_helper_inside::answer_the_request_on_its_own_thread;
 
 /// What:
 /// The steps that mounts and sockets need in another namespace.
@@ -361,88 +350,19 @@ pub(super) fn live_in_the_container_network(
                 "the other helper sent a request without one connection",
             ));
         };
-        let mut request: UnixStream = UnixStream::from(request_descriptor);
+        let request: UnixStream = UnixStream::from(request_descriptor);
         // What:
-        // A thread for this request alone.
+        // One request answered on a thread of its own.
         // Why:
         // A lookup or connection that waits must not hold up another request.
         // Its number is bounded by the connections of the other helper.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // void answerRequest(request, waiting);
+        // void answerTheRequestOnItsOwnThread(request, waiting);
         // ```
-        std::thread::spawn(move || {
-            let _ = answer_request_from_inside(&mut request, waiting);
-        });
+        answer_the_request_on_its_own_thread(request, waiting);
     }
-}
-
-/// What:
-/// Answers one request over the connection that belongs to it.
-/// Why:
-/// The helper inside reads its site,
-/// connects from inside the container,
-/// and sends the socket or the failure back over the same connection.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function answerRequestFromInside(request: Socket, waiting: Duration): Promise<void>;
-/// ```
-fn answer_request_from_inside(
-    request: &mut UnixStream,
-    waiting: Duration,
-) -> io::Result<()> {
-    let Some(line): Option<String> = read_one_line(request, LONGEST_INNER_MESSAGE)? else {
-        return Ok(());
-    };
-    // What:
-    // The site and port without its line break.
-    // Why:
-    // It goes to name lookup and to the connection.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const authority = line.trimEnd();
-    // ```
-    let authority_text: String = line.trim_end().to_owned();
-    // What:
-    // The connection made from inside the container.
-    // Why:
-    // It reaches other containers and sites as the container does.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const result = await connectInside(authority, waiting);
-    // ```
-    let made: Result<TcpStream, String> = connect_inside(&authority_text, waiting);
-    match made {
-        Ok(stream) => {
-            // What:
-            // The other side may have stopped waiting and closed this connection.
-            // Why:
-            // A late answer goes nowhere, and this request is done either way.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // try { sendMessage(request, 'C', [stream]); } catch { /* late answer */ }
-            // ```
-            let _ = send_sockets(request, b"C", &[stream.as_fd()]);
-        }
-        Err(problem) => {
-            // What:
-            // A closed other side throws the failure away.
-            // Why:
-            // Nobody waits for this answer any more.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // try { write(request, 'E' + problem); } catch { /* late answer */ }
-            // ```
-            let _ = request.write_all(format!("E{problem}\n").as_bytes());
-        }
-    }
-    return Ok(());
 }
 
 // What:
@@ -539,174 +459,4 @@ fn put_a_setting_file(
         );
     })?;
     return Ok(());
-}
-
-/// What:
-/// Reads one line from the connection between the helpers.
-/// `None` means that the other side closed it.
-/// Why:
-/// The other helper asks one site at a time.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function readOneLine(channel: Socket, longest: number): Promise<string | undefined>;
-/// ```
-fn read_one_line(
-    channel: &mut UnixStream,
-    longest: usize,
-) -> io::Result<Option<String>> {
-    // What:
-    // The bytes of the line read so far.
-    // Why:
-    // The line ends with a line break.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const line = [];
-    // ```
-    let mut line: Vec<u8> = Vec::new();
-    // What:
-    // One byte at a time, so no following line is lost.
-    // Why:
-    // The same connection carries every following site.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const one = Buffer.alloc(1);
-    // ```
-    let mut one = [0u8; 1];
-    loop {
-        match channel.read(&mut one) {
-            Ok(0) => {
-                if line.is_empty() {
-                    return Ok(None);
-                }
-                return Err(io::Error::new(
-                    io::ErrorKind::UnexpectedEof,
-                    "the other helper ended in the middle of a request",
-                ));
-            }
-            Ok(_) => {
-                line.push(one[0]);
-                if line.len() > longest {
-                    return Err(io::Error::new(
-                        io::ErrorKind::InvalidData,
-                        format!("a request from the other helper is longer than {longest} bytes"),
-                    ));
-                }
-                if one[0] == b'\n' {
-                    // What:
-                    // The line as text.
-                    // Why:
-                    // A site and port are text.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // return new TextDecoder().decode(line);
-                    // ```
-                    let text: String = String::from_utf8(line).map_err(|problem| {
-                        return io::Error::new(
-                            io::ErrorKind::InvalidData,
-                            format!("a request from the other helper is not text: {problem}"),
-                        );
-                    })?;
-                    return Ok(Some(text));
-                }
-            }
-            Err(problem) if problem.kind() == io::ErrorKind::Interrupted => {}
-            Err(problem) => return Err(problem),
-        }
-    }
-}
-
-/// What:
-/// Connects to a site from inside the container's network.
-/// Why:
-/// Name lookup uses the container's names and hosts files,
-/// so nothing on this computer answers for it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function connectInside(authority: string, waiting: Duration): Promise<Socket>;
-/// ```
-fn connect_inside(
-    authority_text: &str,
-    waiting: Duration,
-) -> Result<TcpStream, String> {
-    // What:
-    // The site and port checked in the door's own form.
-    // Why:
-    // Its host is already without brackets,
-    // which name lookup needs for an address.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const site = parseSite(authorityText);
-    // ```
-    let site: SiteAtTheDoor = parse_site(authority_text).map_err(|problem| {
-        return format!("the site {authority_text} is not a valid name and port: {problem}");
-    })?;
-    // What:
-    // The port to reach.
-    // Why:
-    // A connection needs a port.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const port = site.port;
-    // ```
-    let port: u16 = site.port();
-    // What:
-    // The name or address to look up.
-    // Why:
-    // The container's name files answer for this name,
-    // and an address in brackets is given without them.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const host = site.host;
-    // ```
-    let host: &str = site.host();
-    // What:
-    // The addresses that name lookup gave.
-    // Why:
-    // A name can have several addresses, and one may not answer.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const addresses = await dns.lookup(host, { all: true, port });
-    // ```
-    let addresses: Vec<SocketAddr> = (host, port)
-        .to_socket_addrs()
-        .map_err(|problem| {
-            return format!("{authority_text} cannot be looked up inside the container: {problem}");
-        })?
-        .collect();
-    if addresses.is_empty() {
-        return Err(format!(
-            "{authority_text} has no address inside the container"
-        ));
-    }
-    // What:
-    // The last connection failure.
-    // Why:
-    // When every address fails, its error says what was wrong.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let lastProblem;
-    // ```
-    let mut last_problem: Option<io::Error> = None;
-    for address in addresses {
-        match TcpStream::connect_timeout(&address, waiting) {
-            Ok(stream) => return Ok(stream),
-            Err(problem) => last_problem = Some(problem),
-        }
-    }
-    return Err(match last_problem {
-        Some(problem) => {
-            format!("{authority_text} cannot be reached from inside the container: {problem}")
-        }
-        None => format!("{authority_text} has no address inside the container"),
-    });
 }
