@@ -23,14 +23,20 @@ import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.generated.support.utf16IndexToUtf8ByteOffset
 import dev.monochromatic.musicplayer.generated.support.utf8ByteOffsetToUtf16Index
 
-// What:     `fun wholeWindowEditor(window, editor, route, settingsSelection, ...)` hands the open template over and takes its changes.
+// What:     `fun wholeWindowEditor(window, editor, route, settingsSelection, ...)` hands the open template over and
+//           takes its changes.
 // Why:      The host applies each edit, so the page stays a drawing of the one open editor state.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function wholeWindowEditor(window, editor, route, settingsSelection, ...): void { useEffect(() => { /* write each property that differs */ }); }
+// function wholeWindowEditor(window, editor, route, settingsSelection, ...): void {
+//   useEffect(() => { /* write each property that differs */ });
+// }
 // ```
-/** Hands the open template of [editor] to [window] and sends the template page's and the wide list's changes to the host. */
+/**
+ * Hands the open template of [editor] to [window] and sends the template page's and the wide list's changes to the
+ * host.
+ */
 @Composable
 internal fun wholeWindowEditor(
     // The generated window.

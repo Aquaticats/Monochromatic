@@ -1,5 +1,6 @@
 // What:     `package dev.monochromatic.musicplayer` places the generated whole window beside the host that calls it.
-// Why:      The window is drawn from the desktop's `app_window.slint`; the host keeps every state and hands it over part by part.
+// Why:      The window is drawn from the desktop's `app_window.slint`; the host keeps every state and hands it over
+//           part by part.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -38,7 +39,8 @@ import dev.monochromatic.musicplayer.generated.Focus
 import dev.monochromatic.musicplayer.generated.support.Prop
 
 // What:     `internal var wholeWindowFromSlintIsOn` says whether the host draws the generated window.
-// Why:      The hand-written pages stay on screen until every test is green with the window; the tests turn it on, for one
+// Why:      The hand-written pages stay on screen until every test is green with the window; the tests turn it on, for
+//           one
 //           class by writing it and for the whole suite by the property `musicplayer.wholeWindow`. It goes with the
 //           hand-written pages.
 //
@@ -88,7 +90,11 @@ internal fun handToWindow(write: () -> Unit) {
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// class WholeWindow { folderNames = new FolderNamesHost(); trackList = new WholeWindowTrackList(); state = new AppWindowState(...); }
+// class WholeWindow {
+//   folderNames = new FolderNamesHost();
+//   trackList = new WholeWindowTrackList();
+//   state = new AppWindowState(...);
+// }
 // ```
 /** The generated window and the app-drawn lists inside it, kept as long as the host stands. */
 internal class WholeWindow {
@@ -117,7 +123,9 @@ internal class WholeWindow {
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function WholeWindowDrawing({ window, fold }) { return <GeneratedScreenHost fold={fold}><AppWindow state={window.state} /></GeneratedScreenHost>; }
+// function WholeWindowDrawing({
+//   window, fold }) { return <GeneratedScreenHost fold={fold}><AppWindow state={window.state} /></GeneratedScreenHost>;
+// }
 // ```
 /** Draws [window] over the whole area the system leaves, under the host's answers for [fold]. */
 @Composable

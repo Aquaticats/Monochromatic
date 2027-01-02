@@ -38,7 +38,10 @@ import dev.monochromatic.musicplayer.generated.SearchPageState
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function wholeWindowSearch(props): void { useEffect(() => { /* write each property that differs */ }); if (props.open) useOpenSearch(props); }
+// function wholeWindowSearch(props): void {
+//   useEffect(() => { /* write each property that differs */ });
+//   if (props.open) useOpenSearch(props);
+// }
 // ```
 /**
  * Connects the Search page of [window] with the host.
@@ -149,7 +152,11 @@ internal fun wholeWindowSearch(
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function useOpenedSearchPage(window): SearchPageState | null { const [page, setPage] = useState(null); useEffect(() => waitForPage(window).then(setPage), []); return page; }
+// function useOpenedSearchPage(window): SearchPageState | null {
+//   const [page, setPage] = useState(null);
+//   useEffect(() => waitForPage(window).then(setPage), []);
+//   return page;
+// }
 // ```
 /** Returns the state of the page that [window] shows, or null until the window has made it. */
 @Composable
@@ -171,7 +178,8 @@ private fun openedSearchPage(window: WholeWindow): SearchPageState? {
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const searchTextWidthPx = (s: AppWindowState): number => Math.max(1, Math.trunc((pageWidth(s) - start(s) - edge - icon) * density));
+// const searchTextWidthPx = (s: AppWindowState): number =>
+//   Math.max(1, Math.trunc((pageWidth(s) - start(s) - edge - icon) * density));
 // ```
 /** Returns the width of a result's text in the window of [state]. */
 @Composable

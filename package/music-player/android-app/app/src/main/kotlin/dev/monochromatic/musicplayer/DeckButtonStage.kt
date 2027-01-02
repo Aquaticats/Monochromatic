@@ -466,7 +466,8 @@ internal fun deckStage(
             val bottomBar: Int = bars.getBottom(this)
             /** Room kept between the button and the edges. */
             val margin: Int = DeckButtonValues.MARGIN_DP.dp.roundToPx()
-            // A row of two equal panes rounds the second one and gives the first what is left; the deck takes the first.
+            // A row of two equal panes rounds the second one and gives the first what is left;
+            // the deck takes the first.
             /** Width of the deck. */
             val deckWidth: Int = width - (width * (1f - dockShare)).roundToInt()
             // The header is measured after the deck, with the page; a changed height is read here by measuring again.
@@ -516,7 +517,9 @@ internal fun deckStage(
             } else {
                 bars.getRight(this, layoutDirection).toFloat()
             }
-            /** Height of the button plus its foot distance, from the generated screen or the ordinary 56 dp fallback. */
+            /**
+             * Height of the button plus its foot distance, from the generated screen or the ordinary 56 dp fallback.
+             */
             val fallbackRoom: Int = bottomBar + margin + DeckButtonValues.DIAMETER_DP.dp.roundToPx()
             /** Button room in pixels. */
             val roomPx: Int = if (buttonRoomDp.isNaN()) {

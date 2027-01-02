@@ -547,7 +547,8 @@ class SearchPageInTheAppWiringTest {
             .fetchSemanticsNode().boundsInRoot
         assertTrue(
             "the folder browser stays in the left half: ${browser.right}",
-            browser.right <= root.width / 2f,
+            // An odd number of pixels gives one half the pixel the other lacks.
+            browser.right <= root.width / 2f + 1f,
         )
     }
 

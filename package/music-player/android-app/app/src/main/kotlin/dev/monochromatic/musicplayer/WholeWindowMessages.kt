@@ -43,13 +43,16 @@ private fun slintFeedbackOf(messages: List<FeedbackMessage>): List<S_FeedbackIte
     )
 }
 
-// What:     `fun wholeWindowMessages(window, feedback, onAction)` hands the standing messages over and takes their presses.
+// What:     `fun wholeWindowMessages(window, feedback, onAction)` hands the standing messages over and takes their
+//           presses.
 // Why:      A message held by a finger, the keyboard or a screen reader must not run out, and TalkBack hears Android's
 //           own names and sizes on the generated overlay.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function wholeWindowMessages(window, feedback, onAction): void { useEffect(() => { /* write each property that differs */ }); }
+// function wholeWindowMessages(window, feedback, onAction): void {
+//   useEffect(() => { /* write each property that differs */ });
+// }
 // ```
 /** Hands the standing messages to [window] and sends their presses to the host. */
 @Composable

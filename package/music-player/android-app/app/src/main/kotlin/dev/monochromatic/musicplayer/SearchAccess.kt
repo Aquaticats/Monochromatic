@@ -335,7 +335,9 @@ internal data class SearchPageContent(
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function useSearchPageContent(props): SearchPageContent { return useMemo(() => build(props), [props.state, props.textWidthPx]); }
+// function useSearchPageContent(props): SearchPageContent {
+//   return useMemo(() => build(props), [props.state, props.textWidthPx]);
+// }
 // ```
 /** Returns what the page draws for [state] when a result line has [textWidthPx] physical pixels of room. */
 @Composable

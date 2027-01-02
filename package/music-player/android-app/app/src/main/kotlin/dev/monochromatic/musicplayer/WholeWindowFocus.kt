@@ -1,4 +1,5 @@
-// What:     `package dev.monochromatic.musicplayer` places the window's keyboard focus part beside the host that calls it.
+// What:     `package dev.monochromatic.musicplayer` places the window's keyboard focus part beside the host that calls
+//           it.
 // Why:      The generated window keeps its focus stops, while the host knows which list holds the keyboard; this part
 //           joins the two through the window's own properties.
 //
@@ -71,6 +72,7 @@ internal fun wholeWindowFocus(
         // What:     `window.state.focusRequest` carries the host's asked or holding zone back to the window: 2 for the
         //           song list, 1 for a folder list, 0 for none.
         // Why:      The window's own wants-focus stops read it, so a host focus chord and a Tab stop agree on the zone.
+        /** List the host wants the keyboard in, or the one that has it. */
         val asked: HostKeyZone = pendingFocus ?: zoneFocused
         window.state.focusRequest.setIfChanged(
             when (asked) {

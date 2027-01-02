@@ -97,6 +97,7 @@ internal fun wholeWindowSettingsPages(
     /** The route read at the moment of the Back press. */
     val currentRoute by rememberUpdatedState(route)
     BackHandler(enabled = editingNow && (currentRoute == PlayerRoute.TextSize || currentRoute == PlayerRoute.Memory)) {
+        /** How often the window was asked to end a number that is being typed; one more asks again. */
         val tick = window.state.cancelNumberEditingTick.value
         window.state.cancelNumberEditingTick.setIfChanged(tick + 1)
     }

@@ -33,13 +33,16 @@ import dev.monochromatic.musicplayer.core.trackLevelMemoryStepDescription
 import dev.monochromatic.musicplayer.core.trackLevelMemoryStepMb
 import dev.monochromatic.musicplayer.core.trackLevelMemorySupportingLine
 
-// What:     `fun wholeWindowMemory(window, limit, deviceMemoryMb, onChoose, settingsIsWide, onGo)` hands the saved limit
+// What:     `fun wholeWindowMemory(window, limit, deviceMemoryMb, onChoose, settingsIsWide, onGo)` hands the saved
+//           limit
 //           over, sends each changed choice to the host, and writes the Settings row's supporting line.
 // Why:      One host owns the limit; the page's stepper, reset row and the Settings row all read it from here.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function wholeWindowMemory(window, limit, deviceMemoryMb, onChoose, settingsIsWide, onGo): void { useEffect(() => { /* write each property that differs */ }); }
+// function wholeWindowMemory(window, limit, deviceMemoryMb, onChoose, settingsIsWide, onGo): void {
+//   useEffect(() => { /* write each property that differs */ });
+// }
 // ```
 /** Hands [limit] and [deviceMemoryMb] to [window] and sends the Memory page's changes to [onChoose]. */
 @Composable
