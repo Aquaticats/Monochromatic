@@ -20,6 +20,12 @@ mod reading_a_stand_in_call_log;
 /// Import the shared helpers this file uses.
 pub use reading_a_stand_in_call_log::calls_of;
 
+/// Import the shared helpers of this job.
+#[path = "../normalizing_program_output/mod.rs"]
+mod normalizing_program_output;
+/// Import the shared helpers this file uses.
+pub(crate) use normalizing_program_output::normalized_info_times;
+
 /// Import the filesystem calls that build the sandbox and its stand-in.
 /// What:
 ///     `std::fs` reads and writes files and permissions.
@@ -211,22 +217,6 @@ pub fn records_snapshot(records: &Path) -> Vec<(String, String)> {
     }
     found.sort();
     return found;
-}
-
-/// Replace each info line's time so two programs' logs compare.
-pub fn normalized_info_times(text: &str) -> String {
-    let mut out: String = String::new();
-    for line in text.split_inclusive('\n') {
-        if let Some(rest) = line.strip_prefix("[info] [")
-            && let Some(end) = rest.find("] ")
-        {
-            out.push_str("[info] [TIME] ");
-            out.push_str(&rest[end + 2..]);
-            continue;
-        }
-        out.push_str(line);
-    }
-    return out;
 }
 
 /// The TypeScript program's path.
