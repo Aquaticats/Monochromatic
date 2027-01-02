@@ -429,15 +429,15 @@ export async function sweepStaleRunCommitLocks({
         path,
         constants.O_RDWR | constants.O_NOFOLLOW,
       );
-      // oxlint-disable-next-line no-await-in-loop -- the stale lock file is locked before it is removed
-      if (!(await tryExclusiveLock(handle,)))
-        continue;
       /**
        Metadata of the opened file, whose time is when the lock file last changed.
        */
-      // oxlint-disable-next-line no-await-in-loop -- the opened file's time is read before it is removed
+      // oxlint-disable-next-line no-await-in-loop -- the opened file's time is read before it is locked
       const opened = await handle.stat();
       if ((nowMs - opened.mtimeMs) <= MS_PER_DAY)
+        continue;
+      // oxlint-disable-next-line no-await-in-loop -- the stale lock file is locked before it is removed
+      if (!(await tryExclusiveLock(handle,)))
         continue;
       // oxlint-disable-next-line no-await-in-loop -- the opened file is checked against the path before it is removed
       if (!(await pathIsSameFile({

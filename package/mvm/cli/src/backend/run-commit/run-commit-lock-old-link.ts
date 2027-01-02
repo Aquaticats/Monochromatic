@@ -1,8 +1,7 @@
 /**
  Owner records of the symbolic-link lock an older mvm kept at `<name>.lock`.
  Read only to tell whether a link of that format still has a live owner, so a
- newer program neither removes a living holder's lock nor treats a dead link as
- busy.
+ newer program treats a living holder's lock as busy and a dead link as free.
 
  @module
  */

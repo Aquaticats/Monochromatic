@@ -35,7 +35,7 @@ import {
   type RunCommitLockStep,
   type RunCommitMachineLock,
 } from '../dist/final/node/index.mjs';
-import { createSandbox, } from './fixture.cli-harness.ts';
+import { createSandbox, runCli, } from './fixture.cli-harness.ts';
 import { it, } from './fixture.test-limits.ts';
 
 //region Constants
@@ -546,6 +546,47 @@ await describe({
         expect(held.path,).toBe(path,);
         expect(await tryHold({ lockDirectory, name, },),).toBe('refused',);
         await held[Symbol.asyncDispose]();
+      },
+    },),
+    it({
+      name: 'a command sweeps stale held lock files older than a day and keeps fresh ones',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         Lock folder holding one stale and one fresh lock file.
+         */
+        const lockDirectory = join(
+          sandbox.home,
+          '.local',
+          'share',
+          'mvm',
+          'run-commit-locks',
+        );
+        await mkdir(
+          lockDirectory,
+          { recursive: true, },
+        );
+        /**
+         Lock file older than a day that the command's sweep removes.
+         */
+        const stalePath = join(lockDirectory, 'stale-command.held',);
+        await writeFile(stalePath, '',);
+        /**
+         A time older than one day.
+         */
+        const old = new Date(Date.now() - MS_PER_DAY - MS_PER_MINUTE,);
+        await utimes(stalePath, old, old,);
+        /**
+         Fresh lock file that stays.
+         */
+        const freshPath = join(lockDirectory, 'fresh-command.held',);
+        await writeFile(freshPath, '',);
+        await runCli({
+          args: ['list',],
+          backendWords: ['--backend', 'libvirt',],
+          sandbox,
+        },);
+        expect((await readdir(lockDirectory,)).toSorted(),).toEqual(['fresh-command.held',],);
       },
     },),
   ],
