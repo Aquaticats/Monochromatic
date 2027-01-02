@@ -89,16 +89,24 @@ use crate::win::pipe_connection::{
     send_reply,
 };
 /// What:
-///     `std::sync::atomic::AtomicU8` holds one request's queued,
-///     taken or withdrawn state.
+///     `std::sync::atomic::{ AtomicBool, AtomicU8, AtomicUsize, Ordering }` hold one request's queued,
+///     taken or withdrawn state,
+///     whether its client left,
+///     the raw client handle and the memory ordering.
 /// Why:
-///     The runtime and its worker decide without a lock who answers for a request.
+///     The runtime and its worker decide without a lock who answers for a request,
+///     and a change is dropped when its client left before it was applied.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Shared atomic state byte.
+/// // Shared atomic state byte, cancellation flag and raw handle value.
 /// ```
-use std::sync::atomic::AtomicU8;
+use std::sync::atomic::{
+    AtomicBool,
+    AtomicU8,
+    AtomicUsize,
+    Ordering,
+};
 /// What:
 ///     `wfwc_service_messages::{ ClientMessage, FrameError, MESSAGE_TIME_LIMIT_SECONDS, PROTOCOL_VERSION, Reply, Request, ServerMessage, decode_client_message, read_frame }`
 ///     are the shared protocol shapes and framing functions.
@@ -262,7 +270,7 @@ pub enum JobReply {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PipeJob = { kind: 'pipe'; channel: ChannelKind; request: Request; reply: Sender<JobReply>; taking: AtomicU8 };
+/// type PipeJob = { kind: 'pipe'; channel: ChannelKind; request: Request; reply: Sender<JobReply>; taking: AtomicU8; cancelled: AtomicBool; clientHandle: AtomicUsize };
 /// ```
 pub struct PipeJob {
     /// The channel that received the request.
@@ -273,6 +281,10 @@ pub struct PipeJob {
     pub reply: Sender<JobReply>,
     /// Whether the runtime loop took the request or the worker withdrew it.
     pub taking: Arc<AtomicU8>,
+    /// Whether the client left before the change began.
+    pub cancelled: Arc<AtomicBool>,
+    /// The raw connected handle for checking the client is still there.
+    pub client_handle: Arc<AtomicUsize>,
 }
 
 /// What:
@@ -368,9 +380,12 @@ unsafe impl Send for SendHandle {}
 
 /// What:
 ///     `serve_client` checks elevation on the changing pipe,
-///     reads one frame and writes one reply.
+///     reads one frame and writes its progress frames,
+///     still-working words and final reply.
 /// Why:
-///     Each connection carries one request and one reply and failures stay inside this worker.
+///     Each connection carries one request;
+///     a taken request hears it is still worked on until its real answer arrives,
+///     and failures stay inside this worker.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -421,12 +436,20 @@ pub(crate) fn serve_client(
         return;
     }
     let taking: Arc<AtomicU8> = Arc::new(AtomicU8::new(REQUEST_QUEUED));
+    // What: `cancelled` records that the client left before its change began.
+    // Why: A change whose client left while its target is still observed changes nothing.
+    let cancelled: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
+    // What: `client_handle` holds the raw connected handle for one more client check before applying.
+    // Why: A client can leave between the worker's check and the runtime's apply.
+    let client_handle: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(handle.0 as usize));
     let (reply_sender, reply_receiver) = std::sync::mpsc::channel::<JobReply>();
     let job = PipeJob {
         channel,
         request: message.request,
         reply: reply_sender,
         taking: taking.clone(),
+        cancelled: cancelled.clone(),
+        client_handle,
     };
     if sender
         .send(crate::win::runtime::RuntimeEvent::Pipe {
@@ -471,6 +494,9 @@ pub(crate) fn serve_client(
             Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return,
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
                 if !client_still_connected(handle) {
+                    // What: Mark the request cancelled before returning on a client that left.
+                    // Why: Its observation stops and its ready change is never applied.
+                    cancelled.store(true, Ordering::SeqCst);
                     if !taken && !request_is_taken(&taking) {
                         let _ = withdraw_request(&taking);
                     }
@@ -492,6 +518,8 @@ pub(crate) fn serve_client(
                     }
                 }
                 if taken && now.duration_since(quiet_since) >= still_working_after {
+                    // What: Send one still-working word and reset its quiet interval.
+                    // Why: The client keeps waiting for the real answer however many intervals it takes.
                     pipe.deadline = now + limit;
                     send_reply(
                         &mut pipe,
@@ -500,7 +528,7 @@ pub(crate) fn serve_client(
                             reply: Reply::StillWorking,
                         },
                     );
-                    return;
+                    quiet_since = now;
                 }
             }
         }

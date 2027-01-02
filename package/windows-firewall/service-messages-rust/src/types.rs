@@ -719,7 +719,8 @@ pub enum Reply {
         /// How many programs were found so far.
         found: u32,
     },
-    /// The service took the request and is still working on it.
+    /// The service took the request and is still working on it;
+    /// a word on the way while the real answer is still being worked out.
     StillWorking,
     /// A person's change was made.
     Changed {

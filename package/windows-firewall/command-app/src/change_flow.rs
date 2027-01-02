@@ -68,7 +68,6 @@ use wfwc_rule_core::screen::{
     allowed_but_refused_screen,
     change_failed_screen,
     change_outcome_unknown_screen,
-    change_still_working_screen,
     done_after_folder_change_screen,
     done_after_open_port_screen,
     done_after_program_change_screen,
@@ -225,11 +224,6 @@ pub fn show_change_answer(
             reason,
         } => {
             let screen: Screen = change_failed_screen(reason.as_str());
-            show_screen(env, &screen);
-            return 1;
-        }
-        ChangeAnswer::StillWorking => {
-            let screen: Screen = change_still_working_screen();
             show_screen(env, &screen);
             return 1;
         }

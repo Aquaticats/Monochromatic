@@ -441,15 +441,6 @@ pub(super) fn check_service(
                 ]),
             );
         }
-        ReadAnswer::StillWorking => {
-            return trouble(
-                "Background service",
-                "is still working on the request",
-                Vec::from([
-                    "No command can do its work until the background service works.".to_string(),
-                ]),
-            );
-        }
         ReadAnswer::NoAnswer => {
             return trouble(
                 "Background service",
