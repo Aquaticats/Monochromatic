@@ -61,6 +61,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 // ```
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
 // What:     `getUnclippedBoundsInRoot` reads the laid-out row height and list viewport height.
 // Why:      The scroll deltas come from the actual drawing rather than a guessed number.
 //
