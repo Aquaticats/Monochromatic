@@ -123,7 +123,7 @@ function standInsOf({
     readonly folder: string;
     readonly cwd: string;
     readonly root: string;
-    readonly names: readonly string[];
+    readonly filter: string;
     readonly write?: (text: string,) => void;
   },) => Promise<{ readonly status: number; readonly output: string; }>;
 } {
@@ -137,15 +137,15 @@ function standInsOf({
       folder,
       cwd,
       root: mounted,
-      names,
+      filter,
     }: {
       readonly folder: string;
       readonly cwd: string;
       readonly root: string;
-      readonly names: readonly string[];
+      readonly filter: string;
       readonly write?: (text: string,) => void;
     },) {
-      calls.push(`run ${folder} ${cwd} ${mounted} ${names.join(',')}`,);
+      calls.push(`run ${folder} ${cwd} ${mounted} ${filter}`,);
       return second;
     },
   };
@@ -322,7 +322,7 @@ await describe({
             expect(result.output,).toContain('        PASS [   8.367s] (1/1) monochromatic-git-policy-cli prints_and_passes',);
             expect(calls,).toEqual([
               'prepare /checkout',
-              'run package/git-policy/cli /checkout /btrfs-fixture prints_and_passes',
+              'run package/git-policy/cli /checkout /btrfs-fixture test(/^(prints_and_passes)$/)',
             ],);
             expect(printed.join('',),).toContain('Running 1 tests that skipped for want of Btrfs again on /btrfs-fixture',);
           },

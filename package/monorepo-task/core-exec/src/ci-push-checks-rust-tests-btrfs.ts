@@ -13,39 +13,18 @@
  @module
  */
 
+import type { PackageTestRun, } from './ci-push-checks-package-tests-task.ts';
 import {
-  mkdir,
-  readFile,
-  truncate,
-  writeFile,
-} from 'node:fs/promises';
-import {
-  userInfo,
-} from 'node:os';
-import {
-  join,
-} from 'node:path';
-
-import {
-  type PackageTestRun,
-  runStreamed,
-} from './ci-push-checks-package-tests-task.ts';
-import {
-  NOTHING_FOUND,
-  present,
-  type Absence,
-} from './ci-push-checks-types.ts';
+  mountBtrfsFixtureOf,
+  runBtrfsControlsOf,
+  type BtrfsFixtureRoot,
+} from './ci-push-checks-rust-tests-btrfs-image.ts';
 import {
   crateRedReasonOf,
-  crateTestEnvironmentOf,
   runCrateTest,
   testsRunOf,
   withoutColorCodes,
 } from './ci-push-checks-rust-tests-task.ts';
-import {
-  requiredEnvironment,
-  runProgram,
-} from './github-actions-step-support.ts';
 
 //region Constants
 
@@ -66,38 +45,15 @@ const BTRFS_CONTROL_NOT_RUN = 'BTRFS CONTROL NOT RUN';
 const NO_SHARED_DATA_BLOCKS = 'shares no data blocks between files';
 
 /**
- The nextest status line of a passing test under `--success-output=final`, whose last word is the test's name.
+ The start of a nextest status line of a passing test under `--success-output=final`, which prints the test's own
+ output under its name.
  */
-const PASSING_LINE = /^ {8}PASS \[\s*[0-9.]+s\] \([0-9]+\/[0-9]+\) \S+ (?<name>\S+)$/u;
+const PASSING_LINE_START = '        PASS [';
 
 /**
  The start of a nextest summary line, which ends the test whose output is being read.
  */
 const SUMMARY_START = '     Summary [';
-
-/**
- The image size the rented machine's preparation gives its Btrfs image
- (`package/git-policy/cli.container-tests/src/remote_prepare_machine_constants.rs:47`).
- */
-const BTRFS_IMAGE_SIZE_BYTES = 16 * 1024 * 1024 * 1024;
-
-/**
- The mount options the rented machine's preparation uses
- (`package/git-policy/cli.container-tests/src/remote_prepare_prepare_script.rs:285`).
- */
-const BTRFS_MOUNT_OPTIONS = 'loop,user_subvol_rm_allowed';
-
-/**
- The name of the image file and its mount folder under the runner's temporary folder.
- */
-const BTRFS_FIXTURE_NAME = 'git-policy-btrfs-fixture';
-
-/**
- The words of `//package/git-policy/cli:test` (`package/git-policy/cli/BUILD`) that select its build and target folders
- and its targets, so the second run reuses what the first run compiled.
- */
-const LIBRARY_TESTS_CONFIGURATION = 'build.build-dir="{cargo-cache-home}/build/{workspace-path-hash}/library-tests"';
-const LIBRARY_TESTS_TARGET_FOLDER = 'target/library-tests';
 
 //endregion Constants
 
@@ -117,36 +73,75 @@ const LIBRARY_TESTS_TARGET_FOLDER = 'target/library-tests';
  */
 export function btrfsSkippedTestsOf({ output, }: { readonly output: string; },): readonly string[] {
   /**
-   The names found so far.
+   The test whose output is being read, empty between tests, and the names found so far.
    */
-  const names = new Set<string>();
-  /**
-   The test whose output is being read, empty between tests.
-   */
-  let current = '';
+  const found = {
+    current: '',
+    names: new Set<string>(),
+  };
   for (const line of output.split('\n',)) {
     /**
      The line without its terminal colors and trailing spaces.
      */
-    const text = withoutColorCodes(line,).trimEnd();
+    const text = withoutColorCodes(line,)
+      .trimEnd();
     /**
-     The passing test the line names, when it is a nextest status line.
+     The passing test the line names, empty when the line is no passing status line.
      */
-    const passing = PASSING_LINE.exec(text,);
-    if (passing !== null) {
-      current = passing.groups?.name ?? '';
+    const passing = passingTestNameOf(text,);
+    if (passing !== '') {
+      found.current = passing;
       continue;
     }
     if (text.startsWith(SUMMARY_START,)) {
-      current = '';
+      found.current = '';
       continue;
     }
-    if ((current !== '')
+    if ((found.current !== '')
       && (text.includes(BTRFS_CONTROL_NOT_RUN,) || text.includes(NO_SHARED_DATA_BLOCKS,))) {
-      names.add(current,);
+      found.names
+        .add(found.current,);
     }
   }
-  return [...names,];
+  return [...found.names,];
+}
+
+/**
+ The test a nextest status line names, or an empty string for any other line.
+
+ @param line - one line without its terminal colors
+
+ @returns the test's name, or an empty string
+
+ @example
+ ```ts
+ passingTestNameOf('        PASS [   0.006s] (1/2) probe prints_and_passes'); // 'prints_and_passes'
+ ```
+ */
+function passingTestNameOf(line: string,): string {
+  if (!line.startsWith(PASSING_LINE_START,)) return '';
+  /**
+   Where the line's elapsed time closes.
+   */
+  const timeCloses = line.indexOf(
+    '] (',
+    PASSING_LINE_START.length,
+  );
+  if (timeCloses === (-1)) return '';
+  /**
+   Where the passed-over count closes, before the binary's own name.
+   */
+  const countCloses = line.indexOf(
+    ') ',
+    timeCloses,
+  );
+  if (countCloses === (-1)) return '';
+  /**
+   The binary's name and the test's name.
+   */
+  const words = line.slice(countCloses + 2,)
+    .split(' ',);
+  return words.length === 2 ? words[1] ?? '' : '';
 }
 
 /**
@@ -168,222 +163,6 @@ export function btrfsControlFilterOf({ names, }: { readonly names: readonly stri
 //endregion Picking the tests and the filter
 
 //region Running them again on an image
-
-/**
- A mounted Btrfs folder to run the skipped tests again on, or the reason one could not be made.
- */
-export type BtrfsFixtureRoot =
-  | {
-    readonly root: string;
-  }
-  | {
-    readonly reason: string;
-  };
-
-/**
- Runs one program under sudo, answering why it failed.
-
- @param program - the program to run
-
- @param args - its arguments
-
- @param cwd - the folder to run it in
-
- @returns nothing when it ended with status 0, or the failure
- */
-async function runUnderSudo({
-  program,
-  args,
-  cwd,
-}: {
-  readonly program: string;
-  readonly args: readonly string[];
-  readonly cwd: string;
-},): Promise<Absence<string>> {
-  /**
-   What the program left.
-   */
-  const run = await runProgram({
-    file: 'sudo',
-    args: [program, ...args,],
-    cwd,
-    captureStderr: true,
-  },);
-  if (run.status === 0) return NOTHING_FOUND;
-  /**
-   What it printed on standard error, trimmed.
-   */
-  const said = run.stderr.trim();
-  return present(
-    `${program} ended with exit status ${String(run.status,)}${said === '' ? '' : `: ${said}`}`,
-  );
-}
-
-/**
- Whether this kernel lists Btrfs in `/proc/filesystems`.
-
- @returns whether Btrfs is listed
- */
-async function btrfsIsListed(): Promise<boolean> {
-  /**
-   What `/proc/filesystems` holds.
-   */
-  const filesystems = await readFile('/proc/filesystems', 'utf8',);
-  return filesystems.split(/\s+/u,).includes('btrfs',);
-}
-
-/**
- Makes and mounts the Btrfs image under the runner's temporary folder, as the rented machine's preparation does
- (`package/git-policy/cli.container-tests/src/remote_prepare_prepare_script.rs:279`), and hands the folder to this
- account.
-
- @param cwd - the folder the sudo commands run in
-
- @returns the mounted folder, or why none could be made
- */
-async function mountBtrfsFixtureOf({ cwd, }: { readonly cwd: string; },): Promise<BtrfsFixtureRoot> {
-  if (!(await btrfsIsListed())) {
-    /**
-     What loading the kernel's Btrfs module left.
-     */
-    const loaded = await runProgram({
-      file: 'sudo',
-      args: ['modprobe', 'btrfs',],
-      cwd,
-      captureStderr: true,
-    },);
-    if ((loaded.status !== 0) || !(await btrfsIsListed())) {
-      return { reason: `modprobe btrfs ended with exit status ${String(loaded.status,)}: ${loaded.stderr.trim()}`, };
-    }
-  }
-  /**
-   The folder the fixtures live on and the image file mounted there.
-   */
-  const root = join(
-    requiredEnvironment('RUNNER_TEMP',),
-    BTRFS_FIXTURE_NAME,
-  );
-  const image = `${root}.image`;
-  await mkdir(root, { recursive: true, },);
-  /**
-   Whether this folder is already a mountpoint of an earlier run.
-   */
-  const mounted = await runProgram({
-    file: 'mountpoint',
-    args: ['--quiet', root,],
-    cwd,
-    reportStartFailure: false,
-    discardStderr: true,
-  },);
-  if (mounted.status !== 0) {
-    await writeFile(image, '',);
-    await truncate(image, BTRFS_IMAGE_SIZE_BYTES,);
-    /**
-     What gave the image its Btrfs filesystem.
-     */
-    const formatted = await runUnderSudo({
-      program: 'mkfs.btrfs',
-      args: ['--quiet', image,],
-      cwd,
-    },);
-    if (formatted.present) return { reason: formatted.value, };
-    /**
-     What mounted the image.
-     */
-    const attached = await runUnderSudo({
-      program: 'mount',
-      args: [`--options=${BTRFS_MOUNT_OPTIONS}`, image, root,],
-      cwd,
-    },);
-    if (attached.present) return { reason: attached.value, };
-  }
-  /**
-   This account, which owns the fixture folders the controls make there.
-   */
-  const owner = `${String(userInfo().uid,)}:${String(userInfo().gid,)}`;
-  /**
-   What gave this account the folder.
-   */
-  const chowned = await runUnderSudo({
-    program: 'chown',
-    args: [owner, root,],
-    cwd,
-  },);
-  if (chowned.present) return { reason: chowned.value, };
-  /**
-   What gave the folder the rented runner's preparation gives it
-   (`package/git-policy/cli.container-tests/src/remote_prepare_runner_prepare_script.rs:160`).
-   */
-  const permissioned = await runUnderSudo({
-    program: 'chmod',
-    args: ['1777', root,],
-    cwd,
-  },);
-  if (permissioned.present) return { reason: permissioned.value, };
-  return { root, };
-}
-
-/**
- Runs the named tests again on the mounted Btrfs folder, with the crate's own build and target folders.
-
- @param folder - the crate folder
-
- @param cwd - the checkout root
-
- @param root - the mounted Btrfs folder
-
- @param names - the tests to run
-
- @param write - where the run's output goes, or the step's streams when left out
-
- @returns the run's status and output
- */
-async function runBtrfsControlsOf({
-  folder,
-  cwd,
-  root,
-  names,
-  write,
-}: {
-  readonly folder: string;
-  readonly cwd: string;
-  readonly root: string;
-  readonly names: readonly string[];
-  readonly write?: (text: string,) => void;
-},): Promise<PackageTestRun> {
-  return await runStreamed({
-    file: 'cargo',
-    args: [
-      'nextest',
-      'run',
-      '--config',
-      LIBRARY_TESTS_CONFIGURATION,
-      '--target-dir',
-      LIBRARY_TESTS_TARGET_FOLDER,
-      '--locked',
-      '--offline',
-      '--lib',
-      '--test',
-      'native_binary',
-      '--features',
-      'test-only-switches',
-      '--no-fail-fast',
-      '--success-output=final',
-      '-E',
-      btrfsControlFilterOf({ names, },),
-    ],
-    cwd: join(cwd, folder,),
-    environment: {
-      ...crateTestEnvironmentOf({ cwd, },),
-      // A control whose fixture root answers no Btrfs fails asking for one instead of skipping silently: the wrapper
-      // reads an empty acknowledgement as none, which the rented try's `as_a_person` gives by leaving it unset.
-      CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED: '',
-      CLI_GIT_TEST_ROOT: root,
-      CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED: '1',
-    },
-    ...(write === undefined ? {} : { write, }),
-  },);
-}
 
 /**
  Runs the tests a green first run skipped for want of Btrfs again on a mounted Btrfs image, answering red when one of
@@ -425,7 +204,7 @@ export async function withBtrfsControlsOf({
     readonly folder: string;
     readonly cwd: string;
     readonly root: string;
-    readonly names: readonly string[];
+    readonly filter: string;
     readonly write?: (text: string,) => void;
   },) => Promise<PackageTestRun>;
 },): Promise<PackageTestRun> {
@@ -438,7 +217,8 @@ export async function withBtrfsControlsOf({
   /**
    The first run's output, ending in a line break so lines that follow stand on their own.
    */
-  const earlier = firstRun.output.endsWith('\n',) ? firstRun.output : `${firstRun.output}\n`;
+  const earlier = firstRun.output
+    .endsWith('\n',) ? firstRun.output : `${firstRun.output}\n`;
   /**
    Where the mounted folder is, or why there is none.
    */
@@ -450,12 +230,12 @@ export async function withBtrfsControlsOf({
     };
   }
   /**
-   Where this pass's lines go: the crate group's writer, or the step's standard output.
+   The line that says which tests run again and where.
    */
-  const print = write ?? function toOutput(text: string,): void {
-    process.stdout.write(text,);
-  };
-  print(`Running ${String(names.length,)} tests that skipped for want of Btrfs again on ${mounted.root}\n`,);
+  const notice = `Running ${String(names.length,)} tests that skipped for want of Btrfs again on ${mounted.root}\n`;
+  if (write === undefined) process.stdout
+    .write(notice,);
+  else write(notice,);
   /**
    What the second run left.
    */
@@ -463,19 +243,25 @@ export async function withBtrfsControlsOf({
     folder,
     cwd,
     root: mounted.root,
-    names,
+    filter: btrfsControlFilterOf({ names, },),
     ...(write === undefined ? {} : { write, }),
   },);
   /**
    Both runs' output, which the crate's red lines are read from.
    */
   const combined = `${earlier}${second.output}`;
-  if (second.status !== 0) return { status: second.status, output: combined, };
+  if (second.status !== 0) return {
+    status: second.status,
+    output: combined,
+  };
   /**
    Why a second run that ended zero is red anyway, such as one that ran no test.
    */
   const redReason = crateRedReasonOf({ run: second, },);
-  if (redReason !== '') return { status: 1, output: `${combined}Error: ${redReason}\n`, };
+  if (redReason !== '') return {
+    status: 1,
+    output: `${combined}Error: ${redReason}\n`,
+  };
   /**
    How many tests the filtered run ran.
    */
@@ -484,7 +270,10 @@ export async function withBtrfsControlsOf({
    That count when one summary named it.
    */
   const ranAgain = counts.length === 1 ? counts[0] : undefined;
-  if (ranAgain === names.length) return { status: 0, output: combined, };
+  if (ranAgain === names.length) return {
+    status: 0,
+    output: combined,
+  };
   return {
     status: 1,
     output: `${combined}Error: ${String(names.length,)} tests skipped for want of Btrfs and ${String(ranAgain ?? 0,)} ran on it\n`,
