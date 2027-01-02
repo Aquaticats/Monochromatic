@@ -74,7 +74,6 @@
 use super::a_bound_slots_removal_refusals::refusals_before_the_removal;
 use super::worktree_removal_of_a_bound_clone_proof::{
     pending_removal_refusal,
-    the_removals_reading,
     with_set_aside_line,
 };
 use super::worktree_removal_of_a_bound_clone_set_aside::{

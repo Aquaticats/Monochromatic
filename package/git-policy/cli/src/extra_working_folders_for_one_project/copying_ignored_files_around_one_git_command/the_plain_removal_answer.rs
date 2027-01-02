@@ -173,7 +173,6 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_around_o
 // import { theOpeningLine, sayThenRunTheRemoval, TheOpeningLinesArm, type TheRemovalsOpeningLine } from './worktree_removal_said_before_it_runs';
 // ```
 use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_removal_said_before_it_runs::{
-    TheOpeningLinesArm,
     TheRemovalSaidBeforeItRuns,
     TheRemovalsOpeningLine,
     say_then_run_the_removal,
@@ -228,7 +227,7 @@ pub(super) fn the_terminal_answer(
     reads: &RemovalReads<'_>,
     mounts: &dyn crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasets,
 ) -> BoundSlotRemovalAnswer {
-    return match reads {
+    match reads {
         RemovalReads::Live => {
             // The full proof and old opening line are written down before the work starts, so a kill keeps them.
             keep_the_full_removal_text(request.common_dir, page.as_str());
@@ -292,5 +291,5 @@ pub(super) fn the_terminal_answer(
                 code: REFUSED_EXIT_CODE,
             };
         }
-    };
+    }
 }
