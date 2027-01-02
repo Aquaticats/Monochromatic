@@ -67,6 +67,9 @@ class SettingsLastRowProbeTest {
         text.append("row.assignedWidth=${row.assignedWidth} row.height=${row.height.value} row.infoV(row.assignedWidth)=${row.intrinsicInfoV(row.assignedWidth).preferred}\n")
         text.append("row.infoV(pageWidth)=${row.intrinsicInfoV(state.assignedWidth).preferred} row.infoV(277.3)=${row.intrinsicInfoV(277.3f).preferred} row.infoV(379.3)=${row.intrinsicInfoV(379.3f).preferred}\n")
         text.append("row.switchContent.assignedWidth=${row.switchContent.assignedWidth} row.switchText.assignedWidth=${row.switchText.assignedWidth} row.textRoom=${row.textRoom.value} row.textMinWidth=${row.textMinWidth.value}\n")
+        text.append("hasBinding=${state.bodyFlick.contentHeight.hasBinding()} flick.height=${state.bodyFlick.height.value} flick.contentWidth=${state.bodyFlick.contentWidth.value}\n")
+        text.append("listFocus.height=${state.listFocus.height.value} listFocus.assignedWidth=${state.listFocus.assignedWidth} page.assignedWidth=${state.page.assignedWidth}\n")
+        text.append("intrinsic(flickW)=${state.body.intrinsicInfoV(state.bodyFlick.assignedWidth).preferred} intrinsic(pageW)=${state.body.intrinsicInfoV(state.page.assignedWidth).preferred} intrinsic(listFocusW)=${state.body.intrinsicInfoV(state.listFocus.assignedWidth).preferred} intrinsic(headerW)=${state.body.intrinsicInfoV(state.header.assignedWidth).preferred}\n")
         assertTrue(text.toString(), false)
     }
 
