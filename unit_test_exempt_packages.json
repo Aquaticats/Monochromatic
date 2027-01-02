@@ -29,8 +29,7 @@
     }
   },
   "package/disposable-test-folders/core-rust": {
-    "rust-windows-clippy": "a helper of tests that run on Linux: it does not compile for Windows (std::os::unix), and nothing released for Windows uses it",
-    "rust-macos-clippy": "a helper of tests that run on Linux: it does not compile for macOS (libc::prctl), and nothing released for macOS uses it"
+    "rust-windows-clippy": "a helper of tests that run on Linux: it does not compile for Windows (std::os::unix), and nothing released for Windows uses it"
   },
   "package/cargo-build-folder-copy/core-rust": {
     "rust-windows-clippy": "used on Linux only: its tests depend on disposable-test-folders, which does not compile for Windows",
@@ -70,8 +69,7 @@
     "rust-windows-clippy": "used on Linux only: it depends on starting-and-watching-programs, and its tests on disposable-test-folders, which do not compile for Windows"
   },
   "package/starting-and-watching-programs/core-rust": {
-    "rust-windows-clippy": "no program for Windows uses it; it depends on parallel-work-within-a-budget, and its tests on disposable-test-folders, which do not compile for Windows",
-    "rust-macos-clippy": "no program for macOS uses it; its own macOS code does not compile, and its tests need disposable-test-folders, which does not either"
+    "rust-windows-clippy": "no program for Windows uses it; it depends on parallel-work-within-a-budget, and its tests on disposable-test-folders, which do not compile for Windows"
   },
   "package/test-harness/empty-home-rust": {
     "rust-windows-clippy": "test support whose Windows code is one static in .CRT$XCU; no Windows runner lints this crate",
