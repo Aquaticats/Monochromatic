@@ -89,6 +89,7 @@ import androidx.compose.ui.platform.LocalView
 // ```
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -270,6 +271,11 @@ class WholeWindowInsetsWiringTest {
         composeTestRule.onNodeWithContentDescription(name, useUnmergedTree = true)
             .getUnclippedBoundsInRoot().top.value
 
+    /** Top edge in dp of the folder trigger, which says "Folder: " before the name of the folder on screen. */
+    private fun topOfFolderTrigger(): Float = composeTestRule
+        .onNode(hasContentDescription("Folder: ", substring = true), useUnmergedTree = true)
+        .getUnclippedBoundsInRoot().top.value
+
     /** Bottom edge in dp of the one node with test tag [tag]. */
     private fun bottomOfTag(tag: String): Float =
         composeTestRule.onAllNodesWithTag(tag, useUnmergedTree = true)[0]
@@ -305,8 +311,8 @@ class WholeWindowInsetsWiringTest {
             navigationBarPx = NAV_BAR_PX,
         )
         assertTrue(
-            "the folder trigger starts at ${topOf("Folder: Alpha")} dp, not below the camera at $CUTOUT_TOP_PX dp",
-            topOf("Folder: Alpha") >= CUTOUT_TOP_PX - EDGE_SLACK_DP,
+            "the folder trigger starts at ${topOfFolderTrigger()} dp, not below the camera at $CUTOUT_TOP_PX dp",
+            topOfFolderTrigger() >= CUTOUT_TOP_PX - EDGE_SLACK_DP,
         )
         assertTrue(
             "Settings starts at ${topOf("Settings")} dp, not below the camera at $CUTOUT_TOP_PX dp",

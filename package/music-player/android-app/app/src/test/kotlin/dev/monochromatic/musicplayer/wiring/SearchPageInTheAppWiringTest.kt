@@ -63,7 +63,6 @@ import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
 import androidx.window.layout.WindowInfoTrackerDecorator
 import androidx.window.layout.WindowLayoutInfo
-import dev.monochromatic.musicplayer.FOLDER_PICKER_TAG
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
@@ -540,11 +539,11 @@ class SearchPageInTheAppWiringTest {
         showHost()
         openSearch()
         val root = composeTestRule.onRoot().fetchSemanticsNode().boundsInRoot
-        composeTestRule.onNodeWithTag(FOLDER_PICKER_TAG, useUnmergedTree = true).assertExists()
+        composeTestRule.onNode(hasOneTagOf(FOLDER_PICKER_TAGS), useUnmergedTree = true).assertExists()
         val field = composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL)
             .fetchSemanticsNode().boundsInRoot
         assertTrue("the query field stands in the right half: ${field.left}", field.left >= root.width / 2f)
-        val browser = composeTestRule.onNodeWithTag(FOLDER_PICKER_TAG, useUnmergedTree = true)
+        val browser = composeTestRule.onNode(hasOneTagOf(FOLDER_PICKER_TAGS), useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
         assertTrue(
             "the folder browser stays in the left half: ${browser.right}",

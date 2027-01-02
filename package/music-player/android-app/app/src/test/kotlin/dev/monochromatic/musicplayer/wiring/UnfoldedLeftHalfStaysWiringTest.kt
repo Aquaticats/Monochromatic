@@ -233,7 +233,6 @@ import androidx.window.layout.WindowLayoutInfo
 // ```ts
 // import { playerHost, PlayerController, ReportingAudioEngine } from "dev.monochromatic.musicplayer";
 // ```
-import dev.monochromatic.musicplayer.FOLDER_PICKER_TAG
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
@@ -519,7 +518,7 @@ class UnfoldedLeftHalfStaysWiringTest {
     private fun pageRoot(): SemanticsNode {
         /** The folder browser node of the underlying page. */
         var root: SemanticsNode = composeTestRule
-            .onNode(hasTestTag(FOLDER_PICKER_TAG), useUnmergedTree = true)
+            .onNode(hasOneTagOf(FOLDER_PICKER_TAGS), useUnmergedTree = true)
             .fetchSemanticsNode()
         while (true) {
             /** Parent of the current node, or null once the root is reached. */

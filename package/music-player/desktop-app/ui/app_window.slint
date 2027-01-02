@@ -1152,12 +1152,12 @@ export component AppWindow inherits Window {
     header-actions := HeaderActions {
         accessible-role: groupbox;
         accessible-item-index: root.unfolded ? 2 : 0;
-        // The actions overlay both player forms from the window's start edge, over the room their headers reserve.
-        x: 0px;
+        // The actions overlay both player forms at the window's end edge, over the room their headers reserve.
+        x: root.right-to-left ? 0px : root.width - self.width;
         // The buttons follow the header row down when a lying fold moves it (E3), below the top system inset.
         y: root.safe-top + (root.unfolded ? unfolded-track-header.fold-shift : folded-header.fold-shift);
-        // The actions row spans the window so its stretch pushes the buttons to the end edge.
-        width: root.width;
+        // As wide as its buttons: a listener meets the heading first, which starts further to the left.
+        width: self.preferred-width;
         // The active header row's height without its lying-fold strip or top inset, so the actions stay centred in it.
         height: (root.unfolded ? unfolded-track-header.height - unfolded-track-header.fold-shift : folded-header.height - folded-header.fold-shift) - root.safe-top;
         visible: root.route == 0;
