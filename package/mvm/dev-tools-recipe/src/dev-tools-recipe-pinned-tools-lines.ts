@@ -12,6 +12,7 @@ import {
 import { join, } from 'node:path';
 
 import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { DEV_TOOLS_NODE_DIR, } from './dev-tools-recipe-paths.ts';
 import type { DevToolsArchitecture, } from './dev-tools-recipe-systems.ts';
 import {
   downloadInLock,
@@ -272,6 +273,12 @@ export function pinnedToolsLinesOf(binSourcedTools: readonly PinnedToolsBinSourc
    */
   const binDir = `${toolchainRoot}/bin`;
   /**
+   The Node binary the base recipe links at `/usr/bin/node` on Ubuntu; the
+   tar archive's own uid makes it no system program to chromapm until root
+   owns it, and a symlink outside `/usr` is refused either way.
+   */
+  const nodeBinary = `${DEV_TOOLS_NODE_DIR}/bin/node`;
+  /**
    Temporary archive and unpacking folder for one bin-sourced tool.
    */
   const archivePath = `${dataHome}/bin-download`;
@@ -343,6 +350,7 @@ export function pinnedToolsLinesOf(binSourcedTools: readonly PinnedToolsBinSourc
   return [
     `echo ${shellQuote('mvm dev tools: installing the pinned tools',)}`,
     `mkdir --parents ${dataHome} ${binDir}`,
+    `if test -L /usr/bin/node && test "$(readlink /usr/bin/node)" = ${nodeBinary}; then chown root:root ${nodeBinary} && ln --force ${nodeBinary} /usr/bin/node; fi`,
     ...installLines,
     `printf '%s\\n' ${shellQuote(JSON.stringify(binConfig,),)} > ${toolchainRoot}/bin.config.json`,
     'pinned_tools_status=0',

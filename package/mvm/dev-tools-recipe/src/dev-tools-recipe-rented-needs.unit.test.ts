@@ -6,7 +6,7 @@
  */
 
 import { spawnSync, } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, writeFile, } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, readFile, symlink, writeFile, } from 'node:fs/promises';
 import { dirname, join, } from 'node:path';
 import {
   describe,
@@ -136,7 +136,8 @@ await describe({
         const script = pinnedToolsLinesOf([])
           .join('\n',)
           .replaceAll('/opt/mvm-dev-tools', join(home, 'opt',),)
-          .replaceAll('/usr/local/bin', join(home, 'bin',),);
+          .replaceAll('/usr/local/bin', join(home, 'bin',),)
+          .replaceAll('/usr/bin', join(home, 'usr', 'bin',),);
         const answer = spawnSync(
           '/bin/sh',
           ['-eu', '-c', script,],
@@ -152,6 +153,74 @@ await describe({
         expect(answer.status,).toBe(1,);
         expect(answer.stderr,).toContain('node failed',);
         expect(answer.stderr,).toContain('does not hold node from that package',);
+      },
+    },),
+    it({
+      name: 'replaces the /usr/bin/node symlink with a file chromapm accepts as the nodejs package',
+      fn: async () => {
+        /**
+         Throwaway home whose /usr/bin/node is a symlink to Node under /opt.
+         */
+        const home = await mkdtemp(join(scratchRoot(), 'mvm-pinned-tools-node-',),);
+        const nodeBinary = join(home, 'opt', 'node', 'bin', 'node',);
+        await mkdir(dirname(nodeBinary,), { recursive: true, },);
+        await writeFile(nodeBinary, '#!/bin/sh\necho v26.15.1\n', { mode: 0o755, },);
+        const usrBin = join(home, 'usr', 'bin',);
+        await mkdir(usrBin, { recursive: true, },);
+        const nodeLink = join(usrBin, 'node',);
+        await symlink(nodeBinary, nodeLink,);
+        /**
+         Stand-in chromapm that refuses /usr/bin/node while it is a symlink.
+         */
+        const chromapmScript = join(home, 'package', 'monorepo-task', 'core-exec', 'src', 'chromapm.ts',);
+        await mkdir(dirname(chromapmScript,), { recursive: true, },);
+        await writeFile(
+          chromapmScript,
+          [
+            "const args = process.argv.slice(2);",
+            "if (args[0] === 'bin') {",
+            "  console.log((process.env.HOME ?? '') + '/.local/share/monochromatic-dev/toolchain/bin');",
+            '  process.exit(0);',
+            '}',
+            "if (args[0] === 'list') {",
+            "  console.log('chromapm list: every tool in sync with chromapm.lock.json');",
+            '  process.exit(0);',
+            '}',
+            "const stat = process.getBuiltinModule('node:fs').lstatSync(process.env.TEST_NODE_PATH);",
+            'if (stat.isSymbolicLink()) {',
+            "  console.error('chromapm install: node failed: /usr/bin/node is a symlink outside /usr');",
+            '  process.exit(1);',
+            '}',
+            'process.exit(0);',
+            '',
+          ].join('\n',),
+        );
+        /**
+         Stand-in chown, which succeeds without root in the throwaway home.
+         */
+        const fakeChown = join(home, 'fake-bin', 'chown',);
+        await mkdir(dirname(fakeChown,), { recursive: true, },);
+        await writeFile(fakeChown, '#!/bin/sh\nexit 0\n', { mode: 0o755, },);
+        const script = pinnedToolsLinesOf([])
+          .join('\n',)
+          .replaceAll('/opt/mvm-dev-tools', join(home, 'opt',),)
+          .replaceAll('/usr/local/bin', join(home, 'bin',),)
+          .replaceAll('/usr/bin', join(home, 'usr', 'bin',),);
+        const answer = spawnSync(
+          '/bin/sh',
+          ['-eu', '-c', script,],
+          {
+            cwd: home,
+            encoding: 'utf8',
+            env: {
+              HOME: home,
+              PATH: `${dirname(fakeChown)}:${dirname(process.execPath)}:${process.env.PATH ?? ''}`,
+              TEST_NODE_PATH: nodeLink,
+            },
+          },
+        );
+        expect(answer.status,).toBe(0,);
+        expect((await lstat(nodeLink,)).isSymbolicLink(),).toBe(false,);
       },
     },),
     it({
