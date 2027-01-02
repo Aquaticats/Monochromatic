@@ -11,6 +11,7 @@ use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_work
     RelinkEntry,
     RelinkProof,
     SearchPathOfTheAdd,
+    encode,
 };
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_work_item::item_of;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment;
@@ -206,6 +207,7 @@ fn item_of_the_scene(
         ),
         tools,
         proof: RelinkProof::LinkedWorktree,
+        same_allowance_as: None,
     };
     return item_of(
         scene.common.as_path(),
@@ -303,6 +305,7 @@ fn item_of_a_main_checkout(
             checkout: identity_of_a_path(scene.worktree.as_path()),
             repository: identity_of_a_path(scene.common.as_path()),
         },
+        same_allowance_as: None,
     };
     return item_of(
         scene.common.as_path(),
@@ -1001,6 +1004,7 @@ fn an_add_with_no_search_path_does_not_borrow_the_services_path() {
         search_path: SearchPathOfTheAdd::Unset,
         tools: vec![RelinkTool::Toolchain],
         proof: RelinkProof::LinkedWorktree,
+        same_allowance_as: None,
     };
     let item: WorkItem = item_of(
         scene.common.as_path(),
@@ -1293,4 +1297,374 @@ fn two_relinks_side_by_side_both_finish_with_their_package_note() {
     }
     remove(first_scene.root.as_path());
     remove(second_scene.root.as_path());
+}
+
+/// What:
+///  The record a new worktree's add queues names its folder and the source folder it may borrow from,
+///  with the tool names the previous release's service reads.
+/// Why:
+///  This release's service hands the folder to chromapm,
+///  while a service of the previous release still running reads its own tools.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const item = newWorktreeItem(scene, source); // parent = { root, searchPath, tools: ['pnpm', 'toolchain'], sameAllowanceAs: source }
+/// ```
+fn new_worktree_item(
+    scene: &Scene,
+    source: &std::path::Path,
+) -> WorkItem {
+    let search_path: String = scene
+        .environment
+        .search_path
+        .clone()
+        .expect("the scene's search path")
+        .to_string_lossy()
+        .into_owned();
+    let entry: RelinkEntry = RelinkEntry {
+        root: scene.worktree.clone(),
+        search_path: SearchPathOfTheAdd::Set(std::ffi::OsString::from(search_path)),
+        tools: vec![RelinkTool::Pnpm, RelinkTool::Toolchain],
+        proof: RelinkProof::LinkedWorktree,
+        same_allowance_as: Some(source.to_path_buf()),
+    };
+    let parent: String = encode(&entry).expect("the new worktree's payload");
+    return WorkItem {
+        kind: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Relink,
+        repository: scene.worktree.clone(),
+        git_dir: scene.common.clone(),
+        branch_ref: String::from(
+            crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::RELINK_REFERENCE,
+        ),
+        oid: String::from("0123456789abcdef0123456789abcdef01234567"),
+        parent,
+        created: crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
+        tries: 0,
+        transport: false,
+    };
+}
+
+/// What:
+///  A fixture chromapm that records its arguments,
+///  answers `status`,
+///  and writes `words` on standard error.
+/// Why:
+///  The three failing cases and the successful case differ only in what the program answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeExecutable(scene.bin + '/chromapm', `#!/bin/sh\nprintf '%s\n' "$*" >> '${record}'\nprintf '%s\n' '${words}' >&2\nexit ${status}\n`);
+/// ```
+fn recording_chromapm(
+    scene: &Scene,
+    status: u8,
+    words: &str,
+) -> PathBuf {
+    let record: PathBuf = scene.root.join("chromapm-record");
+    // What: the words with each single quote closed, escaped and reopened for the shell.
+    // Why:  clap's answer quotes the option, and a bare '{words}' loses those quotes.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quoted = words.replaceAll("'", "'\\''");
+    // ```
+    let quoted: String = words.replace('\'', "'\\''");
+    executable(
+        scene.bin.join("chromapm").as_path(),
+        format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{record}'\nprintf '%s\\n' '{quoted}' >&2\nexit {status}\n",
+            record = record.display(),
+        )
+        .as_bytes(),
+    );
+    return record;
+}
+
+/// What:
+///  One new worktree's record calls chromapm once with the folder and the flags,
+///  and starts no pnpm of its own.
+/// Why:
+///  The add's one call of chromapm replaces the wrapper's own relink:
+///  it names the folder,
+///  the frozen lockfile,
+///  the source it may borrow from and the background switch.
+#[test]
+fn a_new_worktrees_record_calls_chromapm_once_with_the_folder_and_flags() {
+    let scene: Scene = scene("relink-job-new-worktree");
+    let source: PathBuf = scene.root.join("source-checkout");
+    std::fs::create_dir_all(source.as_path()).expect("the source folder");
+    let record: PathBuf = recording_chromapm(&scene, 0, "");
+    let pnpm_record: PathBuf = scene.root.join("pnpm-record");
+    executable(
+        scene.bin.join("pnpm").as_path(),
+        format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nexit 0\n",
+            pnpm_record.display()
+        )
+        .as_bytes(),
+    );
+    let item: WorkItem = new_worktree_item(&scene, source.as_path());
+    let verdict: Verdict = relink(&scene, &item);
+    assert_eq!(verdict, Verdict::Done, "{verdict:?}");
+    let lines: Vec<String> = std::fs::read_to_string(record.as_path())
+        .expect("chromapm recorded its start")
+        .lines()
+        .map(str::to_owned)
+        .collect();
+    assert_eq!(lines.len(), 1, "chromapm ran once: {lines:?}");
+    assert!(
+        lines[0].contains("install --frozen-lockfile")
+            && lines[0].contains("--folder")
+            && lines[0].contains(scene.worktree.to_str().expect("utf8"))
+            && lines[0].contains("--same-allowance-as")
+            && lines[0].contains(source.to_str().expect("utf8"))
+            && lines[0].contains("--background"),
+        "the call names the folder and the flags: {}",
+        lines[0]
+    );
+    assert!(
+        !pnpm_record.exists(),
+        "the wrapper started pnpm itself: {}",
+        std::fs::read_to_string(pnpm_record.as_path()).unwrap_or_default()
+    );
+    remove(scene.root.as_path());
+}
+
+/// What:
+///  A new worktree whose folder needs no package work is still offered to chromapm once,
+///  and settles done without a notice.
+/// Why:
+///  Chromapm decides whether anything is stale,
+///  not the wrapper;
+///  nothing to do is a success and no line is owed the person.
+#[test]
+fn a_new_worktrees_record_where_nothing_is_stale_settles_done() {
+    let scene: Scene = scene("relink-job-new-worktree-fresh");
+    let source: PathBuf = scene.root.join("source-checkout");
+    std::fs::create_dir_all(source.as_path()).expect("the source folder");
+    let record: PathBuf = scene.root.join("chromapm-record");
+    executable(
+        scene.bin.join("chromapm").as_path(),
+        format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\necho 'chromapm install: nothing to reuse and nothing to fetch'\nexit 0\n",
+            record.display()
+        )
+        .as_bytes(),
+    );
+    let item: WorkItem = new_worktree_item(&scene, source.as_path());
+    let verdict: Verdict = relink(&scene, &item);
+    assert_eq!(verdict, Verdict::Done, "{verdict:?}");
+    let lines: Vec<String> = std::fs::read_to_string(record.as_path())
+        .expect("chromapm recorded its start")
+        .lines()
+        .map(str::to_owned)
+        .collect();
+    assert_eq!(lines.len(), 1, "chromapm ran once: {lines:?}");
+    assert!(
+        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_notice::take_notices(
+            scene.common.join("worktrees/topic").as_path(),
+        )
+        .is_empty(),
+        "nothing to do left a notice"
+    );
+    remove(scene.root.as_path());
+}
+
+/// What:
+///  A missing chromapm leaves one notice naming the chromapm command,
+///  and the next call of that notice shows it once.
+/// Why:
+///  The worktree is already made;
+///  the person is told once that its package state was not repaired and which command repairs it.
+#[test]
+fn a_new_worktrees_record_without_chromapm_tells_the_person_once() {
+    let scene: Scene = scene("relink-job-new-worktree-missing");
+    let source: PathBuf = scene.root.join("source-checkout");
+    std::fs::create_dir_all(source.as_path()).expect("the source folder");
+    // No chromapm on the search path, no worktree link and no launcher record naming one.
+    let _removed: std::io::Result<()> =
+        std::fs::remove_file(scene.worktree.join(".cache/chromapm-launchers/own.launch"));
+    let item: WorkItem = new_worktree_item(&scene, source.as_path());
+    let verdict: Verdict = relink(&scene, &item);
+    let Verdict::Failed(reason) = &verdict else {
+        panic!("a missing chromapm fails the record once: {verdict:?}");
+    };
+    assert!(reason.contains("chromapm was not found"), "{reason}");
+    let git_dir: PathBuf = scene.common.join("worktrees/topic");
+    let notices: Vec<String> =
+        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_notice::take_notices(git_dir.as_path());
+    assert_eq!(notices.len(), 1, "{notices:?}");
+    assert!(
+        notices[0].contains("pants --no-pantsd run //:chromapm.install"),
+        "the notice names the wrapper's chromapm command: {}",
+        notices[0]
+    );
+    assert!(
+        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_notice::take_notices(git_dir.as_path())
+            .is_empty(),
+        "the notice was shown twice"
+    );
+    remove(scene.root.as_path());
+}
+
+/// What:
+///  A chromapm too old to answer `install --background` is told in the same one line,
+///  and no old command is tried.
+/// Why:
+///  An unknown option ends chromapm with status 2;
+///  the wrapper knows no older command to fall back to and retries nothing.
+#[test]
+fn a_new_worktrees_record_with_an_old_chromapm_tells_the_person_once() {
+    let scene: Scene = scene("relink-job-new-worktree-old");
+    let source: PathBuf = scene.root.join("source-checkout");
+    std::fs::create_dir_all(source.as_path()).expect("the source folder");
+    // Copied from the real chromapm 0.3.0-alpha.19 answer to
+    // `chromapm install --frozen-lockfile --folder <folder> --same-allowance-as <source> --background`
+    // (release `monochromatic-chromapm-v0.3.0-alpha.19`, measured 2026-12-31):
+    // `error: unexpected argument '--folder' found`, exit 2; that release names the first unknown
+    // option it meets, and a later old release meeting `--folder` names `--background` the same way.
+    let answer: &str = "error: unexpected argument '--folder' found\n\n  tip: to pass '--folder' as a value, use '-- --folder'\n\nUsage: chromapm install --frozen-lockfile [TOOL]...\n\nFor more information, try '--help'.\n";
+    let record: PathBuf = recording_chromapm(&scene, 2, answer);
+    let item: WorkItem = new_worktree_item(&scene, source.as_path());
+    let verdict: Verdict = relink(&scene, &item);
+    let Verdict::Failed(reason) = &verdict else {
+        panic!("an old chromapm fails the record once: {verdict:?}");
+    };
+    assert!(
+        reason.contains("too old to answer install --background"),
+        "{reason}"
+    );
+    assert!(
+        reason.contains("unexpected argument"),
+        "chromapm's own words reach the record: {reason}"
+    );
+    let lines: Vec<String> = std::fs::read_to_string(record.as_path())
+        .expect("chromapm recorded its start")
+        .lines()
+        .map(str::to_owned)
+        .collect();
+    assert_eq!(lines.len(), 1, "an old chromapm is tried once: {lines:?}");
+    let notices: Vec<String> =
+        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_notice::take_notices(
+            scene.common.join("worktrees/topic").as_path(),
+        );
+    assert_eq!(notices.len(), 1, "{notices:?}");
+    assert!(
+        notices[0].contains("pants --no-pantsd run //:chromapm.install"),
+        "the notice names the wrapper's chromapm command: {}",
+        notices[0]
+    );
+    remove(scene.root.as_path());
+}
+
+/// What:
+///  A plan chromapm refuses ends with status 2 in chromapm's own words,
+///  and the record shows those words rather than the sentence about an old version.
+/// Why:
+///  Status 2 is also chromapm's answer to a plan with a wrong field,
+///  measured with chromapm 0.3.0-alpha.27 on 2026-12-31:
+///  `chromapm: <folder>/chromapm.plan.jsonc: $.bogus is not a known field; the known fields are $schema, schemaVersion, tools, environment`,
+///  exit 2;
+///  the stand-in below is that sentence with the folder left out,
+///  and says so where it stands.
+///  Only a status 2 whose words name an unknown option is an old chromapm.
+#[test]
+fn a_new_worktrees_record_with_a_plan_chromapm_refuses_shows_chromapms_own_words() {
+    let scene: Scene = scene("relink-job-new-worktree-bad-plan");
+    let source: PathBuf = scene.root.join("source-checkout");
+    std::fs::create_dir_all(source.as_path()).expect("the source folder");
+    // Stand-in for the measured chromapm sentence above (a capture shortened to its deciding words):
+    // chromapm refuses a wrong plan field with status 2 and its own sentence, not with an unknown option.
+    let record: PathBuf = recording_chromapm(
+        &scene,
+        2,
+        "chromapm: chromapm.plan.jsonc: $.bogus is not a known field; the known fields are $schema, schemaVersion, tools, environment",
+    );
+    let item: WorkItem = new_worktree_item(&scene, source.as_path());
+    let verdict: Verdict = relink(&scene, &item);
+    let Verdict::Failed(reason) = &verdict else {
+        panic!("a refused plan fails the record once: {verdict:?}");
+    };
+    assert!(
+        reason.contains("$.bogus is not a known field"),
+        "chromapm's own words reach the record: {reason}"
+    );
+    assert!(
+        !reason.contains("too old to answer install --background"),
+        "a refused plan is not an old chromapm: {reason}"
+    );
+    let lines: Vec<String> = std::fs::read_to_string(record.as_path())
+        .expect("chromapm recorded its start")
+        .lines()
+        .map(str::to_owned)
+        .collect();
+    assert_eq!(lines.len(), 1, "chromapm is tried once: {lines:?}");
+    remove(scene.root.as_path());
+}
+
+/// What:
+///  The new worktree's install hands chromapm the add's search path.
+/// Why:
+///  Chromapm's background worker starts pnpm from its own process's `PATH`,
+///  and the service is a resident process of another session whose path may hold another pnpm.
+#[test]
+fn a_new_worktrees_install_gives_chromapm_the_adds_search_path() {
+    let scene: Scene = scene("relink-job-new-worktree-path");
+    let source: PathBuf = scene.root.join("source-checkout");
+    std::fs::create_dir_all(source.as_path()).expect("the source folder");
+    executable(
+        scene.bin.join("chromapm").as_path(),
+        recording_tool(&scene, "chromapm", 0).as_bytes(),
+    );
+    let item: WorkItem = new_worktree_item(&scene, source.as_path());
+    let verdict: Verdict = relink(&scene, &item);
+    assert_eq!(verdict, Verdict::Done, "{verdict:?}");
+    assert_eq!(
+        paths(&scene).trim(),
+        scene.bin.to_str().expect("utf8"),
+        "chromapm ran with the service's path instead of the add's"
+    );
+    remove(scene.root.as_path());
+}
+
+/// What:
+///  A failing chromapm gives its own reason in one notice naming the chromapm command.
+/// Why:
+///  The person reads why the folder was not repaired and which command repairs it,
+///  and the record fails once without another try.
+#[test]
+fn a_new_worktrees_record_with_a_failing_chromapm_tells_the_person_once() {
+    let scene: Scene = scene("relink-job-new-worktree-fails");
+    let source: PathBuf = scene.root.join("source-checkout");
+    std::fs::create_dir_all(source.as_path()).expect("the source folder");
+    let record: PathBuf = recording_chromapm(&scene, 1, "the lock and the plan disagree");
+    let item: WorkItem = new_worktree_item(&scene, source.as_path());
+    let verdict: Verdict = relink(&scene, &item);
+    let Verdict::Failed(reason) = &verdict else {
+        panic!("a failing chromapm fails the record once: {verdict:?}");
+    };
+    assert!(
+        reason.contains("the lock and the plan disagree"),
+        "{reason}"
+    );
+    let lines: Vec<String> = std::fs::read_to_string(record.as_path())
+        .expect("chromapm recorded its start")
+        .lines()
+        .map(str::to_owned)
+        .collect();
+    assert_eq!(
+        lines.len(),
+        1,
+        "a failing chromapm is tried once: {lines:?}"
+    );
+    let notices: Vec<String> =
+        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_notice::take_notices(
+            scene.common.join("worktrees/topic").as_path(),
+        );
+    assert_eq!(notices.len(), 1, "{notices:?}");
+    assert!(
+        notices[0].contains("pants --no-pantsd run //:chromapm.install"),
+        "the notice names the wrapper's chromapm command: {}",
+        notices[0]
+    );
+    remove(scene.root.as_path());
 }
