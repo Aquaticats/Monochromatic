@@ -56,7 +56,10 @@ export async function updateEntriesOnlyWhatChanged({
   /**
    Entries whose renewal failed, each with what it threw.
    */
-  const failures: { readonly name: string; readonly cause: unknown; }[] = [];
+  const failures: {
+    readonly name: string;
+    readonly cause: unknown;
+  }[] = [];
   for (const [name, spec,] of entries) {
     try {
       // oxlint-disable-next-line no-await-in-loop -- images refresh sequentially to avoid resource contention
@@ -69,14 +72,22 @@ export async function updateEntriesOnlyWhatChanged({
     }
     catch (error: unknown) {
       // Other images do not need this one's program, so they still get their turn.
-      failures.push({ cause: error, name, },);
+      failures.push({
+        cause: error,
+        name,
+      },);
     }
   }
   if (failures.length > 0) {
     throw new Error(
-      failures.map(function sentence({ cause, name, },) {
-        return `${name}: ${caughtValueText(cause,)}`;
-      },).join('; ',),
+      failures
+        .map(function sentence({
+          cause,
+          name,
+        },) {
+          return `${name}: ${caughtValueText(cause,)}`;
+        },)
+        .join('; ',),
       {
         cause: new AggregateError(
           failures.map(function thrown({ cause, },) {

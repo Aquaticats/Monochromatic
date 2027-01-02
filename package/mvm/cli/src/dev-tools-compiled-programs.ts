@@ -22,7 +22,7 @@ import { join, } from 'node:path';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { builderOfEnvironment, } from './dev-tools-compiled-program-build.ts';
+import { builderOfEnvironment, } from './dev-tools-compiled-program-build-entry.ts';
 import { pruneOlderKeysOf, } from './dev-tools-compiled-program-prune.ts';
 import {
   COMPILED_PROGRAMS,
@@ -66,13 +66,13 @@ export {
 export {
   COMPILED_PROGRAM_BUILD_TIMEOUT_ENV,
   COMPILED_PROGRAM_BUILD_LOG_PATH,
-  buildOnRentedMachine,
   compiledProgramArchivePathOf,
   compiledProgramBuildTimeoutMs,
   compiledProgramBuildImageOf,
   remoteBuildScriptOf,
   type CompiledProgramBuildProvider,
 } from './dev-tools-compiled-program-build.ts';
+export { buildOnRentedMachine, } from './dev-tools-compiled-program-build-entry.ts';
 export {
   COMPILED_PROGRAM_OLDER_KEEP_MS,
   pruneOlderKeysOf,
@@ -379,6 +379,9 @@ export async function ensureDevToolsCompiledPrograms({
      Archive of one program.
      */
     try {
+      /**
+       Archive of one program, when its build succeeded.
+       */
       // oxlint-disable-next-line no-await-in-loop -- one archive at a time keeps the build order and cache writes simple
       const kept = await ensureCompiledProgram({
         ...(builder === undefined ? {} : { builder, }),
@@ -404,10 +407,17 @@ export async function ensureDevToolsCompiledPrograms({
   }
   if (failures.length > 0) {
     throw new Error(
-      failures.map(function reason(error,) {
-        return caughtValueText(error,);
-      },).join('; ',),
-      { cause: new AggregateError(failures, 'compiled programs that could not be built',), },
+      failures
+        .map(function reason(error,) {
+          return caughtValueText(error,);
+        },)
+        .join('; ',),
+      {
+        cause: new AggregateError(
+          failures,
+          'compiled programs that could not be built',
+        ),
+      },
     );
   }
   return ensured;
