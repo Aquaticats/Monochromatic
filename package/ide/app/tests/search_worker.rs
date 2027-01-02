@@ -335,3 +335,57 @@ fn oversized_content_record_retains_filename_results() {
         .contains("exceeds the")
     );
 }
+
+/// Hidden files that git does not ignore are searched like the file tree shows them,
+///  while `.git` metadata and ignored hidden folders stay out of both streams.
+#[test]
+fn hidden_files_git_tracks_are_searched_and_git_metadata_is_not() {
+    let fixture = memory_fixture::directory("ide-search-worker-hidden-");
+    fs::create_dir_all(fixture.path().join(".github/workflows"))
+        .expect("tracked hidden directory fixture");
+    fs::write(
+        fixture.path().join(".github/workflows/ide-release.yml"),
+        "ide-release workflow",
+    )
+    .expect("tracked hidden file fixture");
+    fs::create_dir_all(fixture.path().join(".git/objects")).expect("git metadata fixture");
+    fs::write(
+        fixture.path().join(".git/objects/ide-release.txt"),
+        "ide-release git object",
+    )
+    .expect("git object fixture");
+    fs::create_dir_all(fixture.path().join(".hidden-only")).expect("ignored hidden fixture");
+    fs::write(
+        fixture.path().join(".hidden-only/ide-release.txt"),
+        "ide-release ignored",
+    )
+    .expect("ignored hidden file fixture");
+    fs::write(fixture.path().join(".gitignore"), ".hidden-only/\n").expect("ignore fixture");
+    let mut worker =
+        SearchWorker::new(Workspace::new(fixture.path()).expect("workspace")).expect("worker");
+    worker
+        .request("ide-release".to_string())
+        .expect("hidden file search");
+    let result = reply(&mut worker);
+    for stream in [&result.results.paths, &result.results.contents] {
+        let hits = stream.as_ref().expect("search stream");
+        assert!(
+            has_path_ending(hits, ".github/workflows/ide-release.yml"),
+            "hidden tracked file missing from stream: {hits:?}"
+        );
+        for hit in hits {
+            assert!(
+                !hit.path.components().any(|part| part.as_os_str() == ".git"),
+                "search entered .git metadata: {:?}",
+                hit.path
+            );
+            assert!(
+                !hit.path
+                    .components()
+                    .any(|part| part.as_os_str() == ".hidden-only"),
+                "search entered an ignored hidden folder: {:?}",
+                hit.path
+            );
+        }
+    }
+}
