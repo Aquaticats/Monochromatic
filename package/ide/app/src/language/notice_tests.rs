@@ -322,10 +322,7 @@ fn a_request_that_waits_for_a_working_server_is_not_called_failed() {
     };
     let mut busy = row("rust-analyzer", ServerState::Ready, Some(everything()));
     busy.progress = Some("Indexing".to_string());
-    let shown = lines(
-        &status(vec![busy]),
-        &[(identity("rust-analyzer"), trouble)],
-    );
+    let shown = lines(&status(vec![busy]), &[(identity("rust-analyzer"), trouble)]);
     assert_eq!(
         shown,
         [
