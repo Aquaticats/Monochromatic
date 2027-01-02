@@ -455,9 +455,11 @@ impl Case {
 fn typescript_records(cases: &[Case]) -> Vec<Vec<String>> {
     // The folder holding the TypeScript sources under test.
     let manifest_folder = env!("CARGO_MANIFEST_DIR");
-    // The TypeScript `src` folder beside this crate.
+    // The TypeScript program's `src` folder of mvm.
     let ts_src = std::path::Path::new(manifest_folder)
         .join("..")
+        .join("..")
+        .join("mvm")
         .join("cli")
         .join("src")
         .canonicalize()

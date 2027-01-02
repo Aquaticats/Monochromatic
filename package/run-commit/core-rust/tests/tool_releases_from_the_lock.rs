@@ -205,7 +205,7 @@ fn node_answers(
     let request_text = serde_json::to_string(&request).expect("request JSON");
     let mut child = std::process::Command::new("node")
         .args(["--input-type=module", "-e", NODE_READER])
-        .current_dir("../cli")
+        .current_dir("../../mvm/cli")
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .spawn()

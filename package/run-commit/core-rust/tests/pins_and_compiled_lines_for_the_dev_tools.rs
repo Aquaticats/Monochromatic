@@ -225,7 +225,7 @@ fn node_answers(cases: &[Case]) -> Vec<serde_json::Value> {
     let text = format!("{{\"cases\":{cases_text}}}");
     let mut child = Command::new("node")
         .args(["--input-type=module", "-e", NODE_READER])
-        .current_dir("../cli")
+        .current_dir("../../mvm/cli")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()

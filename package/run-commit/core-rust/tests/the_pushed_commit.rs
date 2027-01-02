@@ -1,7 +1,7 @@
 //! The pushed-commit folder against today's program.
 //!
 //! One Node start answers a whole list of inputs as JSON through the
-//! TypeScript functions in `../cli/src/…`,
+//! TypeScript functions in `../../mvm/cli/src/…`,
 //! and the Rust functions must give the same answers.
 //! The commit-source cases run the TypeScript side against a stand-in
 //! `git` that answers recorded questions and logs every call,
@@ -77,7 +77,7 @@ macro_rules! object {
 
 /// The TypeScript source folder of the program being replaced.
 fn cli_src() -> PathBuf {
-    return Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/src");
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mvm/cli/src");
 }
 
 /// Runs one Node script with a JSON input on standard input and answers its JSON output.

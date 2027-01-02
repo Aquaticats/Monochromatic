@@ -596,7 +596,7 @@ fn node_answers(request: &NodeRequest) -> NodeAnswer {
     let request_text = serde_json::to_string(request).expect("request JSON");
     let mut child = Command::new("node")
         .args(["--input-type=module", "-e", NODE_READER])
-        .current_dir("../cli")
+        .current_dir("../../mvm/cli")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
