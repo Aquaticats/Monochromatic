@@ -91,25 +91,23 @@ class ProbeFirstRunWidthTest {
 
     @Test
     fun probe() {
+        val state = AppWindowState(EmptyFolderNames(), EmptyTrackList())
+        window = state
+        state.firstRunState.value = 1
+        state.firstRunTitle.value = "The device music library can't be read"
+        state.firstRunBody.value =
+            "It is open as your library, but access to music on this device was not granted. Allow access, or open a folder instead."
+        state.firstRunSpokenLabel.value = "The device music library can't be read\nIt is open as your library."
+        state.firstRunPrimaryLabel.value = "Allow access"
+        state.firstRunSecondaryLabel.value = "Open a folder"
+        state.firstRunLeftInset.value = 16f
+        state.firstRunRightInset.value = 16f
+        state.firstRunWordsTop.value = 8f
+        state.folderTriggerEnabled.value = false
+        state.libraryAvailable.value = true
         composeTestRule.setContent {
             generatedScreenHost {
                 deckLabelAnswers(widthBeforeLayout = 360f)
-                val state = AppWindowState(EmptyFolderNames(), EmptyTrackList())
-                window = state
-                state.firstRunState.value = 1
-                state.firstRunTitle.value = "The device music library can't be read"
-                state.firstRunBody.value =
-                    "It is open as your library, but access to music on this device was not granted. Allow access, or open a folder instead."
-                state.firstRunSpokenLabel.value = "The device music library can't be read\nIt is open as your library."
-                state.firstRunPrimaryLabel.value = "Allow access"
-                state.firstRunSecondaryLabel.value = "Open a folder"
-                state.firstRunLeftInset.value = 16f
-                state.firstRunRightInset.value = 16f
-                state.firstRunWordsTop.value = 8f
-                state.folderTriggerEnabled.value = false
-                state.libraryAvailable.value = true
-                state.width.value = 360f
-                state.height.value = 300f
                 Box(Modifier.requiredSize(360.dp, 300.dp)) {
                     TmpWindow(state)
                 }
