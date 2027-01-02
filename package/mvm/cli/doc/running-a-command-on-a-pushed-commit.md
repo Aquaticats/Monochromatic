@@ -490,7 +490,7 @@ a relative path starts at the checkout root.
 Each `--push PATH` or `--push LOCAL=TARGET` puts one local file on the machine after the checkout stands and before the command starts,
 at Beam and at Google Cloud,
 with `=` or `\` in a name written `\=` or `\\`;
-a bare path goes to the same place in the checkout,
+a bare path goes to that path below the top of the checkout,
 a relative target starts at the checkout root,
 and a target outside the checkout must lie below `/tmp`,
 `/var/tmp` or `/home/ubuntu`.

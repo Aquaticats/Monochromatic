@@ -246,7 +246,7 @@ const pushOption = multiple(
     string({ metavar: 'PATH', },),
     {
       description:
-        message`Copy this local file to the machine after the checkout and before the command starts; a bare path goes to the same place in the checkout, local=target writes it at the target (write = or \\ in a name as \\= or \\\\), repeat for more files, and a target outside the checkout must lie below /tmp, /var/tmp or /home/ubuntu`,
+        message`Copy this local file to the machine after the checkout and before the command starts; a bare path goes to that path below the top of the checkout, local=target writes it at the target (write = or \\ in a name as \\= or \\\\), repeat for more files, and a target outside the checkout must lie below /tmp, /var/tmp or /home/ubuntu`,
     },
   ),
 );

@@ -225,7 +225,7 @@ tool and cache steps still run as root.
 at Beam and at Google Cloud;
 `--push <local path>=<target>` writes it at the target,
 where `=` or `\` in a name is written `\=` or `\\`,
-and a bare path goes to the same place in the checkout;
+and a bare path goes to that path below the top of the checkout;
 both may stand several times,
 a relative guest target starts at the checkout root,
 and a target outside the checkout must lie below `/tmp`,
