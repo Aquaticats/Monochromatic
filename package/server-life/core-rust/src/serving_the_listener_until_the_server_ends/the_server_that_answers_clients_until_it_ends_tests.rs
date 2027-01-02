@@ -699,14 +699,14 @@ fn a_client_that_sends_nothing_or_half_a_message_holds_up_neither_another_nor_th
 }
 
 /// What:
-///     A client whose first message meets the moment the server decides to end
+///     A client whose first message spans the moment the server decides to end
 ///     is either taken or learns no server answered.
 /// Why:
 ///     A request sent at that boundary must never be lost without the client knowing.
 #[test]
 fn a_client_that_meets_the_end_is_taken_or_learns_no_server_answered() -> std::io::Result<()> {
     let folder = fixture("sl-end-meet");
-    let child = start_the_server(&folder, 150, 5_000, 7, "build-one", true, true)?;
+    let mut child = start_the_server(&folder, 150, 5_000, 7, "build-one", true, true)?;
     wait_for_a_file(&folder.join("bound"));
     std::fs::write(folder.join("work"), b"")?;
     std::fs::write(folder.join("go"), b"")?;
@@ -717,12 +717,12 @@ fn a_client_that_meets_the_end_is_taken_or_learns_no_server_answered() -> std::i
     );
     wait_for_a_file(&folder.join("handled"));
     let mut arriving = connect_to(&folder)?;
-    let build = Build {
-        protocol: 7,
-        identity: b"build-one".to_vec(),
-    };
-    send_build(&mut arriving, &build)?;
+    let mut message: Vec<u8> = Vec::new();
+    write_message(&mut message, &[b"build", b"7", b"build-one"])?;
+    std::io::Write::write_all(&mut arriving, &message[..2])?;
     std::fs::write(folder.join("release-stop"), b"")?;
+    wait_for_a_file(&folder.join("stop-requested"));
+    let _sent = std::io::Write::write_all(&mut arriving, &message[2..]);
     let taken = match receive_answer(&mut arriving) {
         Ok(Some(BuildAnswer::Same)) => true,
         Ok(Some(BuildAnswer::GiveWay)) | Ok(None) => false,
