@@ -331,10 +331,12 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'apt:fish',
       'apt:ksh',
       'apt:zsh',
+      // The oldest Git the wrapper runs with, MINIMUM_GIT_VERSION in its git_version.rs.
+      'git:2.56.0',
       'tool:pwsh',
       'user-namespaces',
     ],
-    reason: 'its printed-word control reads bash, zsh, ksh, fish and pwsh, and its private-namespace tests re-execute under unshare',
+    reason: 'its printed-word control reads bash, zsh, ksh, fish and pwsh, its hook controls read configured hooks and `git hook list`, and its private-namespace tests re-execute under unshare',
   },
   {
     folder: 'package/wg/cli-quicker-exempt',
