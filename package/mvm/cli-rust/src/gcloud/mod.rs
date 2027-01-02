@@ -9,9 +9,6 @@
 //! - `gcloud_answer.rs`:
 //!   Holds one Google Cloud command answer's status,
 //!   streams and deadline fields.
-//! - `gcloud_exec_ssh.rs`:
-//!   Asks whether a Google Cloud kept connection answers,
-//!   and carries one command over it with OpenSSH...
 //! - `gcloud_list_reading.rs`:
 //!   Reads Google Cloud instance and machine-type records into the fields the listing prints.
 //! - `gcloud_sizes_settings.rs`:
@@ -22,8 +19,6 @@
 //!   account and auth setting from gcloud's configuration files and environment.
 //! - `gcloud_destroy_text.rs`:
 //!   Builds the sentences a Google Cloud destroy prints when its delete fails or the listing never con...
-//! - `gcloud_exec_answer.rs`:
-//!   Answers mvm --backend gcloud exec <name> -- <command…> over a kept SSH connection that already st...
 //! - `gcloud_kept_types_choice.rs`:
 //!   Chooses the machine types a listing prints from the kept file when it covers every wanted type.
 //! - `gcloud_sizes_prices.rs`:
@@ -32,6 +27,11 @@
 //! - `kept_socket.rs`:
 //!   Names a Google Cloud kept connection's socket as today's program does,
 //!   from the project,
+//! - `gcloud_exec_ssh.rs`:
+//!   Asks whether a Google Cloud kept connection answers,
+//!   and carries one command over it with OpenSSH...
+//! - `gcloud_exec_answer.rs`:
+//!   Answers mvm --backend gcloud exec <name> -- <command…> over a kept SSH connection that already st...
 //! - `kept_zones_file.rs`:
 //!   Reads the kept Google Cloud zone list and selects zones from it.
 //!   A fresh kept zone list answers a...

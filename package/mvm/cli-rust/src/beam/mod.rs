@@ -6,34 +6,8 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `beam_create_text.rs`:
-//!   Builds the lines.
-//! - `beam_create_setup.rs`:
-//!   Reads a Beam create's kept price list.
-//! - `beam_create_quota.rs`:
-//!   Builds the words and processor counts a Beam create prints while it waits for room.
-//! - `beam_create_quota_holders.rs`:
-//!   Counts the running processors Beam's listing holds and names that listing's failure.
-//! - `beam_create_cleanup.rs`:
-//!   Lists Beam's machines for a create's cleanup and removes what a failed create left.
-//! - `beam_create_template_reading.rs`:
-//!   Reads Beam's stored template listing into rows and stored dev-tools template views.
-//! - `beam_create_template_choice.rs`:
-//!   Splits stored templates into fresh and expired.
-//! - `beam_create_plan.rs`:
-//!   Checks one Beam create call before anything is asked and prepares its allocation.
 //! - `beam_create_signals.rs`:
 //!   Watches the signals that stop a Beam create.
-//! - `beam_create_quota_wait.rs`:
-//!   Waits for room under Beam's account processor quota and retries the same tier.
-//! - `beam_create_attempts.rs`:
-//!   Tries Beam's tiers for one create.
-//! - `beam_create_answer.rs`:
-//!   Answers mvm --backend beam create <name> from Beam's create answers.
-//! - `beam_remove_template_answer.rs`:
-//!   Answers mvm --backend beam remove-template <name> from Beam's template.
-//! - `beam_leftovers_answer.rs`:
-//!   Answers mvm --backend beam leftovers from Beam's machine and template listings.
 //! - `beam_list_command.rs`:
 //!   Runs Beam calls with today's configured command,
 //!   words and deadlines.
@@ -41,12 +15,31 @@
 //! - `beam_list_reading.rs`:
 //!   Reads Beam's machine list answer into owned machines,
 //!   keeping today's failure wording and incompl...
+//! - `beam_create_text.rs`:
+//!   Builds the lines.
+//! - `beam_create_quota.rs`:
+//!   Builds the words and processor counts a Beam create prints while it waits for room.
+//! - `beam_create_quota_holders.rs`:
+//!   Counts the running processors Beam's listing holds and names that listing's failure.
+//! - `beam_create_template_reading.rs`:
+//!   Reads Beam's stored template listing into rows and stored dev-tools template views.
+//! - `beam_create_template_choice.rs`:
+//!   Splits stored templates into fresh and expired.
+//! - `beam_remove_template_answer.rs`:
+//!   Answers mvm --backend beam remove-template <name> from Beam's template.
 //! - `beam_sizes_answer.rs`:
 //!   Answers mvm --backend beam sizes from the dated Beam price list the program keeps on disk,
+//! - `beam_create_setup.rs`:
+//!   Reads a Beam create's kept price list.
+//! - `beam_create_plan.rs`:
+//!   Checks one Beam create call before anything is asked and prepares its allocation.
 //! - `beam_streamed_stderr.rs`:
 //!   Strips the guest script's end marker from one streaming Beam exec's standard error,
 //! - `beam_destroy_waiting.rs`:
 //!   Reads Beam's machine listing in a loop until two reads in a row find the machine gone,
+//! - `beam_exec_words.rs`:
+//!   The deadline,
+//!   wrapper script and gone or broke sentences of one Beam exec.
 //! - `beam_exec_answer.rs`:
 //!   Answers mvm --backend beam exec <name> -- <command…> from one streaming Beam call,
 //! - `beam_list_answer.rs`:
@@ -54,6 +47,20 @@
 //! - `beam_destroy_answer.rs`:
 //!   Answers mvm --backend beam destroy <name> from one Beam listing,
 //!   one beam vm rm call,
+//! - `beam_create_cleanup.rs`:
+//!   Lists Beam's machines for a create's cleanup and removes what a failed create left.
+//! - `beam_create_quota_wait.rs`:
+//!   Waits for room under Beam's account processor quota and retries the same tier.
+//! - `beam_create_attempts.rs`:
+//!   Tries Beam's tiers for one create.
+//! - `beam_create_answer.rs`:
+//!   Answers mvm --backend beam create <name> from Beam's create answers.
+//! - `beam_leftovers_templates.rs`:
+//!   Reads Beam's template listing into records and stored-image facts,
+//!   keeping today's digest,
+//!   age and expiry words.
+//! - `beam_leftovers_answer.rs`:
+//!   Answers mvm --backend beam leftovers from Beam's machine and template listings.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -91,6 +98,9 @@ pub(crate) mod beam_destroy_answer;
 pub(crate) mod beam_destroy_waiting;
 /// Answers mvm --backend beam exec <name> -- <command…> from one streaming Beam call,
 pub(crate) mod beam_exec_answer;
+/// The deadline,
+/// wrapper script and gone or broke sentences of one Beam exec.
+pub(crate) mod beam_exec_words;
 /// Answers mvm --backend beam leftovers from Beam's machine and template listings.
 pub(crate) mod beam_leftovers_answer;
 /// Answers mvm --backend beam list and its ls alias from one beam vm list call,

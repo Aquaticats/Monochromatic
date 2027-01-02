@@ -11,38 +11,38 @@
 //!   giving ssh today's jump and key arguments...
 //! - `starter_note.rs`:
 //!   Tells a note of a machine run by mvm's Mac starter from a Linux machine's note by its attempt fol...
-//! - `utm_on_a_mac.rs`:
-//!   Reads UTM's settings and machine list on one Mac,
-//!   runs bounded utmctl calls and the address quest...
 //! - `utm_settings.rs`:
 //!   Reads the utmctl command,
 //!   its call bound and this computer's UTM data folder from the environment.
+//! - `utm_on_a_mac.rs`:
+//!   Reads UTM's settings and machine list on one Mac,
+//!   runs bounded utmctl calls and the address quest...
+//! - `mac_process.rs`:
+//!   Reads and checks Mac process records and attempt folders,
+//!   and ends a recorded process with TERM a...
+//! - `utm_list.rs`:
+//!   Asks UTM for its machine list on one Mac and parses its printed rows.
+//!   A listing matches each note...
+//! - `utmctl.rs`:
+//!   Runs one bounded utmctl call on the Mac over the kept SSH connection.
+//! - `utm_exec_answer.rs`:
+//!   Answers mvm --backend utm exec <name> -- <command…> for a Linux guest of a Mac,
+//! - `utm_end.rs`:
+//!   Ends what one UTM note's identity names:
+//!   the maker process,
+//!   the UTM machine by UUID,
 //! - `end_machine.rs`:
 //!   Ends one Linux UTM machine a note names the way today's destroy does:
 //!   ends a recorded maker process,
 //! - `mac_end.rs`:
 //!   Ends a Mac starter machine a ready note names,
 //!   removes its attempt folder and local key folder,
-//! - `mac_process.rs`:
-//!   Reads and checks Mac process records and attempt folders,
-//!   and ends a recorded process with TERM a...
 //! - `utm_destroy_answer.rs`:
 //!   Answers mvm --backend utm destroy <name> and its hidden rm alias without starting Node,
-//! - `utm_exec_answer.rs`:
-//!   Answers mvm --backend utm exec <name> -- <command…> for a Linux guest of a Mac,
-//! - `utm_list.rs`:
-//!   Asks UTM for its machine list on one Mac and parses its printed rows.
-//!   A listing matches each note...
-//! - `utm_list_answer.rs`:
-//!   Answers mvm --backend utm list and its ls alias from the notes and states read over SSH to the Mac,
-//! - `utmctl.rs`:
-//!   Runs one bounded utmctl call on the Mac over the kept SSH connection.
 //! - `mac_states.rs`:
 //!   Answers the state of every noted machine on one Mac and clears ready starter notes
-//! - `utm_end.rs`:
-//!   Ends what one UTM note's identity names:
-//!   the maker process,
-//!   the UTM machine by UUID,
+//! - `utm_list_answer.rs`:
+//!   Answers mvm --backend utm list and its ls alias from the notes and states read over SSH to the Mac,
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

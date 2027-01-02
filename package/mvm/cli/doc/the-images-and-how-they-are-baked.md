@@ -335,6 +335,16 @@ and `fontconfig`,
 its folder stands before the toolchain on `PATH`,
 so `cargo` asks it first,
 and a failed download or checksum stops the preparation with a sentence saying the command does not start.
+A baked Ubuntu or CachyOS image also builds `cargo-shadow` from the `main` branch
+at the moment the bake fetches it (the recipe names no commit),
+records that commit in `/opt/mvm-dev-tools/cargo-shadow-main/main-commit`,
+and links `cargo` and `cargo-shadow` to that build;
+a `run-commit` preparation installs only the released archive.
+The build puts the recipe toolchain's `bin` folder first on `PATH`,
+and if any step fails it prints the step's output and ends with one line naming the reason
+while the released program stays linked.
+The recipe's digest covers these lines,
+so a second run with the same digest exits before installing or building anything.
 Git and OpenSSH are built from source in the pinned releases,
 and the full set of Ubuntu packages is installed on Ubuntu,
 or of pacman packages on CachyOS.

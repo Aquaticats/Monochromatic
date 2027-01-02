@@ -55,6 +55,19 @@ use monochromatic_javascript_text::trim_javascript;
 /// ```
 use serde_json::Value;
 
+/// Import the configured Beam command and its listing deadline.
+/// What:
+///     `parse_beam_command` reads the variable once,
+///     `run_with` runs one call with a chosen deadline,
+///     and `LIST_TIMEOUT_MS` bounds one listing call.
+///     Their sibling is the machine listing parser this module also uses.
+/// Why:
+///     Every Beam call of a removal uses the same words and limits as today's program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runBeam } from './backend/beam/runner.ts';
+/// ```
 use crate::beam::beam_list_command::{
     LIST_TIMEOUT_MS,
     parse_beam_command,
@@ -79,6 +92,19 @@ use crate::reading_words_and_printing::command_argument_flags::{
     names_verbose,
 };
 
+/// Import the Beam machine listing reader.
+/// What:
+///     `machines_from_list_answer` parses a machine listing answer into owned rows,
+///     `beam_json` parses one Beam answer with today's failure sentences,
+///     and `ListFailure` says why a listing failed.
+///     Their sibling is the display printer used only by `list`.
+/// Why:
+///     A removal refuses while a listed machine names the template or stands under the typed name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { machinesFromListAnswer } from './backend/beam/records.ts';
+/// ```
 use crate::beam::beam_list_reading::{
     ListFailure,
     beam_json,
