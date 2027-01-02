@@ -334,7 +334,7 @@ impl TryFixture {
         let stand_in: PathBuf = self.bin.join("git");
         fs::write(
             stand_in.as_path(),
-            "#!/bin/sh\nprintf 'git\\n' >> \"$TRY_PROGRAM_LOG\"\nexec /usr/bin/git \"$@\"\n",
+            "#!/bin/sh\nprintf 'git\\n' >> \"$TRY_PROGRAM_LOG\"\nPATH=\"${PATH#*:}\"\nexport PATH\nexec git \"$@\"\n",
         )
         .expect("stand-in git is written");
         let mut permissions = fs::metadata(stand_in.as_path())
