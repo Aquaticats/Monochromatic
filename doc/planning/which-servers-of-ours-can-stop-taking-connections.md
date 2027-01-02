@@ -952,12 +952,14 @@ it binds a Unix socket and starts an accepting thread for it
 The accepting thread only accepts,
 hands each connection to a conversation thread up to eight at once,
 and otherwise tells the client the session is busy and closes it
-(`src/control/serving_clients.rs:123-203`;
+(`src/control/serving_clients.rs`,
+  `control_thread`;
 `src/control.rs:92-108`).
 A conversation bounds the rest of a begun line and its writes at five seconds,
 and answers with an `err` line before closing a client that stopped mid-line.
 A client that only says nothing keeps its connection until another one needs its place
-(`src/control/serving_clients.rs:261-313`;
+(`src/control/answering_one_client.rs`,
+  `handle_connection`;
 `src/control.rs:110-125`).
 The line-per-request protocol is unchanged and sends no greeting before a request,
 so older and newer clients and sessions keep reading each other's lines.
@@ -971,12 +973,14 @@ active (`package/nested-wayland-session/cli/README.md:1-6`).
   the event loop runs each request synchronously before signalling the waiting conversation
   (`src/control.rs:234-243`),
   and the conversation waits at most ten seconds for that signal
-  (`src/control/serving_clients.rs:349-375`;
+  (`src/control/answering_one_client.rs`,
+  `dispatch_line`;
   `src/control.rs:127-144`).
   Past the bound it answers `err the compositor did not answer <verb> within 10s; waited for the event loop`.
   Timed sequences and speech reads hand their reply to a loop timer and answer later,
   so they are not cut off by that wait
-  (`src/control/serving_clients.rs:376-387`).
+  (`src/control/answering_one_client.rs`,
+  `dispatch_line`).
   The longest synchronous work the loop does for one request is a bounded D-Bus or accessibility step of five seconds
   (`src/bus_step_bound.rs:45-60`;
   `src/a11y_tree.rs:41-52`);
@@ -986,28 +990,33 @@ active (`package/nested-wayland-session/cli/README.md:1-6`).
   each accepted client runs in its own conversation thread,
   bounded to eight at once by `MAX_CONVERSATIONS`
   (`src/control.rs:92-108`;
-  `src/control/serving_clients.rs:165-201`).
+  `src/control/serving_clients.rs`,
+  `control_thread`).
   A client above the cap receives `err session busy` on the accepting thread and is closed
-  (`src/control/serving_clients.rs:165-173`).
+  (`src/control/serving_clients.rs`,
+  `control_thread`).
   A client that stops mid-line is closed after `CLIENT_IO_BOUND` of five seconds with an `err` line.
   With every place taken,
   `a_place_is_free` ends the conversation that is silent longest,
   when that is at least as long,
   and tells it why
   (`src/control.rs:110-125`;
-  `src/control/serving_clients.rs:266-305`).
+  `src/control/serving_clients.rs`,
+  `a_place_is_free`).
 - No open file left:
   the accept loop keeps one reserved descriptor
-  (`src/control/serving_clients.rs:135-139`).
+  (`src/control/serving_clients.rs`,
+  `control_thread`).
   On `EMFILE` it closes the reserve,
   accepts one waiting client,
   writes `err session busy: no file descriptor available`,
   closes it,
   and reopens the reserve
-  (`src/control/serving_clients.rs:143-148`,
-  `:222-244`).
+  (`src/control/serving_clients.rs`,
+  `refuse_when_no_file_is_left`).
   Other accept errors log and pause ten milliseconds before retrying
-  (`src/control/serving_clients.rs:149-159`).
+  (`src/control/serving_clients.rs`,
+  `control_thread`).
 - No further thread:
   the accepting thread is started with `Builder::spawn` and its error fails the session start
   (`src/control.rs:281-288`;
@@ -1015,7 +1024,8 @@ active (`package/nested-wayland-session/cli/README.md:1-6`).
   A refused conversation thread is logged,
   its slot is released,
   and the client is told `err session busy: the system gave no further thread` and closed
-  (`src/control/serving_clients.rs:185-201`).
+  (`src/control/serving_clients.rs`,
+  `control_thread`).
 - Just started:
   `bind_listener` binds and renames the socket before the thread starts
   (`src/control_socket.rs:299-327`;
@@ -1023,17 +1033,22 @@ active (`package/nested-wayland-session/cli/README.md:1-6`).
   A client accepted before the event loop runs waits on the started signal up to ten seconds,
   and is answered once the loop runs or with the timeout line past that bound
   (`src/control.rs:234-243`;
-  `src/control/serving_clients.rs:349-375`;
+  `src/control/answering_one_client.rs`,
+  `dispatch_line`;
   `package/nested-wayland-session/cli/src/app.rs:442`);
   it receives no unsolicited greeting.
 - Ending while waiting:
   a `quit` request marks the session ending before it is forwarded
-  (`src/control/serving_clients.rs:342-348`),
+  (`src/control/answering_one_client.rs`,
+  `dispatch_line`),
   so new clients hear `err session is ending` and are closed
-  (`src/control/serving_clients.rs:161-164`,
-  `:276-279`).
+  (`src/control/serving_clients.rs`,
+  `control_thread`;
+  `src/control/answering_one_client.rs`,
+  `handle_connection`).
   A pending command whose reply channel drops answers "compositor dropped the request",
-  and a send to a dropped channel answers "compositor is shutting down" (`src/control/serving_clients.rs:355-386`).
+  and a send to a dropped channel answers "compositor is shutting down" (`src/control/answering_one_client.rs`,
+  `dispatch_line`).
   The threads are not joined and the process exits with the loop.
 - Checked by:
   `tests/control_socket_always_takes_connections.rs:192`

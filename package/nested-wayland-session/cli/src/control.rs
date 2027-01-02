@@ -157,8 +157,20 @@ pub const EVENT_LOOP_WAIT_BOUND: Duration = Duration::from_secs(10);
 mod execute;
 
 /// What:
+///      `mod answering_one_client;`.
+///  Declares the sibling module that holds one client's conversation and the line a refused client gets.
+/// Why:
+///       Who gets a place and what is said to one client change for different reasons.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { handleConnection } from './answering_one_client';
+/// ```
+mod answering_one_client;
+
+/// What:
 ///      `mod serving_clients;`.
-///  Declares the sibling module that accepts control clients and serves each conversation.
+///  Declares the sibling module that accepts control clients and gives each a place.
 /// Why:
 ///       Keeps accepting,
 ///  per-client bounds and refusals,
