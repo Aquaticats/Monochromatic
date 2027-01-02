@@ -203,7 +203,7 @@ pub struct Build {
 /// type BuildAnswer = 'same' | 'give-way';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum BuildAnswer {
+pub enum BuildAnswer {
     /// The server has the same build and will take the client's work.
     Same,
     /// The server ends and takes nobody new;
@@ -224,7 +224,7 @@ pub(crate) enum BuildAnswer {
 /// ```ts
 /// writeMessage(writer, [BUILD_WORD, Buffer.from(String(build.protocol)), build.identity]);
 /// ```
-pub(crate) fn send_build(
+pub fn send_build(
     writer: &mut impl Write,
     build: &Build,
 ) -> io::Result<()> {
@@ -314,7 +314,7 @@ pub(crate) fn send_answer(
 /// if (fields[1] === 'same') return 'same'; if (fields[1] === 'give-way') return 'give-way';
 /// throw new Error('...');
 /// ```
-pub(crate) fn receive_answer(reader: &mut impl Read) -> io::Result<Option<BuildAnswer>> {
+pub fn receive_answer(reader: &mut impl Read) -> io::Result<Option<BuildAnswer>> {
     // A closed connection before the answer is no answer at all.
     let Some(fields) = read_message(reader)? else {
         return Ok(None);

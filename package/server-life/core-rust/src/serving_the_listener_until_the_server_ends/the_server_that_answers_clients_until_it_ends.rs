@@ -243,7 +243,7 @@ pub fn serve_until_end(
             admit_a_connection(connection, &accept_shared, &accept_sender);
         });
         wait_until_no_work_runs(&shared, work);
-        let ending = {
+        let reason = {
             let mut state = shared.state.lock().expect("the server state lock");
             state.closing = true;
             state.ending
@@ -253,19 +253,16 @@ pub fn serve_until_end(
             Err(payload) => std::panic::resume_unwind(payload),
         }
         accepted?;
-        // What: `let Some(ending) = ending else` takes the reason out or fails instead of ending silently.
+        // What: `let Some(ending) = reason else` takes the reason out or fails instead of ending silently.
         // Why:  `listener.serve` answers success only after a stop handle closed it, which an end request did.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (ending === undefined) throw new Error('the server stopped without a reason');
-        // return ending;
+        // if (reason === undefined) throw new Error('the server stopped without a reason');
+        // return reason;
         // ```
-        let Some(ending) = ending else {
-            return Err(io::Error::new(
-                io::ErrorKind::Other,
-                "the server stopped without a reason",
-            ));
+        let Some(ending) = reason else {
+            return Err(io::Error::other("the server stopped without a reason"));
         };
         return Ok(ending);
     });

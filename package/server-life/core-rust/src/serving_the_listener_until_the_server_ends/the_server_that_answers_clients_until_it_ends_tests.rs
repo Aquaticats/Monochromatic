@@ -188,16 +188,6 @@ const SERVER_TEST: &str = "serving_the_listener_until_the_server_ends::the_serve
 /// ```
 const WAIT_LIMIT: Duration = Duration::from_secs(10);
 
-/// How often a control looks for its marker file.
-/// Why:
-///     The marker is a file the child process writes or removes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const LOOK_EVERY = 10;
-/// ```
-const LOOK_EVERY: Duration = Duration::from_millis(10);
-
 /// What:
 ///     Work in flight while a file stands in the fixture folder.
 /// Why:
@@ -597,7 +587,7 @@ fn a_server_with_nobody_coming_ends_when_the_idle_time_passes() -> std::io::Resu
 #[test]
 fn a_run_whose_client_left_keeps_the_server_from_being_idle() -> std::io::Result<()> {
     let folder = fixture("sl-end-work-after-client");
-    let child = start_the_server(&folder, 150, 5_000, 7, "build-one", false, false)?;
+    let mut child = start_the_server(&folder, 150, 5_000, 7, "build-one", false, false)?;
     wait_for_a_file(&folder.join("bound"));
     std::fs::write(folder.join("work"), b"")?;
     std::fs::write(folder.join("go"), b"")?;
@@ -609,7 +599,6 @@ fn a_run_whose_client_left_keeps_the_server_from_being_idle() -> std::io::Result
     wait_for_a_file(&folder.join("handled"));
     drop(client);
     std::thread::sleep(Duration::from_millis(450));
-    let mut child = child;
     assert_the_server_still_runs(&mut child);
     std::fs::remove_file(folder.join("work"))?;
     assert_eq!(wait_for_the_end(child, &folder)?, "idle");
@@ -624,7 +613,7 @@ fn a_run_whose_client_left_keeps_the_server_from_being_idle() -> std::io::Result
 #[test]
 fn a_server_asked_to_stop_finishes_its_work_and_ends() -> std::io::Result<()> {
     let folder = fixture("sl-end-stop");
-    let child = start_the_server(&folder, 150, 5_000, 7, "build-one", true, false)?;
+    let mut child = start_the_server(&folder, 150, 5_000, 7, "build-one", true, false)?;
     wait_for_a_file(&folder.join("bound"));
     std::fs::write(folder.join("work"), b"")?;
     std::fs::write(folder.join("go"), b"")?;
@@ -634,7 +623,6 @@ fn a_server_asked_to_stop_finishes_its_work_and_ends() -> std::io::Result<()> {
         Some(BuildAnswer::Same)
     );
     wait_for_a_file(&folder.join("stop-requested"));
-    let mut child = child;
     assert_the_server_still_runs(&mut child);
     std::fs::remove_file(folder.join("work"))?;
     assert_eq!(wait_for_the_end(child, &folder)?, "asked-to-stop");
@@ -651,7 +639,7 @@ fn a_server_asked_to_stop_finishes_its_work_and_ends() -> std::io::Result<()> {
 fn a_client_of_another_build_is_told_at_once_and_the_server_ends_after_its_work()
 -> std::io::Result<()> {
     let folder = fixture("sl-end-give-way");
-    let child = start_the_server(&folder, 150, 5_000, 7, "build-one", false, false)?;
+    let mut child = start_the_server(&folder, 150, 5_000, 7, "build-one", false, false)?;
     wait_for_a_file(&folder.join("bound"));
     std::fs::write(folder.join("work"), b"")?;
     std::fs::write(folder.join("go"), b"")?;
@@ -666,7 +654,6 @@ fn a_client_of_another_build_is_told_at_once_and_the_server_ends_after_its_work(
         ask_the_server(&mut other, 8, "build-two")?,
         Some(BuildAnswer::GiveWay)
     );
-    let mut child = child;
     assert_the_server_still_runs(&mut child);
     assert_eq!(handled_count(&folder), 1);
     let late_answer = match connect_to(&folder) {
