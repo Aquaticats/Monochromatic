@@ -13,16 +13,13 @@ import {
   isWordChar,
 } from '@monochromatic-dev/agent-harness-shared-text-scan/ts';
 import {
-  ALT_CWD_PREFIX,
-  CWD_PREFIX,
   DEDUP_THRESHOLD,
   GIT_TRANSPORT_PROGRESS_PREDICATES,
-  HOME_DIR,
   isGitFileModeLine,
   MAX_LINE_LENGTH,
   MAX_REPEATED_CHARS,
   PATH_PREFIX_ABSENT,
-  REAL_HOME_DIR,
+  type PathCollapseContext,
   type PathPrefix,
 } from './filter-patterns.ts';
 
@@ -242,24 +239,31 @@ function collapseLineInitialPrefix(
  
  @param line - line to process
  
+ @param context - prefixes of the call's own folder and home
+ 
  @returns line with CWD-prefixed start converted to a relative path
  
  @example
  ```ts
  // CWD = '/repo'
- collapseCwdPaths('/repo/src/index.ts'); // 'src/index.ts'
- collapseCwdPaths('error at /repo/x'); // unchanged (not at start)
+ collapseCwdPaths({ line: '/repo/src/index.ts', context: await pathCollapseContextOf({ cwd: '/repo', home: '/home/me' }) }); // 'src/index.ts'
  ```
  */
-function collapseCwdPaths(line: string,): string {
-  if (!hasPathPrefix(CWD_PREFIX,))
+function collapseCwdPaths({
+  line,
+  context,
+}: {
+  readonly line: string;
+  readonly context: PathCollapseContext;
+},): string {
+  if (!hasPathPrefix(context.cwdPrefix,))
     return line;
 
   return collapseLineInitialPrefix({
     line,
     prefixes: [
-      CWD_PREFIX,
-      ALT_CWD_PREFIX,
+      context.cwdPrefix,
+      context.altCwdPrefix,
     ],
     replacement: '',
   },);
@@ -271,23 +275,31 @@ function collapseCwdPaths(line: string,): string {
  
  @param line - line to process
  
+ @param context - prefixes of the call's own folder and home
+ 
  @returns line with home directory path collapsed to `~` if at start
  
  @example
  ```ts
  // with HOME naming the current account's home folder
- collapseHomePaths(`${HOME}/notes.md`); // '~/notes.md'
+ collapseHomePaths({ line: `${HOME}/notes.md`, context: await pathCollapseContextOf({ cwd: '/repo', home: HOME }) }); // '~/notes.md'
  ```
  */
-function collapseHomePaths(line: string,): string {
-  if (!hasPathPrefix(HOME_DIR,))
+function collapseHomePaths({
+  line,
+  context,
+}: {
+  readonly line: string;
+  readonly context: PathCollapseContext;
+},): string {
+  if (!hasPathPrefix(context.homePrefix,))
     return line;
 
   return collapseLineInitialPrefix({
     line,
     prefixes: [
-      HOME_DIR,
-      REAL_HOME_DIR,
+      context.homePrefix,
+      context.realHomePrefix,
     ],
     replacement: '~',
   },);

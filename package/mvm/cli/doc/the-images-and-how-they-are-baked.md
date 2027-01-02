@@ -663,6 +663,9 @@ Google Cloud and AWS add the virtualization tools and read the lock on `main` fi
 Beam adds neither.
 A fresh image of another recipe is used and kept whole until its day ends,
 so two checkouts with different recipes do not remove each other's images each turn.
+A bake that finds the newest fresh stored image already carries its own recipe digest,
+logs one line saying no bake is needed and ends at once,
+so no second bake starts for a worktree whose recipe differs from the checkout that runs the bake.
 A missing `chromapm.lock.json` leaves no digest to compare:
 the create or run boots the newest fresh image and starts no bake.
 What a bake writes and what a sweep removes:

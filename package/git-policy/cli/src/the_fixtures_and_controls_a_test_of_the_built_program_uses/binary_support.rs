@@ -333,14 +333,17 @@ pub fn give_service_environment(
     name: &str,
     value: &str,
 ) {
-    // The service's lock first and the environment's second: `service_runtime` holds the service's lock while it starts a service,
-    //  and the start reads the environment, so the other order let two threads wait for each other for ever.
+    // The service's lock first, the list of its processes second and the environment's last:
+    //  a start holds the service's lock and the list while it reads the environment,
+    //  so any other order let two threads wait for each other for ever.
     let service = fixture.service.lock().expect("the fixture's service lock");
+    let present = service
+        .as_ref()
+        .is_some_and(|started| return !started.process_ids().is_empty());
     let mut given = fixture
         .service_environment
         .lock()
         .expect("the service environment");
-    let present = service.is_some();
     let already: bool = given.iter().any(|(held, text)| {
         return held == name && text == value;
     });

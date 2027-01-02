@@ -1,7 +1,9 @@
 //! Controls for the process group of a started program and for what its deadline ends.
 
 /// Import the program runner these controls start a shell with.
-use super::run_program;
+use super::run_program_for;
+/// Import who asked for a command.
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the span and the clock that bound the wait for an ended process.
 use std::time::{
@@ -43,7 +45,8 @@ fn fields_after_the_name(line: &str) -> Vec<String> {
 /// ```
 #[test]
 fn a_started_program_stays_in_the_process_group_of_its_caller() {
-    let answer = run_program(
+    let answer = run_program_for(
+        &WhoAsked::of_this_process(),
         SHELL,
         &[],
         &["-c", r#"read -r line < /proc/$$/stat; printf %s "$line""#],
@@ -75,7 +78,8 @@ fn what_a_program_started_ends_with_it_at_the_deadline() {
             .expect("a folder of this control");
     let noted: std::path::PathBuf = folder.path().join("started");
     let script: String = format!("/bin/sleep 600 & echo $! > '{}'; wait", noted.display());
-    let answer = run_program(
+    let answer = run_program_for(
+        &WhoAsked::of_this_process(),
         SHELL,
         &[],
         &["-c", script.as_str()],

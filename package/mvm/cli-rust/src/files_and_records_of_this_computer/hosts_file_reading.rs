@@ -14,11 +14,10 @@
 
 /// Import who asked for a command.
 /// What:
-///     `WhoAsked` holds the caller's environment,
-///working folder and home folder.
+///     `WhoAsked` holds the caller's environment and home folder.
 ///     Its sibling is this process's own value for providers not moved yet.
 /// Why:
-///     Each command reads its hosts file from the caller it serves.
+///     `MVM_HOSTS_FILE` and the home folder name the file for the caller.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

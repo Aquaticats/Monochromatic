@@ -81,6 +81,9 @@
 //!   the processes that took the snapshot and the checkout.
 //! - `worktree_removal_rescue.rs`:
 //!   what becomes of the unshown push notices and unfinished pushes of a linked worktree that Git removes.
+//! - `worktree_removal_rescue_forgetting_a_finished_push.rs`:
+//!   the removal of one push's saved record from the snapshot of its removed worktree,
+//!   and of the snapshot itself once it holds nothing else.
 //! - `worktree_removal_the_entries_gits_own_expiry_keeps.rs`:
 //!   the two readings of `git reflog expire --dry-run`'s answer:
 //!   the answer Git gave for the entries this program read,
@@ -392,6 +395,10 @@
 //! ```
 /// What becomes of the unshown push notices and unfinished pushes of a linked worktree that Git removes.
 pub mod worktree_removal_rescue;
+
+/// The removal of one push's saved record from the snapshot of its removed worktree,
+/// and of the snapshot itself once it holds nothing else.
+pub mod worktree_removal_rescue_forgetting_a_finished_push;
 
 /// The words a person reads about a held commit,
 /// and the paragraph that stops a removal and names the command that finishes it.
