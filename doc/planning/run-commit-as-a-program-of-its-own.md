@@ -1,7 +1,7 @@
 # Run-commit as a program of its own
 
 Status:
-unapproved and non-final.
+the plan is not approved and not final.
 Written by Claude on 2027-01-01T21:36:40-05:00.
 Checked:
 [`run-commit-is-a-program-of-its-own-and-mvm-knows-no-git.md`][own],
@@ -9,9 +9,8 @@ Checked:
 [`mvm-client-and-server.md`](mvm-client-and-server.md),
 the files named in section 2,
 and one `rg` over the TypeScript `mvm`.
-Open:
-section 4 and section 6 need the owner;
-no code is written and no machine is rented.
+Sections 4 and 6 are decided by the owner;
+the rest is a plan.
 
 [own]: ../decision/run-commit-is-a-program-of-its-own-and-mvm-knows-no-git.md
 [server]: ../decision/mvm-has-one-server-for-each-account-like-bazel.md
@@ -476,72 +475,27 @@ the second becomes "an image a caller saved under a name".
 `backend/beam/exports-for-built-artifact-verification.ts` exports `commit-git-query.ts` for a test,
 and goes with the commit preflight.
 
-## 4. Where this meets an earlier decision
+## 4. The ready-made images
 
-The owner's question on 2026-12-23:
-`doc/planning/mvm-default-images-carry-the-repositorys-dev-tools.md`
-quotes "Make mvm default images come pre-baked with common dev tools this repo needs";
-that page says how;
-`mvm create`,
-the rented jobs,
-the ZFS guest recipe and `run-commit` use them.
-The new decision says `mvm` knows no Git and works for any folder;
-the recipe installs Git and pins this repository's tools.
-This page decides nothing.
+Decided by the owner on 2027-01-01 at about 21:57 -05:00:
+"The repository hands it in (Recommended)".
+The option said:
+"The recipe is a file of this repository.
+mvm gets it with a name,
+bakes an image from it,
+keeps it for 24 hours as today and can do that for any other repository too.
+This account's default names our image,
+so `mvm create` gives you the same ready machine as today."
+And what it costs:
+"mvm needs one more command (bake from a recipe) and one setting (which image is the default)."
 
-Question for the owner:
-where does the recipe live,
-and what does somebody who types `mvm create` get?
-
-- A.
-  Keep the earlier decision:
-  `mvm` bakes the repository's tools into its default images.
-  Pros:
-  `mvm create` gives a ready machine and `mvm update` renews it.
-  Cons:
-  `mvm` keeps the repository's packages,
-  pins,
-  Git build and its `toolchain-lock-on-main.ts` Git read.
-  For `mvm create`:
-  Ubuntu,
-  CachyOS or Windows with the tools,
-  as today.
-- B.
-  `mvm` bakes an image from a recipe a caller hands in.
-  `mvm` takes a recipe script with name and digest,
-  bakes and stores it under a caller's name,
-  with today's 24-hour cloud lifetime and removal rules;
-  the repository recipe is input the new program or daily update hands in.
-  Pros:
-  no repository tool or Git knowledge in `mvm`;
-  one bake for any repository.
-  Cons:
-  a recipe interface and digest to state;
-  the caller names the image or registers it as default;
-  the daily bake leaves `mvm`.
-  For `mvm create`:
-  a plain image unless a recipe image is named (or an account default names one);
-  naming it gives today's prepared machine.
-- C.
-  The new program owns the recipe and bakes through `mvm`'s saved image.
-  `mvm` rents plain machines and saves or starts caller-named images;
-  the new program installs the tools and saves the result.
-  Pros:
-  the smallest `mvm`,
-  with only section 1.
-  Cons:
-  the git-policy check and ZFS guest recipe need the new program or a baker too;
-  Windows dev-tools layers and the daily bake leave `mvm`.
-  For `mvm create`:
-  plain Ubuntu,
-  CachyOS or Windows with no repository tools.
-
-Ranking:
-B > C > A.
-B beats C because the two other jobs using the images still get a prepared machine from `mvm create`.
-C beats A because it keeps `mvm` free of Git and this repository's lock,
-while A leaves `mvm` reading both.
-Nothing is chosen here.
+So somebody who types `mvm create` notices nothing,
+the jobs that use the images without `run-commit`
+(the ZFS tests,
+the Git program's checks) go on,
+and `mvm` no longer reads this repository's lock file.
+What the command and the setting look like is not decided:
+it is the first piece of this part in section 5.
 
 ## 5. Order
 
@@ -637,12 +591,17 @@ pieces 12 onward wait.
     Checkout,
     fetch retry,
     ignored-file removal and setup script (two commits).
-11. new program,
-    or section 4's owner,
-    the dev tools recipe.
-    Recipe pins and script;
-    skipped under A,
-    handed in under B.
+11. mvm:
+    bake an image from a recipe that is handed in.
+    First its page:
+    what a recipe is for Ubuntu,
+    CachyOS and Windows,
+    how it is named,
+    what makes an image out of date,
+    and the setting that names the default image.
+    Then the command,
+    one provider at a time.
+    The recipe itself becomes files of this repository.
 12. new program:
     statuses,
     size and printed lines.
@@ -680,24 +639,8 @@ pieces 12 onward wait.
     carry out section 4's answer;
     delete the groups section 3 marks gone (one commit per group).
 
-## 6. Five names for the program
+## 6. The name
 
-No name contains `mvm`.
-No choice is made here.
-
-- `run-commit`:
-  a stranger thinks it runs a commit or tests one;
-  it is today's command without `mvm`,
-  so callers keep their word.
-- `pushed-run`:
-  a stranger thinks it runs something whose input must be pushed,
-  not what runs or that a machine is rented.
-- `commit-runner`:
-  a stranger thinks it runs a command or tests for a commit on a machine;
-  it says neither pushed nor rented.
-- `commit-box`:
-  a stranger thinks it gives a machine kept for one commit;
-  it does not say what runs there or that it is rented.
-- `rented-run`:
-  a stranger thinks it runs a job on a rented machine;
-  it says nothing about Git or a pushed commit.
+Decided by the owner on 2027-01-01 at about 21:57 -05:00:
+"run-commit (Recommended)".
+One types `run-commit -- cargo test`.
