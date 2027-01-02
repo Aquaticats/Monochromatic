@@ -28,11 +28,12 @@ Both verify every archive's recorded sha256 and write a manifest naming the dige
 
 Needs only some runs ask for stay out of the baked image:
 
-- `qml` and `windows-target` are not installed.
+- `desktop`,
+  `qml` and `windows-target` are not installed.
 - `java` (the JDK) is not installed.
 
 A run gets them afterwards through `mvm run-commit`:
-its preparation reruns this recipe with the needs its command words or
+its preparation reruns this recipe with the needs its command words or `--needs desktop`,
 `--needs qml` or `--needs windows-target` ask for.
 `--needs java` installs only the JDK into the run's home under `~/.mvm/prepared-java`,
 outside the image.

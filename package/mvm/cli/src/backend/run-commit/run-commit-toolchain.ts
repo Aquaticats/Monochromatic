@@ -115,6 +115,7 @@ export async function runCommitPreparationScriptOf({
   architecture = 'x64',
   javaDigest = androidDigest,
   needsAndroidSdk = false,
+  needsDesktop = false,
   needsJava = false,
   needsQmlRuntime = false,
   needsWindowsTarget = false,
@@ -128,6 +129,7 @@ export async function runCommitPreparationScriptOf({
   readonly architecture?: DevToolsArchitecture;
   readonly javaDigest?: string;
   readonly needsAndroidSdk?: boolean;
+  readonly needsDesktop?: boolean;
   readonly needsJava?: boolean;
   readonly needsQmlRuntime?: boolean;
   readonly needsWindowsTarget?: boolean;
@@ -143,6 +145,7 @@ export async function runCommitPreparationScriptOf({
   const recipe = await devToolsRecipeOf({
     architecture,
     needs: [
+      ...((needsDesktop) ? ['desktop',] as const : []),
       ...((needsQmlRuntime) ? ['qml',] as const : []),
       ...((needsWindowsTarget) ? ['windows-target',] as const : []),
     ],

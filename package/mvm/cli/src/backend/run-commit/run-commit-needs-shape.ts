@@ -44,6 +44,10 @@ export type RunCommitNeeds = {
    */
   readonly needsQmlRuntime: boolean;
   /**
+   Whether the desktop, font, media and accessibility packages must be installed.
+   */
+  readonly needsDesktop: boolean;
+  /**
    Whether any pinned toolchain is needed.
    */
   readonly needsToolchain: boolean;
@@ -72,6 +76,7 @@ export function needsWithoutToolchainOf(): RunCommitNeeds {
   return {
     needsAndroidSdk: false,
     needsCCompiler: false,
+    needsDesktop: false,
     needsJava: false,
     needsQmlRuntime: false,
     needsToolchain: false,
@@ -79,6 +84,7 @@ export function needsWithoutToolchainOf(): RunCommitNeeds {
     needsWorkspace: false,
     reasons: {
       android: [],
+      desktop: [],
       java: [],
       npm: [],
       pinnedTools: [],

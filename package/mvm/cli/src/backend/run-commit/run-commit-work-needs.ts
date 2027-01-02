@@ -389,6 +389,7 @@ export async function runCommitNeedsOf({
    */
   const reasons: MutableNeedReasons = {
     android: new Set(),
+    desktop: new Set(),
     java: new Set(),
     npm: new Set(),
     pinnedTools: new Set(),
@@ -463,85 +464,32 @@ export async function runCommitNeedsOf({
     lockRoot,
     reasons,
   },);
-  /**
-   The reasons read as lists, one per thing the machine carries.
-   */
-  const rustReasons = [...reasons.rust,];
-  /**
-   Reasons the workspace npm packages are needed.
-   */
-  const npmReasons = [...reasons.npm,];
-  /**
-   Reasons the Android SDK and Java are needed.
-   */
-  const androidReasons = [...reasons.android,];
-  /**
-   Reasons the repository pinned tools are needed.
-   */
-  const pinnedToolReasons = [...reasons.pinnedTools,];
-  /**
-   Reasons the JDK is needed.
-   */
-  const javaReasons = [...reasons.java,];
-  /**
-   Reasons the Windows Rust target and linker are needed.
-   */
-  const windowsTargetReasons = [...reasons.windowsTarget,];
-  /**
-   Reasons the Qt QML runtime is needed.
-   */
-  const qmlReasons = [...reasons.qml,];
-  /**
-   Whether a C compiler and its headers are needed.
-   */
-  const needsCCompiler = rustReasons.length > 0;
-  /**
-   Whether workspace dependencies are needed.
-   */
-  const needsWorkspace = npmReasons.length > 0;
-  /**
-   Whether the command needs the Android SDK and JDK.
-   */
-  const needsAndroidSdk = androidReasons.length > 0;
-  /**
-   Whether only the JDK is needed.
-   */
-  const needsJava = javaReasons.length > 0;
-  /**
-   Whether the Windows Rust target and linker are needed.
-   */
-  const needsWindowsTarget = windowsTargetReasons.length > 0;
-  /**
-   Whether the Qt QML runtime is needed.
-   */
-  const needsQmlRuntime = qmlReasons.length > 0;
-  /**
-   Whether any pinned toolchain is needed.
-   */
-  const needsToolchain = needsAndroidSdk
-    || needsCCompiler
-    || needsJava
-    || needsQmlRuntime
-    || needsWindowsTarget
-    || needsWorkspace
-    || (pinnedToolReasons.length > 0);
   return {
     lockRoot,
-    needsAndroidSdk,
-    needsCCompiler,
-    needsJava,
-    needsQmlRuntime,
-    needsToolchain,
-    needsWindowsTarget,
-    needsWorkspace,
+    needsAndroidSdk: reasons.android.size > 0,
+    needsCCompiler: reasons.rust.size > 0,
+    needsDesktop: reasons.desktop.size > 0,
+    needsJava: reasons.java.size > 0,
+    needsQmlRuntime: reasons.qml.size > 0,
+    needsToolchain: (reasons.android.size > 0)
+      || (reasons.desktop.size > 0)
+      || (reasons.java.size > 0)
+      || (reasons.npm.size > 0)
+      || (reasons.pinnedTools.size > 0)
+      || (reasons.qml.size > 0)
+      || (reasons.rust.size > 0)
+      || (reasons.windowsTarget.size > 0),
+    needsWindowsTarget: reasons.windowsTarget.size > 0,
+    needsWorkspace: reasons.npm.size > 0,
     reasons: {
-      android: androidReasons,
-      java: javaReasons,
-      npm: npmReasons,
-      pinnedTools: pinnedToolReasons,
-      qml: qmlReasons,
-      rust: rustReasons,
-      windowsTarget: windowsTargetReasons,
+      android: [...reasons.android,],
+      desktop: [...reasons.desktop,],
+      java: [...reasons.java,],
+      npm: [...reasons.npm,],
+      pinnedTools: [...reasons.pinnedTools,],
+      qml: [...reasons.qml,],
+      rust: [...reasons.rust,],
+      windowsTarget: [...reasons.windowsTarget,],
     },
   };
 }

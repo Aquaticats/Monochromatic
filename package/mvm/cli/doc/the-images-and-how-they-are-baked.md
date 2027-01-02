@@ -312,7 +312,9 @@ git-lfs,
 Git and OpenSSH,
 and `desktop-file-validate` from the distribution's `desktop-file-utils` package.
 The distribution packages also carry `cmake` and `libfontconfig-dev` for crates whose build scripts ask for them.
-The Qt 6 QML runtime and the Windows Rust target with its MinGW linker stay out of every image and are installed in a `run-commit` machine only when `--needs qml` or `--needs windows-target` asks for them.
+The desktop packages,
+the Qt 6 QML runtime and the Windows Rust target with its MinGW linker stay out of every image and are installed in a `run-commit` machine only when `--needs desktop`,
+`--needs qml` or `--needs windows-target` asks for them.
 PowerShell 7 comes from the lock's `pwsh` row,
 which names a `linux-x64` and a `linux-arm64` archive;
 every system and processor the recipe makes an image for has one,

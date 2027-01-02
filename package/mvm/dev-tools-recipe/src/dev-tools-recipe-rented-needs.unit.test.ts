@@ -86,21 +86,23 @@ await describe({
          Every Ubuntu package the two runner-needs files name.
          */
         const named = new Set<string>();
-        for (const path of RUNNER_NEED_FILES) {
-          /**
-           The file's text.
-           */
-          const text = await readFile(
+        /**
+         Texts of the two runner-needs files.
+         */
+        const texts = await Promise.all(RUNNER_NEED_FILES.map(async function readNeedsFile(path,) {
+          return await readFile(
             join(REPO_ROOT, path,),
             'utf8',
           );
-          for (const match of text.matchAll(/'apt:([^']+)'/g,)) {
+        },),);
+        for (const text of texts) {
+          for (const piece of text.split("'apt:",).slice(1,)) {
             /**
-             The package name that followed `apt:`.
+             Index of the quote ending the package name.
              */
-            const name = match[1];
-            if (name !== undefined)
-              named.add(name,);
+            const end = piece.indexOf("'",);
+            if (end > 0)
+              named.add(piece.slice(0, end,),);
           }
         }
         /**
