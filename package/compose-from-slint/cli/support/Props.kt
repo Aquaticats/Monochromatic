@@ -838,6 +838,9 @@ class Prop<T>(
     // function writeValue(newValue: T) { clear binding; store newValue; notify; scheduleChangeIfNeeded(); }
     // ```
     private fun writeValue(newValue: T) {
+        if (changeHandler != null) {
+            println("PROPWRITE $newValue name=${this === root()} owner=${System.identityHashCode(root())}")
+        }
         // Write through any two-way link to the property that owns the value.
         val owner = root()
         // A link to a property outside Prop sends the write there.
