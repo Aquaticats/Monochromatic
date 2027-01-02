@@ -102,7 +102,6 @@ use wfwc_rule_core::screen::{
     rules_search_hint_screen,
     service_not_answering_screen,
     service_not_running_screen,
-    service_still_working_screen,
     shown_rule_positions,
 };
 /// What:
@@ -435,11 +434,6 @@ pub fn run_rules_list(
             show_screen(env, &screen);
             return 1;
         }
-        ReadAnswer::StillWorking => {
-            let screen: Screen = service_still_working_screen();
-            show_screen(env, &screen);
-            return 1;
-        }
         ReadAnswer::NoAnswer => {
             let screen: Screen = service_not_running_screen();
             show_screen(env, &screen);
@@ -451,11 +445,6 @@ pub fn run_rules_list(
         ReadAnswer::Value(value) => value,
         ReadAnswer::Refused(reason) => {
             let screen: Screen = change_failed_screen(reason.as_str());
-            show_screen(env, &screen);
-            return 1;
-        }
-        ReadAnswer::StillWorking => {
-            let screen: Screen = service_still_working_screen();
             show_screen(env, &screen);
             return 1;
         }

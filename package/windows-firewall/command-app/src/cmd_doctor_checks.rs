@@ -206,9 +206,6 @@ pub(super) fn check_recording(
                 &format!("cannot read the service state: {reason}"),
             );
         }
-        ReadAnswer::StillWorking => {
-            return unknown("What Windows stops", "the service is still working on it");
-        }
         ReadAnswer::NoAnswer => return unknown("What Windows stops", "needs the service"),
     };
     if !recording {
@@ -227,9 +224,6 @@ pub(super) fn check_recording(
                 "What Windows stops",
                 &format!("cannot read the stopped list: {reason}"),
             );
-        }
-        ReadAnswer::StillWorking => {
-            return unknown("What Windows stops", "the service is still working on it");
         }
         ReadAnswer::NoAnswer => return unknown("What Windows stops", "needs the service"),
     }

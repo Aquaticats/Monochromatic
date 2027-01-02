@@ -86,10 +86,10 @@ pub const REQUEST_WITHDRAWN: u8 = 2;
 /// ```
 pub const TAKING_REQUEST_LIMIT_SECONDS: u64 = 5;
 /// What:
-///     `STILL_WORKING_QUIET_SECONDS` is how long a taken request stays quiet before the worker says it is still worked on.
+///     `STILL_WORKING_QUIET_SECONDS` is how long a taken request stays quiet before the worker says it is still worked on again.
 /// Why:
 ///     The raised copy sends heartbeats every 2 s and a client reads each reply within 10 s,
-///     so 2 s tells the client the service is alive before its own bound passes.
+///     so a still-working word every 2 s keeps the real answer coming however long the work takes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

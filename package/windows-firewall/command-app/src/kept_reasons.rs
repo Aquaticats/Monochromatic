@@ -120,9 +120,7 @@ pub fn read_takeover_kept(env: &mut dyn Environment) -> TakeoverKeptView {
             }
             return value;
         }
-        ReadAnswer::Refused(_) | ReadAnswer::StillWorking | ReadAnswer::NoAnswer => {
-            return TakeoverKeptView::default();
-        }
+        ReadAnswer::Refused(_) | ReadAnswer::NoAnswer => return TakeoverKeptView::default(),
     }
 }
 

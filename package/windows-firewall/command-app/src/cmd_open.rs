@@ -105,7 +105,6 @@ use wfwc_rule_core::screen::{
     open_port_confirmation_screen,
     service_not_answering_screen,
     service_not_running_screen,
-    service_still_working_screen,
 };
 /// What:
 ///     `wfwc_rule_core::{ Action, Expiry, PortProtocol, ProgramMatch, Rule, Target }` are the answer pieces.
@@ -230,11 +229,6 @@ pub fn run_open(
             show_screen(env, &screen);
             return 1;
         }
-        ReadAnswer::StillWorking => {
-            let screen: Screen = service_still_working_screen();
-            show_screen(env, &screen);
-            return 1;
-        }
         ReadAnswer::NoAnswer => {
             let screen: Screen = service_not_running_screen();
             show_screen(env, &screen);
@@ -243,11 +237,6 @@ pub fn run_open(
     }
     let waiting_program: WaitingProgram = match env.waiting_program(port, PortProtocol::Tcp) {
         ReadAnswer::Value(waiting) => waiting,
-        ReadAnswer::StillWorking => {
-            let screen: Screen = service_still_working_screen();
-            show_screen(env, &screen);
-            return 1;
-        }
         ReadAnswer::Refused(_) | ReadAnswer::NoAnswer => {
             let screen: Screen = service_not_answering_screen();
             show_screen(env, &screen);

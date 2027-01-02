@@ -79,7 +79,6 @@ use wfwc_rule_core::screen::{
     program_choices_screen,
     program_suggestions_screen,
     service_not_answering_screen,
-    service_still_working_screen,
 };
 /// What:
 ///     `wfwc_rule_core::{ Action, RefusedProgram, ResolvedWord }` are the allow or block action,
@@ -255,11 +254,6 @@ pub fn run_allow_or_block(
         ReadAnswer::Value(value) => value,
         ReadAnswer::Refused(reason) => {
             let screen: Screen = change_failed_screen(reason.as_str());
-            show_screen(env, &screen);
-            return 1;
-        }
-        ReadAnswer::StillWorking => {
-            let screen: Screen = service_still_working_screen();
             show_screen(env, &screen);
             return 1;
         }
