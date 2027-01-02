@@ -277,6 +277,50 @@ class ComposePlainAndDerivedStateScopeTest {
     }
 
     @Test
+    fun probeDerivedOnlyUnchangedStaysSkipped() {
+        val plain = mutableStateOf(false)
+        val unchanged = derivedStateOf {
+            plain.value
+            "hidden"
+        }
+        val trigger = mutableStateOf(false)
+        val answers = DerivedOnlyAnswers(unchanged)
+        rule.setContent {
+            if (trigger.value) {
+                plain.value = true
+            }
+            DerivedOnlyReader(answers)
+        }
+        rule.waitForIdle()
+        rule.runOnIdle { trigger.value = true }
+        rule.waitForIdle()
+        println("probe derived-only-unchanged: compositions=${answers.compositions} seen=${answers.seenChanges}")
+        assertEquals("probe derived-only-unchanged", 1, answers.compositions)
+    }
+
+    @Test
+    fun probeSiblingWriter() {
+        val plain = mutableStateOf(false)
+        val other = mutableStateOf(false)
+        val unchanged = derivedStateOf {
+            plain.value
+            0
+        }
+        val changes = derivedStateOf { if (other.value) "shown" else "hidden" }
+        val trigger = mutableStateOf(false)
+        val answers = PlainAndDerivedAnswers(plain, unchanged, changes)
+        rule.setContent {
+            ProbeWriter(trigger, other, plain)
+            PlainAndDerivedReader(answers)
+        }
+        rule.waitForIdle()
+        rule.runOnIdle { trigger.value = true }
+        rule.waitForIdle()
+        println("probe sibling writer: compositions=${answers.compositions} seenPlain=${answers.seenPlain} seenChanges=${answers.seenChanges}")
+        assertEquals("probe sibling writer", 1, answers.compositions)
+    }
+
+    @Test
     fun probePlainWriteWithConstantChanges() {
         val plain = mutableStateOf(false)
         val unchanged = derivedStateOf {
@@ -301,7 +345,19 @@ class ComposePlainAndDerivedStateScopeTest {
         assertEquals("probe constant", 1, answers.compositions)
     }
 
-    // What: `aScopeReadingOnlyTheChangedDerivedStateComposes` reads only the derived state that changes.
+    @Composable
+private fun ProbeWriter(
+    trigger: androidx.compose.runtime.MutableState<Boolean>,
+    other: androidx.compose.runtime.MutableState<Boolean>,
+    plain: androidx.compose.runtime.MutableState<Boolean>,
+) {
+    if (trigger.value) {
+        other.value = true
+        plain.value = true
+    }
+}
+
+// What: `aScopeReadingOnlyTheChangedDerivedStateComposes` reads only the derived state that changes.
     // Why: such a scope has one invalidation reason and composes again, as the music player's split scope does.
     //
     // In TS you'd write (pseudocode):
