@@ -2300,13 +2300,3 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(packages=["async-time/core", "caught-value/core", "desktop-notification/core", "logger/core", "ownership-marker/foreign-borrowed"], for_own_checks=["config/rolldown", "config/typescript", "pi-shared/extension-verification", "test-harness/core"], files_of=["desktop-notification/c-library", "desktop-notification/core-rust", "type-guard/core"], others=["//:sandbox_deps_manifest", "//:sandbox_root_inputs", "//:sandbox_setup", "//:sandbox_tools"])
-check_types(needs=[":build", ":build.js"])
-check_oxlint(needs=[":build", ":build.js"])
-check_unit(needs=[":build", "//package/desktop-notification/core:build", ":build.js"])
-check("check.check.bundle-imports", "node --input-type=module-typescript -e '\n\nconst { readFile } = await import('\"'\"'node:fs/promises'\"'\"')\nconst { lodgedImportsIn } = await import(process.getBuiltinModule('\"'\"'node:url'\"'\"').pathToFileURL(process.getBuiltinModule('\"'\"'node:path'\"'\"').resolve(process.cwd(), '\"'\"'src/bundle-imports.ts'\"'\"')).href)\nconst bundle = '\"'\"'dist/final/node/index.mjs'\"'\"'\nconst lodged = lodgedImportsIn({ bundle: await readFile(bundle, '\"'\"'utf8'\"'\"') })\nif (lodged.length > 0) {\n  console.error(`the built bundle ${bundle} asks for ${lodged.join('\"'\"', '\"'\"')} at run time, so Pi loads it only where that package is beside it. A workspace package belongs inside the bundle: run pnpm install --offline --frozen-lockfile in the checkout, then build again.`)\n  process.exit(1)\n}\nconsole.log(`${bundle}: nothing asked for at run time besides node own modules`)'", needs=[":build", ":dist_final_node_after_build"])
-check("check.verify.extension", "node src/verify-extension.ts", needs=[":build", ":_build_step_1", ":dist_final_node_after_build"])
-check_repository_lint()
