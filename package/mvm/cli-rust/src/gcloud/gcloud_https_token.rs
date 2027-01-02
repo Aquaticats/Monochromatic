@@ -39,6 +39,7 @@ use monochromatic_who_asked_for_a_command::WhoAsked;
 use std::sync::{
     Arc,
     Mutex,
+    OnceLock,
 };
 
 /// Import the zero length used as SQLite's busy timeout.
@@ -473,6 +474,23 @@ fn http_agent() -> Agent {
         .into();
 }
 
+/// The one HTTP agent this process shares between listings.
+/// What:
+///     `shared_http_agent` keeps the agent in a process-wide slot and answers a clone of it.
+///     Its sibling `http_agent` builds a fresh agent for one call.
+/// Why:
+///     A server answers many listings in one process,
+///     so its second listing reuses the kept connection instead of opening a new provider connection.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sharedAgent = globalThis.__mvmAgent ??= httpAgent();
+/// ```
+fn shared_http_agent() -> Agent {
+    static AGENT: OnceLock<Agent> = OnceLock::new();
+    return AGENT.get_or_init(http_agent).clone();
+}
+
 /// Build the read context of one listing,
 /// or ask for a hand-over when the address or token cannot be read.
 /// What:
@@ -520,7 +538,7 @@ pub(crate) fn read_context(
     }));
     return Some(GcloudReadContext {
         base_url,
-        agent: http_agent(),
+        agent: shared_http_agent(),
         deadline_ms,
         deadline_at_ms: system_clock_ms() + i64::try_from(deadline_ms).unwrap_or(i64::MAX),
         local,
