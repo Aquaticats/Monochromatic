@@ -2,7 +2,7 @@
 // outside it, so the icon's layout box is the glyph alone and the text starts a gap after it.
 
 // What:     `package ...wiring` groups the Robolectric Compose cases, which share the fixtures of this package.
-// Why:      The case renders the real `feedbackOverlay` with a production error message.
+// Why:      The case renders the real `playerHost` with a production error message.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -19,15 +19,6 @@ package dev.monochromatic.musicplayer.wiring
 // ```
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-
-// What:     `import androidx.compose.material3.MaterialTheme` supplies the theme roles the error message draws with.
-// Why:      The overlay reads its colours and typography from the Material theme.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { MaterialTheme } from "material3";
-// ```
-import androidx.compose.material3.MaterialTheme
 
 // What:     `import androidx.compose.ui.Modifier` gives the enclosing box its fill modifier.
 // Why:      The window must be the only bound on the message's width.
@@ -49,6 +40,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.dp
 
 // What:     `import androidx.compose.ui.unit.DpRect` holds the glyph's placed box in dp.
 // Why:      The case compares its width and height with the documented glyph size and gap.
@@ -67,9 +59,13 @@ import androidx.compose.ui.unit.DpRect
 // import { feedbackOverlay, feedbackFolderOpenFailed, FEEDBACK_ICON_TAG, feedbackPartTag } from "dev.monochromatic.musicplayer";
 // ```
 import dev.monochromatic.musicplayer.FEEDBACK_ICON_TAG
+import dev.monochromatic.musicplayer.FeedbackHostState
+import dev.monochromatic.musicplayer.PlayerController
+import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.feedbackFolderOpenFailed
-import dev.monochromatic.musicplayer.feedbackOverlay
 import dev.monochromatic.musicplayer.feedbackPartTag
+import dev.monochromatic.musicplayer.playerHost
+import dev.monochromatic.musicplayer.playerTheme
 
 // What:     `import org.junit.Assert.assertEquals` compares the measured boxes with the expected size and gap.
 // Why:      A glyph drawn in the padding leftover is half the documented edge.
@@ -134,17 +130,19 @@ class FeedbackWarningIconWiringTest {
     fun theWarningGlyphKeepsItsDocumentedSizeWithTheGapOutsideIt() {
         /** Production error message shown by the overlay. */
         val message = feedbackFolderOpenFailed()
+        /** Feedback queue the real player host draws. */
+        val feedback = FeedbackHostState()
+        /** Controller over a fake engine, so no audio device is involved. */
+        val controller = PlayerController(ReportingAudioEngine())
         composeTestRule.setContent {
-            MaterialTheme {
+            playerTheme {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    feedbackOverlay(
-                        messages = listOf(message),
-                        onDismiss = { },
-                        onAction = { },
-                    )
+                    playerHost(controller = controller, feedback = feedback, onChooseFolder = { })
                 }
             }
         }
+        composeTestRule.waitForIdle()
+        composeTestRule.runOnIdle { feedback.showFeedback(message) }
         composeTestRule.waitForIdle()
         /** Bounds of the tagged warning glyph, which is the glyph alone. */
         val glyphBounds: DpRect = composeTestRule
