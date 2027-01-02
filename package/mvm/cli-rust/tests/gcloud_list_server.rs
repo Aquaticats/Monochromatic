@@ -63,8 +63,7 @@ use std::os::unix::process::{
 /// ```
 use std::os::unix::fs::PermissionsExt as _;
 
-/// Import the borrowed path type the server's log is found by on Linux.
-#[cfg(target_os = "linux")]
+/// Import the borrowed path type the server's log and the stand-in's call log are read by.
 use std::path::Path;
 
 /// Import the owned path type of the sandbox and the built program.
@@ -941,7 +940,7 @@ fn write_gcloud_stand_in(
 /// ```ts
 /// const linesOf = (path) => existsSync(path) ? readFileSync(path, 'utf8').split('\n').filter(Boolean) : [];
 /// ```
-fn lines_of(path: &PathBuf) -> Vec<String> {
+fn lines_of(path: &Path) -> Vec<String> {
     let text: String = match fs::read_to_string(path.as_path()) {
         Ok(text) => text,
         Err(_) => return Vec::new(),
@@ -1218,7 +1217,7 @@ fn a_refused_token_is_asked_for_anew_once_and_the_renewed_token_is_kept() {
     assert_eq!(
         authorizations
             .iter()
-            .filter(|value| value.as_str() == "Bearer stand-in-token-renew-1")
+            .filter(|value| return value.as_str() == "Bearer stand-in-token-renew-1")
             .count(),
         1,
         "only the first request may send the refused token: {authorizations:?}"
@@ -1226,7 +1225,7 @@ fn a_refused_token_is_asked_for_anew_once_and_the_renewed_token_is_kept() {
     assert!(
         authorizations
             .iter()
-            .any(|value| value.as_str() == "Bearer stand-in-token-renew-2"),
+            .any(|value| return value.as_str() == "Bearer stand-in-token-renew-2"),
         "later requests must send the renewed token: {authorizations:?}"
     );
     let log_text: String = server_log_text(&sandbox);

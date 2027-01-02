@@ -393,7 +393,9 @@ pub(crate) fn shared_listing<F>(
 where
     F: FnOnce() -> SizesAnswer,
 {
-    let mut compute: Option<F> = Some(compute);
+    // What: the work still to run, taken once by the leader this call becomes.
+    // Why:  a caller that joins another listing has no work of its own to run.
+    let mut pending_work: Option<F> = Some(compute);
     loop {
         // What: an existing listing under way with this key, if one stands.
         // Why:  a caller joins it instead of asking the provider a second time.
@@ -447,7 +449,7 @@ where
         };
         // What: the listing's answer from the one caller that runs it.
         // Why:  it becomes the same answer every waiting caller receives.
-        let answer: SizesAnswer = match compute.take() {
+        let answer: SizesAnswer = match pending_work.take() {
             Some(work) => work(),
             None => return SizesAnswer::HandOver,
         };

@@ -128,32 +128,6 @@ use crate::gcloud::gcloud_shared_listings::{
 /// Import the maps that look sizes up and count duplicate type records.
 use std::collections::HashMap;
 
-/// Import the shared slot that builds the listing map on first use.
-/// What:
-///     `OnceLock` holds one value and lets the first caller fill it.
-///     Its sibling `Mutex` guards a value many threads change.
-/// Why:
-///     The server builds one listing map and every connection thread uses it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// let listings: Map<string, ListingSlot> | undefined;
-/// ```
-
-/// Import the lock,
-/// reference count and wait signal of shared listings.
-/// What:
-///     `Arc` shares one listing record between connection threads,
-///     `Mutex` guards its state and `Condvar` lets waiting callers wake when the listing ends.
-///     Their sibling `Rc` is single-threaded and cannot cross connection threads.
-/// Why:
-///     Many commands in one server can wait on one listing another command runs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Mutex } from 'node:async_hooks';
-/// ```
-
 /// Import the filesystem stat of the gone-run sweep stamp.
 use std::fs;
 
