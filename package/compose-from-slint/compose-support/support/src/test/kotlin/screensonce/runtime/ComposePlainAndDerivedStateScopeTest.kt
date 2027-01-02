@@ -234,6 +234,7 @@ class ComposePlainAndDerivedStateScopeTest {
         assertEquals("initial composition draws the hidden text", "hidden", answers.seenChanges)
         rule.runOnIdle { other.value = true }
         rule.waitForIdle()
+        println("probe: compositions=${answers.compositions} seenPlain=${answers.seenPlain} seenChanges=${answers.seenChanges}")
         // What: `compositions` stays one while Compose 1.13.1 loses the change.
         // Why: when this fails, Compose has mended it, and the way round it in `Drawing.kt` can go.
         assertEquals(
@@ -255,6 +256,35 @@ class ComposePlainAndDerivedStateScopeTest {
             false,
             answers.seenPlain,
         )
+    }
+
+    // What: `parentRecompositionAloneDoesNotComposeTheReader` is a control that the reader's stable parameter keeps it
+    // skipped when only its parent recomposes.
+    // Why: a child composed by its parent could not show a lost change by its composition count.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // it('parent recomposition alone does not compose the reader', () => { ... });
+    // ```
+    @Test
+    fun parentRecompositionAloneDoesNotComposeTheReader() {
+        val plain = mutableStateOf(false)
+        val unchanged = derivedStateOf {
+            plain.value
+            0
+        }
+        val changes = derivedStateOf { "hidden" }
+        val trigger = mutableStateOf(false)
+        val answers = PlainAndDerivedAnswers(plain, unchanged, changes)
+        rule.setContent {
+            trigger.value
+            PlainAndDerivedReader(answers)
+        }
+        rule.waitForIdle()
+        rule.runOnIdle { trigger.value = true }
+        rule.waitForIdle()
+        println("probe control: compositions=${answers.compositions} seenPlain=${answers.seenPlain} seenChanges=${answers.seenChanges}")
+        assertEquals("control keeps the reader skipped", 1, answers.compositions)
     }
 
     // What: `aScopeReadingOnlyTheChangedDerivedStateComposes` reads only the derived state that changes.
