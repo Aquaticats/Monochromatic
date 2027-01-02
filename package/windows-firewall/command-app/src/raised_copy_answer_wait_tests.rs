@@ -156,22 +156,22 @@ fn a_silent_raised_copy_ends_the_command_with_what_may_have_changed_and_where_to
 
     let answer: ChangeAnswer = change_answer_from_raised_error(RaisedError::Silent);
     let mut env = FakeEnvironment::new().with_input("y").with_change(answer);
-    env.width = 200;
     env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
         program: FakeEnvironment::program(r"C:\Games\cargo.exe", None, None, 0),
     });
     let (code, output) = run_words(&mut env, &["allow", "cargo"]);
+    let flat: String = output.split_whitespace().collect::<Vec<_>>().join(" ");
     assert_eq!(code, 1, "output: {output}");
     assert!(
-        output.contains(&format!(
+        flat.contains(&format!(
             "did not answer within {ANSWER_WAIT_LIMIT_SECONDS} seconds"
         )),
         "output: {output}"
     );
     assert!(
-        output.contains("may have changed something"),
+        flat.contains("may have changed something before it stopped answering"),
         "output: {output}"
     );
-    assert!(output.contains("wfwc rules"), "output: {output}");
-    assert!(!output.contains("Nothing was changed"), "output: {output}");
+    assert!(flat.contains("wfwc rules and wfwc"), "output: {output}");
+    assert!(!flat.contains("Nothing was changed"), "output: {output}");
 }
