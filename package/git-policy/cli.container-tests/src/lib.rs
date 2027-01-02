@@ -55,6 +55,9 @@ mod module_list_of_the_gate_proof_verdict_manifest_and_checks;
 /// Re-exports every public module declared in `module_list_of_the_gate_proof_verdict_manifest_and_checks.rs` under its crate root name.
 pub use module_list_of_the_gate_proof_verdict_manifest_and_checks::*;
 
+/// Re-exports the rented-machine helpers moved into `package/git-policy/rented-try`.
+pub use git_policy_rented_try::*;
+
 /// Declares the module list in `module_list_of_the_remote_machines_and_verdicts.rs`.
 mod module_list_of_the_remote_machines_and_verdicts;
 /// Re-exports every public module declared in `module_list_of_the_remote_machines_and_verdicts.rs` under its crate root name.
@@ -97,18 +100,6 @@ mod gate_profile_ordered_json_reading;
 /// // class Refusal extends Error { override name = 'Refusal'; }
 /// ```
 mod message_only_error;
-
-/// What:
-///  ECMAScript whitespace,
-///  number parsing and number text helpers used by the gate readers.
-/// Why:
-///  Captured TypeScript output follows JavaScript text and number rules.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // text.trim(); Number(word); Number.isSafeInteger(value); String(number);
-/// ```
-pub mod rented_options_javascript_text;
 
 /// What:
 ///  Unit controls for JavaScript text rules,

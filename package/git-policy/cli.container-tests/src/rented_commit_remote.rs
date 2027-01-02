@@ -16,7 +16,7 @@
 //! ```
 
 /// Import the setting lookup that returns nothing when a key is absent.
-use crate::rented_commit_git_query::GitQueries;
+use git_policy_rented_try::rented_commit_git_query::GitQueries;
 /// Import the record one Git query answers with,
 /// its exit status and its printed standard output.
 /// What:
@@ -30,7 +30,7 @@ use crate::rented_commit_git_query::GitQueries;
 /// ```ts
 /// type GitQueryOutcome = { status: number; stdout: string };
 /// ```
-use crate::rented_commit_git_query::GitQueryOutcome;
+use git_policy_rented_try::rented_commit_git_query::GitQueryOutcome;
 /// Import the Git configuration reader that answers nothing for an absent or empty key.
 /// What:
 ///     `git_setting_of` runs `git config --get` for one key and answers its value,
@@ -44,7 +44,7 @@ use crate::rented_commit_git_query::GitQueryOutcome;
 /// ```ts
 /// const value = await gitSettingOf({ root, key });
 /// ```
-use crate::rented_commit_git_query::git_setting_of;
+use git_policy_rented_try::rented_commit_git_query::git_setting_of;
 
 /// The remote a rented call asks about and later names in the push command.
 ///
