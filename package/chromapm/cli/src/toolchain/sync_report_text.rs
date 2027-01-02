@@ -146,3 +146,8 @@ pub fn format_sync_report(report: &SyncReport) -> String {
     }
     return text;
 }
+
+/// The unit tests of the report text.
+#[cfg(test)]
+#[path = "sync_report_text_tests.rs"]
+mod sync_report_text_tests;
