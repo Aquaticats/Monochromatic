@@ -324,7 +324,7 @@ pub(crate) fn run_mac_script(
             Err(error) => return Err(error.message),
         };
     if answer.status != 0 {
-        let said: String = crate::utm::utm_on_a_mac::failure_detail(&answer);
+        let said: String = crate::utm::failure_detail::failure_detail(&answer);
         return Err(format!(
             "script on host {alias} failed with status {}: {said}",
             answer.status

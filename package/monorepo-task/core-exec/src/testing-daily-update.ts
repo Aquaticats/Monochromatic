@@ -156,6 +156,7 @@ export {
   RENTING_PLACES,
   writeDueGradleChecksums,
 } from './daily-update-gradle-checksums.ts';
+export { throwAwayLargePantsStore, } from './daily-update-large-pants-store.ts';
 export {
   runUpdateWithChecks,
   type UpdateWithChecksResult,

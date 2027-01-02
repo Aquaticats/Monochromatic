@@ -6,7 +6,7 @@
  @module
  */
 
-import { DEV_TOOLS_ROOT, } from '../../dev-tools-recipe-paths.ts';
+import { DEV_TOOLS_ROOT, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-paths.ts';
 import type { RunCommitAttempt, } from './port.ts';
 
 //region Constants

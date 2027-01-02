@@ -3,16 +3,16 @@
 use gold_inside_out::cards::*;
 
 fn card(name: &str, sort: Sort, total: u64, free: impl Into<Option<u64>>) -> Card {
-    Card { name: name.into(), sort, total, free: free.into(), shows: true, usual: false }
+    return Card { name: name.into(), sort, total, free: free.into(), shows: true, usual: false }
 }
 fn usual(c: Card) -> Card {
-    Card { usual: true, ..c }
+    return Card { usual: true, ..c }
 }
 fn blind(c: Card) -> Card {
-    Card { shows: false, ..c }
+    return Card { shows: false, ..c }
 }
 fn soft() -> Card {
-    card("llvmpipe", Sort::Software, 64_000, 60_000)
+    return card("llvmpipe", Sort::Software, 64_000, 60_000)
 }
 #[track_caller]
 fn goes(cards: &[Card], name: &str, small: bool, why: Why) {

@@ -23,8 +23,22 @@ which Pi uses as well.
 
 If the service does not answer,
 a call goes ahead unchecked,
-as it does today when a hook fails,
-and the owner gets a notification.
+as it does when a hook program fails,
+and the owner gets a notification,
+at most one an hour.
+
+## In use
+
+Both hooks go through the service on the owner's computer since 2027-01-02T01:54-05:00.
+How to install it,
+take it away and look at it:
+[README](../../package/claude-code-plugin/hooks-answered-by-one-service/README.md).
+
+- On 22 questions asked both ways the answers were the same byte for byte.
+  The middle time of an answer was 80.7 milliseconds before and 2.1 after.
+- The service held 56 MB after its first minutes.
+  After 1,000 questions to the guard it had held 120 MB at most.
+- The hook that runs once at the start of a session is still a program of its own.
 
 ## What was measured before
 

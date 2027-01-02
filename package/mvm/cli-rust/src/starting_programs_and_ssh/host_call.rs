@@ -63,11 +63,11 @@ use super::settings::{
     socket_path_for,
 };
 
-/// Import the reach probe and the connection opener.
+/// Import the host caller and the connection opener.
 /// What:
-///     `host_reach` asks the host address,
-///     `open_host_connection` opens the kept connection and `host_connection_stands` tests its socket.
-///     Their sibling is today's host address and opener modules.
+///     `HostSsh` holds the caller's settings and caches,
+///     `open_when_absent` opens the kept connection and `host_connection_stands` tests its socket.
+///     Their sibling is today's host caller and opener modules.
 /// Why:
 ///     A call travels the kept connection and makes its own only when no kept connection can stand.
 ///
@@ -76,9 +76,11 @@ use super::settings::{
 /// import { openHostConnection, hostConnectionStands } from './open-host-connection.ts';
 /// ```
 use super::{
-    HostSsh,
-    host_connection_stands,
-    open_host_connection,
+    host_ssh_caller::HostSsh,
+    opener::{
+        host_connection_stands,
+        open_when_absent,
+    },
 };
 
 /// Import the ssh call and its answer type.
@@ -154,37 +156,6 @@ fn opened_answer(
         }));
     }
     return Ok(Option::None);
-}
-
-/// Open the kept connection when its socket stands not there.
-/// What:
-///     `fn open_when_absent` answers `None` when a socket already stands and the opener's answer otherwise.
-///     Its sibling is today's `openWhenAbsent`.
-/// Why:
-///     An existing socket needs no second opener.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function openWhenAbsent() { if (await hostConnectionStands(socket)) return NO_OPEN_NEEDED; return await openHostConnection({ alias, deadlineMs, folder, socket }); }
-/// ```
-fn open_when_absent(
-    host: &mut HostSsh,
-    alias: &str,
-    folder: &Path,
-    socket: &str,
-    socket_file: &Path,
-    deadline_ms: u64,
-) -> Option<HostSshAnswer> {
-    if host_connection_stands(socket_file) {
-        return Option::None;
-    }
-    return Some(open_host_connection(
-        host,
-        alias,
-        folder,
-        socket,
-        deadline_ms,
-    ));
 }
 
 /// Run one command on a host,

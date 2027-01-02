@@ -109,6 +109,7 @@ use super::note_json::{
     note_text,
     parse_host_note_file,
     parse_host_notes,
+    warn_damaged_note,
 };
 
 /// One text file read from the host's notes folder.
@@ -289,32 +290,6 @@ fn read_note_sources(
     return Ok(sources);
 }
 
-/// Name a damaged old notes file at warn level when its parse threw.
-/// What:
-///     `fn warn_legacy_damage` writes today's warning for an unparsable old file.
-///     Its sibling is today's `warnDamagedNote` call in `readHostNotes`.
-/// Why:
-///     A damaged old file is named and does not stop the listing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// warnDamagedNote({ alias, file: legacyPath, why: `not parsed: ${caughtValueText(error)}` });
-/// ```
-fn warn_legacy_damage(
-    host: &mut HostSsh,
-    alias: &str,
-    legacy_path: &str,
-    why: &str,
-) {
-    host.warn(
-        "[mvm] [readHostNotes]",
-        format!(
-            "host {alias}: note file {legacy_path} is {why}, so it is named here and hides no other note"
-        )
-        .as_str(),
-    );
-}
-
 /// Read every note standing on one host.
 /// What:
 ///     `pub(super) fn read_host_notes` reads the sources,
@@ -368,7 +343,7 @@ pub(crate) fn read_host_notes(
     if let Some(legacy_text) = sources.legacy.as_ref() {
         let trimmed: String = trim_javascript(legacy_text.as_str()).to_owned();
         if trimmed.is_empty() {
-            warn_legacy_damage(host, alias, legacy_path.as_str(), "empty");
+            warn_damaged_note(host, alias, legacy_path.as_str(), "empty");
         }
         if !trimmed.is_empty() {
             let parsed_legacy: Result<Vec<HostNote>, String> =
@@ -376,7 +351,7 @@ pub(crate) fn read_host_notes(
             let legacy_notes: Option<Vec<HostNote>> = match parsed_legacy {
                 Ok(found) => Some(found),
                 Err(error_text) => {
-                    warn_legacy_damage(
+                    warn_damaged_note(
                         host,
                         alias,
                         legacy_path.as_str(),
@@ -411,7 +386,7 @@ pub(crate) fn read_host_notes(
                         text.as_str(),
                     ) {
                         moved_all = false;
-                        warn_legacy_damage(
+                        warn_damaged_note(
                             host,
                             alias,
                             legacy_path.as_str(),
@@ -426,7 +401,7 @@ pub(crate) fn read_host_notes(
                 if moved_all
                     && let Err(error_text) = remove_host_file(host, alias, os, legacy_path.as_str())
                 {
-                    warn_legacy_damage(
+                    warn_damaged_note(
                         host,
                         alias,
                         legacy_path.as_str(),
