@@ -204,6 +204,28 @@ impl Drop for Scratch {
     }
 }
 
+/// Connects to `path` before `deadline`,
+/// retrying while the compositor binds its socket.
+fn connect_path_before(
+    path: &Path,
+    deadline: Instant,
+) -> io::Result<UnixStream> {
+    loop {
+        if let Ok(stream) = UnixStream::connect(path) {
+            return Ok(stream);
+        }
+        let now = Instant::now();
+        if now >= deadline {
+            return Err(io::Error::new(
+                io::ErrorKind::TimedOut,
+                format!("no socket appeared at {} before the bound", path.display()),
+            ));
+        }
+        let left = deadline.saturating_duration_since(now);
+        std::thread::sleep(left.min(CONNECT_RETRY_PAUSE));
+    }
+}
+
 /// Connects to the compositor's Wayland socket before `deadline`,
 /// retrying while the compositor binds it.
 fn connect_before(
@@ -329,7 +351,7 @@ fn the_wayland_socket_takes_a_new_client_in_each_of_the_six_states() {
             )));
         }
         let deadline = Instant::now() + time_left;
-        let mut stream = UnixStream::connect(&work_socket)?;
+        let mut stream = connect_path_before(&work_socket, deadline)?;
         let left = deadline.saturating_duration_since(Instant::now());
         stream.set_write_timeout(Some(left))?;
         stream.write_all(format!("screenshot {}\n", fifo.display()).as_bytes())?;
@@ -337,8 +359,7 @@ fn the_wayland_socket_takes_a_new_client_in_each_of_the_six_states() {
     };
     let ask_to_end = move |time_left: Duration| -> io::Result<()> {
         let deadline = Instant::now() + time_left;
-        let _ = deadline;
-        let mut stream = UnixStream::connect(&end_socket)?;
+        let mut stream = connect_path_before(&end_socket, deadline)?;
         stream.set_write_timeout(Some(time_left))?;
         stream.set_read_timeout(Some(time_left))?;
         stream.write_all(b"quit\n")?;
