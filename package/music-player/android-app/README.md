@@ -3559,11 +3559,6 @@ the Search,
 Open folder and Settings actions at 48 dp,
 the camera-cutout inset,
 the lying-fold hop of both unfolded headers and the absent empty heading.
-[`HeaderShotsTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/HeaderShotsTest.kt)
-renders pictures of the headers in light and dark,
-at 100 and 200 percent text,
-narrow and wide,
-right to left and with a long title when `MUSIC_PLAYER_HEADER_SHOTS` names a folder.
 The wiring tests
 [`GeneratedScreenFromSlintWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/GeneratedScreenFromSlintWiringTest.kt),
 [`GeneratedPermissionsPageHostWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/GeneratedPermissionsPageHostWiringTest.kt)
