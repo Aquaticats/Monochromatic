@@ -1,0 +1,65 @@
+//! What:
+//!     Reads a command line,
+//!     chooses the backend that answers it and hands other calls to today's program.
+//! Why:
+//!     Only this folder names the provider folders that answer a command.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `auto_exec_answer.rs`:
+//!   Answers mvm --backend auto exec <name> -- <command…> from this computer's provider...
+//! - `backend_refusal.rs`:
+//!   Builds today's sentence for a missing,
+//!   retired or unknown backend word,
+//! - `handing_over_to_the_typescript_program.rs`:
+//!   Hands one command line to today's TypeScript program in this checkout.
+//!   Every command this program...
+//! - `scan_a_branch_arguments.rs`:
+//!   Reads the words of mvm scan-a-branch and prints its usage.
+//!   A handed listing answers without Node,
+//! - `scan_a_branch_git_reads.rs`:
+//!   Reads what one branch adds and what its tree holds through Git.
+//!   The scan needs the branch's added...
+//! - `spot_providers_answer.rs`:
+//!   Prints mvm spot-providers from the spot-machine log without starting Node.
+//! - `which_backend_answers_a_command.rs`:
+//!   Names,
+//!   for each command and each backend,
+//!   the module of this program that answers it,
+//! - `scan_a_branch_answer.rs`:
+//!   Answers mvm scan-a-branch from a listing the caller handed,
+//!   or hands the call over to today's Typ...
+//! - `command_line_answer.rs`:
+//!   Reads one issued command line into text words and the stripped infrastructure flags,
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // answering_commands/index.ts: one export per file in this folder.
+//! ```
+
+/// Answers mvm --backend auto exec <name> -- <command…> from this computer's provider...
+pub(crate) mod auto_exec_answer;
+/// Builds today's sentence for a missing,
+/// retired or unknown backend word,
+pub(crate) mod backend_refusal;
+/// Reads one issued command line into text words and the stripped infrastructure flags,
+pub(crate) mod command_line_answer;
+/// Hands one command line to today's TypeScript program in this checkout.
+/// Every command this program...
+pub(crate) mod handing_over_to_the_typescript_program;
+/// Answers mvm scan-a-branch from a listing the caller handed,
+/// or hands the call over to today's Typ...
+pub(crate) mod scan_a_branch_answer;
+/// Reads the words of mvm scan-a-branch and prints its usage.
+/// A handed listing answers without Node,
+pub(crate) mod scan_a_branch_arguments;
+/// Reads what one branch adds and what its tree holds through Git.
+/// The scan needs the branch's added...
+pub(crate) mod scan_a_branch_git_reads;
+/// Prints mvm spot-providers from the spot-machine log without starting Node.
+pub(crate) mod spot_providers_answer;
+/// Names,
+/// for each command and each backend,
+/// the module of this program that answers it,
+pub(crate) mod which_backend_answers_a_command;

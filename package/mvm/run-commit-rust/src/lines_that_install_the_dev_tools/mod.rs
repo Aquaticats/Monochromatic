@@ -1,0 +1,274 @@
+//! What:
+//!     The package lists,
+//!     systems,
+//!     paths,
+//!     shell history locations
+//!     and pacman lines the dev-tools image recipe is made of.
+//! Why:
+//!     The recipe script,
+//!     the image digest and the manifest all read them,
+//!     so they stand here once,
+//!     apart from the script the next piece builds.
+//!     No file is read,
+//!     no program started,
+//!     no clock asked and no environment variable read here;
+//!     a caller hands in what a function needs.
+//!
+//! It replaces these files of `package/mvm/cli/src/`:
+//! `dev-tools-recipe-packages.ts`,
+//! `dev-tools-recipe-systems.ts`,
+//! `dev-tools-recipe-paths.ts`,
+//! `shell-history-locations.ts`,
+//! `pacman-hooks-in-a-container.ts` and
+//! `pacman-keyring.ts`.
+//! First half of piece 3b of the plan.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `package_lists.rs`:
+//!   the package names each system installs.
+//! - `systems_the_recipe_prepares.rs`:
+//!   the systems and architectures,
+//!   and which package list each
+//!   system installs.
+//! - `paths_inside_a_dev_tools_image.rs`:
+//!   the paths the recipe writes inside an image.
+//! - `install_lines_for_missing_packages.rs`:
+//!   lines that install missing packages and clean the caches
+//!   afterwards.
+//! - `shell_history_locations.rs`:
+//!   where the supported shells keep command history.
+//! - `pacman_hooks_in_a_container.rs`:
+//!   the command that lets pacman run hooks in a rootless container.
+//! - `pacman_keyring.rs`:
+//!   the lines that clear pacman's keyring from a bake.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // dev-tools-recipe-packages.ts and its neighbours
+//! ```
+
+/// What:
+///     The package lists module,
+///     declared first because no other file of the folder uses
+///     anything before it.
+/// Why:
+///     Every later file names one of these lists.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as packageLists from './dev-tools-recipe-packages.ts';
+/// ```
+mod package_lists;
+
+/// What:
+///     The systems module,
+///     declared second because it reads the package lists.
+/// Why:
+///     Every other file names a system or architecture.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as systems from './dev-tools-recipe-systems.ts';
+/// ```
+mod systems_the_recipe_prepares;
+
+/// What:
+///     The paths module,
+///     declared third because it reads the architecture type.
+/// Why:
+///     Every install line names one of these paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as paths from './dev-tools-recipe-paths.ts';
+/// ```
+mod paths_inside_a_dev_tools_image;
+
+/// What:
+///     The install lines module,
+///     declared fourth because it reads the systems and package
+///     lists.
+/// Why:
+///     The recipe script calls its lines for each system.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as installLines from './dev-tools-recipe-systems.ts';
+/// ```
+mod install_lines_for_missing_packages;
+
+/// What:
+///     The shell history locations module,
+///     declared fifth because it uses no other file.
+/// Why:
+///     The scan and the trace removal both read this one list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as shellHistory from './shell-history-locations.ts';
+/// ```
+mod shell_history_locations;
+
+/// What:
+///     The pacman hooks module,
+///     declared sixth because it uses no other file.
+/// Why:
+///     A CachyOS container build runs this one command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as pacmanHooks from './pacman-hooks-in-a-container.ts';
+/// ```
+mod pacman_hooks_in_a_container;
+
+/// What:
+///     The pacman keyring module,
+///     declared seventh because it uses no other file.
+/// Why:
+///     Every bake clears the keyring the image was built with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as pacmanKeyring from './pacman-keyring.ts';
+/// ```
+mod pacman_keyring;
+
+/// What:
+///     The package lists re-exported at the folder's face.
+/// Why:
+///     The recipe script names them without naming the file
+///     that holds them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { DEV_TOOLS_PACKAGES, DEV_TOOLS_CACHYOS_PACKAGES, DEV_TOOLS_VIRTUALIZATION_PACKAGES, DEV_TOOLS_CACHYOS_VIRTUALIZATION_PACKAGES } from './dev-tools-recipe-packages.ts';
+/// ```
+pub use package_lists::{
+    DEV_TOOLS_CACHYOS_PACKAGES,
+    DEV_TOOLS_CACHYOS_VIRTUALIZATION_PACKAGES,
+    DEV_TOOLS_PACKAGES,
+    DEV_TOOLS_VIRTUALIZATION_PACKAGES,
+};
+
+/// What:
+///     The paths re-exported at the folder's face.
+/// Why:
+///     The install lines and image bakers name these paths
+///     without naming the file that holds them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { DEV_TOOLS_DIGEST_PLACEHOLDER, DEV_TOOLS_ROOT, /* ... */ } from './dev-tools-recipe-paths.ts';
+/// ```
+pub use paths_inside_a_dev_tools_image::{
+    DEV_TOOLS_AGE_DIR,
+    DEV_TOOLS_BIN_DIR,
+    DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR,
+    DEV_TOOLS_CARGO_SHADOW_BIN_DIR,
+    DEV_TOOLS_CARGO_SHADOW_BINARY,
+    DEV_TOOLS_CARGO_SHADOW_DIR,
+    DEV_TOOLS_DIGEST_PLACEHOLDER,
+    DEV_TOOLS_DOWNLOAD_PATH,
+    DEV_TOOLS_FILE_ENFORCER_DIR,
+    DEV_TOOLS_GIT_LFS_PREFIX,
+    DEV_TOOLS_GIT_PREFIX,
+    DEV_TOOLS_GUEST_SCRIPT_PATH,
+    DEV_TOOLS_LINTER_DIR,
+    DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH,
+    DEV_TOOLS_MANIFEST_PATH,
+    DEV_TOOLS_NEXTEST_DIR,
+    DEV_TOOLS_NODE_DIR,
+    DEV_TOOLS_OPENSSH_PREFIX,
+    DEV_TOOLS_PANTS_DIR,
+    DEV_TOOLS_PNPM_DIR,
+    DEV_TOOLS_PODMAN_DIR,
+    DEV_TOOLS_PWSH_DIR,
+    DEV_TOOLS_RIPGREP_DIR,
+    DEV_TOOLS_ROOT,
+    DEV_TOOLS_RUSTUP_CARGO_HOME,
+    DEV_TOOLS_RUSTUP_HOME,
+    DEV_TOOLS_RUSTUP_INIT_PATH,
+    DEV_TOOLS_SLINT_VIEWER_DIR,
+    DEV_TOOLS_SOPS_DIR,
+    dev_tools_podman_archive_of,
+};
+/// What:
+///     The systems and architectures re-exported at the folder's
+///     face.
+/// Why:
+///     A caller states its system and architecture with these names
+///     without naming the file that holds them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { DEV_TOOLS_ARCHITECTURES, DEV_TOOLS_SYSTEMS, devToolsPackagesOf, type DevToolsArchitecture, type DevToolsSystem } from './dev-tools-recipe-systems.ts';
+/// ```
+pub use systems_the_recipe_prepares::{
+    DEV_TOOLS_ARCHITECTURES,
+    DEV_TOOLS_SYSTEMS,
+    DevToolsArchitecture,
+    DevToolsSystem,
+    dev_tools_packages_of,
+};
+
+/// What:
+///     The install and cleaning lines re-exported at the folder's
+///     face.
+/// Why:
+///     The recipe script calls them by system
+///     without naming the file that holds them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { devToolsPackageInstallLinesOf, virtualizationInstallLinesOf, devToolsPackageCleanLinesOf } from './dev-tools-recipe-systems.ts';
+/// ```
+pub use install_lines_for_missing_packages::{
+    dev_tools_package_clean_lines_of,
+    dev_tools_package_install_lines_of,
+    virtualization_install_lines_of,
+};
+/// What:
+///     The shell history locations re-exported at the folder's
+///     face.
+/// Why:
+///     The private-material scan and the trace removal read them
+///     without naming the file that holds them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { SHELL_HISTORY_LOCATIONS, type ShellHistoryLocation, type ShellHistoryShell } from './shell-history-locations.ts';
+/// ```
+pub use shell_history_locations::{
+    SHELL_HISTORY_LOCATIONS,
+    ShellHistoryLocation,
+    ShellHistoryShell,
+};
+
+/// What:
+///     The pacman hooks command re-exported at the folder's face.
+/// Why:
+///     A container image build runs it under that one name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { PACMAN_HOOKS_IN_A_CONTAINER_COMMAND } from './pacman-hooks-in-a-container.ts';
+/// ```
+pub use pacman_hooks_in_a_container::PACMAN_HOOKS_IN_A_CONTAINER_COMMAND;
+
+/// What:
+///     The pacman keyring clearing re-exported at the folder's
+///     face.
+/// Why:
+///     A bake's trace removal calls it by maker
+///     without naming the file that holds it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { pacmanKeyringRemovalLinesOf, type PacmanKeyringMaker } from './pacman-keyring.ts';
+/// ```
+pub use pacman_keyring::{
+    PacmanKeyringMaker,
+    pacman_keyring_removal_lines_of,
+};

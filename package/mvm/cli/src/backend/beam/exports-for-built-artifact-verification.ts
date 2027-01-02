@@ -154,6 +154,7 @@ export {
 } from '../run-commit/commit-fetch-retry.ts';
 export {
   RUN_COMMIT_REPOSITORY_DIR,
+  runCommitRefreshScriptOf,
   runCommitScriptOf,
 } from '../run-commit/commit-checkout.ts';
 export { beamRunCommit, } from './run-commit.ts';
@@ -161,6 +162,7 @@ export {
   acquireRunCommitLock,
   isRunCommitLockHeld,
   RunCommitMachineBusyError,
+  type RunCommitLockPauseStep,
   type RunCommitMachineLock,
 } from '../run-commit/run-commit-lock.ts';
 export {
