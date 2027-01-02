@@ -77,6 +77,16 @@ const LOOKUP_AGAIN_INTERVAL_MS = 500;
 const ONE_CARD_PREFIX_LENGTH = 10;
 
 /**
+ The IPv4 address family number.
+ */
+const ADDRESS_FAMILY_IPV4 = 4;
+
+/**
+ The IPv6 address family number.
+ */
+const ADDRESS_FAMILY_IPV6 = 6;
+
+/**
  The IPv6 addresses that are valid only together with a network card.
  */
 const ADDRESSES_OF_ONE_CARD = new BlockList();
@@ -122,6 +132,29 @@ export type HostReach = {
   readonly options?: readonly string[];
 };
 
+/**
+ One address the resolver answers.
+ */
+type ResolvedHostAddress = {
+  readonly address: string;
+};
+
+/**
+ One question to the resolver: every family, or one family alone.
+ */
+type HostAddressQuestion = {
+  readonly all: true;
+  readonly family?: typeof ADDRESS_FAMILY_IPV4 | typeof ADDRESS_FAMILY_IPV6;
+};
+
+/**
+ The resolver a host name look asks.
+ */
+type HostAddressResolver = (
+  hostname: string,
+  question: HostAddressQuestion,
+) => Promise<readonly ResolvedHostAddress[]>;
+
 //endregion Types
 
 //region Remembered plans and addresses
@@ -154,16 +187,16 @@ const REACH_BY_ALIAS = new Map<string, HostReach>();
 
  @example
  ```ts
- await lookupHostAddresses('localhost');
+ await lookupHostAddresses({ hostname: 'localhost' });
  ```
  */
-export async function lookupHostAddresses(
-  hostname: string,
-  lookup: (
-    hostname: string,
-    options: { readonly all: true; readonly family?: 4 | 6 },
-  ) => Promise<readonly { readonly address: string }[]> = lookupDns,
-): Promise<readonly string[]> {
+export async function lookupHostAddresses({
+  hostname,
+  lookup = lookupDns,
+}: {
+  readonly hostname: string;
+  readonly lookup?: HostAddressResolver;
+},): Promise<readonly string[]> {
   /**
    Answers of the all-address look, the IPv4-only look and the IPv6-only look.
    */
@@ -176,14 +209,14 @@ export async function lookupHostAddresses(
       hostname,
       {
         all: true,
-        family: 4,
+        family: ADDRESS_FAMILY_IPV4,
       },
     ),
     lookup(
       hostname,
       {
         all: true,
-        family: 6,
+        family: ADDRESS_FAMILY_IPV6,
       },
     ),
   ],);
@@ -246,6 +279,17 @@ async function openTcpConnection(attempt: HostAddressAttempt,): Promise<void> {
 }
 
 /**
+ Asks the system resolver for the addresses of one host name.
+
+ @param hostname - host name to look up
+
+ @returns the addresses, each once
+ */
+async function lookupSystemHostAddresses(hostname: string,): Promise<readonly string[]> {
+  return await lookupHostAddresses({ hostname, },);
+}
+
+/**
  Opens plain TCP connections to every address of a host name beside each other
  and answers the first that stands, asking the name again within the deadline
  while none stands.
@@ -275,7 +319,7 @@ export async function answeringAddressOfName(options: {
    Resolver and connection opener, the system's and a plain TCP socket when the
    caller gives none.
    */
-  const lookupName = options.lookup ?? lookupHostAddresses;
+  const lookupName = options.lookup ?? lookupSystemHostAddresses;
   /**
    Opens one connection attempt to one address.
    */

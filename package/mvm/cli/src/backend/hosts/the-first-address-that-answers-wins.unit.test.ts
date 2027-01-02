@@ -76,6 +76,16 @@ const DEAD_ADDRESSES: readonly string[] = [
  */
 const LIVING_ADDRESS = '127.0.0.1';
 
+/**
+ The IPv4 address family number.
+ */
+const ADDRESS_FAMILY_IPV4 = 4;
+
+/**
+ The IPv6 address family number.
+ */
+const ADDRESS_FAMILY_IPV6 = 6;
+
 //endregion Constants
 
 //region Helpers
@@ -278,21 +288,21 @@ await describe({
         /**
          Address families the resolver was asked for.
          */
-        const asked: (undefined | 4 | 6)[] = [];
+        const asked = new Set<typeof ADDRESS_FAMILY_IPV4 | typeof ADDRESS_FAMILY_IPV6>();
         /**
          Addresses the name answers.
          */
-        const addresses = await lookupHostAddresses(
-          'localhost',
-          async function lookup(_hostname: string, options: { readonly family?: 4 | 6 },) {
-            asked.push(options.family,);
-            return (options.family === 6) ? [{ address: '::1', },] : [{ address: '127.0.0.1', },];
+        const addresses = await lookupHostAddresses({
+          hostname: 'localhost',
+          lookup: async function lookup(_hostname: string, options: { readonly family?: typeof ADDRESS_FAMILY_IPV4 | typeof ADDRESS_FAMILY_IPV6 },) {
+            if (options.family !== undefined) asked.add(options.family,);
+            return (options.family === ADDRESS_FAMILY_IPV6) ? [{ address: '::1', },] : [{ address: '127.0.0.1', },];
           },
-        );
+        },);
         expect(addresses,).toContain('127.0.0.1',);
         expect(addresses,).toContain('::1',);
-        expect(asked,).toContain(4,);
-        expect(asked,).toContain(6,);
+        expect(asked.has(ADDRESS_FAMILY_IPV4,),).toBe(true,);
+        expect(asked.has(ADDRESS_FAMILY_IPV6,),).toBe(true,);
       },
       timeout: 30_000,
     },),
