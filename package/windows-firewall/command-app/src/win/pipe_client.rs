@@ -24,20 +24,22 @@ use crate::environment::{
     ReadAnswer,
 };
 /// What:
-///     `wfwc_service_messages::{ Reply, Request, call_change_with_progress, call_read }`
+///     `wfwc_service_messages::{ Reply, Request, call_change_with_progress, call_read_with_still_working }`
 ///     are the shared Windows client calls and message values.
 /// Why:
 ///     The client checks the pipe owner and sends versioned frames under the time limit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Reply, Request, callChangeWithProgress, callRead } from 'wfwc_service_messages';
+/// import { Reply, Request, callChangeWithProgress, callReadWithStillWorking } from 'wfwc_service_messages';
 /// ```
 use wfwc_service_messages::{
+    ClientError,
+    FrameError,
     Reply,
     Request,
     call_change_with_progress,
-    call_read,
+    call_read_with_still_working,
 };
 
 /// What:
@@ -50,8 +52,17 @@ use wfwc_service_messages::{
 /// function sendRead(request: Request): ReadAnswer<Reply>
 /// ```
 pub fn send_read(request: &Request) -> ReadAnswer<Reply> {
+    // What: `shown` lets the still-working line appear once for this request.
+    // Why: Repeated still-working frames keep the client waiting without repeating the line.
+    let mut shown: bool = false;
     // `match` maps transport failure to no answer and a service refusal to a refusal.
-    match call_read(request.clone()) {
+    match call_read_with_still_working(request.clone(), || {
+        if shown {
+            return;
+        }
+        shown = true;
+        crate::win::console::write_still_working();
+    }) {
         Ok(Reply::Refused {
             reason,
         }) => return ReadAnswer::Refused(reason),
@@ -153,9 +164,28 @@ pub fn send_change_with_progress(
     request: &Request,
     on_progress: &mut dyn FnMut(u32),
 ) -> ChangeAnswer {
+    // What: `shown` lets the still-working line appear once for this change.
+    // Why: Repeated still-working frames keep the client waiting without repeating the line.
+    let mut shown: bool = false;
     // `match` maps a missing service or a refused change to its change answer.
-    match call_change_with_progress(request.clone(), on_progress) {
+    match call_change_with_progress(request.clone(), on_progress, || {
+        if shown {
+            return;
+        }
+        shown = true;
+        crate::win::console::write_still_working();
+    }) {
         Ok(reply) => return change_answer_from_reply(reply),
+        Err(ClientError::TimedOut) => {
+            return ChangeAnswer::OutcomeUnknown {
+                message: "The service did not answer within the time limit. It may have changed something, so check with wfwc rules and wfwc.".to_string(),
+            };
+        }
+        Err(ClientError::Frame(FrameError::Io(_))) => {
+            return ChangeAnswer::OutcomeUnknown {
+                message: "The connection to the service ended before its answer arrived. It may have changed something, so check with wfwc rules and wfwc.".to_string(),
+            };
+        }
         Err(_) => return ChangeAnswer::NoAnswer,
     }
 }
