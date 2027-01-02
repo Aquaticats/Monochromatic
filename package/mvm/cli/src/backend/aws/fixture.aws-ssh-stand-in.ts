@@ -28,6 +28,7 @@ import { setTimeout as delay, } from 'node:timers/promises';
 
 import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 
+import { withTheGuestsOwnStartFile, } from '../../fixture.a-guest-does-not-see-the-start-file-of-this-computer.ts';
 import { heldUntilReleased, } from '../../fixture.stand-in-hold.ts';
 import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
 import {
@@ -591,7 +592,10 @@ async function main(): Promise<void> {
       const answer = await runProgram({
         args: [
           '-c',
-          command,
+          withTheGuestsOwnStartFile({
+            command,
+            folder: guest,
+          },),
         ],
         command: '/bin/sh',
         options: {
