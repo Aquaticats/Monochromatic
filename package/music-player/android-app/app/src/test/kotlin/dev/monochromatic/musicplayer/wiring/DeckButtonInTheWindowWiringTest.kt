@@ -1,5 +1,5 @@
-//! The round button and its opened deck through the real player host, in a short window, whichever frame draws the
-//! player: the generated whole window when the switch is on, the hand-written pages when it is off (D162, D213).
+//! The round button and its opened deck through the real player host, in a short window, drawn by the generated
+//! whole window (D162, D213).
 //!
 //! These cases speak only what a listener meets: the one round button that says what plays, the opened deck's own
 //! controls placed over the list, and Back, Escape and a press on the list each closing the deck while the press

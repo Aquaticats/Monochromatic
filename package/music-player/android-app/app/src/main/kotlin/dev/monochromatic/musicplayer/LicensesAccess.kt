@@ -1,46 +1,13 @@
-// The Android side of the Licenses page (D132): reads the notices packed into the APK as
-// assets/THIRD-PARTY-LICENSES.txt off the main thread, cuts them into the blocks the shared page lists through the
-// shared license-notice-blocks crate, and wraps the generated page in the frame that keeps the status bar, the
-// navigation bar, the start inset and the pane title.
+// Reads the notices packed into the APK as assets/THIRD-PARTY-LICENSES.txt off the main thread and cuts them into the
+// blocks the generated Licenses page lists through the shared license-notice-blocks crate (D132).
 
 package dev.monochromatic.musicplayer
 
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.windowInsetsTopHeight
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.paneTitle
-import androidx.compose.ui.semantics.semantics
-import dev.monochromatic.musicplayer.core.CreaseState
-import dev.monochromatic.musicplayer.core.LICENSES_BACK_DESCRIPTION
-import dev.monochromatic.musicplayer.core.LICENSES_FAILED_TEXT
-import dev.monochromatic.musicplayer.core.LICENSES_LOADING_TEXT
-import dev.monochromatic.musicplayer.core.LICENSES_TITLE
 import dev.monochromatic.musicplayer.generated.E_LicenseBlockKind
-import dev.monochromatic.musicplayer.generated.LicensesPage
-import dev.monochromatic.musicplayer.generated.LicensesPageState
 import dev.monochromatic.musicplayer.generated.S_LicenseBlock
-import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow
 import dev.monochromatic.musicplayer.notices.splitLicenseNoticeTexts
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -181,104 +148,5 @@ internal suspend fun loadLicenses(readNotices: suspend () -> String): LicensesLo
     } catch (expectedFailure: Exception) {
         Log.e(LICENSES_LOG_TAG, "licenses could not be read", expectedFailure)
         return LicensesLoad.Failed
-    }
-}
-
-// What:     `@Composable internal fun licensesRoute(...)` draws the generated Licenses page over what Android has
-//           read so far. `(() -> Unit)?` is a function without arguments, or null.
-// Why:      The page itself stays free of Android calls; this wrapper owns the asset read and the frame.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function LicensesRoute({ readNotices, onBack, fold }) {
-//   const [load, setLoad] = useState({ kind: "loading" });
-//   useEffect(() => { loadLicenses(readNotices).then(setLoad); }, []);
-//   return <frame><LicensesPageRead state={...} /></frame>;
-// }
-// ```
-/**
- * Draws the Licenses page over the notices read from [readNotices]; [onBack] is null in the two-pane form.
- *
- * @param readNotices reads the whole notice text; called once per visit, off the main thread.
- * @param onBack leaves the page for Settings; null when the page sits in the Settings right pane.
- * @param fold the window's fold report, read from the platform unless a test supplies one.
- */
-@Composable
-internal fun licensesRoute(
-    readNotices: suspend () -> String,
-    onBack: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-    fold: CreaseState = rememberCrease(),
-) {
-    /** Clock reading when the page entered the composition, which the first frame is measured from. */
-    val opened: Long = remember { SystemClock.elapsedRealtime() }
-    /** Latest reader, so a new lambda on recomposition does not restart the load. */
-    val reader by rememberUpdatedState(readNotices)
-    /** True when the page sits in the Settings right pane, so it has no Back target. */
-    val isEmbedded: Boolean = onBack == null
-    /** The generated page's state, kept across redraws so the keyboard and list keep their place. */
-    val page: LicensesPageState = remember {
-        LicensesPageState().apply {
-            this.embedded.value = isEmbedded
-            backSpokenName.value = LICENSES_BACK_DESCRIPTION
-            // The Android detail pages keep their page text and embedded header title 16 dp in, as the old page did.
-            header.embeddedStartInset.value = DESTINATION_SIDE_INSET.value
-            textInset.value = DESTINATION_SIDE_INSET.value
-            // Android holds no Slint, so the "Made with Slint" mark and its band are left out (D213).
-            showsAboutSlint.value = false
-            this.blocks.value = emptyList()
-            this.loadingText.value = LICENSES_LOADING_TEXT
-            this.failureText.value = ""
-            back.f = { onBack?.invoke() }
-        }
-    }
-    /** What the page shows now. */
-    var load: LicensesLoad by remember { mutableStateOf(LicensesLoad.Loading) }
-    LaunchedEffect(Unit) {
-        /** The answer from this one read of the notices. */
-        val result: LicensesLoad = loadLicenses(readNotices = { reader() })
-        // Copy the answer into the page in the same snapshot as the load state so the list builds its rows once.
-        when (result) {
-            is LicensesLoad.Loaded -> {
-                page.blocks.value = result.blocks
-                page.loadingText.value = ""
-            }
-            is LicensesLoad.Failed -> {
-                page.failureText.value = LICENSES_FAILED_TEXT
-                page.loadingText.value = ""
-            }
-            LicensesLoad.Loading -> { }
-        }
-        load = result
-    }
-    LaunchedEffect(load) {
-        /** The state this effect run saw, so the check below is about one value. */
-        val seen: LicensesLoad = load
-        if (seen is LicensesLoad.Loaded) {
-            withFrameNanos { }
-            Log.i(
-                LICENSES_LOG_TAG,
-                "licenses first frame blocks=${seen.blocks.size} afterOpenMs=${SystemClock.elapsedRealtime() - opened}",
-            )
-        }
-    }
-    SideEffect {
-        // Copy what changed after composition, never while it runs.
-        if (page.embedded.value != isEmbedded) page.embedded.value = isEmbedded
-        page.back.f = { onBack?.invoke() }
-    }
-    Column(
-        modifier = modifier.fillMaxSize().background(canvasColor(dark = isPlayerInDarkTheme()))
-            .semantics { paneTitle = LICENSES_TITLE },
-    ) {
-        Box(modifier = Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars))
-        Box(modifier = Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars)) {
-            // The embedded wide page is an area beside the Settings list, while the narrow page is the whole window.
-            CompositionLocalProvider(LocalSlintFocusWholeWindow provides !isEmbedded) {
-                generatedScreenHost(fold = fold) {
-                    LicensesPage(page, Modifier.fillMaxSize())
-                }
-            }
-        }
     }
 }

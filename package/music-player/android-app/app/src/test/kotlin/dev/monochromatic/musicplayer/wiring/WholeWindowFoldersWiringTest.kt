@@ -42,8 +42,6 @@ import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.folderTriggerContentDescription
 import dev.monochromatic.musicplayer.playerHost
-import dev.monochromatic.musicplayer.wholeWindowFromSlintIsOn
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -81,18 +79,11 @@ class WholeWindowFoldersWiringTest {
     /** Puts the process's saved settings into the shape every case expects. */
     @Before
     fun resetProcessState() {
-        wholeWindowFromSlintIsOn = true
         /** Application context that holds the saved templates and flags. */
         val context: Context = ApplicationProvider.getApplicationContext()
         SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(ext)\$")
         SessionStore.saveAutoPlayOnSelect(context, enabled = false)
         SweepProgress.reset()
-    }
-
-    /** Gives the other test classes of this process the hand-written pages back. */
-    @After
-    fun drawTheHandWrittenPagesAgain() {
-        wholeWindowFromSlintIsOn = false
     }
 
     /** Shows the generated window [widthDp] wide and waits for its first frames. */

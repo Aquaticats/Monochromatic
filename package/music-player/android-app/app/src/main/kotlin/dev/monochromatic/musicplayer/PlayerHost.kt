@@ -48,9 +48,7 @@ import androidx.activity.compose.BackHandler
 // import { Box } from "compose/foundation/layout";
 // ```
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 
 // What:     `import androidx.compose.runtime.LaunchedEffect` runs the feedback expiry keyed on the next expiry.
 // Why:      Expiry must wait for the next due message and restart when a message is shown or dismissed.
@@ -124,7 +122,6 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import dev.monochromatic.musicplayer.core.FULL_APP_VOLUME_PERCENT
@@ -141,7 +138,6 @@ import dev.monochromatic.musicplayer.core.trackFileNameOf
 import dev.monochromatic.musicplayer.core.mimeTypeFor
 import dev.monochromatic.musicplayer.core.trackActionFailureMessage
 import dev.monochromatic.musicplayer.core.trackLoadFailureMessage
-import dev.monochromatic.musicplayer.core.trackMenuActionsFor
 import dev.monochromatic.musicplayer.core.offeredUndoId
 import dev.monochromatic.musicplayer.core.trashUndoMessage
 import dev.monochromatic.musicplayer.core.RailSection
@@ -150,20 +146,9 @@ import dev.monochromatic.musicplayer.core.KeystoreNoticeDecision
 import dev.monochromatic.musicplayer.core.KeystoreScreenRows
 import dev.monochromatic.musicplayer.core.TrackMeasure
 import dev.monochromatic.musicplayer.core.TrackRowLineSource
-import dev.monochromatic.musicplayer.core.measureDetailsValue
 import dev.monochromatic.musicplayer.core.measuresByIndex
 import dev.monochromatic.musicplayer.core.screenRowsOf
 import dev.monochromatic.musicplayer.core.railFor
-// What:     `import dev.monochromatic.musicplayer.generated.PlayerStopState` is the generated header button's
-//           focus stop record.
-// Why:      Leaving Search returns the keyboard to the header's Search button, whose stop the generated header
-//           drew and published; the host names that record type only to ask it for focus (D79).
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { PlayerStopState } from './generated/PlayerStop';
-// ```
-import dev.monochromatic.musicplayer.generated.PlayerStopState
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -236,16 +221,13 @@ import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.core.PlayerHostModel
 import dev.monochromatic.musicplayer.core.SearchActivation
 import dev.monochromatic.musicplayer.core.SearchResult
-import dev.monochromatic.musicplayer.core.SearchState
 import dev.monochromatic.musicplayer.core.TemplateEditorState
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.TextSizes
 import dev.monochromatic.musicplayer.core.TrackListEntry
 import dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit
-import dev.monochromatic.musicplayer.core.FeedbackMessage
 import dev.monochromatic.musicplayer.core.buildPlayerContent
 import dev.monochromatic.musicplayer.core.SearchResultKind
-import dev.monochromatic.musicplayer.core.playingResultId
 // What:     `import dev.monochromatic.musicplayer.core.StartableTracks` brings in the compact message value.
 // Why:      The player sends named pages plus visible rows instead of copying whole pages.
 //
@@ -578,22 +560,6 @@ private val TRACK_MENU_INNER_INSET: Dp = 12.dp
 // ```ts
 // const hostKeyRouteOf = (route: PlayerRoute): HostKeyRoute => (route.kind === "template" ? "editor" : route.kind);
 // ```
-// What:     `SettingsLink?` is one of the linked pages or null; `when` yields the value for each route.
-// Why:      The wide page marks the row and fills the right pane by this value.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const linkOf = (route) => route === "licenses" ? "LICENSES" : route === "permissions" ? "PERMISSIONS" : undefined;
-// ```
-/** Returns the linked page that [route] shows, or null for any other route. */
-private fun linkOf(route: PlayerRoute): SettingsLink? = when (route) {
-    PlayerRoute.Licenses -> SettingsLink.LICENSES
-    PlayerRoute.Permissions -> SettingsLink.PERMISSIONS
-    PlayerRoute.TextSize -> SettingsLink.TEXT_SIZE
-    PlayerRoute.Memory -> SettingsLink.MEMORY
-    else -> null
-}
-
 /** Maps a host route to the route kind that the keyboard rules use. */
 private fun hostKeyRouteOf(route: PlayerRoute): HostKeyRoute = when (route) {
     PlayerRoute.Player -> HostKeyRoute.PLAYER
@@ -663,18 +629,6 @@ fun playerHost(
     var query: String by rememberSaveable { mutableStateOf("") }
     /** Whether the folder picker is open on the folded cover. */
     var pickerOpen: Boolean by rememberSaveable { mutableStateOf(false) }
-    // What:     `var deckHeightDp` holds the height the player screen measured for the transport deck this frame.
-    // Why:      The deck takes its content height, which follows the mode control's rows and the text size, and the
-    //           feedback overlay floats above whatever the deck turned out to be (D29).
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const [deckHeight, setDeckHeight] = useState(0);
-    // ```
-    /** Height of the transport deck at the player's bottom edge in dp, or zero until the deck has been measured. */
-    var deckHeightDp: Dp by remember { mutableStateOf(0.dp) }
-    /** What the round button of a short window remembers (D162). */
-    val deckButton: DeckButtonState = rememberDeckButtonState()
     /** Whether the playback area, which is the host's own focusable root, holds focus itself. */
     var rootFocused: Boolean by remember { mutableStateOf(false) }
     /** Whether the host root or any control inside it holds focus. */
@@ -719,16 +673,8 @@ fun playerHost(
     var appVolumePercent: Int by remember { mutableStateOf(SessionStore.loadAppVolumePercent(context)) }
     /** Text size setting (D215): the four saved sizes, loaded from the store on first compose. */
     var textSizes: TextSizes by remember { mutableStateOf(SessionStore.loadTextSizes(context)) }
-    /** Holds the open Text size page's state so another Settings row can apply its open draft first. */
-    val textSizePageHolder: TextSizeAccess = remember { TextSizeAccess() }
-    /** Holds the generated Settings page's state and the row a returning detail page asks it to focus. */
-    val settingsPageHolder: SettingsAccess = remember { SettingsAccess() }
-    /** Holds the open Memory for track levels page's state so another Settings row can apply its open draft first. */
-    val memoryPageHolder: MemoryAccess = remember { MemoryAccess() }
-    /**
-     * The generated window while the switch is on, kept as long as this host stands; null in the hand-written pages.
-     */
-    val wholeWindowState: WholeWindow? = if (wholeWindowFromSlintIsOn) remember { WholeWindow() } else null
+    /** The generated window, kept as long as this host stands. */
+    val wholeWindowState: WholeWindow = remember { WholeWindow() }
     /** Device memory in whole megabytes read from the system, remembered for this host composition. */
     val detectedDeviceMemoryMb: Int = remember { deviceMemoryMegabytes(context) }
     /** Device memory in whole megabytes that bounds the memory limit setting. */
@@ -1119,27 +1065,9 @@ fun playerHost(
     // ```
     /** Moves the host to one destination and saves the destination in the instance state. */
     fun go(next: PlayerRoute) {
-        // Leaving the Text size page applies an open number field's draft before the page goes, as the desktop does.
-        if (route == PlayerRoute.TextSize && next != PlayerRoute.TextSize) {
-            textSizePageHolder.commitEditing()
-        }
-        // Leaving the memory page applies an open number field's draft before the page goes, as the desktop does.
-        if (route == PlayerRoute.Memory && next != PlayerRoute.Memory) {
-            memoryPageHolder.commitEditing()
-        }
-        // Another destination finds the deck as the button again.
-        deckButton.close()
         Log.i(LOG_TAG, "player host route=${PlayerRouteRules.encode(next)}")
         if (next == PlayerRoute.Settings && route != PlayerRoute.Settings) {
             settingsSelection = TemplateKind.entries.first()
-            // Returning from a detail page puts the keyboard back on its row when the list is shown again.
-            when (route) {
-                PlayerRoute.Licenses -> settingsPageHolder.requestReturnRow("licenses")
-                PlayerRoute.Permissions -> settingsPageHolder.requestReturnRow("permissions")
-                PlayerRoute.TextSize -> settingsPageHolder.requestReturnRow("text-size")
-                PlayerRoute.Memory -> settingsPageHolder.requestReturnRow("memory")
-                else -> { }
-            }
         }
         routeToken = PlayerRouteRules.encode(next)
     }
@@ -2093,13 +2021,11 @@ fun playerHost(
     // const keyContext = { route, menuOpen: menu != null, rootFocused, textFieldFocused, layout, mode };
     // ```
     /** True while a number field of a Settings subpage is being typed in, in the generated window. */
-    val wholeWindowNumberEditing: Boolean = wholeWindowState?.state?.numberEditing?.value == true
+    val wholeWindowNumberEditing: Boolean = wholeWindowState.state.numberEditing.value
     /** True while a number field of the Text size page is being typed in. */
-    val textSizeEditing: Boolean = route == PlayerRoute.TextSize &&
-        ((textSizePageHolder.page?.numberEditing?.value == true) || wholeWindowNumberEditing)
+    val textSizeEditing: Boolean = route == PlayerRoute.TextSize && wholeWindowNumberEditing
     /** True while the number field of the memory page is being typed in. */
-    val memoryEditing: Boolean = route == PlayerRoute.Memory &&
-        ((memoryPageHolder.page?.numberEditing?.value == true) || wholeWindowNumberEditing)
+    val memoryEditing: Boolean = route == PlayerRoute.Memory && wholeWindowNumberEditing
     /** Host state that the keyboard rules read for each key-down in this frame. */
     val keyContext = HostKeyContext(
         route = hostKeyRouteOf(route),
@@ -2416,27 +2342,11 @@ fun playerHost(
     /** Requests focus for the playback area when the player is shown and no control holds focus. */
     LaunchedEffect(route, menuTarget == null) {
         if (route == PlayerRoute.Player) {
-            if (searchButtonFocus.returnRequested && wholeWindowState != null) {
+            if (searchButtonFocus.returnRequested) {
                 // The generated window gives the keyboard back itself, once its buttons take it again.
                 return@LaunchedEffect
             }
-            if (searchButtonFocus.returnRequested) {
-                withFrameNanos { }
-                searchButtonFocus.returnRequested = false
-                /**
-                 * Focus stop of the header's Search button as the returned player drew it, or null when it drew none.
-                 */
-                val stop: PlayerStopState? = searchButtonFocus.stop
-                if (stop != null) {
-                    stop.focus()
-                } else {
-                    // The generated window's Search button cannot take this requester; the window returns focus
-                    // to it itself while the flag stands, so only the hand-written frame falls back to the root.
-                    if (!wholeWindowFromSlintIsOn) {
-                        rootFocusRequester.requestFocus()
-                    }
-                }
-            } else if (!hostHasFocus) {
+            if (!hostHasFocus) {
                 rootFocusRequester.requestFocus()
             }
         }
@@ -2479,8 +2389,6 @@ fun playerHost(
             // The playback area is a focus stop of its own (its keys work while it holds focus), so it shows that:
             // the ring runs inside the window's edge, where nothing clips it (D117, D120).
             .keyboardFocusRing(visible = rootFocused, shape = RectangleShape, placement = FocusRingPlacement.INSIDE)
-            // Before the host's keys, so Escape closes the open deck first; and it sees every press beside it.
-            .closesDeckButton(state = deckButton)
             .hostKeyboard(binding = keyBinding),
     ) {
         CompositionLocalProvider(
@@ -2512,544 +2420,183 @@ fun playerHost(
                 }
             },
         ) {
-            // What:     The host hands its state to the generated window part by part and draws it, or draws its own
-            //           pages.
-            // Why:      There is one host and one copy of every state, whichever of the two is on screen; each part
-            //           of the
-            //           window has a file of its own beside this one.
+            // What:     The host hands its state to the generated window part by part and draws it.
+            // Why:      Every part of the window has a file of its own beside this one, and the host keeps one copy
+            //           of every state.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // return wholeWindowFromSlintIsOn ? <WholeWindowDrawing window={window} /> : pageOf(route);
+            // return <WholeWindowDrawing window={window} />;
             // ```
-            if (wholeWindowFromSlintIsOn) {
-                /** The generated window, kept as long as this host stands. */
-                val window: WholeWindow = checkNotNull(wholeWindowState)
-                wholeWindowFocus(
-                    window = window,
-                    zoneFocused = keyZone,
-                    pendingFocus = pendingFocus,
-                    requestFocusZone = { zone -> pendingFocus = zone },
-                    reportZone = reportKeyZone,
-                )
-                wholeWindowInsets(window = window)
-                wholeWindowDeck(
-                    window = window,
-                    deck = model.deck,
-                    // Beside Search the heading leads nowhere, as in the hand-written page.
-                    actions = if (route == PlayerRoute.Search) {
-                        deckActions.copy(onRevealPlaying = null, onRevealFolder = null)
-                    } else {
-                        deckActions
-                    },
-                )
-                wholeWindowFirstStart(
-                    window = window,
-                    message = firstRunMessage.takeIf { state.queueSize == 0 },
-                    loading = state.loading,
-                )
-                wholeWindowFolders(window = window, model = model, pickerOpen = pickerOpen, actions = playerActions)
-                wholeWindowHeaders(
-                    window = window,
-                    actions = playerActions,
-                    hasFolders = model.sections.isNotEmpty(),
-                )
-                wholeWindowFrame(
-                    window = window,
-                    route = route,
-                    settingsIsWide = settingsIsWide,
-                    actions = playerActions,
-                    onGo = { next -> go(next) },
-                )
-                wholeWindowMessages(window = window, feedback = feedback, onAction = { id -> startUndo(id) })
-                wholeWindowReadingOrder(window = window)
-                wholeWindowSongMenuAndFileDetails(
-                    menuTarget = menuTarget,
-                    menuAnchor = menuAnchor,
-                    includeTrash = menuTarget?.let { target ->
-                        trashOfferedInVisit(
-                            context = context,
-                            controller = controller,
-                            trackUri = target.track.uri,
-                        )
-                    } ?: true,
-                    menuMeasure = menuTarget?.let { target -> state.measures[target.track.uri] },
-                    detailsTrack = detailsTrack,
-                    detailsMeasure = detailsTrack?.let { track -> state.measures[track.uri] },
-                    menuStartInset = if (keyLayout == HostKeyLayout.FOLDED_COVER) {
-                        0.dp
-                    } else {
-                        TRACK_MENU_INNER_INSET
-                    },
-                    crease = crease,
-                    onMenuSelect = { action, target ->
-                        menuTarget = null
-                        runMenuAction(action = action, target = target)
-                    },
-                    onMenuDismiss = { menuTarget = null },
-                    onDetailsDismiss = {
-                        detailsUri = null
-                        detailsPath = null
-                    },
-                )
-                wholeWindowSearch(
-                    window = window,
-                    open = route == PlayerRoute.Search,
-                    searchHost = controller.searchHost,
-                    query = query,
-                    playingUri = state.currentIndex?.let { index -> controller.uriAt(index) },
-                    playing = state.playing,
-                    autoPlayOnSelect = autoPlayOnSelect,
-                    onQueryChange = { text -> query = text },
-                    onBack = {
-                        searchButtonFocus.returnRequested = true
-                        go(PlayerRoute.Player)
-                    },
-                    onOpenResult = { result -> openSearchResult(result) },
-                    onVisibleResultRows = { indices -> visibleSearchIndices = indices },
-                )
-                wholeWindowSettings(
-                    window = window,
-                    templateLines = editor.settingsLines,
-                    settingsIsWide = settingsIsWide,
-                    autoPlayOnSelect = autoPlayOnSelect,
-                    onToggleAutoPlay = { toggleAutoPlayOnSelect() },
-                    selectedTemplate = (route as? PlayerRoute.TemplateEditor)?.kind ?: settingsSelection,
-                    onOpenTemplate = { kind -> openTemplate(kind) },
-                    onSelectTemplate = { kind ->
-                        if (route != PlayerRoute.Settings) {
-                            go(PlayerRoute.Settings)
-                        }
-                        settingsSelection = kind
-                        templates = editor.open(kind)
-                    },
-                    appVolumePercent = appVolumePercent,
-                    onAppVolumeChange = { percent -> changeAppVolume(percent) },
-                    onAppVolumeCommit = { commitAppVolume() },
-                    trackLevelMemoryLimit = trackLevelMemoryLimit,
-                    deviceMemoryMb = boundedDeviceMemoryMb,
-                    showNoKeystoreNotice = keystoreDecision.noKeyring,
-                    readOnlyFolderNotice = MusicFolderSettingsLine.notice.value,
-                    onLearnMoreReadOnlyFolder = { url -> openReadOnlyFolderHelp(context, url) },
-                    onGo = { next -> go(next) },
-                )
-                wholeWindowEditor(
-                    window = window,
-                    editor = editor,
-                    route = route,
-                    settingsSelection = settingsSelection,
-                    onOpenTemplate = { kind -> openTemplate(kind) },
-                    onSelectTemplate = { kind ->
-                        if (route != PlayerRoute.Settings) {
-                            go(PlayerRoute.Settings)
-                        }
-                        settingsSelection = kind
-                        templates = editor.open(kind)
-                    },
-                    onEdit = { opened, edit -> applyTemplateChange(opened.withEdit(edit)) },
-                    onFocusChanged = { opened, focused -> templates = opened.withFocus(focused) },
-                    onInsertField = { opened, mode -> applyTemplateChange(opened.insertField(mode)) },
-                    onReset = { opened -> applyTemplateChange(opened.resetToDefault()) },
-                    onBack = { go(PlayerRoute.Settings) },
-                )
-                wholeWindowSettingsPages(
-                    window = window,
-                    route = route,
-                    settingsIsWide = settingsIsWide,
-                    textSizes = textSizes,
-                    onSizesChange = { next ->
-                        if (next != textSizes) {
-                            textSizes = next
-                            SessionStore.saveTextSizes(context, next)
-                            Log.i(LOG_TAG, "text sizes saved $next")
-                        }
-                    },
-                    trackLevelMemoryLimit = trackLevelMemoryLimit,
-                    deviceMemoryMb = boundedDeviceMemoryMb,
-                    onChooseTrackLevelMemoryLimit = { next -> chooseTrackLevelMemoryLimit(next) },
-                    readLicenseNotices = { readLicenseNotices(context) },
-                    onGo = { next -> go(next) },
-                )
-                wholeWindowTracks(
-                    window = window,
-                    model = model,
-                    currentIndex = state.currentIndex,
-                    trackName = state.currentIndex?.let { index -> controller.uriAt(index) }.orEmpty(),
-                    actions = playerActions,
-                )
-                CompositionLocalProvider(
-                    LocalTrackRowMenuOpener provides { index, anchor -> openMenu(index, anchor) },
-                    LocalTrackRowLines provides rowLines,
-                    LocalPlayingIndex provides state.currentIndex,
-                    LocalKeptInView provides state.keptInView,
-                    LocalOpeningIndex provides openingLongEnoughToShow(state.openingIndex),
-                    LocalFirstVisibleTrack provides firstVisibleTrack,
-                    LocalVisibleTrackCount provides visibleTrackCount,
-                    LocalVisibleTrackIndices provides visibleTrackIndices,
-                ) {
-                    wholeWindowDrawing(
-                        window = window,
-                        fold = crease,
-                        openPageTitle = wholeWindowPaneTitle(route),
+            /** The generated window, kept as long as this host stands. */
+            val window: WholeWindow = wholeWindowState
+            wholeWindowFocus(
+                window = window,
+                zoneFocused = keyZone,
+                pendingFocus = pendingFocus,
+                requestFocusZone = { zone -> pendingFocus = zone },
+                reportZone = reportKeyZone,
+            )
+            wholeWindowInsets(window = window)
+            wholeWindowDeck(
+                window = window,
+                deck = model.deck,
+                // Beside Search the heading leads nowhere, as in the hand-written page.
+                actions = if (route == PlayerRoute.Search) {
+                    deckActions.copy(onRevealPlaying = null, onRevealFolder = null)
+                } else {
+                    deckActions
+                },
+            )
+            wholeWindowFirstStart(
+                window = window,
+                message = firstRunMessage.takeIf { state.queueSize == 0 },
+                loading = state.loading,
+            )
+            wholeWindowFolders(window = window, model = model, pickerOpen = pickerOpen, actions = playerActions)
+            wholeWindowHeaders(
+                window = window,
+                actions = playerActions,
+                hasFolders = model.sections.isNotEmpty(),
+            )
+            wholeWindowFrame(
+                window = window,
+                route = route,
+                settingsIsWide = settingsIsWide,
+                actions = playerActions,
+                onGo = { next -> go(next) },
+            )
+            wholeWindowMessages(window = window, feedback = feedback, onAction = { id -> startUndo(id) })
+            wholeWindowReadingOrder(window = window)
+            wholeWindowSongMenuAndFileDetails(
+                menuTarget = menuTarget,
+                menuAnchor = menuAnchor,
+                includeTrash = menuTarget?.let { target ->
+                    trashOfferedInVisit(
+                        context = context,
+                        controller = controller,
+                        trackUri = target.track.uri,
                     )
-                }
-            } else when (route) {
-                PlayerRoute.Player -> {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        /** What stands where the tracks would be, or null while there are tracks. */
-                        val placeholder: TrackListPlaceholder? = if (state.queueSize == 0) {
-                            TrackListPlaceholder(message = firstRunMessage, loading = state.loading)
-                        } else {
-                            null
-                        }
-                        CompositionLocalProvider(
-                            LocalTrackRowMenuOpener provides { index, anchor -> openMenu(index, anchor) },
-                            LocalTrackRowLines provides rowLines,
-                            LocalPlayingIndex provides state.currentIndex,
-                            LocalKeptInView provides state.keptInView,
-                            LocalOpeningIndex provides openingLongEnoughToShow(state.openingIndex),
-                            LocalFirstVisibleTrack provides firstVisibleTrack,
-                            LocalVisibleTrackCount provides visibleTrackCount,
-                            LocalVisibleTrackIndices provides visibleTrackIndices,
-                        ) {
-                            playerContent(
-                                model = model,
-                                pickerOpen = pickerOpen,
-                                actions = playerActions,
-                                creaseWidthPx = creaseWidthPx,
-                                tabletopBandPx = tabletopBand,
-                                onDeckHeight = { height -> deckHeightDp = height },
-                                placeholder = placeholder,
-                                deckButton = deckButton,
-                                trackFailed = controller.loadFailure != null,
-                                fold = crease,
-                            )
-                        }
-                        /** Start inset of the track menu: none on the folded cover, the inner-pane inset otherwise. */
-                        val menuStartInset: Dp = if (keyLayout == HostKeyLayout.FOLDED_COVER) {
-                            0.dp
-                        } else {
-                            TRACK_MENU_INNER_INSET
-                        }
-                        // Key the live measure by the inspected URI even after playback advances.
-                        detailsTrack?.let { track ->
-                            fileDetailsDialog(track, state.measures[track.uri], crease) {
-                                detailsUri = null
-                                detailsPath = null
-                            }
-                        }
-                        /** Track whose context menu is open in this frame, or null when no menu is shown. */
-                        val openTarget: TrackMenuTarget? = menuTarget
-                        if (openTarget != null) {
-                            // The menu sits under the row it opened from, and the window origin stands in when no row
-                            // has reported its bounds.
-                            trackMenuPopup(
-                                actions = trackMenuActionsFor(
-                                    includeTrash = trashOfferedInVisit(
-                                        context = context,
-                                        controller = controller,
-                                        trackUri = openTarget.track.uri,
-                                    ),
-                                ),
-                                title = trackFileNameOf(openTarget.track.displayPath),
-                                detailsValue = measureDetailsValue(state.measures[openTarget.track.uri]),
-                                anchor = menuAnchor ?: MenuAnchorRect(left = 0, top = 0, right = 0, bottom = 0),
-                                startInset = menuStartInset,
-                                onSelect = { action ->
-                                    menuTarget = null
-                                    runMenuAction(action = action, target = openTarget)
-                                },
-                                onDismiss = { menuTarget = null },
-                            )
-                        }
-                        // What:     The feedback overlay floats over the list, in one column 16dp above the deck (D29).
-                        // Why:      Drawn at the bottom edge of the page, it covered the deck's mode control on the
-                        //           folded cover; floated over the list, it never changes the layout beneath it (D83).
-                        //
-                        // In TS you'd write (pseudocode):
-                        // ```ts
-                        // <FeedbackOverlayPlacement deckHeight={deckHeight} unfolded={unfolded} crease={crease} />
-                        // ```
-                        // True-peak analysis shows no in-app indicator (D107): its progress is a system notification,
-                        // so nothing here reserves space for it.
-                        // With two panes the overlay stands at the bottom of the right one, clear of the crease,
-                        // whether the deck or the round button stands in the left one (D162).
-                        feedbackOverlayPlacement(
-                            deckHeightDp = deckHeightDp,
-                            unfolded = twoHalves,
-                            creaseWidthPx = creaseWidthPx,
-                        ) {
-                            /**
-                             * Messages in display order, Undo above Error, drawn only while at least one is visible.
-                             */
-                            val messages: List<FeedbackMessage> = feedback.queue.visible()
-                            if (messages.isNotEmpty()) {
-                                feedbackOverlay(
-                                    messages = messages,
-                                    onDismiss = { id -> feedback.dismiss(id) },
-                                    onAction = { id ->
-                                        Log.i(LOG_TAG, "feedback action id=$id")
-                                        startUndo(id)
-                                    },
-                                    // What:     `onInUseChange` stops the pill's visible time while the pointer is over
-                                    //           it or focus is inside it, and starts the whole time again once both
-                                    //           have left.
-                                    // Why:      D8 as amended on 2026-12-04 gives a keyboard user the pill they
-                                    //           tabbed to, so the report from the overlay is what the queue holds and
-                                    //           releases.
-                                    //
-                                    // In TS you'd write (pseudocode):
-                                    // ```ts
-                                    // onInUseChange={(id, inUse) => (inUse ? feedback.hold(id) : feedback.release(id))}
-                                    // ```
-                                    onInUseChange = { id, inUse ->
-                                        if (inUse) feedback.hold(id) else feedback.release(id)
-                                    },
-                                    fold = crease,
-                                )
-                            }
-                        }
+                } ?: true,
+                menuMeasure = menuTarget?.let { target -> state.measures[target.track.uri] },
+                detailsTrack = detailsTrack,
+                detailsMeasure = detailsTrack?.let { track -> state.measures[track.uri] },
+                menuStartInset = if (keyLayout == HostKeyLayout.FOLDED_COVER) {
+                    0.dp
+                } else {
+                    TRACK_MENU_INNER_INSET
+                },
+                crease = crease,
+                onMenuSelect = { action, target ->
+                    menuTarget = null
+                    runMenuAction(action = action, target = target)
+                },
+                onMenuDismiss = { menuTarget = null },
+                onDetailsDismiss = {
+                    detailsUri = null
+                    detailsPath = null
+                },
+            )
+            wholeWindowSearch(
+                window = window,
+                open = route == PlayerRoute.Search,
+                searchHost = controller.searchHost,
+                query = query,
+                playingUri = state.currentIndex?.let { index -> controller.uriAt(index) },
+                playing = state.playing,
+                autoPlayOnSelect = autoPlayOnSelect,
+                onQueryChange = { text -> query = text },
+                onBack = {
+                    searchButtonFocus.returnRequested = true
+                    go(PlayerRoute.Player)
+                },
+                onOpenResult = { result -> openSearchResult(result) },
+                onVisibleResultRows = { indices -> visibleSearchIndices = indices },
+            )
+            wholeWindowSettings(
+                window = window,
+                templateLines = editor.settingsLines,
+                settingsIsWide = settingsIsWide,
+                autoPlayOnSelect = autoPlayOnSelect,
+                onToggleAutoPlay = { toggleAutoPlayOnSelect() },
+                selectedTemplate = (route as? PlayerRoute.TemplateEditor)?.kind ?: settingsSelection,
+                onOpenTemplate = { kind -> openTemplate(kind) },
+                onSelectTemplate = { kind ->
+                    if (route != PlayerRoute.Settings) {
+                        go(PlayerRoute.Settings)
                     }
-                }
-                PlayerRoute.Search -> {
-                    // Each visit starts clean (D66), and each edit of the query asks the service for an answer on
-                    // its own worker thread, so no keystroke ranks anything in composition.
-                    /** What Search answers in this visit. */
-                    val visit: SearchVisit = searchVisit(searchHost = controller.searchHost, query = query)
-                    /** State the page draws for the typed query. */
-                    val results: SearchState = visit.state
-                    /** Playing track's URI, which marks its row among the results. */
-                    val playingUri: String? = state.currentIndex?.let { index -> controller.uriAt(index) }
-                    CompositionLocalProvider(LocalAutoPlayOnSelect provides autoPlayOnSelect) {
-                        deckBesideSearch(
-                            hasDeck = keyLayout != HostKeyLayout.FOLDED_COVER,
-                            state = deckButton,
-                            model = model.deck,
-                            actions = deckActions.copy(onRevealPlaying = null, onRevealFolder = null),
-                            failed = controller.loadFailure != null,
-                            creaseWidthPx = creaseWidthPx,
-                        ) { deckSlot ->
-                            searchRoute(
-                                creaseWidthPx = creaseWidthPx,
-                                state = results,
-                                query = query,
-                                onQueryChange = { text -> query = text },
-                                onBack = {
-                                    searchButtonFocus.returnRequested = true
-                                    go(PlayerRoute.Player)
-                                },
-                                onClear = { query = "" },
-                                onOpenResult = { result -> openSearchResult(result) },
-                                currentTrackIndex = playingResultId(results, playingUri),
-                                deck = deckSlot,
-                                isPlaying = state.playing,
-                                complete = visit.complete,
-                                onVisibleResultRows = { indices -> visibleSearchIndices = indices },
-                                folderBrowser = { browserModifier ->
-                                    // The retained browser keeps its header (D51), which also pads for the status
-                                    // bar, so the rail letters never draw over the clock while the keyboard shortens
-                                    // the viewport.
-                                    Column(modifier = browserModifier) {
-                                        Box(modifier = Modifier.reportsDeckHeader()) {
-                                            unfoldedFoldersHeader(
-                                                title = model.libraryName,
-                                                onOpen = playerActions.onOpen,
-                                                fold = crease,
-                                            )
-                                        }
-                                        folderPickerPane(
-                                            sections = model.sections,
-                                            currentFolder = model.currentFolder,
-                                            onSelectFolder = { folder -> selectFolder(folder) },
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                    }
-                                },
-                                fold = crease,
-                            )
-                        }
+                    settingsSelection = kind
+                    templates = editor.open(kind)
+                },
+                appVolumePercent = appVolumePercent,
+                onAppVolumeChange = { percent -> changeAppVolume(percent) },
+                onAppVolumeCommit = { commitAppVolume() },
+                trackLevelMemoryLimit = trackLevelMemoryLimit,
+                deviceMemoryMb = boundedDeviceMemoryMb,
+                showNoKeystoreNotice = keystoreDecision.noKeyring,
+                readOnlyFolderNotice = MusicFolderSettingsLine.notice.value,
+                onLearnMoreReadOnlyFolder = { url -> openReadOnlyFolderHelp(context, url) },
+                onGo = { next -> go(next) },
+            )
+            wholeWindowEditor(
+                window = window,
+                editor = editor,
+                route = route,
+                settingsSelection = settingsSelection,
+                onOpenTemplate = { kind -> openTemplate(kind) },
+                onSelectTemplate = { kind ->
+                    if (route != PlayerRoute.Settings) {
+                        go(PlayerRoute.Settings)
                     }
-                }
-                PlayerRoute.Settings,
-                is PlayerRoute.TemplateEditor,
-                PlayerRoute.Licenses,
-                PlayerRoute.Permissions,
-                PlayerRoute.TextSize,
-                PlayerRoute.Memory,
-                -> {
-                    /** Template kind a restored editor route names, or null when the route is Settings itself. */
-                    val routeKind: TemplateKind? = (route as? PlayerRoute.TemplateEditor)?.kind
-                    /** Template whose editor is shown: the route's own, else the wide page's selection. */
-                    val shownKind: TemplateKind = routeKind ?: settingsSelection
-                    // What:     `fun actionsFor(opened)` builds the editor callbacks that act on one opened template.
-                    // Why:      The wide page keeps two editors alive while it cross-fades, and each one must edit its
-                    //           own template.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // const actionsFor = (opened) => ({ onEdit: (e) => apply(opened.withEdit(e)), ... });
-                    // ```
-                    /** Callbacks the editor reports to the host for the template that [opened] is open on. */
-                    fun actionsFor(opened: TemplateEditorState) = TemplateEditorActions(
-                        onEdit = { edit -> applyTemplateChange(opened.withEdit(edit)) },
-                        onFocusChanged = { focused -> templates = opened.withFocus(focused) },
-                        onInsertField = { mode -> applyTemplateChange(opened.insertField(mode)) },
-                        onReset = { applyTemplateChange(opened.resetToDefault()) },
-                        onBack = { go(PlayerRoute.Settings) },
-                    )
-
-                    /**
-                     * Editor view opened on one template, which differs from the stored editor after a restore.
-                     */
-                    fun openedOn(kind: TemplateKind): TemplateEditorState =
-                        if (editor.kind == kind) editor else editor.open(kind)
-
-                    if (settingsIsWide) {
-                        settingsWidePage(
-                            // The open folder cannot be written: the line stands for as long as that holds.
-                            readOnlyFolderNotice = MusicFolderSettingsLine.notice.value,
-                            onLearnMoreReadOnlyFolder = { url -> openReadOnlyFolderHelp(context, url) },
-                            templateLines = editor.settingsLines,
-                            selected = if (linkOf(route) != null) null else shownKind,
-                            selectedLink = linkOf(route),
-                            onSelect = { kind ->
-                                if (route != PlayerRoute.Settings) {
-                                    go(PlayerRoute.Settings)
-                                }
-                                settingsSelection = kind
-                                templates = editor.open(kind)
-                            },
-                            autoPlayOnSelect = autoPlayOnSelect,
-                            onToggleAutoPlay = { toggleAutoPlayOnSelect() },
-                            appVolumePercent = appVolumePercent,
-                            onAppVolumeChange = { percent -> changeAppVolume(percent) },
-                            onAppVolumeCommit = { commitAppVolume() },
-                            onOpenLicenses = { go(PlayerRoute.Licenses) },
-                            onOpenPermissions = { go(PlayerRoute.Permissions) },
-                            onOpenTextSize = { go(PlayerRoute.TextSize) },
-                            textSizes = textSizes,
-                            onBack = { go(PlayerRoute.Player) },
-                            creaseWidthPx = creaseWidthPx,
-                            trackLevelMemoryLimit = trackLevelMemoryLimit,
-                            deviceMemoryMb = boundedDeviceMemoryMb,
-                            onOpenMemory = { go(PlayerRoute.Memory) },
-                            showNoKeystoreNotice = keystoreDecision.noKeyring,
-                            holder = settingsPageHolder,
-                            fold = crease,
-                            editor = { kind, link, startInset ->
-                                if (link == SettingsLink.MEMORY) {
-                                    memoryRoute(
-                                        limit = trackLevelMemoryLimit,
-                                        deviceMemoryMb = boundedDeviceMemoryMb,
-                                        onChoose = { next -> chooseTrackLevelMemoryLimit(next) },
-                                        onBack = null,
-                                        modifier = Modifier.padding(start = startInset),
-                                        fold = crease,
-                                        holder = memoryPageHolder,
-                                    )
-                                } else if (link == SettingsLink.TEXT_SIZE) {
-                                    textSizeRoute(
-                                        sizes = textSizes,
-                                        onSizesChange = { next ->
-                                            if (next != textSizes) {
-                                                textSizes = next
-                                                SessionStore.saveTextSizes(context, next)
-                                                Log.i(LOG_TAG, "text sizes saved $next")
-                                            }
-                                        },
-                                        onBack = null,
-                                        modifier = Modifier.padding(start = startInset),
-                                        fold = crease,
-                                        holder = textSizePageHolder,
-                                    )
-                                } else if (link == SettingsLink.PERMISSIONS) {
-                                    permissionsRoute(
-                                        onBack = null,
-                                        modifier = Modifier.padding(start = startInset),
-                                        fold = crease,
-                                    )
-                                } else if (kind == null) {
-                                    licensesRoute(
-                                        readNotices = { readLicenseNotices(context) },
-                                        onBack = null,
-                                        modifier = Modifier.padding(start = startInset),
-                                        fold = crease,
-                                    )
-                                } else {
-                                    /** Editor view of the template this pane child shows. */
-                                    val paneState: TemplateEditorState = openedOn(kind)
-                                    templateEditor(
-                                        state = paneState,
-                                        actions = actionsFor(paneState),
-                                        embedded = true,
-                                        startInset = startInset,
-                                        fold = crease,
-                                    )
-                                }
-                            },
-                        )
-                    } else if (route == PlayerRoute.Permissions) {
-                        permissionsRoute(onBack = { go(PlayerRoute.Settings) }, fold = crease)
-                    } else if (route == PlayerRoute.TextSize) {
-                        textSizeRoute(
-                            sizes = textSizes,
-                            onSizesChange = { next ->
-                                if (next != textSizes) {
-                                    textSizes = next
-                                    SessionStore.saveTextSizes(context, next)
-                                    Log.i(LOG_TAG, "text sizes saved $next")
-                                }
-                            },
-                            onBack = { go(PlayerRoute.Settings) },
-                            fold = crease,
-                            holder = textSizePageHolder,
-                        )
-                    } else if (route == PlayerRoute.Memory) {
-                        memoryRoute(
-                            limit = trackLevelMemoryLimit,
-                            deviceMemoryMb = boundedDeviceMemoryMb,
-                            onChoose = { next -> chooseTrackLevelMemoryLimit(next) },
-                            onBack = { go(PlayerRoute.Settings) },
-                            fold = crease,
-                            holder = memoryPageHolder,
-                        )
-                    } else if (route == PlayerRoute.Licenses) {
-                        licensesRoute(
-                            readNotices = { readLicenseNotices(context) },
-                            onBack = { go(PlayerRoute.Settings) },
-                            fold = crease,
-                        )
-                    } else if (routeKind != null) {
-                        /** Editor view of the route's template. */
-                        val pageState: TemplateEditorState = openedOn(shownKind)
-                        templateEditor(state = pageState, actions = actionsFor(pageState), fold = crease)
-                    } else {
-                        settingsPageContent(
-                            // The open folder cannot be written: the line stands for as long as that holds.
-                            readOnlyFolderNotice = MusicFolderSettingsLine.notice.value,
-                            onLearnMoreReadOnlyFolder = { url -> openReadOnlyFolderHelp(context, url) },
-                            templateLines = editor.settingsLines,
-                            autoPlayOnSelect = autoPlayOnSelect,
-                            onToggleAutoPlay = { toggleAutoPlayOnSelect() },
-                            appVolumePercent = appVolumePercent,
-                            onAppVolumeChange = { percent -> changeAppVolume(percent) },
-                            onAppVolumeCommit = { commitAppVolume() },
-                            onBack = { go(PlayerRoute.Player) },
-                            onOpenTemplate = { kind -> openTemplate(kind) },
-                            onOpenLicenses = { go(PlayerRoute.Licenses) },
-                            onOpenPermissions = { go(PlayerRoute.Permissions) },
-                            onOpenTextSize = { go(PlayerRoute.TextSize) },
-                            textSizes = textSizes,
-                            trackLevelMemoryLimit = trackLevelMemoryLimit,
-                            deviceMemoryMb = boundedDeviceMemoryMb,
-                            onOpenMemory = { go(PlayerRoute.Memory) },
-                            showNoKeystoreNotice = keystoreDecision.noKeyring,
-                            holder = settingsPageHolder,
-                            fold = crease,
-                        )
+                    settingsSelection = kind
+                    templates = editor.open(kind)
+                },
+                onEdit = { opened, edit -> applyTemplateChange(opened.withEdit(edit)) },
+                onFocusChanged = { opened, focused -> templates = opened.withFocus(focused) },
+                onInsertField = { opened, mode -> applyTemplateChange(opened.insertField(mode)) },
+                onReset = { opened -> applyTemplateChange(opened.resetToDefault()) },
+                onBack = { go(PlayerRoute.Settings) },
+            )
+            wholeWindowSettingsPages(
+                window = window,
+                route = route,
+                settingsIsWide = settingsIsWide,
+                textSizes = textSizes,
+                onSizesChange = { next ->
+                    if (next != textSizes) {
+                        textSizes = next
+                        SessionStore.saveTextSizes(context, next)
+                        Log.i(LOG_TAG, "text sizes saved $next")
                     }
-                }
-
+                },
+                trackLevelMemoryLimit = trackLevelMemoryLimit,
+                deviceMemoryMb = boundedDeviceMemoryMb,
+                onChooseTrackLevelMemoryLimit = { next -> chooseTrackLevelMemoryLimit(next) },
+                readLicenseNotices = { readLicenseNotices(context) },
+                onGo = { next -> go(next) },
+            )
+            wholeWindowTracks(
+                window = window,
+                model = model,
+                currentIndex = state.currentIndex,
+                trackName = state.currentIndex?.let { index -> controller.uriAt(index) }.orEmpty(),
+                actions = playerActions,
+            )
+            CompositionLocalProvider(
+                LocalTrackRowMenuOpener provides { index, anchor -> openMenu(index, anchor) },
+                LocalTrackRowLines provides rowLines,
+                LocalPlayingIndex provides state.currentIndex,
+                LocalKeptInView provides state.keptInView,
+                LocalOpeningIndex provides openingLongEnoughToShow(state.openingIndex),
+                LocalFirstVisibleTrack provides firstVisibleTrack,
+                LocalVisibleTrackCount provides visibleTrackCount,
+                LocalVisibleTrackIndices provides visibleTrackIndices,
+            ) {
+                wholeWindowDrawing(
+                    window = window,
+                    fold = crease,
+                    openPageTitle = wholeWindowPaneTitle(route),
+                )
             }
             // What the system's question about notifications is for, over whichever page is shown (D170).
             notificationReasonOverlay(

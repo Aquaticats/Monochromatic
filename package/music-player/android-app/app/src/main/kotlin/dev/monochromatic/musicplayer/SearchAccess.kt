@@ -1,56 +1,24 @@
-// The Android side of the generated Search page: builds its rows from the shared Search state, answers its callbacks
-// from the player host, keeps its state across a fold change and a recreation, and carries the Android frame around it.
+// The rows and words of the generated Search page: wraps the shared Search state's result names for the page's width
+// and answers the status block of the shared state.
 
 package dev.monochromatic.musicplayer
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.ProvidableCompositionLocal
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalInputModeManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import dev.monochromatic.musicplayer.core.CreaseState
-import dev.monochromatic.musicplayer.core.SEARCH_BACK_LABEL
-import dev.monochromatic.musicplayer.core.SEARCH_CLEAR_LABEL
 import dev.monochromatic.musicplayer.core.SEARCH_FOLDER_LINE_HEIGHT_DP
 import dev.monochromatic.musicplayer.core.SEARCH_RESULT_VERTICAL_PADDING_DP
 import dev.monochromatic.musicplayer.core.SEARCH_ROW_ICON_SLOT_DP
@@ -60,9 +28,7 @@ import dev.monochromatic.musicplayer.core.SearchResult
 import dev.monochromatic.musicplayer.core.SearchResultKind
 import dev.monochromatic.musicplayer.core.SearchState
 import dev.monochromatic.musicplayer.core.SearchTextPiece
-import dev.monochromatic.musicplayer.core.creaseHalfClearanceDp
 import dev.monochromatic.musicplayer.core.isCurrentTrackResult
-import dev.monochromatic.musicplayer.core.leftPaneClearance
 import dev.monochromatic.musicplayer.core.searchRowHeightDp
 import dev.monochromatic.musicplayer.core.searchRowSecondLine
 import dev.monochromatic.musicplayer.core.searchRowSemantics
@@ -70,39 +36,11 @@ import dev.monochromatic.musicplayer.core.searchRowSpokenLabel
 import dev.monochromatic.musicplayer.core.searchStatusLine
 import dev.monochromatic.musicplayer.core.searchTextPieces
 import dev.monochromatic.musicplayer.core.searchWithEllipsis
-import dev.monochromatic.musicplayer.generated.Focus
 import dev.monochromatic.musicplayer.generated.S_SearchRow
 import dev.monochromatic.musicplayer.generated.S_SearchSegment
-import dev.monochromatic.musicplayer.generated.SearchPage
-import dev.monochromatic.musicplayer.generated.SearchPageState
-import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow
 
 /** Standard inset from the screen or pane edge to header and row content. */
 internal val SEARCH_EDGE_INSET: Dp = 16.dp
-
-/** Thrown when a layout input is outside its measurable range. */
-class SearchLayoutException(message: String) : IllegalArgumentException(message)
-
-/**
- * Returns the clear zone on each side of the crease in density-independent pixels.
- *
- * @param densityPerDp physical pixels per dp of the current display.
- * @param creaseWidthPx crease width in physical pixels as the platform reports it (zero when only its presence is
- *   known), or null when the window has no crease, which keeps no extra clearance.
- * @throws SearchLayoutException when the density is not positive.
- */
-internal fun searchCreaseHalfDp(densityPerDp: Float, creaseWidthPx: Float?): Float {
-    if (densityPerDp <= 0f) {
-        throw SearchLayoutException("Density must be positive to convert the crease width, but was $densityPerDp.")
-    }
-    if (creaseWidthPx == null) {
-        return 0f
-    }
-    return creaseHalfClearanceDp(creaseWidthPx = creaseWidthPx, density = densityPerDp)
-}
-
-/** Composition local holding whether activating another track's result also starts it; false by default. */
-internal val LocalAutoPlayOnSelect: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
 
 /** One wrapped line of a search result's title or parent folder. */
 private data class WrappedSearchLine(
@@ -410,235 +348,4 @@ internal fun searchPageContent(
         folderLineHeight = folderLineHeight,
         rightToLeft = rightToLeft,
     )
-}
-
-/**
- * Draws the generated Search page for Android, in the same frame as the hand-written page.
- *
- * @param creaseWidthPx width of the window's crease in physical pixels, or null when the window has no crease
- * @param state what the page shows for the current query
- * @param query query the host keeps, mirrored into the field
- * @param onQueryChange receives each edit of the query
- * @param onBack returns to the player
- * @param onClear empties the query
- * @param onOpenResult opens one result
- * @param currentTrackIndex library index of the playing track, or null
- * @param deck draws the deck in the unfolded left pane
- * @param modifier carries the caller's layout size
- * @param isPlaying whether the current track is playing, or null when unknown
- * @param complete whether the library scan has finished
- * @param onVisibleResultRows receives the indices of laid-out result rows
- * @param folderBrowser draws the folder browser in the unfolded left pane
- * @param fold the window's fold report, read from the platform unless a test supplies one
- */
-@Composable
-internal fun searchRoute(
-    creaseWidthPx: Float?,
-    state: SearchState,
-    query: String,
-    onQueryChange: (String) -> Unit,
-    onBack: () -> Unit,
-    onClear: () -> Unit,
-    onOpenResult: (SearchResult) -> Unit,
-    currentTrackIndex: Int?,
-    deck: @Composable () -> Unit,
-    modifier: Modifier = Modifier,
-    isPlaying: Boolean? = null,
-    complete: Boolean = true,
-    onVisibleResultRows: (List<Int>) -> Unit = {},
-    folderBrowser: @Composable (Modifier) -> Unit = {},
-    fold: CreaseState = rememberCrease(),
-) {
-    /** Device density and system text scale. */
-    val density: Density = LocalDensity.current
-    /** Input mode manager, whose keyboard mode shows the keyboard focus ring. */
-    val inputModes = LocalInputModeManager.current
-    /** Whether activating another track's result also starts it. */
-    val autoPlayOnSelect: Boolean = LocalAutoPlayOnSelect.current
-    /** Latest result opener, so a recomposition does not keep an old callback. */
-    val latestOpenResult = rememberUpdatedState(onOpenResult)
-    /** Canvas behind the page. */
-    val canvas: Color = canvasColor(dark = isPlayerInDarkTheme())
-    /** Half the crease in logical pixels, which the inner layout keeps clear of its text (E2). */
-    val halfCreaseDp: Float = searchCreaseHalfDp(densityPerDp = density.density, creaseWidthPx = creaseWidthPx)
-    /** Whether the keyboard focus ring is visible, following the last input mode. */
-    val keyboardMode: Boolean = inputModes.inputMode == InputMode.Keyboard
-    /** Where the person typed, kept through a recreation. */
-    val caret: SearchCaret = rememberSearchCaret(query)
-    /** Remembers the query the highlight ring was last reset for. */
-    val ringOwner = remember { SearchRingOwner() }
-    BoxWithConstraints(modifier = modifier.fillMaxSize().background(canvas)) {
-        /** Width of the page in logical pixels. */
-        val pageWidth: Float = maxWidth.value
-        /** Whether the folded cover arrangement is drawn. */
-        val isCover: Boolean = isCoverLayout(pageWidth)
-        /** Left inset of the header and result content in logical pixels. */
-        val contentStartX: Float = if (isCover) SEARCH_EDGE_INSET.value else halfCreaseDp + SEARCH_EDGE_INSET.value
-        /** Width available to a result line's text in pixels. */
-        val textWidthPx: Int = (
-            (pageWidth - contentStartX - SEARCH_EDGE_INSET.value - SEARCH_ROW_ICON_SLOT_DP) * density.density
-            ).toInt().coerceAtLeast(1)
-        /** What the page draws for this state and width. */
-        val content: SearchPageContent = searchPageContent(
-            state = state,
-            complete = complete,
-            currentTrackIndex = currentTrackIndex,
-            isPlaying = isPlaying,
-            autoPlayOnSelect = autoPlayOnSelect,
-            textWidthPx = textWidthPx,
-        )
-        /** Result items of the current state, empty when the page shows a status. */
-        val resultItems: List<SearchResult> = content.results
-        /** Rows the generated page draws. */
-        val rows: List<S_SearchRow> = content.rows
-        /** Status headline shown when there are no rows. */
-        val statusTitle: String = content.statusTitle
-        /** Status support line, or empty for none. */
-        val statusDetail: String = content.statusDetail
-        /** The generated page's state, kept across recompositions so typing, focus and the list keep their place. */
-        val page: SearchPageState = remember {
-            SearchPageState().apply {
-                backStop.spokenName.value = SEARCH_BACK_LABEL
-                clearStop.spokenName.value = SEARCH_CLEAR_LABEL
-                back.f = { onBack() }
-                clear.f = { onClear() }
-                queryEdited.f = { text -> onQueryChange(text) }
-                open.f = { position ->
-                    resultItems.getOrNull(position)?.let { result -> latestOpenResult.value(result) }
-                }
-                this.query.value = query
-                caret.place(page = this, query = query)
-                compact.value = isCover
-                this.contentStartX.value = contentStartX
-                endInset.value = SEARCH_EDGE_INSET.value
-                takeRowShape(content)
-                this.statusTitle.value = statusTitle
-                this.statusDetail.value = statusDetail
-                this.rows.value = rows
-                ring.value = if (rows.isEmpty()) -1 else 0
-            }
-        }
-        /** Height of the bottom area the cover page keeps clear of the keyboard and navigation bar. */
-        val coverBottom: androidx.compose.ui.unit.Dp =
-            WindowInsets.ime.union(WindowInsets.navigationBars).asPaddingValues().calculateBottomPadding()
-        /** Height of the bottom area the inner page keeps clear of the navigation bar. */
-        val innerBottom: androidx.compose.ui.unit.Dp =
-            WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        // Copy what changed after composition, never while it runs.
-        SideEffect {
-            if (page.compact.value != isCover) page.compact.value = isCover
-            if (page.contentStartX.value != contentStartX) page.contentStartX.value = contentStartX
-            if (page.endInset.value != SEARCH_EDGE_INSET.value) page.endInset.value = SEARCH_EDGE_INSET.value
-            page.takeRowShape(content)
-            if (page.query.value != query) page.query.value = query
-            if (page.statusTitle.value != statusTitle) page.statusTitle.value = statusTitle
-            if (page.statusDetail.value != statusDetail) page.statusDetail.value = statusDetail
-            if (page.rows.value != rows) page.rows.value = rows
-            if (page.backStop.spokenName.value != SEARCH_BACK_LABEL) {
-                page.backStop.spokenName.value = SEARCH_BACK_LABEL
-            }
-            if (page.clearStop.spokenName.value != SEARCH_CLEAR_LABEL) {
-                page.clearStop.spokenName.value = SEARCH_CLEAR_LABEL
-            }
-            if (rows.isEmpty()) {
-                if (page.ring.value != -1) page.ring.value = -1
-            } else if (ringOwner.query != query) {
-                ringOwner.query = query
-                if (page.ring.value != 0) page.ring.value = 0
-            }
-            if (Focus.ringVisible.value != keyboardMode) Focus.ringVisible.value = keyboardMode
-            page.back.f = { onBack() }
-            page.clear.f = { onClear() }
-            page.queryEdited.f = { text -> onQueryChange(text) }
-            page.open.f = { position ->
-                resultItems.getOrNull(position)?.let { result -> latestOpenResult.value(result) }
-            }
-        }
-        searchPageBehaviour(
-            page = page,
-            content = content,
-            compact = isCover,
-            caret = caret,
-            onVisibleResultRows = onVisibleResultRows,
-        )
-        Box(
-            modifier = Modifier.fillMaxSize().onPreviewKeyEvent { event ->
-                searchKeyMovesTheRing(
-                    event = event,
-                    content = content,
-                    ring = page.ring.value,
-                    onRing = { ring -> page.ring.value = ring },
-                    onOpenResult = { result -> latestOpenResult.value(result) },
-                )
-            },
-        ) {
-        if (isCover) {
-            Column(modifier = Modifier.fillMaxSize().background(canvas)) {
-                Box(modifier = Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars))
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(bottom = coverBottom),
-                ) {
-                    // The cover fills the window; the inner page stands beside the hand-written left pane.
-                    CompositionLocalProvider(LocalSlintFocusWholeWindow provides isCover) {
-                        generatedScreenHost(fold = fold) {
-                            SearchPage(page, Modifier.fillMaxSize())
-                        }
-                    }
-                }
-            }
-        } else {
-            Row(modifier = Modifier.fillMaxSize().background(canvas).imePadding()) {
-                Column(
-                    modifier = Modifier.weight(1f).fillMaxHeight()
-                        .unfoldedTraversalRegion(index = UNFOLDED_SEARCH_FOLDER_TRAVERSAL_INDEX),
-                ) {
-                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                        paneClearanceProvider(
-                            clearance = leftPaneClearance(creaseWidthPx = creaseWidthPx, density = density.density),
-                        ) {
-                            folderBrowser(Modifier.fillMaxSize())
-                        }
-                    }
-                    if (LocalDeckButton.current?.short != true) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(SECTION_GAP)
-                                .background(color = canvas),
-                        )
-                    }
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        paneClearanceProvider(
-                            clearance = leftPaneClearance(creaseWidthPx = creaseWidthPx, density = density.density),
-                        ) {
-                            deck()
-                        }
-                    }
-                }
-                Column(
-                    modifier = Modifier.weight(1f).fillMaxHeight()
-                        .unfoldedTraversalRegion(index = UNFOLDED_SEARCH_RESULTS_TRAVERSAL_INDEX),
-                ) {
-                    Box(modifier = Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars))
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .padding(bottom = innerBottom),
-                    ) {
-                        // The inner page stands beside the hand-written folder browser and deck.
-                        CompositionLocalProvider(LocalSlintFocusWholeWindow provides isCover) {
-                            generatedScreenHost(fold = fold) {
-                                SearchPage(page, Modifier.fillMaxSize())
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        }
-    }
 }

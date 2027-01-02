@@ -75,11 +75,39 @@ internal fun wholeWindowSearch(
     CompositionTestHook.record("wholeWindowSearch")
     /** Whether leaving Search asked for the keyboard to go back to the button that opened it (D79). */
     val searchButton: SearchButtonFocusHolder? = HostKeyLocalSearchButtonFocus.current
+    // What:     `var returnFocusPending` holds the ask until the returning header has laid its Search button out.
+    // Why:      The header row exists only on the player page, so returning from Search makes a new button, and it
+    //           waits one frame to be laid out before its focus stop can take the keyboard.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [returnFocusPending, setReturnFocusPending] = useState(false);
+    // ```
+    /** True while returning from Search waits a frame to focus the returning header's Search button. */
+    var returnFocusPending: Boolean by remember { mutableStateOf(false) }
+    // What:     `LaunchedEffect(returnFocusPending, open)` runs the focus ask after one frame once the player shows.
+    // Why:      The generated header composes and lays its button out during the return, so the ask waits a frame.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useEffect(() => {
+    //   if (returnFocusPending && !open) {
+    //     requestAnimationFrame(() => { stop?.focus(); setReturnFocusPending(false); });
+    //   }
+    // }, [returnFocusPending, open]);
+    // ```
+    LaunchedEffect(returnFocusPending, open) {
+        if (returnFocusPending && !open) {
+            withFrameNanos { }
+            window.state.scope_AppWindow_headerActionsState?.scope_HeaderActions_iconTargetState?.stop?.focus()
+            returnFocusPending = false
+        }
+    }
     handToWindow("searchCallbacks") {
         window.state.returnedToPlayer.f = {
             if (searchButton?.returnRequested == true) {
                 searchButton.returnRequested = false
-                window.state.headerActions.scope_HeaderActions_iconTargetState?.stop?.focus()
+                returnFocusPending = true
             }
         }
         window.state.searchQuery.setIfChanged(query)
