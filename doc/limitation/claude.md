@@ -122,6 +122,13 @@ and work side by side.
   A test that failed every time,
   and a look into Compose's own records,
   showed it within an hour.
+- It measured the song list and spoke of scrolling as a whole.
+  Six comparisons with the old app were made from 2027-01-01 on,
+  every one of them on the song list.
+  Search was never timed until 2027-01-02T03:42,
+  when Android's recorder hung there and the same input was tried without it.
+  Each letter typed took 37 to 428 ms in the new app and 17 to 49 in the old one,
+  while the owner had been told that midday was still realistic for the alpha.
 
 ### Root causes
 
@@ -166,6 +173,13 @@ and work side by side.
   also for what nobody asked about.
 - When a second part keeps an old state,
   stop mending parts and look for what they share.
+- Before calling the app as fast as the old one,
+  list everything a person does in it
+  (type,
+  scroll each list,
+  open each page,
+  turn the screen)
+  and time each beside the old app.
 
 ### Not checked
 
