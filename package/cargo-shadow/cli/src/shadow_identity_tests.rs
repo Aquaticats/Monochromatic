@@ -923,7 +923,7 @@ fn a_folder_left_by_a_replaced_start_is_removed_and_a_running_ones_is_left_alone
 /// What:
 /// `a_start_folder_whose_process_still_lives_is_left_alone_by_a_later_start_and_still_starts_its_program()` is
 /// the control for a start that prepares longer than the sweep's age,
-/// it makes a start's folder,
+/// it stages a start's folder for a child process that stays alive,
 /// ages it past the age the sweep acts on,
 /// stages a folder no process owns any more,
 /// one whose number a living process holds under another birth,
@@ -945,7 +945,8 @@ fn a_folder_left_by_a_replaced_start_is_removed_and_a_running_ones_is_left_alone
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('a start folder whose process still lives is left alone by a later start and still starts its program', () => {
-///   const first = startNameMake('true', checked)
+///   const preparing = spawn('sleep', ['30'])
+///   const first = stageFolderFor(preparing.pid, birthOf(preparing.pid))
 ///   age(first.folder, ABANDONED_AFTER + 1)            // the long preparation, without waiting
 ///   const second = startNameMake('true', checked)     // the later start, whose sweep runs first
 ///   expect(exists(first.link)).toBe(true)
@@ -966,14 +967,25 @@ fn a_start_folder_whose_process_still_lives_is_left_alone_by_a_later_start_and_s
     use_root_for_test(Some(RootChoice::Use(roots.clone())));
     let checked: fs::File =
         fs::File::open("/usr/bin/true").expect("open a program to point the link at");
-    // What: `first` is the start that is still preparing, made the way a real start makes its folder.
-    // Why: the folder under test has to be one `StartName::make` names, so the control cannot pass on a name shape the code never writes.
-    let first: StartName = StartName::make(OsStr::new("true"), &checked).expect("name a start");
-    let first_link: PathBuf = first.path().to_path_buf();
-    let first_folder: PathBuf = first_link
-        .parent()
-        .expect("the link stands in its start's folder")
-        .to_path_buf();
+    // What: `preparing` is a living child process, and `first_folder` is named for it and its birth,
+    //       with a link to `/usr/bin/true` inside it, as a start that is still preparing leaves them.
+    // Why: a folder made by this test process itself cannot be told from the later start's own folder,
+    //       which takes the same name in the same root;
+    //       a start still preparing is another process, so its folder carries that process's number and birth.
+    let mut preparing: Child = Command::new("/usr/bin/sleep")
+        .arg("30")
+        .spawn()
+        .expect("start a program that stays alive while it prepares");
+    let preparing_birth: String = process_birth(preparing.id());
+    let first_folder: PathBuf = roots.join(format!(
+        "{START_FOLDER_PREFIX_FOR_TESTS}{}-{}-0",
+        preparing.id(),
+        preparing_birth
+    ));
+    fs::create_dir_all(&first_folder).expect("make the preparing start's folder");
+    let first_link: PathBuf = first_folder.join("true");
+    std::os::unix::fs::symlink("/usr/bin/true", &first_link)
+        .expect("link the preparing start's program");
     // What: `long_ago` is one hour before the clock, which is past the age the sweep acts on.
     // Why: it stands in for a preparation that outlasted that age, without waiting one out.
     let long_ago: std::time::SystemTime =
@@ -1058,7 +1070,8 @@ fn a_start_folder_whose_process_still_lives_is_left_alone_by_a_later_start_and_s
         "the program behind the kept link did not run: {started}"
     );
     drop(second);
-    drop(first);
+    preparing.kill().expect("end the preparing program");
+    preparing.wait().expect("the preparing program ends");
     use_root_for_test(None);
 }
 
