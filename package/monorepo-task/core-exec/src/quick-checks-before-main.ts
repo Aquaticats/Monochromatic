@@ -19,6 +19,8 @@
  @module
  */
 
+import { Buffer, } from 'node:buffer';
+
 import {
   runProgram,
   type ProgramRequest,
@@ -132,14 +134,22 @@ async function runCaptured(request: ProgramRequest,): Promise<ProgramResult> {
 
  @param line - the arguments after `git`, joined by spaces
 
+ @param input - text for Git's standard input, or nothing when it reads none
+
  @returns what Git answered
 
  @example
  ```ts
- await git('rev-parse HEAD');
+ await git({ line: 'rev-parse HEAD' });
  ```
  */
-async function git(line: string,): Promise<ProgramResult> {
+async function git({
+  line,
+  input,
+}: {
+  readonly line: string;
+  readonly input?: string;
+},): Promise<ProgramResult> {
   /**
    The command words, split on null where a word holds spaces and on spaces otherwise.
    */
@@ -155,9 +165,17 @@ async function git(line: string,): Promise<ProgramResult> {
     file: 'git',
     args,
     cwd: process.cwd(),
+    ...(input === undefined ? {} : { input, }),
   },);
   if (result.startErrorCode !== undefined) {
-    throw new Error(`git could not start: ${result.startErrorCode}`,);
+    /**
+     The command line that did not start.
+     */
+    const command = `git ${args.join(' ',)}`;
+    if (result.startErrorCode === 'EAGAIN') {
+      throw new Error(`the command ${command} did not start: the computer refused to start another program (EAGAIN)`,);
+    }
+    throw new Error(`the command ${command} did not start: ${result.startErrorCode}`,);
   }
   return result;
 }
@@ -178,13 +196,132 @@ async function gitLine(line: string,): Promise<string> {
   /**
    What Git answered.
    */
-  const answer = await git(line,);
+  const answer = await git({ line, },);
   if (answer.status !== 0) throw new Error(`git ${line} failed`,);
   /**
    What Git wrote to standard output.
    */
   const { stdout, } = answer;
   return stdout.trim();
+}
+
+/**
+ Every named file's text at the base and at the head, read by one `git cat-file --batch` process.
+
+ @param base - the base commit
+
+ @param head - the head commit
+
+ @param paths - the repository-relative paths
+
+ @returns each requested path mapped to its text at the base and at the head, empty for a side that holds none
+
+ @throws Error when Git cannot read the batch or writes less than it announced
+ */
+async function textsAtOf({
+  base,
+  head,
+  paths,
+}: {
+  readonly base: string;
+  readonly head: string;
+  readonly paths: readonly string[];
+},): Promise<ReadonlyMap<string, readonly string[]>> {
+  /**
+   Each path's two texts.
+   */
+  const texts = new Map<string, readonly string[]>();
+  if (paths.length === 0) return texts;
+  /**
+   Every name one batch asks for, the base and the head of each path.
+   */
+  const names = paths.flatMap(function bothSides(path: string,): readonly string[] {
+    return [
+      `${base}:${path}`,
+      `${head}:${path}`,
+    ];
+  },);
+  /**
+   What Git wrote for every name, with one NUL after each header and each content.
+   */
+  const answer = await git({
+    line: 'cat-file\u0000--batch\u0000-Z',
+    input: `${names.join('\u0000')}\u0000`,
+  },);
+  if (answer.status !== 0) {
+    throw new Error(`git cat-file --batch failed: ${answer.stderr
+      .trim()}`,);
+  }
+  /**
+   The answer as bytes, because a header states its object's size in bytes.
+   */
+  const bytes = Buffer.from(
+    answer.stdout,
+    'utf8',
+  );
+  /**
+   How far into the answer the reader has got.
+   */
+  let at = 0;
+  for (const path of paths) {
+    /**
+     The path's text at the base and at the head.
+     */
+    const sides: string[] = [];
+    for (let side = 0; side < 2; side += 1) {
+      /**
+       Where the header of this answer ends.
+       */
+      const headerEnd = bytes.indexOf(
+        '\0',
+        at,
+      );
+      if (headerEnd === (-1)) throw new Error('git cat-file --batch ended before the files it announced',);
+      /**
+       The header as bytes.
+       */
+      const headerBytes = bytes.subarray(
+        at,
+        headerEnd,
+      );
+      /**
+       The header, which for an object that exists ends with its size in bytes.
+       */
+      const header = headerBytes.toString('utf8',);
+      at = headerEnd + 1;
+      if (header.endsWith(' missing',)) {
+        sides.push('',);
+        continue;
+      }
+      /**
+       The header's last word, which states its object's size in bytes.
+       */
+      const sizeText = header.slice(header.lastIndexOf(' ') + 1,);
+      /**
+       How many bytes of content follow the header.
+       */
+      const size = Math.trunc(Number(sizeText,),);
+      if (!Number.isSafeInteger(size,)) throw new Error(`git cat-file --batch gave no size for ${header}`,);
+      /**
+       The content as bytes.
+       */
+      const contentBytes = bytes.subarray(
+        at,
+        at + size,
+      );
+      /**
+       The content itself.
+       */
+      const content = contentBytes.toString('utf8',);
+      sides.push(content,);
+      at += size + 1;
+    }
+    texts.set(
+      path,
+      sides,
+    );
+  }
+  return texts;
 }
 
 /**
@@ -213,12 +350,12 @@ async function readChangeOf(requested: string,): Promise<table.Change> {
   /**
    What Git says changed between the base and `HEAD`.
    */
-  const diff = await gitLine(`diff --name-only ${base} HEAD`,);
+  const diff = await gitLine(`diff --name-only -z ${base} HEAD`,);
   /**
    The repository-relative paths that differ between the base and `HEAD`.
    */
   const paths = diff
-    .split('\n',)
+    .split('\u0000',)
     .filter(function hasText(path: string,): boolean {
       return path !== '';
     },);
@@ -226,19 +363,12 @@ async function readChangeOf(requested: string,): Promise<table.Change> {
     base,
     head,
     paths,
-    textAt: async function textAt(path: string,): Promise<readonly string[]> {
-      /**
-       What Git printed for that blob at the base.
-       */
-      const oldBlob = await git(`show\u0000${base}:${path}`,);
-      /**
-       What Git printed for that blob at the head.
-       */
-      const newBlob = await git(`show\u0000${head}:${path}`,);
-      return [
-        oldBlob.status === 0 ? oldBlob.stdout : '',
-        newBlob.status === 0 ? newBlob.stdout : '',
-      ];
+    textsAt: async function textsAt(asked: readonly string[],): Promise<ReadonlyMap<string, readonly string[]>> {
+      return await textsAtOf({
+        base,
+        head,
+        paths: asked,
+      },);
     },
   };
 }
@@ -257,7 +387,7 @@ async function workflowTestFilesOf(): Promise<readonly string[]> {
   /**
    What Git Grep printed.
    */
-  const found = await git('grep --files-with-matches --fixed-strings -e .github/workflows -e .github/actions -- package/monorepo-task/core-exec/src',);
+  const found = await git({ line: 'grep --files-with-matches --fixed-strings -e .github/workflows -e .github/actions -- package/monorepo-task/core-exec/src', },);
   if (found.status === 1) return [];
   if (found.status !== 0) throw new Error('git grep --files-with-matches failed',);
   /**

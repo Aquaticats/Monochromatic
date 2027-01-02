@@ -162,8 +162,10 @@ function changeOf(paths: readonly string[],): Change {
     base: 'base-commit',
     head: 'head-commit',
     paths,
-    textAt: async function noText() {
-      return ['', '',];
+    textsAt: async function noText(asked: readonly string[],) {
+      return new Map(asked.map(function entryOf(path: string,): [string, readonly string[]] {
+        return [path, ['', '',],];
+      },),);
     },
   };
 }
@@ -183,8 +185,10 @@ function changeOf(paths: readonly string[],): Change {
 function changeNamingProgramOf(text: string,): Change {
   return {
     ...changeOf(['package/a/b/src/run.ts',],),
-    textAt: async function changedText() {
-      return [text, text,];
+    textsAt: async function changedText(asked: readonly string[],) {
+      return new Map(asked.map(function entryOf(path: string,): [string, readonly string[]] {
+        return [path, [text, text,],];
+      },),);
     },
   };
 }
@@ -303,7 +307,7 @@ await describe({
                   base: 'base',
                   head: 'head',
                   paths: [path,],
-                  textAt: async () => [before, after,],
+                  textsAt: async () => new Map([[path, [before, after,],],]),
                 },
               },);
               return chosen.some(function isProgramsCheck(check,) {
@@ -548,6 +552,32 @@ await describe({
             expect(missing?.reasons.join('\n',),).toContain('stand-in-missing',);
             expect(results.results.find((result,) => result.name === 'green',)?.status,).toBe('passed',);
             expect(results.failed,).toBe(true,);
+          },
+        },),
+        it({
+          name: 'says in plain words when the computer refused to start a check program (EAGAIN)',
+          fn: async () => {
+            await using fixture = await mkdtempDisposable(join(scratchRoot(), 'quick-checks-start-refused-',),);
+            const results = await runQuickChecks({
+              checks: [
+                standInCheckOf({
+                  name: 'refused',
+                  reads: ['package/a/b/',],
+                  command: ['node', 'stand-in-refused',],
+                },),
+              ],
+              change: changeOf(['package/a/b/src/index.ts',],),
+              root: fixture.path,
+              runProgram: async (): Promise<QuickCheckProgramResult> => ({
+                status: NOT_FOUND_STATUS,
+                stdout: '',
+                stderr: '',
+                startErrorCode: 'EAGAIN',
+              }),
+            },);
+            const refused = results.results.find((result,) => result.name === 'refused',);
+            expect(refused?.reasons.join('\n',),).toContain('$ node stand-in-refused',);
+            expect(refused?.reasons.join('\n',),).toContain('the computer refused to start another program (EAGAIN)',);
           },
         },),
         it({
