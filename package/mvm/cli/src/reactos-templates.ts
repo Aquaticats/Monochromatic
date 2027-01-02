@@ -6,8 +6,8 @@
    its template is not here yet;
  - a build that does not install or does not answer is remembered as failed, and
    the build before it is tried once;
- - when both fail, the create stops, naming both, even when an older template is
-   here, which is kept;
+ - when both fail, the newest working template already here is used, in
+   `master`'s order, and the create stops only when none is here;
  - when the build lists cannot be read, the newest template here is used, and the
    create says so.
 
