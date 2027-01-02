@@ -290,6 +290,7 @@ fn start_server(world: &ProviderWorld) -> Child {
     }
     command.env(SERVER_IDLE_MS_ENV, "10000");
     command.env(SERVER_BUILD_ID_ENV, SERVER_BUILD_ID);
+    command.current_dir("/");
     command.stdout(Stdio::null());
     command.stderr(Stdio::null());
     let mut child: Child = with_file_sink_off(command)
