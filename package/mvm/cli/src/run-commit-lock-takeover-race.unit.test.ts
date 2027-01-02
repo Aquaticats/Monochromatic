@@ -86,25 +86,29 @@ async function staleLockSweep(): Promise<SweepStaleLocks> {
 /**
  One open gate whose release a test waits for.
 
- @returns gate resolved by its `open` function
+ @returns gate resolved by its `release` function
  */
 function openGate(): {
-  readonly open: () => void;
   readonly opened: Promise<void>;
+  readonly release: () => void;
 } {
   /**
-   Resolver of the gate, set when its promise is made.
+   Promise resolver captured when the gate's promise is made.
    */
-  let resolve: () => void = function noop(): void {};
+  const captured: { resolve?: () => void } = {};
   /**
    Promise that settles when the gate opens.
    */
-  const opened = new Promise<void>(function capture(set,): void {
-    resolve = set;
+  const opened = new Promise<void>(function capture(resolve,): void {
+    captured.resolve = resolve;
   },);
   return {
-    open: function open(): void { resolve(); },
     opened,
+    release: function release(): void {
+      const resolve = captured.resolve;
+      if (resolve !== undefined)
+        resolve();
+    },
   };
 }
 
@@ -521,7 +525,7 @@ await describe({
           beforeTakingTheLock: async function pause(step,): Promise<void> {
             if (step !== 'beforeLock')
               return;
-            reached.open();
+            reached.release();
             await resume.opened;
           },
           lockDirectory,
@@ -534,7 +538,7 @@ await describe({
         const sweep = await staleLockSweep();
         await sweep({ lockDirectory, nowMs: Date.now(), },);
         expect(await readdir(lockDirectory,),).toEqual([],);
-        resume.open();
+        resume.release();
         /**
          Lock the taker holds after opening the fresh lock file.
          */

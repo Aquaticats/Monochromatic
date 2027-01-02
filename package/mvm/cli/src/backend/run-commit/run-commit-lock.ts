@@ -426,7 +426,6 @@ async function lockHeldFile({
   readonly path: string;
 },): Promise<FileHandle> {
   for (let attempt = 0; attempt < LOCK_OPEN_ATTEMPTS; attempt += 1) {
-    // oxlint-disable-next-line no-await-in-loop -- one bounded attempt follows another when a sweep unlinked the opened file
     /**
      Locked handle, or undefined when the file was replaced and must be opened again.
      */
@@ -511,15 +510,16 @@ export async function sweepStaleRunCommitLocks({
   /**
    Names of the entries standing in the lock folder.
    */
-  let entries: readonly string[];
-  try {
-    entries = await readdir(lockDirectory,);
-  }
-  catch (error: unknown) {
-    if (errorCode(error,) === NOT_FOUND_CODE)
-      return;
-    throw error;
-  }
+  const entries = await (async function lockEntries(): Promise<readonly string[]> {
+    try {
+      return await readdir(lockDirectory,);
+    }
+    catch (error: unknown) {
+      if (errorCode(error,) === NOT_FOUND_CODE)
+        return [];
+      throw error;
+    }
+  })();
   for (const entry of entries) {
     if (!entry.endsWith(HELD_LOCK_SUFFIX,))
       continue;

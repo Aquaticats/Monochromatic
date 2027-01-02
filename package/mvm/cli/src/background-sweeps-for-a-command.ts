@@ -13,6 +13,7 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { isAbsentPathError, } from './path-exists.ts';
+import { sweepStaleRunCommitLocks, } from './backend/run-commit/run-commit-lock.ts';
 import {
   INTERNAL_RUN_OWNED_SWEEP_FLAG,
   sweepEndedRunMachines,
@@ -122,6 +123,7 @@ export async function sweepMachinesOfEndedRuns({
 },): Promise<void> {
   if (cmd !== 'destroy') {
     try {
+      await sweepStaleRunCommitLocks();
       await sweepEndedRunMachines({ kind, },);
     }
     catch (error: unknown) {

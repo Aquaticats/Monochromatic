@@ -31,7 +31,6 @@ import { createTimeLimitMsOf, } from './create-timeout.ts';
 import {
   acquireRunCommitLock,
   RunCommitMachineBusyError,
-  sweepStaleRunCommitLocks,
 } from './run-commit/run-commit-lock.ts';
 import { isoWithOffset, } from './iso-with-offset.ts';
 import {
@@ -234,7 +233,6 @@ export async function sweepEndedRunMachines({
     tag: sweepEndedRunMachines.name,
     l,
   },);
-  await sweepStaleRunCommitLocks();
   /**
    Folder lines for later commands live in.
    */
