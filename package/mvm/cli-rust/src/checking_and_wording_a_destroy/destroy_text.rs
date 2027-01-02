@@ -197,21 +197,43 @@ pub(crate) fn say_info_line(
     return write_info_line(format!("[mvm] [{tag}]").as_str(), message);
 }
 
-/// Write one today's logger info line carrying only the `mvm` root tag.
+/// Write one today's logger info line with the `mvm` root tag and a caller's tag to who asked's output.
 /// What:
-///     `pub(crate) fn say_mvm_info_line(message: String)` writes the line with the ISO moment
-///     and `[mvm]` to standard output.
-///     Its sibling is `say_info_line`,
-/// for a command-tagged line.
+///     `say_info_line_for` writes the line with the ISO moment,
+///     the `mvm` tag and the caller's tag to who asked's standard output.
+///     Its sibling `say_info_line` keeps the process value for providers not moved yet.
 /// Why:
-///     Today's HTTPS write logs its success line through the root logger.
+///     Each info line reaches the output of the caller this command serves.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function sayMvmInfoLine(message: string): void { process.stdout.write(`[info] [${new Date().toISOString()}] [mvm] ${message}\n`); }
+/// function sayInfoLineFor(who, tag, message) { who.output.write(`[info] [${new Date().toISOString()}] [mvm] [${tag}] ${message}\n`); }
 /// ```
-pub(crate) fn say_mvm_info_line(message: String) {
-    return write_info_line("[mvm]", message);
+pub(crate) fn say_info_line_for(
+    who: &WhoAsked,
+    tag: &str,
+    message: String,
+) {
+    return write_info_line_for(who, format!("[mvm] [{tag}]").as_str(), message);
+}
+
+/// Write one today's logger info line carrying only the `mvm` root tag to who asked's output.
+/// What:
+///     `say_mvm_info_line_for` writes the line with the ISO moment and `[mvm]` to who asked's standard output.
+///     Its sibling is `say_info_line_for`,
+///for a command-tagged line.
+/// Why:
+///     Each HTTPS write logs its success line to the output of the caller this command serves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sayMvmInfoLineFor(who, message) { who.output.write(`[info] [${new Date().toISOString()}] [mvm] ${message}\n`); }
+/// ```
+pub(crate) fn say_mvm_info_line_for(
+    who: &WhoAsked,
+    message: String,
+) {
+    return write_info_line_for(who, "[mvm]", message);
 }
 
 /// Build today's answer for a failure message.
