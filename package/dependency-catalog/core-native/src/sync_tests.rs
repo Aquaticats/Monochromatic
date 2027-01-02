@@ -457,9 +457,7 @@ fn still_writes_the_target_version_on_other_path_dependencies() {
     );
     let a: String = manifest_text(&output, "package/cli/a");
     assert!(
-        a.contains(
-            "empty = { path = \"../../test-support/empty\", version = \"=0.1.0-alpha.1\" }"
-        ),
+        a.contains("empty = { path = \"../../test-support/empty\", version = \"=0.1.0-alpha.1\" }"),
         "{a}"
     );
     assert!(
