@@ -1532,6 +1532,77 @@ fn the_service_push_survives_removal_while_the_lfs_upload_is_still_held() {
 /// ```ts
 /// removeWorktree(); nextCommand(); sweep(); releaseUpload(); expect(remoteTip).toBe(commit); await serviceEnd(); expect(filesLeft()).toEqual([]);
 /// ```
+/// What a journal folder and every entry in it look like right now to the sweep:
+/// each entry's age,
+/// the folder's age,
+/// and for each finished record its text,
+/// the reading it carries and whether a client of it may still read it.
+/// Why:
+///  a sweep that keeps a journal names no record in its output,
+/// so a red control prints this beside what the sweep itself said.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// describeJournal(journal) // 'folder … | 7.done age=… kept=… stamp=… text=…'
+/// ```
+fn describe_journal(journal: &Path) -> String {
+    use git_policy_cli::the_background_commit_helper::landing_commits::service_journal_file_names::DONE_EXTENSION;
+    use git_policy_cli::the_background_commit_helper::landing_commits::service_journal_record_age::{
+        a_client_may_still_read,
+        a_client_may_still_read_finished_batch,
+        modified_time_of,
+        stamp_of,
+    };
+    use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
+    let now: ClaimTime = ClaimTime::read();
+    let age_of = |path: &Path| -> String {
+        return match modified_time_of(path) {
+            Ok(time) => format!("{:?}", time.elapsed()),
+            Err(error) => format!("unreadable: {error}"),
+        };
+    };
+    let mut parts: Vec<String> = vec![format!(
+        "folder age={} kept={}",
+        age_of(journal),
+        a_client_may_still_read(None, modified_time_of(journal), &now)
+    )];
+    if let Ok(entries) = std::fs::read_dir(journal) {
+        for entry in entries.flatten() {
+            let path: PathBuf = entry.path();
+            let name: String = entry.file_name().to_string_lossy().into_owned();
+            let kind: &str = match entry.file_type() {
+                Ok(kind) if kind.is_dir() => "dir",
+                Ok(_) => "file",
+                Err(_) => "unknown",
+            };
+            if path.extension().and_then(|extension| extension.to_str()) == Some(DONE_EXTENSION) {
+                let text: String = std::fs::read_to_string(path.as_path())
+                    .unwrap_or_else(|error| format!("<unreadable: {error}>"));
+                parts.push(format!(
+                    "{name} ({kind}) age={} kept={} stamp={:?} text={text:?}",
+                    age_of(path.as_path()),
+                    a_client_may_still_read_finished_batch(path.as_path(), &now),
+                    stamp_of(text.as_str())
+                ));
+            } else {
+                let inner: Vec<String> = std::fs::read_dir(path.as_path())
+                    .map(|entries| {
+                        return entries
+                            .flatten()
+                            .map(|entry| return entry.file_name().to_string_lossy().into_owned())
+                            .collect();
+                    })
+                    .unwrap_or_default();
+                parts.push(format!(
+                    "{name} ({kind}) age={} inner={inner:?}",
+                    age_of(path.as_path())
+                ));
+            }
+        }
+    }
+    return parts.join(" | ");
+}
+
 #[test]
 fn a_held_service_push_passes_the_next_command_and_the_sweep_and_leaves_nothing_behind() {
     let setup = setup("remove-during-lfs-next-sweep");
@@ -1691,6 +1762,18 @@ fn a_held_service_push_passes_the_next_command_and_the_sweep_and_leaves_nothing_
     std::fs::create_dir_all(unit_record.parent().expect("unit notes folder"))
         .expect("unit notes folder");
     std::fs::write(unit_record.as_path(), b"the unit text record").expect("unit text record");
+    let process_note: PathBuf = socket
+        .parent()
+        .unwrap_or(setup.service.runtime.as_path())
+        .join(format!("{instance}.pid"));
+    let before_cleared: String = describe_journal(journal.as_path());
+    let pre_cleared: String = format!(
+        "socket={} note={} pid-note={} unit-record={}",
+        socket.exists(),
+        note_path(&setup.service.runtime, instance.as_str()).exists(),
+        process_note.exists(),
+        unit_record.exists()
+    );
     let cleared = run_wrapped(
         &setup.fixture,
         &setup.repo,
@@ -1702,10 +1785,8 @@ fn a_held_service_push_passes_the_next_command_and_the_sweep_and_leaves_nothing_
     );
     let cleared_said: String = stderr_text(&cleared);
     assert_eq!(cleared.code, Some(0), "{cleared_said}");
-    let process_note: PathBuf = socket
-        .parent()
-        .unwrap_or(setup.service.runtime.as_path())
-        .join(format!("{instance}.pid"));
+    let cleared_stdout: String = String::from_utf8_lossy(cleared.stdout.as_slice()).into_owned();
+    let after_cleared: String = describe_journal(journal.as_path());
     let journal_entries: Vec<String> = std::fs::read_dir(journal.as_path())
         .map(|entries| {
             return entries
@@ -1724,7 +1805,7 @@ fn a_held_service_push_passes_the_next_command_and_the_sweep_and_leaves_nothing_
             |kept| return format!("{} ({})", kept.entry, kept.reason),
         );
     let journal_says: String = format!(
-        "holds {:?}; kept as work: {kept_work}",
+        "holds {:?}; kept as work: {kept_work}; before sweeping: {before_cleared} [{pre_cleared}]; sweep stdout={cleared_stdout:?} stderr={cleared_said:?}; after sweeping: {after_cleared}",
         journal_entries
     );
     for (what, path) in [
