@@ -80,6 +80,17 @@ use crate::win::elevation::{
 /// import { SetupStep } from 'wfwc_rule_core::screen';
 /// ```
 use wfwc_rule_core::screen::SetupStep;
+/// What:
+///     `crate::raised_copy_answer_wait::change_answer_from_raised_error` maps one raised ending
+///     to the command's change answer.
+/// Why:
+///     Windows and the Linux tests share one mapping of raised endings to screens.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { changeAnswerFromRaisedError } from '../raised_copy_answer_wait.ts';
+/// ```
+use crate::raised_copy_answer_wait::change_answer_from_raised_error;
 
 /// What:
 ///     `perform_raised_change` sends one confirmed change through the waiting raised part or a new one.
@@ -105,11 +116,7 @@ pub fn perform_raised_change(
         Ok(_) => ChangeAnswer::Refused {
             reason: "the raised part gave an answer for another action".to_string(),
         },
-        Err(RaisedError::NoAnswer) => ChangeAnswer::NoAnswer,
-        Err(RaisedError::Cancelled) => ChangeAnswer::PermissionDenied,
-        Err(RaisedError::Failed(message)) => ChangeAnswer::Refused {
-            reason: message,
-        },
+        Err(error) => change_answer_from_raised_error(error),
     };
     return (answer, None);
 }

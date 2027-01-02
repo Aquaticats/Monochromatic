@@ -19,19 +19,18 @@
 //! ```
 
 /// What:
-///     `crate::confirmed_check::{ ElevatedAction, ElevatedResult, encode_elevated_action, decode_elevated_result }`
+///     `crate::confirmed_check::{ ElevatedAction, ElevatedResult, encode_elevated_action }`
 ///     are the data shapes and encoders.
 /// Why:
 ///     The console sends one encoded action and reads one encoded result.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ElevatedAction, ElevatedResult, decodeElevatedResult, encodeElevatedAction } from './confirmed_check.ts';
+/// import { ElevatedAction, ElevatedResult, encodeElevatedAction } from './confirmed_check.ts';
 /// ```
 use crate::confirmed_check::{
     ElevatedAction,
     ElevatedResult,
-    decode_elevated_result,
     encode_elevated_action,
 };
 /// What:
@@ -78,35 +77,6 @@ use crate::win::elevation_launch::LaunchProcessFailure;
 /// ```
 use crate::win::elevation_pipe_io::ConnectFailure;
 /// What:
-///     `RaisedError` is why talking to the raised copy stopped:
-///     cancelled,
-///     no answer,
-///     or a plain failure message.
-/// Why:
-///     Callers choose no-answer,
-///     cancelled and failed screens from this value instead of error words.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type RaisedError =
-///   | { kind: 'cancelled' }
-///   | { kind: 'no_answer' }
-///   | { kind: 'failed'; message: string };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum RaisedError {
-    /// Windows' permission window was answered No.
-    Cancelled,
-    /// The raised part closed its pipe without sending an answer.
-    NoAnswer,
-    /// The raised part sent an unreadable answer or could not be reached.
-    Failed(
-        /// What failed.
-        String,
-    ),
-}
-
-/// What:
 ///     `crate::win::elevation_pipe::{ accept_client, create_server_pipe, random_pipe_name, wait_for_process_exit }`
 ///     create the private pipe and accept only the raised process.
 /// Why:
@@ -133,6 +103,18 @@ use crate::win::elevation_pipe::{
 /// ```
 use crate::win::elevation_pipe_io::PipeStream;
 /// What:
+///     `crate::raised_copy_answer_wait::{ RaisedError, change_answer_from_raised_error }`
+///     are the raised endings and the mapping into a change answer.
+/// Why:
+///     The answer wait and its outcome mapping are plain decisions tested on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RaisedError, changeAnswerFromRaisedError } from '../raised_copy_answer_wait.ts';
+/// ```
+pub use crate::raised_copy_answer_wait::RaisedError;
+use crate::raised_copy_answer_wait::change_answer_from_raised_error;
+/// What:
 ///     `crate::win::elevation_setup_session::{ SetupSessionStart, launch_setup_session }`
 ///     start setup and read its progress frames.
 /// Why:
@@ -147,18 +129,15 @@ pub use crate::win::elevation_setup_session::{
     launch_setup_session,
 };
 /// What:
-///     `wfwc_service_messages::{ read_frame, write_frame }` are the shared framed message helpers and size limit.
+///     `wfwc_service_messages::write_frame` is the shared frame writer.
 /// Why:
-///     Partial reads and oversized messages are already handled once in the shared crate.
+///     The raised answer is written with the same length-prefixed frame format.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { readFrame, writeFrame } from 'wfwc_service_messages';
+/// import { writeFrame } from 'wfwc-service-messages';
 /// ```
-use wfwc_service_messages::{
-    read_frame,
-    write_frame,
-};
+use wfwc_service_messages::write_frame;
 /// What:
 ///     `windows::Win32::Foundation::{ CloseHandle, HANDLE }` own handles.
 /// Why:
@@ -314,17 +293,7 @@ fn write_message(
 /// function readMessage(stream: PipeStream): Result<ElevatedResult, RaisedError>
 /// ```
 pub(super) fn read_message(stream: &mut PipeStream) -> Result<ElevatedResult, RaisedError> {
-    let bytes: Vec<u8> = read_frame(stream).map_err(|_| return RaisedError::NoAnswer)?;
-    let text: String = String::from_utf8(bytes).map_err(|_| {
-        return RaisedError::Failed(
-            "the raised part sent an answer this command cannot read".to_string(),
-        );
-    })?;
-    return decode_elevated_result(text.as_str()).ok_or_else(|| {
-        return RaisedError::Failed(
-            "the raised part sent an answer this command cannot read".to_string(),
-        );
-    });
+    return crate::raised_copy_answer_wait::read_message(stream);
 }
 
 /// What:
@@ -518,12 +487,6 @@ pub fn launch_for_change(change: &ConfirmedChange) -> ChangeAnswer {
                 reason: "the raised part gave an answer for another action".to_string(),
             };
         }
-        Err(RaisedError::Cancelled) => return ChangeAnswer::PermissionDenied,
-        Err(RaisedError::NoAnswer) => return ChangeAnswer::NoAnswer,
-        Err(RaisedError::Failed(message)) => {
-            return ChangeAnswer::Refused {
-                reason: message,
-            };
-        }
+        Err(error) => return change_answer_from_raised_error(error),
     }
 }

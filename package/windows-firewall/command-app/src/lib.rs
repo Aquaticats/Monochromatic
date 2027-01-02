@@ -29,6 +29,9 @@
 //!   finding rules of Windows or another program that still decide about a program or folder programs.
 //! - `confirmed_check.rs`:
 //!   the data the raised part receives and checks again.
+//! - `raised_copy_answer_wait.rs`:
+//!   the bound on one raised answer,
+//!   its silent words and its outcome mapping.
 //! - `stopped_build.rs`:
 //!   grouping refused rows into the stopped list.
 //! - `cli.rs`:
@@ -218,6 +221,12 @@ pub mod confirmed_check;
 /// Why:
 ///     The raised data file shapes stay under the line limit with one sibling file.
 pub mod confirmed_check_setup;
+/// What:
+///     `mod raised_copy_answer_wait` declares the raised answer bound,
+///     its silent words and its outcome mapping.
+/// Why:
+///     These plain decisions are tested on Linux without the Windows host.
+pub mod raised_copy_answer_wait;
 /// What:
 ///     `mod deletion_facts` declares facts for deletion,
 ///     opening and undo confirmations.
@@ -459,6 +468,13 @@ mod output_tests;
 #[cfg(test)]
 #[path = "pure_tests.rs"]
 mod pure_tests;
+/// What:
+///     `mod raised_copy_answer_wait_tests` declares the controls for the raised answer wait.
+/// Why:
+///     These controls prove a stalled raised answer ends as silence with its plain line.
+#[cfg(test)]
+#[path = "raised_copy_answer_wait_tests.rs"]
+mod raised_copy_answer_wait_tests;
 /// What:
 ///     `mod rules_setup_tests` declares the controls for `wfwc rules`,
 ///     rule changes and `wfwc setup`.
