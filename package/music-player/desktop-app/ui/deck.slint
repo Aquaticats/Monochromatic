@@ -101,8 +101,8 @@ export component TransportDeck inherits Rectangle {
     property <length> check-gap: 8px;
     // Width of the check mark slot the selected mode segment shows: the check mark and the gap.
     property <length> check-slot: root.check-size + root.check-gap;
-    // Horizontal padding on each side of a mode segment's content.
-    property <length> content-pad: 10px;
+    // Horizontal padding on each side of a mode segment's content, at D1's 12 px floor.
+    property <length> content-pad: 12px;
     // Vertical padding above and below a mode segment's label, which sets the stacked row pitch.
     property <length> seg-vpad: 10px;
     // Edge length of the drawn transport glyphs, on the 24 by 24 grid of the Android icons.
