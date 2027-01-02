@@ -387,16 +387,18 @@ impl Listener {
 
     /// What:
     ///     Hands each connection from this user to `handle` until a stop is asked.
+    ///     `_most_handlers` is the number of handlers that may run at once.
     /// Why:
     ///     One thread accepts from start to end.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// async serve(handle: (connection: Connection) => void): Promise<void>
+    /// async serve(mostHandlers: number, handle: (connection: Connection) => void): Promise<void>
     /// ```
     pub fn serve(
         self,
-        _handle: impl FnMut(Connection),
+        _most_handlers: usize,
+        _handle: impl Fn(Connection) + Send + Sync + 'static,
     ) -> io::Result<()> {
         return Err(not_built());
     }

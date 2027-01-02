@@ -30,7 +30,9 @@ import {
   resolve,
   sep,
 } from 'node:path';
-import { errorCodeOf, } from './error-code-of.ts';
+
+import { errorCodeOf, } from '@monochromatic-dev/caught-value-core/ts';
+
 import {
   NotAnOrdinaryFileError,
   readOrdinaryFile,

@@ -6,15 +6,18 @@ Formats values caught from `catch` blocks without discarding diagnostic informat
 
 `caughtValueText` returns `Error.message` for genuine Error values.
 `caughtValueStack` prefers `Error.stack` and falls back to that message.
+`errorCodeOf` reads the code a failure carries,
+such as `ENOENT`,
+and answers empty text when there is none.
 For every other value,
-both helpers follow JavaScript string conversion so objects can provide diagnostic text through `Symbol.toPrimitive`,
+those two follow JavaScript string conversion so objects can provide diagnostic text through `Symbol.toPrimitive`,
 `toString`,
 or `valueOf`.
 Those hooks can execute caller-defined behavior,
-so both functions expose that uncertainty through their `@mutates value` contracts.
+so they expose that uncertainty through their `@mutates value` contracts.
 When no conversion hook can produce a primitive,
 such as for a null-prototype object,
-both helpers throw a `TypeError`.
+those two throw a `TypeError`.
 
 ```ts
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core';

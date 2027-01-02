@@ -298,7 +298,9 @@ fn a_stopped_listener_refuses_and_frees_its_address() -> std::io::Result<()> {
     // const served = listener.serve((connection) => { connection.write('hello'); connection.end(); });
     // ```
     let served = std::thread::spawn(move || {
-        return listener.serve(|mut connection| {
+        // What:     `2` is the number of handlers that may run at once, which this test never reaches.
+        // Why:      One client connects here, so a second place is free.
+        return listener.serve(2, |mut connection| {
             // `let _` discards the answer; `b"hello"` writes bytes as text.
             let _ = connection.write_all(b"hello");
             connection.finish();
@@ -333,8 +335,23 @@ fn a_stopped_listener_refuses_and_frees_its_address() -> std::io::Result<()> {
 #[test]
 fn the_other_end_of_a_client_is_the_listening_process() -> std::io::Result<()> {
     let address = address_for(PROGRAM, Path::new(&unused_folder("process")))?;
-    // `_listener` keeps the socket listening until the test ends; the underscore says it is not read.
-    let _listener = listen(&address)?.expect("a free address");
+    let listener = listen(&address)?.expect("a free address");
+    let stop = listener.stop_handle();
+    // What:     `std::sync::Barrier::new(2)` makes a meeting place for two threads; `wait` stops each until both come.
+    // Why:      The handler waits here so the server keeps the connection open while the client asks its number.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const meeting = new Promise<void>((resolve) => { resolve(); });
+    // ```
+    let meeting = std::sync::Arc::new(std::sync::Barrier::new(2));
+    // `Arc::clone` copies the shared handle, not the barrier it points to.
+    let handler_meeting = std::sync::Arc::clone(&meeting);
+    let served = std::thread::spawn(move || {
+        return listener.serve(1, move |_connection| {
+            handler_meeting.wait();
+        });
+    });
     let client = connect(&address, PATIENCE)?;
     // What:     `std::process::id()` is this process's number, a `u32`; `i32::try_from` converts it to the signed
     //           type the kernel answers in, and `Ok(...)` wraps it for the comparison.
@@ -348,6 +365,10 @@ fn the_other_end_of_a_client_is_the_listening_process() -> std::io::Result<()> {
         Ok(client.process_of_the_other_end()?),
         i32::try_from(std::process::id())
     );
+    // The test arrives at the meeting place too, which lets the handler finish.
+    meeting.wait();
+    stop.stop_and_wait();
+    served.join().expect("the serving thread ran")?;
     return Ok(());
 }
 
@@ -378,9 +399,20 @@ fn a_connection_says_when_the_other_end_has_left() -> std::io::Result<()> {
     let (accepted_sender, accepted_receiver) = std::sync::mpsc::channel();
     let (dropped_sender, dropped_receiver) = std::sync::mpsc::channel();
     let (answer_sender, answer_receiver) = std::sync::mpsc::channel();
+    // What:     `std::sync::Mutex::new(value)` puts a value behind a lock so threads may share it as a reference.
+    // Why:      Channels can be sent between threads but not shared by reference, which a closure handed to
+    //           several handler threads needs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // No equivalent: JavaScript has one thread, so a channel is shared directly.
+    // ```
+    let shared_accepted_sender = std::sync::Mutex::new(accepted_sender);
+    let shared_dropped_receiver = std::sync::Mutex::new(dropped_receiver);
+    let shared_answer_sender = std::sync::Mutex::new(answer_sender);
     // The serving thread asks once before the client goes and once after.
     let served = std::thread::spawn(move || {
-        return listener.serve(move |connection| {
+        return listener.serve(1, move |connection| {
             // What:     `connection.has_left()` peeks at the client's stream; `Ok(before)` unwraps the `Result`.
             // Why:      The client is still connected here.
             //
@@ -389,15 +421,23 @@ fn a_connection_says_when_the_other_end_has_left() -> std::io::Result<()> {
             // const before = connection.hasLeft();
             // ```
             let before = connection.has_left();
-            // `send(())` hands the unit value over the channel.
-            accepted_sender
+            // `send(())` hands the unit value over the channel; `.lock()` takes the mutex guard for the call.
+            shared_accepted_sender
+                .lock()
+                .expect("hold the accepted sender")
                 .send(())
                 .expect("say the connection was accepted");
-            // `.recv()` blocks until the test says the client is closed.
-            dropped_receiver.recv().expect("wait until the client left");
+            // `.recv()` blocks until the test says the client is closed; the lock is lent for that wait.
+            shared_dropped_receiver
+                .lock()
+                .expect("hold the dropped receiver")
+                .recv()
+                .expect("wait until the client left");
             let after = connection.has_left();
             // `(before, after)` is a pair of the two answers.
-            answer_sender
+            shared_answer_sender
+                .lock()
+                .expect("hold the answer sender")
                 .send((before, after))
                 .expect("send the two answers");
             connection.finish();
@@ -460,7 +500,8 @@ fn a_server_answers_each_client_in_turn() -> std::io::Result<()> {
     // What:     a thread serves while the test makes three clients.
     // Why:      Accepting blocks, so it needs a thread of its own.
     let served = std::thread::spawn(move || {
-        return listener.serve(|mut connection| {
+        // `4` leaves a place free for each of the three clients this test makes.
+        return listener.serve(4, |mut connection| {
             let _ = connection.write_all(b"answer");
             connection.finish();
         });
@@ -530,8 +571,10 @@ fn the_server_writes_into_a_file_the_client_opened() -> std::io::Result<()> {
     // What:     a channel lets the test wait until the server has written.
     // Why:      The client's read of the file must come after the server's write.
     let (written_sender, written_receiver) = std::sync::mpsc::channel();
+    // `Mutex::new` lets handler threads share the sender by reference.
+    let shared_written_sender = std::sync::Mutex::new(written_sender);
     let served = std::thread::spawn(move || {
-        return listener.serve(|connection| {
+        return listener.serve(1, move |connection| {
             // What:     the connection hands over the descriptors the client sent.
             // Why:      One file was sent.
             let files = connection
@@ -545,7 +588,11 @@ fn the_server_writes_into_a_file_the_client_opened() -> std::io::Result<()> {
             received_file
                 .write_all(b"written by the server")
                 .expect("write into the client's file");
-            written_sender.send(()).expect("say the file was written");
+            shared_written_sender
+                .lock()
+                .expect("hold the written sender")
+                .send(())
+                .expect("say the file was written");
             connection.finish();
         });
     });
