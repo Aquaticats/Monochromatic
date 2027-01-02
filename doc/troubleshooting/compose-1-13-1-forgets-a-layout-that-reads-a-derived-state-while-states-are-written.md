@@ -256,53 +256,47 @@ when this fails, Compose has mended it, and readSizesThenMeasure can go
 
 ## Verified workarounds
 
-### Read the sizes once more when the snapshot changed
+### Let a layout read no derived state
 
-`readSizesThenMeasure` in
-`package/compose-from-slint/compose-support/support/src/main/kotlin/screensonce/runtime/SlintSizesReadWhileMeasuring.kt:111-125`
-records `Snapshot.current.snapshotId` before reading the sizes,
-runs `measure`,
-reads the sizes once more when the snapshot number changed during the measurement,
-and asks for a new measurement when that second answer differs from the first.
+Since `e91d41f5e0c` the sizes of an element are worked out from plain states while a layout measures,
+and remembered only for the one pass in which it reads them
+(`SlintSizesOfOnePass` in
+`package/compose-from-slint/compose-support/support/src/main/kotlin/screensonce/runtime/SlintSizesReadWhileMeasuring.kt`).
+Compose notes the plain states for the layout,
+and `rereadIndirectState` has nothing to note again.
 
-```kotlin
-// package/compose-from-slint/compose-support/support/src/main/kotlin/screensonce/runtime/SlintSizesReadWhileMeasuring.kt:111-125
-internal inline fun <R> readSizesThenMeasure(
-    noinline read: () -> SlintSolvedCells,
-    measure: (SlintSolvedCells) -> R,
-): R {
-    val before = Snapshot.current.snapshotId
-    val solved = SlintLayoutReads.whileReading(read)
-    val result = measure(solved)
-    if (Snapshot.current.snapshotId != before && SlintLayoutReads.whileReading(read) != solved) {
-        measureAgain()
-    }
-    return result
-}
-```
+Tradeoffs:
+a plain state that changes measures the layout again also when the size comes out equal,
+which a derived state would have kept from it;
+and what is remembered may serve only one reader,
+because a second one would not learn what it depends on.
 
-`measureAgain` in the same file at lines 75-88 makes a fresh state,
+### Read the sizes once more when something may have been missed
+
+One size is still kept in a derived state for layouts:
+the height of a page's content,
+which a scrollbar asks for in each frame.
+`readSizesThenMeasure` in the same file therefore reads the sizes once more at the end of a measurement
+when the snapshot number changed during it,
+or when reading made a new state,
+whose first change Compose does not report in the snapshot it was made in.
+It asks for a new measurement when that second answer differs from the first.
+
+`measureAgain` in the same file makes a fresh state,
 reads it for the measuring layout,
+calls `Snapshot.notifyObjectsInitialized()`,
 and changes it,
 so Compose measures the layout again because a state it read changed.
 
-```kotlin
-// package/compose-from-slint/compose-support/support/src/main/kotlin/screensonce/runtime/SlintSizesReadWhileMeasuring.kt:75-88
-internal fun measureAgain() {
-    val asked = mutableStateOf(false)
-    if (!asked.value) {
-        asked.value = true
-    }
-}
-```
-
-`SlintBoxLayout.kt:528` and `SlintFlexboxLayout.kt:186` read their sizes through `readSizesThenMeasure`.
+`SlintBoxLayout.kt` and `SlintFlexboxLayout.kt` read their sizes through `readSizesThenMeasure`.
 `SlintLayoutHearsOfLaterSizesTest.kt:147-172` has a case for each order:
 a row and a wrapping flexbox give their words their later width when the state changes later,
 and a row and a wrapping flexbox give the width a child finds out while they measure.
-The brief's review measured the later-width cases green with the helper and red without it
-(`40 dp` where `90 dp` was expected);
-this task did not re-run the red arm or the newer order cases.
+On 2027-01-02 the cases were run with the helper,
+all green,
+and without `measureAgain` being heard:
+then the two cases in which a child finds its width out while measuring failed
+(`40 dp` where `90 dp` was expected).
 
 Tradeoffs:
 the read side runs twice after any snapshot change during measurement,
@@ -580,9 +574,6 @@ need a human check before posting.
 - The live Android Issue Tracker form fields were not read,
   because the form redirects to Google sign-in.
 - Trust and blocklist systems across the whole `androidx/androidx` repository were not searched.
-- The red arm of `SlintLayoutHearsOfLaterSizesTest` without `readSizesThenMeasure` was not re-run here.
-- The newer order cases in `SlintLayoutHearsOfLaterSizesTest` on the joined branch were read from source
-  and were not run in this task.
 - The music player's reflection measurement is quoted from the 2026-12-31 review
   and was not re-run in this task.
 

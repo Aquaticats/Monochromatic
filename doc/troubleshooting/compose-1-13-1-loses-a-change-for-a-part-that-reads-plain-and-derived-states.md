@@ -335,11 +335,14 @@ A derived state made with `neverEqualPolicy()` is never judged so:
 and the scope composes,
 whatever other reason was dropped.
 
-`KeptValue` in `package/compose-from-slint/cli/support/KeptDerivedState.kt` does this for every kept size and every `visible`.
-It holds the value in one derived state with `structuralEqualityPolicy()`,
-which layouts read,
-and hands it to parts being composed through a second one with `neverEqualPolicy()`.
-`SlintLayoutReads.isReading` tells the two readers apart.
+`KeptDerivedState.kt` in `package/compose-from-slint/compose-support/support/src/main/kotlin/screensonce/runtime/`
+does this for every value kept for parts being composed:
+`visible`,
+the sizes of an element and the height of a page's content.
+A layout works the first two out itself and reads no derived state for them,
+and `SlintLayoutReads.isReading` tells the two readers apart.
+Only the height of a page's content is kept for layouts too,
+in a second derived state with `structuralEqualityPolicy()`.
 
 Verified on 2027-01-02 in the player.
 Without it,
@@ -354,7 +357,6 @@ is green too.
 Tradeoffs:
 a part that reads such a value composes again when anything behind the value changes,
 also when the value comes out equal.
-Each value that is read while composing costs a second derived state.
 The reader has to be known,
 so a layout must read inside `SlintLayoutReads.whileReading`;
 one that forgets this is measured more often than needed,
@@ -373,7 +375,7 @@ each component gains a composable function and a boolean parameter,
 and only the split scope is protected;
 any other scope that reads a plain state beside a derived state remains exposed to the same downgrade.
 That is what happened,
-so the split was taken out again when `KeptValue` covered every kept value.
+so the split was taken out again when `KeptDerivedState.kt` covered every kept value.
 
 ## What does not work
 

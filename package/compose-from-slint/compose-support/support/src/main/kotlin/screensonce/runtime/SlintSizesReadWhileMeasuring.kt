@@ -216,12 +216,13 @@ internal fun measureAgain() {
 }
 
 // What: `internal inline fun <R> readSizesThenMeasure(read, measure)` runs `read`, hands its answer to `measure`, and runs
-// `read` once more when Compose started a new snapshot in between. `inline` copies `measure` into the caller,
-// so the children are measured there, where Compose allows it.
-// Why: while children are measured they write their new sizes. Compose then asks every kept value whether it changed, and
+// `read` once more when Compose started a new snapshot in between, or when reading made a value of its own. `inline` copies
+// `measure` into the caller, so the children are measured there, where Compose allows it.
+// Why: the height of a page's content is a kept value (`derivedStateOf`), and layouts read it. While children are measured
+// they write their new sizes. Compose then asks every kept value whether it changed, and
 // notes an unchanged one again for its reader, under the number of the new snapshot. At the end of the measurement it
 // drops each note that does not carry the number the measurement began with (`clearObsoleteStateReads` in
-// `SnapshotStateObserver.kt`). Reading again puts the right number back. It works nothing out again: the sizes are kept.
+// `SnapshotStateObserver.kt`). Reading again puts the right number back.
 // Gotcha: the second reading also notes a size that changed while the children were measured, as a heading that learns
 // only then that it needs two lines. Nobody would tell the layout afterwards, so a different answer asks for a new
 // measurement here.
