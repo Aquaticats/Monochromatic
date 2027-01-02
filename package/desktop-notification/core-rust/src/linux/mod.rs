@@ -26,9 +26,13 @@
 //! `private_bus`,
 //! `recorded_call`,
 //! `recording_desktop`,
+//! `answering_recorded_calls`,
 //! `recording_server`,
 //! `recording_job_server`.
 
+/// How a recording service answers the calls it notes.
+#[cfg(any(test, feature = "recording-server"))]
+mod answering_recorded_calls;
 /// Tests of a click on a notification itself and of a failed job.
 #[cfg(test)]
 mod body_click_tests;
