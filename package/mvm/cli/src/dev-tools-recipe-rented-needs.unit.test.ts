@@ -33,6 +33,7 @@ await describe({
         const recipe = await devToolsRecipeOf({ root: REPO_ROOT, },);
         expect(recipe.script,).toContain('cmake',);
         expect(recipe.script,).toContain('libfontconfig-dev',);
+        expect(recipe.script,).toContain('libglib2.0-dev',);
         expect(recipe.script,).toContain('/usr/local/bin/dylint-link',);
       },
     },),
