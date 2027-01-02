@@ -84,8 +84,7 @@ pub fn template_name_for(
 ) -> String {
     let digest_part = js_slice_prefix(digest, limits.template_hash_hex_digits);
     let suffix = format!("-{digest_part}");
-    let budget =
-        limits.template_name_max_chars as i64 - js_utf16_len(suffix.as_str()) as i64;
+    let budget = limits.template_name_max_chars as i64 - js_utf16_len(suffix.as_str()) as i64;
     let head = head_within(words, budget);
     return format!("{head}{suffix}");
 }
@@ -107,13 +106,9 @@ pub fn named_template_name_for(
     if js_utf16_len(name) <= limits.template_name_max_chars {
         return String::from(name);
     }
-    let digest = js_slice_prefix(
-        sha256_hex(name).as_str(),
-        limits.template_hash_hex_digits,
-    );
+    let digest = js_slice_prefix(sha256_hex(name).as_str(), limits.template_hash_hex_digits);
     let suffix = format!("-{digest}");
-    let budget =
-        limits.template_name_max_chars as i64 - js_utf16_len(suffix.as_str()) as i64;
+    let budget = limits.template_name_max_chars as i64 - js_utf16_len(suffix.as_str()) as i64;
     let head = head_within(name, budget);
     return format!("{head}{suffix}");
 }

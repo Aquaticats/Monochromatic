@@ -21,14 +21,13 @@ use super::words::{
 
 /// Branch kinds that say nothing about the work.
 const BRANCH_KIND_WORDS: [&str; 11] = [
-    "build", "chore", "ci", "docs", "feat", "feature", "fix", "perf", "refactor", "style",
-    "test",
+    "build", "chore", "ci", "docs", "feat", "feature", "fix", "perf", "refactor", "style", "test",
 ];
 
 /// Small words that say nothing about the work.
 const SMALL_WORDS: [&str; 17] = [
-    "a", "an", "and", "are", "as", "at", "by", "for", "in", "is", "its", "of", "on", "that",
-    "the", "to", "with",
+    "a", "an", "and", "are", "as", "at", "by", "for", "in", "is", "its", "of", "on", "that", "the",
+    "to", "with",
 ];
 
 /// What comes from outside the worktree words function.
@@ -135,12 +134,11 @@ fn thinned_tokens_of(
         scope_len += matched_width;
         index += matched_width;
     }
-    let without_scope: &[&str] =
-        if scope_len > 0 && after_kind.len() > scope_len {
-            &after_kind[scope_len..]
-        } else {
-            after_kind
-        };
+    let without_scope: &[&str] = if scope_len > 0 && after_kind.len() > scope_len {
+        &after_kind[scope_len..]
+    } else {
+        after_kind
+    };
     let kept: Vec<&str> = without_scope
         .iter()
         .copied()
@@ -173,10 +171,7 @@ pub fn run_commit_words_of(input: &WorktreeWordsInput<'_>) -> Result<String, Str
     let top = worktree_top_of(input.root, input.top_stdout)?;
     let branch = input.branch_stdout.map(str::trim).unwrap_or("");
     let folder = basename_of(top.as_str());
-    let source = if branch.is_empty()
-        || branch == "HEAD"
-        || branch == "main"
-        || branch == "master"
+    let source = if branch.is_empty() || branch == "HEAD" || branch == "main" || branch == "master"
     {
         folder.as_str()
     } else {

@@ -28,26 +28,23 @@
 //! - `name_validation.rs`:
 //!   the name checks and refusal sentences one place's rules use.
 
-mod words;
+mod digests_and_legacy_names;
+mod name_validation;
+mod names_by_place;
 mod place_name_limits;
 mod sha256_text;
+mod words;
 mod worktree_words;
-mod digests_and_legacy_names;
-mod names_by_place;
-mod name_validation;
 
-pub use words::{
-    normalise_run_commit_prefix,
-    words_of,
-};
-pub use place_name_limits::PlaceNameLimits;
-pub use worktree_words::{
-    WorktreeWordsInput,
-    run_commit_words_of,
-};
 pub use digests_and_legacy_names::{
     legacy_worktree_machine_name_of,
     worktree_digest_of,
+};
+pub use name_validation::{
+    name_limit_sentence,
+    validate_lowercase_machine_name,
+    validate_rfc1123_machine_name,
+    validate_rfc1123_template_name,
 };
 pub use names_by_place::{
     machine_name_for,
@@ -55,9 +52,12 @@ pub use names_by_place::{
     named_template_name_for,
     template_name_for,
 };
-pub use name_validation::{
-    name_limit_sentence,
-    validate_lowercase_machine_name,
-    validate_rfc1123_machine_name,
-    validate_rfc1123_template_name,
+pub use place_name_limits::PlaceNameLimits;
+pub use words::{
+    normalise_run_commit_prefix,
+    words_of,
+};
+pub use worktree_words::{
+    WorktreeWordsInput,
+    run_commit_words_of,
 };

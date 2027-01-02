@@ -162,10 +162,7 @@ pub fn validate_lowercase_machine_name(
         ));
     }
     for character in name.chars() {
-        if !(character.is_ascii_lowercase()
-            || character.is_ascii_digit()
-            || character == '-')
-        {
+        if !(character.is_ascii_lowercase() || character.is_ascii_digit() || character == '-') {
             return Err(format!(
                 "invalid VM name \"{name}\": only lowercase letters, digits and hyphens are allowed for {provider_word} machine names"
             ));

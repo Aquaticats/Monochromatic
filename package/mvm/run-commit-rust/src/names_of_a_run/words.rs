@@ -84,7 +84,11 @@ pub(super) fn cut_at_a_word(
             hyphen_at = index as i64;
         }
     }
-    let end = if hyphen_at > 0 { hyphen_at as usize } else { budget_units };
+    let end = if hyphen_at > 0 {
+        hyphen_at as usize
+    } else {
+        budget_units
+    };
     return match String::from_utf16(&all[..end]) {
         Ok(cut) => cut,
         Err(_) => String::from_utf16_lossy(&all[..end]),

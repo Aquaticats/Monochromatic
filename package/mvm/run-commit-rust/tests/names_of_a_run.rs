@@ -24,8 +24,8 @@ use monochromatic_mvm_run_commit::names_of_a_run::{
     legacy_worktree_machine_name_of,
     machine_name_for,
     machine_name_head_for,
-    named_template_name_for,
     name_limit_sentence,
+    named_template_name_for,
     normalise_run_commit_prefix,
     run_commit_words_of,
     template_name_for,
@@ -140,7 +140,11 @@ fn package_folders_of(top: &str) -> Vec<String> {
                 continue;
             }
             let name = entry.file_name().to_string_lossy().into_owned();
-            let child = if relative.is_empty() { name } else { format!("{relative}/{name}") };
+            let child = if relative.is_empty() {
+                name
+            } else {
+                format!("{relative}/{name}")
+            };
             found.push(child.clone());
             stack.push((entry.path(), child));
         }
@@ -159,7 +163,10 @@ fn prepare(
     let work = scratch.join(folder_name);
     std::fs::create_dir_all(work.as_path()).expect("the fixture folder must be made");
     git_in(work.as_path(), &["init", "--quiet", "-b", branch]);
-    git_in(work.as_path(), &["commit", "--allow-empty", "--quiet", "-m", "one"]);
+    git_in(
+        work.as_path(),
+        &["commit", "--allow-empty", "--quiet", "-m", "one"],
+    );
     if detached {
         git_in(work.as_path(), &["checkout", "--quiet", "--detach", "HEAD"]);
     }
@@ -207,18 +214,48 @@ fn fixture_inputs(scratch: &Path) -> (Vec<Prepared>, Vec<Value>) {
             false,
             &["mvm", "mvm/cli"],
         ),
-        prepare(scratch, "fix-mvm-cli-something", "fix/mvm-cli-something", false, &["mvm", "mvm/cli"]),
+        prepare(
+            scratch,
+            "fix-mvm-cli-something",
+            "fix/mvm-cli-something",
+            false,
+            &["mvm", "mvm/cli"],
+        ),
         prepare(scratch, "feature-fix-lint", "main", false, &[]),
         prepare(scratch, "日本語", "fix-tree", false, &[]),
         prepare(scratch, "日本語-main", "main", false, &[]),
         prepare(scratch, "a\"b'c", "main", false, &[]),
         prepare(scratch, "line\nbreak", "main", false, &[]),
         prepare(scratch, "-", "main", false, &[]),
-        prepare(scratch, "chore-build-something", "chore/build-something", false, &[]),
+        prepare(
+            scratch,
+            "chore-build-something",
+            "chore/build-something",
+            false,
+            &[],
+        ),
         prepare(scratch, "fix-the", "fix/the", false, &[]),
-        prepare(scratch, "fix-mvm-cli", "fix/mvm-cli", false, &["mvm", "mvm/cli"]),
-        prepare(scratch, "fix-mvm-other-thing", "fix/mvm-other-thing", false, &["mvm-other"]),
-        prepare(scratch, long_folder.as_str(), long_branch.as_str(), false, &[]),
+        prepare(
+            scratch,
+            "fix-mvm-cli",
+            "fix/mvm-cli",
+            false,
+            &["mvm", "mvm/cli"],
+        ),
+        prepare(
+            scratch,
+            "fix-mvm-other-thing",
+            "fix/mvm-other-thing",
+            false,
+            &["mvm-other"],
+        ),
+        prepare(
+            scratch,
+            long_folder.as_str(),
+            long_branch.as_str(),
+            false,
+            &[],
+        ),
         prepare(scratch, "detached-folder", "fix/detached-thing", true, &[]),
         prepare(scratch, "unicode-branch", "fix/日本語", false, &[]),
     ];
@@ -242,7 +279,8 @@ fn fixture_inputs(scratch: &Path) -> (Vec<Prepared>, Vec<Value>) {
     cases.push(json!({ "kind": "runWords", "root": non_git.root, "prefix": Value::Null }));
     for index in [0, 1, 13, 14] {
         cases.push(json!({ "kind": "digest", "root": fixtures[index].root }));
-        cases.push(json!({ "kind": "legacy", "root": fixtures[index].root, "prefix": Value::Null }));
+        cases
+            .push(json!({ "kind": "legacy", "root": fixtures[index].root, "prefix": Value::Null }));
         cases.push(json!({ "kind": "legacy", "root": fixtures[index].root, "prefix": "qd" }));
     }
     cases.push(json!({ "kind": "legacy", "root": fixtures[0].root, "prefix": "!!" }));
@@ -404,10 +442,22 @@ fn typescript_answers(
         .arg("--input-type=module-typescript")
         .arg("--eval")
         .arg(script)
-        .env("NAMES_WORDS", source("backend/run-commit/run-commit-name-words.ts"))
-        .env("NAMES_THINNING", source("backend/run-commit/run-commit-name-thinning.ts"))
-        .env("NAMES_MACHINE", source("backend/run-commit/run-commit-machine-name.ts"))
-        .env("NAMES_LIMITS", source("backend/run-commit/place-name-limits.ts"))
+        .env(
+            "NAMES_WORDS",
+            source("backend/run-commit/run-commit-name-words.ts"),
+        )
+        .env(
+            "NAMES_THINNING",
+            source("backend/run-commit/run-commit-name-thinning.ts"),
+        )
+        .env(
+            "NAMES_MACHINE",
+            source("backend/run-commit/run-commit-machine-name.ts"),
+        )
+        .env(
+            "NAMES_LIMITS",
+            source("backend/run-commit/place-name-limits.ts"),
+        )
         .env("NAMES_RULES", source("backend/machine-name-rules.ts"))
         .env("HOME", scratch.to_string_lossy().as_ref())
         .stdin(Stdio::piped())
@@ -415,7 +465,10 @@ fn typescript_answers(
         .stderr(Stdio::piped())
         .spawn()
         .expect("Node must start");
-    let mut stdin = child.stdin.take().expect("Node's standard input must be piped");
+    let mut stdin = child
+        .stdin
+        .take()
+        .expect("Node's standard input must be piped");
     stdin
         .write_all(json!({ "cases": cases }).to_string().as_bytes())
         .expect("the JSON input must be written");
@@ -576,27 +629,63 @@ fn names_match_typescript() {
     let (_, words_ts) = pick("words");
     assert_eq!(rust_for("words"), words_ts, "words_of differs");
     let (_, prefix_ts) = pick("prefix");
-    assert_eq!(rust_for("prefix"), prefix_ts, "normalise_run_commit_prefix differs");
+    assert_eq!(
+        rust_for("prefix"),
+        prefix_ts,
+        "normalise_run_commit_prefix differs"
+    );
     let (_, head_ts) = pick("head");
     assert_eq!(rust_for("head"), head_ts, "machine_name_head_for differs");
     let (_, template_ts) = pick("template");
-    assert_eq!(rust_for("template"), template_ts, "template_name_for differs");
+    assert_eq!(
+        rust_for("template"),
+        template_ts,
+        "template_name_for differs"
+    );
     let (_, named_ts) = pick("named");
-    assert_eq!(rust_for("named"), named_ts, "named_template_name_for differs");
+    assert_eq!(
+        rust_for("named"),
+        named_ts,
+        "named_template_name_for differs"
+    );
     let (_, run_ts) = pick("runWords");
-    assert_eq!(rust_for("runWords"), run_ts, "run_commit_words_of or worktree_top_of differs");
+    assert_eq!(
+        rust_for("runWords"),
+        run_ts,
+        "run_commit_words_of or worktree_top_of differs"
+    );
     let (_, digest_ts) = pick("digest");
     assert_eq!(rust_for("digest"), digest_ts, "worktree_digest_of differs");
     let (_, legacy_ts) = pick("legacy");
-    assert_eq!(rust_for("legacy"), legacy_ts, "legacy_worktree_machine_name_of differs");
+    assert_eq!(
+        rust_for("legacy"),
+        legacy_ts,
+        "legacy_worktree_machine_name_of differs"
+    );
     let (_, sentence_ts) = pick("limitSentence");
-    assert_eq!(rust_for("limitSentence"), sentence_ts, "name_limit_sentence differs");
+    assert_eq!(
+        rust_for("limitSentence"),
+        sentence_ts,
+        "name_limit_sentence differs"
+    );
     let (_, beam_ts) = pick("validateBeam");
-    assert_eq!(rust_for("validateBeam"), beam_ts, "validate_rfc1123_machine_name differs");
+    assert_eq!(
+        rust_for("validateBeam"),
+        beam_ts,
+        "validate_rfc1123_machine_name differs"
+    );
     let (_, beam_template_ts) = pick("validateBeamTemplate");
-    assert_eq!(rust_for("validateBeamTemplate"), beam_template_ts, "validate_rfc1123_template_name differs");
+    assert_eq!(
+        rust_for("validateBeamTemplate"),
+        beam_template_ts,
+        "validate_rfc1123_template_name differs"
+    );
     let (_, gcloud_ts) = pick("validateGcloud");
-    assert_eq!(rust_for("validateGcloud"), gcloud_ts, "validate_lowercase_machine_name differs");
+    assert_eq!(
+        rust_for("validateGcloud"),
+        gcloud_ts,
+        "validate_lowercase_machine_name differs"
+    );
     let (machine_cases, machine_ts) = pick("machine");
     let machine_rust: Vec<Value> = machine_cases
         .iter()
