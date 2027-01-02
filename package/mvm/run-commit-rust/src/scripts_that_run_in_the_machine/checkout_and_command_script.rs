@@ -24,6 +24,18 @@
 use crate::scripts_that_run_in_the_machine::script_inputs::CheckoutScriptOf;
 
 /// What:
+///     Import the lines that write the file a typed `exec` starts through.
+/// Why:
+///     They stand after the ownership lines,
+/// where the setup still is the machine's administrator.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { startFileLinesOf } from './start-file.ts';
+/// ```
+use crate::scripts_that_run_in_the_machine::file_that_starts_a_command_where_the_run_works::start_file_lines_of;
+
+/// What:
 ///     Import the fixed metrics variable names.
 /// Why:
 ///     The script writes both metrics marks.
@@ -227,6 +239,10 @@ pub fn run_commit_script_of(checkout: CheckoutScriptOf) -> Result<String, String
             &["/tmp"],
         ));
     }
+    lines.extend(start_file_lines_of(
+        checkout.as_normal_user,
+        checkout.repository_dir,
+    ));
     lines.push(format!("if [ -n \"${{{RUN_METRICS_MARK_ENV}:-}}\" ]; then"));
     lines.push(String::from("  mvm_metrics_mark_up=0.00"));
     lines.push(String::from(

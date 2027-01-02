@@ -24,6 +24,18 @@
 use crate::scripts_that_run_in_the_machine::script_inputs::SetupScriptOf;
 
 /// What:
+///     Import the lines that write the file a typed `exec` starts through.
+/// Why:
+///     They stand after the ownership lines,
+/// where the setup still is the machine's administrator.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { startFileLinesOf } from './start-file.ts';
+/// ```
+use crate::scripts_that_run_in_the_machine::file_that_starts_a_command_where_the_run_works::start_file_lines_of;
+
+/// What:
 ///     Import the fixed setup marker and early-writeback value.
 /// Why:
 ///     The flush switch writes the measured byte count and the script names its own phase.
@@ -290,6 +302,10 @@ pub fn run_commit_setup_script_of(setup: SetupScriptOf) -> String {
             temporary_folders.as_slice(),
         ));
     }
+    lines.extend(start_file_lines_of(
+        setup.as_normal_user,
+        setup.repository_dir,
+    ));
     let exported_names: Vec<String> = exported_names_of(setup.preparation);
     let exported_values_path: String =
         posix_quoted_word(exported_values_path_of(setup.git_config_path).as_str());
