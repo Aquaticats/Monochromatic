@@ -42,6 +42,20 @@ mod beam_leftovers_templates;
 /// ```
 use monochromatic_javascript_text::sort_javascript_order;
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment and home folder.
+///     Its sibling is this process's own value for commands not moved yet.
+/// Why:
+///     The leftovers listing reads the caller's home,
+/// records and Beam environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the filesystem calls that read this host's `vms` folders.
 /// What:
 ///     `std::fs` reads folders and file metadata.
@@ -180,7 +194,7 @@ use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::Program
 /// ```ts
 /// import { sweepEndedRunMachines } from './backend/run-owned-machines.ts';
 /// ```
-use crate::files_and_records_of_this_computer::reading_provider_records_for_a_listing::worktrees_for_listing;
+use crate::files_and_records_of_this_computer::reading_provider_records_for_a_listing::worktrees_for_listing_for;
 
 /// Import the home folder reader and the two host paths.
 /// What:
@@ -195,7 +209,7 @@ use crate::files_and_records_of_this_computer::reading_provider_records_for_a_li
 /// import { machineFolder, VMS_DIR } from './vm-folder.ts';
 /// ```
 use crate::checking_and_wording_a_destroy::destroy_checks::{
-    home_folder,
+    home_folder_for,
     machine_folder,
     vms_folder,
 };
@@ -411,7 +425,7 @@ fn leftover_folders(
 /// Answer a `leftovers` call on the Beam backend,
 /// or ask for a hand-over.
 /// What:
-///     `pub(crate) fn answer(raw_words: &[String]) -> SizesAnswer` hands over a verbose or host call
+///     `pub(crate) fn answer(raw_words: &[String], who: &WhoAsked) -> SizesAnswer` hands over a verbose or host call
 ///     and any call whose provider records need today's sweep,
 ///     runs Beam's machine listing then the host folder check then Beam's template listing,
 ///     and prints today's leftover lines and status without removing anything.
@@ -423,7 +437,10 @@ fn leftover_folders(
 /// ```ts
 /// async function answerBeamLeftovers(rawWords): Promise<SizesAnswer> { ... }
 /// ```
-pub(crate) fn answer(raw_words: &[String]) -> SizesAnswer {
+pub(crate) fn answer(
+    raw_words: &[String],
+    who: &WhoAsked,
+) -> SizesAnswer {
     // What: whether the call asks for verbose failure output or names a host alias.
     // Why:  today's program words those calls itself, so this hands over before anything runs.
     if names_verbose(raw_words) || names_host(raw_words) {
@@ -431,26 +448,26 @@ pub(crate) fn answer(raw_words: &[String]) -> SizesAnswer {
     }
     // What: the sweep checks every command but destroy runs before its own work.
     // Why:  an ended owner or waiting sweep line starts a worker in today's program.
-    if worktrees_for_listing(BEAM_PROVIDER).is_none() {
+    if worktrees_for_listing_for(who, BEAM_PROVIDER).is_none() {
         return SizesAnswer::HandOver;
     }
     // What: the home folder the `vms` directory stands under.
     // Why:  an unknown home folder is handed over.
-    let Some(home) = home_folder() else {
+    let Some(home) = home_folder_for(who) else {
         return SizesAnswer::HandOver;
     };
     // What: the configured Beam command, once for both questions.
     // Why:  a malformed variable is today's configuration refusal, handed over.
-    let Some(command) = parse_beam_command() else {
+    let Some(command) = parse_beam_command(who) else {
         return SizesAnswer::HandOver;
     };
     // What: Beam's machine listing answer, or a hand-over on a start failure.
     // Why:  the listing names decide which host folders are accounted for.
-    let machine_answer: ProgramAnswer = match run_with(&command, &["vm", "list"], list_timeout_ms())
-    {
-        Ok(found) => found,
-        Err(_) => return SizesAnswer::HandOver,
-    };
+    let machine_answer: ProgramAnswer =
+        match run_with(who, &command, &["vm", "list"], list_timeout_ms(who)) {
+            Ok(found) => found,
+            Err(_) => return SizesAnswer::HandOver,
+        };
     // What: readable owned machines, or today's listing failure.
     // Why:  a failed or incomplete machine listing stops the command with today's sentence.
     let machines: Vec<Machine> = match machines_from_list_answer(&machine_answer) {
@@ -485,11 +502,15 @@ pub(crate) fn answer(raw_words: &[String]) -> SizesAnswer {
     let now_ms: f64 = system_clock_ms() as f64;
     // What: Beam's template listing answer, or a hand-over on a start failure.
     // Why:  every template record prints one leftover line.
-    let template_answer: ProgramAnswer =
-        match run_with(&command, &["vm", "template", "list"], list_timeout_ms()) {
-            Ok(found) => found,
-            Err(_) => return SizesAnswer::HandOver,
-        };
+    let template_answer: ProgramAnswer = match run_with(
+        who,
+        &command,
+        &["vm", "template", "list"],
+        list_timeout_ms(who),
+    ) {
+        Ok(found) => found,
+        Err(_) => return SizesAnswer::HandOver,
+    };
     // What: every template record, or today's failure sentence.
     // Why:  one unreadable template row fails the whole command.
     let records = match template_records(&template_answer) {

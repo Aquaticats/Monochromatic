@@ -19,10 +19,9 @@
 /// home,
 /// streams and wish to end.
 ///     Its sibling is this provider's answer,
-/// which does not read it yet.
+/// which hands it to every Beam command.
 /// Why:
-///     The dispatcher hands every provider the same asker,
-/// and each provider moves onto it in turn.
+///     The dispatcher hands every provider the same asker.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -66,30 +65,30 @@ pub(crate) fn answer(
     command: &str,
     matches: &ArgMatches,
     raw_words: &[String],
-    _who: &WhoAsked,
+    who: &WhoAsked,
 ) -> Option<SizesAnswer> {
     return match command {
         // What: the answer this folder gives for "sizes".
         // Why:  the provider's own module decides the answer or hand-over.
-        "sizes" => Some(beam_sizes_answer(matches)),
+        "sizes" => Some(beam_sizes_answer(matches, who)),
         // What: the same for "leftovers".
         // Why:  the provider's own module decides the answer or hand-over.
-        "leftovers" => Some(beam_leftovers_answer(raw_words)),
+        "leftovers" => Some(beam_leftovers_answer(raw_words, who)),
         // What: the same for "list" | "ls".
         // Why:  the provider's own module decides the answer or hand-over.
-        "list" | "ls" => Some(beam_list_answer(matches, raw_words)),
+        "list" | "ls" => Some(beam_list_answer(matches, raw_words, who)),
         // What: the same for "destroy" | "rm".
         // Why:  the provider's own module decides the answer or hand-over.
-        "destroy" | "rm" => Some(beam_destroy_answer(matches, raw_words)),
+        "destroy" | "rm" => Some(beam_destroy_answer(matches, raw_words, who)),
         // What: the same for "create".
         // Why:  the provider's own module decides the answer or hand-over.
-        "create" => Some(beam_create_answer(matches, raw_words)),
+        "create" => Some(beam_create_answer(matches, raw_words, who)),
         // What: the same for "remove-template".
         // Why:  the provider's own module decides the answer or hand-over.
-        "remove-template" => Some(beam_remove_template_answer(matches, raw_words)),
+        "remove-template" => Some(beam_remove_template_answer(matches, raw_words, who)),
         // What: the same for "exec".
         // Why:  the provider's own module decides the answer or hand-over.
-        "exec" => Some(beam_exec_answer(matches, raw_words)),
+        "exec" => Some(beam_exec_answer(matches, raw_words, who)),
         // What: a command this provider does not name is not answered here.
         // Why:  the dispatcher lets today's program answer every other command.
         _ => None,
