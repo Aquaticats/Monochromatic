@@ -17,8 +17,8 @@ import {
   targetsIn,
   type BuildTarget,
 } from './ci-push-checks-build-targets.ts';
+import { redReasonOf, } from './ci-push-checks-package-tests-judge.ts';
 import {
-  redReasonOf,
   runStreamed,
   TASK_ENDS_ITSELF,
 } from './ci-push-checks-package-tests-task.ts';
