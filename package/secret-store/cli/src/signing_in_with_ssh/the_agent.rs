@@ -31,6 +31,17 @@ use std::io;
 use std::sync::Arc;
 
 /// What:
+/// A length of time.
+/// Why:
+/// A program that is refused gets a bound of its own for its request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: number.
+/// ```
+use std::time::Duration;
+
+/// What:
 /// Reading and writing on a connection within this computer.
 /// Why:
 /// A program can ask several things on one.
@@ -68,6 +79,20 @@ use crate::telling_the_person::lines_for_a_person::remark;
 /// import { WAITING_LIMIT } from '../passing_requests_on/how_busy_it_is.ts';
 /// ```
 use crate::passing_requests_on::how_busy_it_is::WAITING_LIMIT;
+
+/// What:
+///  The list of silent connections and the wait for an SSH program's first byte.
+/// Why:
+///  A silent SSH program can be ended to win the reserve back while it still may speak much later.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FirstByte, waitForAFirstByte } from '../passing_requests_on/connections_waiting_for_their_first_byte.ts';
+/// ```
+use crate::passing_requests_on::connections_waiting_for_their_first_byte::{
+    FirstByte,
+    wait_for_a_first_byte,
+};
 
 /// What:
 /// Everything that the service holds.
@@ -158,7 +183,8 @@ async fn answer_all(
     loop {
         let mut length: [u8; LENGTH] = [0; LENGTH];
         // What:
-        // Waits for the first byte of the next message without a bound.
+        // Waits for the first byte of the next message without a bound,
+        // and lets the service end this silent connection to win an open file back.
         // Why:
         // A program keeps its connection to the agent open and may sign much later,
         // after a slow server or a person has answered.
@@ -167,10 +193,32 @@ async fn answer_all(
         //
         // In TS you'd write (pseudocode):
         // ```ts
+        // const waiting = held.work.waitingForAFirstByte();
+        // const first = await waitForAFirstByte(waiting, connection, undefined);
         // if (await readSome(connection, length, 1) === 0) return;
         // ```
-        if connection.read(&mut length[..1]).await? == 0 {
-            return Ok(());
+        let mut registration = held.work.waiting_for_a_first_byte();
+        let first: FirstByte =
+            wait_for_a_first_byte(&mut registration, &connection, None, &mut length[..1]).await;
+        drop(registration);
+        match first {
+            FirstByte::Evicted(ack) => {
+                // It has been silent for long,
+                // and another client waits for its file:
+                // only a request that is here already is taken first.
+                refuse_an_ssh_program(&mut connection, Duration::ZERO).await;
+                drop(connection);
+                if let Some(done) = ack {
+                    let _ = done.send(());
+                }
+                return Ok(());
+            }
+            FirstByte::Arrived => {}
+            FirstByte::Closed => return Ok(()),
+            FirstByte::Problem(problem) => return Err(problem),
+            FirstByte::TimedOut => {
+                unreachable!("the SSH door has no bound for a silent program")
+            }
         }
         // What:
         // Waits for the rest of the length only for the bound every local connection has.
@@ -185,7 +233,10 @@ async fn answer_all(
         match tokio::time::timeout(WAITING_LIMIT, connection.read_exact(&mut length[1..])).await {
             Ok(Ok(_)) => {}
             Ok(Err(problem)) => return Err(problem),
-            Err(_) => return refuse_for_silence(&mut connection).await,
+            Err(_) => {
+                refuse_an_ssh_program(&mut connection, Duration::ZERO).await;
+                return Ok(());
+            }
         }
         let announced: u32 = u32::from_be_bytes(length);
         if announced > LONGEST_MESSAGE {
@@ -211,7 +262,10 @@ async fn answer_all(
         match reading_message {
             Ok(Ok(_)) => {}
             Ok(Err(problem)) => return Err(problem),
-            Err(_) => return refuse_for_silence(&mut connection).await,
+            Err(_) => {
+                refuse_an_ssh_program(&mut connection, Duration::ZERO).await;
+                return Ok(());
+            }
         }
         let for_thread: Arc<Held> = Arc::clone(held);
         let work = move || return answer(&for_thread, &read_request(&message));
@@ -222,19 +276,58 @@ async fn answer_all(
 }
 
 /// What:
-/// Tells an SSH program that its request arrived too slowly,
-/// and closes its connection.
+/// Reads one request of an SSH program and throws it away.
 /// Why:
-/// A program understands the agent's refusal message instead of nothing.
+/// A program that is still writing its request when its connection closes
+/// fails on that write and never reads the refusal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function refuseForSilence(connection: Socket): Promise<void>
+/// async function takeOneRequest(connection: Socket): Promise<void>
 /// ```
-async fn refuse_for_silence(connection: &mut UnixStream) -> io::Result<()> {
-    connection.write_all(&length_of(NOT_POSSIBLE.len())).await?;
-    connection.write_all(&NOT_POSSIBLE).await?;
-    return connection.shutdown().await;
+async fn take_one_request(connection: &mut UnixStream) -> io::Result<()> {
+    let mut length: [u8; LENGTH] = [0; LENGTH];
+    connection.read_exact(&mut length).await?;
+    let announced: u32 = u32::from_be_bytes(length).min(LONGEST_MESSAGE);
+    let mut thrown_away: Vec<u8> = Vec::new();
+    connection
+        .take(u64::from(announced))
+        .read_to_end(&mut thrown_away)
+        .await?;
+    return Ok(());
+}
+
+/// What:
+/// Answers an SSH program that the service cannot serve with the agent's refusal message,
+/// and waits for its request no longer than `limit`.
+/// Why:
+/// An SSH program understands that one message and goes on with another key.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function refuseAnSshProgram(connection: Socket, limit: number): Promise<void>
+/// ```
+pub async fn refuse_an_ssh_program(
+    connection: &mut UnixStream,
+    limit: Duration,
+) {
+    // A program that says nothing within the limit,
+    // or goes away,
+    // is refused all the same.
+    let _taken = tokio::time::timeout(limit, take_one_request(connection)).await;
+    let mut answer: Vec<u8> = Vec::new();
+    answer.extend_from_slice(&length_of(NOT_POSSIBLE.len()));
+    answer.extend_from_slice(&NOT_POSSIBLE);
+    if let Err(problem) = connection.write_all(&answer).await {
+        remark(&format!(
+            "a full-service answer could not be sent: {problem}"
+        ));
+    }
+    if let Err(problem) = connection.shutdown().await {
+        remark(&format!(
+            "a full-service answer could not close the connection: {problem}"
+        ));
+    }
 }
 
 /// What:
@@ -281,3 +374,16 @@ fn answer(
         Request::SomethingElse => return NOT_POSSIBLE.to_vec(),
     }
 }
+
+///  The controls of this file,
+///  which are built only for testing.
+/// Why:
+///  They are kept in a file of their own beside this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // the_agent.unit.test.ts
+/// ```
+#[cfg(test)]
+#[path = "the_agent_tests.rs"]
+mod tests;

@@ -70,8 +70,7 @@ fn the_lines_name_what_came_late_and_why() {
     let told = Told { beat: Some(BEAT), card: "A card (Vulkan)".into(), window: UVec2::new(3840, 2160), full: true, size: [0.75, 0.6, 1.0], changes: 3, auto: true, with: "with glow".into(), notes: vec![(280, "a plane landed")], computer: Vec::new() };
     let mut list: Vec<Frame> = (0..6000).map(frame).collect();
     assert_eq!(tell(&list[..20], &told), "");
-    let gap = |f: Frame, leg: Leg, ms: f32| {
-        let mut f = f;
+    let gap = |mut f: Frame, leg: Leg, ms: f32| {
         f.gap += ms;
         f.legs[leg as usize] += ms;
         return f
@@ -179,14 +178,14 @@ fn ragged_frames_get_an_even_clock() {
     let v = steps((0..2000).map(|_| return 1), 0.2, beat, beat);
     assert!(v[100..].iter().all(|s| return (s - 1.0).abs() < 0.02), "{:?}", v[100..].iter().fold(0.0f64, |a, s| return a.max((s - 1.0).abs())));
     // A screen of 59.94 Hz that says 60: the clock does not run away.
-    let v = steps((0..60_000).map(|_| return 1), 0.1, 1.0 / 59.94, beat);
-    assert!((v.iter().sum::<f64>() - 60_000.0).abs() < 0.6);
+    let missaid = steps((0..60_000).map(|_| return 1), 0.1, 1.0 / 59.94, beat);
+    assert!((missaid.iter().sum::<f64>() - 60_000.0).abs() < 0.6);
     // Every third frame shown twice as long.
-    let v = steps((0..3000).map(|i| return 1 + (i % 3 == 0) as u32), 0.2, beat, beat);
-    assert!((0..3000).skip(100).all(|i| return (v[i] - 1.0 - (i % 3 == 0) as u32 as f64).abs() < 0.02));
+    let shown_twice = steps((0..3000).map(|i| return 1 + (i % 3 == 0) as u32), 0.2, beat, beat);
+    assert!((0..3000).skip(100).all(|i| return (shown_twice[i] - 1.0 - (i % 3 == 0) as u32 as f64).abs() < 0.02));
     // A long wait goes by at once, and time never goes back.
-    let v = steps((0..200).map(|i| if i == 100 { return 90 } else { return 1 }), 0.2, beat, beat);
-    assert!(v[100] > 88.0 && v.iter().all(|s| return *s >= 0.0));
+    let long_wait = steps((0..200).map(|i| if i == 100 { return 90 } else { return 1 }), 0.2, beat, beat);
+    assert!(long_wait[100] > 88.0 && long_wait.iter().all(|s| return *s >= 0.0));
 }
 
 /// What:

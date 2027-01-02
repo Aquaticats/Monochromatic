@@ -125,11 +125,11 @@ pub fn fbm(mut x: f32, mut y: f32, seed: u32, octaves: u32) -> f32 {
 pub fn ridged(mut x: f32, mut y: f32, seed: u32, octaves: u32) -> f32 {
     let (mut sum, mut amp, mut tot, mut prev) = (0.0, 1.0, 0.0, 1.0);
     for o in 0..octaves {
-        let r = 1.0 - noise(x, y, seed.wrapping_add(o * 57)).abs();
-        let r = r * r;
-        sum += r * amp * prev;
+        let ridge = 1.0 - noise(x, y, seed.wrapping_add(o * 57)).abs();
+        let sharp = ridge * ridge;
+        sum += sharp * amp * prev;
         tot += amp;
-        prev = r;
+        prev = sharp;
         amp *= 0.5;
         let (nx, ny) = (x * 1.6 - y * 1.2, x * 1.2 + y * 1.6);
         x = nx + 5.2;

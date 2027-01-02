@@ -325,6 +325,10 @@ export type GcloudWorld = {
    */
   readonly operationsFails?: string;
   /**
+   How many of the next `compute operations list` calls hang until their deadline ends them, then answers.
+   */
+  readonly operationsListHangsTimes?: number;
+  /**
    How many operation listings answer empty before the world's operations appear.
    */
   readonly operationListingsBeforeGoneOperation?: number;

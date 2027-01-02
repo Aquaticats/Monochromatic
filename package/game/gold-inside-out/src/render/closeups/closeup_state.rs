@@ -242,9 +242,9 @@ impl Closeups {
     /// an empty one,
     /// or one whose picture shows much less.
     pub(super) fn spot(&self, side: usize, want: f32) -> Option<Spot> {
-        let free = |v: Option<usize>| match v {
+        let free = |slot: Option<usize>| match slot {
             None => return Some(-1.0),
-            Some(v) => return (!self.views[v].seen && self.views[v].want < want * 0.5).then_some(self.views[v].want),
+            Some(taken) => return (!self.views[taken].seen && self.views[taken].want < want * 0.5).then_some(self.views[taken].want),
         };
         let whole = |layer: usize| return Spot { layer, quarter: None };
         let mut best: Option<(f32, Spot)> = None;
@@ -370,7 +370,7 @@ impl Drop for Closeups {
     /// c.bench.more.notifyAll();
     /// ```
     fn drop(&mut self) {
-        self.bench.jobs.lock().unwrap().1 = true;
+        self.bench.jobs.lock().expect("the close-up job queue lock is only held while marking it stopped").1 = true;
         self.bench.more.notify_all();
     }
 }

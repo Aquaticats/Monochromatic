@@ -344,13 +344,13 @@ fn main() {
                 let _ = (i, j);
                 pixels += 1;
                 most = most.max(b.steps);
-                for (to, w) in [(&mut old, a), (&mut fine, b), (&mut coarse, c)] {
-                    to.steps += w.steps;
-                    to.reads += w.reads;
+                for (to, work) in [(&mut old, a), (&mut fine, b), (&mut coarse, c)] {
+                    to.steps += work.steps;
+                    to.reads += work.reads;
                 }
             }
         }
-        let per = |v: u32| return v as f32 / pixels as f32;
+        let per = |steps: u32| return steps as f32 / pixels as f32;
         let share = 1.0 / (square * square) as f32;
         println!("camera at {cy:5}: before {:.1} steps, {:.1} reads a pixel; now {:.1} steps (most {most}), {:.1} reads and {:.1} for the coarse look; {wrong} of {pixels} differ", per(old.steps), per(old.reads), per(fine.steps), per(fine.reads), per(coarse.reads) * share);
         all_old.reads += old.reads;

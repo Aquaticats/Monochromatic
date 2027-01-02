@@ -10,6 +10,7 @@
 //!
 //! - `bodies_on_the_way.rs`
 //! - `the_outside.rs`
+//! - `connections_waiting_for_their_first_byte.rs`
 //! - `how_busy_it_is.rs`
 //! - `first_request_within_a_bound.rs`
 //! - `terminals_that_are_open.rs`
@@ -26,6 +27,7 @@
 //! // index.ts
 //! export * from './bodies_on_the_way';
 //! export * from './the_outside';
+//! export * from './connections_waiting_for_their_first_byte';
 //! export * from './how_busy_it_is';
 //! export * from './first_request_within_a_bound';
 //! export * from './terminals_that_are_open';
@@ -43,6 +45,10 @@ pub mod bodies_on_the_way;
 
 /// Sends requests to the real sites.
 pub mod the_outside;
+
+/// Tracks connections that have not sent a byte yet,
+/// so the longest waiting one can be ended to win an open file back.
+pub mod connections_waiting_for_their_first_byte;
 
 /// Counts the open connections,
 /// so the service knows when it can stop.

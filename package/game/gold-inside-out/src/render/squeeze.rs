@@ -107,9 +107,9 @@ pub fn blocks(px: &[u8], w: usize, block: impl Fn(&[[u8; 4]; 16]) -> [u8; 16]) -
     let mut four = [[0u8; 4]; 16];
     for y in (0..px.len() / 4 / w).step_by(4) {
         for x in (0..w).step_by(4) {
-            for (j, row) in four.chunks_exact_mut(4).enumerate() {
+            for (j, row) in four.as_chunks_mut::<4>().0.iter_mut().enumerate() {
                 let at = ((y + j) * w + x) * 4;
-                for (p, q) in row.iter_mut().zip(px[at..at + 16].chunks_exact(4)) {
+                for (p, q) in row.iter_mut().zip(px[at..at + 16].as_chunks::<4>().0.iter()) {
                     p.copy_from_slice(q);
                 }
             }
@@ -170,9 +170,9 @@ fn slope(v: [u8; 16]) -> [u8; 8] {
     let (hi, lo) = (*v.iter().max().unwrap(), *v.iter().min().unwrap());
     let mut bits = hi as u64 | (lo as u64) << 8;
     if hi > lo {
-        for (i, v) in v.into_iter().enumerate() {
+        for (i, byte) in v.into_iter().enumerate() {
             // Steps from the higher end: 0, then 2 to 7, then 1.
-            let step = ((hi - v) as u32 * 14 + (hi - lo) as u32) / (2 * (hi - lo) as u32);
+            let step = ((hi - byte) as u32 * 14 + (hi - lo) as u32) / (2 * (hi - lo) as u32);
             let code = match step {
                 0 => 0,
                 7 => 1,
@@ -349,11 +349,11 @@ impl End {
     /// ```
     /// The nearest one there is.
     fn near(v: Vec4) -> Self {
-        let v = v.clamp(Vec4::ZERO, Vec4::splat(255.0));
+        let clamped = v.clamp(Vec4::ZERO, Vec4::splat(255.0));
         let one = |more: u8| {
-            let q = ((v - more as f32) * 0.5 + 0.5).floor().clamp(Vec4::ZERO, Vec4::splat(127.0));
-            let e = End { part: q.to_array().map(|v| return v as u8), more };
-            return (e, e.value().distance_squared(v))
+            let q = ((clamped - more as f32) * 0.5 + 0.5).floor().clamp(Vec4::ZERO, Vec4::splat(127.0));
+            let e = End { part: q.to_array().map(|part| return part as u8), more };
+            return (e, e.value().distance_squared(clamped))
         };
         let (a, b) = (one(0), one(1));
         if a.1 <= b.1 { return a.0 } else { return b.0 }
@@ -437,17 +437,17 @@ fn block(four: &[[u8; 4]; 16]) -> [u8; 16] {
         let e = End::near(p.iter().sum::<Vec4>() / 16.0);
         return write(e, e, [0; 16]);
     };
-    let (a, b) = line(&p, &weight);
-    let (mut a, mut b) = (End::near(a), End::near(b));
+    let (line_a, line_b) = line(&p, &weight);
+    let (mut a, mut b) = (End::near(line_a), End::near(line_b));
     let (mut at, mut off) = steps(&p, &weight, a, b);
     for _ in 0..2 {
-        let Some((c, d)) = ends(&p, &weight, |i| return STEPS[at[i] as usize] as f32 / 64.0) else { break };
-        let (c, d) = (End::near(c), End::near(d));
-        let (t, o) = steps(&p, &weight, c, d);
+        let Some((end_a, end_b)) = ends(&p, &weight, |i| return STEPS[at[i] as usize] as f32 / 64.0) else { break };
+        let (refit_a, refit_b) = (End::near(end_a), End::near(end_b));
+        let (t, o) = steps(&p, &weight, refit_a, refit_b);
         if o >= off {
             break;
         }
-        (a, b, at, off) = (c, d, t, o);
+        (a, b, at, off) = (refit_a, refit_b, t, o);
     }
     if off < 200.0 || four.iter().all(|q| return q[3] == 255) {
         return write(a, b, at);
@@ -532,7 +532,7 @@ impl Two {
         let (a, b) = p.iter().fold((255.0f32, 0.0f32), |(a, b), q| return (a.min(q.w), b.max(q.w)));
         let mut t = Two { col: [end(lo), end(hi)], see: [a as u8, b as u8], at: [0; 16], lit: [0; 16] };
         for (i, q) in p.iter().enumerate() {
-            let near = |f: &dyn Fn(u8) -> f32| return (0..4u8).min_by(|a, b| return f(*a).total_cmp(&f(*b))).unwrap();
+            let near = |f: &dyn Fn(u8) -> f32| return (0..4u8).min_by(|left, right| return f(*left).total_cmp(&f(*right))).unwrap();
             t.at[i] = near(&|k| return t.colour(k).distance_squared(q.truncate()));
             t.lit[i] = near(&|k| return (t.opacity(k) - q.w).abs());
         }

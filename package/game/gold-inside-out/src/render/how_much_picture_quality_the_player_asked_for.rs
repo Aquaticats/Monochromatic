@@ -201,8 +201,8 @@ impl Default for Extras {
 /// Slowly on,
 /// a little quicker off.
 pub(super) fn ease_extras(q: Res<Quality>, time: Res<Time<bevy::time::Real>>, mut x: ResMut<Extras>) {
-    let granted = Extras::open(&q);
-    let granted = &granted[..x.granted.min(granted.len())];
+    let open = Extras::open(&q);
+    let granted = &open[..x.granted.min(open.len())];
     let dt = time.delta_secs().min(0.1);
     let to = |want: Want, e: Extra, now: f32| {
         let on = want == Want::On || want == Want::Auto && granted.contains(&e);

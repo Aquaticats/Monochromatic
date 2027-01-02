@@ -57,6 +57,7 @@ fn the_listing_names_the_options_each_rule_reads() {
         ("markdown/lfs-image-url", vec!["exclude", "max-image-bytes"]),
         ("rust/folder-uses-links", vec!["allow"]),
         ("rust/file-order-in-folder", vec!["allow"]),
+        ("rust/only-the-library-takes-connections", vec!["allow"]),
     ] {
         let row = lines
             .iter()
@@ -87,14 +88,16 @@ const UNFIXABLE_MARKDOWN: [&str; 5] = [
 ///  the budget and documentation ratchets,
 ///  the compiler-backed closure check,
 ///  which rustc's own `expect` attribute controls,
+///  the connection-listening ratchet,
 ///  and the two crate-wide layout checks,
 ///  whose findings belong to a folder or a loop of files rather than to one source line.
-const UNSUPPRESSIBLE_RUST: [&str; 5] = [
+const UNSUPPRESSIBLE_RUST: [&str; 6] = [
     "rust/max-lines",
     "rust/require-rustdoc",
     "rust/avoidable-closure",
     "rust/folder-uses-links",
     "rust/file-order-in-folder",
+    "rust/only-the-library-takes-connections",
 ];
 
 /// The listing has one JSON object per registered rule,
@@ -145,13 +148,14 @@ fn the_listing_describes_every_registered_rule_in_order() {
 
 /// Exactly the line budget,
 ///  the documentation requirement,
-///  the compiler-backed closure check and every shell rule refuse inline directives,
+///  the compiler-backed closure check,
+///  the connection ratchet and every shell rule refuse inline directives,
 ///  and the lookup answers by the identifier a finding carries.
 ///  The closure check is suppressed by rustc's own `expect` attribute only,
 ///  and the shell rules are held by configuration ratchets only.
 #[test]
 fn only_the_budget_rustdoc_closure_and_shell_rules_declare_themselves_unsuppressible() {
-    // Suppressibility is exactly the rules outside the shell namespace and the five crate-wide Rust ratchets.
+    // Suppressibility is exactly the rules outside the shell namespace and the six crate-wide Rust ratchets.
     for id in RULE_IDS {
         let rule = rule_info(*id).expect("registered rule is described");
         let suppressible: bool = !(id.starts_with("shell/") || UNSUPPRESSIBLE_RUST.contains(id));

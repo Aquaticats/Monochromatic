@@ -62,14 +62,14 @@ use super::*;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function choose(c: Closeups, sending: Sending, sprites: Sprites, view: View, stage: Stage, time: Time,
+/// function choose(closeups: Closeups, sending: Sending, sprites: Sprites, view: View, stage: Stage, time: Time,
 ///                 atOnce: AtOnce | undefined, never: NoCloseups | undefined,
 ///                 packs: CompressedImageFormatSupport | undefined,
 ///                 images: Assets<Image>, buffers: Assets<ShaderBuffer>, pics: Assets<SpriteMaterial>): void
 /// ```
 #[allow(clippy::too_many_arguments)]
 pub(super) fn choose(
-    mut c: ResMut<Closeups>,
+    mut closeups: ResMut<Closeups>,
     mut sending: ResMut<Sending>,
     (sprites, view, stage, time): (Res<Sprites>, Res<View>, Res<Stage>, Res<Time<bevy::time::Real>>),
     (at_once, never, packs): (Option<Res<AtOnce>>, Option<Res<NoCloseups>>, Option<Res<CompressedImageFormatSupport>>),
@@ -77,7 +77,7 @@ pub(super) fn choose(
     mut buffers: ResMut<Assets<ShaderBuffer>>,
     mut pics: ResMut<Assets<SpriteMaterial>>,
 ) {
-    let c = &mut *c;
+    let c = &mut *closeups;
     if never.is_some() || packs.is_none_or(|p| return !p.0.contains(CompressedImageFormats::BC)) {
         return;
     }
@@ -171,11 +171,11 @@ pub(super) fn choose(
     }
     let ids = [c.colour.id(), c.faces.id(), c.glow.id(), c.depth.id()];
     let mut changed = false;
-    let mut arrive = |c: &mut Closeups, m: Made| {
-        c.views[m.view].making = false;
-        if let Some(at) = c.spot(m.side, c.views[m.view].want) {
-            c.put(m.view, m.side, at);
-            c.views[m.view].slab = m.slab;
+    let mut arrive = |state: &mut Closeups, m: Made| {
+        state.views[m.view].making = false;
+        if let Some(at) = state.spot(m.side, state.views[m.view].want) {
+            state.put(m.view, m.side, at);
+            state.views[m.view].slab = m.slab;
             sending.0.push((at, ids, m));
             changed = true;
         }
@@ -188,21 +188,21 @@ pub(super) fn choose(
                 s.spawn(|| {
                     let all = bake::models::all();
                     loop {
-                        let Some((v, side)) = jobs.lock().unwrap().pop() else { break };
+                        let Some((v, side)) = jobs.lock().expect("the close-up job list lock is only held while taking a job").pop() else { break };
                         let m = make(&all, v, side);
-                        done.lock().unwrap().push(m);
+                        done.lock().expect("the finished close-up list lock is only held while adding a picture").push(m);
                     }
                 });
             }
         });
-        for m in done.into_inner().unwrap() {
+        for m in done.into_inner().expect("no worker panicked while holding the finished close-up list") {
             let v = m.view;
             arrive(c, m);
             c.views[v].shows = 1.0;
         }
     } else {
         // One a frame at most: each is a megabyte to copy.
-        let done = c.bench.done.lock().unwrap().pop();
+        let done = c.bench.done.lock().expect("the finished close-up queue lock is only held while taking a picture").pop();
         if let Some(m) = done {
             arrive(c, m);
         }
@@ -212,7 +212,7 @@ pub(super) fn choose(
             && c.spot(c.views[next].need, c.views[next].want).is_some()
         {
             c.views[next].making = true;
-            c.bench.jobs.lock().unwrap().0.push((next, c.views[next].need));
+            c.bench.jobs.lock().expect("the close-up job queue lock is only held while adding a job").0.push((next, c.views[next].need));
             c.bench.more.notify_one();
         }
     }

@@ -213,15 +213,15 @@ use super::harm;
 pub(super) fn camera(mut view: ResMut<View>, scroll: Res<Scroll>, planes: Query<(&Plane, &Body)>, fixed: Res<Time<Fixed>>, time: Res<Time>, mode: Res<State<Mode>>, mut bits: ResMut<Bits>) {
     let dt = time.delta_secs();
     let k = fixed.overstep_fraction();
-    let y = scroll.prev + (scroll.y - scroll.prev) * k;
+    let smoothed = scroll.prev + (scroll.y - scroll.prev) * k;
     // The planes pull ahead a little as they speed up.
     let want = scroll.speed * 0.10;
     bits.swell += (want - bits.swell) * (1.0 - (-dt * 2.2).exp());
     // Slide forward a little over a climbing plane, so it stays off the top of the screen.
     if let Some((_, b)) = planes.iter().find(|(p, _)| return p.lead && p.status != Status::Lost) {
-        let want = t::behind(b.prev.z + (b.pos.z - b.prev.z) * k);
-        let lag = if bits.back == 0.0 || (want - bits.back).abs() < 0.6 { 1.0 } else { 1.0 - (-dt * 5.0).exp() };
-        bits.back += (want - bits.back) * lag;
+        let wanted_back = t::behind(b.prev.z + (b.pos.z - b.prev.z) * k);
+        let lag = if bits.back == 0.0 || (wanted_back - bits.back).abs() < 0.6 { 1.0 } else { 1.0 - (-dt * 5.0).exp() };
+        bits.back += (wanted_back - bits.back) * lag;
     }
     let live = !matches!(mode.get(), Mode::Paused);
     if live {
@@ -230,7 +230,7 @@ pub(super) fn camera(mut view: ResMut<View>, scroll: Res<Scroll>, planes: Query<
         bits.hurt = (bits.hurt - dt * 1.5).max(0.0);
         bits.white = (bits.white - dt * 3.0).max(0.0);
     }
-    let y = if *mode.get() == Mode::Title { t::TITLE_FROM + (bits.clock * 9.0) % t::TITLE_LONG } else { y - bits.back - bits.swell };
+    let y = if *mode.get() == Mode::Title { t::TITLE_FROM + (bits.clock * 9.0) % t::TITLE_LONG } else { smoothed - bits.back - bits.swell };
     let aspect = view.aspect;
     *view = View::at(y, aspect);
     let s = bits.shake * bits.shake * 1.5;
@@ -245,7 +245,6 @@ pub(super) fn drift(time: Res<Time>, mode: Res<State<Mode>>, terrain: Res<Terrai
     }
     let dt = time.delta_secs().min(0.1);
     let home = planes.iter().find(|(p, _)| return p.lead && p.status != Status::Lost).map(|(_, b)| return b.pos);
-    let bits = &mut *bits;
 
     // Dust rolls out while a building comes down.
     let mut ruins = std::mem::take(&mut bits.ruins);
@@ -351,9 +350,9 @@ pub(super) fn drift(time: Res<Time>, mode: Res<State<Mode>>, terrain: Res<Terrai
         if bits.roll() < dt * 9.0 {
             let p = at.pos.extend(at.base + at.tall * bits.within(0.3, 1.0)) + bits.way() * at.r * 0.8;
             let v = Vec3::new(bits.within(-3.0, 5.0), bits.within(-3.0, 1.0), bits.within(8.0, 17.0));
-            let mut p = Bit::new(Look::Spark, p, v, bits.within(0.6, 1.3), (0.2, 0.05), Vec3::new(1.9, 0.8, 0.18));
-            p.drag = 0.8;
-            bits.add(p);
+            let mut bit = Bit::new(Look::Spark, p, v, bits.within(0.6, 1.3), (0.2, 0.05), Vec3::new(1.9, 0.8, 0.18));
+            bit.drag = 0.8;
+            bits.add(bit);
         }
         if bits.roll() < dt * 4.0 {
             let mut p = Bit::new(Look::Smoke { heat: 0.0 }, at.pos.extend(at.base + at.tall * 0.8), Vec3::new(bits.within(1.0, 3.0), 0.0, bits.within(6.0, 9.0)), bits.within(1.8, 3.0), (2.4, 7.5), Vec3::new(0.07, 0.058, 0.08));
@@ -368,7 +367,7 @@ pub(super) fn drift(time: Res<Time>, mode: Res<State<Mode>>, terrain: Res<Terrai
         if !at.kind.factory() || !sites.standing(i) || !(-60.0..230.0).contains(&(at.pos.y - scroll.y)) {
             continue;
         }
-        let up = |x: f32, y: f32, z: f32| {
+        let on_site = |x: f32, y: f32, z: f32| {
             let (sn, cs) = at.rot.sin_cos();
             return (at.pos + Vec2::new(x * cs - y * sn, x * sn + y * cs) * at.r).extend(at.base + at.tall * z)
         };
@@ -376,7 +375,7 @@ pub(super) fn drift(time: Res<Time>, mode: Res<State<Mode>>, terrain: Res<Terrai
             Built::TankWorks => {
                 for (x, z) in [(-0.62, 1.0), (0.50, 0.88)] {
                     if bits.roll() < dt * 5.0 {
-                        let mut b = Bit::new(Look::Smoke { heat: 0.0 }, up(x, 0.60, z), Vec3::new(bits.within(1.0, 3.0), bits.within(-0.4, 0.4), bits.within(5.0, 7.5)), bits.within(2.2, 3.4), (1.2, bits.within(4.5, 6.5)), Vec3::new(0.16, 0.12, 0.19));
+                        let mut b = Bit::new(Look::Smoke { heat: 0.0 }, on_site(x, 0.60, z), Vec3::new(bits.within(1.0, 3.0), bits.within(-0.4, 0.4), bits.within(5.0, 7.5)), bits.within(2.2, 3.4), (1.2, bits.within(4.5, 6.5)), Vec3::new(0.16, 0.12, 0.19));
                         b.alpha = 0.6;
                         bits.add(b);
                     }
@@ -385,7 +384,7 @@ pub(super) fn drift(time: Res<Time>, mode: Res<State<Mode>>, terrain: Res<Terrai
             Built::Yard | Built::Shipyard => {
                 if bits.roll() < dt * 7.0 {
                     let (x, y) = if at.kind == Built::Yard { (bits.within(-0.25, 0.25), bits.within(-0.25, 0.25)) } else { (bits.within(-0.3, 0.3), bits.within(-0.6, 0.6)) };
-                    let from = up(x, y, if at.kind == Built::Yard { 0.62 } else { 0.42 });
+                    let from = on_site(x, y, if at.kind == Built::Yard { 0.62 } else { 0.42 });
                     for _ in 0..3 {
                         let v = Vec3::new(bits.within(-5.0, 5.0), bits.within(-6.0, 2.0), bits.within(3.0, 9.0));
                         let mut p = Bit::new(Look::Spark, from, v, bits.within(0.25, 0.5), (0.24, 0.05), Vec3::new(2.0, 1.2, 0.45));
@@ -399,7 +398,7 @@ pub(super) fn drift(time: Res<Time>, mode: Res<State<Mode>>, terrain: Res<Terrai
         let _ = s;
     }
 
-    harm::smoke(bits, &terrain, &sites, scroll.y, dt);
+    harm::smoke(&mut *bits, &terrain, &sites, scroll.y, dt);
     // Ruins smoke for the rest of the game.
     for (i, s) in sites.list.iter().enumerate() {
         let at = terrain.sites[i];

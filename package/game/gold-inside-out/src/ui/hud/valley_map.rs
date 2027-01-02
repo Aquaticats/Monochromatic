@@ -213,9 +213,9 @@ pub(super) fn foe_marks(stage: Res<Stage>, foes: Query<(&Foe, &Body)>, mut marks
     }
     let list: Vec<Vec2> = foes.iter().filter(|(f, _)| return f.kind.moves()).map(|(_, b)| return on_map(b.pos.truncate(), &stage.0)).collect();
     for (m, mut n) in &mut marks {
-        let at = list.get(m.0);
-        n.display = if at.is_some() { Display::Flex } else { Display::None };
-        if let Some(at) = at {
+        let place = list.get(m.0);
+        n.display = if place.is_some() { Display::Flex } else { Display::None };
+        if let Some(at) = place {
             (n.left, n.top) = (px(at.x - 1.5), px((at.y - 1.5).clamp(0.0, MAP_TALL - 3.0)));
         }
     }

@@ -250,8 +250,8 @@ impl Plugin for UiPlugin {
 /// Screens that are touched are small,
 /// so everything is bigger there.
 fn fit(cam: Query<&Camera, With<ScreenCamera>>, hand: Res<Hand>, mut scale: ResMut<UiScale>, window: Query<&Window>) {
-    let (Some(cam), Some(w)) = (cam.iter().next(), window.iter().next()) else { return };
-    let Some(v) = &cam.viewport else { return };
+    let (Some(camera), Some(w)) = (cam.iter().next(), window.iter().next()) else { return };
+    let Some(v) = &camera.viewport else { return };
     let size = v.physical_size.as_vec2() / w.scale_factor();
     let want = if *hand == Hand::Touch { (size.y / 560.0).min(size.x / 1080.0) } else { (size.y / 720.0).min(size.x / 1150.0) }.max(0.3);
     if (scale.0 - want).abs() > 0.001 {

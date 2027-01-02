@@ -157,12 +157,12 @@ pub(super) fn planes(frame: &mut FrameDraw, planes: &Query<(Entity, &Plane, &Bod
         if on > 0.0 && p.flying() && !dry {
             lamps.beam(at + q * (Vec3::Y * t::PLANE_SIZE), q * Vec3::new(0.0, 0.945, -0.326), Vec3::new(2.3, 2.4, 2.75) * on, 200.0, 19.0);
         }
-        for (side, col) in [(-1.0, Vec3::new(0.05, 1.05, 1.25)), (1.0, Vec3::new(1.30, 0.08, 0.90))] {
+        for (side, lamp) in [(-1.0, Vec3::new(0.05, 1.05, 1.25)), (1.0, Vec3::new(1.30, 0.08, 0.90))] {
             let tip = at + q * (Vec3::new(0.95 * side, -0.18, 0.10) * t::PLANE_SIZE);
             if on > 0.0 {
-                out.halo(tip, 2.0, col, 0.7 * on);
-                lamps.add(tip + q * Vec3::new(side * 0.6, -1.5, 3.0), col * 0.75 * on, 13.0, 4.0);
-                lamps.add(tip - Vec3::Z * 1.5, col * 0.45 * on, 21.0, 3.5);
+                out.halo(tip, 2.0, lamp, 0.7 * on);
+                lamps.add(tip + q * Vec3::new(side * 0.6, -1.5, 3.0), lamp * 0.75 * on, 13.0, 4.0);
+                lamps.add(tip - Vec3::Z * 1.5, lamp * 0.45 * on, 21.0, 3.5);
             }
         }
         // Smoke when the hull is weak.
@@ -176,11 +176,11 @@ pub(super) fn planes(frame: &mut FrameDraw, planes: &Query<(Entity, &Plane, &Bod
         let out_of = leak(p, up);
         if live && p.flying() && !dry && out_of > 0.03 {
             let n = dt * (10.0 + 60.0 * out_of);
-            let n = n as i32 + (bits.roll() < n.fract()) as i32;
-            for _ in 0..n {
-                let from = at + q * Vec3::new(-1.7 + bits.within(-0.3, 0.3), -1.5 + bits.within(-1.5, 1.5), -0.5);
+            let count = n as i32 + (bits.roll() < n.fract()) as i32;
+            for _ in 0..count {
+                let origin = at + q * Vec3::new(-1.7 + bits.within(-0.3, 0.3), -1.5 + bits.within(-1.5, 1.5), -0.5);
                 let big = 0.4 + 0.6 * out_of.min(1.3);
-                let mut s = Bit::new(Look::Smoke { heat: 0.0 }, from, v * 0.12 - Vec3::Z * bits.within(1.5, 4.0), bits.within(0.7, 1.2), (big * 0.7, big * 2.6), Vec3::new(0.86, 0.74, 0.50));
+                let mut s = Bit::new(Look::Smoke { heat: 0.0 }, origin, v * 0.12 - Vec3::Z * bits.within(1.5, 4.0), bits.within(0.7, 1.2), (big * 0.7, big * 2.6), Vec3::new(0.86, 0.74, 0.50));
                 s.alpha = (0.28 + 0.4 * out_of).min(0.75);
                 bits.add(s);
             }
@@ -264,10 +264,10 @@ pub(super) fn plane_marks(frame: &mut FrameDraw, planes: &Query<(Entity, &Plane,
         let nose = to.map_or(mid, |a| return limit(a, mid, cone));
         // How far the guns can turn: a broken line on the land, around everything they can reach.
         let rim = arm.reach(up).1.min(150.0);
-        let rim_of = |mid: Vec3| {
-            let across = Vec3::Y.cross(Vec3::Z).lerp(mid.any_orthonormal_vector(), if mid.x.abs() > 0.9 { 1.0 } else { 0.0 });
-            let across = (across - mid * across.dot(mid)).normalize_or(Vec3::X);
-            return (across, across.cross(mid))
+        let rim_of = |aim: Vec3| {
+            let across = Vec3::Y.cross(Vec3::Z).lerp(aim.any_orthonormal_vector(), if aim.x.abs() > 0.9 { 1.0 } else { 0.0 });
+            let side = (across - aim * across.dot(aim)).normalize_or(Vec3::X);
+            return (side, side.cross(aim))
         };
         let (across, over) = rim_of(mid);
         let edge = |i: usize| {
@@ -286,19 +286,19 @@ pub(super) fn plane_marks(frame: &mut FrameDraw, planes: &Query<(Entity, &Plane,
         };
         let ring: Vec<(Vec3, f32)> = (0..60).map(edge).collect();
         for i in (0..60).filter(|i| return i % 3 != 2) {
-            let (a, b) = (ring[i], ring[(i + 1) % 60]);
-            if (a.1 - b.1).abs() < 16.0 {
-                let r = view.project(a.0).1 * view.k * 0.0016;
-                out.streak(a.0, b.0, r, Vec3::new(0.45, 1.25, 1.15), 0.42, 1.0);
+            let (this, next) = (ring[i], ring[(i + 1) % 60]);
+            if (this.1 - next.1).abs() < 16.0 {
+                let r = view.project(this.0).1 * view.k * 0.0016;
+                out.streak(this.0, next.0, r, Vec3::new(0.45, 1.25, 1.15), 0.42, 1.0);
             }
         }
         // The same size on the screen however far away it is.
         let sized = |q: Vec3| return view.project(q).1 * view.k * 0.026;
         // The mouse itself, where the guns cannot follow it.
-        if let Some(to) = pointer.at
-            && between((to - at).normalize_or(Vec3::Y), mid) > cone
+        if let Some(mouse_pos) = pointer.at
+            && between((mouse_pos - at).normalize_or(Vec3::Y), mid) > cone
         {
-            out.glow(to - view.fwd * 3.0, 1.5, Vec3::new(1.6, 0.75, 0.5), 0.8, 0.4);
+            out.glow(mouse_pos - view.fwd * 3.0, 1.5, Vec3::new(1.6, 0.75, 0.5), 0.8, 0.4);
         }
         if arm.sight(up).is_none() {
             // Lightning has no place where it lands: show where it is pointed.
@@ -329,11 +329,11 @@ pub(super) fn plane_marks(frame: &mut FrameDraw, planes: &Query<(Entity, &Plane,
             }
             let open = dots.iter().find(|d| return d.1 < 0.0).map(|d| return d.0);
             let mark = end.or(open).unwrap_or(q);
-            let site = end.and_then(|q| return terrain.site_at(q.truncate() + Vec2::Y * 0.8)).filter(|&i| return sites.standing(i) && terrain.sites[i].kind != Built::Pad);
-            let col = if site.is_some() { Vec3::new(2.0, 1.15, 0.30) } else { Vec3::new(0.45, 1.25, 1.15) };
-            out.mark(0, mark - Vec3::Y * 0.8, sized(mark), false, 0.0, col * 1.4, 1.0, true);
-            for (q, d) in dots.iter().filter(|d| return d.1 > 0.0 && d.1 < far - 4.0) {
-                out.glow(*q, 0.45 + d * 0.002, col * 0.7, 0.55, 0.0);
+            let site = end.and_then(|end_at| return terrain.site_at(end_at.truncate() + Vec2::Y * 0.8)).filter(|&i| return sites.standing(i) && terrain.sites[i].kind != Built::Pad);
+            let mark_col = if site.is_some() { Vec3::new(2.0, 1.15, 0.30) } else { Vec3::new(0.45, 1.25, 1.15) };
+            out.mark(0, mark - Vec3::Y * 0.8, sized(mark), false, 0.0, mark_col * 1.4, 1.0, true);
+            for (dot, d) in dots.iter().filter(|d| return d.1 > 0.0 && d.1 < far - 4.0) {
+                out.glow(*dot, 0.45 + d * 0.002, mark_col * 0.7, 0.55, 0.0);
             }
         }
         // What you fly into if you do nothing.
