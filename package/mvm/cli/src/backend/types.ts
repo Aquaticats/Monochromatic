@@ -630,6 +630,12 @@ export type Backend = {
      its guest by a route carrying input refuses `forward` rather than ignoring it.
      */
     readonly standardInput?: 'end' | 'forward';
+    /**
+     Whether a person typed this `exec`, or the MCP tool `exec_in_vm` asked it,
+     so a POSIX guest starts where a `run-commit` machine's command worked. MVM's
+     own calls leave it out.
+     */
+    readonly startWhereRunWorked?: boolean;
     readonly words: readonly string[];
   },) => Promise<ExecResult>;
 
