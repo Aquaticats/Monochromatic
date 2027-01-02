@@ -3814,6 +3814,9 @@ importers:
       '@monochromatic-dev/installing-a-user-unit-core-ts':
         specifier: workspace:*
         version: link:../../installing-a-user-unit/core-ts
+      '@monochromatic-dev/mvm-cli':
+        specifier: workspace:*
+        version: link:../../mvm/cli
       '@monochromatic-dev/pants-task-invocation-core':
         specifier: workspace:*
         version: link:../../pants-task-invocation/core

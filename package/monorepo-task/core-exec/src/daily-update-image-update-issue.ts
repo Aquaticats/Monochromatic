@@ -10,6 +10,10 @@
  @module
  */
 
+import { homedir, } from 'node:os';
+
+import { maskGcloudText, } from '@monochromatic-dev/mvm-cli/ts/backend/gcloud-command-masking.ts';
+
 import { outcomeWords, } from './daily-update-check-outcome-words.ts';
 import { oneIssuePerMarker, } from './daily-update-check-pending-issues.ts';
 import type { ImageKeepingBackend, } from './daily-update-image-machine-probe.ts';
@@ -30,6 +34,34 @@ import type {
 import type { DailyUpdateEffects, } from './daily-update-run-types.ts';
 
 //region The issue
+
+/**
+ Masks provider identifiers in one failure line and shows the home folder as
+ `~`.
+
+ @param line - failure line the update printed
+
+ @returns the line safe to publish
+
+ @example
+ ```ts
+ issueFailureLine('mvm: renewing alpine failed: /home/me/.cache/mvm: ERROR in projects/blue-example-project');
+ ```
+ */
+function issueFailureLine(line: string,): string {
+  /**
+   Masked line, before the home folder is shortened.
+   */
+  const masked = maskGcloudText({ text: line, },);
+  /**
+   Home folder of the person reading the issue.
+   */
+  const home = homedir();
+  if (home.length <= 1)
+    return masked;
+  return masked.split(`${home}/`,)
+    .join('~/',);
+}
 
 /**
  The hidden line that names the backend of the failed image update, which a
@@ -74,9 +106,9 @@ export function renderImageUpdateIssue({
    */
   const marker = imageUpdateIssueMarker({ backend, },);
   /**
-   The failure lines the update printed, one for each image that failed.
+   The failure lines the update printed, masked for a public issue.
    */
-  const lines = record.failureLines ?? [];
+  const lines = (record.failureLines ?? []).map(issueFailureLine,);
   /**
    Text the issue quotes, or that the run printed no line.
    */
@@ -92,7 +124,7 @@ export function renderImageUpdateIssue({
    */
   const problem = imageUpdateFailureProblem({
     backend,
-    record,
+    record: record.failureLines === undefined ? record : { ...record, failureLines: lines, },
   },);
   /**
    Lines of the body.

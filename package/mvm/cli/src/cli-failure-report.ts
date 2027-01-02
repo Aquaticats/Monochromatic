@@ -9,6 +9,7 @@ import { inspect, } from 'node:util';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { REFUSAL_EXIT_STATUS, } from './branch-scan-exit-status.ts';
+import { maskGcloudText, } from './backend/gcloud/masking.ts';
 import { RUN_COMMIT_NO_MACHINE_EXIT_STATUS, } from './backend/run-commit/machine-gone.ts';
 import { RunCommitNoMachineError, } from './backend/run-commit/no-machine-error.ts';
 
@@ -64,7 +65,7 @@ export function reportCliFailure({
       : caughtValueText(error,)
         .split('\n',)
         .map(function prefixed(line,) {
-          return `mvm: ${line}`;
+          return `mvm: ${args.cmd === 'update' ? maskGcloudText({ text: line, },) : line}`;
         },)
         .join('\n',),
   );

@@ -99,6 +99,23 @@ const UBUNTU_OLD = `${PODMAN_DEV_TOOLS_IMAGE_NAME}:older`;
 const CACHYOS_OLD = `${PODMAN_DEV_TOOLS_CACHYOS_IMAGE_NAME}:older`;
 
 /**
+ A stand-in for the error text of Google, built the way gcloud's messages name
+ a resource path, a project number and a service account, from the shapes in
+ `package/mvm/cli/src/backend/gcloud/gcloud-backend.unit.test.ts` and the
+ warnings of Google's Compute Engine API; it is a stand-in and no capture of a
+ provider answer.
+ */
+const GOOGLE_ERROR_TEXT = 'ERROR: (gcloud.compute.instances.list) PERMISSION_DENIED: Required "compute.instances.list" permission for "projects/blue-example-project/zones/us-central1-a" for 123456789012-compute@developer.gserviceaccount.com (project number 1234567890123456789) at 203.0.113.7 https://compute.googleapis.com/compute/v1/projects/blue-example-project/zones/us-central1-a';
+
+/**
+ A stand-in for a Beam error line carrying an address and a VM handle, copied
+ from the masking case of `maskBeamText` in
+ `package/mvm/cli/src/backend/beam/beam-parts.unit.test.ts`; the text is a test
+ stand-in and no capture of a Beam answer.
+ */
+const BEAM_ERROR_TEXT = 'connect https://app.beam.cloud/ws vm-0123456789abcdef 203.0.113.7 2001:db8::1 550e8400-e29b-41d4-a716-446655440000 user@example.com and running at once';
+
+/**
  Runs the daily update's Podman command against a fresh stand-in world.
 
  @param containers - containers the stand-in starts with
@@ -115,10 +132,12 @@ const CACHYOS_OLD = `${PODMAN_DEV_TOOLS_CACHYOS_IMAGE_NAME}:older`;
  ```
  */
 async function dailyPodmanUpdate({
+  buildRefusalText,
   containers = [],
   images,
   refusedBuildsOf = [],
 }: {
+  readonly buildRefusalText?: string;
   readonly containers?: readonly SeededContainer[];
   readonly images: readonly string[];
   readonly refusedBuildsOf?: readonly string[];
@@ -152,6 +171,7 @@ async function dailyPodmanUpdate({
     join(state, 'state.json',),
     JSON.stringify({
       builds: [],
+      ...(buildRefusalText === undefined ? {} : { buildRefusalText, }),
       containers,
       images: seeded,
       refusedBuildsOf,
@@ -275,6 +295,38 @@ await describe({
         expect(run.left,).toContain(CACHYOS_OLD,);
         expect(run.left,).toContain(CACHYOS_CURRENT,);
         expect(run.output,).toContain(`kept ${CACHYOS_OLD} because a container uses it`,);
+      },
+    },),
+    it({
+      name: 'masks provider identifiers in the failure line of a refused build',
+      fn: async () => {
+        /**
+         Update whose Ubuntu build fails with provider words a failed command
+         printed.
+         */
+        const run = await dailyPodmanUpdate({
+          buildRefusalText: `Error: the stand-in refuses to build ${UBUNTU_CURRENT}: ${GOOGLE_ERROR_TEXT} ${BEAM_ERROR_TEXT}`,
+          images: [],
+          refusedBuildsOf: [PODMAN_DEV_TOOLS_IMAGE_NAME,],
+        },);
+        expect(run.status,).toBe(1,);
+        for (const secret of [
+          'blue-example-project',
+          '1234567890123456789',
+          '123456789012-compute@developer.gserviceaccount.com',
+          '203.0.113.7',
+          '2001:db8::1',
+          'vm-0123456789abcdef',
+          '550e8400-e29b-41d4-a716-446655440000',
+          'user@example.com',
+          'app.beam.cloud',
+        ]) {
+          expect(run.output,).not.toContain(secret,);
+        }
+        expect(run.output,).toContain('renewing the ubuntu dev-tools image failed',);
+        expect(run.output,).toContain('podman build',);
+        expect(run.output,).toContain('exited 125',);
+        expect(run.output,).toContain(PODMAN_DEV_TOOLS_IMAGE_NAME,);
       },
     },),
     it({

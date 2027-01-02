@@ -7,6 +7,7 @@
 export * from './gcloud/exports-for-built-artifact-verification.ts';
 export * from './rental-kind.ts';
 export * from './gcloud/exports-for-iap-tunnel-verification.ts';
+export { reportCliFailure, } from '../cli-failure-report.ts';
 export { runCommitInAMachine, } from '../run-commit-command.ts';
 export { RUN_COMMIT_NO_MACHINE_EXIT_STATUS, } from './run-commit/machine-gone.ts';
 export { RunCommitNoMachineError, } from './run-commit/no-machine-error.ts';

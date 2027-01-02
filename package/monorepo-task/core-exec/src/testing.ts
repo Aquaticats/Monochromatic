@@ -118,6 +118,10 @@ export {
   imageUpdateFailureProblem,
   takeImageUpdateFailure,
 } from './daily-update-image-update-failures.ts';
+export {
+  imageUpdateIssueMarker,
+  renderImageUpdateIssue,
+} from './daily-update-image-update-issue.ts';
 export * from './testing-daily-update.ts';
 export {
   EXPENSIVE_UNIT_TESTS_LEFT_OUT,

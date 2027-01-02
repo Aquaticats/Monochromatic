@@ -51,6 +51,11 @@ type FakeState = {
    */
   refusedBuildsOf?: string[];
   /**
+   Standard-error line a refused build writes instead of the stand-in's own,
+   for a case that plants words a failure line must mask.
+   */
+  buildRefusalText?: string;
+  /**
    Container names whose `rm --force` the stand-in refuses.
    */
   refusedRemovalsOf?: string[];
@@ -449,7 +454,7 @@ async function buildOf({
   },)) {
     // Stand-in words and status, not captured from Podman: a test only needs a build that fails.
     process.stderr
-      .write(`Error: the stand-in refuses to build ${reference}\n`,);
+      .write(`${state.buildRefusalText ?? `Error: the stand-in refuses to build ${reference}`}\n`,);
     return 125;
   }
   if (reference !== '') {

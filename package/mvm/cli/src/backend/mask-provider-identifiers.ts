@@ -57,6 +57,16 @@ const OPAQUE_TOKEN_MIN_LENGTH = 32;
  */
 const MVM_NAME_PREFIX = 'mvm-';
 
+/**
+ Prefix of a Beam VM handle.
+ */
+const BEAM_VM_HANDLE_PREFIX = 'vm-';
+
+/**
+ Shortest identifier body after the Beam VM handle prefix that is masked.
+ */
+const BEAM_VM_HANDLE_MIN_BODY = 8;
+
 //endregion Constants
 
 //region Character tests
@@ -289,8 +299,34 @@ function looksLikeOpaqueToken(token: string,): boolean {
 }
 
 /**
+ Whether a token is a Beam VM handle: the `vm-` prefix followed by a long
+ identifier body of letters, digits, hyphens or underscores.
+
+ @param token - one token of output
+
+ @returns whether the token is a Beam VM handle
+
+ @example
+ ```ts
+ looksLikeBeamVmHandle('vm-0123456789abcdef'); // true
+ looksLikeBeamVmHandle('vm-dev'); // false
+ ```
+ */
+function looksLikeBeamVmHandle(token: string,): boolean {
+  if (!token.startsWith(BEAM_VM_HANDLE_PREFIX,))
+    return false;
+  if (token.length <= (BEAM_VM_HANDLE_PREFIX.length + BEAM_VM_HANDLE_MIN_BODY))
+    return false;
+  return token.slice(BEAM_VM_HANDLE_PREFIX.length,)
+    .split('',)
+    .every(function handleChar(c,) {
+      return isAsciiLetter(c,) || isDecimalDigit(c,) || (c === '-') || (c === '_');
+    },);
+}
+
+/**
  Whether one token has a shape masked whole: an address, a UUID or digest, a
- numeric provider identifier, an email or a long opaque token.
+ numeric provider identifier, an email, a long opaque token or a Beam VM handle.
 
  @param token - one token of output
 
@@ -308,6 +344,7 @@ export function looksMaskedWhole(token: string,): boolean {
     || looksLikeUuid(token,)
     || looksLikeNumericIdentifier(token,)
     || looksLikeOpaqueToken(token,)
+    || looksLikeBeamVmHandle(token,)
     || (token.includes('@',) && token.includes('.',));
 }
 
