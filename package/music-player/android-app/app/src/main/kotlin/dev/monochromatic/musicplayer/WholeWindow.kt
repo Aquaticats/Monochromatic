@@ -17,6 +17,8 @@ package dev.monochromatic.musicplayer
 // ```
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.KeyEvent
@@ -58,20 +60,24 @@ internal fun <T> Prop<T>.setIfChanged(next: T) {
     }
 }
 
-// What:     `handToWindow { ... }` runs its block while the host composes, before the window below it is drawn.
-//           `Snapshot.withoutReadObservation` lets the block compare with what the window holds without the host
-//           being run again when that changes.
-// Why:      An effect runs after the drawing, so each value would reach the screen one frame late, and the first frame
-//           of the app would show an empty window. `rememberUpdatedState` of Compose writes in the same way.
+// What:     `handToWindow { ... }` runs its block once before the window is drawn for the first time, and then after
+//           each drawing of the host. `remember { }` runs its block only the first time, and `SideEffect { }` runs
+//           its block when a drawing is done.
+// Why:      The first frame of the app then already shows the songs and the folder. Later values go in afterwards: a
+//           value written while the window is being drawn can be missed by a part of it that is already done.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function handToWindow(write: () => void): void { untracked(write); } // called before the window renders
+// function useHandToWindow(write: () => void): void { useState(() => write()); useEffect(() => write()); }
 // ```
-/** Writes what the window shows now, in time for the frame that is being made. */
+/** Writes what the window shows, before its first frame and after each change. */
 @Composable
 internal fun handToWindow(write: () -> Unit) {
-    Snapshot.withoutReadObservation(write)
+    remember {
+        Snapshot.withoutReadObservation(write)
+        true
+    }
+    SideEffect(write)
 }
 
 // What:     `internal class WholeWindow` holds the generated window's state and the two lists the app draws in it.
@@ -120,6 +126,16 @@ internal fun wholeWindowDrawing(
     // Title TalkBack says when the open page appears, or null for a page that says none.
     openPageTitle: String?,
 ) {
+    /** Size of the system's window, which is known before anything is measured. */
+    val size = LocalWindowInfo.current.containerDpSize
+    remember(window) {
+        // The panes divide the width, so without it the first frame would put everything into one wide pane.
+        Snapshot.withoutReadObservation {
+            if (window.state.assignedWidth <= 0f) window.state.assignedWidth = size.width.value
+            if (window.state.assignedHeight <= 0f) window.state.assignedHeight = size.height.value
+        }
+        size
+    }
     generatedScreenHost(fold = fold, reducedMotionProperty = window.state.reducedMotion) {
         deckLabelAnswers(widthBeforeLayout = LocalWindowInfo.current.containerDpSize.width.value)
         AppWindow(
