@@ -63,7 +63,10 @@ export {
   isCompletionFailure,
   isBackendFailure,
   isNoResponseInTimeFailure,
+  blockedByLabelOf,
+  hasBlockedByLabelOpening,
   hasOpenAiPolicyOpening,
+  hasOpenAiPolicyOpeningAnywhere,
   isPolicyStop,
   isRateLimit,
 } from './provider-failure-readings.ts';
