@@ -241,10 +241,7 @@ fn help_calls_answer_without_starting_node() {
             "mvm scan-a-branch: scan what a branch adds",
         ),
         (&["ls", "--help"], "Usage: mvm ls"),
-        (
-            &["shutdown", "--help"],
-            "End the account's server",
-        ),
+        (&["shutdown", "--help"], "End the account's server"),
         (
             &["run-commit", "--help"],
             "Run a command line on a fresh machine",

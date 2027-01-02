@@ -663,7 +663,7 @@ fn shutdown_waits_for_a_running_command_and_the_server_takes_no_new_one() {
         (SERVER_IDLE_MS_ENV, "5000"),
         (SERVER_BUILD_ID_ENV, BUILD_ID),
     ];
-    let mut in_flight: Child = program_command(
+    let in_flight: Child = program_command(
         &sandbox,
         server.api_url.as_str(),
         &["--backend", "gcloud", "list"],
@@ -689,10 +689,7 @@ fn shutdown_waits_for_a_running_command_and_the_server_takes_no_new_one() {
         "shutdown of a busy server must succeed: stderr={:?}",
         String::from_utf8_lossy(output.stderr.as_slice())
     );
-    let _line: String = assert_one_line(
-        &output,
-        &["waits for", "command", "takes no new command"],
-    );
+    let _line: String = assert_one_line(&output, &["waits for", "command", "takes no new command"]);
     let _ = take_counts(&server.log);
     let second: Output = run_list(&sandbox, server.api_url.as_str(), &env);
     assert_same_answer(
@@ -700,8 +697,7 @@ fn shutdown_waits_for_a_running_command_and_the_server_takes_no_new_one() {
         &baseline,
         "a new command after the end request starts a new server",
     );
-    let (connections_after, requests_after): (usize, Vec<String>) =
-        take_counts(&server.log);
+    let (connections_after, requests_after): (usize, Vec<String>) = take_counts(&server.log);
     assert!(
         connections_after > 0,
         "the old server takes no new command, so the new command starts a new server with its own provider connection: requests={requests_after:?}"

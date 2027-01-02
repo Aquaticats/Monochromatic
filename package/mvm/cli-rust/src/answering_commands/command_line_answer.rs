@@ -125,7 +125,7 @@ use crate::answering_commands::spot_providers_answer::answer as spot_providers_a
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { answerShutdown, refusalOfGlobalWords } from './shutdown-command.ts';
+/// // No TypeScript import: only the Rust program has shutdown.
 /// ```
 use crate::answering_commands::shutdown_answer::{
     answer as shutdown_answer,
@@ -303,6 +303,32 @@ struct IssuedCommandLine {
     backend_value: String,
 }
 
+/// Turn one answer's hand-over wish or streams into the whole command line's answer.
+/// What:
+///     `answer_of_sizes` maps a hand-over wish to `Answer::HandOver`
+///     and copies the streams and status into `Answer::Answered`.
+/// Why:
+///     The shutdown command and the backend answers read the same two shapes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answerOfSizes = (found: SizesAnswer): Answer => found.kind === 'handOver' ? { kind: 'handOver' } : { kind: 'answered', ...found };
+/// ```
+fn answer_of_sizes(found: SizesAnswer) -> Answer {
+    return match found {
+        SizesAnswer::HandOver => Answer::HandOver,
+        SizesAnswer::Answered {
+            stdout,
+            stderr,
+            status,
+        } => Answer::Answered {
+            stdout,
+            stderr,
+            status,
+        },
+    };
+}
+
 /// Answer one issued command line with help,
 /// a refusal,
 /// or a hand-over.
@@ -461,14 +487,12 @@ pub(crate) fn answer_with_server(
             // if (matches.subcommandName === 'shutdown') { const refusal = shutdownRefusal(rawWords, prefixBoundary); if (refusal) return { kind: 'backend', sentence: refusal }; return answered(shutdownAnswer(who)); }
             // ```
             if matches.subcommand_name() == Some("shutdown") {
-                if let Some(sentence) = shutdown_refusal(issued.raw_words.as_slice(), prefix_boundary) {
-                    return Answer::Backend { sentence };
+                if let Some(sentence) = shutdown_refusal(&issued.raw_words, prefix_boundary) {
+                    return Answer::Backend {
+                        sentence,
+                    };
                 }
-                let answer = shutdown_answer(who);
-                let SizesAnswer::Answered { stdout, stderr, status } = answer else {
-                    return Answer::HandOver;
-                };
-                return Answer::Answered { stdout, stderr, status };
+                return answer_of_sizes(shutdown_answer(who, server_streams.as_ref()));
             }
             // What: `rental_conflict_sentence` answers the refusal when both rental words were asked.
             // Why:  `--no-spot` beside `--rental spot` contradicts itself and stops before Node.
@@ -588,20 +612,12 @@ fn command_answer_of(
             who,
         )?
     };
-    return match found {
-        // The kept files were missing or old, so today's program answers.
-        SizesAnswer::HandOver => None,
-        // The listing was answered with today's streams and status.
-        SizesAnswer::Answered {
-            stdout,
-            stderr,
-            status,
-        } => Some(Answer::Answered {
-            stdout,
-            stderr,
-            status,
-        }),
-    };
+    // What: whether the kept files were missing or old, so today's program answers.
+    // Why:  a hand-over leaves the whole line to today's program.
+    if matches!(found, SizesAnswer::HandOver) {
+        return None;
+    }
+    return Some(answer_of_sizes(found));
 }
 
 /// The backend word one call names.

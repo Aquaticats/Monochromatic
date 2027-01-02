@@ -11,7 +11,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // shutdown-command.ts: refusalOfGlobalWords(...), answerShutdown(...)
+//! // No TypeScript file: only the Rust program has shutdown.
 //! ```
 
 /// Import the message type of a command that answered with streams or asked for a hand-over.
@@ -41,6 +41,7 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 /// import { SERVER_PROGRAM_NAME, SERVER_WAIT, buildOf } from './server-client-answer.js';
 /// ```
 use crate::answering_commands::server_client_answer::{
+    ClientStreams,
     SERVER_PROGRAM_NAME,
     SERVER_WAIT,
     build_of,
@@ -114,8 +115,7 @@ use std::io::ErrorKind;
 /// ```ts
 /// const ENDS_LINE = 'mvm: the server ends: it takes no new command and waits for any command it is running to finish';
 /// ```
-pub(crate) const ENDS_LINE: &str =
-    "mvm: the server ends: it takes no new command and waits for any command it is running to finish";
+pub(crate) const ENDS_LINE: &str = "mvm: the server ends: it takes no new command and waits for any command it is running to finish";
 
 /// What the command prints when no server is running and it succeeded.
 /// What:
@@ -141,8 +141,7 @@ pub(crate) const NO_SERVER_LINE: &str = "mvm: no server is running for this acco
 /// ```ts
 /// const BACKEND_REFUSAL = '--backend has no meaning for shutdown: shutdown ends the server of this account, which serves every backend';
 /// ```
-pub(crate) const BACKEND_REFUSAL: &str =
-    "--backend has no meaning for shutdown: shutdown ends the server of this account, which serves every backend";
+pub(crate) const BACKEND_REFUSAL: &str = "--backend has no meaning for shutdown: shutdown ends the server of this account, which serves every backend";
 
 /// The sentence refusing `--host` beside `shutdown`.
 /// What:
@@ -155,8 +154,7 @@ pub(crate) const BACKEND_REFUSAL: &str =
 /// ```ts
 /// const HOST_REFUSAL = '--host has no meaning for shutdown: shutdown ends the server of this account, which belongs to this login';
 /// ```
-pub(crate) const HOST_REFUSAL: &str =
-    "--host has no meaning for shutdown: shutdown ends the server of this account, which belongs to this login";
+pub(crate) const HOST_REFUSAL: &str = "--host has no meaning for shutdown: shutdown ends the server of this account, which belongs to this login";
 
 /// Refuse a word that names a backend or a host before the `--` boundary.
 /// What:
@@ -226,30 +224,12 @@ pub(crate) fn refusal(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function answerShutdown(who: WhoAsked): SizesAnswer { ... }
+/// function answerShutdown(who: WhoAsked, streams: ClientStreams | undefined): SizesAnswer { ... }
 /// ```
-pub(crate) fn answer(who: &WhoAsked) -> SizesAnswer {
-    // What: the executable's own path, from which the build identity is made.
-    // Why:  the server compares the build it started with the one this client sends.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const executable = fs.realpathSync('/proc/self/exe');
-    // ```
-    let executable: Result<std::path::PathBuf, std::io::Error> = std::env::current_exe();
-    let Ok(executable_path) = executable else {
-        return failure("mvm: shutdown could not read its own executable to name its build");
-    };
-    // What: `build_of` answers the build message this program has, or nothing when it cannot be read.
-    // Why:  sending a different build makes a running server give way, which still ends it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const build = buildOf(executable, who) ?? fail();
-    // ```
-    let Some(build) = build_of(executable_path.as_path(), who) else {
-        return failure("mvm: shutdown could not read its own executable to name its build");
-    };
+pub(crate) fn answer(
+    who: &WhoAsked,
+    streams: Option<&ClientStreams<'_>>,
+) -> SizesAnswer {
     // What: the account's server address, or a failure when no runtime folder names one.
     // Why:  with no address no server can run for this login, so the command says so and succeeds.
     //
@@ -281,6 +261,26 @@ pub(crate) fn answer(who: &WhoAsked) -> SizesAnswer {
         Err(error) if error.kind() == ErrorKind::ConnectionRefused => return no_server(),
         Err(_) => {}
     }
+    // What: the executable's path from the server door, from which the build identity is made.
+    // Why:  the server compares the build it started with the one this client sends.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const executable = streams?.executable ?? fail();
+    // ```
+    let Some(streams) = streams else {
+        return failure("mvm: shutdown could not read its own executable to name its build");
+    };
+    // What: `build_of` answers the build message this program has, or nothing when it cannot be read.
+    // Why:  sending a different build makes a running server give way, which still ends it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const build = buildOf(executable, who) ?? fail();
+    // ```
+    let Some(build) = build_of(streams.executable.as_path(), who) else {
+        return failure("mvm: shutdown could not read its own executable to name its build");
+    };
     // What: `ask_the_server_to_end` sends the shared request to end within the bound.
     // Why:  the server hears it even when every place is taken and begins its end after its work.
     //
@@ -288,7 +288,7 @@ pub(crate) fn answer(who: &WhoAsked) -> SizesAnswer {
     // ```ts
     // try { askTheServerToEnd(address, build, SERVER_WAIT); return ended(); } catch (error) { ... }
     // ```
-    match ask_the_server_to_end(&address, &build, SERVER_WAIT) {
+    return match ask_the_server_to_end(&address, &build, SERVER_WAIT) {
         Ok(()) => ended(),
         // What: a refused connection here means the server gave way or began ending meanwhile.
         // Why:  either way it takes no new command and ends, which is what this command asks.
@@ -298,10 +298,8 @@ pub(crate) fn answer(who: &WhoAsked) -> SizesAnswer {
         // if (error.kind === 'ConnectionRefused') return ended();
         // ```
         Err(error) if error.kind() == ErrorKind::ConnectionRefused => ended(),
-        Err(error) => failure(
-            format!("mvm: could not ask the server to end: {error}").as_str(),
-        ),
-    }
+        Err(error) => failure(format!("mvm: could not ask the server to end: {error}").as_str()),
+    };
 }
 
 /// Wrap the one line of a server that accepted the end as this command's answer.

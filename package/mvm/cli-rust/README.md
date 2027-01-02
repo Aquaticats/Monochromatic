@@ -50,13 +50,9 @@ When no server runs the command prints `mvm: no server is running for this accou
 No backend or host is chosen,
 so `--backend` and `--host` have no meaning for it and are refused in words.
 
-The TypeScript program answers the same word the same way:
-it refuses `--backend` and `--host` with the same sentence,
-sends the same three-field `ask-to-end` first message to the same account address,
-and prints the same line with the same status.
-It starts no Rust program for this command:
-the checkout's TypeScript command finds no Rust executable by itself
-and the install runbook puts an installed Rust program in front of `mvm` on `PATH` instead.
+Only the Rust program has this command,
+because only it starts the account's server;
+the TypeScript program loses nothing without it.
 
 ### `spot-providers`
 

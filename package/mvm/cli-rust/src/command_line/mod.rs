@@ -50,10 +50,10 @@ pub(crate) mod command_options;
 pub(crate) mod commands_listing_and_destroying;
 /// Import the make and run command declarations.
 pub(crate) mod commands_making_and_running;
-/// Import the transfer and maintenance command declarations.
-pub(crate) mod commands_transfer_and_maintenance;
 /// Import the shutdown command declaration.
 pub(crate) mod commands_shutdown;
+/// Import the transfer and maintenance command declarations.
+pub(crate) mod commands_transfer_and_maintenance;
 /// Import the root command declaration.
 pub(crate) mod the_command;
 /// Re-export the root command builder under the folder's name.

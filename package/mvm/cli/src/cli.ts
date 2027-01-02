@@ -46,10 +46,6 @@ import {
   NO_INTERNAL_WORKER,
   runInternalWorkerCommand,
 } from './run-internal-worker-command.ts';
-import {
-  refusalOfGlobalWords,
-  runShutdown,
-} from './shutdown-command.ts';
 
 //region Infra flags: stripped before parsing (logger reads --verbose from raw argv; --backend selects the backend)
 
@@ -157,24 +153,6 @@ async function dispatch(): Promise<void> {
   }
   if (args.cmd === 'spotProviders') {
     await (await import('./spot-providers-command.ts')).printSpotProviders();
-    return;
-  }
-  if (args.cmd === 'shutdown') {
-    /**
-     Sentence refusing a backend or host word that has no meaning for shutdown.
-     */
-    const refusal = refusalOfGlobalWords({ rawArgs, boundary, },);
-    if (refusal !== undefined) {
-      console.error(`mvm: ${refusal}`,);
-      process.exit(1,);
-    }
-    /**
-     Lines the shutdown answer writes and its exit status.
-     */
-    const answer = await runShutdown({ env: process.env, },);
-    process.stdout.write(answer.stdout,);
-    process.stderr.write(answer.stderr,);
-    process.exitCode = answer.exitCode;
     return;
   }
   /**

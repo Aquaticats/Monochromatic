@@ -5,7 +5,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // index-parsers-shutdown.ts: const shutdownCmd = command('shutdown', ..., { brief: message`...` });
+//! // No TypeScript file: only the Rust program has shutdown.
 //! ```
 
 /// Import clap's command builder type.
