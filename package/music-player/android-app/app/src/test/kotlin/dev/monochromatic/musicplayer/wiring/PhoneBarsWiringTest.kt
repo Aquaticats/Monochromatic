@@ -36,6 +36,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import dev.monochromatic.musicplayer.theme.fromRgbInt
 import dev.monochromatic.musicplayer.LocalThemePalette
 import dev.monochromatic.musicplayer.LocalThemeRoles
 import dev.monochromatic.musicplayer.MODE_SLIDE_MILLIS

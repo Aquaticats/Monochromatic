@@ -478,18 +478,22 @@ class UndoTrashedSongWiringTest {
         composeTestRule.waitForIdle()
     }
 
-    /** Finds whether [text] is drawn inside the deck or one of its descendants. */
+    /**
+     * Finds whether the deck says [text]: as drawn text, as its subtitle line speaks it, or in a control's description,
+     * as the heading's touch targets speak the folder and the title they lead to.
+     */
     private fun deckHas(text: String): Boolean {
-        /** Names of the deck in both frames: the hand-written wrapper and the generated window's own decks. */
-        val deckTags: List<String> = listOf(TRANSPORT_DECK_TAG, "deck", "side-deck", "card-deck")
-        /** Matcher for any of those deck names as an ancestor. */
-        val inDeck: SemanticsMatcher = deckTags
+        /** Matcher for the deck's own frame, or one of the decks of the generated window, as an ancestor. */
+        val inDeck: SemanticsMatcher = listOf(TRANSPORT_DECK_TAG, "deck", "side-deck", "card-deck")
             .map { tag -> hasAnyAncestor(hasTestTag(tag)) }
             .reduce { all, next -> all or next }
-        return composeTestRule.onAllNodes(
-            (hasText(text) or hasContentDescription(text, substring = true)) and inDeck,
-            useUnmergedTree = true,
-        ).fetchSemanticsNodes().isNotEmpty()
+        return composeTestRule.onAllNodes(inDeck, useUnmergedTree = true).fetchSemanticsNodes().any { node ->
+            /** Texts this part of the deck draws. */
+            val texts: List<String> = node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { part -> part.text }
+            /** What a screen reader says for it. */
+            val spoken: List<String> = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+            texts.any { drawn -> drawn == text } || spoken.any { words -> text in words }
+        }
     }
 
     /** Waits until [title] is the marked current row of the track list. */

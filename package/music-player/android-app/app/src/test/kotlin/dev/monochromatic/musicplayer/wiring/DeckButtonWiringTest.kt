@@ -296,7 +296,7 @@ class DeckButtonWiringTest {
     fun aKeyboardFocusShowsTheRoundRingAroundTheButton() {
         show()
         /** Bounds of the round button, whose top edge the ring hugs. */
-        val button: Rect = bounds(DECK_BUTTON_TAG)
+        val button: Rect = roundButtonBounds()
         /** Pixel just above the top of the disc, where the near ring band stands. */
         fun ringPixel(): Int {
             val pixels = rule.onRoot().captureToImage().toPixelMap()
@@ -305,7 +305,7 @@ class DeckButtonWiringTest {
         /** Ring pixel before focus, which is the list behind the button in the resting state. */
         val resting: Int = ringPixel()
         rule.runOnUiThread { inputModes.requestInputMode(InputMode.Keyboard) }
-        rule.onNodeWithTag(DECK_BUTTON_TAG).requestFocus()
+        rule.onNode(hasContentDescription("Opens the playback controls")).requestFocus()
         rule.waitForIdle()
         /** Ring pixel while the button holds keyboard focus. */
         val focused: Int = ringPixel()
