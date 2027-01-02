@@ -128,7 +128,7 @@ use windows::Win32::Storage::FileSystem::{
 ///     `WaitNamedPipeW` waits until an instance of the named pipe is free;
 ///     `GetNamedPipeServerProcessId` names the process serving the connected pipe.
 /// Why:
-///     The owner serves one connection at a time,
+///     The owner serves each connection on its own worker,
 ///     and only that owner process should receive the foreground right.
 ///
 /// In TS you'd write (pseudocode):
@@ -227,7 +227,7 @@ pub(crate) enum ConnectOutcome {
 
 /// What:
 ///     `try_connect` opens the named pipe before `deadline`,
-///     waiting while its single instance is busy.
+///     waiting while every waiting instance is busy.
 /// Why:
 ///     A later start connects to the running player or learns that none runs.
 ///
@@ -352,7 +352,7 @@ pub(crate) fn try_connect(
         };
         // What:     Waits for a free pipe instance for at most the remaining time,
         //           in short chunks so the deadline is checked again.
-        // Why:      The owner serves one connection at a time.
+        // Why:      The owner may be serving another later start for a moment.
         //
         // In TS you'd write (pseudocode):
         // ```ts
