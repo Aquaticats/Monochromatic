@@ -823,12 +823,12 @@ fn traced(
 /// ```ts
 /// const counts = tracedCounts(fixture, repo, ['rev-parse', 'HEAD'], undefined); // Counts
 /// ```
-fn traced_counts(
+fn traced_counts_and_stderr(
     fixture: &Fixture,
     repo: &Path,
     arguments: &[&str],
     optional_locks: Option<&str>,
-) -> Counts {
+) -> (Counts, String) {
     // One trace file in the fixture's own root, named after nothing that a second arm would write over.
     let trace: PathBuf = fixture.root.join("trace.txt");
     // The wrapper's own bounded command in the repository, which is the start every arm measures.
@@ -848,13 +848,41 @@ fn traced_counts(
         arguments.join(" "),
         String::from_utf8_lossy(run.stderr.as_slice())
     );
+    // The words the start wrote to standard error, which a control reads when it must say what the command printed.
+    let said: String = String::from_utf8_lossy(run.stderr.as_slice()).into_owned();
     // The trace as text, which is what the counts are read from.
     let text: String = std::fs::read_to_string(trace.as_path()).expect("the trace");
-    return counted(
-        text.as_str(),
-        folder_of(repo.join(".git").as_path()).as_path(),
-        repo.join(".git").as_path(),
+    return (
+        counted(
+            text.as_str(),
+            folder_of(repo.join(".git").as_path()).as_path(),
+            repo.join(".git").as_path(),
+        ),
+        said,
     );
+}
+
+/// What:
+///  `traced_counts_and_stderr` without the words the start wrote.
+/// Why:
+///  Most arms count a start and never read what it said;
+///  one figure serves both,
+///  and the words are dropped where nobody reads them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const counts = tracedCounts(fixture, repo, ['rev-parse', 'HEAD'], undefined); // Counts
+/// ```
+fn traced_counts(
+    fixture: &Fixture,
+    repo: &Path,
+    arguments: &[&str],
+    optional_locks: Option<&str>,
+) -> Counts {
+    // The counts of the traced start, its words dropped.
+    let (counts, _said): (Counts, String) =
+        traced_counts_and_stderr(fixture, repo, arguments, optional_locks);
+    return counts;
 }
 
 /// What:
@@ -2364,8 +2392,10 @@ fn a_reference_writing_start_reads_only_where_a_lock_can_stand() {
     let dead_ref_lock: PathBuf = large_repo.join(".git/refs/heads/other.lock");
     // One command that writes a reference and takes no other lock of the repository.
     let command: &[&str] = &["update-ref", "refs/heads/topic", "HEAD"];
-    let small: Counts = traced_counts(&small_fixture, small_repo.as_path(), command, None);
-    let large: Counts = traced_counts(&large_fixture, large_repo.as_path(), command, None);
+    let (small, small_said): (Counts, String) =
+        traced_counts_and_stderr(&small_fixture, small_repo.as_path(), command, None);
+    let (large, large_said): (Counts, String) =
+        traced_counts_and_stderr(&large_fixture, large_repo.as_path(), command, None);
     for (name, counts) in [("small", &small), ("large", &large)] {
         assert!(
             counts.record_folder_listings > 0 && counts.record_reads > 0,
@@ -2405,8 +2435,12 @@ fn a_reference_writing_start_reads_only_where_a_lock_can_stand() {
         "a reference-writing start opens the same number of paths inside the Git directory at the large shape as at the small one"
     );
     assert!(
-        !small_dead_ref_lock.exists() && !dead_ref_lock.exists(),
-        "the reference-writing start must still clear a dead holder's reference lock below refs"
+        !small_dead_ref_lock.exists(),
+        "small: the reference-writing start must still clear a dead holder's reference lock below refs; the start said: {small_said}"
+    );
+    assert!(
+        !dead_ref_lock.exists(),
+        "large: the reference-writing start must still clear a dead holder's reference lock below refs; the start said: {large_said}"
     );
     assert!(
         large_repo.join(".git/refs/heads/topic").is_file(),
