@@ -49,16 +49,6 @@ internal fun cellKeyForFolder(sections: List<RailSection>, folder: String?): Str
     return cellsInOrder(sections).firstOrNull { cell -> folder in cell.names }?.key
 }
 
-// What:     `internal fun railHighlightKey(tappedKey, currentKey): String?` picks the rail cell to circle.
-// Why:      A tapped letter must show as selected at once, even though the current folder is still in another cell;
-//           the tap stands until the current folder changes.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function railHighlightKey(tappedKey: string | null, currentKey: string | null): string | null {
-//   return tappedKey ?? currentKey;
-// }
-// ```
 // What:     The host values the app-drawn names list reads while it composes.
 // Why:      The generated FolderPickerPane state needs one interface object, and the values change with each call.
 //
