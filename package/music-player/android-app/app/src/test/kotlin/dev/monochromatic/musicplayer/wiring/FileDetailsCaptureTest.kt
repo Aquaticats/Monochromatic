@@ -328,7 +328,7 @@ class FileDetailsCaptureTest {
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
             composeTestRule.onAllNodes(hasText("Close") or hasContentDescription("Close file details"))
                 .fetchSemanticsNodes().isNotEmpty() &&
-                composeTestRule.onAllNodes(hasContentDescription("Format, FLAC", substring = true))
+                composeTestRule.onAllNodes(hasText("48,000 Hz", substring = true))
                     .fetchSemanticsNodes().isNotEmpty()
         }
         repeat(times = 5) {
