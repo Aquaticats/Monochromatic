@@ -7642,3 +7642,29 @@ owner @{HOME}/temp/agent/{,**} r,
   The profile stayed in enforce mode and the system `adb` read and transferred the benchmark.
 - To undo this change,
   remove only this rule and its comment from the local override and repeat the reload command.
+
+## `git` may clone and update `pi` extensions under `~/.pi/agent/git`, prepared 2027-01-01T19:46:17-05:00 (not yet loaded)
+
+The owner asked "Widen my apparmor rule(s)."
+after `pi update --extensions` failed on
+`git:github.com/Kilo-Org/kilo-pi-provider@v2026.12.0` with
+`fatal: could not create work tree dir '/home/user/.pi/agent/git/github.com/Kilo-Org/kilo-pi-provider': Permission denied`.
+Plain `mkdir` succeeded in `/home/user/.pi/agent/git` while `/usr/bin/git init` failed with `Permission denied`.
+`/var/log/audit/audit.log` was not readable without `sudo`,
+and `sudo --non-interactive` failed with `sudo: a password is required`,
+so the rule was validated offline with `apparmor_parser` 5.0.2 and awaits loading by the owner.
+
+```text
+# /etc/apparmor.d/local/git
+owner @{HOME}/.pi/agent/git{,/**} rwlk -> @{HOME}/.pi/agent/git{,/**},
+```
+
+- What it opens:
+  confined `git` may read,
+  write,
+  lock,
+  and hard-link owner-owned entries under `~/.pi/agent/git`.
+  Third-party package hooks stay without an executable grant,
+  and `~/.pi/agent/tmp/extensions` (temporary `pi` installs) stays ungranted.
+- To load and undo:
+  see [the `pi` extension clone record](apparmor-git-profile-denies-pi-extension-git-clones.md).
