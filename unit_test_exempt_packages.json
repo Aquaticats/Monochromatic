@@ -67,8 +67,7 @@
     "rust-macos-clippy": "Linux only by design: src/lib.rs stops a build for any other system with compile_error!"
   },
   "package/server-life/core-rust": {
-    "rust-windows-clippy": "used on Linux only: it depends on starting-and-watching-programs, and its tests on disposable-test-folders, which do not compile for Windows",
-    "rust-macos-clippy": "used on Linux only: it depends on starting-and-watching-programs, and its tests on disposable-test-folders, which do not compile for macOS"
+    "rust-windows-clippy": "used on Linux only: it depends on starting-and-watching-programs, and its tests on disposable-test-folders, which do not compile for Windows"
   },
   "package/starting-and-watching-programs/core-rust": {
     "rust-windows-clippy": "no program for Windows uses it; it depends on parallel-work-within-a-budget, and its tests on disposable-test-folders, which do not compile for Windows",
