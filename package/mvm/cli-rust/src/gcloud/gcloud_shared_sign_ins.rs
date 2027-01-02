@@ -75,16 +75,16 @@ const ONE_SECOND_MS: f64 = 1_000.0;
 /// ```ts
 /// type TokenState = { token?: string; tokens: Set<string> };
 /// ```
-struct TokenState {
+pub(crate) struct TokenState {
     /// Token sent with each request.
-    token: Option<String>,
+    pub(crate) token: Option<String>,
     /// Wall-clock milliseconds when the token stops being valid,
     /// or nothing when its provider did not state one.
-    expires_at_ms: Option<i64>,
+    pub(crate) expires_at_ms: Option<i64>,
     /// Every token this read has used.
-    used: Vec<String>,
+    pub(crate) used: Vec<String>,
     /// Whether this is the made-up token of a local test server.
-    local_test: bool,
+    pub(crate) local_test: bool,
 }
 
 /// One caller's sign-in identity for a shared token record.
