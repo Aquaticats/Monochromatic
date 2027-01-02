@@ -52,7 +52,7 @@ internal fun wholeWindowDeck(
     /** Whether the device reads from right to left. */
     val rightToLeft: Boolean = LocalLayoutDirection.current == LayoutDirection.Rtl
     wholeWindowDeckClosesOnBack(window)
-    handToWindow {
+    handToWindow("deck") {
         window.state.rightToLeft.setIfChanged(rightToLeft)
         window.state.deckSideInset.setIfChanged(DECK_HORIZONTAL_PADDING.value)
         window.state.deckStackedGap.setIfChanged(DECK_STACKED_GAP_DP)

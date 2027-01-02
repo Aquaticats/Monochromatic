@@ -240,7 +240,7 @@ internal fun wholeWindowFolders(
     val ringShown: Boolean = railFocused
     /** Letter the ring is on, read here for the same reason. */
     val ringLetter: String = railRingKey.orEmpty()
-    handToWindow {
+    handToWindow("folders") {
         window.folderNames.cells = cells
         window.folderNames.currentFolder = model.currentFolder
         window.folderNames.currentCellKey = currentCellKey

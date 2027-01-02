@@ -156,7 +156,7 @@ internal fun wholeWindowPermissions(
     val musicStatus: String = wholeWindowPermissionStatusText(allowed.music)
     /** State words of the notifications entry. */
     val notificationsStatus: String = wholeWindowPermissionStatusText(allowed.notifications)
-    handToWindow {
+    handToWindow("permissions") {
         window.state.pageBackSpokenName.setIfChanged(PERMISSIONS_BACK_DESCRIPTION)
         window.state.musicRow.setIfChanged(true)
         window.state.notificationsRow.setIfChanged(true)

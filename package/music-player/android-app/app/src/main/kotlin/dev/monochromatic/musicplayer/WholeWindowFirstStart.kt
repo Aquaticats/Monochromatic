@@ -97,7 +97,7 @@ internal fun wholeWindowFirstStart(
                 ) / 2
             ).coerceAtLeast(0.dp)
     }
-    handToWindow {
+    handToWindow("firstStart") {
         window.state.firstRunState.setIfChanged(if (message == null && !reading) 0 else 1)
         window.state.firstRunTitle.setIfChanged(drawnTitle)
         window.state.firstRunBody.setIfChanged(drawnBody)

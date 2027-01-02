@@ -124,7 +124,7 @@ internal fun wholeWindowTracks(
     actions: PlayerContentActions,
 ) {
     CompositionTestHook.record("wholeWindowTracks")
-    handToWindow {
+    handToWindow("tracks") {
         window.trackList.entries = model.entries
         window.state.trackRows.setIfChanged(slintRowsOf(model.entries))
         window.state.libraryAvailable.setIfChanged(true)

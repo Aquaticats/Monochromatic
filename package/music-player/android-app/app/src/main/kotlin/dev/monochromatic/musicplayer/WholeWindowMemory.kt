@@ -131,7 +131,7 @@ internal fun wholeWindowMemory(
     val maximumMb: Int = memoryRangeMaxMb(deviceMemoryMb = deviceMemoryMb)
     /** Step a screen reader reports for one increment. */
     val stepMb: Int = trackLevelMemoryStepMb(limit = limit, deviceMemoryMb = deviceMemoryMb)
-    handToWindow {
+    handToWindow("memory") {
         latestLimit = limit
         window.state.pageBackSpokenName.setIfChanged(TRACK_LEVEL_MEMORY_BACK_DESCRIPTION)
         window.state.memoryLabel.setIfChanged(TRACK_LEVEL_MEMORY_SETTING_TITLE)

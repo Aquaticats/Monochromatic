@@ -102,7 +102,7 @@ internal fun wholeWindowEditor(
     val anchor: Int = utf16IndexToUtf8ByteOffset(opened.text, opened.selectionStart)
     /** The field's caret in UTF-8 bytes. */
     val cursor: Int = utf16IndexToUtf8ByteOffset(opened.text, opened.selectionEnd)
-    handToWindow {
+    handToWindow("editor") {
         window.state.settingsSelected.setIfChanged(TemplateKind.entries.indexOf(shownKind))
         window.state.settingsOpenTemplate.f = { index ->
             TemplateKind.entries.getOrNull(index)?.let { kind -> onOpenTemplate(kind) }

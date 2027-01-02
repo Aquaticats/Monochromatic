@@ -40,7 +40,7 @@ internal fun wholeWindowHeaders(
     hasFolders: Boolean,
 ) {
     CompositionTestHook.record("wholeWindowHeaders")
-    handToWindow {
+    handToWindow("headers") {
         window.state.togglePicker.f = { _ -> actions.onToggleFolderPicker() }
         window.state.folderTriggerEnabled.setIfChanged(hasFolders)
     }

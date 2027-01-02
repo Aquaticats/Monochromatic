@@ -155,7 +155,7 @@ internal fun wholeWindowSettings(
     val keyboardInUse: Boolean = inputModes.inputMode == InputMode.Keyboard
     /** Whether the player currently inverts the system appearance. */
     val inversion = LocalThemeInversion.current
-    handToWindow {
+    handToWindow("settings") {
         window.state.settingsBackSpokenName.setIfChanged(SETTINGS_BACK_SPOKEN_NAME)
         window.state.permissionsRowSupporting.setIfChanged(PERMISSIONS_ROW_SUPPORTING_TEXT)
         window.state.licensesRowSupporting.setIfChanged(LICENSES_ROW_SUPPORTING_TEXT)

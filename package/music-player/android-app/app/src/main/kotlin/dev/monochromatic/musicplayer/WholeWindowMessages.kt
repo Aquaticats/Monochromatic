@@ -87,7 +87,7 @@ internal fun wholeWindowMessages(
     } else {
         ""
     }
-    handToWindow {
+    handToWindow("messages") {
         window.state.feedbackItems.setIfChanged(items)
         // Android's messages keep 16 dp from the edges they float over, and their start edge follows reading order.
         window.state.feedbackEdgeInset.setIfChanged(FEEDBACK_EDGE_INSET.value)

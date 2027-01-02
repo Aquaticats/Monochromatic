@@ -105,7 +105,7 @@ internal fun wholeWindowInsets(
     /** Height of the on-screen keyboard at the window's foot. */
     val keyboardHeight: Float = WindowInsets.ime.getBottom(density) / density.density
     // Copy what changed after composition, never while it runs.
-    handToWindow {
+    handToWindow("insets") {
         window.state.safeTop.setIfChanged(safeTop)
         window.state.safeRight.setIfChanged(safeRight)
         window.state.safeBottom.setIfChanged(safeBottom)

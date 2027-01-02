@@ -48,7 +48,7 @@ internal fun wholeWindowTextSizes(
     onGo: (PlayerRoute) -> Unit,
 ) {
     CompositionTestHook.record("wholeWindowTextSizes")
-    handToWindow {
+    handToWindow("textSizes") {
         window.state.pageBackSpokenName.setIfChanged(TEXT_SIZE_BACK_DESCRIPTION)
         window.state.textSizeSummary.setIfChanged(textSizeSummary(sizes))
         window.state.textSizeSpoken.setIfChanged(textSizeSpokenSummary(sizes))

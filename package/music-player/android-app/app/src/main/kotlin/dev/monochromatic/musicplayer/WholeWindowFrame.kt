@@ -89,7 +89,7 @@ internal fun wholeWindowFrame(
     onGo: (PlayerRoute) -> Unit,
 ) {
     CompositionTestHook.record("wholeWindowFrame")
-    handToWindow {
+    handToWindow("frame") {
         window.state.route.setIfChanged(windowRouteOf(route, settingsIsWide))
         window.state.openSettings.f = { actions.onSettings() }
         window.state.settingsBack.f = { onGo(PlayerRoute.Player) }
