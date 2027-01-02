@@ -8503,11 +8503,39 @@ each point follows an answer the owner gave before.
   It may be up to 360 wide,
   the song's name stays in view while the rows scroll,
   and the letter for "Move to trash" is T.
-- The round button stays 56 wide at every text size:
-  "56px is enough" (D162).
+- The round button was kept 56 wide at every text size;
+  the owner then chose that it grows with the text (D227).
 - The second button of the first start takes its colors from the theme both apps share.
 - The template page keeps its room under the field free,
   so nothing below jumps when a help line or a mistake appears.
 - Tab goes through the top of the window in the order D106 gave the desktop.
 - Android keeps its own line heights,
   and shows the keys beside a menu's rows only while a keyboard is in use.
+
+### D227. Four looks and one release the owner chose (2027-01-01T21:21:46-05:00)
+
+The page [five questions about the player's looks](questions/what-the-two-apps-still-draw-differently.html) asked,
+with pictures of both forms.
+The owner answered "1A 2A 3A 4A 5A",
+which is the recommended form of each,
+in both apps:
+
+- The lines between alphabets in the letter strip are short and darker,
+  so the change of alphabet is seen and the letters stay one column.
+- The round button grows with the text:
+  56 at normal text and 92 at 200 percent.
+  This takes back the point of D226 that kept it at 56.
+- The card of File details is white or black with a thin outline,
+  like the song menu it opens from.
+- A tap on the words of a message stays on the message,
+  so no song starts that the message hides.
+- The program `monochromatic-nested-wayland-session` gets a release.
+  The question called it a first one,
+  which was wrong:
+  the owner pointed out that there are releases already,
+  and the newest was 0.7.1 of 2026-12-17.
+  What is published is the next version,
+  with typing through an input method,
+  the place of its list of suggestions
+  and the keyboard for menus that open over a window.
+  The checks at GitHub that type Chinese into the player need it.
