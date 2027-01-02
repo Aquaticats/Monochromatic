@@ -100,10 +100,12 @@ class ProbeFirstRunWidthTest {
         state.folderTriggerEnabled.value = false
         state.libraryAvailable.value = true
         state.firstRunState.value = 1
+        state.offerWidth(360f)
+        state.offerHeight(300f)
         composeTestRule.setContent {
             generatedScreenHost {
                 deckLabelAnswers(widthBeforeLayout = 360f)
-                Box(Modifier.requiredSize(360.dp, 300.dp)) {
+                Box(Modifier) {
                     TmpWindow(state)
                 }
             }
