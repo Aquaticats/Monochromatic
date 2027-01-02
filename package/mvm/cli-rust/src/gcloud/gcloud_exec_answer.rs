@@ -44,14 +44,41 @@ use crate::reading_words_and_printing::command_argument_flags::{
 
 /// Import the kept-connection readers and callers.
 use crate::gcloud::gcloud_exec_ssh::{
-    SshAnswer,
+    SentOverKept,
     kept_connection_answers,
     kept_connection_folder,
     kept_connection_socket,
     send_over_kept,
     ssh_command,
     was_never_sent,
+    write_ssh_messages,
 };
+
+/// Import the open file type of standard input that a server received.
+/// What:
+///     `File` owns one open file given to the ssh child as its standard input.
+///     Its sibling `OwnedFd` is the bare descriptor a file is built from.
+/// Why:
+///     A command called with `--stdin` in the server hands its caller's open input file to ssh.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FileHandle } from 'node:fs/promises';
+/// ```
+use std::fs::File;
+
+/// Import the shared sentence for a failed write to the caller's output.
+/// What:
+///     `standard_output_write_message` builds the one-line reason a failed output write prints.
+///     Its sibling `refused` adds the program prefix and exit status one.
+/// Why:
+///     A streaming exec whose caller stopped reading ends with that sentence rather than the command's status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { standardOutputWriteMessage } from '../starting-programs-and-ssh/streaming-a-programs-output.ts';
+/// ```
+use crate::starting_programs_and_ssh::streaming_a_programs_output::standard_output_write_message;
 
 /// Import today's masking for a deadline sentence.
 use crate::reading_words_and_printing::masking_cloud_output::mask_gcloud_text;
@@ -81,11 +108,11 @@ const GCLOUD_EXEC_TIMEOUT_MS: u64 = 3_600_000;
 /// function execResultOf({ answer, name, project }): ExecResult { if (answer.timedOut) throw new Error(...); return { exitCode: answer.status ?? 255, stderr: answer.stderr, stdout: answer.stdout }; }
 /// ```
 fn exec_result(
-    answer: SshAnswer,
+    answer: SentOverKept,
     name: &str,
 ) -> SizesAnswer {
     if answer.timed_out {
-        let combined: String = format!("{}{}", answer.stderr, answer.stdout);
+        let combined: String = format!("{}{}", answer.stderr_tail, answer.stdout_tail);
         let trimmed: &str = trim_javascript(combined.as_str());
         let masked: String = mask_gcloud_text(None, trimmed);
         return refused(format!(
@@ -93,8 +120,8 @@ fn exec_result(
         ));
     }
     return SizesAnswer::Answered {
-        stdout: answer.stdout,
-        stderr: answer.stderr,
+        stdout: String::new(),
+        stderr: String::new(),
         status: answer.status.unwrap_or(255),
     };
 }
@@ -123,9 +150,16 @@ pub(crate) fn answer(
     let Some(name) = matches.get_one::<String>("name") else {
         return SizesAnswer::HandOver;
     };
-    if matches.get_flag("stdin") {
-        return SizesAnswer::HandOver;
-    }
+    // What: the caller's open input file when the call asks for input and the server passed one.
+    // Why:  a local call without a received input file is still handed over to today's program.
+    let stdin_file: Option<File> = if matches.get_flag("stdin") {
+        match who.standard_input_file() {
+            Some(file) => Some(file),
+            None => return SizesAnswer::HandOver,
+        }
+    } else {
+        Option::None
+    };
     if names_verbose(raw_words) || names_host(raw_words) {
         return SizesAnswer::HandOver;
     }
@@ -156,22 +190,27 @@ pub(crate) fn answer(
         return SizesAnswer::HandOver;
     }
     let command: String = typed_exec_shell_line_from_words(words.as_slice());
-    let sent: Result<SshAnswer, String> = send_over_kept(
+    let sent: Result<SentOverKept, String> = send_over_kept(
         who,
         &program,
         socket.as_str(),
         command.as_str(),
         GCLOUD_EXEC_TIMEOUT_MS,
         folder.as_path(),
+        stdin_file,
     );
-    return match sent {
-        Ok(answer) => {
-            if answer.status != Some(0) && was_never_sent(answer.messages.as_str()) {
-                SizesAnswer::HandOver
-            } else {
-                exec_result(answer, name.as_str())
-            }
-        }
-        Err(message) => refused(message),
+    let answer: SentOverKept = match sent {
+        Ok(answer) => answer,
+        Err(message) => return refused(message),
     };
+    if answer.status != Some(0) && was_never_sent(answer.messages.as_str()) {
+        return SizesAnswer::HandOver;
+    }
+    // What: the error bytes ssh's own message file held, appended after the command's error text.
+    // Why:  a broken connection keeps today's exact wording of both parts.
+    write_ssh_messages(who, answer.messages.as_str(), !answer.stderr_tail.is_empty());
+    if let Some(reason) = answer.stdout_write_error.as_deref() {
+        return refused(standard_output_write_message(reason));
+    }
+    return exec_result(answer, name.as_str());
 }

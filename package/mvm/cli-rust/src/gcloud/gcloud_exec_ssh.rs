@@ -105,6 +105,39 @@ use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{
     parse_json_command,
     run_program_with_stdin_file_for,
 };
+
+/// Import the streaming runner for a call that reads the caller's open input file.
+/// What:
+///     `run_streaming_with_stdin_file_for` starts a child with that file as its input
+///     and forwards both output streams as they arrive.
+///     Its sibling `run_program_with_stdin_file_for` captures both streams to the end.
+/// Why:
+///     A command in the server shows its output while it runs and stops on its caller's ending wish.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runStreamingWithStdinFileFor } from '../starting-programs-and-ssh/running-a-program-with-streamed-output.ts';
+/// ```
+use crate::starting_programs_and_ssh::running_a_program_with_streamed_output::run_streaming_with_stdin_file_for;
+
+/// Import the plain error-stream forwarder and its reader types.
+/// What:
+///     `stream_stderr_plain_for` forwards every error chunk to who asked,
+///     `ReaderProgress` records a reader waiting on its pipe,
+///     and `StreamedStderr` carries the bounded tail.
+///     Their sibling is the captured stream text of the non-streaming runner.
+/// Why:
+///     The command's errors reach its caller while they come and the deadline message reads the tail.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { streamStderrPlainFor, type ReaderProgress, type StreamedStderr } from '../starting-programs-and-ssh/streaming-a-programs-output.ts';
+/// ```
+use crate::starting_programs_and_ssh::streaming_a_programs_output::{
+    ReaderProgress,
+    StreamedStderr,
+    stream_stderr_plain_for,
+};
 /// Import the unique message-file name shared with host calls.
 /// What:
 ///     `unique_token` names one message file no other call in this process uses.
@@ -378,6 +411,32 @@ pub(crate) fn was_never_sent(messages: &str) -> bool {
     return false;
 }
 
+/// Append ssh's own cleaned message lines to the caller's error stream.
+/// What:
+///     `write_ssh_messages` drops ssh's debug lines and writes the rest to who asked's error,
+///     putting a newline between it and the command's own error text when both are present.
+/// Why:
+///     A broken connection keeps today's exact wording after the command's error bytes were streamed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeSshMessages(who, messages, stderrNonEmpty) { const cleaned = withoutDebugLines(messages); if (cleaned === '') return; if (stderrNonEmpty) who.error.write('\n'); who.error.write(cleaned); }
+/// ```
+pub(crate) fn write_ssh_messages(
+    who: &WhoAsked,
+    messages: &str,
+    stderr_non_empty: bool,
+) {
+    let cleaned: String = without_debug_lines(messages);
+    if cleaned.is_empty() {
+        return;
+    }
+    if stderr_non_empty {
+        let _ = who.write_error(b"\n");
+    }
+    let _ = who.write_error(cleaned.as_bytes());
+}
+
 /// Run `ssh` once with its `-E` message file and answer its streams and messages.
 /// What:
 ///     `fn run_ssh` makes a message file and removes its name before ssh starts,
@@ -495,14 +554,52 @@ pub(crate) fn kept_connection_answers(
     };
 }
 
+/// What one command sent over a kept connection answered in streaming form.
+/// What:
+///     `SentOverKept` holds the exit status,
+/// the deadline flag,
+/// ssh's own messages,
+/// the tails of both streams and a failed output write.
+///     Its sibling `SshAnswer` holds captured streams for the probe.
+/// Why:
+///     The command's bytes already reached the caller while it ran,
+/// so the answer carries only what a failure sentence needs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SentOverKept = { status?: number; timedOut: boolean; messages: string; stderrTail: string; stdoutTail: string; stdoutWriteError?: string };
+/// ```
+pub(crate) struct SentOverKept {
+    /// Exit status,
+    /// or nothing when a signal,
+    /// the deadline or the caller's ending stopped ssh.
+    pub(crate) status: Option<i32>,
+    /// Whether the deadline ended the call.
+    pub(crate) timed_out: bool,
+    /// What ssh wrote to its `-E` message file.
+    pub(crate) messages: String,
+    /// The end of the command's standard error.
+    pub(crate) stderr_tail: String,
+    /// The end of the command's standard output.
+    pub(crate) stdout_tail: String,
+    /// Why a write to the caller's standard output failed,
+    /// when one did.
+    pub(crate) stdout_write_error: Option<String>,
+}
+
 /// Send one command over the kept connection at one socket.
 /// What:
 ///     `pub(crate) fn send_over_kept` runs `ssh` with the kept-only words,
 /// `-T`,
-/// the kept destination and the command line.
+/// the kept destination and the command line,
+/// forwards both streams as they arrive,
+/// gives the child the caller's input file when one was passed,
+/// and answers the status,
+/// ssh's messages and the stream tails.
 ///     Its sibling is today's `sendOverKept`.
 /// Why:
-///     The command reaches the machine without opening any connection of its own.
+///     The command reaches the machine without opening any connection of its own,
+///     and its output and errors reach the caller while it runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -515,13 +612,101 @@ pub(crate) fn send_over_kept(
     command: &str,
     deadline_ms: u64,
     folder: &Path,
-) -> Result<SshAnswer, String> {
+    stdin_file: Option<fs::File>,
+) -> Result<SentOverKept, String> {
     let mut args: Vec<String> = kept_options(socket);
     args.push(String::from("-T"));
     args.push(String::from(KEPT_DESTINATION));
     args.push(String::from("--"));
     args.push(command.to_owned());
-    return run_ssh(who, program, args.as_slice(), deadline_ms, folder);
+    let log: PathBuf = folder.join(format!("log-{}", unique_token()));
+    // What: the messages reader of an unlinked message file, which no path can open again.
+    // Why:  the child holds the only name-free handle, so this duplicate reads the messages after it ends.
+    let mut unlinked_reader: Option<fs::File> = Option::None;
+    // What: the open file the child reads its standard input from.
+    // Why:  the caller's input file when one was passed,
+    //       or the unlinked message file the probe keeps off the disk.
+    let child_stdin: fs::File = match stdin_file {
+        // The caller passed its input; the message file stays named until it is read.
+        Some(file) => file,
+        // No input was passed; ssh reads an unlinked message file past its end.
+        None => {
+            let mut log_file: fs::File = match fs::OpenOptions::new()
+                .read(true)
+                .write(true)
+                .create_new(true)
+                .open(log.as_path())
+            {
+                Ok(file) => file,
+                Err(error) => return Err(error.to_string()),
+            };
+            if let Err(error) = fs::remove_file(log.as_path()) {
+                return Err(error.to_string());
+            }
+            if let Err(error) = log_file.seek(SeekFrom::Start(END_OF_STANDARD_INPUT_BYTES)) {
+                return Err(error.to_string());
+            }
+            unlinked_reader = match log_file.try_clone() {
+                Ok(clone) => Some(clone),
+                Err(error) => return Err(error.to_string()),
+            };
+            log_file
+        }
+    };
+    // What: whether this call's message file is named, which is true only when input was passed.
+    // Why:  the unlinked message file is read through its handle and the named one by its path.
+    let uses_named_log: bool = stdin_file.is_some();
+    let log_argument: String = if uses_named_log {
+        log.to_string_lossy().into_owned()
+    } else {
+        String::from(MESSAGE_FILE_FROM_STANDARD_INPUT)
+    };
+    let mut tail: Vec<String> = Vec::with_capacity(args.len() + 2);
+    tail.push(String::from("-E"));
+    tail.push(log_argument);
+    tail.extend_from_slice(args.as_slice());
+    let error_who: WhoAsked = who.clone();
+    let (executable, leading) = program;
+    let answer = run_streaming_with_stdin_file_for(
+        who,
+        executable.as_str(),
+        leading.as_slice(),
+        GCLOUD_OPENSSH_REMEDY,
+        tail.as_slice(),
+        deadline_ms,
+        child_stdin,
+        move |pipe: std::process::ChildStderr, progress: &ReaderProgress| -> StreamedStderr {
+            return stream_stderr_plain_for(&error_who, pipe, progress);
+        },
+    );
+    let messages: String = if uses_named_log {
+        let text: String = fs::read_to_string(log.as_path()).unwrap_or_default();
+        let _ = fs::remove_file(log.as_path());
+        text
+    } else if let Some(mut reader) = unlinked_reader {
+        let mut bytes: Vec<u8> = Vec::new();
+        match reader
+            .seek(SeekFrom::Start(0))
+            .and_then(|_| return reader.read_to_end(&mut bytes))
+        {
+            Ok(_) => String::from_utf8_lossy(bytes.as_slice()).into_owned(),
+            Err(_) => String::new(),
+        }
+    } else {
+        String::new()
+    };
+    let streaming = match answer {
+        Ok(found) => found,
+        Err(message) => return Err(message),
+    };
+    return Ok(SentOverKept {
+        status: streaming.status,
+        timed_out: streaming.timed_out,
+        messages,
+        stderr_tail: streaming.stderr_tail,
+        stdout_tail: streaming.stdout_tail,
+        stdout_write_error: streaming.stdout_write_error,
+    });
 }
 
 /// Give the real `ssh -G` the words our kept call builds.

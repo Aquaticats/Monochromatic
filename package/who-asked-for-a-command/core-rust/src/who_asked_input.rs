@@ -41,6 +41,19 @@ use std::sync::{
 /// Import the result type of one input read.
 use std::io;
 
+/// Import the open file type a caller's standard input may be.
+/// What:
+///     `File` owns one open file and duplicates its descriptor without reading it.
+///     Its sibling `OwnedFd` is the bare descriptor a file is built from.
+/// Why:
+///     A server keeps the received input file so a child program can read it directly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FileHandle } from 'node:fs/promises';
+/// ```
+use std::fs::File;
+
 /// Reading and attaching one command's standard input.
 /// What:
 ///     `WhoAsked` reads its own input and attaches another reader.
@@ -71,7 +84,79 @@ impl WhoAsked {
         input: Box<dyn Read + Send>,
     ) -> Self {
         self.input = Some(Arc::new(Mutex::new(input)));
+        self.input_file = None;
         return self;
+    }
+
+    /// Attach one caller's open standard input file and keep it for a child program.
+    /// What:
+    ///     `with_standard_input_file` keeps the file as the caller's input reader
+    ///     and as the one open file a child program can read its input from.
+    ///     Its sibling `with_standard_input` takes any reader and keeps no file.
+    /// Why:
+    ///     A server receives the caller's input as an open file,
+    ///     and a command that forwards input gives that file straight to its child.
+    ///     A file that cannot be duplicated leaves the command with no input file.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// who.inputFile = file; who.input = file.createReadStream(); return who;
+    /// ```
+    pub fn with_standard_input_file(
+        mut self,
+        file: File,
+    ) -> Self {
+        // What: the duplicate reader that reads the same open file as the kept file.
+        // Why:  the command reads bytes through the reader and its child receives the kept file.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const reader = file.dup();
+        // ```
+        match file.try_clone() {
+            // The duplicate opened, so the reader and the file both describe this input.
+            Ok(reader) => {
+                self.input = Some(Arc::new(Mutex::new(Box::new(reader))));
+                self.input_file = Some(Arc::new(file));
+            }
+            // The duplicate failed, so the command has no input file to hand its child.
+            Err(_) => {
+                self.input = None;
+                self.input_file = None;
+            }
+        }
+        return self;
+    }
+
+    /// Answer the open file of the caller's standard input,
+    /// when it came as one.
+    /// What:
+    ///     `standard_input_file` duplicates the kept input file and answers the duplicate.
+    ///     Its sibling `read_standard_input` reads bytes through the reader instead.
+    /// Why:
+    ///     A child program given the file reads the caller's input as it comes.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return who.inputFile?.dup();
+    /// ```
+    pub fn standard_input_file(&self) -> Option<File> {
+        // What: the kept input file, when the caller passed one.
+        // Why:  a caller that passed no file has nothing to duplicate.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const kept = who.inputFile;
+        // ```
+        let kept = self.input_file.as_ref()?;
+        // What: the duplicate of the kept file, or nothing when it could not be made.
+        // Why:  the child owns its own handle so closing it never closes the caller's.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return kept.dup();
+        // ```
+        return kept.try_clone().ok();
     }
 
     /// Read the whole standard input of this command.

@@ -24,6 +24,18 @@ use std::time::{
     Instant,
 };
 
+/// Import the shared child-tree ending used when a caller aborts the call.
+/// What:
+///     `kill_the_tree_of_a_started_program` ends the child and every process below it.
+///     Its sibling `Child::kill` ends only the child itself.
+/// Why:
+///     A command that is aborted must leave nothing it started still running.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { killTheTreeOfAStartedProgram } from '../ending-a-started-program/ending-everything-it-started.ts';
+/// ```
+use crate::ending_a_started_program::ending_everything_it_started::kill_the_tree_of_a_started_program;
 /// Import the shared types,
 /// events and helpers.
 use super::started_program_streams::{
@@ -113,7 +125,10 @@ pub(crate) fn stream_started_program(started: StartedProgram<'_>) -> StreamedPro
             && (**should_abort)()
         {
             aborted = true;
-            let _ = child.kill();
+            // What: the child's process number taken before its tree is ended.
+            // Why:  the tree reader needs the leader's number while it still stands.
+            let child_number: Option<u32> = child.id();
+            kill_the_tree_of_a_started_program(child_number);
             let _ = child.wait();
             break;
         }

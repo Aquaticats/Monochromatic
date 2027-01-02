@@ -86,21 +86,19 @@ use monochromatic_server_life::{
     serve_until_end,
 };
 
-/// Import the terminal width reader and its width type.
+/// Import the ending signal's name builder.
 /// What:
-///     `terminal_size_of` asks one output stream for its columns and rows,
-///     and `Width` wraps the column count.
+///     `signal_name` spells one recorded signal as `SIGINT`,
+/// `SIGTERM` or `SIGHUP`.
+///     Its sibling is the signal number who asked recorded.
 /// Why:
-///     A listing pads its name column to the width of the open output the client passed.
+///     The server names the signal in its answer so the client raises the same one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // process.stdout.columns
+/// import { signalName } from '../ending-this-process/the-signal-that-ended-this-process.ts';
 /// ```
-use terminal_size::{
-    Width,
-    terminal_size_of,
-};
+use crate::ending_this_process::the_signal_that_ended_this_process::signal_name;
 
 /// Import the standard library's input and output failure type.
 /// What:
@@ -183,9 +181,11 @@ use std::fs::File;
 /// ```
 use super::server_client_answer::{
     ANSWERED_WORD,
+    END_WORD,
     GO_WORD,
     HAND_OVER_WORD,
     READY_WORD,
+    SIGNAL_WORD,
     build_of,
     decode_request,
     received_streams,
@@ -335,22 +335,6 @@ pub(crate) fn run_server(
     return Ok(());
 }
 
-/// Read the column count out of one terminal size.
-/// What:
-///     `columns_of_terminal_size` unpacked the width and height `terminal_size_of` answers.
-///     Its sibling `terminal_size_of` reads the terminal.
-/// Why:
-///     A named function takes the place of a closure that would only rename the width.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const columnsOfTerminalSize = ([width, height]) => width;
-/// ```
-fn columns_of_terminal_size(size: (Width, terminal_size::Height)) -> usize {
-    let (Width(columns), _height) = size;
-    return usize::from(columns);
-}
-
 /// Read one client's request and answer it on its own connection.
 /// What:
 ///     `handled_connection` takes the two open files and the request message,
@@ -384,14 +368,15 @@ fn handled_connection(
         Ok(files) => files,
         Err(_error) => return,
     };
-    let Some((output_fd, error_fd)) = received_streams(files) else {
+    let Some((output_fd, error_fd, input_fd)) = received_streams(files) else {
         return;
     };
     let request_fields = match read_message(&mut connection) {
         Ok(Some(fields)) => fields,
         _ => return,
     };
-    let Some((words, environment, working_folder)) = decode_request(request_fields.as_slice())
+    let Some((words, environment, working_folder, output_columns)) =
+        decode_request(request_fields.as_slice())
     else {
         return;
     };
@@ -401,9 +386,7 @@ fn handled_connection(
     };
     let output_file = File::from(output_fd);
     let error_file = File::from(error_fd);
-    let output_columns: Option<usize> =
-        terminal_size_of(&output_file).map(columns_of_terminal_size);
-    let who = WhoAsked::from_parts(WhoAskedParts {
+    let mut who = WhoAsked::from_parts(WhoAskedParts {
         words,
         environment,
         working_folder,
@@ -413,6 +396,9 @@ fn handled_connection(
         output_columns,
         ending: AskedToEnd::new(),
     });
+    if let Some(stdin_fd) = input_fd {
+        who = who.with_standard_input_file(File::from(stdin_fd));
+    }
     // What: `write_message` writes the `ready` word and reports a failure; a failed write ends the handler.
     // Why:  a client that cannot hear `ready` never sends its word to go, so nothing may run for it.
     //
@@ -455,33 +441,95 @@ fn handled_connection(
         [word] if word.as_slice() == GO_WORD => {}
         _ => return,
     }
+    // What: removes the handshake read bound so a quiet client waits as long as its command runs.
+    // Why:  a command that says nothing for an hour must not end at the handshake bound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // connection.clearReadLimit();
+    // ```
+    let _ = connection.clear_read_limit();
+    // What: the watcher thread that reads the client's end messages and notices a client that left.
+    // Why:  a signal of the client ends only its own command in this server.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const watcher = spawn(() => { for (;;) { const fields = readMessage(clone); if (fields[0] === 'end') { who.askToEnd(Number(fields[1])); break; } if (fields === undefined) { who.askToEnd(SIGHUP); break; } } });
+    // ```
+    let watcher: Option<std::thread::JoinHandle<()>> = match connection.try_clone() {
+        // The watcher has its own handle on the same connection.
+        Ok(mut watcher_connection) => {
+            let watcher_who: WhoAsked = who.clone();
+            std::thread::Builder::new()
+                .name("server-end-watch".to_owned())
+                .spawn(move || {
+                    loop {
+                        match read_message(&mut watcher_connection) {
+                            // A message arrived; only the end message names a signal to record.
+                            Ok(Some(fields)) => {
+                                if let [word, signal_bytes] = fields.as_slice()
+                                    && word.as_slice() == END_WORD
+                                    && let Ok(text) = std::str::from_utf8(signal_bytes.as_slice())
+                                    && let Ok(signal) = text.parse::<i32>()
+                                {
+                                    watcher_who.ask_to_end(signal);
+                                    return;
+                                }
+                            }
+                            // The client left, so its command ends as a closed terminal ends one.
+                            Ok(None) => {
+                                watcher_who.ask_to_end(libc::SIGHUP);
+                                return;
+                            }
+                            // A failed read means the client is gone.
+                            Err(_) => {
+                                watcher_who.ask_to_end(libc::SIGHUP);
+                                return;
+                            }
+                        }
+                    }
+                })
+                .ok()
+        }
+        // No second handle could be made, so no end message can be read.
+        Err(_) => Option::None,
+    };
     let result: Answer = answer(&who);
-    match result {
-        Answer::Answered {
-            stdout,
-            stderr,
-            status,
-        } => {
-            if who.write_output(stdout.as_bytes()).is_err() {
-                return;
+    if let Some(signal) = who.ending_signal() {
+        let name: &str = signal_name(signal);
+        let _ = write_message(&mut connection, &[SIGNAL_WORD, name.as_bytes()]);
+    } else {
+        match result {
+            Answer::Answered {
+                stdout,
+                stderr,
+                status,
+            } => {
+                let wrote_output: bool = who.write_output(stdout.as_bytes()).is_ok();
+                let wrote_error: bool = who.write_error(stderr.as_bytes()).is_ok();
+                if wrote_output && wrote_error {
+                    let status_text: String = status.to_string();
+                    let _ = write_message(&mut connection, &[ANSWERED_WORD, status_text.as_bytes()]);
+                }
             }
-            if who.write_error(stderr.as_bytes()).is_err() {
-                return;
+            Answer::HandOver
+            | Answer::Help {
+                ..
             }
-            let status_text: String = status.to_string();
-            let _ = write_message(&mut connection, &[ANSWERED_WORD, status_text.as_bytes()]);
+            | Answer::Refusal {
+                ..
+            }
+            | Answer::Backend {
+                ..
+            } => {
+                let _ = write_message(&mut connection, &[HAND_OVER_WORD]);
+            }
         }
-        Answer::HandOver
-        | Answer::Help {
-            ..
-        }
-        | Answer::Refusal {
-            ..
-        }
-        | Answer::Backend {
-            ..
-        } => {
-            let _ = write_message(&mut connection, &[HAND_OVER_WORD]);
-        }
+    }
+    // What: ends the connection after the answer so the watcher's blocked read returns.
+    // Why:  the watcher thread must stop before this handler returns.
+    connection.finish();
+    if let Some(handle) = watcher {
+        let _ = handle.join();
     }
 }

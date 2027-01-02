@@ -244,6 +244,20 @@ impl Connection {
     }
 
     /// What:
+    ///     Removes the read limit on Unix's connection;
+    ///     Windows has no connection to bound yet.
+    /// Why:
+    ///     A program compiled on Windows finds the same calls as on Unix.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// clearReadLimit(): void
+    /// ```
+    pub fn clear_read_limit(&self) -> io::Result<()> {
+        return Err(not_built());
+    }
+
+    /// What:
     ///     Passes the open files `files` to the other end.
     /// Why:
     ///     The server will write into the files the client opened.

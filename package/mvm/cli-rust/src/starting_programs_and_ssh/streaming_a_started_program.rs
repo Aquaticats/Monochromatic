@@ -17,6 +17,19 @@ use std::process::{
     Stdio,
 };
 
+/// Import the open file type of a call's standard input.
+/// What:
+///     `File` owns one open file given to a child as its standard input.
+///     Its sibling `Stdio` can also name a pipe or the null device.
+/// Why:
+///     A caller's own standard input reaches its command as one open file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FileHandle } from 'node:fs/promises';
+/// ```
+use std::fs::File;
+
 /// Import who asked for a command.
 /// What:
 ///     `WhoAsked` holds the caller's environment,
@@ -82,15 +95,68 @@ pub(crate) fn start_streaming_program_for(
     args: &[String],
     input: Option<&str>,
 ) -> std::io::Result<Child> {
+    // What: the standard input the child gets, a pipe for text to write or the null device.
+    // Why:  only a call with text needs a pipe written from this process.
+    let stdin: Stdio = if input.is_some() {
+        Stdio::piped()
+    } else {
+        Stdio::null()
+    };
+    return spawn_streaming_command_for(who, executable, leading, args, stdin);
+}
+
+/// Start one child for who asked with its standard input taken from an open file.
+/// What:
+///     `start_streaming_program_with_stdin_file_for` runs the child with the caller's
+///     environment and working folder and gives it `stdin_file` as standard input.
+///     Its sibling `start_streaming_program_for` writes text or gives no input.
+/// Why:
+///     A command forwarding the caller's input reads the open file as it comes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startStreamingProgramWithStdinFileFor(who, executable, leading, args, stdinFile) { ... }
+/// ```
+pub(crate) fn start_streaming_program_with_stdin_file_for(
+    who: &WhoAsked,
+    executable: &str,
+    leading: &[String],
+    args: &[String],
+    stdin_file: File,
+) -> std::io::Result<Child> {
+    return spawn_streaming_command_for(
+        who,
+        executable,
+        leading,
+        args,
+        Stdio::from(stdin_file),
+    );
+}
+
+/// Spawn one configured streaming child with the chosen standard input.
+/// What:
+///     `spawn_streaming_command_for` builds the command with who asked's environment and
+///     working folder,
+/// wires both output pipes and spawns it.
+/// Why:
+///     Both start calls share one wiring and differ only in the child's standard input.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function spawnStreamingCommandFor(who, executable, leading, args, stdin) { const command = new Command(executable); ...; return command.spawn(); }
+/// ```
+fn spawn_streaming_command_for(
+    who: &WhoAsked,
+    executable: &str,
+    leading: &[String],
+    args: &[String],
+    stdin: Stdio,
+) -> std::io::Result<Child> {
     let mut command = Command::new(executable);
     command.args(leading);
     command.args(args);
     configure_command_for(who, &mut command);
-    if input.is_some() {
-        command.stdin(Stdio::piped());
-    } else {
-        command.stdin(Stdio::null());
-    }
+    command.stdin(stdin);
     command.stdout(Stdio::piped());
     command.stderr(Stdio::piped());
     return command.spawn();

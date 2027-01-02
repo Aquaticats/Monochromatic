@@ -309,6 +309,21 @@ impl Connection {
     }
 
     /// What:
+    ///     Removes the read limit so a quiet connection waits without a bound.
+    /// Why:
+    ///     A server hands the connection to a watcher for a command that may
+    ///     say nothing for an hour.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// clearReadLimit(): void
+    /// ```
+    pub fn clear_read_limit(&self) -> io::Result<()> {
+        // `None` waits without a limit, as the handshake set no limit after it ended.
+        return self.0.set_read_timeout(None);
+    }
+
+    /// What:
     ///     Passes copies of the open files `files` to the other end in one message.
     ///     `&[BorrowedFd]` lends the caller's handles;
     ///     it keeps them open.

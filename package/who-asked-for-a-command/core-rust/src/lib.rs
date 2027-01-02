@@ -199,6 +199,20 @@ use std::io;
 /// ```
 use std::env;
 
+/// Import the open file type a caller's standard input may be.
+/// What:
+///     `File` owns one open file and reads and writes through it.
+///     Its sibling `OwnedFd` is the bare descriptor a file is built from.
+/// Why:
+///     A server receives its caller's standard input as one open file,
+///     and a command that forwards input needs that file itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FileHandle } from 'node:fs/promises';
+/// ```
+use std::fs::File;
+
 /// The process-wide record of an ending signal.
 /// What:
 ///     `PROCESS_ENDING_SIGNAL` starts at zero and holds the first signal number that ended this process's work.
@@ -713,6 +727,9 @@ pub struct WhoAsked {
     error: Arc<OutputDestination>,
     /// Where the command reads its standard input.
     input: Option<Arc<Mutex<Box<dyn Read + Send>>>>,
+    /// The open file of the caller's standard input,
+    /// when the input came as one.
+    input_file: Option<Arc<File>>,
     /// Whether the caller asked this command to end.
     ending: AskedToEnd,
 }
@@ -807,6 +824,7 @@ impl WhoAsked {
             output: Arc::new(output),
             error: Arc::new(error),
             input: Option::None,
+            input_file: Option::None,
             ending: parts.ending,
         };
     }
@@ -918,6 +936,7 @@ impl WhoAsked {
             output: Arc::clone(&self.output),
             error: Arc::clone(&self.error),
             input: self.input.clone(),
+            input_file: self.input_file.clone(),
             ending: self.ending.clone(),
         };
     }

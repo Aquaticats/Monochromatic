@@ -194,6 +194,14 @@ fn main() {
     // ```
     let output = std::io::stdout();
     let error_stream = std::io::stderr();
+    // What: this process's open standard input, kept alive while the server door lends it.
+    // Why:  a command that asks for input passes this open file to the server.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const input = process.stdin;
+    // ```
+    let input_stream = std::io::stdin();
     // What: the server door when the switch is set and this executable can be named.
     // Why:  main owns the process's open streams; the dispatcher reads the words from who asked.
     //
@@ -206,6 +214,7 @@ fn main() {
             Ok(executable) => Some(answering_commands::server_client_answer::ClientStreams {
                 output: output.as_fd(),
                 error: error_stream.as_fd(),
+                input: input_stream.as_fd(),
                 executable,
             }),
             Err(_) => None,

@@ -39,6 +39,7 @@ pub(crate) use streaming_a_started_program::{
     StderrSink,
     StdoutSink,
     start_streaming_program_for,
+    start_streaming_program_with_stdin_file_for,
     stream_started_program,
 };
 
@@ -114,6 +115,19 @@ use crate::starting_programs_and_ssh::streaming_a_programs_output::{
     StreamingAnswer,
 };
 
+/// Import the open file type of a call's standard input.
+/// What:
+///     `File` owns one open file passed to the started program as its standard input.
+///     Its sibling `Stdio` names a pipe or the null device instead.
+/// Why:
+///     A caller's own standard input reaches its command as one open file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FileHandle } from 'node:fs/promises';
+/// ```
+use std::fs::File;
+
 /// Start one streaming program call for who asked.
 /// What:
 ///     `run_streaming_for` starts the program with the caller's environment and working folder,
@@ -145,17 +159,110 @@ pub(crate) fn run_streaming_for<F>(
 where
     F: Fn(ChildStderr, &ReaderProgress) -> StreamedStderr + Send + Sync + 'static,
 {
-    // What: the started child with both output pipes, or this call's failure sentence.
-    // Why:  a missing program gets today's two-line sentence and any other start failure its own reason.
-    let child = match streaming_a_started_program::start_streaming_program_for(
+    return run_streaming_child_for(
         who,
         executable,
         leading,
+        remedy,
         args,
+        deadline_ms,
         Option::None,
-    ) {
+        false,
+        read_stderr,
+        on_first_output,
+    );
+}
+
+/// Start one streaming call whose child reads the caller's open input file.
+/// What:
+///     `run_streaming_with_stdin_file_for` gives the child `stdin_file` as its standard input,
+///     forwards both streams to who asked as they arrive,
+///     stops the child when who asked is asked to end,
+///     and answers the status and tails.
+///     Its sibling `run_streaming_for` writes no input and watches no ending.
+/// Why:
+///     A command forwarding its caller's input hands that open file to the child
+///     and stops the child when the caller asks to end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runStreamingWithStdinFileFor(who, executable, leading, remedy, args, deadlineMs, stdinFile, readStderr) { ... }
+/// ```
+pub(crate) fn run_streaming_with_stdin_file_for<F>(
+    who: &WhoAsked,
+    executable: &str,
+    leading: &[String],
+    remedy: &str,
+    args: &[String],
+    deadline_ms: u64,
+    stdin_file: File,
+    read_stderr: F,
+) -> Result<StreamingAnswer, String>
+where
+    F: Fn(ChildStderr, &ReaderProgress) -> StreamedStderr + Send + Sync + 'static,
+{
+    return run_streaming_child_for(
+        who,
+        executable,
+        leading,
+        remedy,
+        args,
+        deadline_ms,
+        Some(stdin_file),
+        true,
+        read_stderr,
+        Option::None,
+    );
+}
+
+/// Run one streaming child with optional input file and ending watch.
+/// What:
+///     `run_streaming_child_for` starts the program,
+/// pumps its streams and answers its tails.
+/// Why:
+///     Both streaming entry points share one start,
+/// one pump and one answer shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runStreamingChildFor(who, executable, leading, remedy, args, deadlineMs, stdinFile, watchEnding, readStderr, onFirstOutput) { ... }
+/// ```
+fn run_streaming_child_for<F>(
+    who: &WhoAsked,
+    executable: &str,
+    leading: &[String],
+    remedy: &str,
+    args: &[String],
+    deadline_ms: u64,
+    stdin_file: Option<File>,
+    watch_ending: bool,
+    read_stderr: F,
+    on_first_output: Option<&mut dyn FnMut()>,
+) -> Result<StreamingAnswer, String>
+where
+    F: Fn(ChildStderr, &ReaderProgress) -> StreamedStderr + Send + Sync + 'static,
+{
+    // What: the started child with both output pipes, or this call's failure sentence.
+    // Why:  a missing program gets today's two-line sentence and any other start failure its own reason.
+    let started = match stdin_file {
+        // The child reads the caller's open input file.
+        Some(file) => streaming_a_started_program::start_streaming_program_with_stdin_file_for(
+            who, executable, leading, args, file,
+        ),
+        // The child writes no input and reads none.
+        None => streaming_a_started_program::start_streaming_program_for(
+            who,
+            executable,
+            leading,
+            args,
+            Option::None,
+        ),
+    };
+    // What: the started child, or its start failure.
+    // Why:  a missing program gets today's two-line sentence and another failure its reason.
+    let child = match started {
         // The program started; its pipes and process number are ready to read and wait on.
-        Ok(started) => started,
+        Ok(child) => child,
         // The program could not start.
         Err(error) => {
             if error.kind() == ErrorKind::NotFound {
@@ -164,6 +271,16 @@ where
             return Err(format!("{error}"));
         }
     };
+    // What: whether who asked wishes the command to end.
+    // Why:  the pump asks this on every poll and ends the child's tree when it turns true.
+    let mut asked_to_end = || return who.asked_to_end();
+    // What: the caller's ending wish as the pump's abort question, when this call watches it.
+    // Why:  a call without an ending watch runs to its own end.
+    let abort: Option<&mut dyn FnMut() -> bool> = if watch_ending {
+        Some(&mut asked_to_end)
+    } else {
+        Option::None
+    };
     // What: the answer shared by every spawning caller.
     // Why:  Beam and Podman read only its status, deadline flag and both tails.
     let answer: StreamedProgramAnswer = stream_started_program(StartedProgram {
@@ -171,7 +288,7 @@ where
         input: Option::None,
         deadline_ms: Some(deadline_ms),
         quiet_wait_ms: Option::None,
-        abort: Option::None,
+        abort,
         on_first_output,
         stdout: StdoutSink::ForwardTo(who.clone()),
         stderr: StderrSink::Parsed(Arc::new(read_stderr)),

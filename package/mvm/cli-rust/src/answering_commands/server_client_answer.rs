@@ -29,6 +29,19 @@
 /// ```
 use monochromatic_who_asked_for_a_command::WhoAsked;
 
+/// Import the function that ends this program by the signal its caller sent.
+/// What:
+///     `end_this_process_with_the_signal_that_came` restores the signal's default action and raises it.
+///     Its sibling `libc::raise` returns when the signal is caught again.
+/// Why:
+///     A client whose signal ended its command in the server ends as it does without a server.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { endThisProcessWithTheSignalThatCame } from '../ending-this-process/the-signal-that-ended-this-process.ts';
+/// ```
+use crate::ending_this_process::the_signal_that_ended_this_process::end_this_process_with_the_signal_that_came;
+
 /// Import the connection library's address builder,
 /// connection type and runtime folder reader.
 /// What:
@@ -202,6 +215,27 @@ use std::path::{
 /// ```
 use std::time::Duration;
 
+/// Import the shared flag and atomic ordering for the signal watcher thread.
+/// What:
+///     `Arc` shares one stop flag with the watcher thread,
+///     `AtomicBool` is a flag two threads read and write without a lock,
+///     and `Ordering` names the memory order of those accesses.
+///     Its sibling `Arc<Mutex<bool>>` guards the flag with a lock.
+/// Why:
+///     The main thread stops the watcher after the answer arrives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a shared object with a boolean field.
+/// ```
+use std::sync::{
+    Arc,
+    atomic::{
+        AtomicBool,
+        Ordering,
+    },
+};
+
 /// Environment variable that switches the server on.
 /// What:
 ///     `MVM_SERVER=1` asks the built Rust program to answer `--backend gcloud list` through the account's server.
@@ -339,6 +373,30 @@ pub(crate) const GO_WORD: &[u8] = b"go";
 /// ```
 pub(crate) const SERVER_LOST_SENTENCE: &str = "mvm: the server stopped after it took this command, so whether it finished is not known; run `mvm list` to see the current state.";
 
+/// The first field of the client's message that asks the server to end its command.
+/// What:
+///     `end` says the second field is the ending signal's number in decimal text.
+/// Why:
+///     A signal that reaches the client ends only its own command in the server.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const END_WORD = Buffer.from('end');
+/// ```
+pub(crate) const END_WORD: &[u8] = b"end";
+
+/// The first field of the server's answer when the caller ended the command.
+/// What:
+///     `signal` says the second field is the ending signal's name as `signal_name` spells it.
+/// Why:
+///     The client ends by the same signal a client without a server ends by.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SIGNAL_WORD = Buffer.from('signal');
+/// ```
+pub(crate) const SIGNAL_WORD: &[u8] = b"signal";
+
 /// The only field of the server's answer when the command stays for today's program.
 /// What:
 ///     `hand-over` says the server did not answer and the client answers locally or hands over.
@@ -439,6 +497,47 @@ pub(crate) enum ServerAnswer {
     LostAfterTaking,
 }
 
+/// Read one ending signal's number from the name the server sends.
+/// What:
+///     `signal_number_of` maps `SIGINT`,
+/// `SIGTERM` and `SIGHUP` to their numbers.
+///     Its sibling `signal_name` maps a number back to its name.
+/// Why:
+///     The server names the signal in its answer and the client raises it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const signalNumberOf = (name: string) => name === 'SIGINT' ? 2 : name === 'SIGTERM' ? 15 : name === 'SIGHUP' ? 1 : undefined;
+/// ```
+fn signal_number_of(name: &str) -> Option<i32> {
+    return match name {
+        // Built in: the interrupt signal.
+        "SIGINT" => Some(libc::SIGINT),
+        // Built in: the termination signal.
+        "SIGTERM" => Some(libc::SIGTERM),
+        // Built in: the closed-terminal signal.
+        "SIGHUP" => Some(libc::SIGHUP),
+        // Any other name is not an ending signal this program sends.
+        _ => Option::None,
+    };
+}
+
+/// End this process by its caller's signal when one was recorded.
+/// What:
+///     `end_when_asked` raises the recorded signal and never returns when one arrived.
+/// Why:
+///     A signal that ended the client's command must end the client the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function endWhenAsked(who: WhoAsked): void { if (who.endingSignal !== undefined) endThisProcessWithTheSignalThatCame(who); }
+/// ```
+fn end_when_asked(who: &WhoAsked) {
+    if who.ending_signal().is_some() {
+        end_this_process_with_the_signal_that_came(who);
+    }
+}
+
 /// What the client sends to the server:
 /// one command line,
 /// its environment and its working folder.
@@ -456,6 +555,9 @@ pub(crate) struct ClientStreams<'a> {
     pub(crate) output: BorrowedFd<'a>,
     /// The client's open standard error.
     pub(crate) error: BorrowedFd<'a>,
+    /// The client's open standard input,
+    /// sent as a third open file only when the command asks for its input.
+    pub(crate) input: BorrowedFd<'a>,
     /// The built program the client starts as the server.
     pub(crate) executable: PathBuf,
 }
@@ -606,6 +708,11 @@ fn encode_request(who: &WhoAsked) -> Vec<Vec<u8>> {
             fields.push(b"0".to_vec());
         }
     }
+    let columns: Vec<u8> = match who.output_terminal_columns() {
+        Some(count) => count.to_string().into_bytes(),
+        None => Vec::new(),
+    };
+    fields.push(columns);
     return fields;
 }
 
@@ -639,7 +746,7 @@ fn read_count(bytes: &[u8]) -> Option<usize> {
 /// ```
 pub(crate) fn decode_request(
     fields: &[Vec<u8>]
-) -> Option<(Vec<OsString>, HashMap<OsString, OsString>, Option<PathBuf>)> {
+) -> Option<(Vec<OsString>, HashMap<OsString, OsString>, Option<PathBuf>, Option<usize>)> {
     let mut index: usize = 0;
     if fields.get(index)?.as_slice() != REQUEST_WORD {
         return None;
@@ -674,10 +781,22 @@ pub(crate) fn decode_request(
     } else {
         return None;
     };
+    let output_columns: Option<usize> = if index < fields.len() {
+        let column_bytes: Vec<u8> = fields.get(index)?.clone();
+        index += 1;
+        if column_bytes.is_empty() {
+            None
+        } else {
+            let text: &str = std::str::from_utf8(column_bytes.as_slice()).ok()?;
+            Some(text.parse::<usize>().ok()?)
+        }
+    } else {
+        None
+    };
     if index != fields.len() {
         return None;
     }
-    return Some((words, environment, working_folder));
+    return Some((words, environment, working_folder, output_columns));
 }
 
 /// The output and error files the server received from one client.
@@ -690,14 +809,17 @@ pub(crate) fn decode_request(
 /// ```ts
 /// const receivedStreams = (files) => files.length === 2 ? [files[0], files[1]] : undefined;
 /// ```
-pub(crate) fn received_streams(files: Vec<OwnedFd>) -> Option<(OwnedFd, OwnedFd)> {
+pub(crate) fn received_streams(
+    files: Vec<OwnedFd>
+) -> Option<(OwnedFd, OwnedFd, Option<OwnedFd>)> {
     let mut remaining = files.into_iter();
     let output: OwnedFd = remaining.next()?;
     let error: OwnedFd = remaining.next()?;
+    let input: Option<OwnedFd> = remaining.next();
     if remaining.next().is_some() {
         return None;
     }
-    return Some((output, error));
+    return Some((output, error, input));
 }
 
 /// Read the server's first answer word within `wait`.
@@ -785,7 +907,9 @@ fn read_first_answer(
 pub(crate) fn answer_on_server(
     who: &WhoAsked,
     streams: ClientStreams<'_>,
+    send_input: bool,
 ) -> ServerAnswer {
+    let _ = who.watch_for_ending();
     let Some(build) = build_of(streams.executable.as_path(), who) else {
         return ServerAnswer::NotTaken;
     };
@@ -813,8 +937,12 @@ pub(crate) fn answer_on_server(
     let Ok(mut connection) = connect_or_start(&address, &server, &build, wait) else {
         return ServerAnswer::NotTaken;
     };
-    let files = [streams.output, streams.error];
-    if connection.send_open_files(&files).is_err() {
+    end_when_asked(who);
+    let mut files: Vec<BorrowedFd<'_>> = vec![streams.output, streams.error];
+    if send_input {
+        files.push(streams.input);
+    }
+    if connection.send_open_files(files.as_slice()).is_err() {
         return ServerAnswer::NotTaken;
     }
     let request_fields: Vec<Vec<u8>> = encode_request(who);
@@ -832,13 +960,49 @@ pub(crate) fn answer_on_server(
         [word] if word.as_slice() == READY_WORD => {}
         _ => return ServerAnswer::NotTaken,
     }
+    end_when_asked(who);
     if write_message(&mut answered_connection, &[GO_WORD]).is_err() {
         return ServerAnswer::NotTaken;
     }
-    let answer_fields: Vec<Vec<u8>> = match read_message(&mut answered_connection) {
+    // What: whether the watcher thread should stop looking for this process's ending signal.
+    // Why:  the answer arrived, so no further end message may be sent.
+    let stop: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
+    // What: the watcher thread's handle, when its connection could be cloned.
+    // Why:  the main thread joins it before returning so no thread outlives the call.
+    let mut watcher: Option<std::thread::JoinHandle<()>> = Option::None;
+    if let Ok(mut end_connection) = answered_connection.try_clone() {
+        let watcher_stop: Arc<AtomicBool> = Arc::clone(&stop);
+        let watcher_who: WhoAsked = who.clone();
+        watcher = std::thread::Builder::new()
+            .name("client-end-watch".to_owned())
+            .spawn(move || {
+                loop {
+                    if watcher_stop.load(Ordering::SeqCst) {
+                        return;
+                    }
+                    if let Some(signal) = watcher_who.ending_signal() {
+                        let text: String = signal.to_string();
+                        let _ = write_message(&mut end_connection, &[END_WORD, text.as_bytes()]);
+                        return;
+                    }
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+            })
+            .ok();
+    }
+    let read_answer = read_message(&mut answered_connection);
+    stop.store(true, Ordering::SeqCst);
+    if let Some(handle) = watcher {
+        let _ = handle.join();
+    }
+    let answer_fields: Vec<Vec<u8>> = match read_answer {
         Ok(Some(loaded)) => loaded,
-        _ => return ServerAnswer::LostAfterTaking,
+        _ => {
+            end_when_asked(who);
+            return ServerAnswer::LostAfterTaking;
+        }
     };
+    end_when_asked(who);
     return match answer_fields.as_slice() {
         [word, status_bytes] if word.as_slice() == ANSWERED_WORD => {
             let Ok(text) = std::str::from_utf8(status_bytes.as_slice()) else {
@@ -848,6 +1012,16 @@ pub(crate) fn answer_on_server(
                 Ok(status) => ServerAnswer::Answered(status),
                 Err(_) => ServerAnswer::LostAfterTaking,
             }
+        }
+        [word, name_bytes] if word.as_slice() == SIGNAL_WORD => {
+            let Ok(name) = std::str::from_utf8(name_bytes.as_slice()) else {
+                return ServerAnswer::LostAfterTaking;
+            };
+            let Some(signal) = signal_number_of(name) else {
+                return ServerAnswer::LostAfterTaking;
+            };
+            who.ask_to_end(signal);
+            end_this_process_with_the_signal_that_came(who);
         }
         [word] if word.as_slice() == HAND_OVER_WORD => ServerAnswer::NotTaken,
         _ => ServerAnswer::LostAfterTaking,

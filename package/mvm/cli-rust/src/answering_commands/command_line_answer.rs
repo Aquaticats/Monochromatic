@@ -464,9 +464,10 @@ pub(crate) fn answer_with_server(
                     None => {
                         if let Some(streams) = server_streams
                             && asked_for_the_server(who)
-                            && names_gcloud_list(&issued, &matches, who)
+                            && let Some(send_stdin) =
+                                gcloud_command_answered_by_server(&issued, &matches, who)
                         {
-                            match answer_on_server(who, streams) {
+                            match answer_on_server(who, streams, send_stdin) {
                                 ServerAnswer::Answered(status) => {
                                     return Answer::Answered {
                                         stdout: String::new(),
@@ -611,26 +612,45 @@ fn backend_word_of(
     return backend_word;
 }
 
-/// Whether one parsed call is `mvm --backend gcloud list` or its `ls` alias.
+/// Whether one parsed call is answered by the server,
+/// and whether it sends its input.
 /// What:
-///     `names_gcloud_list` checks the backend word and the subcommand name.
+///     `gcloud_command_answered_by_server` answers `Some(true)` for `gcloud exec --stdin`,
+///     `Some(false)` for `gcloud list`,
+/// its `ls` alias and `gcloud exec` without `--stdin`,
+///     and nothing for every other command or backend.
 /// Why:
-///     Only this command and provider goes through the server in this cut.
+///     Only Google's list and exec go through the server in this cut,
+///     and only a command that asks for input passes the client's standard input.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const namesGcloudList = (issued, matches, who) => backendWordOf(issued, who) === 'gcloud' && (matches.subcommandName === 'list' || matches.subcommandName === 'ls');
+/// const gcloudCommandAnsweredByServer = (issued, matches, who) => {
+///   if (backendWordOf(issued, who) !== 'gcloud') return undefined;
+///   const name = matches.subcommandName;
+///   if (name === 'list' || name === 'ls') return false;
+///   if (name === 'exec') return matches.getFlag('stdin');
+///   return undefined;
+/// };
 /// ```
-fn names_gcloud_list(
+fn gcloud_command_answered_by_server(
     issued: &IssuedCommandLine,
     matches: &clap::ArgMatches,
     who: &WhoAsked,
-) -> bool {
+) -> Option<bool> {
     let backend_word: String = backend_word_of(issued, who);
-    let Some(subcommand) = matches.subcommand() else {
-        return false;
+    let subcommand = matches.subcommand()?;
+    if backend_word != "gcloud" {
+        return Option::None;
+    }
+    return match subcommand.0 {
+        // The listing takes no standard input.
+        "list" | "ls" => Some(false),
+        // The exec call forwards input only when the caller asked for it.
+        "exec" => Some(matches.get_flag("stdin")),
+        // Another Google command stays answered by this program.
+        _ => Option::None,
     };
-    return backend_word == "gcloud" && (subcommand.0 == "list" || subcommand.0 == "ls");
 }
 
 /// Read one issued command line,
