@@ -193,6 +193,10 @@ and `sizes` lists and prices only the kind asked for.
 the same as `--rental on-demand`;
 beside `--rental spot` it is refused in one sentence naming both words.
 
+`run-commit` may be started in any folder of the worktree:
+it reads the worktree from its top,
+and `--pull` writes its files into the folder it was started in.
+
 Before a `run-commit` machine is rented,
 `mvm` prints one line on standard error naming in plain words what the machine will carry for the command:
 rust (Rust and a C compiler),
@@ -254,7 +258,9 @@ Hyper-V,
 UTM or in a container.
 Google Cloud keeps the machine's boot disk as the template and removes it 24 hours after it was made,
 or sooner with `mvm --backend gcloud remove-template <template name>`;
-Beam keeps its template until it is removed with `mvm --backend beam remove-template <template name>`.
+Beam keeps its template 24 hours after it was made,
+removes an expired one beside the next `run-commit` at Beam that this program made and no machine uses,
+and removes one sooner with `mvm --backend beam remove-template <template name>`.
 A normal end keeps the template,
 including a failed command;
 a signal,

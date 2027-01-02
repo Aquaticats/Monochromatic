@@ -11,19 +11,20 @@ import { dirname, } from 'node:path';
 
 import { DEV_TOOLS_RUSTUP_HOME, } from '../../dev-tools-recipe-paths.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
+import { startFileLinesOf, } from './start-file.ts';
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
-import { runCommitFetchLinesOf, } from './commit-fetch-retry.ts';
+import { runCommitCheckoutLinesOf, } from './commit-checkout-lines.ts';
 import { RUN_COMMIT_REPOSITORY_DIR, } from './commit-checkout.ts';
 import {
   RUN_METRICS_CHECKOUT_ENV,
   RUN_METRICS_MARK_ENV,
 } from '../run-report/guest-metrics.ts';
-import { removeIgnoredFilesNoToolChecksLineOf, } from './remove-ignored-files-no-tool-checks.ts';
 import { commandStatusPathIn, } from './run-commit-command-status.ts';
 import {
   normalUserAccountLinesOf,
   normalUserCommandLineOf,
   normalUserOwnershipLinesOf,
+  RUN_COMMIT_NORMAL_ACCOUNT,
 } from './normal-user.ts';
 import {
   exportedNamesOf,
@@ -271,35 +272,13 @@ export function runCommitSetupScriptOf({
     ...((asNormalUser)
       ? []
       : [`chown --recursive "$(id --user):$(id --group)" ${dir} ${lockDirectory} 2>/dev/null || true`,]),
-    `if ! test -d ${dir}/.git; then`,
-    `  rm --recursive --force ${dir}`,
-    `  mkdir --parents ${dir}`,
-    `  git -c safe.directory=${dir} -C ${dir} init --quiet`,
-    'fi',
-    `if ! git -c safe.directory=${dir} -C ${dir} remote get-url origin > /dev/null 2>&1; then`,
-    `  git -c safe.directory=${dir} -C ${dir} remote add origin ${url}`,
-    'else',
-    `  git -c safe.directory=${dir} -C ${dir} remote set-url origin ${url}`,
-    'fi',
-    `if test "$(git -c safe.directory=${dir} -C ${dir} rev-parse HEAD 2>/dev/null || true)" != ${commit}; then`,
-    ...runCommitFetchLinesOf({
+    ...runCommitCheckoutLinesOf({
       commit,
       dir,
+      ...((fetchLowSpeedLimitBytesPerSecond === undefined) ? {} : { fetchLowSpeedLimitBytesPerSecond, }),
       git: `git -c safe.directory=${dir}`,
-      ...((fetchLowSpeedLimitBytesPerSecond === undefined) ? {} : { lowSpeedLimitBytesPerSecond: fetchLowSpeedLimitBytesPerSecond, }),
+      url,
     },),
-    `  git -c safe.directory=${dir} -C ${dir} checkout --quiet --force --detach ${commit}`,
-    'fi',
-    `git -c safe.directory=${dir} -C ${dir} reset --hard --quiet ${commit}`,
-    `git -c safe.directory=${dir} -C ${dir} clean --force -d --quiet`,
-    removeIgnoredFilesNoToolChecksLineOf({
-      dir,
-      git: `git -c safe.directory=${dir}`,
-    },),
-    `if test "$(git -c safe.directory=${dir} -C ${dir} rev-parse HEAD)" != ${commit}; then`,
-    `  rm --recursive --force ${dir}`,
-    '  exit 1',
-    'fi',
     `cd ${dir}`,
     `if [ -n "\${MVM_RUN_METRICS_CHECKOUT:-}" ]; then`,
     '  mvm_metrics_checkout_up=0.00',
@@ -324,6 +303,10 @@ export function runCommitSetupScriptOf({
         },),
       ]
       : []),
+    ...startFileLinesOf({
+      account: asNormalUser ? RUN_COMMIT_NORMAL_ACCOUNT : 'root',
+      directory: repositoryDir,
+    },),
     ...recordExportedValuesLinesOf({
       names: exportedNamesOf(preparation,),
       path: phaseQuotedWord(exportedValuesPathOf(gitConfigPath,),),

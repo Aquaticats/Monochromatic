@@ -130,11 +130,13 @@ export async function beamExec({
   deadlineMs,
   name,
   standardInput,
+  startWhereRunWorked,
   words,
 }: {
   readonly deadlineMs?: number;
   readonly name: string;
   readonly standardInput?: 'end' | 'forward';
+  readonly startWhereRunWorked?: boolean;
   readonly words: readonly string[];
 },): Promise<ExecResult> {
   validateBeamName(name,);
@@ -143,6 +145,7 @@ export async function beamExec({
    */
   const command = shellLineFromWords({
     osFamily: 'linux',
+    ...(startWhereRunWorked === true ? { startWhereRunWorked: true, } : {}),
     words,
   },);
   return await runShellLine({

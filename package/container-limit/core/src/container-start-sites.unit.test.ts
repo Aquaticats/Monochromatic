@@ -399,29 +399,37 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     // The words a full provider answers with, by provider; `podman` is one of the names.
     'package/mvm/cli/src/backend/asks-each-place-in-turn/run-commit-quota-refusals.ts',
     // The refusal of an unknown backend lists every name; `podman` is one of them.
-    'package/mvm/cli-rust/src/backend_refusal.rs',
+    'package/mvm/cli-rust/src/answering_commands/backend_refusal.rs',
     // The words that ask for the pinned build tools; `podman` is one of them.
     'package/mvm/run-commit-rust/src/what_a_command_needs/tool_words.rs',
     // The dispatcher names the podman backend word and its list and destroy answers; it starts no container.
-    'package/mvm/cli-rust/src/which_backend_answers_a_command.rs',
-    // The Podman create answer hands the words with their limits to the runner; `podman_create_answer/words.rs` makes them.
-    'package/mvm/cli-rust/src/podman_create_answer.rs',
+    'package/mvm/cli-rust/src/answering_commands/which_backend_answers_a_command.rs',
+    // One row for each provider with what it offers; `podman` is one of them, and it starts no container.
+    'package/mvm/cli-rust/src/which_provider_meets_a_need/provider_offers.rs',
+    // The crate's top file names the folder of each provider; `podman` is one of them, and it starts no container.
+    'package/mvm/cli-rust/src/main.rs',
+    // The Podman folder's own list of its files and what each answers; it starts no container.
+    'package/mvm/cli-rust/src/podman/mod.rs',
+    // The Podman create answer hands the words with their limits to the runner; `podman/words.rs` makes them.
+    'package/mvm/cli-rust/src/podman/podman_create_answer.rs',
     // Whether a create is answered here or by today's program; `podman` is the provider word of its records.
-    'package/mvm/cli-rust/src/podman_create_answer/handover_checks.rs',
+    'package/mvm/cli-rust/src/podman/handover_checks.rs',
     // The Podman create disk-weight probe reads the cgroup hierarchy and builds the shared weight options.
-    'package/mvm/cli-rust/src/podman_create_disk_weight.rs',
+    'package/mvm/cli-rust/src/podman/podman_create_disk_weight.rs',
     // The Podman destroy answer names the provider word it removes for and its record; it starts no container.
-    'package/mvm/cli-rust/src/podman_destroy_answer.rs',
+    'package/mvm/cli-rust/src/podman/podman_destroy_answer.rs',
     // The Podman exec answer names the tool in its deadline sentence and hands one call to the runner; it starts no container.
-    'package/mvm/cli-rust/src/podman_exec_answer.rs',
+    'package/mvm/cli-rust/src/podman/podman_exec_answer.rs',
     // The Podman list answer names the provider word it hands over and lists for; it starts no container.
-    'package/mvm/cli-rust/src/podman_list_answer.rs',
+    'package/mvm/cli-rust/src/podman/podman_list_answer.rs',
     // The command runner reads the Podman command variable and its default name; it runs only Podman commands.
-    'package/mvm/cli-rust/src/podman_command.rs',
+    'package/mvm/cli-rust/src/podman/podman_command.rs',
     // The Podman exec tests run a stand-in and start no container.
     'package/mvm/cli-rust/tests/podman_exec.rs',
     // Lists every provider a machine record may name; `podman` is one of them.
-    'package/mvm/cli-rust/src/reading_provider_records.rs',
+    'package/mvm/cli-rust/src/files_and_records_of_this_computer/reading_provider_records.rs',
+    // Lists every provider a machine record may name; `podman` is one of them.
+    'package/mvm/cli-rust/src/files_and_records_of_this_computer/provider_record.rs',
     // Says for each provider whether it rents by the spot or on-demand; `podman` rents nothing.
     'package/mvm/cli/src/backend/rental-kind.ts',
     // The refusal of a normal user names `podman`, whose containers have no such account.
@@ -605,7 +613,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/cargo-shadow/cli/bin/test-suite.ts',
     'package/mvm/cli/src/backend/podman/create.ts',
     // Answers the plain Podman create and hands the create words with the shared disk-weight options to its runner.
-    'package/mvm/cli-rust/src/podman_create_answer/words.rs',
+    'package/mvm/cli-rust/src/podman/words.rs',
     // Runs a compile in a container on a machine rented for it alone, bounded by what the machine was asked to have.
     'package/mvm/cli/src/dev-tools-compiled-program-build-providers.ts',
     'package/terminal-recording/recorder/src/environment-arguments.ts',

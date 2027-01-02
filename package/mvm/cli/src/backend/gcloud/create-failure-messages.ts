@@ -18,6 +18,32 @@ import type {
 //region Attempt messages
 
 /**
+ Names one family-and-region quota refusal in words: full, or of limit zero.
+
+ @param quota - quota metric and region the refusal named
+
+ @param region - region the refusal applies to
+
+ @returns the quota clause
+
+ @example
+ ```ts
+ gcloudQuotaRefusalWords({ quota: { metric: 'C3_CPUS', region: 'asia-south2' }, region: 'asia-south2' }); // "Quota 'C3_CPUS' is full in region asia-south2"
+ ```
+ */
+export function gcloudQuotaRefusalWords({
+  quota,
+  region,
+}: {
+  readonly quota: GcloudRegionQuotaRefusal;
+  readonly region: string;
+},): string {
+  return (quota.zeroLimit === true)
+    ? `Quota '${quota.metric}' has a limit of 0 in region ${region}`
+    : `Quota '${quota.metric}' is full in region ${region}`;
+}
+
+/**
  Builds the sentence for an answer the code could not read.
 
  @param machineType - machine type the attempt asked for
@@ -154,7 +180,14 @@ export function gcloudFamilyQuotaRefusalLine({
       } = nextAttempt;
       return `trying the next priced option ${machineType} in ${zone} on ${nextModel}`;
     })();
-  return `Quota '${quota.metric}' is full in region ${region} for ${attempt.machineType} in ${attempt.zone} on ${model}; ${nextClause}`;
+  /**
+   Quota refusal in words, naming a zero limit when it has one.
+   */
+  const quotaWords = gcloudQuotaRefusalWords({
+    quota,
+    region,
+  },);
+  return `${quotaWords} for ${attempt.machineType} in ${attempt.zone} on ${model}; ${nextClause}`;
 }
 
 /**
@@ -236,6 +269,44 @@ export function gcloudNoZoneFailure({
       refusals,
     },),
   },);
+}
+
+/**
+ Builds the message when every option was refused by a quota whose limit is
+ zero, naming the quota, the region it applies to and where it is raised.
+
+ @param name - requested machine name without mvm's prefix
+
+ @param quota - quota metric and region the refusal named
+
+ @param refusals - one refusal sentence per attempt
+
+ @returns the message
+
+ @example
+ ```ts
+ gcloudZeroLimitQuotaMessage({ name: 'dev-01', quota: { metric: 'GPUS_PER_GPU_FAMILY', region: 'australia-southeast2', zeroLimit: true }, refusals: [] });
+ ```
+ */
+export function gcloudZeroLimitQuotaMessage({
+  name,
+  quota,
+  refusals,
+}: {
+  readonly name: string;
+  readonly quota: GcloudRegionQuotaRefusal;
+  readonly refusals: readonly string[];
+},): string {
+  /**
+   Where the quota applies: one region, or the whole project when the refusal
+   named none.
+   */
+  const area = (quota.region === '') ? 'the whole project' : quota.region;
+  /**
+   The same place as a phrase inside the sentence.
+   */
+  const where = (quota.region === '') ? 'for the whole project' : `in region ${quota.region}`;
+  return `creating ${name} failed: Quota '${quota.metric}' has a limit of 0 ${where}, so nothing holds it and no wait can free it; raise that quota for ${area} in Google Cloud: ${refusals.join('; ',)}`;
 }
 
 //endregion Final message
