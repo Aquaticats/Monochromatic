@@ -579,7 +579,7 @@ active (`package/git-policy/cli/README.md:1-6`).
   a connection accepted during recovery is greeted and beaten
   (`w/service_server.rs:216-226`;
   `w/service_server_beats_while_recovering_tests.rs:1-5`).
-  The name and the version are in the greeting (`w/service_server_connection_handling.rs:116-123`).
+  The name and the version are in the greeting (`w/service_server_connection_handling.rs:117-127`).
 - Ending while waiting:
   on a stop the shutdown task waits up to `SETTLE_CEILING` for work in flight
   and then ends the process by the signal
@@ -595,7 +595,9 @@ active (`package/git-policy/cli/README.md:1-6`).
   (`package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_service_answers_when_full_or_ending_tests.rs:939`).
 - Smallest change:
   done:
-  the reserve kept through `package/open-file-kept-in-reserve/core-rust` with `dup2` of the connection's number and a win back over the longest silent connection,
+  the reserve kept through `package/open-file-kept-in-reserve/core-rust`
+  with `dup2` of the connection's number
+  and a win back over the longest silent connection,
   and the `Unavailable` answer for a commit while ending;
   moving the accept and connection handling onto the shared library's check remains.
   The shared test check on main runs this server in all six states in
