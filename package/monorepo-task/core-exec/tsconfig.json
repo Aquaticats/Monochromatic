@@ -20,6 +20,7 @@
     "../../github-actions-step/core/src/index.ts",
     "../../github-actions-step/test-fixture/src/github-actions-step-fixture.ts",
     "../../github-actions-step/test-fixture/src/github-actions-step-fixture-fake-tools.ts",
+    "../../mvm/dev-tools-recipe/src/orca-release.json",
     "../../github-actions-step/test-fixture/src/github-actions-step-fixture-process.ts",
     "../../github-actions-step/test-fixture/src/github-actions-step-fixture-types.ts",
     "../../pants-task-invocation/core/src/index.ts",

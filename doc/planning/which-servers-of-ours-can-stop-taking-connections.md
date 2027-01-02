@@ -78,12 +78,21 @@ and the listeners inside test files themselves.
 The shared library the decision names,
 `package/connection-between-a-client-and-its-server`,
 does not hold these states today.
-Its accept loop leaves on the first error (`core-rust/src/connection_listener_on_unix.rs:389-392`),
-sends nothing when it accepts (`core-rust/src/connection_listener_on_unix.rs:389-397`),
-and runs the handler in the accepting thread (`core-rust/src/connection_listener_on_unix.rs:397`).
-Its README says Windows has nothing yet (`core-rust/README.md:15-16`).
+Its accept loop leaves on the first error (`core-rust/src/connection_listener_on_unix.rs:416-419`),
+sends nothing when it accepts (`core-rust/src/connection_listener_on_unix.rs:416-424`),
+and runs the handler in the accepting thread (`core-rust/src/connection_listener_on_unix.rs:424`).
+Its README says Windows has nothing yet (`core-rust/README.md:24-25`).
 So "move onto the shared library" below is one change once the library's loop and its check hold these states;
 for the Windows listeners a Windows side of the library is needed first.
+The repository linter's `rust/only-the-library-takes-connections` rule
+reports every listener outside tests that bypasses this library.
+The root `monochromatic-lint.config.jsonc` does not name it yet,
+because the installed linter refuses a rule it does not know.
+Once it does,
+its `allow` list holds the servers that still listen by themselves,
+one reason each,
+and an entry is a finding when the run read every Rust file below its path and matched no listener,
+or when its path does not exist.
 
 ## Package states
 
@@ -112,12 +121,12 @@ active (`package/secret-store/cli/README.md:1-6`).
 
 - All work stuck:
   the doors are served by one task of the multi-thread runtime
-  (`src/being_the_service/from_start_to_end.rs:382-386`,
-  `:428-440`);
+  (`src/being_the_service/from_start_to_end.rs:394-401`,
+  `:439-455`);
   with its workers stuck nothing accepts,
   so clients wait in the systemd-held sockets and hear nothing,
-  and no code of ours sends a greeting (`src/being_the_service/answering_the_command.rs:200-210`).
-  A question whose disk work is held waits in `spawn_blocking` (`src/being_the_service/answering_the_command.rs:202-203`)
+  and no code of ours sends a greeting (`src/being_the_service/answering_the_command.rs:189-226`).
+  A question whose disk work is held waits in `spawn_blocking` (`src/being_the_service/answering_the_command.rs:275`)
   with nothing written until the answer exists.
 - Silent or partial clients:
   every door now waits for a request at most `WAITING_LIMIT` (10 s,
@@ -148,24 +157,36 @@ active (`package/secret-store/cli/README.md:1-6`).
   (`src/signing_in_with_ssh/keys_for_ssh.rs:187-190`).
 - No open file left:
   one accepting task takes all three doors
-  (`src/being_the_service/taking_connections_at_each_door.rs:277-357`)
-  and keeps one descriptor in reserve for the whole service
-  (`:166-240`).
-  On `EMFILE` or `ENFILE` it closes the reserve,
-  accepts one client
-  (`:297-313`,
-  `:319-333`,
-  `:339-353`),
+  (`src/being_the_service/taking_connections_at_each_door.rs:215-263`)
+  and keeps one open file in reserve through `package/open-file-kept-in-reserve/core-rust`
+  (`src/being_the_service/from_start_to_end.rs:412`).
+  On `EMFILE` or `ENFILE` it gives the reserve up,
+  accepts one client,
+  reads a program's request for at most `REFUSED_REQUEST_LIMIT` before writing its refusal
+  (`src/passing_requests_on/the_go_between.rs:342-394`),
   writes one refusal in that door's words
   (JSON `Refused`,
   HTTP `503 Service Unavailable`,
-  SSH `SSH_AGENT_FAILURE`) and opens the reserve again
-  (`src/being_the_service/answering_the_command.rs:277-295`,
-  `src/being_the_service/taking_connections_at_each_door.rs:385-430`).
-  One descriptor is enough because only one accept can use the freed slot at a time;
-  one per door would spend two more descriptors and gain nothing.
+  SSH `SSH_AGENT_FAILURE`),
+  and turns the accepted connection's own number into the next reserve with `dup2` of the file that always stands open,
+  so the number never stands free for another thread's open
+  (`src/being_the_service/taking_connections_at_each_door.rs:327-448`,
+  `package/open-file-kept-in-reserve/core-rust/src/lib.rs:256-344`).
+  When another open took the freed number before the accept,
+  the service wins the reserve back by ending the connection that has not sent a byte longest
+  and telling it why,
+  waiting for its file to close and never waiting for a client to leave
+  (`src/passing_requests_on/connections_waiting_for_their_first_byte.rs:411-468`,
+  `src/being_the_service/taking_connections_at_each_door.rs:280-323`,
+  `src/passing_requests_on/how_busy_it_is.rs:196-224`).
   Other accept errors log a line and sleep 100 ms before asking again
-  (`:442-445`).
+  (`src/being_the_service/taking_connections_at_each_door.rs:527-530`).
+  The control that makes the race happen on purpose is `package/open-file-kept-in-reserve/core-rust/src/lib_tests.rs`
+  (`a_new_client_is_answered_and_the_reserve_survives_when_another_open_takes_the_freed_number`),
+  red with the close,
+  accept,
+  close,
+  open-again sequence and green with the kept number.
 - No further thread:
   the runtime build returns its refusal,
   so the service ends before taking a door
@@ -792,24 +813,31 @@ Package:
 a library,
 not a program.
 It holds a session-bus name and serves `org.freedesktop.Application` at the application's object path
-(`src/linux.rs:652-747`;
-`src/linux/application_service.rs:165-228`).
+(`src/linux.rs:806-1025`;
+`src/linux/application_service.rs:111-258`).
 Its user is `package/music-player/desktop-app` (`package/music-player/desktop-app/Cargo.toml:95`),
 calling it at start with `STEP_BOUND` of 3 s
 (`package/music-player/desktop-app/src/songs_from_a_later_start.rs:570`;
-`src/lib.rs:191`).
+`src/lib.rs:204`).
 It is the one consumer found by `rg -l monochromatic-opened-files package --glob Cargo.toml`.
 Package state:
 active (`package/opened-files/core-rust/README.md:1-10`).
+Mended 2027-01-02 by Claude;
+the lines and behavior below are that change's.
 
 - All work stuck:
   the connection is served by zbus's helper thread between calls
-  (`src/linux.rs:390-395`;
-  `src/linux/bus_bound.rs:1-10`).
-  `Open` and `Activate` only hand the paths to the delivery queue
-  (`src/linux/application_service.rs:182-228`),
-  so the bus call is answered even while the player's own work is stuck;
-  the player reads the queue later.
+  (`src/linux.rs:452-466`;
+  `src/linux/bus_bound.rs:1-11`).
+  `Open` and `Activate` only put the paths or the activation into an unbounded queue
+  (`src/linux/application_service.rs:152-180`,
+  `:211-258`),
+  so the bus call is answered at once even while the program's callback is stuck.
+  The callback runs on a thread of its own that `deliver_to` starts
+  (`src/linux.rs:484-600`),
+  so a stuck callback holds only that thread and later opens wait in the queue;
+  `a_later_start_is_answered_while_the_programs_callback_is_stuck`
+  (`src/linux/linux_tests.rs:1022-1065`) holds it.
   A client that opens a bus connection of its own and says nothing is talking to the bus daemon,
   not to this server.
 - Silent or partial clients:
@@ -820,36 +848,49 @@ active (`package/opened-files/core-rust/README.md:1-10`).
 - No open file left:
   our code opens no descriptor per call.
   When a descriptor is needed it is the connect at start
-  (`src/linux.rs:698`),
-  and its failure makes this start run alone (`src/linux.rs:698-704`)
-  or the name claim fail and run alone (`src/linux.rs:713-747`).
+  (`src/linux.rs:853`),
+  and its failure makes this start run alone (`src/linux.rs:853-859`)
+  or the name claim fail and run alone (`src/linux.rs:868-902`).
   A later start's call has its own 3 s bound and then starts alone
-  (`src/linux.rs:783-800`,
-  `:849-867`).
+  (`src/linux.rs:911-955`,
+  `:1004-1025`).
 - No further thread:
   the serving helper thread belongs to zruntime;
   its start is an `.expect` in the runtime
-  (`zruntime-0.2.1/src/driver.rs:540-543` in the installed registry source),
-  so a refused thread panics the start inside `zbus::block_on`
-  (`src/linux/bus_bound.rs:161-172`).
-  Nothing in the library catches it.
+  (`zruntime-0.3.1/src/driver.rs:549` in the installed registry source),
+  so a refused thread panics inside `zbus::block_on`.
+  `answered` catches that panic in `step` and `connect`
+  (`src/linux/bus_bound.rs:231-255`,
+  `:272-284`,
+  `:301-314`),
+  turning it into an error the start logs before going on alone,
+  within the bound.
+  A refused delivery thread is logged in `deliver_to`,
+  which hands the opens already queued over on its caller's thread
+  (`src/linux.rs:565-600`).
+  `a_later_start_gets_its_answer_within_the_bound_when_the_system_gives_it_no_further_thread`
+  (`src/linux/linux_tests.rs:984-1006`)
+  and `a_first_start_with_no_further_thread_answers_alone_within_the_bound_and_claims_no_name`
+  (`src/linux/linux_tests.rs:1009-1019`) hold these.
 - Just started:
   the object is registered before the name is asked for
-  (`src/linux.rs:684-687`,
-  `:713`),
+  (`src/linux.rs:839-843`,
+  `:868`),
   so a call that finds the name reaches an object already served;
   before the claim there is no name to connect to.
 - Ending while waiting:
   `release_name` gives the name back within the bound
-  (`src/linux.rs:466-506`),
+  (`src/linux.rs:620-660`),
   and a quitting player calls it first (`package/music-player/desktop-app/src/engine_quit_from_any_thread.rs:251-252`).
   A later start then finds the name gone and becomes its own program;
   the bus connection drops with the holder.
 - Smallest change:
-  the shared check needs a bus form that drives this connection
-  (helper thread start,
-  its failure,
-  and the 3 s bound);
+  done in this package:
+  the queue and the delivery thread keep the program's callback off the bus connection,
+  a refused runtime helper thread answers alone within the bound,
+  and a refused delivery thread hands the queued opens over.
+  What remains:
+  the shared check still needs a bus form that holds these states for every bus server;
   there is no accept loop of ours to move.
 
 ## `monochromatic-opened-files` on Windows
@@ -859,10 +900,22 @@ Package:
 the Windows side of the same library.
 It creates one local named pipe per application,
 session and person
-(`src/windows.rs:756-808`;
-`src/windows/server.rs:349-520`),
-and serves it on one thread of the player
-(`src/windows.rs:612-624`).
+(`src/windows.rs:743-756`;
+`src/windows/pipe_instances.rs:327-372`,
+`:464-474`),
+and serves it on one listener thread of the player that hands each connected client to a worker thread of its own
+(`src/windows.rs:664-678`;
+`src/windows/server.rs:305-315`;
+`src/windows/pipe_instances.rs:573-758`).
+The listener waits for the next connection,
+the quit and the gather wake together
+(`src/windows/server.rs:460-465`),
+and a worker signals that wake after it adds paths to the gather
+(`src/gathering_the_paths_of_one_burst.rs:253`;
+`src/windows/server.rs:262-289`),
+so one later start's paths are delivered after their quiet time although no later start connects after them.
+Mended 2027-01-02T02:28:27-05:00 by Claude;
+the lines and behavior below are that change's.
 Users:
 the same `music-player` start path as on Linux
 (`package/music-player/desktop-app/src/songs_from_a_later_start.rs:570`).
@@ -870,54 +923,75 @@ Package state:
 active (`package/opened-files/core-rust/README.md:1-10`).
 
 - All work stuck:
-  there is one pipe instance and one serving thread (`src/windows/server.rs:444`;
-  `src/windows.rs:612-624`).
-  While it serves one client it does not return to `ConnectNamedPipe`,
-  so another later start gets a busy pipe and retries until its own 10 s deadline
-  (`package/opened-files/core-rust/src/windows/client_connect.rs:453-462`,
-  `:618-629`).
-  The serving thread answers with `ACCEPTED_BYTE` after the request is read
-  (`src/windows/serve_client.rs:185-253`),
+  the listener waits for a connection on one waiting instance
+  (`src/windows/server.rs:433-465`,
+  `:609-622`),
+  and creates the next waiting instance before it hands the connected one to a worker
+  (`src/windows/pipe_instances.rs:597-630`,
+  `:665-712`;
+  `src/windows/server.rs:497-524`,
+  `:623-651`).
+  Each worker answers with `ACCEPTED_BYTE` after the request is read
+  (`src/windows/serve_client.rs:180-272`),
   and writes nothing before it.
+  A worker serving a silent client no longer holds another later start up.
+  If the listener itself is stuck in the delivery callback
+  (`src/windows/server.rs:408-412`),
+  a new client waits in its connection and starts alone at its own bound
+  (`src/windows/client.rs:424-554`).
 - Silent or partial clients:
-  a later start is served under a deadline computed before reading
-  (`src/windows/serve_client.rs:177-185`);
-  a malformed request gets the zero refusal byte (`:293-300`),
-  and a timeout or closed client is logged and disconnected (`:302-329`).
-  A second client during that time is refused a connection by Windows as busy;
-  it hears nothing from this server until its own deadline.
+  a worker is handed one client and reads its request under a deadline computed before reading
+  (`src/windows/serve_client.rs:195-203`;
+  `src/windows/pipe_instances.rs:672-712`);
+  a malformed request gets the zero refusal byte
+  (`src/windows/serve_client.rs:295-320`),
+  and a timeout or closed client is logged and disconnected
+  (`src/windows/serve_client.rs:321-348`).
+  Another later start is served by its own worker from the waiting instance
+  (`src/windows/pipe_instances.rs:597-630`),
+  and when the system refuses a worker thread its client gets the zero busy byte at once
+  (`src/windows/pipe_instances.rs:723-757`;
+  `src/windows/wire.rs:130-139`).
 - No open file left:
-  creating the listening pipe at start fails before any door exists,
+  creating the first listening pipe fails before any door exists,
   and the start runs alone
-  (`src/windows.rs:756-792`,
-  `:846-857`;
-  `src/windows/server.rs:439-520`).
-  The one instance is kept;
-  the serving thread creates no replacement instance.
+  (`src/windows.rs:810-863`,
+  `:901-912`;
+  `src/windows/pipe_instances.rs:327-372`).
+  A refused next waiting instance is tried again after a 20 ms pause until the stop event signals
+  (`src/windows/pipe_instances.rs:597-630`,
+  `:283-291`),
+  so a later start is taken again when creation succeeds.
 - No further thread:
-  the pipe thread is started with `thread::Builder::spawn`,
+  the listener thread is started with `thread::Builder::spawn`,
   whose refusal makes `holder_from_pipe` return an error and the start run alone
-  (`src/windows.rs:612-643`,
-  `:773-792`).
-  No door is left open.
+  (`src/windows.rs:664-697`,
+  `:827-848`).
+  A refused worker thread returns its connected pipe to the listener and answers that client busy,
+  while the next waiting instance stays
+  (`src/windows/pipe_instances.rs:723-757`).
 - Just started:
-  the pipe is created at `src/windows.rs:756`,
-  and the serving thread is started at `src/windows.rs:612-624`,
-  then waits in the loop's `ConnectNamedPipe` (`src/windows/server.rs:791-801`).
-  A client that connects in the meantime is taken when the loop runs;
-  it sends its request first and receives the accepted byte only after the request is read.
+  the first pipe is created at `src/windows.rs:810`,
+  and the listener thread is started at `src/windows.rs:664-678`,
+  then waits in `ConnectNamedPipe` (`src/windows/server.rs:609-622`).
+  A client that connects in the meantime sends its request first,
+  and receives the accepted byte only after the request is read
+  (`src/windows/serve_client.rs:203-272`).
 - Ending while waiting:
-  `release_name` sets the stop event and joins the serving thread
-  (`src/windows.rs:396-458`).
-  The stop event cancels the pending connect and closes the instance
-  (`src/windows/server.rs:575-588`,
-  `:729-733`),
-  and `serve_connected` stops its client-close wait on the same event
-  (`src/windows/serve_client.rs:320-329`).
+  `release_name` sets the shared stop event and joins the listener thread
+  (`src/windows.rs:348-473`,
+  `:599-629`).
+  The stop event cancels the pending connect and closes the waiting instance
+  (`src/windows/server.rs:354-367`,
+  `:540-554`),
+  and a worker stops its read and client-close wait on the same event
+  (`src/windows/serve_client.rs:203`,
+  `:339-362`).
   A connected client is left with no answer and the name is gone when the join returns.
 - Smallest change:
-  add the Windows side of the shared check and move this one-instance loop onto it,
-  counting the single place as its bound and refusing a busy client with a line.
+  the Windows side of the shared check is still absent
+  (`package/connection-between-a-client-and-its-server/core-rust/README.md:15-16`);
+  move this listener and its worker hand-off onto that check once it holds these states.
 
 ## `monochromatic-nested-wayland-session` Wayland display socket
 
@@ -941,49 +1015,66 @@ and a session a person starts
 (`package/nested-wayland-session/cli/README.md:1-12`).
 Package state:
 active (`package/nested-wayland-session/cli/README.md:1-6`).
+Mended 2027-01-02T05:07:56-05:00 by Claude;
+its six-state test in `tests/wayland_socket_always_takes_connections.rs` passes.
 
 - All work stuck:
-  clients are accepted and their requests dispatched on the one calloop event loop
-  (`src/state/the_compositors_methods.rs:391-393`,
-  `:408-412`;
-  `src/state/wayland_clients.rs:51-64`,
-  `:78-92`).
-  With that loop stuck,
-  a new connection stays in the socket queue,
-  an accepted client's requests are not read,
-  and the Wayland protocol has no server message before a client asks.
+  an accepting thread of its own owns the listener and the shared door of reserves
+  (`start_accepting_wayland_clients` and `accepting_loop` in `src/state/accepting_wayland_clients.rs`;
+  `init_wayland_listener` in `src/state/the_compositors_methods.rs`).
+  It hands each new client to the event loop over a calloop channel
+  (`accept_what_is_ready` and `hand_off_client`;
+  `take_handed_off_client` and `init_wayland_listener` in `src/state/the_compositors_methods.rs`).
+  When that loop is stuck,
+  a new client waits at most ten seconds (`EVENT_LOOP_WAIT_BOUND`) and then hears a `wl_display.error` event with code 3
+  (`drop_waiting_clients_that_were_taken_or_expired`,
+  `poll_timeout_of`
+  and `refuse_wayland_client` in `src/state/accepting_wayland_clients.rs`),
+  after its first request is drained so the refusal is not lost.
 - Silent or partial clients:
-  `on_new_client` only registers the stream with the display
-  (`src/state/wayland_clients.rs:56-58`);
+  the accepting thread never reads a client's bytes and hands the socket straight to the loop
+  (`accept_what_is_ready` and `hand_off_client`);
   the display reads requests when the event loop dispatches it
-  (`src/state/wayland_clients.rs:84`).
+  (`dispatch_display_clients` in `src/state/wayland_clients.rs`).
   A client that connects and says nothing holds a display client and receives nothing,
   and no per-client thread is made.
 - No open file left:
-  accept errors are not handled in our callbacks:
-  the listener source is Smithay's (`src/state/the_compositors_methods.rs:362`,
-  `:391-393`),
-  and our code only sees a new stream (`src/state/wayland_clients.rs:51-64`).
-  A refused accept leaves the connection in the queue with no reply.
+  the listener and a list of reserved descriptors live in one `WaylandDoor` shared by the accepting thread and the event loop,
+  and a lock serializes accept,
+  refusal and registration.
+  On an accept error of `EMFILE`,
+  `refuse_when_no_file_is_left` drops one reserve,
+  accepts one client,
+  writes the `wl_display.error` refusal with code 3,
+  and keeps that client's descriptor number as another reserve (`reserve_from_refused_client`).
+  A registration that `DisplayHandle::insert_client` refuses is logged in `insert_or_refuse_wayland_client`,
+  refused with the same `wl_display.error` event (`refuse_wayland_client`),
+  and its descriptor number becomes another reserve instead of ending the session.
+  Other accept errors log a line and pause ten milliseconds before retrying (`accept_what_is_ready`).
+  A refused accept or a refused registration no longer ends the event loop.
 - No further thread:
-  this socket uses no thread of ours;
-  it is a descriptor of the main loop (`src/state/the_compositors_methods.rs:391-393`).
-  A refused thread elsewhere in the session is covered in the control and AT Driver sections.
+  the accepting thread is started once at session start
+  (`start_accepting_wayland_clients`) and no thread per client is made,
+  so a refused thread elsewhere does not stop a new client being answered.
 - Just started:
-  the socket is created inside `Compositor::new` before the control socket and the child
-  (`package/nested-wayland-session/cli/src/app.rs:167`,
-  `:200-202`,
-  `:421`).
-  The event loop starts only at `app.rs:442`,
-  so a client that connects before that waits and hears nothing.
+  the socket is created inside `Compositor::new` before the control socket and the child,
+  and its accepting thread starts right there
+  (`init_wayland_listener` in `package/nested-wayland-session/cli/src/state/the_compositors_methods.rs`;
+  `package/nested-wayland-session/cli/src/app.rs`).
+  A client that connects before the event loop runs waits up to `EVENT_LOOP_WAIT_BOUND` for the loop to take it,
+  and is served when the loop starts (`package/nested-wayland-session/cli/src/app.rs`).
 - Ending while waiting:
-  the event loop returns when the hosted child exits
-  (`package/nested-wayland-session/cli/src/app.rs:442-454`),
-  and the process exits without waiting for clients;
-  the socket closes with it.
-- Smallest change:
-  move this listener onto the shared library's check,
-  which must include a Wayland-shaped greeting or a documented exception to saying anything first.
+  a parsed `quit` request sets the ending flag shared by both doors
+  (`src/control/serving_clients.rs`;
+  `src/state.rs`),
+  and the accepting thread refuses a new client at once with `wl_display.error` (`hand_off_client`).
+  When the event loop returns the socket closes with the process
+  (`package/nested-wayland-session/cli/src/app.rs`),
+  and a client during a loop stuck on begun work hears the ten-second refusal above.
+- Checked by:
+  `tests/wayland_socket_always_takes_connections.rs`
+  runs the shared six-state check against the built program with a real `libwayland-client` probe,
+  and `src/state/accepting_wayland_clients_tests.rs` checks the refusal event bytes when no event loop receiver remains.
 
 ## `monochromatic-nested-wayland-session` control socket
 
@@ -1506,11 +1597,15 @@ Pi helper and relay are reached only on their own platforms or rare events.
     make its active bound and accept errors answer with a line,
     handle a refused thread and serve before the readiness byte lets the container start.
 8.  `monochromatic-opened-files` Windows pipe:
-    add the Windows side of the shared check and count its single place as the bound,
-    refusing a busy client with a line and bounding the answer read.
+    move its listener and worker hand-off onto the Windows side of the shared check once that check holds these states;
+    its waiting instance,
+    worker per start and busy answer are already in place.
 9.  `monochromatic-opened-files` Linux bus name:
-    wrap its zbus connection in the shared check's bus form,
-    including the helper-thread start and the bound.
+    done:
+    the program's callback runs on its own delivery thread,
+    a refused runtime helper thread answers alone within the bound,
+    and a refused delivery thread hands the queued opens over;
+    the shared check still needs its bus form.
 10. `monochromatic-nested-wayland-session` private-bus services:
     done:
     `block_on_answered` catches a refused zruntime helper thread as an error naming the step,

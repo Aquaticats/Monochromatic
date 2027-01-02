@@ -156,14 +156,14 @@ pub(crate) fn shades(terrain: Res<Terrain>, view: Res<View>, look: Res<super::Fr
         let from = shade_from(y);
         return (terrain.half_heights(from - BEFORE as i64, SHADE_ROWS + BEFORE), from)
     };
-    let mut send = |p: Vec<Patch>| up.0.extend(p.into_iter().map(|p| return (tex.get(p.tex), p)));
+    let mut send = |p: Vec<Patch>| up.0.extend(p.into_iter().map(|patch| return (tex.get(patch.tex), patch)));
     if !s.ready || moved.abs() > 30.0 || now < s.first as f64 || now > s.first as f64 + 6.0 {
         // Another place or another time: both at once.
         let (h, from) = heights(view.pos.y);
         let k = now.floor() as i64;
         let (a, b) = std::thread::scope(|sc| {
             let a = sc.spawn(|| return shade_at(k, &h, from));
-            return (shade_at(k + 1, &h, from), a.join().unwrap())
+            return (shade_at(k + 1, &h, from), a.join().expect("no shadow map worker panicked"))
         });
         send(a);
         send(b);

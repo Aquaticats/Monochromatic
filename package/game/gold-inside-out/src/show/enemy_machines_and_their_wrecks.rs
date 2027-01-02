@@ -175,8 +175,8 @@ pub(super) fn machines(frame: &mut FrameDraw, foes: &Query<(&Foe, &Body)>) {
         let st = f.stats();
         let q = f.turn();
         // A gun glows brighter the closer it is to firing, and full on while it waits for a shot.
-        let charge = ((f.loaded() - 0.55) / 0.45).max(0.0);
-        let charge = charge * charge;
+        let ready = ((f.loaded() - 0.55) / 0.45).max(0.0);
+        let charge = ready * ready;
         // Enough to see that it was hit, never so much that you can't see what it is.
         let fl = f.flash * if matches!(f.kind, FoeKind::Rival(_)) { 0.42 } else { 0.62 };
         let hue = REDDISH * 1.1;
@@ -310,21 +310,21 @@ fn machine_picture(frame: &mut FrameDraw, look: MachineLook) {
             // It rocks from foot to foot as it walks.
             let walking = f.vel.length_squared() > 0.5;
             let step = (f.age * 5.2).sin();
-            let q = if walking { q * Quat::from_rotation_y(step * 0.085) * Quat::from_rotation_z(step * 0.06) } else { q };
-            let pos = pos + if walking { Vec3::Z * (f.age * 5.2).cos().abs() * 0.7 } else { Vec3::ZERO };
-            out.stamped(f.number, Pic::Golem, pos, st.size, q, Vec4::ONE, fl, 0.9 + charge * 1.4);
-            let pot = pos + q * Vec3::new(0.0, -0.02, 0.78) * st.size;
+            let pose = if walking { q * Quat::from_rotation_y(step * 0.085) * Quat::from_rotation_z(step * 0.06) } else { q };
+            let stepped = pos + if walking { Vec3::Z * (f.age * 5.2).cos().abs() * 0.7 } else { Vec3::ZERO };
+            out.stamped(f.number, Pic::Golem, stepped, st.size, pose, Vec4::ONE, fl, 0.9 + charge * 1.4);
+            let pot = stepped + pose * Vec3::new(0.0, -0.02, 0.78) * st.size;
             out.halo(pot, 3.5 + charge * 5.0, FIRE, 0.35 + charge * 0.65);
             lamps.add(pot, FIRE * (1.0 + charge * 2.5), 32.0, 2.2);
-            cast(view, casters, Pic::Golem, pos, st.size, q, 0.75);
+            cast(view, casters, Pic::Golem, stepped, st.size, pose, 0.75);
         }
         FoeKind::Manta => {
             // Its wings beat slowly.
-            let q = q * Quat::from_rotation_x((now * 2.6 + pos.y * 0.01).sin() * 0.05);
-            out.stamped(f.number, Pic::Manta, pos, st.size, q, Vec4::ONE, fl, 0.9 + charge * 0.8);
-            cast(view, casters, Pic::Manta, pos, st.size, q, 0.75);
+            let flap = q * Quat::from_rotation_x((now * 2.6 + pos.y * 0.01).sin() * 0.05);
+            out.stamped(f.number, Pic::Manta, pos, st.size, flap, Vec4::ONE, fl, 0.9 + charge * 0.8);
+            cast(view, casters, Pic::Manta, pos, st.size, flap, 0.75);
             for side in [-1.0, 1.0] {
-                out.halo(pos + q * Vec3::new(side * 4.6, 2.4, -1.1), 1.8 + charge * 3.4, LIME, 0.35 + charge * 0.65);
+                out.halo(pos + flap * Vec3::new(side * 4.6, 2.4, -1.1), 1.8 + charge * 3.4, LIME, 0.35 + charge * 0.65);
             }
             lamps.add(pos, LIME * (0.6 + charge), 26.0, 1.2);
             height_cue(out, terrain, pos, LIME);

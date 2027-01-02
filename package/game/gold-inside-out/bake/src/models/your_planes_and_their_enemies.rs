@@ -294,9 +294,7 @@ pub(super) fn tempest_paint(m: u8, q: Vec3, n: Vec3) -> Paint {
                 return p(0xe9b14a)
             } else if n.z > 0.0 && (c - zig).abs() < 0.050 && s > 0.12 && s < 0.90 {
                 return g(0x8ff4ff, 0.75)
-            } else if c < 0.10 {
-                return p(0x23245f)
-            } else if (s * 6.0).fract() < 0.035 {
+            } else if c < 0.10 || (s * 6.0).fract() < 0.035 {
                 return p(0x23245f)
             } else {
                 return Paint { alb: hex(0x3d45a6).lerp(hex(0x6b78e0), s * 0.7), glow: 0.0 }
@@ -526,14 +524,14 @@ pub(super) fn scarab(q: Vec3) -> (f32, u8) {
     let m = vec3(q.x.abs(), q.y, q.z);
     let shell = ell(q, vec3(0.0, -0.14, 0.05), vec3(0.42, 0.62, 0.27)).max(-(q.z + 0.06));
     let groove = m.x - 0.016;
-    let shell = shell.max(-(groove.max(-(q.y + 0.9)))).max(-((q.y - 0.26).abs() - 0.018));
+    let shell_grooved = shell.max(-(groove.max(-(q.y + 0.9)))).max(-((q.y - 0.26).abs() - 0.018));
     let belly = ell(q, vec3(0.0, -0.12, -0.02), vec3(0.34, 0.55, 0.17));
     let head = ell(q, vec3(0.0, 0.50, 0.03), vec3(0.24, 0.20, 0.15));
     let jaw = cone(m, vec3(0.13, 0.60, 0.0), vec3(0.16, 0.88, 0.0), 0.050, 0.018).min(cone(m, vec3(0.16, 0.88, 0.0), vec3(0.05, 0.97, 0.0), 0.022, 0.008));
     let eye = ball(m, vec3(0.150, 0.60, 0.085), 0.060);
     let gem = ell(q, vec3(0.0, 0.10, 0.285), vec3(0.075, 0.115, 0.060));
     let legs = [0.16f32, -0.12, -0.40].iter().fold(9.0f32, |a, &y| return a.min(cone(m, vec3(0.30, y, -0.05), vec3(0.62, y - 0.10, -0.16), 0.032, 0.014)));
-    return best(&[(shell, 1), (belly, 2), (head, 3), (jaw, 4), (eye, 5), (gem, 5), (S_WING.d(m), 6), (legs, 4)])
+    return best(&[(shell_grooved, 1), (belly, 2), (head, 3), (jaw, 4), (eye, 5), (gem, 5), (S_WING.d(m), 6), (legs, 4)])
 }
 /// What:
 ///     `scarab_paint` colours Scarab's teal shell with a purple sheen and a glowing orange split,

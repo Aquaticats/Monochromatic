@@ -2274,6 +2274,15 @@ in-process features rather than external tools:
   the render thread over a channel and returns each result.
   A transient accept error is logged and retried after a short pause,
   so one failed accept does not stop the control API.
+- The Wayland display socket has an accepting thread of its own,
+  started once at session start.
+  It hands each new client to the event loop within ten seconds
+  (`EVENT_LOOP_WAIT_BOUND`),
+  and when the loop is stuck,
+  the session is ending,
+  or no file descriptor is left,
+  the client hears a `wl_display.error` event in the Wayland protocol.
+  A client that says nothing is handed to the display and never cut for its silence.
 - Every D-Bus step on the private bus has a time bound.
   zbus 6 has no blocking API,
   so each synchronous thread drives zbus's async API with `zbus::block_on`,

@@ -217,8 +217,8 @@ pub fn come_back(world: &mut World) {
     } else {
         Mode::Lost
     };
-    let next = if next == Mode::Shop && (check_pads(world) || check_stranded(world)) { Mode::Lost } else { next };
-    world.resource_mut::<NextState<Mode>>().set(next);
+    let settled = if next == Mode::Shop && (check_pads(world) || check_stranded(world)) { Mode::Lost } else { next };
+    world.resource_mut::<NextState<Mode>>().set(settled);
 }
 
 /// Is there no pad left for whoever takes off now?
@@ -303,7 +303,7 @@ pub fn on_pad(world: &mut World, mut p: Plane) {
 pub fn join(world: &mut World, mut p: Plane) {
     bury(world);
     let y = world.resource::<Scroll>().y;
-    let lead = world.query::<(&Plane, &Body)>().iter(world).find(|(p, _)| return p.lead).map_or(Vec3::new(0.0, y, 20.0), |(_, b)| return b.pos);
+    let lead = world.query::<(&Plane, &Body)>().iter(world).find(|(plane, _)| return plane.lead).map_or(Vec3::new(0.0, y, 20.0), |(_, b)| return b.pos);
     leave(&mut p);
     p.lead = false;
     let side = if lead.x > 0.0 { -1.0 } else { 1.0 };
@@ -322,14 +322,14 @@ pub fn launch(world: &mut World) {
             fx = Some((Fx::TakeOff { at: b.pos }, b.pos.y, s));
         }
     }
-    if let Some((fx, y, s)) = fx {
-        world.write_message(fx);
-        world.resource_scope(|world, mut sites: Mut<sites::Sites>| {
+    if let Some((launch_event, y, s)) = fx {
+        world.write_message(launch_event);
+        world.resource_scope(|world_without_sites, mut sites: Mut<sites::Sites>| {
             let l = &mut sites.list[s];
             if !std::mem::replace(&mut l.used, true) {
                 l.mine = true;
-                let left = sites.open_pads(world.resource::<Terrain>());
-                world.write_message(Fx::Shut { site: s, left });
+                let left = sites.open_pads(world_without_sites.resource::<Terrain>());
+                world_without_sites.write_message(Fx::Shut { site: s, left });
             }
         });
         world.insert_resource(Scroll { y, prev: y, speed: 0.0 });
@@ -355,15 +355,15 @@ pub fn warn(up: Res<Upgrades>, mut tally: ResMut<Tally>, time: Res<Time>, terrai
             fx.write(Fx::Low { kind: p.kind, lead: p.lead, what: Short::Leak });
         }
         // The warning comes earlier the farther the next pad is.
-        let now = if p.fuel <= 0.0 { 3 } else if p.fuel < need * 1.15 { 2 } else if p.fuel < need * t::LOW_FUEL + t::LOW_ROOM { 1 } else { 0 };
-        if now > p.told.0 {
-            p.told.0 = now;
-            fx.write(Fx::Low { kind: p.kind, lead: p.lead, what: [Short::Fuel, Short::FuelNow, Short::NoFuel][now as usize - 1] });
+        let fuel_warning = if p.fuel <= 0.0 { 3 } else if p.fuel < need * 1.15 { 2 } else if p.fuel < need * t::LOW_FUEL + t::LOW_ROOM { 1 } else { 0 };
+        if fuel_warning > p.told.0 {
+            p.told.0 = fuel_warning;
+            fx.write(Fx::Low { kind: p.kind, lead: p.lead, what: [Short::Fuel, Short::FuelNow, Short::NoFuel][fuel_warning as usize - 1] });
         }
-        let now = if most.ammo == 0 { 0 } else if p.ammo == 0 { 2 } else if (p.ammo as f32) < most.ammo as f32 * t::LOW { 1 } else { 0 };
-        if now > p.told.1 {
-            p.told.1 = now;
-            fx.write(Fx::Low { kind: p.kind, lead: p.lead, what: [Short::Shots, Short::NoShots][now as usize - 1] });
+        let shots_warning = if most.ammo == 0 { 0 } else if p.ammo == 0 { 2 } else if (p.ammo as f32) < most.ammo as f32 * t::LOW { 1 } else { 0 };
+        if shots_warning > p.told.1 {
+            p.told.1 = shots_warning;
+            fx.write(Fx::Low { kind: p.kind, lead: p.lead, what: [Short::Shots, Short::NoShots][shots_warning as usize - 1] });
         }
     }
 }

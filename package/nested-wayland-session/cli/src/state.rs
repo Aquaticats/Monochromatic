@@ -43,7 +43,10 @@
 use std::{
     ffi::OsString,
     process::Child,
-    sync::Arc,
+    sync::{
+        Arc,
+        atomic::AtomicBool,
+    },
 };
 
 /// Clipboard management globals are owned by this nested display,
@@ -120,6 +123,12 @@ use smithay::{
     },
 };
 
+/// The Wayland display socket's accepting thread and client handoff.
+mod accepting_wayland_clients;
+
+/// The Wayland protocol refusal and the reserve helper it shares with the accepting thread.
+mod refusing_wayland_clients;
+
 /// The methods the state itself answers for.
 mod the_compositors_methods;
 
@@ -188,6 +197,16 @@ pub struct Compositor {
     /// Why:
     ///       `Window::send_frame` wants elapsed time since start.
     pub start_time: std::time::Instant,
+
+    /// Whether a quit request has begun ending the session.
+    ///
+    /// What:
+    ///  `pub ending: Arc<AtomicBool>`,
+    ///  shared by the control server and the Wayland display socket's accepting thread.
+    /// Why:
+    ///  A client arriving while the session is ending hears that in both protocols,
+    ///  even when the event loop has not yet processed the quit.
+    pub ending: Arc<AtomicBool>,
 
     /// Name of the Wayland socket this compositor listens on,
     ///  e.g. `wayland-1`.

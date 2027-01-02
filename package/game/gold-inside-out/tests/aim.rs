@@ -74,7 +74,7 @@ fn strikes(deg: Vec2, far: f32, reach: usize) -> bool {
     *g.w().resource_mut::<Pilot>() = Pilot { guns: true, aim: Some(deg), ..default() };
     g.run(1.0 / 60.0);
     g.run(1.0 / 60.0);
-    return g.w().get::<Foe>(f).is_none_or(|f| return f.hull < before)
+    return g.w().get::<Foe>(f).is_none_or(|foe| return foe.hull < before)
 }
 
 #[test]
