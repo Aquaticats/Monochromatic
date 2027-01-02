@@ -104,27 +104,27 @@ private const val BAR_SIZE_PX: Int = 20
 
 // What: `WHITE` is the window's background colour.
 // Why: a released bar leaves the white window behind where its fill used to be.
-private const val WHITE: Int = android.graphics.Color.WHITE
+private val WHITE: Int = android.graphics.Color.WHITE
 
 // What: `RED` is the plain-parent width bar's colour.
 // Why: the plain parent's width bar is drawn directly in the window.
-private const val RED: Int = android.graphics.Color.rgb(255, 0, 0)
+private val RED: Int = android.graphics.Color.rgb(255, 0, 0)
 
 // What: `GREEN` is the plain-parent height bar's colour.
 // Why: the plain parent's height bar is drawn directly in the window.
-private const val GREEN: Int = android.graphics.Color.rgb(0, 255, 0)
+private val GREEN: Int = android.graphics.Color.rgb(0, 255, 0)
 
 // What: `BLUE` is the layout's width bar colour.
 // Why: the layout's width bar is a cell inside a row layout.
-private const val BLUE: Int = android.graphics.Color.rgb(0, 0, 255)
+private val BLUE: Int = android.graphics.Color.rgb(0, 0, 255)
 
 // What: `MAGENTA` is the layout's height bar colour.
 // Why: the layout's height bar is a cell inside a row layout.
-private const val MAGENTA: Int = android.graphics.Color.rgb(255, 0, 255)
+private val MAGENTA: Int = android.graphics.Color.rgb(255, 0, 255)
 
 // What: `ORANGE` is the fill of the rectangle with no written width or height.
 // Why: that rectangle must keep filling its 30 px parent after the change.
-private const val ORANGE: Int = android.graphics.Color.rgb(255, 165, 0)
+private val ORANGE: Int = android.graphics.Color.rgb(255, 165, 0)
 
 // What: `assertPixel` checks one drawn pixel against a wanted colour.
 // Why: a failure names the place and the colour actually drawn there.
