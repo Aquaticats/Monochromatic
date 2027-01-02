@@ -142,8 +142,8 @@ use crate::starting_a_background_server_apart_from_the_command_that_needs_it::se
 use std::time::Instant;
 /// A value that can be changed through a shared reference.
 /// What:
-///     `Cell` is a box whose value can be changed through a shared reference (sibling `Mutex`,
-/// which locks).
+///     `Cell` is a box whose value can be changed through a shared reference;
+///     its sibling `Mutex` locks between threads instead.
 /// Why:
 ///     The start-and-wait calls `answers` through `&self` and the connection it finds is kept in this `Cell`.
 ///
