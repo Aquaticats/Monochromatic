@@ -101,6 +101,43 @@ use tokio::{
 use crate::telling_the_person::lines_for_a_person::remark;
 
 /// What:
+/// A count of places that tasks may hold.
+/// Why:
+/// How many connections wait at once is bounded by what the process may open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: JavaScript runs on one thread.
+/// ```
+use tokio::sync::Semaphore;
+
+/// What:
+/// The limits of the door.
+/// Why:
+/// A silent connection and a failed accept are bounded as the door bounds them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ACCEPT_ERROR_PAUSE, WAITING_LIMIT, mostConnectionsAtOnce } from './limits_of_the_door.ts';
+/// ```
+use crate::starting_programs::limits_of_the_door::{
+    ACCEPT_ERROR_PAUSE,
+    WAITING_LIMIT,
+    most_connections_at_once,
+};
+
+/// What:
+/// Reads this process's soft open file limit.
+/// Why:
+/// The bound on waiting connections follows from the files the program may hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { softOpenFileLimit } from './what_a_helper_gives_up.ts';
+/// ```
+use crate::starting_programs::what_a_helper_gives_up::soft_open_file_limit;
+
+/// What:
 /// Patterns for sites.
 /// Why:
 /// A program with a real value can only reach these.
@@ -223,9 +260,82 @@ async fn lead_connections(
     door: &TcpListener,
     to: Arc<LeadTo>,
 ) -> io::Result<()> {
+    // What:
+    // The open files this process may hold.
+    // Why:
+    // How many connections may wait at once follows from it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const openFiles = softOpenFileLimit();
+    // ```
+    let open_files: u64 = soft_open_file_limit().map_err(|problem| {
+        return io::Error::other(format!(
+            "the network of the program cannot read its open file limit: {problem}"
+        ));
+    })?;
+    // What:
+    // The places that waiting connections may take.
+    // Why:
+    // At the bound the listener is not asked for more,
+    // so the next connection waits in its queue.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const places = new Semaphore(mostConnectionsAtOnce(openFiles));
+    // ```
+    let places: Arc<Semaphore> = Arc::new(Semaphore::new(most_connections_at_once(open_files)));
     loop {
-        let (connection, _) = door.accept().await?;
-        tokio::spawn(lead_and_tell(connection, Arc::clone(&to)));
+        // What:
+        // One place for the next connection.
+        // Why:
+        // Without a free place no connection is accepted.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const place = await places.acquire();
+        // ```
+        let Ok(place) = Arc::clone(&places).acquire_owned().await else {
+            return Err(io::Error::other(
+                "the network of the program lost its places for connections",
+            ));
+        };
+        let (connection, _) = match door.accept().await {
+            Ok(pair) => pair,
+            Err(problem) => {
+                drop(place);
+                // What:
+                // Whether the listening socket itself can no longer take connections.
+                // Why:
+                // A broken socket ends the leading,
+                // while a filled descriptor table or a vanished connection lets it go on.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if ([EBADF, ENOTSOCK, EINVAL, EOPNOTSUPP].includes(error.rawOsError)) throw error;
+                // ```
+                if matches!(
+                    problem.raw_os_error(),
+                    Some(libc::EBADF | libc::ENOTSOCK | libc::EINVAL | libc::EOPNOTSUPP)
+                ) {
+                    return Err(io::Error::other(format!(
+                        "the socket of the program cannot take connections any more: {problem}"
+                    )));
+                }
+                if problem.kind() != io::ErrorKind::Interrupted {
+                    remark(&format!(
+                        "secret: a connection of the program has to wait: {problem}"
+                    ));
+                    tokio::time::sleep(ACCEPT_ERROR_PAUSE).await;
+                }
+                continue;
+            }
+        };
+        let connection_to: Arc<LeadTo> = Arc::clone(&to);
+        tokio::spawn(async move {
+            let _place = place;
+            lead_and_tell(connection, connection_to).await;
+        });
     }
 }
 
@@ -263,14 +373,61 @@ async fn lead_one(
     to: &LeadTo,
 ) -> io::Result<()> {
     program.set_nodelay(true)?;
-    let Some((name, start)) = read_the_name(&mut program).await? else {
+    // What:
+    // The site name and the start of the program's greeting,
+    // read within the door's waiting limit.
+    // Why:
+    // The limit fits because the program is local and sends its greeting at once;
+    // a connection that stops before saying its site gives its place to another.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const named = await withTimeout(readTheName(program), WAITING_LIMIT);
+    // ```
+    let named = match tokio::time::timeout(WAITING_LIMIT, read_the_name(&mut program)).await {
+        Ok(read) => read?,
+        Err(_) => {
+            return Err(io::Error::new(
+                io::ErrorKind::TimedOut,
+                format!(
+                    "the program did not say which site it wants within {} seconds, so its connection was ended",
+                    WAITING_LIMIT.as_secs()
+                ),
+            ));
+        }
+    };
+    let Some((name, start)) = named else {
         return Ok(());
     };
     let mut onward: TcpStream = match to {
         LeadTo::TheService {
             go_between,
             ..
-        } => through(go_between, &name).await?,
+        } => {
+            // What:
+            // The service's connection and answer for this site,
+            // within the door's waiting limit.
+            // Why:
+            // Both sides are local and answer at once,
+            // and a service that stops in the middle of its answer must not hold the connection for ever.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const onward = await withTimeout(through(goBetween, name), WAITING_LIMIT);
+            // ```
+            match tokio::time::timeout(WAITING_LIMIT, through(go_between, &name)).await {
+                Ok(reached) => reached?,
+                Err(_) => {
+                    return Err(io::Error::new(
+                        io::ErrorKind::TimedOut,
+                        format!(
+                            "the service did not answer for {name} within {} seconds, so its connection was ended",
+                            WAITING_LIMIT.as_secs()
+                        ),
+                    ));
+                }
+            }
+        }
         LeadTo::OnlyTo(sites) => straight(sites, &name).await?,
     };
     onward.set_nodelay(true)?;
