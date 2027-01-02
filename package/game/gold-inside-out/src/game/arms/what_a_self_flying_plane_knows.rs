@@ -120,7 +120,7 @@ impl Look<'_> {
     /// the side it is on already,
     /// unless the other plane is
     /// there or the valley ends.
-    fn side_of(&self, x: &Target, away: f32) -> f32 {
+    pub(super) fn side_of(&self, x: &Target, away: f32) -> f32 {
         let room = |s: f32| (x.at.x + s * away).abs() <= t::EDGE - 4.0;
         let taken = |s: f32| self.mate.is_some_and(|m| (m.y - x.at.y).abs() < x.r + 30.0 && (m.x - x.at.x) * s > 0.0);
         let s = if self.at.x < x.at.x { -1.0 } else { 1.0 };
@@ -131,7 +131,7 @@ impl Look<'_> {
         self.p.air.vel
     }
     /// Harm that will arrive at something of this size without another shot.
-    fn coming(&self, at: Vec3, vel: Vec3, size: f32) -> f32 {
+    pub(super) fn coming(&self, at: Vec3, vel: Vec3, size: f32) -> f32 {
         let close = |s: &&(Vec3, Vec3, f32)| {
             let (d, v) = (at - s.0, vel - s.1);
             let time = (-d.dot(v) / v.length_squared().max(1e-3)).max(0.0);
@@ -143,7 +143,7 @@ impl Look<'_> {
     /// drop,
     /// range and cone,
     /// and no drag.
-    fn gun(&self, speed: f32, drop: f32, range: f32, cone: f32) -> Gun {
+    pub(super) fn gun(&self, speed: f32, drop: f32, range: f32, cone: f32) -> Gun {
         Gun { at: self.at, own: self.vel(), speed, drop, drag: 0.0, range, mid: Vec3::Y, half: cone }
     }
     /// How much a building matters,
@@ -152,7 +152,7 @@ impl Look<'_> {
         worth_site(self.terrain.sites[i].kind) * if self.prime == Some(i) { PRIME } else { 1.0 }
     }
     /// Is this building worth a shot?
-    fn site(&self, i: usize) -> bool {
+    pub(super) fn site(&self, i: usize) -> bool {
         !self.thrifty && worth_site(self.terrain.sites[i].kind) > 0.0 && self.sites.standing(i)
     }
 }

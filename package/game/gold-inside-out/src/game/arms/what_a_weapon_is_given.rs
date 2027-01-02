@@ -191,15 +191,15 @@ pub struct Spent {
 /// ```
 impl Gunner<'_> {
     /// The way for a shot that flies straight on.
-    fn line(&self, speed: f32, drop: f32, drag: f32, range: f32) -> Vec3 {
+    pub(super) fn line(&self, speed: f32, drop: f32, drag: f32, range: f32) -> Vec3 {
         Gun { at: self.at, own: self.vel, speed, drop, drag, range, mid: self.mid, half: self.cone }.point(self.aim, self.list)
     }
     /// A shot that leaves the plane at `way` and keeps the plane's own movement.
-    fn shoot(&mut self, from: Vec3, way: Vec3, sort: Sort, damage: f32, life: f32, drop: f32) {
+    pub(super) fn shoot(&mut self, from: Vec3, way: Vec3, sort: Sort, damage: f32, life: f32, drop: f32) {
         self.shots.push((Shot { sort, vel: way + self.vel, damage: damage * self.force, life, drop, lead: self.lead, foe: self.foe }, from));
     }
     /// Harm something in the air at once.
-    fn strike(&mut self, who: Entity, amount: f32, at: Vec3) {
+    pub(super) fn strike(&mut self, who: Entity, amount: f32, at: Vec3) {
         let amount = amount * self.force;
         self.hits.push(if self.foe { Hit::Plane { who, amount, cause: Cause::Shots } } else { Hit::Foe { who, amount, at, lead: self.lead } });
     }
