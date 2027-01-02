@@ -194,3 +194,9 @@ pub use self::vetted_program::{
     Vetted,
     vet,
 };
+
+/// The unit tests of the identity,
+/// the launcher-record follow,
+/// the checked start and the arrival marker.
+#[cfg(test)]
+mod shadow_identity_tests;

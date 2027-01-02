@@ -362,6 +362,12 @@
       "reason": "its cost is the caller's: the speed test of package/pi-plugin/statusline runs through it."
     }
   },
+  "package/no-shadow-starts-a-shadow/core-rust": {
+    "covered-by": {
+      "package": "package/cargo-shadow/cli",
+      "reason": "its cost is the caller's: the speed test of package/cargo-shadow/cli runs through it."
+    }
+  },
   "package/numeric-format/core": {
     "covered-by": {
       "package": "package/advisor/core",
