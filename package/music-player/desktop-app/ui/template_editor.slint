@@ -352,6 +352,7 @@ export component TemplateEditor inherits Rectangle {
                     - preview-heading-content.padding-bottom;
                 preview-heading-fold := VerticalLayout {
                     preview-heading-content := PageBodyPadding {
+                        right-to-left: root.right-to-left;
                         start-inset: root.start-inset;
                         inner-start-padding: 0px;
                         padding-top: 16px;
@@ -382,6 +383,7 @@ export component TemplateEditor inherits Rectangle {
                     - preview-content.padding-bottom;
                 preview-fold := VerticalLayout {
                     preview-content := PageBodyPadding {
+                        right-to-left: root.right-to-left;
                         start-inset: root.start-inset;
                         inner-start-padding: 0px;
                         padding-top: row.supporting == "" ? 16px : 8px;
@@ -431,6 +433,7 @@ export component TemplateEditor inherits Rectangle {
                 text-height: note-content.preferred-height - note-content.padding-top - note-content.padding-bottom;
                 note-fold := VerticalLayout {
                     note-content := PageBodyPadding {
+                        right-to-left: root.right-to-left;
                         start-inset: root.start-inset;
                         inner-start-padding: 0px;
                         padding-top: 8px;
@@ -460,6 +463,7 @@ export component TemplateEditor inherits Rectangle {
                     - kept-note-content.padding-top - kept-note-content.padding-bottom;
                 kept-note-fold := VerticalLayout {
                     kept-note-content := PageBodyPadding {
+                        right-to-left: root.right-to-left;
                         start-inset: root.start-inset;
                         inner-start-padding: 0px;
                         padding-top: 8px;
@@ -487,6 +491,7 @@ export component TemplateEditor inherits Rectangle {
                 text-height: root.field-text-height;
                 field-fold := VerticalLayout {
                     PageBodyPadding {
+                        right-to-left: root.right-to-left;
                         start-inset: root.start-inset;
                         inner-start-padding: 0px;
                         padding-top: root.field-top;
@@ -614,7 +619,8 @@ export component TemplateEditor inherits Rectangle {
 
                     // Area under the field. Mistake lines use the error icon and text; help uses the window's own font for
                     // the signature and the argument's sentence. The two never show together, and neither shows when both
-                    // are empty. Its 64 px least height is always reserved, so typing moves nothing under it.
+                    // are empty. Its 64 px least height is always reserved, so typing moves nothing under it; longer
+                    // content grows it, because the area takes the taller block's height at the width it is given.
                     support-area := Rectangle {
                         height: root.supporting-height;
                         clip: true;
@@ -658,13 +664,13 @@ export component TemplateEditor inherits Rectangle {
                             }
                         }
 
-                        // Both blocks start at the area's top edge; only one is visible. The help block fills the area
-                        // so its sentence starts at the top of the reserved room.
+                        // Both blocks start at the area's top edge; only one is visible. The help block takes its
+                        // content's height, so its sentence starts at the top of the reserved room and the room's
+                        // height follows the content the same way the mistake block's does. Its width comes from
+                        // the page width minus the body padding, which the page knows before the area is measured,
+                        // so the reserved room is sized for the width the sentence actually wraps at.
                         help-block := VerticalLayout {
-                            x: 0px;
-                            y: 0px;
-                            width: parent.width;
-                            height: parent.height;
+                            width: root.width - max(16px, root.start-inset) - 16px;
                             visible: root.has-help && root.mistake-lines.length == 0;
                             padding-left: 16px;
                             spacing: 0px;
@@ -730,6 +736,7 @@ export component TemplateEditor inherits Rectangle {
                     - fields-heading-content.padding-bottom;
                 fields-heading-fold := VerticalLayout {
                     fields-heading-content := PageBodyPadding {
+                        right-to-left: root.right-to-left;
                         start-inset: root.start-inset;
                         inner-start-padding: 0px;
                         padding-top: 16px;
@@ -769,6 +776,7 @@ export component TemplateEditor inherits Rectangle {
                     row-content := PageBodyPadding {
                         // The row content fills the row's width so its padding and text wrap at the row width.
                         width: parent.width;
+                        right-to-left: root.right-to-left;
                         start-inset: root.start-inset;
                         inner-start-padding: 0px;
                         padding-top: 10px;
