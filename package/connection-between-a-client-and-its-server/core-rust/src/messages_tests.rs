@@ -83,7 +83,8 @@ fn a_message_over_a_bound_is_refused_without_waiting_for_its_bytes() -> std::io:
         .to_le_bytes();
     // `let mut reader: &[u8] = ...` lends the four bytes as a reader; `&mut reader` passes its current place.
     let mut reader: &[u8] = &too_many_fields;
-    assert!(read_message(&mut reader).is_err());
+    let too_many_error = read_message(&mut reader).expect_err("too many fields is refused");
+    assert_eq!(too_many_error.kind(), std::io::ErrorKind::InvalidData);
     // What:     One field whose length is one byte over the bound follows the count in eight bytes.
     // Why:      Its bytes never come, so the refusal must happen on the length alone.
     //
@@ -100,7 +101,8 @@ fn a_message_over_a_bound_is_refused_without_waiting_for_its_bytes() -> std::io:
     );
     // `&too_long_field` views the buffer as bytes for the reader.
     let mut too_long_reader: &[u8] = &too_long_field;
-    assert!(read_message(&mut too_long_reader).is_err());
+    let too_long_error = read_message(&mut too_long_reader).expect_err("too long is refused");
+    assert_eq!(too_long_error.kind(), std::io::ErrorKind::InvalidData);
     return Ok(());
 }
 
