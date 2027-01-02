@@ -161,6 +161,17 @@ export component FirstRunPane inherits Rectangle {
     private property <length> band-bottom: Fold.band-bottom(root.width, root.height);
     // Gap above the buttons, twice the gap between the headline and the sentence.
     private property <length> button-gap: 24px;
+    // True when a button stands in the pane.
+    private property <bool> has-buttons: root.primary-label != "" || root.secondary-label != "";
+    // Least pane height that leaves the headline its two lines above buttons that may wrap into two rows:
+    // two headline lines, the gap above the buttons, two button heights and the gap between wrapped rows.
+    private property <length> least-pinned: Theme.title-large-line * 2 + root.button-gap
+        + max(Theme.touch-target, Theme.label-large-line + 16px) * 2 + 8px;
+    // True when the buttons stay in view under scrolling words; a shorter pane scrolls as a whole instead.
+    // A lying fold turns it off: a block that hops the fold moves past its own place, and a box holding the words
+    // alone would cut it off.
+    private property <bool> pinned: root.has-buttons && root.band-bottom <= root.band-top
+        && root.height >= root.least-pinned;
 
     background: Theme.canvas;
     clip: true;
@@ -176,50 +187,71 @@ export component FirstRunPane inherits Rectangle {
             padding-bottom: 24px + root.bottom-inset;
             alignment: start;
 
-            if root.title != "" || root.body != "" : words := FirstRunWords {
-                title: root.title;
-                body: root.body;
-                spoken-label: root.spoken-label;
-                place-width: root.width;
-                words-top: root.words-top;
-                left-inset: root.left-inset;
-                right-inset: root.right-inset;
-                band-top: root.band-top;
-                band-bottom: root.band-bottom;
-            }
+            // The words in their own scroll area when the buttons stay pinned: short words keep the buttons right
+            // under them, and long words scroll above buttons that never leave the pane. Unpinned, the box is as
+            // tall as the words, the inner area takes no scroll, and the pane's own Flickable scrolls as a whole.
+            words-box := Rectangle {
+                height: root.pinned ? min(words-area.preferred-height, max(0px, root.height
+                    - fold-buttons.preferred-height - 24px - root.bottom-inset)) : words-area.preferred-height;
+                background: transparent;
+                clip: true;
+                words-flick := Flickable {
+                    width: parent.width;
+                    height: parent.height;
+                    content-width: parent.width;
+                    content-height: words-area.preferred-height;
+                    interactive: root.pinned;
+                    words-area := VerticalLayout {
+                        width: root.width;
+                        alignment: start;
 
-            // Android's loading notice: the spinner and its line while the library is read after a short wait.
-            if root.loading-label != "" : fold-loading := RowClearOfLyingFold {
-                at-layout-place: true;
-                band-top: root.band-top;
-                band-bottom: root.band-bottom;
-                row-height: loading-row.preferred-height;
-                text-inset: root.words-top;
-                text-height: max(0px, loading-row.preferred-height - root.words-top);
-                loading-row := HorizontalLayout {
-                    padding-left: root.left-inset;
-                    padding-right: root.right-inset;
-                    padding-top: root.words-top;
-                    spacing: 12px;
-                    alignment: start;
-                    cross-axis-alignment: center;
-                    loading-ring := Rectangle {
-                        width: 20px;
-                        height: 20px;
-                        border-radius: 10px;
-                        background: transparent;
-                        border-width: 2px;
-                        border-color: Theme.primary;
-                        accessible-role: progress-indicator;
-                    }
-                    loading-text := Text {
-                        font-variations: Theme.variations(self.font-size, 0);
-                        text: root.loading-label;
-                        color: Theme.on-surface;
-                        font-size: Theme.body-large;
-                        vertical-alignment: center;
-                        horizontal-alignment: start;
-                        line-height-factor: Theme.body-large-line-factor;
+                        if root.title != "" || root.body != "" : words := FirstRunWords {
+                            title: root.title;
+                            body: root.body;
+                            spoken-label: root.spoken-label;
+                            place-width: root.width;
+                            words-top: root.words-top;
+                            left-inset: root.left-inset;
+                            right-inset: root.right-inset;
+                            band-top: root.band-top;
+                            band-bottom: root.band-bottom;
+                        }
+
+                        // Android's loading notice: the spinner and its line while the library is read after a short wait.
+                        if root.loading-label != "" : fold-loading := RowClearOfLyingFold {
+                            at-layout-place: true;
+                            band-top: root.band-top;
+                            band-bottom: root.band-bottom;
+                            row-height: loading-row.preferred-height;
+                            text-inset: root.words-top;
+                            text-height: max(0px, loading-row.preferred-height - root.words-top);
+                            loading-row := HorizontalLayout {
+                                padding-left: root.left-inset;
+                                padding-right: root.right-inset;
+                                padding-top: root.words-top;
+                                spacing: 12px;
+                                alignment: start;
+                                cross-axis-alignment: center;
+                                loading-ring := Rectangle {
+                                    width: 20px;
+                                    height: 20px;
+                                    border-radius: 10px;
+                                    background: transparent;
+                                    border-width: 2px;
+                                    border-color: Theme.primary;
+                                    accessible-role: progress-indicator;
+                                }
+                                loading-text := Text {
+                                    font-variations: Theme.variations(self.font-size, 0);
+                                    text: root.loading-label;
+                                    color: Theme.on-surface;
+                                    font-size: Theme.body-large;
+                                    vertical-alignment: center;
+                                    horizontal-alignment: start;
+                                    line-height-factor: Theme.body-large-line-factor;
+                                }
+                            }
+                        }
                     }
                 }
             }
