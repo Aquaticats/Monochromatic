@@ -44,43 +44,30 @@ class GeneratedTemplateEditorProbeTest {
     @Test
     fun probeNestedDerivedMeasure() {
         val leaf = mutableStateOf(0)
-        val inner = derivedStateOf { leaf.value + 1 }
-        val middle = derivedStateOf { inner.value + 1 }
-        val outer = derivedStateOf { middle.value + 1 }
         val k1 = keptDerivedState { leaf.value + 10 }
         val k2 = keptDerivedState { k1.value + 1 }
         val k3 = keptDerivedState { k2.value + 1 }
         val k4 = keptDerivedState { k3.value + 1 }
         val k5 = keptDerivedState { k4.value + 1 }
-        var innerMeasures = 0
-        var outerMeasures = 0
-        var k1Measures = 0
-        var k3Measures = 0
-        var seenInner = 0
-        var seenOuter = 0
-        var seenK1 = 0
-        var seenK3 = 0
+        var measures = 0
+        var seen = 0
+        var composed = 0
         composeTestRule.setContent {
+            composed = k5.value
             Layout(
                 modifier = Modifier,
                 content = {},
             ) { _, constraints ->
-                innerMeasures += 1
-                outerMeasures += 1
-                k1Measures += 1
-                k3Measures += 1
-                seenInner = inner.value
-                seenOuter = outer.value
-                seenK1 = k1.value
-                seenK3 = k3.value
+                measures += 1
+                seen = k2.value
                 layout(constraints.minWidth, constraints.minHeight) {}
             }
         }
         composeTestRule.waitForIdle()
-        println("PROBE nested before: inner=$innerMeasures outer=$outerMeasures k1=$k1Measures k3=$k3Measures seen=$seenInner/$seenOuter/$seenK1/$seenK3")
+        println("PROBE nested before: measures=$measures composed=$composed seen=$seen")
         composeTestRule.runOnIdle { leaf.value = 5 }
         composeTestRule.waitForIdle()
-        println("PROBE nested after: inner=$innerMeasures outer=$outerMeasures k1=$k1Measures k3=$k3Measures seen=$seenInner/$seenOuter/$seenK1/$seenK3")
+        println("PROBE nested after: measures=$measures composed=$composed seen=$seen")
     }
 
     /** Prints kept sizes of a nested Slint layout chain. */
