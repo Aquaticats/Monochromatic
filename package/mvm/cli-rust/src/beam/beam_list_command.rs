@@ -11,10 +11,23 @@
 //! // package/mvm/cli/src/backend/beam-command-runner.ts, beam-configuration.ts and machine-presence.ts
 //! ```
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment.
+///     Its sibling is this process's own value for commands not moved yet.
+/// Why:
+///     The configured Beam command and its limits come from the caller's environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the shared program runner and its command reader.
 /// What:
-///     `run_program` starts one configured program with its words and deadline,
-///     `command_from_variable` reads the JSON array a tool variable holds,
+///     `run_program_for` starts one configured program with who asked's environment and deadline,
+///     `command_from_variable_for` reads the JSON array a tool variable in who asked's environment holds,
 ///     `missing_program_sentence` builds today's two-line missing-program sentence,
 ///     and `ProgramAnswer` holds one run's streams and status.
 ///     Their sibling is the TypeScript `BeamAnswer` type,
@@ -28,9 +41,9 @@
 /// ```
 use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{
     ProgramAnswer,
-    command_from_variable,
+    command_from_variable_for,
     missing_program_sentence,
-    run_program,
+    run_program_for,
 };
 
 /// Import the error kind that names a missing program.
@@ -84,22 +97,22 @@ pub(crate) const LIST_TIMEOUT_MS: u64 = 60_000;
 /// ```
 const LIST_TIMEOUT_ENV: &str = "MVM_BEAM_LIST_TIMEOUT_MS";
 
-/// Read one listing's deadline from the environment or today's default.
+/// Read one listing's deadline from who asked's environment or today's default.
 /// What:
-///     `pub(crate) fn list_timeout_ms() -> u64`.
-///     It answers the positive whole number `MVM_BEAM_LIST_TIMEOUT_MS` holds,
+///     `pub(crate) fn list_timeout_ms(who: &WhoAsked) -> u64`.
+///     It answers the positive whole number `MVM_BEAM_LIST_TIMEOUT_MS` in who asked's environment holds,
 ///     or `LIST_TIMEOUT_MS`.
 ///     Its sibling is today's `beamListTimeoutMs`.
 /// Why:
-///     A test that cannot wait a real minute sets the bound to two seconds for both programs.
-///     An invalid or missing value keeps today's bound.
+///     A test that cannot wait a real minute sets the bound to two seconds for both programs,
+///     and two commands in one server keep their own bounds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function beamListTimeoutMs(): number { const configured = Math.trunc(Number(process.env.MVM_BEAM_LIST_TIMEOUT_MS ?? '')); return Number.isFinite(configured) && configured > 0 ? configured : 60_000; }
+/// function beamListTimeoutMs(who): number { const configured = Math.trunc(Number(who.environment.get('MVM_BEAM_LIST_TIMEOUT_MS') ?? '')); return Number.isFinite(configured) && configured > 0 ? configured : 60_000; }
 /// ```
-pub(crate) fn list_timeout_ms() -> u64 {
-    return crate::reading_words_and_printing::positive_milliseconds_from_the_environment::positive_milliseconds(LIST_TIMEOUT_ENV, LIST_TIMEOUT_MS);
+pub(crate) fn list_timeout_ms(who: &WhoAsked) -> u64 {
+    return crate::reading_words_and_printing::positive_milliseconds_from_the_environment::positive_milliseconds_for(who, LIST_TIMEOUT_ENV, LIST_TIMEOUT_MS);
 }
 
 /// The command words one Beam call starts with.
@@ -123,8 +136,8 @@ pub(crate) struct BeamCommand {
 
 /// Read the configured Beam command once for a command that starts Beam more than once.
 /// What:
-///     `pub(crate) fn parse_beam_command() -> Option<BeamCommand>` answers the executable
-///     and its leading arguments,
+///     `pub(crate) fn parse_beam_command(who: &WhoAsked) -> Option<BeamCommand>` answers the executable
+///     and its leading arguments from who asked's environment,
 /// or nothing when the variable is malformed.
 ///     Its sibling is today's `beamCommand`.
 /// Why:
@@ -133,12 +146,12 @@ pub(crate) struct BeamCommand {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function parseBeamCommand(): BeamCommand | undefined { const [executable, ...leading] = beamCommand(); return { executable, leading }; }
+/// function parseBeamCommand(who): BeamCommand | undefined { const [executable, ...leading] = beamCommand(who); return { executable, leading }; }
 /// ```
-pub(crate) fn parse_beam_command() -> Option<BeamCommand> {
+pub(crate) fn parse_beam_command(who: &WhoAsked) -> Option<BeamCommand> {
     // What: the configured executable and leading words, or nothing when the variable is malformed.
     // Why:  a malformed variable is handed over to today's precise refusal.
-    let (executable, leading) = command_from_variable(BEAM_COMMAND_ENV, "beam")?;
+    let (executable, leading) = command_from_variable_for(who, BEAM_COMMAND_ENV, "beam")?;
     return Some(BeamCommand {
         executable,
         leading,
@@ -148,6 +161,7 @@ pub(crate) fn parse_beam_command() -> Option<BeamCommand> {
 /// Run one Beam call with a chosen deadline and answer its result or today's failure text.
 /// What:
 ///     `pub(crate) fn run_with` passes the call's own words after `--no-input --json`
+///     and starts Beam with who asked's environment and folder,
 ///     and hands back the answer or the sentence today's program throws when the program cannot start.
 ///     Its sibling is today's `runBeam` callers.
 /// Why:
@@ -160,6 +174,7 @@ pub(crate) fn parse_beam_command() -> Option<BeamCommand> {
 /// async function runWith(command, args, deadlineMs) { return await runBeam({ args, deadlineMs }); }
 /// ```
 pub(crate) fn run_with(
+    who: &WhoAsked,
     command_words: &BeamCommand,
     args: &[&str],
     deadline_ms: u64,
@@ -170,7 +185,8 @@ pub(crate) fn run_with(
     words.push("--no-input");
     words.push("--json");
     words.extend_from_slice(args);
-    return match run_program(
+    return match run_program_for(
+        who,
         command_words.executable.as_str(),
         command_words.leading.as_slice(),
         words.as_slice(),
@@ -193,7 +209,7 @@ pub(crate) fn run_with(
 /// Run one Beam listing call,
 /// or ask for a hand-over.
 /// What:
-///     `pub(crate) fn run_listing() -> Option<ProgramAnswer>` reads the configured Beam command,
+///     `pub(crate) fn run_listing(who: &WhoAsked) -> Option<ProgramAnswer>` reads the configured Beam command,
 ///     starts it with today's words and deadline and answers its result.
 ///     Its sibling is today's `listBeamMachines`.
 /// Why:
@@ -203,11 +219,11 @@ pub(crate) fn run_with(
 /// ```ts
 /// async function listBeamMachines() { const command = beamCommand(); return runBeam(command, ['vm', 'list'], 60_000); }
 /// ```
-pub(crate) fn run_listing() -> Option<ProgramAnswer> {
+pub(crate) fn run_listing(who: &WhoAsked) -> Option<ProgramAnswer> {
     // What: the configured Beam command, or nothing when the variable is malformed.
     // Why:  a malformed command variable is handed over to today's precise refusal.
-    let command_words: BeamCommand = parse_beam_command()?;
+    let command_words: BeamCommand = parse_beam_command(who)?;
     // What: the one listing call, with any start failure handed over.
     // Why:  today's program prints the precise refusal.
-    return run_with(&command_words, &["vm", "list"], list_timeout_ms()).ok();
+    return run_with(who, &command_words, &["vm", "list"], list_timeout_ms(who)).ok();
 }

@@ -10,6 +10,19 @@
 //! // package/mvm/cli/src/backend/beam/machine-presence.ts: readListing and waitUntilBeamGone
 //! ```
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment.
+///     Its sibling is this process's own value for commands not moved yet.
+/// Why:
+///     The poll delay and listing deadline come from the caller's environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the Beam runner helpers shared with the listing and destroy commands.
 /// What:
 ///     `run_with` runs one Beam call with a chosen deadline,
@@ -158,8 +171,8 @@ const SETTLED_GONE_READS: u32 = 2;
 /// ```ts
 /// function destroyPollMs(): number { const configured = Math.trunc(Number(process.env.MVM_BEAM_DESTROY_POLL_MS ?? '')); return Number.isFinite(configured) && configured > 0 ? configured : 1000; }
 /// ```
-fn destroy_poll_ms() -> u64 {
-    return crate::reading_words_and_printing::positive_milliseconds_from_the_environment::positive_milliseconds(DESTROY_POLL_ENV, DESTROY_POLL_MS);
+fn destroy_poll_ms(who: &WhoAsked) -> u64 {
+    return crate::reading_words_and_printing::positive_milliseconds_from_the_environment::positive_milliseconds_for(who, DESTROY_POLL_ENV, DESTROY_POLL_MS);
 }
 
 /// Read one machine listing for the gone wait,
@@ -178,10 +191,13 @@ fn destroy_poll_ms() -> u64 {
 /// ```ts
 /// async function readListing(command): Promise<Machine[] | ErrorDetail> { try { return await listBeamMachines(); } catch (error) { return caughtValueText(error); } }
 /// ```
-fn read_listing(command: &BeamCommand) -> Result<Vec<Machine>, String> {
+fn read_listing(
+    who: &WhoAsked,
+    command: &BeamCommand,
+) -> Result<Vec<Machine>, String> {
     // What: the listing command's answer, or the missing-program sentence.
     // Why:  a command that cannot start is today's caught error detail, which `?` returns as this function's error.
-    let answer: ProgramAnswer = run_with(command, &["vm", "list"], list_timeout_ms())?;
+    let answer: ProgramAnswer = run_with(who, command, &["vm", "list"], list_timeout_ms(who))?;
     // What: the readable machines or the failure detail.
     // Why:  an incomplete listing's message is its safe summary, as today's caught error text is.
     return match machines_from_list_answer(&answer) {
@@ -213,6 +229,7 @@ fn read_listing(command: &BeamCommand) -> Result<Vec<Machine>, String> {
 /// async function waitUntilBeamGone(command, name, fullName): Promise<void> { ... }
 /// ```
 pub(crate) fn wait_until_gone(
+    who: &WhoAsked,
     command: &BeamCommand,
     name: &str,
     full_name: &str,
@@ -232,7 +249,7 @@ pub(crate) fn wait_until_gone(
     while Instant::now() < deadline {
         // What: this turn's listing read.
         // Why:  a failure resets the gone reads, and a found machine resets both fields.
-        match read_listing(command) {
+        match read_listing(who, command) {
             Err(detail) => {
                 last_failure = detail;
                 last_status = String::new();
@@ -266,7 +283,7 @@ pub(crate) fn wait_until_gone(
         }
         // What: the deliberate pause between two listing reads.
         // Why:  today's wait sleeps after every read that did not confirm the machine gone.
-        thread::sleep(Duration::from_millis(destroy_poll_ms()));
+        thread::sleep(Duration::from_millis(destroy_poll_ms(who)));
     }
     // What: what the bound ended on, in today's words.
     // Why:  a failed read, a still-listed state and no answer each have their own reason.
