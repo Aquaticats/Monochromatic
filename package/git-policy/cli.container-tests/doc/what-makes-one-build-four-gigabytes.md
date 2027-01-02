@@ -141,7 +141,7 @@ shows it:
 ```text
 # package/git-policy/cli.container-tests: check_wrapper, before
 git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256
-<worktree>/package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/sha_1_and_sha_256_of_bytes/sha_1_and_sha_256.rs:48
+<worktree>/package/waits-logs-and-checksums/core-rust/src/sha_1_and_sha_256_of_bytes/sha_1_and_sha_256.rs:48
 # package/git-policy/cli.container-tests: check_wrapper, after
 git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256
 ??:?

@@ -8,7 +8,7 @@ then 2026-12-10 in `da6e32300c`.
 `package/git-policy/cli/src/native/service/systemd_dbus.rs` is now `package/git-policy/cli/src/the_programs_a_machine_start_runs_and_the_dataset_it_reads/talking_to_the_per_person_service_manager_over_the_session_bus/systemd_dbus.rs`,
 moved 2026-12-08 in `0438c730a8`,
 then 2026-12-10 in `da6e32300c`.
-`package/git-policy/cli/src/native/service/wait_ceilings.rs` is now `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`,
+`package/git-policy/cli/src/native/service/wait_ceilings.rs` is now `package/waits-logs-and-checksums/core-rust/src/how_long_the_program_waits_for_git_steps/longest_waits.rs`,
 moved 2026-12-08 in `0438c730a8`,
 then 2026-12-10 in `da6e32300c`.
 

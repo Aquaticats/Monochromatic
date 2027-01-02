@@ -2208,7 +2208,7 @@ So one call's `mvm push` cannot replace the step file another call's launcher is
 A call reads its log's end and its exit status like this:
 the step file runs the action's words with both streams written into that call's own log,
 and appends one status line when they end,
-`DONE=<status>` (`package/git-policy/cli.container-tests/src/guest_script_script_text.rs`,
+`DONE=<status>` (`package/git-policy/rented-try/src/guest_script_script_text.rs`,
 `detached_script_files`).
 The follower asks the machine for the lines it has not printed yet,
 a page at a time (`tail --lines=+<n>`),
@@ -2289,7 +2289,7 @@ Every call prints one line about it,
 and a round reads that line in its kept log:
 
 ```text
-RENTED-MACHINE: sources changed since the last unpack: package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript/utc_time_stamps_like_javascript.rs (given the time of this unpack)
+RENTED-MACHINE: sources changed since the last unpack: package/waits-logs-and-checksums/core-rust/src/text_time_and_records_written_like_javascript/utc_time_stamps_like_javascript.rs (given the time of this unpack)
 RENTED-MACHINE: sources changed since the last unpack: none (every file keeps the time the last call gave it)
 RENTED-MACHINE: sources changed since the last unpack: every file, because this machine holds no tree from an earlier call
 ```
@@ -2401,7 +2401,7 @@ which it reads out of that file rather than typing them into the script:
   `tools.pnpm`'s release,
   which the repair control starts,
   and the Pants release the lock's `pants` row pins
-  (`pants_lines_of` in `package/git-policy/cli.container-tests/src/remote_prepare_downloaded_release_lines.rs`).
+  (`pants_lines_of` in `package/git-policy/rented-try/src/remote_prepare_downloaded_release_lines.rs`).
 It installs no environment launcher.
 
 Every call asks whether each piece is there and installs only what is missing,
@@ -2561,7 +2561,7 @@ so each count below is the controls one fact removed from that figure:
   whose fixture stands in a `pants` program),
   and the package's checks start `pants` directly.
   The shared preparation installs the Pants release `chromapm.lock.json` pins
-  (`pants_lines_of` in `package/git-policy/cli.container-tests/src/remote_prepare_downloaded_release_lines.rs`)
+  (`pants_lines_of` in `package/git-policy/rented-try/src/remote_prepare_downloaded_release_lines.rs`)
   and links it at `/usr/local/bin/pants` and `/usr/bin/pants`.
 - a `man` that shows a page.
   The minimised image diverts `/usr/bin/man` to a script that prints a notice,

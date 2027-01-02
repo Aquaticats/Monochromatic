@@ -5,7 +5,7 @@ Note 2026-12-16T23:25:58-05:00:
 `package/git-policy/cli/src/native/binary/binary_ssh_terminal_tests.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_ssh_terminal_tests.rs`,
 moved 2026-12-08 in `0438c730a8`,
 then 2026-12-10 in `c1a4756ef4`.
-`package/git-policy/cli/src/native/invocation/child_environment.rs` is now `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/environment_variables_for_git_children/environment_variables_for_git_children.rs`,
+`package/git-policy/cli/src/native/invocation/child_environment.rs` is now `package/waits-logs-and-checksums/core-rust/src/environment_variables_for_git_children/environment_variables_for_git_children.rs`,
 moved 2026-12-08 in `0438c730a8`,
 then 2026-12-10 in `783f43efcd`.
 `package/git-policy/cli/src/native/landing/service_push_retry_tests.rs` is now `package/git-policy/cli/src/the_background_commit_helper/after_commit_work_of_the_service/service_push_retry_tests.rs`,
