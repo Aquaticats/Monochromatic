@@ -69,15 +69,6 @@ import androidx.compose.material3.LocalTextStyle
 // ```
 import androidx.compose.material3.MaterialTheme
 
-// What: `import androidx.compose.material3.LocalTextStyle` is the base text style the app provides.
-// Why: generated text keeps the app's font family and replaces only its own size, weight and text flags.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { LocalTextStyle } from '@compose/material3';
-// ```
-import androidx.compose.material3.LocalTextStyle
-
 // What: `import androidx.compose.material3.Text as MaterialText` draws text, renamed to avoid the generated Text call.
 // Why: generated Kotlin calls its own `Text(state)` composable and this draws the characters.
 //
@@ -389,7 +380,6 @@ fun Modifier.slintTestTag(state: ItemState): Modifier {
     // Attach the id as Compose's test tag.
     return this.testTag(id)
 }
-
 
 // What: `slintCornerShape(state)` builds the physical rounded shape from a rectangle's four corner radii.
 // Why: Slint rounds each corner on its own, so a focused group row keeps its square joint and round outer end.

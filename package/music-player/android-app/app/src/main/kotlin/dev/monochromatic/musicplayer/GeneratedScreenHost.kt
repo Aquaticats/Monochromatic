@@ -703,6 +703,7 @@ internal fun applyGeneratedThemeBeforeContent(
             if (Theme.lightRoles.value != lightRoles) Theme.lightRoles.value = lightRoles
             if (Theme.invertTheme.value != inversionEnabled) Theme.invertTheme.value = inversionEnabled
         }
+        darkRoles
     }
 }
 
@@ -806,6 +807,7 @@ internal fun generatedScreenHost(
     // its content and without observing the reads, as SlintTextScaleArea does for its table.
     remember {
         Snapshot.withoutReadObservation { applyGeneratedLineHeightFactors(typography) }
+        typography
     }
     // The screen's own reduced-motion property follows what BigMotion.kt knows, when it has one. Written before
     // content, and only when the value changes, so the first layout already has it and a standing screen comes to rest.
@@ -817,6 +819,7 @@ internal fun generatedScreenHost(
                 }
             }
         }
+        bigMotion
     }
     // The generated Fold global from the window's own fold report. Written before content and only when its inputs
     // change, so the first layout already has it and a standing screen comes to rest.
@@ -829,6 +832,7 @@ internal fun generatedScreenHost(
                 windowHeight = windowHeight,
             )
         }
+        fold
     }
     // The generated LastInput global from the window's last input kind, so a scrollbar fades under a finger.
     /** Whether the last input was a finger on the touch screen. */
@@ -837,6 +841,7 @@ internal fun generatedScreenHost(
         Snapshot.withoutReadObservation {
             if (LastInput.touch.value != touchInput) LastInput.touch.value = touchInput
         }
+        touchInput
     }
     /** The host answers read by generated screens and their support. */
     val answers: HostAnswers = GeneratedHostAnswers(
