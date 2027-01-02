@@ -142,7 +142,8 @@ const CONNECT_RETRY_PAUSE: Duration = Duration::from_millis(10);
 
 /// How long a test waits before speaking on a silent client,
 ///  just past the handshake read bound the old server used from the accept.
-const SPEAK_AFTER_PAUSE: Duration = Duration::from_millis(CONNECTION_IO_TIMEOUT.as_millis() as u64 + 500);
+const SPEAK_AFTER_PAUSE: Duration =
+    Duration::from_millis(CONNECTION_IO_TIMEOUT.as_millis() as u64 + 500);
 
 /// A sequence number that keeps each log file and FIFO of one test run apart.
 static SEQUENCE: AtomicU32 = AtomicU32::new(0);
@@ -493,12 +494,7 @@ fn the_at_driver_door_takes_a_new_client_in_each_of_the_six_states() {
             running.port = port;
             running.log_path = log_path;
         }
-        return mount_session_command(
-            &start_runtime,
-            &start_socket,
-            port,
-            log_file,
-        );
+        return mount_session_command(&start_runtime, &start_socket, port, log_file);
     };
     let connect = move |time_left: Duration| -> io::Result<Box<dyn ServerConnection>> {
         let deadline = Instant::now() + time_left;
@@ -666,8 +662,8 @@ fn a_silent_client_stays_connected_and_a_partial_request_hears_an_answer() {
             }
         }
     };
-    let mut partial = TcpStream::connect((Ipv4Addr::LOCALHOST, port))
-        .expect("connecting the partial client");
+    let mut partial =
+        TcpStream::connect((Ipv4Addr::LOCALHOST, port)).expect("connecting the partial client");
     partial
         .write_all(FIRST_WORDS)
         .expect("sending the start of the partial request");
