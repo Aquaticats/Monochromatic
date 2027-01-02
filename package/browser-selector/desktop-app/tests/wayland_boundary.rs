@@ -775,7 +775,8 @@ fn the_server_s_first_window_is_dark_and_it_follows_a_change_to_light() {
         connection::address_for(SERVER_PROGRAM_NAME, socket_dir.path()).expect("an address");
     let found = std::cell::RefCell::new(None);
     wait_until("the server to listen", || {
-        let Ok(connected) = connection::connect(&address) else {
+        let Ok(connected) = connection::connect(&address, std::time::Duration::from_secs(10))
+        else {
             return false;
         };
         found.replace(Some(connected));
@@ -849,7 +850,8 @@ fn the_server_s_first_window_is_dark_and_it_follows_a_change_to_light() {
 
     // A change made while no window is open reaches the next window.
     announce_color_scheme(&portal_connection, DARK_SCHEME_VALUE);
-    let mut second = connection::connect(&address).expect("connect again");
+    let mut second =
+        connection::connect(&address, std::time::Duration::from_secs(10)).expect("connect again");
     second.set_read_limit(DEADLINE).expect("limit each read");
     write_message(&mut second, &request.to_fields()).expect("send a second request");
     wait_until("a dark window", || {
