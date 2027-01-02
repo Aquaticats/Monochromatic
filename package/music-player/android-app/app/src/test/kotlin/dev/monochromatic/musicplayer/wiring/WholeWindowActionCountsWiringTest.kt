@@ -295,6 +295,32 @@ class WholeWindowActionCountsWiringTest {
         assertEquals("the list of settings is composed once", 1L, generated["Scope_AppWindow_settingsPage"] ?: 0L)
         assertEquals("the page beside it is composed once", 1L, generated["Scope_AppWindow_templateEditor"] ?: 0L)
         assertEquals("no value is written after a reader saw it", 0L, SlintMeasurement.lateWrites)
+    /**
+     * Turning the tablet upright lays the window out once for its new size.
+     *
+     * Every part that stands once in the window composes at most once, and the two app-drawn lists compose once too.
+     * The limit follows from one window of the new size, not from a measured count.
+     */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun turningUprightComposesEachPartOfTheWindowOnce() {
+        showHost()
+        CompositionTestHook.reset()
+        SlintMeasurement.reset()
+        windowSize = UPRIGHT_WINDOW
+        composeTestRule.waitForIdle()
+        CompositionTestHook.stop()
+        SlintMeasurement.stop()
+        /** Counts of the app's own composables in the turn. */
+        val app: Map<String, Int> = CompositionTestHook.snapshot()
+        for (part in listOf(
+            "wholeWindowFolders",
+            "wholeWindowHeaders",
+            "wholeWindowFrame",
+            "wholeWindowDrawing",
+            "wholeWindowTracks",
+        )) {
+            assertTrue("$part composed ${app[part] ?: 0} times in one turn: $app", (app[part] ?: 0) <= 1)
+        }
     }
 
     /** Each action of a listener, one after the other. */

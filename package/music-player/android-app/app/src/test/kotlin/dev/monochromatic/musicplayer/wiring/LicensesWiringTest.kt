@@ -64,6 +64,7 @@ import dev.monochromatic.musicplayer.core.LICENSES_LOADING_TEXT
 import dev.monochromatic.musicplayer.core.LICENSES_ROW_SUPPORTING_TEXT
 import dev.monochromatic.musicplayer.core.LICENSES_TITLE
 import dev.monochromatic.musicplayer.core.TemplateKind
+import dev.monochromatic.musicplayer.generated.Focus
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
 import dev.monochromatic.musicplayer.readLicenseNoticesAsset
@@ -255,6 +256,20 @@ class LicensesWiringTest {
                     bounds.bottom > list.top + 1f && bounds.top < list.bottom - 1f
             }
             .map { node -> node.boundsInRoot }
+    }
+
+    /** Back from the page on a narrow window gives the keyboard to the row that opened it, not to the first row. */
+    @Test
+    fun backFromTheNarrowPageReturnsTheKeyboardToItsRow() {
+        showHost()
+        composeTestRule.onNodeWithContentDescription("Settings").performClick()
+        composeTestRule.waitForIdle()
+        assertEquals("Settings opens on its first row", "template-0", Focus.settingsRow.value)
+        openLicenses()
+        waitForNotices()
+        composeTestRule.onNodeWithContentDescription(LICENSES_BACK_DESCRIPTION).performClick()
+        composeTestRule.waitForIdle()
+        assertEquals("the keyboard is on the row that opened the page", "licenses", Focus.settingsRow.value)
     }
 
     /** Number of composed notice block texts in the list. */
