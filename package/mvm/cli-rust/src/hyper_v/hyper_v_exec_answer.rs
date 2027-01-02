@@ -23,9 +23,6 @@ mod linux_relay;
 /// Declare the PowerShell script builders.
 #[path = "powershell_scripts.rs"]
 mod powershell_scripts;
-/// Declare the ending-signal handler a Hyper-V exec and a stopped create install.
-#[path = "signals_asking_a_hyper_v_exec_to_end.rs"]
-pub(crate) mod signals_asking_a_hyper_v_exec_to_end;
 /// Declare one Windows exec script attempt.
 #[path = "windows_exec_attempt.rs"]
 mod windows_exec_attempt;
@@ -315,7 +312,9 @@ pub(crate) fn answer(
     let Some(name) = matches.get_one::<String>("name") else {
         return SizesAnswer::HandOver;
     };
-    if let Err(message) = signals_asking_a_hyper_v_exec_to_end::watch_ending_signals() {
+    if let Err(message) =
+        crate::ending_a_started_program::the_signal_that_came::watch_ending_signals()
+    {
         return refusal("", message.as_str());
     }
     if names_verbose(raw_words) {
