@@ -66,7 +66,7 @@ use super::settings::{
 /// Import the host caller and the connection opener.
 /// What:
 ///     `HostSsh` holds the caller's settings and caches,
-///     `open_host_connection` opens the kept connection and `host_connection_stands` tests its socket.
+///     `open_when_absent` opens the kept connection and `host_connection_stands` tests its socket.
 ///     Their sibling is today's host caller and opener modules.
 /// Why:
 ///     A call travels the kept connection and makes its own only when no kept connection can stand.

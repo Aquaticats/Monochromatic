@@ -1,11 +1,8 @@
 //! What:
-//!     Runs commands on a host computer over SSH with today's words,
-//!     kept connection,
-//!     deadlines,
-//!     retries and failure sentences.
+//!     Declares the host SSH files and re-exports the names other folders call.
 //! Why:
-//!     `list` at Hyper-V is the first Rust answer that reaches another computer,
-//!     and later host backends need the same kept connection so either program can use a socket the other opened.
+//!     Every host backend names one set of SSH helpers,
+//!     while the helpers use each other without passing through this file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

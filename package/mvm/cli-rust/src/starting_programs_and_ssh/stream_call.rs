@@ -37,6 +37,11 @@ use super::settings::{
 
 /// Import the host caller,
 /// socket test and opener.
+/// What:
+///     `HostSsh` holds the caller's settings and caches,
+///     `open_when_absent` opens the kept connection and `host_connection_stands` tests its socket.
+/// Why:
+///     A streaming call travels the kept connection and opens it only when no socket stands.
 use super::host_ssh_caller::HostSsh;
 use super::opener::{
     host_connection_stands,
