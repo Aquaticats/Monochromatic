@@ -27,6 +27,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.printToString
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.LimitedProviderCalls
@@ -321,6 +322,10 @@ class FileDetailsCaptureTest {
             ),
         )
         detailsRow.performClick()
+        composeTestRule.waitForIdle()
+        Thread.sleep(300L)
+        composeTestRule.waitForIdle()
+        println("CAPTURE-TREE\n" + composeTestRule.onRoot().printToString())
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
             composeTestRule.onAllNodes(hasText("Close") or hasContentDescription("Close file details"))
                 .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() &&
