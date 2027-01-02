@@ -854,10 +854,10 @@ impl Fixture {
     ) -> Command {
         let original_path: OsString = monochromatic_empty_home::real_search_path();
         let mut command = self.isolated_command("git", original_path);
-        command
-            .args(args)
-            .env("GIT_CONFIG_NOSYSTEM", "1")
-            .env("GIT_CONFIG_GLOBAL", "/dev/null");
+        command.args(args).env("GIT_CONFIG_NOSYSTEM", "1").env(
+            "GIT_CONFIG_GLOBAL",
+            monochromatic_empty_home::FIXTURE_GLOBAL_CONFIG,
+        );
         return command;
     }
 

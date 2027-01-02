@@ -17,7 +17,6 @@ export {
   makerIdentityPath,
   NOT_MAKER_IDENTITY,
   parseMakerIdentity,
-  powerShellSingleQuoted,
   type MakerIdentity,
 } from './maker-identity.ts';
 export {

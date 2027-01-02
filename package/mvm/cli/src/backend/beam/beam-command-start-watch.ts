@@ -14,6 +14,7 @@
  @module
  */
 
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import {
   millisecondsFromEnv,
   wholeSecondsOf,
@@ -32,7 +33,6 @@ import {
   createBeamStreams,
   type BeamStreams,
 } from './beam-stream-stderr.ts';
-import { posixQuotedWord, } from '../run-report/guest-metrics-shell.ts';
 
 //region Constants
 
@@ -418,7 +418,7 @@ export function createBeamStartWatch({
     const mark = await askBeamMachine({
       deadlineMs: questionTimeoutMs,
       name,
-      words: [`test -e ${posixQuotedWord(claimPath,)}`,],
+      words: [`test -e ${shellQuote(claimPath,)}`,],
     },);
     if (state.settled || state.started)
       return 'done';

@@ -34,7 +34,13 @@ import {
 import {
   CARGO_SHADOW_SOURCE_FOLDERS,
   DEV_TOOLS_CACHYOS_PACKAGES,
+  DEV_TOOLS_DOWNLOAD_PATH,
   DEV_TOOLS_PACKAGES,
+  ORCA_ARCHIVE_SHA256,
+  ORCA_ARCHIVE_URL,
+  ORCA_INSTALL_PREFIX,
+  ORCA_MAJOR,
+  ORCA_RELEASE,
   devToolsPinsOf,
   devToolsRecipeOf,
 } from '../dist/final/node/index.mjs';
@@ -641,7 +647,7 @@ await describe({
          Pins both recipes share from the lock and recorded releases.
          */
         const pins = await devToolsPinsOf({ root, },);
-        for (const release of [pins.node, pins.pnpm, pins.pants, pins.linter, pins.gitPolicyCli, pins.nextest, pins.cargoShadow, pins.podman, pins.pwsh, pins.age, pins.fileEnforcer, pins.cargoBinstall, pins.sops, pins.ripgrep, pins.git, pins.gitManpages, pins.gitLfs, pins.openssh, pins.rustupInit,]) {
+        for (const release of [pins.node, pins.pnpm, pins.pants, pins.linter, pins.gitPolicyCli, pins.nextest, pins.cargoShadow, pins.podman, pins.pwsh, pins.age, pins.fileEnforcer, pins.cargoBinstall, pins.sops, pins.ripgrep, pins.git, pins.gitManpages, pins.gitLfs, pins.rustupInit,]) {
           for (const needle of [release.url, release.sha256,]) {
             expect(ubuntu.script,).toContain(needle,);
             expect(cachyos.script,).toContain(needle,);
@@ -660,7 +666,6 @@ await describe({
           `podman=${pins.podman.release}`,
           `git=${pins.git.release}`,
           `git-lfs=${pins.gitLfs.release}`,
-          `openssh=${pins.openssh.release}`,
           `pwsh=${pins.pwsh.release}`,
           `age=${pins.age.release}`,
           `file-enforcer=${pins.fileEnforcer.release}`,
@@ -684,9 +689,42 @@ await describe({
          Pins whose digests the script must print before checking each archive.
          */
         const pins = await devToolsPinsOf({ root: REPO_ROOT, },);
-        for (const release of [pins.node, pins.pnpm, pins.pants, pins.linter, pins.gitPolicyCli, pins.nextest, pins.cargoShadow, pins.podman, pins.pwsh, pins.age, pins.fileEnforcer, pins.cargoBinstall, pins.sops, pins.ripgrep, pins.git, pins.gitLfs, pins.openssh, pins.rustupInit,]) {
+        for (const release of [pins.node, pins.pnpm, pins.pants, pins.linter, pins.gitPolicyCli, pins.nextest, pins.cargoShadow, pins.podman, pins.pwsh, pins.age, pins.fileEnforcer, pins.cargoBinstall, pins.sops, pins.ripgrep, pins.git, pins.gitLfs, pins.rustupInit,]) {
           expect(script,).toContain(`printf '%s  %s\\n' ${release.sha256} `,);
         }
+      },
+    },),
+    it({
+      name: 'installs the pinned Orca release under the install prefix only for the desktop need, after proving the Orca on PATH is older',
+      fn: async () => {
+        /**
+         Recipe script that prepares no desktop.
+         */
+        const without = await devToolsRecipeOf({ root: REPO_ROOT, },);
+        /**
+         Recipe script that asks for the desktop need.
+         */
+        const withDesktop = await devToolsRecipeOf({ needs: ['desktop',], root: REPO_ROOT, },);
+        expect(without.script,).not.toContain(ORCA_ARCHIVE_URL,);
+        expect(without.script,).not.toContain(ORCA_ARCHIVE_SHA256,);
+        expect(without.script,).not.toContain("dev_tools_has 'orca'",);
+        expect(withDesktop.script,).toContain(`curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_DOWNLOAD_PATH} ${ORCA_ARCHIVE_URL}`,);
+        expect(withDesktop.script,).toContain(`printf '%s  %s\\n' ${ORCA_ARCHIVE_SHA256} ${DEV_TOOLS_DOWNLOAD_PATH} | sha256sum --check --strict -`,);
+        expect(withDesktop.script,).toContain(`meson setup /root/orca-build /root/orca-${ORCA_RELEASE} --prefix=${ORCA_INSTALL_PREFIX} -Dmathcat=false`,);
+        expect(withDesktop.script,).toContain('meson compile -C /root/orca-build',);
+        expect(withDesktop.script,).toContain('meson install --no-rebuild -C /root/orca-build',);
+        expect(withDesktop.script,).toContain(`dev_tools_has 'orca' '${ORCA_RELEASE}:`,);
+        expect(withDesktop.script,).toContain(`'orca=${ORCA_RELEASE}:`,);
+        /**
+         Version check standing before the download.
+         */
+        const guard = String.raw`if test "$(printf '%s\n%s\n' '${ORCA_RELEASE}' "$orca_version" | sort --version-sort | head --lines=1)" != '${ORCA_RELEASE}'; then`;
+        expect(withDesktop.script,).toContain(guard,);
+        /**
+         Where the version check standing before the download begins.
+         */
+        const guardAt = withDesktop.script.indexOf(guard,);
+        expect(guardAt,).toBeLessThan(withDesktop.script.indexOf(ORCA_ARCHIVE_URL,),);
       },
     },),
     it({
@@ -702,7 +740,6 @@ await describe({
         const pins = await devToolsPinsOf({ root: REPO_ROOT, },);
         expect(script,).toContain(`cd /root/git-${pins.git.release} &&`,);
         expect(script,).toContain(`install --mode=0755 /root/git-lfs-${pins.gitLfs.release}/git-lfs `,);
-        expect(script,).toContain(`cd /root/openssh-${pins.openssh.release} &&`,);
         expect(script,).toContain('--output /root/rustup-init ',);
         expect(script,).toContain(' /root/rustup-init --yes ',);
         expect(script,).not.toContain('/root/git/2.',);
@@ -733,7 +770,6 @@ await describe({
           `podman=${pins.podman.release}:`,
           `git=${pins.git.release}:`,
           `git-lfs=${pins.gitLfs.release}:`,
-          `openssh=${pins.openssh.release}:`,
           `pwsh=${pins.pwsh.release}:`,
           `age=${pins.age.release}:`,
           `file-enforcer=${pins.fileEnforcer.release}:`,
@@ -777,7 +813,6 @@ await describe({
           `dev_tools_has 'podman' '${pins.podman.release}:`,
           `dev_tools_has 'git' '${pins.git.release}:`,
           `dev_tools_has 'git-lfs' '${pins.gitLfs.release}:`,
-          `dev_tools_has 'openssh' '${pins.openssh.release}:`,
           `dev_tools_has 'pwsh' '${pins.pwsh.release}:`,
           `dev_tools_has 'age' '${pins.age.release}:`,
           `dev_tools_has 'file-enforcer' '${pins.fileEnforcer.release}:`,
@@ -823,6 +858,37 @@ await describe({
         expect(gitGuardOf(source.script,),).not.toBe('',);
         expect(gitGuardOf(compiled.script,),).not.toBe('',);
         expect(gitGuardOf(compiled.script,),).not.toBe(gitGuardOf(source.script,),);
+      },
+    },),
+    it({
+      name: 'builds no OpenSSH and installs zstd on Ubuntu',
+      fn: async () => {
+        /**
+         Recipe script checked for the missing OpenSSH build and the zstd package.
+         */
+        const { script, } = await devToolsRecipeOf({ root: REPO_ROOT, },);
+        expect(DEV_TOOLS_PACKAGES,).toContain('zstd',);
+        expect(script,).not.toContain('building OpenSSH',);
+        expect(script,).not.toContain('/opt/mvm-dev-tools/openssh',);
+        expect(script,).not.toContain('openssh=',);
+      },
+    },),
+    it({
+      name: 'links Node where a PATH of the system folders alone finds it, on Ubuntu only',
+      fn: async () => {
+        /**
+         Recipe script whose links are made.
+         */
+        const { script, } = await devToolsRecipeOf({ root: REPO_ROOT, },);
+        /**
+         Lines that link something into the system's own folder of programs.
+         */
+        const systemLinks = script.split('\n',).filter(function intoTheSystemFolder(line,) {
+          return line.includes(' /usr/bin/node',);
+        },);
+        expect(systemLinks,).toHaveLength(1,);
+        expect(systemLinks.join('',),).toContain('if test -d /etc/apt; then link_tool ',);
+        expect(systemLinks.join('',),).toContain('/bin/node /usr/bin/node; fi',);
       },
     },),
     it({

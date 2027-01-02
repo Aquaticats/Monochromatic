@@ -133,26 +133,6 @@ fn script_constants_and_lines_match_the_committed_fixture() {
             .get("RENTED_ENVIRONMENT_LAUNCHER_ENTRY")
             .is_none()
     );
-    assert_eq!(
-        field(downloaded, "RENTED_OPENSSH_PREFIX"),
-        RENTED_OPENSSH_PREFIX
-    );
-    assert_eq!(
-        field(downloaded, "RENTED_OPENSSH_PRIVSEP_PATH"),
-        RENTED_OPENSSH_PRIVSEP_PATH
-    );
-    assert_eq!(
-        field(downloaded, "RENTED_OPENSSH_RELEASE"),
-        RENTED_OPENSSH_RELEASE
-    );
-    assert_eq!(
-        field(downloaded, "RENTED_OPENSSH_TARBALL_URL"),
-        RENTED_OPENSSH_TARBALL_URL
-    );
-    assert_eq!(
-        field(downloaded, "RENTED_OPENSSH_TARBALL_SHA256"),
-        RENTED_OPENSSH_TARBALL_SHA256
-    );
     let prepare_constants: &Value = &constants["prepare"];
     assert_eq!(
         field(prepare_constants, "RENTED_BTRFS_ROOT"),
@@ -289,7 +269,6 @@ fn script_constants_and_lines_match_the_committed_fixture() {
         pants_lines_of(&pins.pants),
         string_list(&lines["pantsLines"])
     );
-    assert_eq!(openssh_lines_of(), string_list(&lines["opensshLines"]));
     assert_eq!(prepare_script_of(&pins), field(&fixture, "prepareScript"));
     assert_eq!(
         gate_preparation_script_of(&pins),

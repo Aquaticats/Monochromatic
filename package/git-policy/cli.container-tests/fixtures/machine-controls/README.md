@@ -112,3 +112,7 @@ provider,
 guest,
 unit or network was reached.
 The preparation and worktree-snapshot modules are outside this corpus.
+
+On 2027-01-02 the expected action scripts in `cases.json` were edited over the parsed JSON,
+not recaptured:
+`CLI_GIT_OPENSSH_DIRECTORY` is gone.

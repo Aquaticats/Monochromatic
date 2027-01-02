@@ -97,7 +97,7 @@ and the `prepareScriptOf` script terms
 toolchain,
 digests,
 btrfs,
-Git and OpenSSH lines,
+Git lines,
 deletion and folder literals).
 The TypeScript suite has no direct unit test of `prepareTheMachine` or `pushTheWorktreeSnapshot`;
 those positive and rejection paths are captured here from the live TypeScript before porting.
@@ -128,3 +128,7 @@ those positive and rejection paths are captured here from the live TypeScript be
   The ovh backend shared-folder path is captured on the snapshot operation.
 - The two capture runs wrote byte-identical `cases.json` files.
   Their SHA-256 digest was `d1665fdd50f212f154fc8864ae689e067b6266c2c3932654eb58ded8ef184283`.
+
+On 2027-01-02 the expected prepare script files in `cases.json` were edited over the parsed JSON,
+not recaptured:
+the OpenSSH build block and `CLI_GIT_OPENSSH_DIRECTORY` export are gone.

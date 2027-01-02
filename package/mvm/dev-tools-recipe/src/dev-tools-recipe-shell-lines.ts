@@ -12,6 +12,7 @@
  @module
  */
 
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import {
   DEV_TOOLS_BIN_DIR,
   DEV_TOOLS_DIGEST_PLACEHOLDER,
@@ -19,7 +20,6 @@ import {
   DEV_TOOLS_GIT_LFS_PREFIX,
   DEV_TOOLS_GIT_PREFIX,
   DEV_TOOLS_MANIFEST_PATH,
-  DEV_TOOLS_OPENSSH_PREFIX,
   DEV_TOOLS_PODMAN_DIR,
   DEV_TOOLS_PWSH_DIR,
   DEV_TOOLS_ROOT,
@@ -39,6 +39,12 @@ import {
   componentLinesOf,
 } from './dev-tools-recipe-component-lines.ts';
 import { lockComponentLinesOf, } from './dev-tools-recipe-lock-component-lines.ts';
+import {
+  pinnedToolsLinesOf,
+  type PinnedToolsBinSourcedTool,
+} from './dev-tools-recipe-pinned-tools-lines.ts';
+import { orcaInstallLinesOf, } from './dev-tools-recipe-orca-lines.ts';
+import { ORCA_RELEASE, } from './orca-release.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
 import {
   devToolsPackageCleanLinesOf,
@@ -51,8 +57,6 @@ import {
   gitBuildLinesOf,
   gitLfsLinesOf,
   linksLinesOf,
-  opensshBuildLinesOf,
-  quotedWord,
   rustLinesOf,
   systemGitCleanupLinesOf,
   systemGitPathLinesOf,
@@ -75,6 +79,8 @@ import {
 
  @param needs - large tools the recipe was asked to install
 
+ @param pinnedToolsBinSourced - bin-sourced lock rows the recipe installs from their own archives
+
  @returns one POSIX shell script ending nonzero when a step fails
 
  @example
@@ -85,11 +91,13 @@ import {
 export function devToolsRecipeTemplateOf({
   compiledPrograms,
   needs = [],
+  pinnedToolsBinSourced = [],
   pins,
   system = 'ubuntu',
 }: {
   readonly compiledPrograms?: CompiledProgramRecipeEntries;
   readonly needs?: readonly DevToolsRecipeNeed[];
+  readonly pinnedToolsBinSourced?: readonly PinnedToolsBinSourcedTool[];
   readonly pins: DevToolsRecipePins;
   readonly system?: DevToolsSystem;
 },): string {
@@ -117,14 +125,6 @@ export function devToolsRecipeTemplateOf({
    Destination fields of the compiled Git archive, when given.
    */
   const compiledGit = (gitCompiled === undefined) ? {} : { compiledSha256: gitCompiled.sha256, };
-  /**
-   Destination fields of the compiled OpenSSH archive, when given.
-   */
-  const opensshCompiled = compiledPrograms?.openssh;
-  /**
-   Destination fields of the compiled OpenSSH archive, when given.
-   */
-  const compiledOpenssh = (opensshCompiled === undefined) ? {} : { compiledSha256: opensshCompiled.sha256, };
   /**
    Manifest value of each component: its release or package list and a digest
    of the lines that install it, so a changed way of installing the same
@@ -178,6 +178,14 @@ export function devToolsRecipeTemplateOf({
       remove: [],
       values: componentValues,
     },),
+    ...(needs.includes('desktop',)
+      ? componentLinesOf({
+        body: orcaInstallLinesOf(),
+        entries: { orca: ORCA_RELEASE, },
+        remove: [],
+        values: componentValues,
+      },)
+      : []),
     ...lockComponentLinesOf({
       componentValues,
       pins,
@@ -214,16 +222,6 @@ export function devToolsRecipeTemplateOf({
       entries: { 'git-lfs': pins.gitLfs
         .release, },
       remove: [DEV_TOOLS_GIT_LFS_PREFIX,],
-      values: componentValues,
-    },),
-    ...componentLinesOf({
-      body: opensshBuildLinesOf({
-        ...compiledOpenssh,
-        pins,
-      },),
-      entries: { openssh: pins.openssh
-        .release, },
-      remove: [DEV_TOOLS_OPENSSH_PREFIX,],
       values: componentValues,
     },),
     ...componentLinesOf({
@@ -292,6 +290,7 @@ export function devToolsRecipeTemplateOf({
     `chmod 0755 ${DEV_TOOLS_BIN_DIR}/rustup`,
     ...linksLinesOf(pins,),
     ...guestAccountLinesOf(),
+    ...(needs.includes('pinned-tools',) ? pinnedToolsLinesOf(pinnedToolsBinSourced,) : []),
     `rm --force ${DEV_TOOLS_DOWNLOAD_PATH} ${DEV_TOOLS_RUSTUP_INIT_PATH}`,
     ...devToolsPackageCleanLinesOf(system,),
     ...manifestLinesOf({
@@ -300,7 +299,7 @@ export function devToolsRecipeTemplateOf({
       pins,
       system,
     },),
-    `echo ${quotedWord(`mvm dev tools: prepared ${toolchainBin}`,)}`,
+    `echo ${shellQuote(`mvm dev tools: prepared ${toolchainBin}`,)}`,
     '',
   ];
   return lines.join('\n',);
