@@ -137,7 +137,11 @@ class DeckButtonInTheWindowWiringTest {
     fun aPressOnTheListClosesTheDeckAndPlaysWhatItHits() {
         showHost()
         openDeck()
-        val rows = rule.onAllNodes(hasText(titleOf(0)), useUnmergedTree = true)
+        // A song row speaks its title as its one name, as text or inside its description, in both frames.
+        val rows = rule.onAllNodes(
+            hasText(titleOf(0)) or hasContentDescription(titleOf(0), substring = true),
+            useUnmergedTree = true,
+        )
         val nodes = rows.fetchSemanticsNodes()
         val index = nodes.indexOfFirst { node -> node.layoutInfo.isPlaced }
         assertTrue("the first row stands clear of the opened deck", index >= 0)
