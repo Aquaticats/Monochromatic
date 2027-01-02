@@ -269,6 +269,33 @@ component PageShapeBody inherits Rectangle {
             }
             SlotRow {
                 tracks-place: true;
+                text-height: 20px;
+                VerticalLayout {
+                    Pad {
+                        padding-top: 16px;
+                        padding-bottom: 4px;
+                        preview-heading := Text {
+                            text: "Preview";
+                            font-size: 16px;
+                        }
+                    }
+                }
+            }
+            SlotRow {
+                tracks-place: true;
+                text-height: 0px;
+                VerticalLayout {
+                    Pad {
+                        padding-top: 8px;
+                        kept-note := Text {
+                            text: "";
+                            font-size: 12px;
+                        }
+                    }
+                }
+            }
+            SlotRow {
+                tracks-place: true;
                 text-height: root.field-text-height;
                 VerticalLayout {
                     Pad {
