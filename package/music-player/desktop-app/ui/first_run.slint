@@ -256,8 +256,10 @@ export component FirstRunPane inherits Rectangle {
                 }
             }
 
-            // Filled and outlined buttons, content width with a 48px minimum target, on the words' left edge.
-            if root.primary-label != "" || root.secondary-label != "" : fold-buttons := RowClearOfLyingFold {
+            // Filled and outlined buttons, content width with a 48px minimum target, on the words' left edge. The
+            // row stands even while no button is drawn, no taller than nothing, so the words box above can read
+            // the height the buttons will take.
+            fold-buttons := RowClearOfLyingFold {
                 at-layout-place: true;
                 band-top: root.band-top;
                 band-bottom: root.band-bottom;
@@ -272,7 +274,7 @@ export component FirstRunPane inherits Rectangle {
                     cross-axis-alignment: center;
                     padding-left: root.left-inset;
                     padding-right: root.right-inset;
-                    padding-top: root.button-gap;
+                    padding-top: root.has-buttons ? root.button-gap : 0px;
                     spacing-horizontal: 8px;
                     spacing-vertical: 8px;
 
