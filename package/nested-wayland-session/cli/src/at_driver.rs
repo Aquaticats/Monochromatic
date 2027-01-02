@@ -47,6 +47,8 @@ mod answers_and_events;
 mod at_driver_commands;
 /// The bounded JSON reader over `serde_json`'s value type.
 mod bounded_json_parsing;
+/// The connection message loop.
+mod connection_message_loop;
 /// Queuing responses and closing broken connections.
 mod driver_connection_answers;
 /// Connection event handling and command dispatch.
@@ -67,6 +69,8 @@ mod session_new_commands;
 mod settings_commands;
 /// Captured speech polling and event emission.
 mod speech_event_poll;
+/// The bound-after-first-byte loopback stream wrapper.
+mod tcp_connection_stream;
 /// WebDriver raw-key mapping and key injection.
 mod webdriver_keys_to_key_events;
 /// Close frames,
@@ -80,6 +84,9 @@ mod websocket_handshake;
 
 /// The outbound message type queued for a connection writer.
 pub use loopback_listener_and_connections::Outbound;
+/// The bound on one AT Driver connection handshake and close exchange,
+/// re-exported for the built-artifact tests.
+pub use websocket_close::CONNECTION_IO_TIMEOUT;
 
 /// The active AT Driver session.
 ///
@@ -136,12 +143,13 @@ impl AtDriver {
     ///  and starts the listener plus event-loop sources.
     ///
     /// What:
-    ///      `pub fn start(loop_handle: &LoopHandle<Compositor>, port: u16) -> Result<Self>`.
+    ///      `pub fn start(loop_handle: &LoopHandle<Compositor>, port: u16, ending: Arc<AtomicBool>) -> Result<Self>`.
     ///  Registers the connection channel source and the repeating speech poll timer,
-    ///  then spawns the accept thread.
+    ///  then spawns the accept thread with the session's shared ending flag.
     /// Why:
     ///      Startup must fail if the port is busy or the secret cannot be generated,
-    ///  before the session runs.
+    ///  before the session runs,
+    ///  and a quitting session must refuse a new AT Driver client with an HTTP answer.
     ///
     /// # Errors
     ///
@@ -152,18 +160,19 @@ impl AtDriver {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// function start(loopHandle, port): AtDriver {
+    /// function start(loopHandle, port, ending): AtDriver {
     ///   const listener = bind("127.0.0.1", port);
     ///   const secret = randomSecret();
     ///   const url = `ws://127.0.0.1:${port}/${secret}/session`;
     ///   registerChannel(loopHandle, onEvent); registerTimer(loopHandle, onPoll);
-    ///   spawnAcceptLoop(listener, secret); console.info(`AT Driver endpoint ready at ${url}`);
+    ///   spawnAcceptLoop(listener, secret, ending); console.info(`AT Driver endpoint ready at ${url}`);
     ///   return new AtDriver(listener, url);
     /// }
     /// ```
     pub fn start(
         loop_handle: &LoopHandle<Compositor>,
         port: u16,
+        ending: Arc<AtomicBool>,
     ) -> Result<Self> {
         let listener = loopback_listener_and_connections::bind_loopback(port)?;
         let secret = random_secret_and_identifiers::random_secret()
@@ -183,6 +192,7 @@ impl AtDriver {
             secret,
             sender,
             Arc::clone(&stop),
+            ending,
         )
         .context("starting the AT Driver listener")?;
         info!("serving the W3C AT Driver over WebSocket at {url}");

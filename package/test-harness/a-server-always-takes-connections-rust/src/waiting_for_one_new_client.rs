@@ -197,7 +197,7 @@ fn is_closed_door(error: &io::Error) -> bool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function probeNewClient(server, boundMs, aClosedDoorIsAnAnswer): void {
+/// function probeNewClient(server, boundMs, aClosedDoorIsAnAnswer): number {
 ///   const start = Date.now();
 ///   const deadline = start + boundMs;
 ///   let met = 'no connection';
@@ -207,10 +207,10 @@ fn is_closed_door(error: &io::Error) -> bool {
 ///       c.setTimeout(deadline - Date.now());
 ///       c.write(server.firstWords);
 ///       const answer = server.saidSomething(c);
-///       if (answer === 'said something') return;
+///       if (answer === 'said something') return Date.now() - start;
 ///       met = answer === 'said nothing' ? 'a connection without a word' : 'a connection closed without a word';
 ///     } catch (error) {
-///       if (aClosedDoorIsAnAnswer && isClosedDoor(error)) return;
+///       if (aClosedDoorIsAnAnswer && isClosedDoor(error)) return Date.now() - start;
 ///       met = 'no connection';
 ///     }
 ///     sleep(min(deadline - Date.now(), 10));
@@ -222,7 +222,7 @@ pub(crate) fn probe_new_client(
     server: &ServerUnderCheck<'_>,
     bound: Duration,
     a_closed_door_is_an_answer: bool,
-) -> Result<(), String> {
+) -> Result<Duration, String> {
     let start: Instant = Instant::now();
     let deadline: Instant = start + bound;
     let mut met: &str = "no connection";
@@ -243,7 +243,7 @@ pub(crate) fn probe_new_client(
                 if write_bounded && read_bounded {
                     let _ = connection.write_all(server.first_words);
                     match (server.said_something)(connection.as_mut()) {
-                        ServerAnswer::SaidSomething => return Ok(()),
+                        ServerAnswer::SaidSomething => return Ok(start.elapsed()),
                         ServerAnswer::SaidNothing => met = "a connection without a word",
                         ServerAnswer::ClosedWithoutWord => {
                             met = "a connection closed without a word";
@@ -255,7 +255,7 @@ pub(crate) fn probe_new_client(
             }
             Err(error) => {
                 if a_closed_door_is_an_answer && is_closed_door(&error) {
-                    return Ok(());
+                    return Ok(start.elapsed());
                 }
                 met = "no connection";
             }

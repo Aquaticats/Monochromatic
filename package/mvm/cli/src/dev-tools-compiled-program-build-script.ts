@@ -17,6 +17,15 @@ import {
 } from './dev-tools-compiled-program-key.ts';
 import { DEV_TOOLS_ROOT, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-paths.ts';
 
+//region Constants
+
+/**
+ Path of the build output log inside the build container.
+ */
+export const COMPILED_PROGRAM_BUILD_LOG_PATH = '/root/mvm-compiled-build.log';
+
+//endregion Constants
+
 //region Build steps
 
 /**
