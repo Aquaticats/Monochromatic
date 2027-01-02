@@ -93,6 +93,8 @@ pub struct Words<'a> {
     pub after: Option<Vec<&'a str>>,
 }
 
+/// Sorting a request's words into options,
+/// plain words and words after `--`.
 impl<'a> Words<'a> {
     /// Sort `words`.
     pub fn of(words: &'a [String]) -> Self {

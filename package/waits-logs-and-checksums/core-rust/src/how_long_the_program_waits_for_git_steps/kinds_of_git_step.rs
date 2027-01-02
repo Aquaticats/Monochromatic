@@ -134,6 +134,8 @@ pub enum ChildClass {
     Object,
 }
 
+/// The kind's name,
+/// its default window and its notice grace.
 impl ChildClass {
     /// How a notice or a stop sentence names the kind of step.
     pub fn label(self) -> &'static str {

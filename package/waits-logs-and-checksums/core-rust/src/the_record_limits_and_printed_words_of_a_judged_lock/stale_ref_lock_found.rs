@@ -11,7 +11,11 @@
 //! type Outcome = { cleared: Found[]; left: Found[]; displaced: string[] };
 //! ```
 
+/// Owned filesystem paths of the lock,
+/// its companions and displaced files.
 use std::path::PathBuf;
+/// The time a lock was born,
+/// as the file system records it.
 use std::time::SystemTime;
 
 /// What the pid file beside a lock says.
@@ -23,10 +27,16 @@ pub enum PidFile {
     /// A pid file born strictly before the lock:
     /// written by an earlier holder,
     /// so it names nobody who holds this lock.
-    Older(i64),
+    Older(
+        /// The process number the earlier pid file names.
+        i64,
+    ),
     /// A pid file born strictly after the lock:
     /// naming the process that took this lock.
-    Names(i64),
+    Names(
+        /// The process number the later pid file names.
+        i64,
+    ),
     /// A pid file whose birth cannot be told apart from the lock's,
     /// or one whose time,
     /// or the lock's,
@@ -40,7 +50,11 @@ pub enum PidFile {
     /// and clears an equal birth under such a record
     /// (`abandoned_lock_proving.rs`,
     /// `evidence_of_the_pid_file`).
-    Unproven(i64),
+    Unproven(
+        /// The process number the pid file names,
+        /// which proves nothing here.
+        i64,
+    ),
 }
 
 /// Why a lock may be removed.
@@ -61,13 +75,22 @@ pub enum Verdict {
     TooNew,
     /// A running process holds it;
     /// the text names the process and how that is known.
-    Held(String),
+    Held(
+        /// The words naming the running process and how it is known to hold the lock.
+        String,
+    ),
     /// Nothing proves the holder gone;
     /// the text says why.
-    Unproven(String),
+    Unproven(
+        /// The words saying why nothing proves the holder gone.
+        String,
+    ),
     /// Removable,
     /// on this proof.
-    Stale(Proof),
+    Stale(
+        /// The proof on which the lock may be removed.
+        Proof,
+    ),
 }
 
 /// One judged reference lock.
@@ -104,6 +127,7 @@ pub struct Outcome {
     pub displaced: Vec<PathBuf>,
 }
 
+/// What the clearing pass hands back and the one question its callers ask of it.
 impl Outcome {
     /// Whether a lock was removed,
     /// which is the one reason to run the blocked command again.

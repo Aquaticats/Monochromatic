@@ -27,7 +27,10 @@
 //! keepTheLineInTheJournal(line, fields); // one datagram, and nothing waits for it
 //! ```
 
+/// Records one entry under the wrapper's identifier and answers whether the journal took it.
 use crate::keeping_a_line_the_wrapper_printed_in_the_journal::client_journal::record_entry;
+/// The priority an entry carries,
+/// warning for a line the person was shown.
 use crate::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
 
 /// What:
