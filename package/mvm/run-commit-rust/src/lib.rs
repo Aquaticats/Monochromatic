@@ -19,6 +19,7 @@
 //! - `scripts_that_run_in_the_machine/`
 //! - `the_pushed_commit/`
 //! - `what_a_run_used_and_cost/`
+//! - `the_size_a_run_asks_for/`
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -52,3 +53,6 @@ pub mod the_pushed_commit;
 
 /// Declare the folder described in its own top comment.
 pub mod what_a_run_used_and_cost;
+
+/// Declare the folder described in its own top comment.
+pub mod the_size_a_run_asks_for;
