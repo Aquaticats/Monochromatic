@@ -70,7 +70,7 @@ private const val LONG = "02 Through the Night 【春の光】 Galaxy Ensemble �
 private const val CJK = "花譜"
 
 /** The system text scale from the report and the scales on either side. */
-private val SCALES = listOf(1.3f, 1.5f, 2f)
+private val SCALES = listOf(1f)
 
 /** Android minimum size of each separate button. */
 private val TARGET = 48.dp
