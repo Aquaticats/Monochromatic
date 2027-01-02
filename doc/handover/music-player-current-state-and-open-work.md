@@ -31,6 +31,13 @@ and chose it again at 22:42,
 told that scrolling in the new window is slower and that its mend has no known end.
 This is settled:
 nobody asks it again.
+On the owner's order the session that leads this asks itself every two hours "Can we parallelize better?"
+(a cron of the session,
+`23 */2 * * *`:
+it is gone after a restart,
+so set it again then,
+and delete it when the alpha is out).
+What went wrong up to here is in [Claude's limitations](../limitation/claude.md).
 Each batch of repairs to the window is built for the tablet and looked at there as soon as it is merged:
 the whole window first ran on the device at 22:18 that day,
 and showed in minutes what thousands of tests had not.
