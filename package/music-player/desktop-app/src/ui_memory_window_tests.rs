@@ -776,7 +776,7 @@ fn the_memory_controls_keep_their_targets_and_fixed_geometry() {
         .expect("the page has one stepper");
     let (x, _y, width, height) = box_of(&stepper);
     assert!(x >= 0.0);
-    assert_eq!(width, 192.0, "two 48 px buttons and the 96 px number cell");
+    assert_eq!(width, 200.0, "two 48 px buttons and the 104 px number cell");
     assert_eq!(height, 48.0);
     let reset = labelled(&app, "Reset to Automatic");
     let (_rx, _ry, _rw, reset_height) = box_of(&reset);
