@@ -16,6 +16,16 @@ export {
   type CargoShadowRelease,
 } from './dev-tools-recipe-cargo-shadow.ts';
 export {
+  androidBuildToolsVersionOf,
+  type DevToolsAndroidPins,
+  androidCommandLineToolsBinOf,
+  androidEnvironmentLinesOf,
+  androidHomeOf,
+  androidSdkRootOf,
+  devToolsAndroidLinesOf,
+  javaHomeOf,
+} from './dev-tools-recipe-android.ts';
+export {
   gitCompiledLinesOf,
   opensshCompiledLinesOf,
 } from './dev-tools-recipe-compiled-lines.ts';
