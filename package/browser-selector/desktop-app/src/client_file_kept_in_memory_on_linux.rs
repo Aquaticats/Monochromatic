@@ -19,7 +19,7 @@
 /// ```ts
 /// import { writeLine } from './lines_written_to_standard_error.ts';
 /// ```
-use browser_selector_shared_by_client_and_server::lines_written_to_standard_error::write_line;
+use connection_between_a_client_and_its_server::lines_written_to_standard_error::write_line;
 /// Linux's folder-change notifications.
 /// What:
 ///     `inotify` creates a watch on a folder and reads the events the kernel records there.

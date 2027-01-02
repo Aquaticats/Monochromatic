@@ -53,13 +53,15 @@ use sha2::Sha256;
 /// What:
 ///     The places whose contents make the identity,
 ///     relative to the package's folder.
-///     `[&str; 9]` is a list of exactly nine borrowed texts.
+///     `[&str; 11]` is a list of exactly eleven borrowed texts.
 ///     `..` in a path means "the folder above".
 /// Why:
 ///     The sources,
 ///     the markup and the locked dependencies are what a program is built from;
 ///     the manifest and this script say how.
-///     The crate the server and the client share and the crate that watches folders for the server
+///     The crate the server and the client share,
+///     the connection crate they both use
+///     and the crate that watches folders for the server
 ///     are path dependencies,
 ///     whose sources `Cargo.lock` does not record,
 ///     so they are listed here.
@@ -71,10 +73,12 @@ use sha2::Sha256;
 /// ```ts
 /// const CONTENTS_OF_THE_BUILD = [
 ///   'src', 'ui', 'Cargo.lock', 'Cargo.toml', 'build.rs',
-///   '../shared/src', '../shared/Cargo.toml', '../../watch/src', '../../watch/Cargo.toml',
+///   '../shared/src', '../shared/Cargo.toml',
+///   '../../connection/src', '../../connection/Cargo.toml',
+///   '../../watch/src', '../../watch/Cargo.toml',
 /// ];
 /// ```
-const CONTENTS_OF_THE_BUILD: [&str; 9] = [
+const CONTENTS_OF_THE_BUILD: [&str; 11] = [
     "src",
     "ui",
     "Cargo.lock",
@@ -82,6 +86,8 @@ const CONTENTS_OF_THE_BUILD: [&str; 9] = [
     "build.rs",
     "../shared-by-client-and-server/src",
     "../shared-by-client-and-server/Cargo.toml",
+    "../../connection-between-a-client-and-its-server/core-rust/src",
+    "../../connection-between-a-client-and-its-server/core-rust/Cargo.toml",
     "../../debounced-folder-watch/core-rust/src",
     "../../debounced-folder-watch/core-rust/Cargo.toml",
 ];
