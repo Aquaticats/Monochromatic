@@ -165,6 +165,7 @@ class ComposePlainAndDerivedStateScopeTest {
         assertEquals("initial composition draws the hidden text", "hidden", seenChanges)
         rule.runOnIdle { other.value = true }
         rule.waitForIdle()
+        println("probe: compositions=$compositions seenPlain=$seenPlain seenChanges=$seenChanges")
         // What: `compositions` stays one while Compose 1.13.1 loses the change.
         // Why: when this fails, Compose has mended it, and the way round it in `Drawing.kt` can go.
         assertEquals(
@@ -186,6 +187,43 @@ class ComposePlainAndDerivedStateScopeTest {
             false,
             seenPlain,
         )
+    }
+
+    // What: `parentRecompositionAloneDoesNotComposeTheReader` is a control for the counting in the other cases.
+    // Why: if a parent recomposition alone composed the reader, its count could not show a lost change.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // it('parent recomposition alone does not compose the reader', () => { ... });
+    // ```
+    @Test
+    fun parentRecompositionAloneDoesNotComposeTheReader() {
+        val other = mutableStateOf(false)
+        val plain = mutableStateOf(false)
+        val unchanged = derivedStateOf {
+            plain.value
+            0
+        }
+        val changes = derivedStateOf { if (other.value) "shown" else "hidden" }
+        var compositions = 0
+        var seenPlain = true
+        var seenChanges = ""
+        val onComposed: (Boolean, String) -> Unit = { value, text ->
+            compositions += 1
+            seenPlain = value
+            seenChanges = text
+        }
+        rule.setContent {
+            if (other.value) {
+                plain.value = true
+            }
+            PlainAndDerivedReader(plain, unchanged, changes, onComposed)
+        }
+        rule.waitForIdle()
+        rule.runOnIdle { other.value = true }
+        rule.waitForIdle()
+        println("probe control: compositions=$compositions seenPlain=$seenPlain seenChanges=$seenChanges")
+        assertEquals("control", 1, compositions)
     }
 
     // What: `aScopeReadingOnlyTheChangedDerivedStateComposes` reads only the derived state that changes.
