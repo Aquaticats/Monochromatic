@@ -870,6 +870,40 @@ fn open_file_limit_of_process(pid: u32) -> std::io::Result<libc::rlimit> {
 }
 
 /// What:
+///     How many of the server's descriptors have a number below its soft open-file limit,
+///     and what that limit is.
+/// Why:
+///     A full table keeps every descriptor number below the limit held,
+///     so a count below the limit proves whether the reserve is still held.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openFilesBelowTheLimit(pid: number): [number, bigint] {
+///   const limit = openFileLimit(pid);
+///   const below = readdirSync(`/proc/${pid}/fd`).filter((name) => BigInt(name) < limit).length;
+///   return [below, limit];
+/// }
+/// ```
+#[cfg(target_os = "linux")]
+fn open_files_below_the_limit(pid: u32) -> std::io::Result<(usize, libc::rlim_t)> {
+    let limit: libc::rlim_t = open_file_limit_of_process(pid)?.rlim_cur;
+    let mut below: usize = 0;
+    for entry in std::fs::read_dir(format!("/proc/{pid}/fd"))? {
+        let name = entry?.file_name();
+        let Some(text) = name.to_str() else {
+            continue;
+        };
+        let Ok(number) = text.parse::<libc::rlim_t>() else {
+            continue;
+        };
+        if number < limit {
+            below += 1;
+        }
+    }
+    return Ok((below, limit));
+}
+
+/// What:
 ///     Sets the soft open-file limit of another process.
 /// Why:
 ///     Keeping its hard limit lets the test lower the server's soft limit and raise it again.
