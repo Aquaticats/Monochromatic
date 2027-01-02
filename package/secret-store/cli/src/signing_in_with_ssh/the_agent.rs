@@ -70,6 +70,20 @@ use crate::telling_the_person::lines_for_a_person::remark;
 use crate::passing_requests_on::how_busy_it_is::WAITING_LIMIT;
 
 /// What:
+///  The list of silent connections and the wait for an SSH program's first byte.
+/// Why:
+///  A silent SSH program can be ended to win the reserve back while it still may speak much later.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FirstByte, waitForAFirstByte } from '../passing_requests_on/connections_waiting_for_their_first_byte.ts';
+/// ```
+use crate::passing_requests_on::connections_waiting_for_their_first_byte::{
+    FirstByte,
+    wait_for_a_first_byte,
+};
+
+/// What:
 /// Everything that the service holds.
 /// Why:
 /// The rules and the keys are in it.
@@ -158,7 +172,8 @@ async fn answer_all(
     loop {
         let mut length: [u8; LENGTH] = [0; LENGTH];
         // What:
-        // Waits for the first byte of the next message without a bound.
+        // Waits for the first byte of the next message without a bound,
+        // and lets the service end this silent connection to win an open file back.
         // Why:
         // A program keeps its connection to the agent open and may sign much later,
         // after a slow server or a person has answered.
@@ -167,8 +182,33 @@ async fn answer_all(
         //
         // In TS you'd write (pseudocode):
         // ```ts
+        // const waiting = held.work.waitingForAFirstByte();
+        // const first = await waitForAFirstByte(waiting, connection, undefined);
         // if (await readSome(connection, length, 1) === 0) return;
         // ```
+        let mut registration = held.work.waiting_for_a_first_byte();
+        let first: FirstByte = wait_for_a_first_byte(&mut registration, &connection, None).await;
+        drop(registration);
+        match first {
+            FirstByte::Evicted(ack) => {
+                let mut answer: Vec<u8> = Vec::new();
+                answer.extend_from_slice(&length_of(NOT_POSSIBLE.len()));
+                answer.extend_from_slice(&NOT_POSSIBLE);
+                let _ = connection.write_all(&answer).await;
+                let _ = connection.shutdown().await;
+                drop(connection);
+                if let Some(done) = ack {
+                    let _ = done.send(());
+                }
+                return Ok(());
+            }
+            FirstByte::Arrived => {}
+            FirstByte::Closed => return Ok(()),
+            FirstByte::Problem(problem) => return Err(problem),
+            FirstByte::TimedOut => {
+                unreachable!("the SSH door has no bound for a silent program")
+            }
+        }
         if connection.read(&mut length[..1]).await? == 0 {
             return Ok(());
         }
