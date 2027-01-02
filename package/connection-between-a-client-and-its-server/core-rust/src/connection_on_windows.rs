@@ -303,15 +303,19 @@ impl Write for Connection {
 }
 
 /// What:
-///     Connects to the server at `address`.
+///     Connects to the server at `address`,
+///     waiting no longer than `within`.
 /// Why:
 ///     The client's side of the connection.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function connect(address: Address): Connection;
+/// export function connect(address: Address, within: number): Connection;
 /// ```
-pub fn connect(_address: &Address) -> io::Result<Connection> {
+pub fn connect(
+    _address: &Address,
+    _within: std::time::Duration,
+) -> io::Result<Connection> {
     return Err(not_built());
 }
 

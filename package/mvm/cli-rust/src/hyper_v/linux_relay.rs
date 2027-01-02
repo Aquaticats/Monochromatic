@@ -8,7 +8,8 @@
 //! // package/mvm/cli/src/backend/hyper-v/relay-script.ts and relay-session.ts
 //! ```
 
-/// Import the shared PowerShell quote helper.
+/// Import the helper that gives a started program who asked's environment and folder.
+use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::configure_command_for;
 /// Import the host SSH layer.
 use crate::starting_programs_and_ssh::ssh_to_a_host::{
     HostReach,
@@ -225,6 +226,7 @@ pub(crate) fn start_relay(
         args.push(String::from("-"));
         let mut command = Command::new(host.settings.executable.as_str());
         command.args(args.as_slice());
+        configure_command_for(&host.who, &mut command);
         command.stdin(Stdio::piped());
         command.stdout(Stdio::piped());
         command.stderr(Stdio::piped());

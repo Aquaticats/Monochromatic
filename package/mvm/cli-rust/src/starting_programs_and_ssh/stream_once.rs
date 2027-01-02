@@ -20,12 +20,35 @@ use std::path::{
     PathBuf,
 };
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment and working folder.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     Each streaming ssh call starts with the environment and folder of who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the shared pump for one started child's streams.
+/// What:
+///     `start_streaming_program_for` starts a child with who asked's environment and folder.
+///     Its sibling `start_streaming_program` keeps the process value for providers not moved yet.
+/// Why:
+///     A streaming ssh call must not inherit the server's environment or folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const child = spawn(program, args, { env, cwd });
+/// ```
 use crate::starting_programs_and_ssh::running_a_program_with_streamed_output::{
     StartedProgram,
     StderrSink,
     StdoutSink,
-    start_streaming_program,
+    start_streaming_program_for,
     stream_started_program,
 };
 
@@ -87,6 +110,7 @@ fn take_message_file(log: &Path) -> String {
 /// async function runHostSshStream({ program, leading, args, folder, input, onStdoutLine, signal }): Promise<HostSshStreamAnswer> { ... }
 /// ```
 pub(super) fn run_stream_once(
+    who: &WhoAsked,
     settings: &SshSettings,
     args: &[String],
     folder: &Path,
@@ -100,7 +124,8 @@ pub(super) fn run_stream_once(
     complete_args.push(String::from("-E"));
     complete_args.push(log_text);
     complete_args.extend_from_slice(args);
-    let child = match start_streaming_program(
+    let child = match start_streaming_program_for(
+        who,
         settings.executable.as_str(),
         settings.leading.as_slice(),
         complete_args.as_slice(),
@@ -124,9 +149,10 @@ pub(super) fn run_stream_once(
         deadline_ms: Option::None,
         quiet_wait_ms: Some(PIPE_QUIET_WAIT_MS),
         abort: Some(should_abort),
+        on_first_output: Option::None,
         stdout: StdoutSink::Lines(on_line),
         stderr: StderrSink::Collected {
-            forward: false,
+            forward_to: Option::None,
         },
     });
     let messages: String = take_message_file(log.as_path());

@@ -1,0 +1,43 @@
+[package]
+name = "monochromatic-mvm-command-and-machine"
+version = "0.1.0-alpha.1"
+authors = ["Aquaticat"]
+categories = ["development-tools"]
+edition = "2024"
+homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/mvm/command-and-machine-rust"
+include = [
+  "src/**/*.rs",
+  "Cargo.toml",
+  "Cargo.lock",
+  "README.md",
+  "LICENSES/*.txt",
+]
+keywords = ["virtual-machine", "remote", "build"]
+license = "LGPL-3.0-or-later"
+publish = false
+readme = "README.md"
+repository = "https://github.com/Aquaticats/Monochromatic.git"
+description = "What became of a command and its machine: statuses, a lost connection, and a gone machine with its reason, without knowing any provider."
+
+[dependencies]
+
+[dev-dependencies]
+# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
+monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
+
+[lints.clippy]
+complexity = { level = "allow", priority = -1 }
+disallowed_methods = "deny"
+implicit_return = "deny"
+needless_return = "allow"
+shadow_reuse = "deny"
+shadow_same = "deny"
+shadow_unrelated = "deny"
+
+[lib]
+name = "monochromatic_mvm_command_and_machine"
+path = "src/lib.rs"
+
+# Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
+# Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
+[workspace]

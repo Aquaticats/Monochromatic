@@ -54,7 +54,7 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 /// ```ts
 /// import { createProviderRecordStore } from './backend/provider-records.ts';
 /// ```
-use crate::files_and_records_of_this_computer::reading_provider_records_for_a_listing::worktrees_for_listing;
+use crate::files_and_records_of_this_computer::reading_provider_records_for_a_listing::worktrees_for_listing_for;
 /// Import the verbose hand-over check and shared row printer.
 /// What:
 ///     `names_verbose` tells whether today's program would print a verbose failure,
@@ -71,7 +71,22 @@ use crate::reading_words_and_printing::command_argument_flags::names_verbose;
 /// Import the machine data the row printer reads.
 use crate::reading_words_and_printing::machine_listing_record::Machine;
 /// Import the shared display and machine types.
-use crate::reading_words_and_printing::printing_machine_listing_rows::show_rows;
+use crate::reading_words_and_printing::printing_machine_listing_rows::show_rows_for;
+
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+/// home,
+/// streams and terminal width.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     This shared host listing reads the hosts file and rows for its caller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the hosts-file selection and its outcomes.
 /// What:
@@ -87,7 +102,7 @@ use crate::reading_words_and_printing::printing_machine_listing_rows::show_rows;
 /// ```
 use crate::files_and_records_of_this_computer::hosts_file_reading::{
     HostsSelection,
-    select_hosts,
+    select_hosts_for,
 };
 
 /// Import the SSH host caller and its settings.
@@ -106,7 +121,7 @@ use crate::starting_programs_and_ssh::ssh_to_a_host::{
     HostSsh,
     SocketFolder,
     SshSettings,
-    socket_folder,
+    socket_folder_for,
 };
 
 /// Whether one word is the `--` boundary between global flags and arguments.
@@ -202,22 +217,16 @@ pub(crate) fn refusal(
     };
 }
 
-/// Answer a host backend's `list` or `ls` call from the hosts file and one host.
+/// Answer a host backend's `list` or `ls` call for who asked.
 /// What:
-///     `pub(crate) fn answer_host_listing` reads the optional prefix,
-///     hands over verbose calls and calls whose provider records need Node,
-///     picks the host,
-///     loads settings and the socket folder before `ssh` starts,
-///     lists the host through the backend's own function and prints today's rows or failure.
-///     Its sibling is today's `printListing` with a host backend.
+///     `answer_host_listing_for` reads every host-side fact from who asked.
 /// Why:
-///     `command_line_answer` prints its answer and exits with its status.
+///     Two commands in one server keep their hosts file,
+/// records,
+/// host root and output width apart.
 ///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function answerHostList(matches, rawWords, provider, listOnHost) { ... }
-/// ```
-pub(crate) fn answer_host_listing(
+pub(crate) fn answer_host_listing_for(
+    who: &WhoAsked,
     matches: &ArgMatches,
     raw_words: &[String],
     provider: &str,
@@ -234,12 +243,12 @@ pub(crate) fn answer_host_listing(
     let host_name: Option<String> = host_alias_of(raw_words);
     // What: the worktree words by machine name, or a hand-over when the records need today's program.
     // Why:  all listings share these record checks and differ only in the provider word.
-    let Some(worktrees) = worktrees_for_listing(provider) else {
+    let Some(worktrees) = worktrees_for_listing_for(who, provider) else {
         return SizesAnswer::HandOver;
     };
     // What: the hosts to ask or why none can be asked.
     // Why:  a missing or damaged hosts file is refused before any host is asked.
-    let hosts = match select_hosts(provider, host_name.as_deref()) {
+    let hosts = match select_hosts_for(who, provider, host_name.as_deref()) {
         HostsSelection::Ready {
             hosts,
         } => hosts,
@@ -258,12 +267,12 @@ pub(crate) fn answer_host_listing(
     };
     // What: the loaded SSH settings, or a hand-over when a variable is malformed.
     // Why:  today's program refuses a malformed variable before its host call.
-    let Some(settings) = SshSettings::load() else {
+    let Some(settings) = SshSettings::load_for(who) else {
         return SizesAnswer::HandOver;
     };
     // What: the socket folder check before any ssh starts.
     // Why:  an unusable runtime folder fails or warns before a host is asked.
-    match socket_folder() {
+    match socket_folder_for(who) {
         SocketFolder::Ready {
             folder: _folder,
         } => {}
@@ -274,7 +283,7 @@ pub(crate) fn answer_host_listing(
     }
     // What: the host caller with this listing's caches and warnings.
     // Why:  notes, states and clean-up share one alias plan and reach.
-    let mut host_ssh: HostSsh = HostSsh::new(settings);
+    let mut host_ssh: HostSsh = HostSsh::new_for(who, settings);
     let machines: Vec<Machine> = match list_on_host(&mut host_ssh, entry.alias.as_str()) {
         Ok(found) => found,
         Err(why) => {
@@ -284,7 +293,13 @@ pub(crate) fn answer_host_listing(
         }
     };
     let warnings: String = host_ssh.take_warnings();
-    return match show_rows(machines.as_slice(), prefix.as_deref(), true, &worktrees) {
+    return match show_rows_for(
+        who,
+        machines.as_slice(),
+        prefix.as_deref(),
+        true,
+        &worktrees,
+    ) {
         Ok((stdout, side_stderr)) => SizesAnswer::Answered {
             stdout,
             stderr: format!("{warnings}{side_stderr}"),

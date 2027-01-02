@@ -53,6 +53,22 @@ use monochromatic_javascript_text::trim_javascript;
 /// ```
 use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+/// working folder,
+/// streams and ending request.
+///     Its sibling is this process's own value,
+/// which a server builds once for each caller.
+/// Why:
+///     A Podman exec reads its command and logger settings from who asked and streams to who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the checks that decide whether the call is the plain case.
 /// What:
 ///     `gcloud_name_error` words today's refusal of an invalid Podman machine name,
@@ -67,7 +83,7 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 /// ```
 use crate::checking_and_wording_a_destroy::destroy_checks::{
     gcloud_name_error,
-    logging_differs_from_plain,
+    logging_differs_from_plain_for,
 };
 
 /// Import the refusal answer builder.
@@ -230,6 +246,7 @@ fn timeout_excerpt(answer: &StreamingAnswer) -> String {
 pub(crate) fn answer(
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> SizesAnswer {
     // What: the one name word clap required.
     // Why:  today's exec names one machine to run its command in.
@@ -248,7 +265,7 @@ pub(crate) fn answer(
     }
     // What: whether today's logger would print debug lines or route lines elsewhere.
     // Why:  that logger belongs to today's program rather than this module.
-    if logging_differs_from_plain() {
+    if logging_differs_from_plain_for(who) {
         return SizesAnswer::HandOver;
     }
     // What: whether today's name rule refuses this name.
@@ -267,7 +284,7 @@ pub(crate) fn answer(
     }
     // What: the parsed Podman command words, or nothing when the variable is malformed.
     // Why:  a malformed variable is today's config refusal, handed over before Podman starts.
-    let Some(command) = parse_podman_command() else {
+    let Some(command) = parse_podman_command(who) else {
         return SizesAnswer::HandOver;
     };
     // What: the one line the container's shell reads.
@@ -293,7 +310,7 @@ pub(crate) fn answer(
     // What: what Podman answered, or today's missing-program sentence.
     // Why:  the refusal below words whichever failure ended the call.
     let answer: StreamingAnswer =
-        match run_streaming_with(&command, args.as_slice(), EXEC_TIMEOUT_MS) {
+        match run_streaming_with(who, &command, args.as_slice(), EXEC_TIMEOUT_MS) {
             // Podman ended; its status and tails are ready for today's answer.
             Ok(found) => found,
             // Podman could not start.

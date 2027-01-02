@@ -48,6 +48,25 @@
 /// ```
 use clap::ArgMatches;
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+/// working folder,
+/// home,
+/// streams and ending request.
+///     Its sibling is this process's own value,
+/// which a server builds once for each caller.
+/// Why:
+///     Destroy reads its settings,
+/// records,
+/// sign-in files and home from who asked and prints its lines to who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the answer type shared with the command line dispatcher.
 /// What:
 ///     `SizesAnswer` says whether the call was answered or is handed over.
@@ -81,8 +100,8 @@ use crate::reading_words_and_printing::command_argument_flags::{
 
 /// Import the shared destroy checks.
 /// What:
-///     `logging_differs_from_plain` spots another logger level or destination,
-///     `home_folder` finds HOME,
+///     `logging_differs_from_plain_for` spots another logger level or destination,
+///     `home_folder_for` finds who asked's home,
 ///     and `machine_folder` builds the machine's folder under the vms directory.
 ///     Their sibling is the AWS name and folder check.
 /// Why:
@@ -93,14 +112,14 @@ use crate::reading_words_and_printing::command_argument_flags::{
 /// import { loggingDiffersFromPlain } from './backend/logger-switches.ts';
 /// ```
 use crate::checking_and_wording_a_destroy::destroy_checks::{
-    home_folder,
-    logging_differs_from_plain,
+    home_folder_for,
+    logging_differs_from_plain_for,
     machine_folder,
 };
 
 /// Import the provider-record folder finder shared with the listing commands.
 /// What:
-///     `provider_records_dir` answers the trimmed `MVM_PROVIDER_RECORDS_DIR` override or the folder under HOME.
+///     `provider_records_dir_for` answers the trimmed `MVM_PROVIDER_RECORDS_DIR` override or the folder under who asked's home.
 ///     Its sibling is the AWS folder finder.
 /// Why:
 ///     An unresolvable folder is handed over before anything changes.
@@ -109,7 +128,7 @@ use crate::checking_and_wording_a_destroy::destroy_checks::{
 /// ```ts
 /// import { providerRecordsDir } from './backend/provider-record-types.ts';
 /// ```
-use crate::files_and_records_of_this_computer::reading_provider_records::provider_records_dir;
+use crate::files_and_records_of_this_computer::reading_provider_records::provider_records_dir_for;
 
 /// Import the Amazon sign-in and stand-in checks.
 /// What:
@@ -274,6 +293,7 @@ use crate::checking_and_wording_a_destroy::destroy_text::refused;
 pub(crate) fn answer(
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> SizesAnswer {
     // What: the one name word, or nothing for the `--all` form.
     // Why:  a sweep over every machine is handed over before Amazon starts.
@@ -286,7 +306,7 @@ pub(crate) fn answer(
     if names_verbose(raw_words) || names_host(raw_words) {
         return SizesAnswer::HandOver;
     }
-    if logging_differs_from_plain() {
+    if logging_differs_from_plain_for(who) {
         return SizesAnswer::HandOver;
     }
     if let Some(reading) = matches.get_one::<String>("by") {
@@ -300,28 +320,28 @@ pub(crate) fn answer(
     if let Some(message) = aws_name_error(name.as_str()) {
         return refused(message);
     }
-    if aws_command_is_stand_in() {
+    if aws_command_is_stand_in(who) {
         return SizesAnswer::HandOver;
     }
     // What: the home folder holding the host folder,
-    // or nothing when HOME names none.
+    // or nothing when who asked has none.
     // Why:  an unknown home cannot name the folder today's destroy removes.
-    let Some(home) = home_folder() else {
+    let Some(home) = home_folder_for(who) else {
         return SizesAnswer::HandOver;
     };
-    let Some(records_dir) = provider_records_dir() else {
+    let Some(records_dir) = provider_records_dir_for(who) else {
         return SizesAnswer::HandOver;
     };
-    let Some(data_dir) = aws_data_dir() else {
+    let Some(data_dir) = aws_data_dir(who) else {
         return SizesAnswer::HandOver;
     };
     // What: the profile every AWS call names.
     // Why:  credentials are read for that profile.
-    let profile: String = aws_profile();
-    let Some(credentials) = read_cached_credentials(profile.as_str()) else {
+    let profile: String = aws_profile(who);
+    let Some(credentials) = read_cached_credentials(who, profile.as_str()) else {
         return SizesAnswer::HandOver;
     };
-    let Some(context) = build_context(credentials, profile.clone()) else {
+    let Some(context) = build_context(who, credentials, profile.clone()) else {
         return SizesAnswer::HandOver;
     };
     // What: what this computer keeps of the name,
@@ -357,6 +377,7 @@ pub(crate) fn answer(
             (Vec::new(), Vec::new())
         } else {
             search_regions(
+                who,
                 &context,
                 profile.as_str(),
                 std::slice::from_ref(&recorded),
@@ -370,11 +391,12 @@ pub(crate) fn answer(
         if !near_found.is_empty() && near_unread.is_empty() {
             (near_found, near_unread)
         } else {
-            let regions: Vec<String> = match read_regions(&context, profile.as_str()) {
+            let regions: Vec<String> = match read_regions(who, &context, profile.as_str()) {
                 Ok(listed) => listed,
                 Err(message) => return refused(message),
             };
             search_regions(
+                who,
                 &context,
                 profile.as_str(),
                 regions.as_slice(),
@@ -401,10 +423,13 @@ pub(crate) fn answer(
     }
     for (region, machines) in groups.iter() {
         for machine in machines.iter() {
-            say_info(format!(
-                "terminating {} in {region}",
-                full_machine_name(machine.name.as_str())
-            ));
+            say_info(
+                who,
+                format!(
+                    "terminating {} in {region}",
+                    full_machine_name(machine.name.as_str())
+                ),
+            );
         }
     }
     // What: why each region did not confirm its machines terminated.
@@ -415,7 +440,13 @@ pub(crate) fn answer(
         for machine in machines.iter() {
             ids.push(machine.id.clone());
         }
-        match terminate_region(&context, profile.as_str(), region.as_str(), ids.as_slice()) {
+        match terminate_region(
+            who,
+            &context,
+            profile.as_str(),
+            region.as_str(),
+            ids.as_slice(),
+        ) {
             Ok(()) => {}
             Err(message) => failures.push(message),
         }
@@ -448,6 +479,7 @@ pub(crate) fn answer(
             _ => None,
         };
         match remove_schedules(
+            who,
             &context,
             profile.as_str(),
             name.as_str(),
@@ -458,8 +490,13 @@ pub(crate) fn answer(
             Err(message) => return refused(message),
         }
         if known.is_none() {
-            match remove_left_templates(&context, profile.as_str(), name.as_str(), region.as_str())
-            {
+            match remove_left_templates(
+                who,
+                &context,
+                profile.as_str(),
+                name.as_str(),
+                region.as_str(),
+            ) {
                 Ok(count) => removed += count,
                 Err(message) => return refused(message),
             }
@@ -477,7 +514,7 @@ pub(crate) fn answer(
     // What: whether this computer kept a folder under the name,
     // or the refusal or failure of its removal.
     // Why:  a folder holding a local machine's records belongs to libvirt and stays.
-    let had_folder: bool = match remove_cloud_machine_folder(folder.as_path(), name) {
+    let had_folder: bool = match remove_cloud_machine_folder(who, folder.as_path(), name) {
         Ok(went) => went,
         Err(message) => return refused(message),
     };
@@ -485,12 +522,15 @@ pub(crate) fn answer(
         return refused(no_machine_sentence(name.as_str()));
     }
     if found_machines.is_empty() {
-        say_info(format!(
-            "no AWS machine named {} stands any more; what was kept for it is removed",
-            full_machine_name(name.as_str())
-        ));
+        say_info(
+            who,
+            format!(
+                "no AWS machine named {} stands any more; what was kept for it is removed",
+                full_machine_name(name.as_str())
+            ),
+        );
     } else {
-        say_info(format!("VM {name} destroyed: Amazon says terminated"));
+        say_info(who, format!("VM {name} destroyed: Amazon says terminated"));
     }
     return SizesAnswer::Answered {
         stdout: String::new(),

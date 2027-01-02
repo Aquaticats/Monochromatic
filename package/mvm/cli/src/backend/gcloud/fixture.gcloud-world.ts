@@ -175,6 +175,7 @@ export type GcloudWorld = {
   readonly serialReadsBeforeHalted?: number;
   readonly guestNeverHalts?: boolean;
   readonly haltSshExitCode?: number;
+  readonly clearingConnectionFails?: string;
   readonly deleteFailsTimes?: number;
   readonly sshCommandFails?: string;
   readonly sshCommandHeldContains?: string;

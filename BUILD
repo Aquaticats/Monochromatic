@@ -580,6 +580,7 @@ files(
         "package/cargo-build-folder-copy/core-rust/**",
         "package/dependency-catalog/core-native/**",
         "package/installing-a-user-unit/core-rust/**",
+        "package/no-shadow-starts-a-shadow/core-rust/**",
         "package/old-leftover-removal/core-rust/**",
         "package/parallel-work-within-a-budget/core-rust/**",
         "package/quoting-a-word-for-every-shell/core-rust/**",
@@ -801,6 +802,8 @@ files(
         "package/hyperscript/core/**",
         "package/logger/core/**",
         "package/mvm/cli/**",
+        "package/mvm/dev-tools-recipe/**",
+        "package/mvm/machine-traces/**",
         "package/mvm/guest-name/**",
         "package/named-error/core/**",
         "package/null-record/core/**",
@@ -818,6 +821,57 @@ files(
         "package/test-harness/core-sandbox/**",
         "package/test-harness/core/**",
         "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_claude-code-plugin_hooks-answered-by-one-service",
+    sources=[
+        "package/computer-load/core/**",
+        "package/agent-harness-shared/agent-spawn/**",
+        "package/agent-harness-shared/config-file/**",
+        "package/agent-harness-shared/current-time-context/**",
+        "package/agent-harness-shared/session-discovery/**",
+        "package/agent-harness-shared/shell-command-analyzer/**",
+        "package/agent-harness-shared/terminal-title/**",
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/claude-code-plugin/hook-type/**",
+        "package/claude-code-plugin/session-transcript/**",
+        "package/claude-code-plugin/source/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/find-many-included-strings/core/**",
+        "package/fs-path/core/**",
+        "package/fs-path/tool-folders/**",
+        "package/git-executable/core/**",
+        "package/hyperscript/core/**",
+        "package/logger/core/**",
+        "package/mvm/cli/**",
+        "package/mvm/guest-name/**",
+        "package/named-error/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-plugin/guardrail/**",
+        "package/pi-shared/extension-verification/**",
+        "package/repository-link/check/**",
+        "package/scratch/parent/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+        "package/claude-code-plugin/bash-output-filter/**",
+        "package/claude-code-plugin/guardrail/**",
     ],
 )
 
@@ -977,6 +1031,16 @@ files(
         "package/test-harness/core-sandbox/**",
         "package/test-harness/core/**",
         "package/type-guard/core/**",
+        "package/computer-load/core/**",
+        "package/agent-harness-shared/config-file/**",
+        "package/fs-path/tool-folders/**",
+        "package/hyperscript/core/**",
+        "package/mvm/cli/**",
+        "package/mvm/guest-name/**",
+        "package/named-error/core/**",
+        "package/pi-shared/extension-verification/**",
+        "package/scratch/parent/**",
+        "package/pi-plugin/guardrail/**",
     ],
 )
 
@@ -2523,6 +2587,7 @@ files(
         "package/ownership-marker/foreign-borrowed/**",
         "package/parallel-work-within-a-budget/core-rust/**",
         "package/quoting-a-word-for-every-shell/core-rust/**",
+        "package/server-life/core-rust/**",
         "package/shell-argument/core/**",
         "package/starting-and-watching-programs/core-rust/**",
         "package/test-container/core/**",
@@ -2572,6 +2637,7 @@ files(
         "package/ownership-marker/foreign-borrowed/**",
         "package/parallel-work-within-a-budget/core-rust/**",
         "package/quoting-a-word-for-every-shell/core-rust/**",
+        "package/server-life/core-rust/**",
         "package/shell-argument/core/**",
         "package/starting-and-watching-programs/core-rust/**",
         "package/test-harness/core-diagnostic/**",
@@ -3058,6 +3124,8 @@ files(
         "package/logger/core/**",
         "package/mcp/stdio/**",
         "package/mvm/cli/**",
+        "package/mvm/dev-tools-recipe/**",
+        "package/mvm/machine-traces/**",
         "package/mvm/guest-name/**",
         "package/named-error/core/**",
         "package/null-record/core/**",
@@ -3361,6 +3429,8 @@ files(
         "package/hyperscript/core/**",
         "package/logger/core/**",
         "package/mvm/guest-name/**",
+        "package/mvm/dev-tools-recipe/**",
+        "package/mvm/machine-traces/**",
         "package/named-error/core/**",
         "package/null-record/core/**",
         "package/numeric-format/core/**",
@@ -3403,6 +3473,47 @@ files(
     ],
 )
 files(
+    name="workspace_sources_package_mvm_machine-traces",
+    sources=[
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_mvm_dev-tools-recipe",
+    sources=[
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/mvm/machine-traces/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
     name="workspace_sources_package_named-error_core",
     sources=[
         "package/async-time/core/**",
@@ -3430,6 +3541,11 @@ files(
 files(
     name="workspace_sources_package_nested-wayland-session_cli",
     sources=["package/speed-comparison-in-turns/core-rust/**"],
+)
+
+files(
+    name="workspace_sources_package_no-shadow-starts-a-shadow_core-rust",
+    sources=["package/test-harness/empty-home-rust/**"],
 )
 
 files(
@@ -3945,6 +4061,8 @@ files(
         "package/hyperscript/core/**",
         "package/logger/core/**",
         "package/mvm/cli/**",
+        "package/mvm/dev-tools-recipe/**",
+        "package/mvm/machine-traces/**",
         "package/mvm/guest-name/**",
         "package/named-error/core/**",
         "package/null-record/core/**",
@@ -4516,6 +4634,7 @@ files(
     sources=[
         "package/catalog-specifier/core-rust/**",
         "package/jsonc-edit/core-rust/**",
+        "package/no-shadow-starts-a-shadow/core-rust/**",
     ],
 )
 
@@ -4763,6 +4882,11 @@ files(
 )
 
 files(
+    name="workspace_sources_package_search-shadow_cli",
+    sources=["package/no-shadow-starts-a-shadow/core-rust/**"],
+)
+
+files(
     name="workspace_sources_package_shell-argument_core",
     sources=[
         "package/async-time/core/**",
@@ -4820,6 +4944,15 @@ files(
         "package/old-leftover-removal/core-rust/**",
         "package/parallel-work-within-a-budget/core-rust/**",
         "package/speed-comparison-in-turns/core-rust/**",
+        "package/starting-and-watching-programs/core-rust/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_server-life_core-rust",
+    sources=[
+        "package/disposable-test-folders/core-rust/**",
+        "package/parallel-work-within-a-budget/core-rust/**",
         "package/starting-and-watching-programs/core-rust/**",
     ],
 )
@@ -4911,6 +5044,8 @@ files(
         "package/hyperscript/core/**",
         "package/logger/core/**",
         "package/mvm/cli/**",
+        "package/mvm/dev-tools-recipe/**",
+        "package/mvm/machine-traces/**",
         "package/mvm/guest-name/**",
         "package/named-error/core/**",
         "package/null-record/core/**",
@@ -6458,6 +6593,7 @@ files(
     sources=[
         "doc/troubleshooting/libvirt-undefine-leaves-an-active-domain-running.md",
         "package/cargo-shadow/cli/Cargo.lock",
+        "package/cargo-shadow/cli/Cargo.lock",
         "package/cargo-shadow/cli/Cargo.toml",
         "package/gradle/switch-library-sites/switch-library-sites.gradle.kts",
         "package/monorepo-task/core-exec/src/processor-allowance.ts",
@@ -6466,11 +6602,32 @@ files(
         "package/zfs/request-to-openzfs-kernel-device/e2e/prepare-the-ubuntu-guest-install.ts",
     ],
 )
+files(
+    name="external_inputs_package_mvm_dev-tools-recipe",
+    sources=[
+        "BUILD",
+        "package/*/*/BUILD",
+        "package/cargo-shadow/cli/Cargo.lock",
+        "package/cargo-shadow/cli/Cargo.toml",
+        "package/cargo-shadow/cli/a/Cargo.toml",
+        "package/git-policy/cli.container-tests/src/remote_prepare_downloaded_release_constants.rs",
+        "package/git-policy/cli.container-tests/src/remote_prepare_machine_constants.rs",
+        "package/zfs/request-to-openzfs-kernel-device/e2e/prepare-the-ubuntu-guest-install.ts",
+    ],
+)
+
+files(
+    name="external_inputs_package_mvm_command-and-machine-rust",
+    sources=[
+        "package/mvm/cli/src/**/*.ts",
+    ],
+)
 
 files(
     name="external_inputs_package_mvm_cli-rust",
     sources=[
         "package/mvm/cli/src/backend/beam-failure.ts",
+        "package/mvm/cli/src/backend/beam/stream-beam-command.ts",
         "package/mvm/cli/src/backend/beam/fixture.beam-cli-stand-in.ts",
         "package/mvm/cli/src/backend/disk-size-providers.ts",
         "package/mvm/cli/src/backend/machine-kind.ts",
@@ -6503,6 +6660,8 @@ files(
 files(
     name="external_inputs_package_mvm_run-commit-rust",
     sources=[
+        "package/mvm/dev-tools-recipe/src/**/*.ts",
+        "package/mvm/machine-traces/src/**",
         "package/linter/kotlin/**",
         "package/linter/kotlin/gradlew",
         "package/music-player/android-app/**",
@@ -7052,6 +7211,7 @@ adhoc_tool(
         "//package/claude-code-plugin/claude-spawn:build",
         "//package/claude-code-plugin/correction-reminder:build",
         "//package/claude-code-plugin/guardrail:build",
+        "//package/claude-code-plugin/hooks-answered-by-one-service:build",
         "//package/claude-code-plugin/prompt-time:build",
         "//package/claude-code-plugin/session-start-housekeeping:build",
         "//package/claude-code-plugin/session-transcript:build",
@@ -7171,6 +7331,7 @@ adhoc_tool(
         "//package/named-error/core:build",
         "//package/nearest-vectors/core-rust:build",
         "//package/nested-wayland-session/cli:build",
+        "//package/no-shadow-starts-a-shadow/core-rust:build",
         "//package/nested-wayland-session/starting-a-program-in-a-test-rust:build",
         "//package/null-record/core:build",
         "//package/numeric-format/core:build",
@@ -7221,6 +7382,8 @@ adhoc_tool(
         "//package/rgffplay/cli:build",
         "//package/rss/app:build",
         "//package/mvm/guest-name:build",
+        "//package/mvm/dev-tools-recipe:build",
+        "//package/mvm/machine-traces:build",
         "//package/agent-harness-shared/config-file:build",
         "//package/scratch/parent:build",
         "//package/search-fetch/cli:build",
@@ -7231,6 +7394,7 @@ adhoc_tool(
         "//package/rewrite-template/core-rust:build",
         "//package/speed-comparison-in-turns/core-rust:build",
         "//package/ssg/aquati.cat:build",
+        "//package/server-life/core-rust:build",
         "//package/starting-and-watching-programs/core-rust:build",
         "//package/syllable-break-demo/app:build",
         "//package/system-monitor/app:build",
@@ -7316,6 +7480,7 @@ adhoc_tool(
         "//package/claude-code-plugin/claude-spawn:watch.build",
         "//package/claude-code-plugin/correction-reminder:watch.build",
         "//package/claude-code-plugin/guardrail:watch.build",
+        "//package/claude-code-plugin/hooks-answered-by-one-service:watch.build",
         "//package/claude-code-plugin/prompt-time:watch.build",
         "//package/claude-code-plugin/session-start-housekeeping:watch.build",
         "//package/claude-code-plugin/session-transcript:watch.build",
@@ -7407,6 +7572,8 @@ adhoc_tool(
         "//package/rgffplay/cli:watch.build",
         "//package/rss/app:watch.build",
         "//package/mvm/guest-name:watch.build",
+        "//package/mvm/dev-tools-recipe:watch.build",
+        "//package/mvm/machine-traces:watch.build",
         "//package/agent-harness-shared/config-file:watch.build",
         "//package/scratch/parent:watch.build",
         "//package/search-fetch/cli:watch.build",
@@ -7487,6 +7654,7 @@ adhoc_tool(
         "//package/claude-code-plugin/claude-spawn:test.unit",
         "//package/claude-code-plugin/correction-reminder:test.unit",
         "//package/claude-code-plugin/guardrail:test.unit",
+        "//package/claude-code-plugin/hooks-answered-by-one-service:test.unit",
         "//package/claude-code-plugin/prompt-time:test.unit",
         "//package/claude-code-plugin/session-start-housekeeping:test.unit",
         "//package/claude-code-plugin/session-transcript:test.unit",
@@ -7568,6 +7736,8 @@ adhoc_tool(
         "//package/mutation-test/cli:test.unit",
         "//package/mvm/cli:test.unit",
         "//package/mvm/guest-name:test.unit",
+        "//package/mvm/dev-tools-recipe:test.unit",
+        "//package/mvm/machine-traces:test.unit",
         "//package/named-error/core:test.unit",
         "//package/null-record/core:test.unit",
         "//package/observable/core:test.unit",
@@ -7817,6 +7987,7 @@ adhoc_tool(
         "//package/mvm/cli-rust:test",
         "//package/nearest-vectors/core-rust:test",
         "//package/nested-wayland-session/cli:test",
+        "//package/no-shadow-starts-a-shadow/core-rust:test",
         "//package/nested-wayland-session/starting-a-program-in-a-test-rust:test",
         "//package/numeric-format/core:test",
         "//package/old-leftover-removal/core-rust:test",
@@ -7829,6 +8000,7 @@ adhoc_tool(
         "//package/search-shadow/cli:test",
         "//package/rewrite-template/core-rust:test",
         "//package/speed-comparison-in-turns/core-rust:test",
+        "//package/server-life/core-rust:test",
         "//package/starting-and-watching-programs/core-rust:test",
         "//package/system-monitor/app:test",
         "//package/terminal-recording/bash-command-colors:test",
@@ -7889,6 +8061,7 @@ adhoc_tool(
         "//package/claude-code-plugin/claude-spawn:test.unit",
         "//package/claude-code-plugin/correction-reminder:test.unit",
         "//package/claude-code-plugin/guardrail:test.unit",
+        "//package/claude-code-plugin/hooks-answered-by-one-service:test.unit",
         "//package/claude-code-plugin/prompt-time:test.unit",
         "//package/claude-code-plugin/session-start-housekeeping:test.unit",
         "//package/claude-code-plugin/session-transcript:test.unit",
@@ -7970,6 +8143,8 @@ adhoc_tool(
         "//package/mutation-test/cli:test.unit",
         "//package/mvm/cli:test.unit",
         "//package/mvm/guest-name:test.unit",
+        "//package/mvm/dev-tools-recipe:test.unit",
+        "//package/mvm/machine-traces:test.unit",
         "//package/named-error/core:test.unit",
         "//package/null-record/core:test.unit",
         "//package/observable/core:test.unit",
@@ -8295,6 +8470,7 @@ adhoc_tool(
         "//package/claude-code-plugin/claude-spawn:lint",
         "//package/claude-code-plugin/correction-reminder:lint",
         "//package/claude-code-plugin/guardrail:lint",
+        "//package/claude-code-plugin/hooks-answered-by-one-service:lint",
         "//package/claude-code-plugin/hook-type:lint",
         "//package/claude-code-plugin/prompt-time:lint",
         "//package/claude-code-plugin/session-start-housekeeping:lint",
@@ -8433,9 +8609,12 @@ adhoc_tool(
         "//package/mvm/cli-rust:lint",
         "//package/mvm/cli:lint",
         "//package/mvm/guest-name:lint",
+        "//package/mvm/dev-tools-recipe:lint",
+        "//package/mvm/machine-traces:lint",
         "//package/named-error/core:lint",
         "//package/nearest-vectors/core-rust:lint",
         "//package/nested-wayland-session/cli:lint",
+        "//package/no-shadow-starts-a-shadow/core-rust:lint",
         "//package/nested-wayland-session/starting-a-program-in-a-test-rust:lint",
         "//package/null-record/core:lint",
         "//package/numeric-format/core:lint",
@@ -8503,6 +8682,7 @@ adhoc_tool(
         "//package/rewrite-template/core-rust:lint",
         "//package/speed-comparison-in-turns/core-rust:lint",
         "//package/ssg/aquati.cat:lint",
+        "//package/server-life/core-rust:lint",
         "//package/starting-and-watching-programs/core-rust:lint",
         "//package/syllable-break-demo/app:lint",
         "//package/system-monitor/app:lint",
@@ -9013,6 +9193,7 @@ adhoc_tool(
         "//package/claude-code-plugin/claude-spawn:format.oxlint",
         "//package/claude-code-plugin/correction-reminder:format.oxlint",
         "//package/claude-code-plugin/guardrail:format.oxlint",
+        "//package/claude-code-plugin/hooks-answered-by-one-service:format.oxlint",
         "//package/claude-code-plugin/hook-type:format.oxlint",
         "//package/claude-code-plugin/prompt-time:format.oxlint",
         "//package/claude-code-plugin/session-start-housekeeping:format.oxlint",
@@ -9101,6 +9282,8 @@ adhoc_tool(
         "//package/mutation-test/cli:format.oxlint",
         "//package/mvm/cli:format.oxlint",
         "//package/mvm/guest-name:format.oxlint",
+        "//package/mvm/dev-tools-recipe:format.oxlint",
+        "//package/mvm/machine-traces:format.oxlint",
         "//package/named-error/core:format.oxlint",
         "//package/null-record/core:format.oxlint",
         "//package/numeric-format/core:format.oxlint",

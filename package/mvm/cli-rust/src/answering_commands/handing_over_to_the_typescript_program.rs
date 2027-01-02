@@ -118,6 +118,40 @@ use std::path::{
 /// ```
 use std::process::Command;
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's words,
+/// environment and working folder.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     Node receives the caller's arguments,
+/// environment and folder rather than this process's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
+/// Import the helpers that give a started program the caller's environment,
+/// folder and PATH folders.
+/// What:
+///     `configure_command_for` clears the inherited environment and copies who asked's entries and folder,
+///     and `path_folders_for` splits one variable of who asked into path folders.
+///     Their sibling is this file's Node command builder.
+/// Why:
+///     Node runs with the caller's environment and folder,
+/// and the cache-link lookup reads the caller's PATH.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/mvm/cli-rust/src/starting_programs_and_ssh/configuring_a_started_program.rs
+/// ```
+use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{
+    configure_command_for,
+    path_folders_for,
+};
+
 /// The TypeScript program's path from the checkout root.
 /// What:
 ///     This relative path names today's `mvm` source file.
@@ -163,7 +197,14 @@ const NODE_PROGRAM: &str = "node";
 /// const program = todayProgramPath();
 /// handOver(program);
 /// ```
-pub(crate) fn run() -> Result<(), String> {
+pub(crate) fn run(
+    who: &WhoAsked,
+    started_by: Option<&OsStr>,
+    executable: Result<PathBuf, io::Error>,
+) -> Result<(), String> {
+    // What:     this running executable's path, or the refusal naming its missing answer.
+    // Why:      the hand-over looks for its checkout from the executable's link and folder.
+    let resolved_executable: PathBuf = executable.map_err(explain_missing_current_exe)?;
     // What:     find the checkout's TypeScript program.
     // Why:      the hand-over needs the file path Node will run.
     //
@@ -171,7 +212,7 @@ pub(crate) fn run() -> Result<(), String> {
     // ```ts
     // const program = todayProgramPath();
     // ```
-    let program: PathBuf = today_program_path()?;
+    let program: PathBuf = today_program_path(who, resolved_executable.as_path(), started_by)?;
     // What:     hand the call over, which returns only when it could not.
     // Why:      a failure is the only value this function's caller ever sees.
     //
@@ -179,7 +220,7 @@ pub(crate) fn run() -> Result<(), String> {
     // ```ts
     // return handOver(program);
     // ```
-    return hand_over(program.as_path());
+    return hand_over(who, program.as_path());
 }
 
 /// Explain a failure to read this executable's own path.
@@ -271,32 +312,35 @@ fn checkout_program_from(start: &Path) -> Option<CheckoutLookup> {
 /// The checkout root whose `.cache/mvm-bin` link started this program,
 /// if any.
 ///
+/// What:
+///     `checkout_whose_link_started_this` answers the checkout root behind the name this program was started under
+///     or behind a `.cache/mvm-bin` link on who asked's PATH.
+/// Why:
+///     From outside every checkout,
+///     that checkout's TypeScript program is the one beside the link that started this program.
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function checkoutWhoseLinkStartedThis(): string | undefined {
-///   const startedBy = process.argv[0];
-///   if (looksLikeCacheLink(startedBy)) return rootOfCacheLink(startedBy);
-///   for (const folder of splitPath(process.env.PATH)) {
-///     if (isCacheLinkFolder(folder) && realpathSync(join(folder, 'mvm')) === realpathSync(process.execPath))
-///       return rootOfCacheLink(join(folder, 'mvm'));
-///   }
-/// }
+/// function checkoutWhoseLinkStartedThis(who, executable, startedBy): string | undefined { ... }
 /// ```
-fn checkout_whose_link_started_this(executable: &Path) -> Option<PathBuf> {
-    // What:     read the name this process was started under.
+fn checkout_whose_link_started_this(
+    who: &WhoAsked,
+    executable: &Path,
+    started_by: Option<&OsStr>,
+) -> Option<PathBuf> {
+    // What:     the name this process was started under, when the caller gave one.
     // Why:      a shell or test that starts the `.cache/mvm-bin` link names that link in argv[0].
-    let started_by: PathBuf = std::env::args_os().next().map(PathBuf::from)?;
+    let started_by_path: PathBuf = PathBuf::from(started_by?);
     // What:     take the root behind a `.cache/mvm-bin` argv[0] when it names one.
     // Why:      that root is the main checkout whose link started this program.
-    if fs::canonicalize(started_by.as_path()).ok() == Some(executable.to_path_buf())
-        && let Some(root) = root_of_cache_link(started_by.as_path())
+    if fs::canonicalize(started_by_path.as_path()).ok() == Some(executable.to_path_buf())
+        && let Some(root) = root_of_cache_link(started_by_path.as_path())
     {
         return Some(root);
     }
-    // What:     read PATH as folders when argv[0] holds no link path.
+    // What:     read who asked's PATH as folders when argv[0] holds no link path.
     // Why:      a shell that found `mvm` on PATH may pass only the bare word.
-    let path_value: std::ffi::OsString = std::env::var_os("PATH")?;
-    for folder in std::env::split_paths(path_value.as_os_str()) {
+    for folder in path_folders_for(who, "PATH") {
         // What:     name the `mvm` a cache-link folder on PATH holds.
         // Why:      only that link, not any other `mvm` on PATH, names a checkout here.
         let linked: PathBuf = folder.join("mvm");
@@ -355,36 +399,28 @@ fn root_of_cache_link(link: &Path) -> Option<PathBuf> {
     });
 }
 
-/// Find today's TypeScript program:
-/// the caller's checkout first,
-/// then the checkout whose cache link started this program,
-/// then the checkout holding this executable,
-/// then the checkout this executable was built in.
+/// What:
+///     `today_program_path` finds today's TypeScript program:
+///     the caller's checkout first,
+///     then the checkout whose cache link started this program,
+///     then the checkout holding this executable,
+///     then the checkout this executable was built in.
+/// Why:
+///     A call from inside a checkout runs that checkout's TypeScript program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function todayProgramPath(): string {
-///   const fromCaller = checkoutProgramFrom(process.cwd());
-///   if (fromCaller?.found) return fromCaller.found;
-///   if (fromCaller?.boundary) throw refusal(fromCaller.boundary);
-///   const fromLink = checkoutWhoseLinkStartedThis();
-///   if (fromLink && isFile(join(fromLink, TODAY_PROGRAM))) return join(fromLink, TODAY_PROGRAM);
-///   const fromExecutable = checkoutProgramFrom(currentExecutable());
-///   if (fromExecutable?.found) return fromExecutable.found;
-///   if (fromExecutable?.boundary) throw refusal(fromExecutable.boundary);
-///   const built = join(builtCheckoutRoot(), TODAY_PROGRAM);
-///   if (isFile(built)) return built;
-///   throw new Error('mvm: looked for ... and found none; ...');
-/// }
+/// function todayProgramPath(who, executable, startedBy): string { ... }
 /// ```
-fn today_program_path() -> Result<PathBuf, String> {
-    // What:     `std::env::current_exe()` names this running executable, following symbolic links.
-    // Why:      its link start, its folder and the build fallback all compare against it.
-    let executable: PathBuf = std::env::current_exe().map_err(explain_missing_current_exe)?;
-    // What:     look up from the folder the caller stands in.
-    // Why:      a call from a checkout runs that checkout's TypeScript program.
-    if let Ok(cwd) = std::env::current_dir() {
-        match checkout_program_from(cwd.as_path()) {
+fn today_program_path(
+    who: &WhoAsked,
+    executable: &Path,
+    started_by: Option<&OsStr>,
+) -> Result<PathBuf, String> {
+    // What:     the caller's working folder, when the request names one.
+    // Why:      a call from a checkout has the folder inside that checkout.
+    if let Some(cwd) = who.working_folder() {
+        match checkout_program_from(cwd) {
             // The caller's checkout holds the program to run.
             Some(CheckoutLookup::Found {
                 program,
@@ -393,7 +429,7 @@ fn today_program_path() -> Result<PathBuf, String> {
             Some(CheckoutLookup::Boundary {
                 root,
             }) => {
-                return Err(boundary_refusal(root.as_path(), executable.as_path()));
+                return Err(boundary_refusal(root.as_path(), executable));
             }
             // The caller stands in no checkout of this repository.
             None => {}
@@ -401,7 +437,7 @@ fn today_program_path() -> Result<PathBuf, String> {
     }
     // What:     look for the main checkout whose cache link started this program.
     // Why:      from outside every checkout, that checkout's program is the one beside the link.
-    if let Some(root) = checkout_whose_link_started_this(executable.as_path()) {
+    if let Some(root) = checkout_whose_link_started_this(who, executable, started_by) {
         // What:     join the checkout-relative program path onto that root.
         // Why:      a file there is today's program for this link.
         let candidate: PathBuf = root.join(TODAY_PROGRAM_FROM_CHECKOUT_ROOT);
@@ -412,7 +448,7 @@ fn today_program_path() -> Result<PathBuf, String> {
     }
     // What:     look up from this executable's own folder.
     // Why:      a program built inside a checkout sits under that checkout's `target/`.
-    match checkout_program_from(executable.as_path()) {
+    match checkout_program_from(executable) {
         // The checkout holding this executable holds its program.
         Some(CheckoutLookup::Found {
             program,
@@ -421,7 +457,7 @@ fn today_program_path() -> Result<PathBuf, String> {
         Some(CheckoutLookup::Boundary {
             root,
         }) => {
-            return Err(boundary_refusal(root.as_path(), executable.as_path()));
+            return Err(boundary_refusal(root.as_path(), executable));
         }
         // This executable stands in no checkout of this repository.
         None => {}
@@ -473,27 +509,27 @@ fn boundary_refusal(
     );
 }
 
-/// Hand the caller's arguments to Node running today's TypeScript program.
+/// What:
+///     `hand_over` hands the caller's arguments to Node running today's TypeScript program.
+/// Why:
+///     Every command this program does not answer itself runs there unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function handOver(program: string): never {
-///   const args = process.argv.slice(2);
-///   tryExec('node', [program, ...args]);
-///   const parent = parentExe();
-///   if (basename(parent) === 'node') tryExec(parent, [program, ...args]);
-///   throw new Error('mvm: looked for `node` on PATH ...');
-/// }
+/// function handOver(who, program): never { ... }
 /// ```
-fn hand_over(program: &Path) -> Result<(), String> {
-    // What:     read every argument after this program's own name as an owned `OsString`.
+fn hand_over(
+    who: &WhoAsked,
+    program: &Path,
+) -> Result<(), String> {
+    // What:     the caller's arguments unchanged and in order.
     // Why:      `Command::arg` takes its arguments without interpreting bytes as UTF-8.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const argumentsList = process.argv.slice(2);
     // ```
-    let arguments: Vec<OsString> = std::env::args_os().skip(1).collect();
+    let arguments: Vec<OsString> = who.words().to_vec();
     // What:     try Node found as `node` on `PATH`, with the script path inserted before the arguments.
     // Why:      that is how today's pnpm shim and `#!/usr/bin/env node` start `cli.ts`.
     //
@@ -501,7 +537,8 @@ fn hand_over(program: &Path) -> Result<(), String> {
     // ```ts
     // const first = execOnPath('node', [program, ...argumentsList]);
     // ```
-    let first_error: io::Error = exec_node(OsStr::new(NODE_PROGRAM), program, arguments.as_slice());
+    let first_error: io::Error =
+        exec_node(who, OsStr::new(NODE_PROGRAM), program, arguments.as_slice());
     // What:     `error.kind()` classifies the failure, compared with `ErrorKind::NotFound`.
     // Why:      only "no node on PATH" falls back to the parent Node; other errors are reported whole.
     //
@@ -517,9 +554,9 @@ fn hand_over(program: &Path) -> Result<(), String> {
         // ```ts
         // const searchPath = process.env.PATH;
         // ```
-        let search_path: OsString = match std::env::var_os("PATH") {
+        let search_path: OsString = match who.environment_variable("PATH") {
             // A set PATH is reported as written.
-            Some(value) => value,
+            Some(value) => value.to_os_string(),
             // An unset PATH is reported as absent.
             None => OsString::from("(unset)"),
         };
@@ -553,7 +590,8 @@ fn hand_over(program: &Path) -> Result<(), String> {
         // ```ts
         // tryExec(node, [program, ...argumentsList]);
         // ```
-        let second_error: io::Error = exec_node(node.as_os_str(), program, arguments.as_slice());
+        let second_error: io::Error =
+            exec_node(who, node.as_os_str(), program, arguments.as_slice());
         // What:     return the failure from the second attempt as one message.
         // Why:      exec returned, so this Node exists but could not be started.
         //
@@ -576,7 +614,7 @@ fn hand_over(program: &Path) -> Result<(), String> {
     // ```ts
     // const searchPath = process.env.PATH ?? '(unset)';
     // ```
-    let search_path: String = match std::env::var_os("PATH") {
+    let search_path: String = match who.environment_variable("PATH") {
         // A set PATH is reported as written, lossily converted for the message only.
         Some(value) => value.to_string_lossy().into_owned(),
         // An unset PATH is reported as absent.
@@ -605,6 +643,7 @@ fn hand_over(program: &Path) -> Result<(), String> {
 /// }
 /// ```
 fn exec_node(
+    who: &WhoAsked,
     node: &OsStr,
     program: &Path,
     arguments: &[OsString],
@@ -633,6 +672,9 @@ fn exec_node(
     // command.args(argumentsList);
     // ```
     command.args(arguments);
+    // What:     give Node the caller's environment and folder rather than this process's.
+    // Why:      a server hands Node each caller's own facts.
+    configure_command_for(who, &mut command);
     // What:     `command.exec()` replaces this process with Node, inheriting cwd, environment and all streams.
     // Why:      `exec` never returns on success; its `io::Error` is the failure value.
     //

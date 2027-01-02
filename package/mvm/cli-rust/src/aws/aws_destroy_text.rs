@@ -10,32 +10,22 @@
 //! // package/mvm/cli/src/backend/aws/destroy.ts, machine-name.ts and kept-on-this-computer.ts
 //! ```
 
-/// Import the environment reader for the logger's warning switch.
+/// Import who asked for a command.
 /// What:
-///     `std::env::var` reads one UTF-8 variable.
-///     Its sibling `var_os` reads a value that need not be UTF-8 text.
+///     `WhoAsked` holds the caller's environment,
+/// working folder,
+/// home,
+/// streams and ending request.
+///     Its sibling is this process's own value,
+/// which a server builds once for each caller.
 /// Why:
-///     Today's logger drops a warning line when `MONOCHROMATIC_WARN` is `false`.
+///     The warning switch and the two streams a logger line reaches come from who asked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.env.MONOCHROMATIC_WARN.
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::env;
-
-/// Import the stdout and stderr writers and flush call.
-/// What:
-///     `std::io::Write` gives `write_all` and `flush` to a stream handle.
-///     Its sibling `std::fmt::Write` writes into a `String` instead of a stream.
-/// Why:
-///     Each info line reaches a reader at once,
-///     and warnings go to standard error.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: process.stdout.write and process.stderr.write.
-/// ```
-use std::io::Write;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the clock types for logger timestamps.
 /// What:
@@ -101,8 +91,8 @@ const VM_PREFIX: &str = "mvm-";
 /// ```ts
 /// const warnSuppressed = () => process.env.MONOCHROMATIC_WARN === 'false';
 /// ```
-fn warn_suppressed() -> bool {
-    return env::var("MONOCHROMATIC_WARN").as_deref() == Ok("false");
+fn warn_suppressed(who: &WhoAsked) -> bool {
+    return who.environment_text("MONOCHROMATIC_WARN") == Some("false");
 }
 
 /// Write one logger line with its level and moment to one stream.
@@ -112,6 +102,7 @@ fn warn_suppressed() -> bool {
 /// function logLine({ level, message, toStderr }) { const text = `[${level}] [${new Date().toISOString()}] [mvm] ${message}\n`; (toStderr ? process.stderr : process.stdout).write(text); }
 /// ```
 fn log_line(
+    who: &WhoAsked,
     level: &str,
     message: &str,
     to_stderr: bool,
@@ -130,14 +121,10 @@ fn log_line(
         format_iso_millis(millis)
     );
     if to_stderr {
-        let mut err = std::io::stderr().lock();
-        let _ = err.write_all(line.as_bytes());
-        let _ = err.flush();
+        let _ = who.write_error(line.as_bytes());
         return;
     }
-    let mut out = std::io::stdout().lock();
-    let _ = out.write_all(line.as_bytes());
-    let _ = out.flush();
+    let _ = who.write_output(line.as_bytes());
     return;
 }
 
@@ -147,10 +134,13 @@ fn log_line(
 /// ```ts
 /// l.info(message);
 /// ```
-pub(crate) fn say_info(message: String) {
+pub(crate) fn say_info(
+    who: &WhoAsked,
+    message: String,
+) {
     // What: the info line.
     // Why:  destroy progress is logged at the info level.
-    log_line("info", message.as_str(), false);
+    log_line(who, "info", message.as_str(), false);
 }
 
 /// Write one AWS destroy warning line to standard error unless warnings are suppressed.
@@ -159,13 +149,16 @@ pub(crate) fn say_info(message: String) {
 /// ```ts
 /// l.warn(message);
 /// ```
-pub(crate) fn say_warn(message: String) {
-    if warn_suppressed() {
+pub(crate) fn say_warn(
+    who: &WhoAsked,
+    message: String,
+) {
+    if warn_suppressed(who) {
         return;
     }
     // What: the warning line.
     // Why:  a fallback read warns that it asks the `aws` command.
-    log_line("warn", message.as_str(), true);
+    log_line(who, "warn", message.as_str(), true);
 }
 
 /// Today's refusal for a name no AWS machine may have,

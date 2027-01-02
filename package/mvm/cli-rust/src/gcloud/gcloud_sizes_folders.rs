@@ -9,19 +9,18 @@
 //! // package/mvm/cli/src/backend/gcloud/{config,zones}.ts and gcloud-configuration.ts
 //! ```
 
-/// Import the environment reader for the variables today's program reads.
+/// Import who asked for a command.
 /// What:
-///     `std::env::var` reads one variable's text value.
-///     Its sibling `var_os` reads a value that need not be UTF-8 text.
+///     `WhoAsked` holds the caller's environment.
+///     Its sibling is this process's own value for commands not moved yet.
 /// Why:
-///     Project,
-///zones and folders come from the same variables today's program reads.
+///     The zone entries come from the caller's environment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.env.
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::env;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the borrowed and owned path types.
 /// What:
@@ -92,6 +91,7 @@ use crate::gcloud::kept_zones_file::{
 /// async function keptGcloudZones({ location, project }) { ... }
 /// ```
 pub(crate) fn selected_zones(
+    who: &WhoAsked,
     location: Option<&str>,
     kept_dir: &Path,
     project: &str,
@@ -102,8 +102,8 @@ pub(crate) fn selected_zones(
         entries = parse_zone_list(location_text);
     }
     if entries.is_empty() {
-        let env_zones: String = env::var(GCLOUD_ZONES_ENV).unwrap_or_default();
-        entries = parse_zone_list(env_zones.as_str());
+        let env_zones: &str = who.environment_text(GCLOUD_ZONES_ENV).unwrap_or_default();
+        entries = parse_zone_list(env_zones);
     }
     // What: whether selecting zones needs the zone list: when no entry names any, or one names a region.
     // Why:  only zone entries can be kept without the kept zone list.

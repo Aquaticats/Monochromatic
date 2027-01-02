@@ -5,7 +5,8 @@ one server for each account:
 
 - the address made from the program's name and the account's private folder;
 - a server that accepts many clients at once;
-- a client that connects or hears that nobody answers;
+- a client that connects within its caller's bound,
+  or hears that nobody answers;
 - both sides refusing a peer of another user;
 - bounded messages of fields between the sides;
 - open files passed across on Linux and macOS;
@@ -14,8 +15,12 @@ one server for each account:
 On Linux the socket is abstract,
 held by the kernel,
 so nothing stays behind when a server dies.
-On macOS it is a socket file in a private folder of the account,
-and a dead server's file is replaced the way the Git program replaces its commit service's.
+On every Unix the path code also works for a socket file;
+macOS uses it in a private folder of the account.
+A dead server's file is replaced under a kernel lock that is released when its holder dies,
+so a killed takeover leaves no file that blocks the next server.
+The server removes its socket file while the listening socket still owns it,
+so a newer server that bound the path in between keeps its own file.
 On Windows nothing is built yet:
 every call answers with that sentence.
 

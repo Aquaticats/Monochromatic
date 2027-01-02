@@ -69,7 +69,7 @@ await describe({
       name: 'replaces the output and keeps every other field of the result',
       fn: async () => {
         const event = finished({ command: 'printf x', result: { backgroundTaskId: 'b1', }, },);
-        const answer = bashOutputFilterHandler(event,);
+        const answer = await bashOutputFilterHandler(event,);
         expect(answer,).toEqual({
           hookSpecificOutput: {
             hookEventName: 'PostToolUse',
@@ -85,7 +85,7 @@ await describe({
       name: 'answers nothing when there is nothing to shorten',
       fn: async () => {
         const event = finished({ command: 'printf x', result: { stdout: 'a\nb\n', }, },);
-        const answer = answerToAFinishedCommand(event,);
+        const answer = await answerToAFinishedCommand(event,);
         expect(answer,).toEqual({},);
       },
     },),
@@ -101,7 +101,7 @@ await describe({
         name: `leaves the output of ${command} as it is`,
         fn: async () => {
           const event = finished({ command, },);
-          const answer = answerToAFinishedCommand(event,);
+          const answer = await answerToAFinishedCommand(event,);
           expect(answer,).toEqual({},);
         },
       },);
@@ -115,7 +115,7 @@ await describe({
         name: `leaves ${name} as it is`,
         fn: async () => {
           const event = finished({ command: 'printf x', result, },);
-          const answer = answerToAFinishedCommand(event,);
+          const answer = await answerToAFinishedCommand(event,);
           expect(answer,).toEqual({},);
         },
       },);
@@ -123,7 +123,7 @@ await describe({
     it({
       name: 'leaves other tools alone',
       fn: async () => {
-        expect(answerToAFinishedCommand({ ...finished({ command: 'printf x', },), tool_name: 'Read', },),).toEqual({},);
+        expect(await answerToAFinishedCommand({ ...finished({ command: 'printf x', },), tool_name: 'Read', },),).toEqual({},);
       },
     },),
   ],

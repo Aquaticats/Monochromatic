@@ -12,6 +12,18 @@
 //! // package/container-limit/core/src/disk-weight-support.ts: diskWeightSupportOf
 //! ```
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment and standard error destination.
+///     Its sibling is this process's own value for commands not moved yet.
+/// Why:
+///     `CONTAINER_LIMIT_DISK_WEIGHT=off` is read from who asked and the absence note goes to who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
 /// Import the effective account number.
 /// What:
 ///     `geteuid` answers the account this process runs as.
@@ -24,18 +36,6 @@
 /// process.geteuid();
 /// ```
 use rustix::process::geteuid;
-/// Import the environment reader for the disk-weight switch.
-/// What:
-///     `std::env::var` reads one variable's text value.
-///     Its sibling `var_os` reads a value that need not be UTF-8.
-/// Why:
-///     `CONTAINER_LIMIT_DISK_WEIGHT=off` turns the weight off before any cgroup probe.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.env.CONTAINER_LIMIT_DISK_WEIGHT;
-/// ```
-use std::env;
 /// Import the filesystem reads and metadata calls the cgroup probe uses.
 /// What:
 ///     `std::fs` reads cgroup files and their metadata.
@@ -60,18 +60,6 @@ use std::fs;
 /// error.code === 'ENOENT' || error.code === 'ENOTDIR';
 /// ```
 use std::io::ErrorKind;
-/// Import the byte writer for the one absence note.
-/// What:
-///     `Write::write_all` writes the note to standard error.
-///     Its sibling `eprintln!` panics when the stream is closed.
-/// Why:
-///     A closed error stream must not end a create that otherwise works.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.stderr.write(`${NOTE}\n`);
-/// ```
-use std::io::Write as _;
 /// Import the borrowed path type.
 /// What:
 ///     `Path` borrows a filesystem path.
@@ -499,10 +487,9 @@ fn disk_weight_support_of(root: &Path) -> DiskWeightSupport {
 /// ```ts
 /// process.stderr.write(`${NOTE}\n`);
 /// ```
-fn write_absence_note() {
+fn write_absence_note(who: &WhoAsked) {
     let note: String = format!("{DISK_WEIGHT_UNAVAILABLE_NOTE}\n");
-    let mut standard_error: std::io::Stderr = std::io::stderr();
-    let _ = standard_error.write_all(note.as_bytes());
+    let _ = who.write_error(note.as_bytes());
 }
 
 /// Build the shared Podman disk-weight arguments for this machine.
@@ -517,13 +504,13 @@ fn write_absence_note() {
 /// ```ts
 /// function diskWeightArguments() { if (process.env.CONTAINER_LIMIT_DISK_WEIGHT === 'off') return []; const support = diskWeightSupportOf('/sys/fs/cgroup'); if (support === 'absent') { process.stderr.write(`${NOTE}\n`); return []; } return ['--blkio-weight=10', '--cgroup-conf=io.weight=10']; }
 /// ```
-pub(crate) fn disk_weight_arguments() -> Vec<String> {
-    if env::var(DISK_WEIGHT_SWITCH).as_deref() == Ok(DISK_WEIGHT_OFF) {
+pub(crate) fn disk_weight_arguments(who: &WhoAsked) -> Vec<String> {
+    if who.environment_text(DISK_WEIGHT_SWITCH) == Some(DISK_WEIGHT_OFF) {
         return Vec::new();
     }
     let support: DiskWeightSupport = disk_weight_support_of(Path::new(CGROUP_ROOT));
     if support == DiskWeightSupport::Absent {
-        write_absence_note();
+        write_absence_note(who);
         return Vec::new();
     }
     return vec![

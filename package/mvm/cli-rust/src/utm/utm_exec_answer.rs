@@ -30,30 +30,70 @@ mod guest_call;
 /// ```
 use clap::ArgMatches;
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's words,
+///environment,
+///working folder,
+///home and output streams.
+///     Its sibling is this process's own value for other providers not moved yet.
+/// Why:
+///     Each UTM exec reads its settings,
+///hosts and notes from who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the answer type shared with the command line dispatcher.
 use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 
-/// Import the logger destination check.
-use crate::checking_and_wording_a_destroy::destroy_checks::logging_differs_from_plain;
+/// Import the logger destination check for who asked.
+/// What:
+///     `logging_differs_from_plain_for` spots another logger level or destination.
+///     Its sibling `logging_differs_from_plain` keeps the process value for other providers.
+/// Why:
+///     Each UTM exec reads its own caller's logger setting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function loggingDiffersFromPlainFor(who) { ... }
+/// ```
+use crate::checking_and_wording_a_destroy::destroy_checks::logging_differs_from_plain_for;
 /// Import the verbose and logger hand-over checks.
 use crate::reading_words_and_printing::command_argument_flags::names_verbose;
 
 /// Import the host selection and its outcomes.
 use crate::files_and_records_of_this_computer::hosts_file_reading::{
     HostsSelection,
-    select_hosts,
+    select_hosts_for,
 };
 
 /// Import the refusal builder.
 use crate::answering_host_commands::host_list_answering::refusal;
-/// Import the host caller's socket folder check.
-use crate::starting_programs_and_ssh::ssh_to_a_host::socket_folder;
-/// Import the loaded SSH settings and host caller.
+/// Import the host caller's socket folder check for who asked.
+use crate::starting_programs_and_ssh::ssh_to_a_host::socket_folder_for;
+/// Import the loaded SSH settings and host caller for who asked.
+/// What:
+///     `HostSsh` holds settings and warnings,
+///     `SshSettings::load_for` loads them from who asked,
+///     and `guest_ssh_command_for` reads the guest SSH command from who asked.
+///     Their siblings keep the process value for other providers.
+/// Why:
+///     Each UTM exec uses its own caller's SSH settings,
+///sockets and guest command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { hostSshCommand, hostCommandTimeoutMs } from './backend/hosts/ssh-command.ts';
+/// ```
 use crate::starting_programs_and_ssh::ssh_to_a_host::{
     HostSsh,
     SocketFolder,
     SshSettings,
-    guest_ssh_command,
+    guest_ssh_command_for,
 };
 
 /// Import the shared note read and name lookup.
@@ -133,6 +173,7 @@ fn guest_key_path(
 pub(crate) fn answer(
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> SizesAnswer {
     let Some(name) = matches.get_one::<String>("name") else {
         return SizesAnswer::HandOver;
@@ -140,7 +181,7 @@ pub(crate) fn answer(
     if matches.get_flag("stdin") {
         return SizesAnswer::HandOver;
     }
-    if names_verbose(raw_words) || logging_differs_from_plain() {
+    if names_verbose(raw_words) || logging_differs_from_plain_for(who) {
         return SizesAnswer::HandOver;
     }
     let words: Vec<String> = match matches.get_many::<String>("command") {
@@ -150,11 +191,11 @@ pub(crate) fn answer(
     if words.is_empty() {
         return SizesAnswer::HandOver;
     }
-    let Some((guest_executable, guest_leading)) = guest_ssh_command() else {
+    let Some((guest_executable, guest_leading)) = guest_ssh_command_for(who) else {
         return SizesAnswer::HandOver;
     };
     // Today's exec reaches the backend without the global host alias, so its host choice sees no named host.
-    let hosts = match select_hosts(UTM_PROVIDER, Option::None) {
+    let hosts = match select_hosts_for(who, UTM_PROVIDER, Option::None) {
         HostsSelection::Ready {
             hosts,
         } => hosts,
@@ -169,13 +210,13 @@ pub(crate) fn answer(
     let Some(entry) = hosts.first() else {
         return SizesAnswer::HandOver;
     };
-    let Some(settings) = SshSettings::load() else {
+    let Some(settings) = SshSettings::load_for(who) else {
         return SizesAnswer::HandOver;
     };
-    let Some(utm_settings) = UtmSettings::load() else {
+    let Some(utm_settings) = UtmSettings::load(who) else {
         return SizesAnswer::HandOver;
     };
-    match socket_folder() {
+    match socket_folder_for(who) {
         SocketFolder::Ready {
             folder: _folder,
         } => {}
@@ -185,7 +226,7 @@ pub(crate) fn answer(
         SocketFolder::HandOver => return SizesAnswer::HandOver,
     }
     let alias: String = entry.alias.clone();
-    let mut host: HostSsh = HostSsh::new(settings);
+    let mut host: HostSsh = HostSsh::new_for(who, settings);
     let notes: Vec<HostNote> = match read_host_notes(&mut host, alias.as_str(), HostOs::Macos) {
         Ok(found) => found,
         Err(why) => {
@@ -224,6 +265,7 @@ pub(crate) fn answer(
     let key_path: String = guest_key_path(&utm_settings, uuid);
     let deadline_ms: u64 = host.settings.command_timeout_ms;
     let guest: GuestAnswer = match run_guest_command(
+        who,
         guest_executable.as_str(),
         guest_leading.as_slice(),
         alias.as_str(),
