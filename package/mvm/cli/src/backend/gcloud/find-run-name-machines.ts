@@ -276,6 +276,45 @@ export async function lookForRunMachines({
 }
 
 /**
+ What is known after a look in which a list failed: what the answering list
+ showed and what the last look knew from the list that failed.
+
+ @param earlier - what the last look showed
+
+ @param later - what this look showed
+
+ @returns the machines and creates known, with the list failures
+
+ @example
+ ```ts
+ const seen = combineAfterFailedLook({ earlier, later });
+ ```
+ */
+function combineAfterFailedLook({
+  earlier,
+  later,
+}: {
+  readonly earlier: RunMachinesSeen;
+  readonly later: RunMachinesSeen;
+},): RunMachinesSeen {
+  /**
+   Failure of the instances list, from this look or the last one.
+   */
+  const machinesListFailure = later.machinesListFailure ?? earlier.machinesListFailure;
+  /**
+   Failure of the operations list, from this look or the last one.
+   */
+  const operationsListFailure = later.operationsListFailure ?? earlier.operationsListFailure;
+  return {
+    incomplete: earlier.incomplete || later.incomplete,
+    machines: (later.machinesListFailure === undefined) ? later.machines : earlier.machines,
+    pending: (later.operationsListFailure === undefined) ? later.pending : earlier.pending,
+    ...((machinesListFailure === undefined) ? {} : { machinesListFailure, }),
+    ...((operationsListFailure === undefined) ? {} : { operationsListFailure, }),
+  };
+}
+
+/**
  Whether another look can still show more: a create is on its way, no list
  failed and time is left.
 
@@ -349,8 +388,19 @@ export async function waitForRunMachines({
   },)) {
     // oxlint-disable-next-line no-await-in-loop -- deliberate poll interval between two looks
     await wait(pollMs,);
+    /**
+     What this look showed.
+     */
     // oxlint-disable-next-line no-await-in-loop -- one bounded look per poll interval
-    last.seen = await look();
+    const seen = await look();
+    if ((seen.machinesListFailure !== undefined) || (seen.operationsListFailure !== undefined)) {
+      last.seen = combineAfterFailedLook({
+        earlier: last.seen,
+        later: seen,
+      },);
+      break;
+    }
+    last.seen = seen;
   }
   return last.seen;
 }
