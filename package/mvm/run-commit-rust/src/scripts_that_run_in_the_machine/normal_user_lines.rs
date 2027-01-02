@@ -112,19 +112,17 @@ pub(crate) fn normal_user_ownership_lines_of(
     root_home: &str,
     temporary_folders: &[&str],
 ) -> Vec<String> {
-    let temporary_lines: Vec<String> = temporary_folders
-        .iter()
-        .map(|folder| {
-            return format!(
-                "if [ -d {} ]; then chown {}:{} {}; chmod 1777 {}; fi",
-                posix_quoted_word(folder),
-                RUN_COMMIT_NORMAL_ACCOUNT,
-                RUN_COMMIT_NORMAL_ACCOUNT,
-                posix_quoted_word(folder),
-                posix_quoted_word(folder)
-            );
-        })
-        .collect();
+    let mut temporary_lines: Vec<String> = Vec::new();
+    for folder in temporary_folders {
+        temporary_lines.push(format!(
+            "if [ -d {} ]; then chown {}:{} {}; chmod 1777 {}; fi",
+            posix_quoted_word(folder),
+            RUN_COMMIT_NORMAL_ACCOUNT,
+            RUN_COMMIT_NORMAL_ACCOUNT,
+            posix_quoted_word(folder),
+            posix_quoted_word(folder)
+        ));
+    }
     let mut lines: Vec<String> = vec![
         format!("chmod a+rx {}", posix_quoted_word(root_home)),
         format!(

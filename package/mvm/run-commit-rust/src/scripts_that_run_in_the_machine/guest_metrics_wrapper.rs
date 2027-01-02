@@ -34,19 +34,27 @@ use crate::scripts_that_run_in_the_machine::fixed_guest_values::{
 };
 
 /// What:
-///     Import the shared metrics preamble and epilogue.
+///     Import the shared metrics preamble.
 /// Why:
 ///     Both wrappers write the same sampler,
 ///     marks and metrics file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { metricsShellEpilogue, metricsShellPreamble } from './guest-metrics-shell.ts';
+/// import { metricsShellPreamble } from './guest-metrics-shell.ts';
 /// ```
-use crate::scripts_that_run_in_the_machine::guest_metrics_shell::{
-    metrics_shell_epilogue,
-    metrics_shell_preamble,
-};
+use crate::scripts_that_run_in_the_machine::guest_metrics_shell::metrics_shell_preamble;
+
+/// What:
+///     Import the shared metrics epilogue.
+/// Why:
+///     Both wrappers stop the sampler and publish the metrics file with these lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { metricsShellEpilogue } from './guest-metrics-shell.ts';
+/// ```
+use crate::scripts_that_run_in_the_machine::guest_metrics_epilogue::metrics_shell_epilogue;
 
 /// What:
 ///     The inputs of the `run-commit` metrics wrapper.

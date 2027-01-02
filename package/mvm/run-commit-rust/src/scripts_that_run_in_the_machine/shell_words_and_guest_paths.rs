@@ -27,6 +27,19 @@ pub(crate) fn posix_quoted_word(word: &str) -> String {
 }
 
 /// What:
+///     One word quoted as a single shell word.
+/// Why:
+///     Several words join into one line only when each word keeps its own quoting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function quotedWordOf(word: string): string { return posixQuotedWord(word); }
+/// ```
+fn quoted_word_of(word: &String) -> String {
+    return posix_quoted_word(word.as_str());
+}
+
+/// What:
 ///     The line the guest's shell reads,
 ///     built from the words the caller gave after `--`.
 /// Why:
@@ -54,7 +67,7 @@ pub fn shell_line_from_words(words: &[String]) -> Result<String, String> {
     }
     let quoted = words
         .iter()
-        .map(|word| return posix_quoted_word(word.as_str()))
+        .map(quoted_word_of)
         .collect::<Vec<String>>()
         .join(" ");
     return Ok(quoted);
@@ -79,21 +92,21 @@ pub(crate) fn posix_dirname(path: &str) -> String {
     }
     let is_root = characters[0] == '/';
     let start = if is_root { 1 } else { 0 };
-    let mut end: Option<usize> = None;
+    let mut slash_before_last: Option<usize> = None;
     let mut matched_slash = true;
     let mut index = characters.len();
     while index > start + 1 {
         index -= 1;
         if characters[index] == '/' {
             if !matched_slash {
-                end = Some(index);
+                slash_before_last = Some(index);
                 break;
             }
         } else {
             matched_slash = false;
         }
     }
-    match end {
+    match slash_before_last {
         None => {
             if is_root {
                 return String::from("/");

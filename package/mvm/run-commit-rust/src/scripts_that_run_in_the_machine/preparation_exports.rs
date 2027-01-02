@@ -36,7 +36,13 @@ pub(crate) fn exported_names_of(preparation: &[String]) -> Vec<String> {
         if let Some(rest) = words.strip_prefix("export ") {
             if let Some(equals) = rest.find('=') {
                 let name: &str = &rest[..equals];
-                if !names.iter().any(|seen| return seen.as_str() == name) {
+                let mut already_named = false;
+                for seen in &names {
+                    if seen.as_str() == name {
+                        already_named = true;
+                    }
+                }
+                if !already_named {
                     names.push(String::from(name));
                 }
             }

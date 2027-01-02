@@ -38,8 +38,7 @@ use crate::scripts_that_run_in_the_machine::shell_words_and_guest_paths::posix_q
 /// Why:
 ///     HOME,
 ///     Cargo's folder,
-///     the toolchain path and the run's empty global Git configuration
-///     must reach both setup and the caller's command.
+///     the toolchain path and the run's empty global Git configuration must reach both setup and the caller's command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

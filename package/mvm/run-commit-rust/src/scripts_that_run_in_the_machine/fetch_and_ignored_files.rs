@@ -97,6 +97,32 @@ pub(crate) fn run_commit_fetch_lines_of(
 }
 
 /// What:
+///     One folder-name pattern of the case arm that keeps an ignored folder whole.
+/// Why:
+///     The shell case arm lists a pattern for every tool folder that stays.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stayingFolderPattern(name: string): string { return `*/${name}/`; }
+/// ```
+fn staying_folder_pattern(name: &&str) -> String {
+    return format!("*/{name}/");
+}
+
+/// What:
+///     One guard of the case arm that keeps a Gradle build folder whole.
+/// Why:
+///     A build folder beside a Gradle build file is compared by its tool and stays.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gradleBuildGuard(name: string): string { return `test -e "${'${path%build/'}${name}"`; }
+/// ```
+fn gradle_build_guard(name: &&str) -> String {
+    return format!("test -e \"${{path%build/}}{name}\"");
+}
+
+/// What:
 ///     The shell line that removes every ignored path except what its own tool checks.
 /// Why:
 ///     `node_modules`,
@@ -111,19 +137,18 @@ pub(crate) fn run_commit_fetch_lines_of(
 /// function removeIgnoredFilesNoToolChecksLineOf({ dir, git }) {
 ///   return `( cd ${dir} && ${git} ls-files --others --ignored --exclude-standard --directory -z | xargs ... )`;
 /// }
-/// ```
 pub(crate) fn remove_ignored_files_no_tool_checks_line_of(
     dir: &str,
     git: &str,
 ) -> String {
     let staying: String = ["node_modules", "target", ".pants.d", ".gradle", ".kotlin"]
         .iter()
-        .map(|name| return format!("*/{name}/"))
+        .map(staying_folder_pattern)
         .collect::<Vec<String>>()
         .join("|");
     let gradles: String = ["build.gradle", "build.gradle.kts"]
         .iter()
-        .map(|name| return format!("test -e \"${{path%build/}}{name}\""))
+        .map(gradle_build_guard)
         .collect::<Vec<String>>()
         .join(" || ");
     return format!(

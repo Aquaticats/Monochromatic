@@ -57,6 +57,19 @@ pub(crate) fn command_status_path_in(directory: &str) -> String {
 const MAX_EXIT_STATUS: u16 = 255;
 
 /// What:
+///     Whether one byte of the status text is an ASCII digit.
+/// Why:
+///     Only a text of digits alone can hold a whole status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isAsciiDigit(byte: number): boolean { return byte >= 48 && byte <= 57; }
+/// ```
+fn is_ascii_digit_byte(byte: u8) -> bool {
+    return byte.is_ascii_digit();
+}
+
+/// What:
 ///     Parses one guest status text into an exit status,
 ///     or answers nothing when it holds no whole status from zero to 255.
 /// Why:
@@ -72,7 +85,7 @@ const MAX_EXIT_STATUS: u16 = 255;
 /// }
 /// ```
 pub fn command_status_from_text(text: &str) -> Option<u8> {
-    if text.is_empty() || !text.bytes().all(|byte| return byte.is_ascii_digit()) {
+    if text.is_empty() || !text.bytes().all(is_ascii_digit_byte) {
         return None;
     }
     let parsed = text.parse::<u16>();

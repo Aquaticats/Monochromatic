@@ -22,20 +22,38 @@
 use crate::scripts_that_run_in_the_machine::shell_words_and_guest_paths::posix_quoted_word;
 
 /// What:
-///     Import the claim lines and the metrics shell pieces.
+///     Import the claim lines.
 /// Why:
-///     Each phase may claim its start and both share the preamble and epilogue.
+///     Each phase may claim its start before doing anything else.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { commandStartClaimLines } from '../run-commit/command-start-claim.ts';
-/// import { metricsShellEpilogue, metricsShellPreamble } from './guest-metrics-shell.ts';
 /// ```
 use crate::scripts_that_run_in_the_machine::command_start_claim::command_start_claim_lines;
-use crate::scripts_that_run_in_the_machine::guest_metrics_shell::{
-    metrics_shell_epilogue,
-    metrics_shell_preamble,
-};
+
+/// What:
+///     Import the shared metrics preamble.
+/// Why:
+///     Both phases share the sampler,
+///     marks and metrics file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { metricsShellPreamble } from './guest-metrics-shell.ts';
+/// ```
+use crate::scripts_that_run_in_the_machine::guest_metrics_shell::metrics_shell_preamble;
+
+/// What:
+///     Import the shared metrics epilogue.
+/// Why:
+///     The command phase stops the sampler and publishes the metrics file with these lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { metricsShellEpilogue } from './guest-metrics-shell.ts';
+/// ```
+use crate::scripts_that_run_in_the_machine::guest_metrics_epilogue::metrics_shell_epilogue;
 
 /// What:
 ///     Import the metrics environment names.

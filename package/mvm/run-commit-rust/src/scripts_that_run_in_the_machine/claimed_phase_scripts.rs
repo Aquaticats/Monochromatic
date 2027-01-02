@@ -9,16 +9,25 @@
 //! ```
 
 /// What:
-///     Import the claim lines and the two-phase wrapper.
+///     Import the claim lines.
 /// Why:
-///     The claimed scripts prepend the exclusive claim and may wrap both phases in the metrics shell.
+///     The claimed scripts prepend the exclusive claim before anything else.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { commandStartClaimLines } from './command-start-claim.ts';
-/// import { runCommitTwoPhaseGuestScripts } from '../run-report/run-commit-two-phase-metrics.ts';
 /// ```
 use crate::scripts_that_run_in_the_machine::command_start_claim::command_start_claim_lines;
+
+/// What:
+///     Import the two-phase wrapper.
+/// Why:
+///     A measured claimed run wraps both phases in the metrics shell.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runCommitTwoPhaseGuestScripts } from '../run-report/run-commit-two-phase-metrics.ts';
+/// ```
 use crate::scripts_that_run_in_the_machine::two_phase_metrics_wrapper::{
     RunCommitTwoPhaseGuestScriptsOf,
     run_commit_two_phase_guest_scripts,
