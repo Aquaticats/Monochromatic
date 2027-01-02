@@ -331,14 +331,20 @@ fn a_commit_whose_command_left_a_pass_is_backed_up_by_the_next_command() {
     let said: Observed = run_wrapped(&setup.fixture, setup.repo.as_path(), &["status", "--short"]);
     let text: String = stderr_of(&said);
     assert_eq!(said.code, Some(0), "{text}");
-    assert!(
-        text.contains(commit.as_str()),
-        "the released push is named: {text}"
-    );
-    assert!(
-        text.contains("is queued for its push from refs/heads/main"),
-        "and said to be queued: {text}"
-    );
+    // The running service releases a cleared record too,
+    // and on a busy machine it did so before this command looked:
+    // then the command has nothing to name.
+    // `a_released_push_is_named_once_by_the_command_that_releases_it` holds the words without a service.
+    if !text.is_empty() {
+        assert!(
+            text.contains(commit.as_str()),
+            "the released push is named: {text}"
+        );
+        assert!(
+            text.contains("is queued for its push from refs/heads/main"),
+            "and said to be queued: {text}"
+        );
+    }
     wait_until("the woken service pushed the released record", &|| {
         return remote_has(&setup, commit.as_str());
     });

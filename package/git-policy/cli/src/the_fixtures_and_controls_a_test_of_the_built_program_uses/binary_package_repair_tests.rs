@@ -1197,7 +1197,6 @@ fn a_merge_whose_service_is_busy_past_the_greeting_wait_prints_the_manual_instal
         .current_dir(one.as_path())
         .args(["merge", "--no-edit", "main"]);
     let merged: Observed = observe_without_waiting_for_the_after_commit_work(&mut command, b"");
-    stand_in.finish();
     let printed: String = stderr_of(&merged);
     assert_eq!(merged.code, Some(0), "{printed}");
     let work: PathBuf =
@@ -1218,6 +1217,10 @@ fn a_merge_whose_service_is_busy_past_the_greeting_wait_prints_the_manual_instal
                 .collect();
         })
         .unwrap_or_default();
+    // The stand-in keeps the address until the queue is read:
+    // the merge started a real service that waits for it,
+    // and on a busy machine that one had claimed the record before this test looked.
+    stand_in.finish();
     assert_eq!(
         queued.len(),
         1,
