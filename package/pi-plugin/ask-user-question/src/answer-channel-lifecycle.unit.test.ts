@@ -107,12 +107,15 @@ await describe({
             await settled;
           },
         };
-        for (let index = 0; index < WAITING_CANDIDATE_BOUND; index += 1) {
+        const silentSockets = Array.from({ length: WAITING_CANDIDATE_BOUND, }, function openSilent(): Socket {
           const silent = createConnection({ host: channel.host, port: channel.port, },);
           sockets.push(silent,);
           silent.resume();
-          await once(silent, 'connect',);
-        }
+          return silent;
+        },);
+        await Promise.all(silentSockets.map(function connectSilent(silent,): Promise<unknown[]> {
+          return once(silent, 'connect',);
+        },),);
         const wrong = createConnection({ host: channel.host, port: channel.port, },);
         sockets.push(wrong,);
         const wrongReceived = { text: '', };
@@ -164,12 +167,15 @@ await describe({
         first.resume();
         await once(first, 'connect',);
         const firstClosed = once(first, 'close',);
-        for (let index = 1; index < WAITING_CANDIDATE_BOUND; index += 1) {
+        const silentSockets = Array.from({ length: WAITING_CANDIDATE_BOUND - 1, }, function openSilent(): Socket {
           const silent = createConnection({ host: channel.host, port: channel.port, },);
           sockets.push(silent,);
           silent.resume();
-          await once(silent, 'connect',);
-        }
+          return silent;
+        },);
+        await Promise.all(silentSockets.map(function connectSilent(silent,): Promise<unknown[]> {
+          return once(silent, 'connect',);
+        },),);
         expect(first.destroyed,).toBe(false,);
         const overflow = createConnection({ host: channel.host, port: channel.port, },);
         sockets.push(overflow,);

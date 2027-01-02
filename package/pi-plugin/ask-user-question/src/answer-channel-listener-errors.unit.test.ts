@@ -33,10 +33,8 @@ function replaceCreateServer(
     net,
     'createServer',
     {
-      value: function createObservedServer(
-        ...args: Parameters<typeof net.createServer>
-      ): Server {
-        const server = Reflect.apply(original, net, args,) as Server;
+      value: function createObservedServer(): Server {
+        const server = Reflect.apply(original, net, [],) as Server;
         state.server = server;
         afterCreate?.(server,);
         return server;
@@ -137,7 +135,7 @@ await describe({
       fn: async () => {
         using patched = replaceCreateServer();
         await using channel = await createAnswerChannel();
-        const server = patched.state.server;
+        const { server, } = patched.state;
         if (server === undefined)
           throw new Error('Expected the channel listener to be captured.',);
         server.emit('error', new Error('stand-in accept failure',),);
@@ -149,7 +147,7 @@ await describe({
       fn: async () => {
         using patched = replaceCreateServer();
         await using channel = await createAnswerChannel();
-        const server = patched.state.server;
+        const { server, } = patched.state;
         if (server === undefined)
           throw new Error('Expected the channel listener to be captured.',);
         const controller = new AbortController();
