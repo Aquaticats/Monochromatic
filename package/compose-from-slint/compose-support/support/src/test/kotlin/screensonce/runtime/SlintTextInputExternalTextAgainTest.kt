@@ -363,6 +363,61 @@ class SlintTextInputExternalTextAgainTest {
         assertShown(TYPED_TEXT, "mirror after the typed text is given again")
     }
 
+    // What: `slintTextInputShowsTypedTextGivenAgainAfterFocusLeaves()` replays the editor with the field unfocused
+    // between the writes.
+    // Why: clicking a Settings row may take focus off the field, and Compose's field may refresh its semantics only
+    // while focused.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // typeThenClearFocus(); setOther(); setTypedAgain(); expectShownAgain();
+    // ```
+    @Test
+    fun slintTextInputShowsTypedTextGivenAgainAfterFocusLeaves() {
+        val trackRows = "\$tf(mi(len), m:ss)\$ \$mi(peak)\$"
+        val playingTrack = "\$mi(track)\$ of \$mi(total)\$ \$mi(peak)\$"
+        val state = SlintTextInputState(trackRows).apply {
+            fontSize = 16f
+            singleLine = false
+            wrap = TextWrap.WordWrap
+            verticalAlignment = VerticalAlignment.Center
+            plainKeyboard = true
+            accessibleRole = AccessibleRole.TextInput
+            accessibleLabel = "Template"
+        }
+        rule.setContent {
+            MaterialTheme {
+                Box(Modifier.requiredSize(320.dp, 60.dp)) {
+                    SlintTextInput(state, Modifier.fillMaxSize().testTag("field"))
+                }
+            }
+        }
+        rule.waitForIdle()
+        // What: `giveFromOutside(text)` writes the text first and then the selection, as the editor does.
+        // Why: the generated page writes text before it calls set-selection-offsets.
+        fun giveFromOutside(text: String) {
+            rule.runOnIdle {
+                state.text = text
+                state.setSelectionOffsets(text.length, text.length)
+            }
+            rule.waitForIdle()
+        }
+        giveFromOutside(playingTrack)
+        assertShown(playingTrack, "focus case after choosing Playing track")
+        rule.onNodeWithTag("field").requestFocus()
+        rule.waitForIdle()
+        rule.onNodeWithTag("field").performTextReplacement(TYPED_TEXT)
+        rule.waitForIdle()
+        assertShown(TYPED_TEXT, "focus case after typing")
+        rule.runOnIdle { state.clearFocus() }
+        rule.waitForIdle()
+        giveFromOutside(trackRows)
+        assertShown(trackRows, "focus case after choosing Track rows")
+        giveFromOutside(TYPED_TEXT)
+        assertEquals("the state holds the typed text again", TYPED_TEXT, state.text)
+        assertShown(TYPED_TEXT, "focus case after the typed text is given again")
+    }
+
     @Test
     fun plainBasicTextFieldShowsTypedTextGivenAgainWithoutOutputTransformation() {
         runPlainScenario(withOutputTransformation = false, withInputTransformation = false)
