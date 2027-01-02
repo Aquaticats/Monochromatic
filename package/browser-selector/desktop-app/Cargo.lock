@@ -599,6 +599,7 @@ dependencies = [
  "anyhow",
  "browser-selector-shared-by-client-and-server",
  "clap",
+ "connection-between-a-client-and-its-server",
  "gio",
  "i-slint-backend-winit",
  "i-slint-core",
@@ -621,10 +622,6 @@ dependencies = [
 [[package]]
 name = "browser-selector-shared-by-client-and-server"
 version = "0.1.0"
-dependencies = [
- "rustix 1.1.7",
- "sha2",
-]
 
 [[package]]
 name = "bumpalo"
@@ -882,6 +879,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4ca0197aee26d1ae37445ee532fefce43251d24cc7c166799f4d46817f1d3973"
 dependencies = [
  "crossbeam-utils",
+]
+
+[[package]]
+name = "connection-between-a-client-and-its-server"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "rustix 1.1.7",
+ "sha2",
 ]
 
 [[package]]
