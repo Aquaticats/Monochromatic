@@ -475,6 +475,8 @@ fn a_writer_saving_during_a_pass_loses_no_copy() {
     // const ran = channel<void>();
     // ```
     let (ran_tx, ran_rx) = std::sync::mpsc::channel::<()>();
+    // A receiver alone cannot be shared with the writer thread; the lock lets it be.
+    let ran_rx = std::sync::Mutex::new(ran_rx);
     std::thread::scope(|scope| {
         let writer = scope.spawn(|| {
             let mut made: Vec<PathBuf> = Vec::new();
@@ -492,7 +494,8 @@ fn a_writer_saving_during_a_pass_loses_no_copy() {
                 .expect("moved");
                 made.push(place);
                 saved_tx.send(()).expect("the pass thread is listening");
-                ran_rx
+                let waiting = ran_rx.lock().expect("the channel is not poisoned");
+                waiting
                     .recv_timeout(WRITER_WAIT)
                     .expect("a pass ran while this save stood");
             }
