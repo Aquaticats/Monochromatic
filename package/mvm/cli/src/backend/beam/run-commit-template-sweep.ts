@@ -61,9 +61,9 @@ export const BEAM_RUN_COMMIT_TEMPLATE_DESCRIPTION_PREFIX = 'mvm worktree ';
 export const INTERNAL_BEAM_RUN_COMMIT_TEMPLATE_SWEEP_FLAG = '--internal-beam-run-commit-template-sweep';
 
 /**
- Whether this process already started its one sweep beside a run-commit.
+ Sweeps this process already started beside a run-commit, by their lock name: one is enough.
  */
-let sweepStarted = false;
+const startedSweeps = new Set<string>();
 
 /**
  Removals the worker runs at once: with each Beam CLI call measured at 1.6 s,
@@ -155,12 +155,12 @@ function templateNamesInUse(machines: readonly {
   readonly templateName?: string;
 }[],): ReadonlySet<string> {
   /**
-   * Template names machines use, as written and without the prefix.
+   Template names machines use, as written and without the prefix.
    */
   const used = new Set<string>();
   for (const machine of machines) {
     /**
-     * Template name the machine boots from.
+     Template name the machine boots from.
      */
     const name = machine.templateName;
     if (name === undefined)
@@ -302,9 +302,9 @@ export async function runBeamRunCommitTemplateSweepWorker(): Promise<void> {
  ```
  */
 export async function startBeamRunCommitTemplateSweep(): Promise<void> {
-  if (sweepStarted)
+  if (startedSweeps.has(SWEEP_LOCK_NAME,))
     return;
-  sweepStarted = true;
+  startedSweeps.add(SWEEP_LOCK_NAME,);
   try {
     /**
      Script of the mvm command, which the detached worker runs again.
