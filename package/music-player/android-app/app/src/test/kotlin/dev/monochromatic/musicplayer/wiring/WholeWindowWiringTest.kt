@@ -299,7 +299,10 @@ class WholeWindowWiringTest {
         val readout: List<String> = stops.map { stop ->
             "${stop.label}@${stop.bounds.left.toInt()},${stop.bounds.top.toInt()}"
         }
-        assertTrue("the Open folder stop is a TalkBack stop, found stops $readout", open >= 0)
+        assertTrue(
+            "the Open folder stop is a TalkBack stop, found stops $readout; words=${allWords().filter { word -> word.contains("folder") || word.contains("Open") || word.contains("Alpha") || word.contains("library") || word.contains("Folders") }}",
+            open >= 0,
+        )
         assertTrue("the letter strip is a TalkBack stop, found stops ${stops.map { it.label }}", rail >= 0)
         assertTrue("the first song is a TalkBack stop, found stops ${stops.map { it.label }}", song >= 0)
         assertTrue("the panel's next-track control is a TalkBack stop, found stops ${stops.map { it.label }}", nextTrack >= 0)
