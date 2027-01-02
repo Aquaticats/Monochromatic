@@ -11,7 +11,7 @@ name = "connection_between_a_client_and_its_server"
 path = "src/lib.rs"
 
 [target.'cfg(unix)'.dependencies]
-rustix = { workspace = true, features = ["event", "fs", "net", "process"] }
+rustix = { workspace = true, features = ["fs", "net", "process"] }
 sha2 = { workspace = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]

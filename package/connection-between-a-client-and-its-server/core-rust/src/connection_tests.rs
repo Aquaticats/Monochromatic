@@ -581,7 +581,30 @@ fn the_server_writes_into_a_file_the_client_opened() -> std::io::Result<()> {
 }
 
 /// What:
-///     A client that connects into a full queue returns within the bound it was given.
+///     How long this thread has run on a processor so far,
+///     or zero where the kernel does not say so.
+/// Why:
+///     A wait that asks again and again keeps a processor busy,
+///     which the clock on the wall does not show.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const processorTime = () => process.cpuUsage().user;
+/// ```
+fn processor_time_of_this_thread() -> Duration {
+    // The first word of `schedstat` is the time on a processor in nanoseconds; only Linux has the file.
+    let text = std::fs::read_to_string("/proc/thread-self/schedstat").unwrap_or_default();
+    let nanoseconds: u64 = text
+        .split_whitespace()
+        .next()
+        .and_then(|word| return word.parse().ok())
+        .unwrap_or(0);
+    return Duration::from_nanos(nanoseconds);
+}
+
+/// What:
+///     A client that connects into a full queue returns within the bound it was given,
+///     and sleeps while it waits.
 /// Why:
 ///     A server whose queue is full accepts nothing,
 ///     and a connect that waits in the kernel holds the client for ever.
@@ -616,15 +639,24 @@ fn a_full_queue_ends_a_client_wait_within_its_bound() -> std::io::Result<()> {
     let within = Duration::from_millis(200);
     // `std::thread::spawn` starts the connect so a blocking call cannot hold this test.
     std::thread::spawn(move || {
+        // `busy_before` is what this thread has used of a processor before the call.
+        let busy_before = processor_time_of_this_thread();
         // `connect` is the call under test; `.map` turns a connection into nothing to keep it simple.
         let outcome = connect(&address_for_thread, within).map(|_connection| ());
+        // `busy` is what the call itself used.
+        let busy = processor_time_of_this_thread().saturating_sub(busy_before);
         // `let _` drops a send failure when the test already ended.
-        let _ = sender.send(outcome);
+        let _ = sender.send((outcome, busy));
     });
     // `recv_timeout` waits only two seconds, so an unbounded wait fails the test instead of hanging.
-    let outcome = receiver
+    let (outcome, busy) = receiver
         .recv_timeout(Duration::from_secs(2))
         .expect("the connect did not return within its bound");
+    // A call that asks again and again is busy for nearly the whole bound; one that sleeps uses a tiny part of it.
+    assert!(
+        busy < within / 4,
+        "the client sleeps while it waits, and was busy for {busy:?} of {within:?}"
+    );
     // `.expect_err` demands that the full queue refused the connection.
     let error = outcome.expect_err("a full queue takes no connection");
     // `ErrorKind::TimedOut` is the answer the bound's end gives.
