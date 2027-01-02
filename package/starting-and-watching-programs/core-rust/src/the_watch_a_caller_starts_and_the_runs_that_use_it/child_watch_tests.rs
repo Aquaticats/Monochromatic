@@ -721,17 +721,27 @@ fn a_killed_process_that_is_not_yet_reaped_is_not_running() {
 fn a_command_past_the_bound_is_stopped_with_the_processes_it_started() {
     let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("child-watch-tree");
     let helper_file: PathBuf = root.join("helper-pid");
+    let told: PathBuf = root.join("told");
+    let helper_script: PathBuf = root.join("helper.sh");
     let helper_seconds: u64 = 25;
+    std::fs::write(
+        helper_script.as_path(),
+        format!(
+            "trap 'touch \"{}\"; exit 0' TERM\nsleep {helper_seconds}\n",
+            told.display()
+        ),
+    )
+    .expect("the helper script");
     let sink: ASharedSink = ASharedSink::default();
     let mut command: Command = Command::new("sh");
     command
         .arg("-c")
         .arg(format!(
-            "sleep {helper_seconds} & echo $! > '{}'; wait",
+            "sh '{}' & echo $! > '{}'; wait",
+            helper_script.display(),
             helper_file.display()
         ))
         .stdin(Stdio::null());
-    let started: Instant = Instant::now();
     let failure: std::io::Error = output_watched(
         &mut command,
         "a step with a helper",
@@ -740,7 +750,6 @@ fn a_command_past_the_bound_is_stopped_with_the_processes_it_started() {
         None,
     )
     .expect_err("stopped at the bound");
-    let waited: Duration = started.elapsed();
     assert_eq!(failure.kind(), std::io::ErrorKind::TimedOut);
     let helper: i32 = std::fs::read_to_string(&helper_file)
         .expect("the helper's process ID")
@@ -748,16 +757,17 @@ fn a_command_past_the_bound_is_stopped_with_the_processes_it_started() {
         .parse()
         .expect("a process ID");
     // A process that was killed stays a zombie until whoever inherited it has waited for it, and a zombie is not running
-    //  (`helper_is_running`). The kill lands before the process is scheduled to die, so the control waits for that event, with a
-    //  patience that only a helper that was never stopped reaches.
+    //  (`helper_is_running`). The kill lands before the process is scheduled to die, so the control waits for that event, with the
+    //  hang limit a helper that was never stopped reaches.
     let running = || -> bool {
-        return helper_is_running(helper) && is_the_helper(helper, helper_seconds);
+        return helper_is_running(helper) && is_the_holder(helper, helper_script.as_path());
     };
     let patience: Instant = Instant::now();
-    while running() && patience.elapsed() < Duration::from_secs(60) {
+    while running() && patience.elapsed() < monochromatic_waiting_in_tests::A_HANG {
         std::thread::sleep(Duration::from_millis(20));
     }
     let helper_alive: bool = running();
+    let asked: bool = told.exists();
     // The assertions come after the cleanup, so a failure leaves no helper running. Only a process that is still the helper is
     //  signalled: its number may have been given to another process since.
     if helper_alive {
@@ -765,8 +775,8 @@ fn a_command_past_the_bound_is_stopped_with_the_processes_it_started() {
         unsafe { libc::kill(helper, libc::SIGKILL) };
     }
     assert!(
-        waited < Duration::from_secs(helper_seconds / 2),
-        "the stop took {waited:?}, as long as the helper that kept the output open lived"
+        asked,
+        "the helper the step started was never asked to end politely"
     );
     assert!(
         !helper_alive,
