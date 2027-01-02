@@ -108,6 +108,9 @@ import androidx.compose.ui.platform.LocalDensity
 // ```ts
 // import { LocalLayoutDirection } from '@compose/ui/platform';
 // ```
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 
 // What:     `import dev.monochromatic.musicplayer.generated.support.SlintTextScaleArea` is the shared text-scale host
@@ -192,6 +195,15 @@ import dev.monochromatic.musicplayer.core.CREASE_FLOOR_WIDTH_PX
 // import { Fold } from './generated/Fold';
 // ```
 import dev.monochromatic.musicplayer.generated.Fold
+
+// What:     `import dev.monochromatic.musicplayer.generated.LastInput` is the generated `.slint` LastInput global.
+// Why:      a generated scrollbar reads which kind of input the lists last saw from this object.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { LastInput } from './generated/LastInput';
+// ```
+import dev.monochromatic.musicplayer.generated.LastInput
 
 // What:     `import dev.monochromatic.musicplayer.generated.S_RoleSet` is the generated `.slint` RoleSet struct.
 // Why:      the generated Theme global's dark and light roles use this type.
@@ -741,6 +753,8 @@ internal fun generatedScreenHost(
     val typography = remember(density) { playerTypography(density) }
     /** Reading direction of this window. */
     val direction: LayoutDirection = LocalLayoutDirection.current
+    /** Kind of input the lists last saw, touch unless a keyboard or mouse drove them. */
+    val inputMode: InputMode = LocalInputModeManager.current.inputMode
     /** Size of this window in dp, which Slint calls logical pixels. */
     val windowInfo = LocalWindowInfo.current
     /** The shared crate's derived roles for both schemes. */
@@ -789,8 +803,7 @@ internal fun generatedScreenHost(
         materialRoles = materialSchemeRoles,
     )
     // The theme's line-height factors are the same at every density, so they are written once for each screen, before
-    // its
-    // content and without observing the reads, as SlintTextScaleArea does for its table.
+    // its content and without observing the reads, as SlintTextScaleArea does for its table.
     remember {
         Snapshot.withoutReadObservation { applyGeneratedLineHeightFactors(typography) }
     }
@@ -815,6 +828,14 @@ internal fun generatedScreenHost(
                 windowWidth = windowWidth,
                 windowHeight = windowHeight,
             )
+        }
+    }
+    // The generated LastInput global from the window's last input kind, so a scrollbar fades under a finger.
+    /** Whether the last input was a finger on the touch screen. */
+    val touchInput: Boolean = inputMode == InputMode.Touch
+    remember(touchInput) {
+        Snapshot.withoutReadObservation {
+            if (LastInput.touch.value != touchInput) LastInput.touch.value = touchInput
         }
     }
     /** The host answers read by generated screens and their support. */
