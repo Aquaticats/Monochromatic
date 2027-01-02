@@ -24,6 +24,22 @@
 //! ```
 
 /// What:
+///  The borrowed and owned filesystem path types.
+///  `Path` borrows a path a caller owns (its sibling `PathBuf` owns one),
+///  and `PathBuf` owns the joined path this function returns.
+/// Why:
+///  The index path joins the caller's common Git directory with the program's data folder and file name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// What:
 ///  One renamed name:
 ///  the spelling this release writes and the spelling an earlier release wrote.
 ///  `&'static str` is text compiled into the executable.
@@ -79,6 +95,37 @@ pub const DATA_FOLDER: RenamedName = RenamedName {
     current: "monochromatic-git-policy-cli",
     earlier: "cli-git",
 };
+
+/// What:
+///  The file name of the repository's one index of the functions on `main`,
+///  inside the program's data folder under the common Git directory.
+///  `&str` borrows the compiled-in text (its sibling `String` owns a copy).
+/// Why:
+///  The service that writes the index and the commit path that reads it name one file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FUNCTIONS_INDEX_FILE = 'functions-index';
+/// ```
+pub const FUNCTIONS_INDEX_FILE: &str = "functions-index";
+
+/// What:
+///  The path of the repository's one functions index,
+///  below `common_dir` in the program's data folder.
+///  `PathBuf` owns the returned path because its caller keeps it past this call.
+/// Why:
+///  The commit service writes this one file and the commit path reads exactly this place,
+///  and both ask this function where it stands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const functionsIndexPath = (commonDir: string): string => join(commonDir, DATA_FOLDER.current, FUNCTIONS_INDEX_FILE);
+/// ```
+pub fn functions_index_path(common_dir: &Path) -> PathBuf {
+    return common_dir
+        .join(DATA_FOLDER.current)
+        .join(FUNCTIONS_INDEX_FILE);
+}
 
 /// The log of discarded conflict sides and their prunes,
 ///  inside the common Git directory.

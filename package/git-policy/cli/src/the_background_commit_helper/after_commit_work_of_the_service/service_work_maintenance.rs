@@ -347,6 +347,39 @@ pub(crate) fn maintenance_awaiting<'a>(
         )
         .await;
         let common: std::path::PathBuf = common_directory_of(item.git_dir.as_path());
+        // What: the main checkout's service brings the repository's functions index up to date after a landing,
+        //       on a blocking job at idle I/O priority.
+        // Why:  main may have moved, and no person waits for the index; a service that is not the main checkout's looks at none of it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (common === item.gitDir) await inABlockingJob(() => updateTheFunctionsIndexInAJob([handlers.context, item.repository, item.gitDir]));
+        // ```
+        if common.as_path() == item.git_dir.as_path() {
+            let folders: (monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext, std::path::PathBuf, std::path::PathBuf) =
+                (handlers.context.clone(), item.repository.clone(), item.git_dir.clone());
+            match run_a_job_awaited_no_longer_than(
+                AFTER_COMMIT_STATE_CEILING,
+                folders,
+                crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_functions_index::update_the_functions_index_in_a_job,
+            )
+            .await
+            {
+                TheAnswerOfAJobAwaited::Ran(Ok(update)) => log(format!(
+                    "the functions index of main: rebuilt={} changed_files={} files_read={} source_bytes_read={}",
+                    update.rebuilt, update.changed_files, update.files_read, update.source_bytes_read
+                ).as_str()),
+                TheAnswerOfAJobAwaited::Ran(Err(reason)) => warn(format!(
+                    "the functions index of main was not brought up to date: {reason}"
+                ).as_str()),
+                TheAnswerOfAJobAwaited::NotRun => warn(
+                    "the functions index of main was not brought up to date: no place of the blocking pool came in time",
+                ),
+                TheAnswerOfAJobAwaited::NoAnswer => warn(
+                    "the functions index of main goes on beside the upkeep",
+                ),
+            }
+        }
         // A job of the blocking pool, because a folder of many copies takes long to remove and a mount can stop answering.
         match run_a_job_awaited_no_longer_than(
             AFTER_COMMIT_STATE_CEILING,
