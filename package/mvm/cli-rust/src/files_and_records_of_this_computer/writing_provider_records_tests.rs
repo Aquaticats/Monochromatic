@@ -478,7 +478,7 @@ fn records_read_whole_in_both_directions() {
         let read_record: ProviderRecord = match record_of_value(&parsed) {
             RecordReading::Plain {
                 record,
-            } => record,
+            } => *record,
             RecordReading::NotARecord => panic!("today's text is no record here: {}", case.name),
             RecordReading::Uncertain => panic!("today's text is uncertain here: {}", case.name),
         };
