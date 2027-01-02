@@ -1,13 +1,11 @@
 //! What:
 //!     Runs the built `mvm` once per provider word with a command word
-//!     no provider answers (`update`) against a disposable checkout holding
-//!     a stand-in program,
+//!     no provider answers (`update`) against a disposable checkout holding a stand-in program,
 //!     and checks the call is handed over with its words unchanged.
 //! Why:
 //!     Each provider names its own commands in its own folder,
 //!     so listing every provider word here proves that a word a provider
-//!     does not answer reaches today's program for every provider and not
-//!     only for the ones a test happens to name.
+//!     does not answer reaches today's program for every provider and not only for the ones a test happens to name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

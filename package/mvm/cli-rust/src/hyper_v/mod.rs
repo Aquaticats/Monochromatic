@@ -44,6 +44,8 @@
 //!   Runs one command in a ready Windows Hyper-V machine through PowerShell Direct,
 //! - `hyper_v_exec_answer.rs`:
 //!   Answers mvm --backend hyper-v exec <name> -- <command…> itself for a Linux or Windows machine,
+//! - `answer_the_commands_it_names.rs`:
+//!   Answers the commands this folder names and returns nothing for any other command.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -63,4 +65,6 @@ pub(crate) mod hyper_v_exec_answer;
 pub(crate) mod hyper_v_list_answer;
 /// Reads the start bound and whole-number progress markers of one Windows exec attempt.
 pub(crate) mod windows_exec_attempt_bounds;
+/// Answers the commands this folder names,
+/// and returns nothing for any other command.
 pub(crate) use answer_the_commands_it_names::answer;

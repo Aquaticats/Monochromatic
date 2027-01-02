@@ -43,6 +43,8 @@
 //!   Answers the state of every noted machine on one Mac and clears ready starter notes
 //! - `utm_list_answer.rs`:
 //!   Answers mvm --backend utm list and its ls alias from the notes and states read over SSH to the Mac,
+//! - `answer_the_commands_it_names.rs`:
+//!   Answers the commands this folder names and returns nothing for any other command.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -61,4 +63,6 @@ pub(crate) mod utm_list_answer;
 /// Reads UTM's settings and machine list on one Mac,
 /// runs bounded utmctl calls and the address quest...
 pub(crate) mod utm_on_a_mac;
+/// Answers the commands this folder names,
+/// and returns nothing for any other command.
 pub(crate) use answer_the_commands_it_names::answer;

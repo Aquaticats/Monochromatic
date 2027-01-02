@@ -64,6 +64,8 @@
 //!   Lists and deletes the launch templates a stopped create of this machine left,
 //! - `aws_destroy_answer.rs`:
 //!   aws destroy answer
+//! - `answer_the_commands_it_names.rs`:
+//!   Answers the commands this folder names and returns nothing for any other command.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -84,4 +86,6 @@ pub(crate) mod aws_http_request_shape;
 pub(crate) mod aws_list_answer;
 /// aws requests
 pub(crate) mod aws_requests;
+/// Answers the commands this folder names,
+/// and returns nothing for any other command.
 pub(crate) use answer_the_commands_it_names::answer;

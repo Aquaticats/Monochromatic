@@ -28,6 +28,8 @@
 //!   Answers mvm --backend podman exec <name> -- <command…> from one streaming podman exec call,
 //! - `podman_list_answer.rs`:
 //!   Answers mvm --backend podman list and its ls alias from one Podman listing call,
+//! - `answer_the_commands_it_names.rs`:
+//!   Answers the commands this folder names and returns nothing for any other command.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -54,4 +56,6 @@ pub(crate) mod podman_list_answer;
 /// Reads Podman's listing answer into displayed machines,
 /// keeping today's failure wording and excerpt.
 pub(crate) mod podman_list_reading;
+/// Answers the commands this folder names,
+/// and returns nothing for any other command.
 pub(crate) use answer_the_commands_it_names::answer;

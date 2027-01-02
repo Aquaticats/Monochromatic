@@ -24,6 +24,8 @@
 //!   every task in its attempt fo...
 //! - `windows_sandbox_destroy_answer.rs`:
 //!   Answers mvm --backend windows-sandbox destroy <name> and its hidden rm alias without starting Node,
+//! - `answer_the_commands_it_names.rs`:
+//!   Answers the commands this folder names and returns nothing for any other command.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -37,4 +39,6 @@ pub(crate) mod answer_the_commands_it_names;
 pub(crate) mod windows_sandbox_destroy_answer;
 /// Answers mvm --backend windows-sandbox list and its ls alias from the notes and open sandboxes rea...
 pub(crate) mod windows_sandbox_list_answer;
+/// Answers the commands this folder names,
+/// and returns nothing for any other command.
 pub(crate) use answer_the_commands_it_names::answer;
