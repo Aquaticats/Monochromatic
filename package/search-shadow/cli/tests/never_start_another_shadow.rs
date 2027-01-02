@@ -276,11 +276,11 @@ fn the_built_program_carries_its_own_identity_section() {
     // What: the built program file, opened for the section reader.
     // Why: the section and its bytes are what an installed shadow reads.
     let file = fs::File::open(SHADOW_EXECUTABLE).expect("open the built program");
-    // What: the text the section must hold: the prefix and this package's name and version.
-    // Why: the identity text names the program that carries it.
+    // What: the text the section reader must answer: this package's name and version.
+    // Why: the section holds the identity prefix before these words, and the reader hands back only the words after
+    // it, which is what an installed shadow has always read.
     let expected: String = format!(
-        "{}{} {}",
-        search_shadow::shadow_identity::IDENTITY_PREFIX,
+        "{} {}",
         env!("CARGO_PKG_NAME"),
         env!("CARGO_PKG_VERSION")
     );
