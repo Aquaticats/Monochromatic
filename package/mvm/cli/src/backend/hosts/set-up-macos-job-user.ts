@@ -329,6 +329,13 @@ export async function setUpMacosJobUser({
     },);
     throw error;
   }
+  /**
+   Whether this run makes the job user, rather than finding an earlier one.
+   */
+  const madeJobUser = (await readJobUserMarker({
+    markerDir,
+    name,
+  },)).kind === 'absent';
   try {
     await createMacosJobUser({
       log,
@@ -357,13 +364,15 @@ export async function setUpMacosJobUser({
     await installStagedTools(markerDir,);
   }
   catch (error: unknown) {
-    await takeBackJobUser({
-      log,
-      markerDir,
-      name,
-      root,
-      run,
-    },);
+    if (madeJobUser) {
+      await takeBackJobUser({
+        log,
+        markerDir,
+        name,
+        root,
+        run,
+      },);
+    }
     await cleanFailedStaging({
       markerDir,
       markerDirStood,

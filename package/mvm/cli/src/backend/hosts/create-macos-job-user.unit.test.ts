@@ -11,6 +11,7 @@ import {
   mkdir,
   mkdtempDisposable,
   readFile,
+  rm,
   stat,
   symlink,
   writeFile,
@@ -2365,6 +2366,77 @@ await describe({
         expect(await pathStands(toolsFolder,),).toBe(false,);
         expect(await pathStands(commandPath,),).toBe(false,);
         expect(await pathStands(markerDir,),).toBe(false,);
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'a failed check leaves the user of an earlier run standing and names the missing file',
+      fn: async () => {
+        await using folder = await newJobUserTestFolder();
+        const dir = folder.path;
+        const markerDir = join(
+          dir,
+          'markers',
+        );
+        const root = join(
+          dir,
+          'users',
+        );
+        const nodeSource = join(
+          dir,
+          'node-source',
+        );
+        await writeFile(nodeSource, 'fake-node\n',);
+        const mac = fakeMac();
+        await setUpMacosJobUser({
+          log: () => {},
+          markerDir,
+          name: 'jobuser',
+          nodePath: nodeSource,
+          root,
+          run: mac.runner,
+          scriptDir: new URL(
+            '.',
+            import.meta.url,
+          ).pathname,
+        },);
+        const profilePath = join(
+          markerDir,
+          'jobuser',
+          'job-user.sb',
+        );
+        await rm(profilePath,);
+        const lines: string[] = [];
+        const caught = await failureOf(async function setUpMissingProfile() {
+          await setUpMacosJobUser({
+            log: (line,) => {
+              lines.push(line,);
+            },
+            markerDir,
+            name: 'jobuser',
+            nodePath: nodeSource,
+            root,
+            run: mac.runner,
+            scriptDir: new URL(
+              '.',
+              import.meta.url,
+            ).pathname,
+          },);
+        },);
+        expect(caught.message,).toContain(`profile ${profilePath}`,);
+        expect(lines,).toContain(`missing: profile ${profilePath}`,);
+        expect(mac.users.has('jobuser',),).toBe(true,);
+        expect(mac.groups.has('jobuser',),).toBe(true,);
+        const userFolder = join(
+          root,
+          'jobuser',
+        );
+        const markerPath = join(
+          markerDir,
+          'jobuser.json',
+        );
+        expect(await pathStands(userFolder,),).toBe(true,);
+        expect(await pathStands(markerPath,),).toBe(true,);
       },
       timeout: 30_000,
     },),
