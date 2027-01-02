@@ -202,15 +202,16 @@ export component TemplateEditor inherits Rectangle {
     // The header row keeps the Settings header's geometry and carries Reset at the right end while the template differs
     // from its default. The row's strip above it moves the whole body with it when a lying fold crosses the header.
     header-row := RowClearOfLyingFold {
-        // The header row fills the page's top edge and width, and its height is its own header plus the strip
-        // above it and the top inset, so its shift moves the body below it too.
-        height: header.height + header-row.shift + root.top-inset;
+        // The header row fills the page's top edge below the top system inset, and its height is its own header plus
+        // the strip above it, so its shift moves the body below it too.
+        height: header.height + header-row.shift;
         x: 0px;
-        y: 0px;
+        // The row starts below the top system inset, so its header and title stand below it.
+        y: root.top-inset;
         width: root.width;
         band-top: Fold.band-top(root.width, root.height);
         band-bottom: Fold.band-bottom(root.width, root.height);
-        // The header stands below the top system inset and its title and controls fill it from there.
+        // The header row's window top is the top system inset, and its title and controls fill it from there.
         row-top: root.top-inset;
         row-height: header.height;
         text-inset: 0px;
@@ -326,11 +327,11 @@ export component TemplateEditor inherits Rectangle {
 
     // Body that scrolls below the header. Its content height is the stacked rows below.
     flick := Flickable {
-        // The body fills the page below the header.
+        // The body fills the page below the header and the top system inset.
         x: 0px;
-        y: header-row.height;
+        y: root.top-inset + header-row.height;
         width: root.width;
-        height: max(0px, root.height - header-row.height - root.bottom-inset);
+        height: max(0px, root.height - root.top-inset - header-row.height - root.bottom-inset);
         content-width: root.width;
         content-height: body.preferred-height;
 

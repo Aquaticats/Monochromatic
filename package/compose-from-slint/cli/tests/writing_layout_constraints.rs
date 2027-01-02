@@ -219,36 +219,6 @@ fn percentage_preferred_width_is_refused_by_name_and_line() {
     assert!(refusal.contains("fixture.slint:4"), "refusal: {refusal}");
 }
 
-// What: `a_layout_component_is_placed_once_by_its_own_layout` checks the generated parent call of a component whose root
-// is a layout.
-// Why: SlintPlace and the layout's own place modifier both read the written y of that instance, which put the row two
-// times its top offset down on Android.
-#[test]
-fn a_layout_component_is_placed_once_by_its_own_layout() {
-    // A disposable folder for the fixture.
-    let folder = fixture_folder();
-    // Path of the fixture file.
-    let fixture = folder.path().join("fixture.slint");
-    // A row component inheriting VerticalLayout placed inside a plain rectangle with a written top offset.
-    let source = "component PlacedRow inherits VerticalLayout {\n    Rectangle { height: 20px; }\n}\n\nexport component PlacedWindow inherits Window {\n    width: 100px;\n    height: 100px;\n    Rectangle {\n        width: 100px;\n        height: 100px;\n        inner := PlacedRow {\n            y: 8px;\n            width: 100px;\n        }\n    }\n}\n";
-    // Write the fixture.
-    std::fs::write(&fixture, source).expect("writing the fixture");
-    // Generated files of the fixture.
-    let files = window_to_kotlin(&options_for(fixture)).expect("the fixture must be written");
-    // Join every generated component so assertions read the parent and the component together.
-    let text = files
-        .iter()
-        .filter(|(path, _text)| return !path.starts_with("support/"))
-        .map(|(_path, text)| return text.clone())
-        .collect::<Vec<String>>()
-        .join("\n");
-    // The parent calls the row directly, so its own layout applies the written y once.
-    assert!(text.contains("PlacedRow(state.inner)"), "text: {text}");
-    assert!(!text.contains("SlintPlace(state.inner."), "text: {text}");
-    // The written top offset still reaches the row's state binding.
-    assert!(text.contains("inner.y.init(8f)"), "text: {text}");
-}
-
 // What: `a_component_without_children_hands_none_over` checks how the drawn view of a component is called.
 // Why: a component that has children composes them only once it knows its size, which costs a composition of its own, and a
 // shade or a line that only draws itself would pay that in every list row.
@@ -282,5 +252,47 @@ fn a_component_without_children_hands_none_over() {
         text_of("Holder.kt").contains("SlintComponent(state = state, modifier = modifier) {"),
         "text: {}",
         text_of("Holder.kt")
+    );
+}
+
+// What: `a_component_inheriting_a_layout_is_placed_once` checks where a layout-root component is placed in its parent.
+// Why: a component inheriting a layout places its own written y once through its layout, so a second SlintPlace
+// around it would move it twice.
+#[test]
+fn a_component_inheriting_a_layout_is_placed_once() {
+    // A disposable folder for the fixture.
+    let folder = fixture_folder();
+    // Path of the fixture file.
+    let fixture = folder.path().join("fixture.slint");
+    // One component inheriting HorizontalLayout, placed at y 20 by a Rectangle parent.
+    let source = "export component LayoutRow inherits HorizontalLayout {\n    Rectangle {\n        width: 10px;\n        height: 10px;\n    }\n}\n\nexport component PlaceWindow inherits Window {\n    width: 100px;\n    height: 100px;\n    LayoutRow {\n        x: 4px;\n        y: 20px;\n        width: 40px;\n        height: 12px;\n    }\n}\n";
+    // Write the fixture.
+    std::fs::write(&fixture, source).expect("writing the fixture");
+    // Generate it; a refusal panics with its text.
+    let files = match window_to_kotlin(&options_for(fixture)) {
+        // Success: the produced files.
+        Ok(files) => files,
+        // Failure: the refusal text names the file and line.
+        Err(refusal) => panic!("fixture was refused:\n{refusal}"),
+    };
+    // Join every generated component, global and type file so assertions can read them together.
+    let text = files
+        .iter()
+        .filter(|(path, _text)| return !path.starts_with("support/"))
+        .map(|(_path, text)| return text.clone())
+        .collect::<Vec<String>>()
+        .join("\n");
+    // The parent writes the layout-root component's place on its state and places it once.
+    assert!(text.contains("layoutRow.x.init(4f)"), "text: {text}");
+    assert!(text.contains("layoutRow.y.init(20f)"), "text: {text}");
+    assert!(
+        text.contains("SlintPlace(state.layoutRow.x.value, state.layoutRow.y.value"),
+        "text: {text}"
+    );
+    assert!(text.contains("LayoutRow(state.layoutRow)"), "text: {text}");
+    // The child draws through its own layout without applying the place a second time.
+    assert!(
+        text.contains("SlintHorizontalLayout(state, modifier, placeSelf = false)"),
+        "text: {text}"
     );
 }
