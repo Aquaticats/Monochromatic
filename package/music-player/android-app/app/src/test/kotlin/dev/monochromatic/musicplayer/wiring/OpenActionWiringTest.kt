@@ -28,6 +28,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 // import type { Rect } from "compose/ui/geometry";
 // ```
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.platform.LocalDensity
 // What:     `import androidx.compose.ui.test.hasClickAction` finds the placed button node.
 // Why:      The labelled action is the one placed clickable node that shows the word Open.
@@ -58,8 +59,11 @@ import androidx.compose.ui.unit.Density
 // import { OPEN_ACTION_SIDE_PADDING } from "dev.monochromatic.musicplayer";
 // ```
 import dev.monochromatic.musicplayer.OPEN_ACTION_SIDE_PADDING
-import dev.monochromatic.musicplayer.coverTopRow
-import dev.monochromatic.musicplayer.unfoldedFoldersHeader
+import dev.monochromatic.musicplayer.FeedbackHostState
+import dev.monochromatic.musicplayer.PlayerController
+import dev.monochromatic.musicplayer.ReportingAudioEngine
+import dev.monochromatic.musicplayer.Track
+import dev.monochromatic.musicplayer.playerHost
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -121,22 +125,35 @@ class OpenActionWiringTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    /** Renders the cover header across the whole window, titled [folderTitle], at ordinary text size. */
+    /** Renders the folded cover through the real player host, titled [folderTitle], at ordinary text size. */
     private fun renderHeader(folderTitle: String) {
+        /** Controller over a fake engine, with one invented track in the named folder. */
+        val controller = PlayerController(ReportingAudioEngine())
+        controller.openLibrary(
+            listOf(Track(uri = "content://invented/tree/alpha/document/0", displayPath = "$folderTitle/${titleOf(0)}.mp3")),
+        )
         composeTestRule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = 1f)) {
-                    coverTopRow(
-                        folderTitle = folderTitle,
-                        pickerOpen = false,
-                        onToggleFolderPicker = { },
-                        onOpen = { },
-                        onSettings = { },
-                        onSearch = { },
+                    playerHost(
+                        controller = controller,
+                        feedback = FeedbackHostState(),
+                        onChooseFolder = { },
+                        libraryName = folderTitle,
                     )
                 }
             }
         }
+        composeTestRule.waitForIdle()
+    }
+
+    /** Returns the drawn text of the placed Open action label. */
+    private fun placedOpenLabelText(): String {
+        /** The placed label node of the Open action. */
+        val node = composeTestRule.onAllNodesWithTag(OPEN_LABEL_TAG, useUnmergedTree = true)
+            .fetchSemanticsNodes().single { node -> node.layoutInfo.isPlaced }
+        return node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)
+            .orEmpty().joinToString("") { item -> item.text }
     }
 
     /**
@@ -185,11 +202,13 @@ class OpenActionWiringTest {
         assertEquals("placed Open spoken names", 1, placedOpenDescriptionCount())
     }
 
+    /** D226: the middle form shows the short word Open beside a title that is cut beside Open folder. */
     @Test
-    fun aTitleThatOnlyFitsWithoutTheLabelDropsIt() {
+    fun aTitleThatFitsBesideTheShortWordShowsOpen() {
         renderHeader(folderTitle = MIDDLING_TITLE)
         assertEquals("placed Open spoken names", 1, placedOpenDescriptionCount())
-        assertEquals("placed Open labels", 0, placedOpenLabelCount())
+        assertEquals("placed Open labels", 1, placedOpenLabelCount())
+        assertEquals("the short Open label", "Open", placedOpenLabelText())
     }
 
     @Test
@@ -199,15 +218,23 @@ class OpenActionWiringTest {
         assertEquals("placed Open labels", 0, placedOpenLabelCount())
     }
 
-    /** Renders the unfolded left pane header at the phone's width, titled [folderTitle]. */
+    /** Renders the unfolded window, whose left pane header is titled [folderTitle]. */
     private fun renderFoldersHeader(folderTitle: String) {
+        /** Controller over a fake engine, with no library needed for the header. */
+        val controller = PlayerController(ReportingAudioEngine())
         composeTestRule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = 1f)) {
-                    unfoldedFoldersHeader(title = folderTitle, onOpen = { })
+                    playerHost(
+                        controller = controller,
+                        feedback = FeedbackHostState(),
+                        onChooseFolder = { },
+                        libraryName = folderTitle,
+                    )
                 }
             }
         }
+        composeTestRule.waitForIdle()
     }
 
     @Test
@@ -226,7 +253,7 @@ class OpenActionWiringTest {
 
     @Test
     fun theIconOnlyActionKeepsItsTargetAndSpokenName() {
-        renderHeader(folderTitle = MIDDLING_TITLE)
+        renderHeader(folderTitle = TOO_LONG_TITLE)
         val iconOnly = composeTestRule
             .onAllNodesWithContentDescription(OPEN_SPOKEN_NAME)
             .fetchSemanticsNodes()
@@ -259,22 +286,23 @@ class OpenActionWideHeaderWiringTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    /** Renders the cover header across the wide window, titled [MIDDLING_TITLE], at ordinary text size. */
+    /** Renders the unfolded window wide enough for the whole title and the labelled action. */
     private fun renderHeader() {
+        /** Controller over a fake engine, with no library needed for the header. */
+        val controller = PlayerController(ReportingAudioEngine())
         composeTestRule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = 1f)) {
-                    coverTopRow(
-                        folderTitle = MIDDLING_TITLE,
-                        pickerOpen = false,
-                        onToggleFolderPicker = { },
-                        onOpen = { },
-                        onSettings = { },
-                        onSearch = { },
+                    playerHost(
+                        controller = controller,
+                        feedback = FeedbackHostState(),
+                        onChooseFolder = { },
+                        libraryName = MIDDLING_TITLE,
                     )
                 }
             }
         }
+        composeTestRule.waitForIdle()
     }
 
     @Test
