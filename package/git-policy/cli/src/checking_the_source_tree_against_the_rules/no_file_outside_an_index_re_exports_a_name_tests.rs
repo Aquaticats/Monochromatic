@@ -75,7 +75,6 @@ use crate::checking_the_source_tree_against_the_rules::blocking_code_off_the_run
 use crate::checking_the_source_tree_against_the_rules::source_scan_tests::tree::{
     CrateRoot,
     SourceFile,
-    classified_sources,
     module_tree,
 };
 use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{

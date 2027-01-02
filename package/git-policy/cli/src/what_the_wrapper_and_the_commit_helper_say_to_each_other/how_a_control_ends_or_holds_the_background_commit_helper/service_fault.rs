@@ -16,6 +16,21 @@
 
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
+/// The named-step holds a control owns,
+/// under the short name its callers here use.
+/// What:
+///  `#[cfg(test)]` keeps it out of a release build,
+/// where every `hooks::` call below is compiled out too.
+/// Why:
+///  A plain `use` names it in this file only;
+///  no other file reaches it through this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as hooks from '<waits crate>/service_fault_hooks_test_support';
+/// ```
+#[cfg(test)]
+use monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support as hooks;
 /// Environment variable arming one fault point.
 pub const FAULT_VARIABLE: &str = "CLI_GIT_TEST_ONLY_SERVICE_FAULT";
 

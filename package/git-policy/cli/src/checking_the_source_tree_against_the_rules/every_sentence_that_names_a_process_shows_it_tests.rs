@@ -57,7 +57,6 @@ use crate::checking_the_source_tree_against_the_rules::source_scan_tests::tree::
 use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
     both_classified_sources,
     read_source_text,
-    real_roots,
     release_root,
     source_root,
     write_tree,

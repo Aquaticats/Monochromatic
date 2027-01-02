@@ -32,8 +32,6 @@ use crate::checking_the_source_tree_against_the_rules::source_scan_tests::tree::
 use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
     both_release_sources,
     both_release_sources_with_text,
-    real_roots,
-    source_root,
     write_tree,
 };
 

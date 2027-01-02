@@ -60,7 +60,6 @@ use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
     both_classified_sources,
     both_release_sources,
     read_source_text,
-    real_roots,
     source_root,
     source_text,
 };

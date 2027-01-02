@@ -33,10 +33,7 @@
 // ```ts
 // import { discover, source_text, source_root } from './source_scan_tests'
 // ```
-use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
-    both_classified_sources_with_text,
-    source_text,
-};
+use crate::checking_the_source_tree_against_the_rules::source_scan_tests::both_classified_sources_with_text;
 
 // What:
 //  `module_name_of` is a source file's module name, the last part of its `/`-separated identity without `.rs`,
