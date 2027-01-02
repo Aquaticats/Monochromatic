@@ -123,33 +123,11 @@ use std::time::{
     UNIX_EPOCH,
 };
 
-/// Write one today's logger info line with the given tags and flush it.
-/// What:
-///     `fn write_info_line(tags: &str, message: String)` writes one line with the ISO moment and the tags
-///     to standard output,
-///     flushes it,
-/// and ignores a failed write or flush.
-///     Its siblings are `say_info_line` and `say_mvm_info_line`,
-/// which build the tags.
-/// Why:
-///     Today's logger writes the same shape for root-tagged and command-tagged lines.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function writeInfoLine(tags: string, message: string): void { process.stdout.write(`[info] [${new Date().toISOString()}] ${tags} ${message}\n`); }
-/// ```
-pub(crate) fn write_info_line(
-    tags: &str,
-    message: String,
-) {
-    return write_info_line_for(&WhoAsked::of_this_process(), tags, message);
-}
-
 /// Write one today's logger info line to the output of who asked and flush it.
 /// What:
 ///     `write_info_line_for` writes one line with the ISO moment and the tags to the caller's output,
 ///     and ignores a failed write or flush.
-///     Its sibling `write_info_line` keeps the process value for providers not moved yet.
+///     Its sibling `say_info_line_for` builds the tags for a command-tagged line.
 /// Why:
 ///     Each info line reaches the output of the caller this command serves.
 ///
@@ -194,7 +172,11 @@ pub(crate) fn say_info_line(
     tag: &str,
     message: String,
 ) {
-    return say_info_line_for(&WhoAsked::of_this_process(), tag, message);
+    return say_info_line_for(
+        &monochromatic_mvm::who_asked_for_this_process(),
+        tag,
+        message,
+    );
 }
 
 /// Write one today's logger info line with the `mvm` root tag for who asked.

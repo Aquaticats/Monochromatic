@@ -28,33 +28,12 @@ use crate::files_and_records_of_this_computer::clock_and_cache_folders::system_c
 /// Import the timestamp formatter that writes today's ISO shape.
 use crate::files_and_records_of_this_computer::spot_machine_log::format_iso_millis;
 
-/// Format one warning line,
-/// or nothing when the caller dropped warnings.
-/// What:
-///     `pub(crate) fn warning_line(prefix: &str, message: &str) -> Option<String>` answers nothing
-///     when `MONOCHROMATIC_WARN` is `false` or `MONOCHROMATIC_LOG_CONSOLE` is `off`,
-///     and otherwise today's logger line ending in a newline.
-///     Its sibling is the logger itself,
-/// which buffers records before writing them.
-/// Why:
-///     Tests that compare both programs set the suppression variables the same way.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function warningLine(prefix: string, message: string): string | undefined { ... }
-/// ```
-pub(crate) fn warning_line(
-    prefix: &str,
-    message: &str,
-) -> Option<String> {
-    return warning_line_for(&WhoAsked::of_this_process(), prefix, message);
-}
-
 /// Format one warning line for who asked.
 /// What:
 ///     `warning_line_for` answers nothing when who asked drops warnings or silences the logger,
 ///     and otherwise today's logger line ending in a newline.
-///     Its sibling `warning_line` keeps the process value for providers not moved yet.
+///     Its sibling is the logger itself,
+/// which buffers records before writing them.
 /// Why:
 ///     Two commands in one server may suppress warnings differently.
 ///
