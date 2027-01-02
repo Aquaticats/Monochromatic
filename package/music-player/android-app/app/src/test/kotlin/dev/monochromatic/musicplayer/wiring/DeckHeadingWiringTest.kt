@@ -159,7 +159,7 @@ class DeckHeadingWiringTest {
             playerTheme {
                 CompositionLocalProvider(
                     LocalThemePalette provides HEADING_PALETTE,
-                    LocalDensity provides Density(base.density, scale.value),
+                    LocalDensity provides base,
                 ) {
                     Box(modifier = Modifier.requiredSize(width = PHONE_WIDTH_DP.dp, height = PHONE_HEIGHT_DP.dp)) {
                         playerHost(
@@ -194,7 +194,7 @@ class DeckHeadingWiringTest {
             playerTheme {
                 CompositionLocalProvider(
                     LocalThemePalette provides HEADING_PALETTE,
-                    LocalDensity provides Density(base.density, scale.value),
+                    LocalDensity provides base,
                 ) {
                     Box(modifier = Modifier.requiredSize(width = PHONE_WIDTH_DP.dp, height = PHONE_HEIGHT_DP.dp)) {
                         playerHost(
