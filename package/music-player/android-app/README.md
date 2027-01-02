@@ -977,7 +977,8 @@ They cover the Compose call sites that no pure function can reach:
   in `RowAlignmentWiringTest` and `TemplateEditorAlignmentWiringTest`,
   which render the real right pane (title bar,
   subfolder heading,
-  rows) under a provided pane clearance with native graphics:
+  rows) with an upright fold reported and without one,
+  with native graphics:
   the title bar,
   the subfolder heading and the row text start at one x for no clearance,
   the 22.64 dp floor,
@@ -994,15 +995,17 @@ They cover the Compose call sites that no pure function can reach:
 
 - the Search field caret,
   in `SearchFieldCaretWiringTest`:
-  typing after a layout change that rebuilds the header lands
-  after the kept query,
-  `Ctrl+F` on an open page puts the caret at the end without selecting,
+  typing after a fold change lands after the kept query,
+  the Search shortcut acts in its own event and refocuses a field that lost focus,
   a caret the person placed in the middle is kept,
-  and it comes back after the state is saved and restored,
+  it comes back after the state is saved and restored,
+  and a closed page leaves no field behind,
+- the Search shortcut putting the caret at the end without selecting,
+  in `SearchPageInTheAppWiringTest`,
 - the Search field's TalkBack name,
-  in `SearchFieldSpeechWiringTest`:
+  in `SearchPageInTheAppWiringTest`:
   TalkBack is given `Search music` once on the empty field and once beside a typed word,
-  while the empty field stays a typeable edit box,
+  while the field stays a typeable edit box,
 - a tap on a Search result through the real host,
   in `PlayerHostWiringTest`:
   the first tap selects the track paused,
@@ -3206,8 +3209,8 @@ The [Pixel 6 measurements][pixel-search] cover the minified build and the phone'
 The host keeps the query across a fold change
 (`rememberSaveable` next to the route),
 and D66 empties it for a new visit.
-A header rebuilt for the other panel starts the field with the caret at the end of the kept query,
-the caret the person placed survives an activity recreation,
+The window keeps the caret the person placed across an activity recreation,
+including one that follows a fold change,
 and `Ctrl+F` on an open Search page puts the caret at the end and selects nothing.
 The field in the shared `search.slint`,
 the route in `SearchAccess.kt`,
@@ -3227,7 +3230,8 @@ set-text and caret actions,
 as Slint's nearest-accessible-item rule exposes the input once from the area around it.
 The drawn placeholder has `accessible-role: none`,
 so the nodes Android gives TalkBack carry the name once when the field is empty and once beside the typed word.
-`wiring/SearchFieldSpeechWiringTest` reads those nodes and pins both states.
+`wiring/SearchPageInTheAppWiringTest`
+(`theFieldIsOneTypeableNodeNamedOnceAndFocusedOnOpen`) reads those nodes and pins both states.
 
 ### Search page style
 
