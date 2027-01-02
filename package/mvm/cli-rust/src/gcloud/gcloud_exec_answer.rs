@@ -208,7 +208,11 @@ pub(crate) fn answer(
     }
     // What: the error bytes ssh's own message file held, appended after the command's error text.
     // Why:  a broken connection keeps today's exact wording of both parts.
-    write_ssh_messages(who, answer.messages.as_str(), !answer.stderr_tail.is_empty());
+    write_ssh_messages(
+        who,
+        answer.messages.as_str(),
+        !answer.stderr_tail.is_empty(),
+    );
     if let Some(reason) = answer.stdout_write_error.as_deref() {
         return refused(standard_output_write_message(reason));
     }

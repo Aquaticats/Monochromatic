@@ -24,18 +24,6 @@ use std::time::{
     Instant,
 };
 
-/// Import the shared child-tree ending used when a caller aborts the call.
-/// What:
-///     `kill_the_tree_of_a_started_program` ends the child and every process below it.
-///     Its sibling `Child::kill` ends only the child itself.
-/// Why:
-///     A command that is aborted must leave nothing it started still running.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { killTheTreeOfAStartedProgram } from '../ending-a-started-program/ending-everything-it-started.ts';
-/// ```
-use crate::ending_a_started_program::ending_everything_it_started::kill_the_tree_of_a_started_program;
 /// Import the shared types,
 /// events and helpers.
 use super::started_program_streams::{
@@ -53,6 +41,18 @@ use super::started_program_streams::{
 };
 /// Import the reader-thread starter and its shared records.
 use super::starting_the_readers_of_a_started_program::start_readers;
+/// Import the shared child-tree ending used when a caller aborts the call.
+/// What:
+///     `kill_the_tree_of_a_started_program` ends the child and every process below it.
+///     Its sibling `Child::kill` ends only the child itself.
+/// Why:
+///     A command that is aborted must leave nothing it started still running.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { killTheTreeOfAStartedProgram } from '../ending-a-started-program/ending-everything-it-started.ts';
+/// ```
+use crate::ending_a_started_program::ending_everything_it_started::kill_the_tree_of_a_started_program;
 /// Import the shared stream answer types.
 use crate::starting_programs_and_ssh::streaming_a_programs_output::{
     StdoutStream,

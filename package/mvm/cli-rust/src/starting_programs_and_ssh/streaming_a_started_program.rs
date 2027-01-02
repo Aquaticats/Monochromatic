@@ -124,13 +124,7 @@ pub(crate) fn start_streaming_program_with_stdin_file_for(
     args: &[String],
     stdin_file: File,
 ) -> std::io::Result<Child> {
-    return spawn_streaming_command_for(
-        who,
-        executable,
-        leading,
-        args,
-        Stdio::from(stdin_file),
-    );
+    return spawn_streaming_command_for(who, executable, leading, args, Stdio::from(stdin_file));
 }
 
 /// Spawn one configured streaming child with the chosen standard input.

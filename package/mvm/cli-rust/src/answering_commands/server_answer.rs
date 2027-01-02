@@ -540,7 +540,8 @@ fn handled_connection(
                 let wrote_error: bool = who.write_error(stderr.as_bytes()).is_ok();
                 if wrote_output && wrote_error {
                     let status_text: String = status.to_string();
-                    let _ = write_message(&mut connection, &[ANSWERED_WORD, status_text.as_bytes()]);
+                    let _ =
+                        write_message(&mut connection, &[ANSWERED_WORD, status_text.as_bytes()]);
                 }
             }
             Answer::HandOver

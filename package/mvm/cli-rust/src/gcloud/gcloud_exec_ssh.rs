@@ -120,6 +120,18 @@ use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{
 /// ```
 use crate::starting_programs_and_ssh::running_a_program_with_streamed_output::run_streaming_with_stdin_file_for;
 
+/// Import the unique message-file name shared with host calls.
+/// What:
+///     `unique_token` names one message file no other call in this process uses.
+///     Its sibling is today's `randomUUID`.
+/// Why:
+///     Each ssh call needs its own `-E` message file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { randomUUID } from 'node:crypto';
+/// ```
+use crate::starting_programs_and_ssh::ssh_to_a_host::unique_token;
 /// Import the plain error-stream forwarder and its reader types.
 /// What:
 ///     `stream_stderr_plain_for` forwards every error chunk to who asked,
@@ -138,18 +150,6 @@ use crate::starting_programs_and_ssh::streaming_a_programs_output::{
     StreamedStderr,
     stream_stderr_plain_for,
 };
-/// Import the unique message-file name shared with host calls.
-/// What:
-///     `unique_token` names one message file no other call in this process uses.
-///     Its sibling is today's `randomUUID`.
-/// Why:
-///     Each ssh call needs its own `-E` message file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { randomUUID } from 'node:crypto';
-/// ```
-use crate::starting_programs_and_ssh::ssh_to_a_host::unique_token;
 /// Import JavaScript's own whitespace trim.
 /// What:
 ///     `trim_javascript` removes the whitespace `String.prototype.trim` removes from both ends.

@@ -39,10 +39,10 @@ use gcloud_exec_support::{
 };
 /// Import the filesystem calls that write the release and read the guest's files.
 use std::fs;
-/// Import `ExitStatusExt` to read the signal that ended the client.
-use std::os::unix::process::ExitStatusExt as _;
 /// Import the reading trait of the stream reader threads.
 use std::io::Read;
+/// Import `ExitStatusExt` to read the signal that ended the client.
+use std::os::unix::process::ExitStatusExt as _;
 /// Import the owned path type of the guest's files.
 use std::path::{
     Path,
@@ -97,12 +97,19 @@ fn start_exec_client(
     sandbox: &Sandbox,
     server: &TestServer,
 ) -> Child {
-    return program_command(Path::new(BIN), &[], args, sandbox, server, &server_environment())
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("the exec client must start");
+    return program_command(
+        Path::new(BIN),
+        &[],
+        args,
+        sandbox,
+        server,
+        &server_environment(),
+    )
+    .stdin(Stdio::piped())
+    .stdout(Stdio::piped())
+    .stderr(Stdio::piped())
+    .spawn()
+    .expect("the exec client must start");
 }
 
 /// Read one pipe into a shared buffer on a thread.
@@ -218,8 +225,14 @@ fn output_and_errors_arrive_while_the_command_runs() {
     let _ = stdout_reader.join();
     let _ = stderr_reader.join();
     thread::sleep(Duration::from_millis(500));
-    assert!(saw_stdout, "standard output must arrive before the command ends");
-    assert!(saw_stderr, "standard error must arrive before the command ends");
+    assert!(
+        saw_stdout,
+        "standard output must arrive before the command ends"
+    );
+    assert!(
+        saw_stderr,
+        "standard error must arrive before the command ends"
+    );
     assert_eq!(status.code(), Some(5));
     assert_eq!(text_of(&stdout_bytes), "out-one\nout-two\n");
     assert_eq!(text_of(&stderr_bytes), "err-one\nerr-two\n");
@@ -240,21 +253,25 @@ fn standard_input_reaches_the_command() {
     let _ = input.flush();
     let (stdout_bytes, stdout_reader) =
         read_in_background(child.stdout.take().expect("stdout must be piped"));
-    let saw_input: bool =
-        wait_for_text(&stdout_bytes, "hello from the caller\n", Duration::from_secs(4));
+    let saw_input: bool = wait_for_text(
+        &stdout_bytes,
+        "hello from the caller\n",
+        Duration::from_secs(4),
+    );
     drop(input);
     let status: ExitStatus = wait_for_exit(&mut child, Duration::from_secs(10));
     let _ = stdout_reader.join();
     thread::sleep(Duration::from_millis(500));
-    assert!(saw_input, "the command must echo the input while it reads it");
+    assert!(
+        saw_input,
+        "the command must echo the input while it reads it"
+    );
     assert_eq!(status.code(), Some(0));
     assert_eq!(text_of(&stdout_bytes), "hello from the caller\n");
 }
 
 /// Send one signal to the client after its guest command started and answer its status.
-fn signal_the_client_after_its_guest_started(
-    signal: i32,
-) -> (ExitStatus, bool) {
+fn signal_the_client_after_its_guest_started(signal: i32) -> (ExitStatus, bool) {
     let node: PathBuf = node_on_path();
     let server: TestServer = start_server(vec![ordinary_instance()]);
     let sandbox: Sandbox = make_sandbox("mvm-gcloud-exec-server-signal-", node.as_path());
@@ -367,7 +384,10 @@ fn the_status_and_streams_are_the_commands_through_the_server() {
     .expect("the exec client must start");
     let log_exists: bool = server_log_path(&sandbox).exists();
     thread::sleep(Duration::from_millis(500));
-    assert!(log_exists, "the exec command must be answered by the server");
+    assert!(
+        log_exists,
+        "the exec command must be answered by the server"
+    );
     assert_eq!(output.status.code(), Some(7));
     assert_eq!(output.stdout.as_slice(), b"out\n");
     assert_eq!(output.stderr.as_slice(), b"err\n");

@@ -242,9 +242,7 @@ pub(crate) fn decode_request(
 /// ```ts
 /// const receivedStreams = (files) => files.length === 2 || files.length === 3 ? [files[0], files[1], files[2]] : undefined;
 /// ```
-pub(crate) fn received_streams(
-    files: Vec<OwnedFd>
-) -> Option<(OwnedFd, OwnedFd, Option<OwnedFd>)> {
+pub(crate) fn received_streams(files: Vec<OwnedFd>) -> Option<(OwnedFd, OwnedFd, Option<OwnedFd>)> {
     let mut remaining = files.into_iter();
     let output: OwnedFd = remaining.next()?;
     let error: OwnedFd = remaining.next()?;

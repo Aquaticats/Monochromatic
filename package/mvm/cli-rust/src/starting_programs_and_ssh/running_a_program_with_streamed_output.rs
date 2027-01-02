@@ -278,7 +278,11 @@ where
         deadline_ms: Some(deadline_ms),
         quiet_wait_ms: Option::None,
         abort: Option::None,
-        ending: if watch_ending { Some(who.clone()) } else { Option::None },
+        ending: if watch_ending {
+            Some(who.clone())
+        } else {
+            Option::None
+        },
         on_first_output,
         stdout: StdoutSink::ForwardTo(who.clone()),
         stderr: StderrSink::Parsed(Arc::new(read_stderr)),
