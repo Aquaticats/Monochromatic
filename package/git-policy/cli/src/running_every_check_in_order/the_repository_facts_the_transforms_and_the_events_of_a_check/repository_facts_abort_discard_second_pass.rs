@@ -211,13 +211,13 @@ pub(super) fn paths_the_second_pass_resolved(
     ) else {
         return Vec::new();
     };
-    let Ok(staged) = facts.query(listing, "the entries the second pass recorded") else {
+    let Ok(staged_listing) = facts.query(listing, "the entries the second pass recorded") else {
         return Vec::new();
     };
-    if !staged.success {
+    if !staged_listing.success {
         return Vec::new();
     }
-    let staged: BTreeMap<Vec<u8>, Vec<u8>> = staged_oids(staged.stdout.as_slice());
+    let staged_by_path: BTreeMap<Vec<u8>, Vec<u8>> = staged_oids(staged_listing.stdout.as_slice());
     let Some(comparison) = diff_arguments(facts.global_prefix.as_slice(), candidates.as_slice())
     else {
         return Vec::new();
@@ -239,7 +239,7 @@ pub(super) fn paths_the_second_pass_resolved(
     }
     let mut excused: Vec<Vec<u8>> = Vec::new();
     for path in &candidates {
-        let Some(oid) = staged.get(path) else {
+        let Some(oid) = staged_by_path.get(path) else {
             continue;
         };
         let Some(expected_oid) = expected.get(path) else {
