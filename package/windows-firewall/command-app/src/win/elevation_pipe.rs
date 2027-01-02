@@ -100,10 +100,11 @@ use windows::Win32::System::Pipes::{
     GetNamedPipeServerProcessId,
 };
 /// What:
-///     `windows::Win32::System::Threading::{CreateEventW, GetProcessId, WaitForSingleObject, INFINITE}`
+///     `windows::Win32::System::Threading::{CreateEventW, GetProcessId, WaitForSingleObject}`
 ///     create the connect event and read the launched process id.
 /// Why:
-///     Connect waits on the event and the process handle and compares the client id.
+///     Connect waits on the event and the process handle and compares the client id,
+///     and the exit wait uses its bounded millisecond count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -112,7 +113,6 @@ use windows::Win32::System::Pipes::{
 use windows::Win32::System::Threading::{
     CreateEventW,
     GetProcessId,
-    INFINITE,
     WaitForSingleObject,
 };
 
@@ -282,18 +282,22 @@ pub fn open_client_pipe(
 }
 
 /// What:
-///     `wait_for_process_exit` waits until the raised process ends.
+///     `wait_for_process_exit` waits up to `wait_millis` milliseconds for the raised process to end.
 /// Why:
-///     Closing the pipe after the raised part exits avoids cutting off its last answer.
+///     Closing the pipe makes a waiting raised copy end at once,
+///     while a copy stuck elsewhere is not killed and the command stops waiting at the bound.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function waitForProcessExit(process: HANDLE): void
+/// function waitForProcessExit(process: HANDLE, waitMillis: number): void
 /// ```
-pub fn wait_for_process_exit(process: HANDLE) {
+pub fn wait_for_process_exit(
+    process: HANDLE,
+    wait_millis: u32,
+) {
     if process.is_invalid() {
         return;
     }
-    // SAFETY: the process handle came from ShellExecuteEx and is waited on once.
-    let _ = unsafe { WaitForSingleObject(process, INFINITE) };
+    // SAFETY: the process handle came from ShellExecuteEx and is waited on once with a bound.
+    let _ = unsafe { WaitForSingleObject(process, wait_millis) };
 }
