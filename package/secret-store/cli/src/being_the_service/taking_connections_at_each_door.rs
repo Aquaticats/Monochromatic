@@ -90,17 +90,17 @@ use monochromatic_open_file_kept_in_reserve::OpenFileInReserve;
 
 /// What:
 /// Answering a question,
-/// and refusing one at once without reading it.
+/// and refusing one.
 /// Why:
 /// The command door either starts a task for the question or answers a full service.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { answerQuestion, refuseNow } from './answering_the_command.ts';
+/// import { answerQuestion, refuse } from './answering_the_command.ts';
 /// ```
 use crate::being_the_service::answering_the_command::{
     answer_question,
-    refuse_now,
+    refuse,
 };
 
 /// What:
@@ -117,7 +117,8 @@ use crate::being_the_service::who_asks::Around;
 /// What:
 /// Everything that a connection needs from the service,
 /// the handler of the programs door,
-/// the silent connections list and the words a full table says.
+/// the silent connections list,
+/// the words a full table says and how long a refused client may take to ask.
 /// Why:
 /// Both answer connections of programs and end the longest silent one to win the reserve back.
 ///
@@ -128,7 +129,10 @@ use crate::being_the_service::who_asks::Around;
 /// import { NO_OPEN_FILE_LEFT, REFUSED_REQUEST_LIMIT } from '../passing_requests_on/how_busy_it_is.ts';
 /// ```
 use crate::passing_requests_on::{
-    how_busy_it_is::NO_OPEN_FILE_LEFT,
+    how_busy_it_is::{
+        NO_OPEN_FILE_LEFT,
+        REFUSED_REQUEST_LIMIT,
+    },
     the_go_between::{
         answer_connection,
         refuse_full_programs,
@@ -237,7 +241,12 @@ pub(super) async fn take_every_door(doors: DoorsToServe<'_>) {
                             };
                         });
                         if let Some(mut connection) = waiting.await {
-                            refuse_now(&mut connection, String::from(NO_OPEN_FILE_LEFT)).await;
+                            refuse(
+                                &mut connection,
+                                String::from(NO_OPEN_FILE_LEFT),
+                                REFUSED_REQUEST_LIMIT,
+                            )
+                            .await;
                             keep_the_connection_number(reserve, connection.into_std());
                         }
                     } else {
@@ -277,7 +286,7 @@ pub(super) async fn take_every_door(doors: DoorsToServe<'_>) {
                             };
                         });
                         if let Some(mut connection) = waiting.await {
-                            refuse_an_ssh_program(&mut connection).await;
+                            refuse_an_ssh_program(&mut connection, REFUSED_REQUEST_LIMIT).await;
                             keep_the_connection_number(reserve, connection.into_std());
                         }
                     } else {

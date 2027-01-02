@@ -214,10 +214,11 @@ use secret_store::signing_in_with_ssh::messages_of_an_agent::NOT_POSSIBLE;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { asLine, fromLine } from '@monochromatic-dev/secret-store-cli/ts';
+/// import { asLine, askOn, fromLine } from '@monochromatic-dev/secret-store-cli/ts';
 /// ```
 use secret_store::speaking_with_the_service::one_message_at_a_time::{
     as_line,
+    ask_on,
     from_line,
 };
 
@@ -981,34 +982,26 @@ fn fill_the_file_table(
 fn a_new_client_is_answered_on_every_door_when_no_open_file_is_left() {
     let service = RunningService::start(Some(OPEN_FILE_LIMIT));
     let held: Vec<UnixStream> = fill_the_file_table(&service, OPEN_FILE_LIMIT);
-    // What: Copies the line out of the wrapper that clears it from memory.
-    // Why: The test sends these bytes itself.
-    let question: Vec<u8> = as_line(&Question::Status {})
-        .expect("the question can be written")
-        .to_vec();
-    let mut command_probe: UnixStream = service.command();
-    command_probe
-        .write_all(&question)
-        .expect("the probe can ask");
     let mut programs_probe: TcpStream = service.programs();
     programs_probe
         .write_all(PROGRAMS_REQUEST)
         .expect("the probe can ask");
     let deadline: Instant = Instant::now() + ANSWER_WITHIN;
-    command_probe
-        .set_read_timeout(Some(ANSWER_WITHIN))
-        .expect("can be set");
     programs_probe
         .set_read_timeout(Some(ANSWER_WITHIN))
         .expect("can be set");
-    let command_line: Vec<u8> = read_one_line(&mut command_probe).unwrap_or_else(|problem| {
+    let command_probe: UnixStream = service.command();
+    command_probe
+        .set_read_timeout(Some(ANSWER_WITHIN))
+        .expect("can be set");
+    // The command's own way of asking is used,
+    // because it must read the refusal whenever that arrives.
+    let answer: Answer = ask_on(command_probe, &Question::Status {}).unwrap_or_else(|problem| {
         panic!(
             "the command door did not answer: {problem}; stderr: {}",
             service.stderr_text()
         )
     });
-    let answer: Answer =
-        from_line(&command_line).expect("the answer is one the command understands");
     assert!(
         matches!(answer, Answer::Refused { .. }),
         "the command probe got another answer: {answer:?}; stderr: {}",

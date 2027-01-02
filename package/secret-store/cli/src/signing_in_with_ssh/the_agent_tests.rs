@@ -8,8 +8,6 @@
 //! describe('the agent', () => {});
 //! ```
 
-use std::time::Duration;
-
 use tokio::{
     io::{
         AsyncReadExt,
@@ -21,9 +19,9 @@ use tokio::{
 use super::refuse_an_ssh_program;
 
 use crate::signing_in_with_ssh::messages_of_an_agent::{
+    LIST,
     NOT_POSSIBLE,
     length_of,
-    the_list,
 };
 
 /// A refusal waits for the request a slow program asks,
@@ -33,11 +31,13 @@ async fn a_refusal_waits_for_a_slow_request_and_the_program_reads_it() {
     let (mut service, mut client): (UnixStream, UnixStream) =
         UnixStream::pair().expect("a pair can be made");
     let serving = tokio::spawn(async move {
-        refuse_an_ssh_program(&mut service).await;
+        refuse_an_ssh_program(&mut service, REFUSED_REQUEST_LIMIT).await;
     });
     tokio::task::yield_now().await;
-    tokio::time::sleep(Duration::from_millis(20)).await;
-    let request: Vec<u8> = the_list(&[]);
+    tokio::time::sleep(REFUSED_REQUEST_LIMIT / 2).await;
+    let asked: [u8; 1] = [LIST];
+    let mut request: Vec<u8> = length_of(asked.len()).to_vec();
+    request.extend_from_slice(&asked);
     client
         .write_all(&request)
         .await
