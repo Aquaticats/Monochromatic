@@ -10,9 +10,17 @@ package screensonce.runtime
 // import type { ComponentType } from 'react';
 // ```
 import androidx.compose.runtime.Composable
+// What: `androidx.compose.runtime.MutableState` is a `State` a program writes through its `value` property.
+// Why: the writing composable changes the plain states while it composes.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type MutableState<T> = { value: T };
+// ```
+import androidx.compose.runtime.MutableState
 // What: `androidx.compose.runtime.Stable` tells Compose a class holds state whose changes notify it, so compositions
 // compare it by equality instead of treating it as unstable.
-// Why: the reading scope's one parameter is a stable holder, so its group is skipped when only its parent composes.
+// Why: the reading scope's one parameter is a stable holder, so its group is skipped when only another scope composes.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -37,7 +45,8 @@ import androidx.compose.runtime.State
 // ```
 import androidx.compose.runtime.derivedStateOf
 // What: `mutableStateOf` creates a state a program reads and writes, and whose write notifies snapshot observers.
-// Why: the parent writes the plain state while composing, and another plain state triggers that composition.
+// Why: the writing composable writes the plain state while composing, and another plain state feeds the changing
+// derived state.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -66,9 +75,35 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+// What: `StateWriter` is a composable scope that writes two plain states during its composition when `trigger` is set.
+// Why: Compose's write observer reports what such a write changes to a later scope's invalidation while the composition
+// is still running.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function StateWriter({ trigger, other, plain }) {
+//   if (trigger.value) { other.value = true; plain.value = true; }
+//   return null;
+// }
+// ```
+@Composable
+private fun StateWriter(
+    // The plain state whose change starts this scope's composition.
+    trigger: MutableState<Boolean>,
+    // The plain state the changing derived state reads, written first.
+    other: MutableState<Boolean>,
+    // The plain state the reading scope reads, written second.
+    plain: MutableState<Boolean>,
+) {
+    if (trigger.value) {
+        other.value = true
+        plain.value = true
+    }
+}
+
 // What: `PlainAndDerivedAnswers` is a stable holder of the states one reading scope reads and the answers that scope
 // composed.
-// Why: a single stable parameter keeps the reader's group skipped when its parent recomposes, so a second count can
+// Why: a single stable parameter keeps the reader's group skipped when another scope recomposes, so a second count can
 // only come from the reader's own invalidation.
 //
 // In TS you'd write (pseudocode):
@@ -81,7 +116,7 @@ import org.robolectric.RobolectricTestRunner
 // ```
 @Stable
 private class PlainAndDerivedAnswers(
-    // The plain state the scope reads and the parent writes while composing.
+    // The plain state the scope reads.
     val plain: State<Boolean>,
     // The derived state fed by the plain state whose value stays zero.
     val unchanged: State<Int>,
@@ -211,11 +246,10 @@ class ComposePlainAndDerivedStateScopeTest {
     // ```
     @Test
     fun aScopeReadingPlainAndDerivedStatesLosesItsChange() {
-        // What: `plain` is the plain state the scope reads and the parent writes while composing.
+        // What: `plain` is the plain state the scope reads and `StateWriter` writes while composing.
         // Why: the plain read is the unconditional invalidation reason the derived state overwrites.
         val plain = mutableStateOf(false)
-        // What: `other` is the plain state the parent writes during the same composition and the changing derived state
-        // reads.
+        // What: `other` is the plain state the changing derived state reads, written first by `StateWriter`.
         // Why: writing it first records the changing derived state as the scope's invalidation reason before the plain
         // write replaces that reason.
         val other = mutableStateOf(false)
@@ -228,20 +262,16 @@ class ComposePlainAndDerivedStateScopeTest {
         // What: `changes` is a derived state fed by `other`, answering a word that changes with `other`.
         // Why: this is the change the listener should see drawn, which the scope misses.
         val changes = derivedStateOf { if (other.value) "shown" else "hidden" }
-        // What: `trigger` is the plain state the parent reads and the test writes to make the parent compose.
-        // Why: the scope does not read it, so the scope is not already invalidated when the parent's composition writes.
+        // What: `trigger` is the plain state `StateWriter` reads and the test writes to make it compose.
+        // Why: the reading scope does not read it, so the scope is not invalidated before the writer's composition writes.
         val trigger = mutableStateOf(false)
         // What: `answers` holds the states and the answers the reading scope composed.
         // Why: its one stable parameter never changes, so a second composition can only come from invalidation.
         val answers = PlainAndDerivedAnswers(plain, unchanged, changes)
-        // What: `rule.setContent` draws the parent that writes `other` then `plain` while composing, and calls the
-        // reader.
-        // Why: the parent's composition-time writes are the path `recordWriteOf` takes into `insertIfMissing`.
+        // What: `rule.setContent` draws the writer beside the reader.
+        // Why: the writer's composition-time writes are the path `recordWriteOf` takes into `insertIfMissing`.
         rule.setContent {
-            if (trigger.value) {
-                other.value = true
-                plain.value = true
-            }
+            StateWriter(trigger, other, plain)
             PlainAndDerivedReader(answers)
         }
         rule.waitForIdle()
@@ -250,9 +280,6 @@ class ComposePlainAndDerivedStateScopeTest {
         assertEquals("initial composition draws the hidden text", "hidden", answers.seenChanges)
         rule.runOnIdle { trigger.value = true }
         rule.waitForIdle()
-        println("probe two writes: after first wait compositions=${answers.compositions} seenPlain=${answers.seenPlain} seenChanges=${answers.seenChanges}")
-        rule.waitForIdle()
-        println("probe two writes: after second wait compositions=${answers.compositions} seenPlain=${answers.seenPlain} seenChanges=${answers.seenChanges}")
         // What: `compositions` stays one while Compose 1.13.1 loses the change.
         // Why: when this fails, Compose has mended it, and the way round it in `Drawing.kt` can go.
         assertEquals(
@@ -261,14 +288,14 @@ class ComposePlainAndDerivedStateScopeTest {
             answers.compositions,
         )
         // What: `seenChanges` stays "hidden" while the fault is there.
-        // Why: when this fails, Compose has mended the lost change, and the way round it in Drawing.kt can go.
+        // Why: when this fails, Compose has mended it, and the way round it in `Drawing.kt` can go.
         assertEquals(
             "when this fails, Compose has mended the lost change, and the way round it in Drawing.kt can go",
             "hidden",
             answers.seenChanges,
         )
         // What: `seenPlain` stays false while the fault is there.
-        // Why: when this fails, Compose has mended the lost change, and the way round it in Drawing.kt can go.
+        // Why: when this fails, Compose has mended it, and the way round it in `Drawing.kt` can go.
         assertEquals(
             "when this fails, Compose has mended the lost change, and the way round it in Drawing.kt can go",
             false,
@@ -276,88 +303,7 @@ class ComposePlainAndDerivedStateScopeTest {
         )
     }
 
-    @Test
-    fun probeDerivedOnlyUnchangedStaysSkipped() {
-        val plain = mutableStateOf(false)
-        val unchanged = derivedStateOf {
-            plain.value
-            "hidden"
-        }
-        val trigger = mutableStateOf(false)
-        val answers = DerivedOnlyAnswers(unchanged)
-        rule.setContent {
-            if (trigger.value) {
-                plain.value = true
-            }
-            DerivedOnlyReader(answers)
-        }
-        rule.waitForIdle()
-        rule.runOnIdle { trigger.value = true }
-        rule.waitForIdle()
-        println("probe derived-only-unchanged: compositions=${answers.compositions} seen=${answers.seenChanges}")
-        assertEquals("probe derived-only-unchanged", 1, answers.compositions)
-    }
-
-    @Test
-    fun probeSiblingWriter() {
-        val plain = mutableStateOf(false)
-        val other = mutableStateOf(false)
-        val unchanged = derivedStateOf {
-            plain.value
-            0
-        }
-        val changes = derivedStateOf { if (other.value) "shown" else "hidden" }
-        val trigger = mutableStateOf(false)
-        val answers = PlainAndDerivedAnswers(plain, unchanged, changes)
-        rule.setContent {
-            ProbeWriter(trigger, other, plain)
-            PlainAndDerivedReader(answers)
-        }
-        rule.waitForIdle()
-        rule.runOnIdle { trigger.value = true }
-        rule.waitForIdle()
-        println("probe sibling writer: compositions=${answers.compositions} seenPlain=${answers.seenPlain} seenChanges=${answers.seenChanges}")
-        assertEquals("probe sibling writer", 1, answers.compositions)
-    }
-
-    @Test
-    fun probePlainWriteWithConstantChanges() {
-        val plain = mutableStateOf(false)
-        val unchanged = derivedStateOf {
-            plain.value
-            0
-        }
-        val changes = derivedStateOf { "hidden" }
-        val trigger = mutableStateOf(false)
-        val answers = PlainAndDerivedAnswers(plain, unchanged, changes)
-        rule.setContent {
-            if (trigger.value) {
-                plain.value = true
-            }
-            PlainAndDerivedReader(answers)
-        }
-        rule.waitForIdle()
-        rule.runOnIdle { trigger.value = true }
-        rule.waitForIdle()
-        println("probe constant: after first wait compositions=${answers.compositions} seenPlain=${answers.seenPlain} seenChanges=${answers.seenChanges}")
-        rule.waitForIdle()
-        println("probe constant: after second wait compositions=${answers.compositions} seenPlain=${answers.seenPlain} seenChanges=${answers.seenChanges}")
-        assertEquals("probe constant", 1, answers.compositions)
-    }
-
-    @Composable
-private fun ProbeWriter(
-    trigger: androidx.compose.runtime.MutableState<Boolean>,
-    other: androidx.compose.runtime.MutableState<Boolean>,
-    plain: androidx.compose.runtime.MutableState<Boolean>,
-) {
-    if (trigger.value) {
-        other.value = true
-        plain.value = true
-    }
-}
-
-// What: `aScopeReadingOnlyTheChangedDerivedStateComposes` reads only the derived state that changes.
+    // What: `aScopeReadingOnlyTheChangedDerivedStateComposes` reads only the derived state that changes.
     // Why: such a scope has one invalidation reason and composes again, as the music player's split scope does.
     //
     // In TS you'd write (pseudocode):
@@ -366,30 +312,25 @@ private fun ProbeWriter(
     // ```
     @Test
     fun aScopeReadingOnlyTheChangedDerivedStateComposes() {
-        // What: `plain` is the plain state the parent writes while composing.
+        // What: `plain` is the plain state `StateWriter` writes while composing.
         // Why: the write must still reach the composition, though the split scope does not read `plain` itself.
         val plain = mutableStateOf(false)
-        // What: `other` is the plain state the parent writes during the same composition and the changing derived state
-        // reads.
+        // What: `other` is the plain state the changing derived state reads, written first by `StateWriter`.
         // Why: the split scope's one read is the derived state fed by it, which invalidates the scope.
         val other = mutableStateOf(false)
         // What: `changes` is the derived state the split scope reads.
         // Why: its one reason is not overwritten by a plain read, so the scope composes again.
         val changes = derivedStateOf { if (other.value) "shown" else "hidden" }
-        // What: `trigger` is the plain state the parent reads and the test writes to make the parent compose.
+        // What: `trigger` is the plain state `StateWriter` reads and the test writes to make it compose.
         // Why: the split scope does not read it, so its own change is what composes it.
         val trigger = mutableStateOf(false)
         // What: `answers` holds the derived state and the answers the split scope composed.
         // Why: its one stable parameter never changes, so a second composition can only come from invalidation.
         val answers = DerivedOnlyAnswers(changes)
-        // What: `rule.setContent` draws the parent writing `other` and `plain` while composing, beside a scope reading
-        // only `changes`.
+        // What: `rule.setContent` draws the writer beside the split scope.
         // Why: the split scope must compose again when only the changed derived state invalidates it.
         rule.setContent {
-            if (trigger.value) {
-                other.value = true
-                plain.value = true
-            }
+            StateWriter(trigger, other, plain)
             DerivedOnlyReader(answers)
         }
         rule.waitForIdle()
