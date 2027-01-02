@@ -110,6 +110,11 @@ enum ListingState {
     /// The first caller is still reading the provider.
     Running,
     /// The shared answer every waiter copies.
+    /// What:
+    ///     `Done(SizesAnswer)` holds one finished listing answer that waiters clone.
+    ///     Its sibling `Running` holds no answer yet.
+    /// Why:
+    ///     Every waiter gets the bytes and status the first caller produced.
     Done(SizesAnswer),
     /// The first caller ended without an answer,
     /// so a waiter takes over.
@@ -302,6 +307,13 @@ struct ListingGuard {
     finished: bool,
 }
 
+/// Disarm the guard when the listing published its answer,
+/// and otherwise let its drop mark the listing abandoned.
+/// What:
+///     This implementation owns the normal end of the leader's work.
+///     Its sibling `Drop for ListingGuard` owns the panic and early-return path.
+/// Why:
+///     One guard tracks whether the leader still owes its waiters an answer.
 impl ListingGuard {
     /// Disarm this guard after the listing published its answer.
     /// What:
@@ -319,6 +331,12 @@ impl ListingGuard {
     }
 }
 
+/// Remove an unfinished listing and mark it abandoned for its waiters.
+/// What:
+///     This implementation runs when the leader leaves without calling `finish`.
+///     Its sibling `impl ListingGuard` holds `finish` for the normal end.
+/// Why:
+///     A waiter must wake and take over instead of waiting for ever.
 impl Drop for ListingGuard {
     /// Remove an unfinished listing and mark it abandoned for its waiters.
     /// What:
