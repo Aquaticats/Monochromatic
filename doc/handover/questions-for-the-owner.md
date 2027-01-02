@@ -48,11 +48,11 @@ but the check that runs on each push still uses the released `file-enforcer`,
 `0.1.4-alpha.14`,
 which would turn red for everybody once the line is changed.
 
-- **Release `0.1.4-alpha.15` of `file-enforcer` (recommended)**:
+- Release `0.1.4-alpha.15` of `file-enforcer` (recommended):
   a pre-release on GitHub only.
   After it the nested session is released,
   and so can 21 other crates of ours be that would stop at the same place.
-- **Leave it**:
+- Leave it:
   nothing changes for anybody,
   and the nested session stays at 0.7.1
   until `file-enforcer` is released for another reason.
