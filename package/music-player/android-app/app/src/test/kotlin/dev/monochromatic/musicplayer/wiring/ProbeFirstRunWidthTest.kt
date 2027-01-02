@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.deckLabelAnswers
 import dev.monochromatic.musicplayer.generated.AppWindow
@@ -21,6 +23,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -91,10 +94,12 @@ class ProbeFirstRunWidthTest {
 
     @Test
     fun probe() {
+        RuntimeEnvironment.setFontScale(2f)
         val state = AppWindowState(EmptyFolderNames(), EmptyTrackList())
         window = state
         state.folderTriggerEnabled.value = false
         state.libraryAvailable.value = true
+        state.firstRunState.value = 1
         composeTestRule.setContent {
             generatedScreenHost {
                 deckLabelAnswers(widthBeforeLayout = 360f)
@@ -106,7 +111,6 @@ class ProbeFirstRunWidthTest {
         composeTestRule.waitForIdle()
         out.appendLine("first frame pane=${state.scope_AppWindow_firstRunPaneState != null}")
         composeTestRule.runOnIdle {
-            state.firstRunState.value = 1
             state.firstRunTitle.value = "The device music library can't be read"
             state.firstRunBody.value =
                 "It is open as your library, but access to music on this device was not granted. Allow access, or open a folder instead."
@@ -124,6 +128,8 @@ class ProbeFirstRunWidthTest {
             out.appendLine("pane width=${pane.width.value} assignedWidth=${pane.assignedWidth}")
             info(pane, "pane")
         }
+        out.appendLine("primary stop bounds=" + composeTestRule.onNodeWithTag("primary-stop").getUnclippedBoundsInRoot())
+        out.appendLine("headline bounds=" + composeTestRule.onNodeWithTag("headline", useUnmergedTree = true).getUnclippedBoundsInRoot())
         File("/root/probe-width.txt").writeText(out.toString())
     }
 }
