@@ -247,6 +247,12 @@ class TemplateEditorWindowWiringTest {
         assertEquals("Track rows keeps its own text", TemplateKind.TRACK_ROWS.defaultTemplate, fieldText())
         composeTestRule.onNode(templateRow("Playing track")).performClick()
         composeTestRule.waitForIdle()
-        assertEquals("Playing track keeps its draft", EDITED_TEMPLATE, fieldText())
+        composeTestRule.onNode(selectedTemplateRow("Playing track")).assertExists()
+        assertEquals(
+            "Playing track keeps its draft; the host's own notes: " +
+                org.robolectric.shadows.ShadowLog.getLogs().map { entry -> entry.msg }.filter { note -> "template" in note },
+            EDITED_TEMPLATE,
+            fieldText(),
+        )
     }
 }
