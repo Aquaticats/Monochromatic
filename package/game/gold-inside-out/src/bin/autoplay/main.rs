@@ -7,11 +7,180 @@
 //! buys no gear and no planes,
 //! `careless` never dodges,
 //! and the keys pressed can be written to a file that the game plays back.
+//!
+//! The part under `src/bin/autoplay/`:
+//! `watched_copies.rs` holds `Copy` and `watch`,
+//! which track how one enemy flyer fared while one of your planes was near.
+
+/// What:
+///     `mod watched_copies;` declares the part `src/bin/autoplay/watched_copies.rs`.
+/// Why:
+///     It holds `Copy`,
+///     the record of how one enemy flyer fared,
+///     and `watch`,
+///     which fills that record from the world each frame.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as watchedCopies from './autoplay/watched_copies';
+/// ```
+mod watched_copies;
+/// What:
+///     `use watched_copies::{Copy, watch};` brings two names from the part `src/bin/autoplay/watched_copies.rs`:
+///     `Copy`,
+///     the record of one enemy flyer's time near your planes,
+///     and `watch`,
+///     the function that updates those records from the world each frame.
+/// Why:
+///     `main` keeps a `Vec<Copy>`,
+///     calls `watch` on every step of a `copies` run,
+///     and prints each record with its `line` method at the end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Copy, watch } from './autoplay/watched_copies';
+/// ```
+use watched_copies::{Copy, watch};
+
+/// What:
+///     `use bevy::prelude::*;` brings the names Bevy expects every program to have in reach:
+///     `App` (the program holding the world and its systems),
+///     `World` (the store of entities and their components),
+///     `Entity` (a small handle to one thing in the world),
+///     `Commands`,
+///     `Res`,
+///     `ResMut` and `Query` (how systems spawn and read),
+///     the math types `Vec2`,
+///     `Vec3` and `Quat`,
+///     and the `MinimalPlugins` set.
+///     Bevy is the game engine this game is built on;
+///     its siblings in Rust would be a hand-written loop over plain structs or another engine such as macroquad.
+/// Why:
+///     This program runs the game's own Bevy app without a window,
+///     so it builds an `App`,
+///     reads resources and queries planes and enemies by component type on every step.
+///     The glob import keeps those type names short and matches every other game file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { App, Entity, World, Vec2, Vec3, Quat, Query, Res } from 'bevy';
+/// ```
 use bevy::prelude::*;
+/// What:
+///     `use bevy::state::app::StatesPlugin;` brings `StatesPlugin`,
+///     the Bevy plugin that adds state handling to an `App`.
+///     A state is one value from a fixed set that drives which systems run;
+///     here the game's `Mode` state is `Title`,
+///     `Fly`,
+///     `Won` or `Lost`.
+/// Why:
+///     `MinimalPlugins` leaves state handling out,
+///     and the game's rules switch on `Mode`,
+///     so this headless app adds `StatesPlugin` without adding a window or renderer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StatesPlugin } from 'bevy/state';
+/// ```
 use bevy::state::app::StatesPlugin;
+/// What:
+///     `use bevy::time::TimeUpdateStrategy;` brings `TimeUpdateStrategy`,
+///     the Bevy resource that says how much game time each `app.update()` adds.
+///     Its `FixedTimesteps(1)` variant advances exactly one fixed step per update instead of reading the wall clock;
+///     its siblings are `RealTime` and `ManualDuration`.
+/// Why:
+///     Autoplay runs the game as fast as the processor allows and must see the same game on every run,
+///     so each step must count as one fixed step whatever the real time took.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TimeUpdateStrategy } from 'bevy/time';
+/// // app.insertResource(TimeUpdateStrategy.FixedTimesteps(1))
+/// ```
 use bevy::time::TimeUpdateStrategy;
+/// What:
+///     `use gold_inside_out::game::{bot::*, planes::*, *};` brings the game's rule module from `src/game/mod.rs`
+///     and two of its parts:
+///     from the game module the resources and messages `Mode`,
+///     `Hit`,
+///     `Goals`,
+///     `Scroll`,
+///     `Wallet`,
+///     `Upgrades`,
+///     `Clock`,
+///     `Tally`,
+///     `Pilot`,
+///     `RulesPlugin`,
+///     `one_thread`,
+///     `start_in`,
+///     the components `Plane` and `Body`,
+///     and the submodules `tape`,
+///     `foes`,
+///     `works`,
+///     `sites`,
+///     `weapons`,
+///     `wing` and `think`;
+///     from `src/game/bot.rs` the computer pilot `Bot`,
+///     `BotPlugin`,
+///     `Spend` and `KINDS`;
+///     and from `src/game/planes.rs` the plane kinds and `KINDS`.
+/// Why:
+///     Autoplay drives the same rules as the windowed game and prints their state,
+///     so it needs both the game types and the bot that flies for you.
+///     This file and `src/bin/autoplay/main.rs` are the same module,
+///     so the part `watched_copies.rs` reaches these names through `use super::*;`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as game from 'gold-inside-out/game';
+/// import * as bot from 'gold-inside-out/game/bot';
+/// import * as planes from 'gold-inside-out/game/planes';
+/// ```
 use gold_inside_out::game::{bot::*, planes::*, *};
 
+/// What:
+///     `main` is the program's entry point.
+///     It reads the arguments:
+///     `one`,
+///     `frugal`,
+///     `careless`,
+///     `quiet`,
+///     `calm`,
+///     `copies`,
+///     `hits`,
+///     `last`,
+///     `who`,
+///     `rivals`,
+///     `why`,
+///     `trace`,
+///     `play` with a tape file,
+///     `first=` with a plane kind,
+///     `fleet=` with a list of kinds or `?`,
+///     `late` with a number,
+///     `see=` with a file,
+///     and a bare number of seconds.
+///     It builds a headless Bevy `App` with `MinimalPlugins`,
+///     `StatesPlugin`,
+///     `RulesPlugin` and `BotPlugin`,
+///     one fixed step per update,
+///     and either the replay `tape::Player` or the `Bot`,
+///     then sets the state to `Mode::Fly`,
+///     optionally starts in a named plane,
+///     and calls `app.update()` in a loop until the stage is won or lost or the seconds run out.
+///     Each step it prints the events and statistics the arguments ask for,
+///     and at the end prints the result and the tape or `see` film when asked.
+/// Why:
+///     The program plays the stage without a window,
+///     as fast as it can and without human input,
+///     so balance changes and regressions can be measured in large numbers on a build machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function main(): void {
+///   // read args, build App with MinimalPlugins + states + game rules + bot,
+///   // loop app.update() until won/lost/limit, print the summary.
+/// }
+/// ```
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let has = |w: &str| args.iter().any(|a| a == w);
@@ -172,6 +341,21 @@ fn main() {
             && mode == Mode::Fly
             && w.resource::<Clock>().0 % 15 == 0
         {
+            /// What:
+            ///     `use std::fmt::Write;` brings the `Write` trait from the formatting module into this block.
+            ///     That trait adds `write_fmt` to `String`,
+            ///     which is what the `write!` macro below calls to append formatted text to a string.
+            ///     The sibling a reader might expect is `std::io::Write`,
+            ///     which writes bytes to a file or a pipe and is a different trait.
+            /// Why:
+            ///     The `film` string collects one line per record for the `see=` file,
+            ///     and `write!` into a `String` needs `fmt::Write` in scope.
+            ///
+            /// In TS you'd write (pseudocode):
+            /// ```ts
+            /// // No import needed: template strings and `+=` do this.
+            /// film += `T ${seconds.toFixed(2)} ${scrollY.toFixed(1)} ...\n`;
+            /// ```
             use std::fmt::Write;
             let _ = write!(film, "T {:.2} {:.1} {} {} {}\n", g.seconds, w.resource::<Scroll>().y, g.wrecked, w.resource::<Wallet>().gold, w.get_resource::<Bot>().map_or(String::new(), |b| b.says()));
             let guns = (w.resource::<Pilot>().guns, w.resource::<wing::Wingman>().stick.guns);
@@ -242,119 +426,6 @@ fn main() {
             last = g.seconds as u32 / 30;
             let y = w.resource::<Scroll>().y;
             println!("{:6.1}s y {y:4.0}", g.seconds);
-        }
-    }
-}
-
-/// How one enemy flyer fared while one of your planes was near.
-#[derive(Default)]
-struct Copy {
-    id: u32,
-    name: &'static str,
-    /// Seconds near one of yours,
-    /// of those on the screen,
-    /// behind the one nearest to it,
-    /// and in the sights
-    /// of any of yours.
-    near: f32,
-    seen: f32,
-    behind: f32,
-    bare: f32,
-    /// Loads fired,
-    /// harm it did,
-    /// and harm done to it.
-    strikes: u32,
-    hits: u32,
-    dealt: f32,
-    hurt: f32,
-    hull: f32,
-    burst: u32,
-    volleys: u32,
-    /// Seconds in which it neither fired nor lost hull:
-    /// now,
-    /// and the longest stretch with its middle place.
-    quiet: f32,
-    sum: Vec3,
-    worst: (f32, Vec3),
-    /// Seconds loaded without firing.
-    ready: f32,
-    alive: bool,
-}
-impl Copy {
-    fn line(&self) -> String {
-        format!(
-            "COPY {} | near {:.1} seen {:.1} behind {:.1} bare {:.1} ready {:.1} | strikes {} hits {} dealt {:.0} | hurt {:.0} {} | quiet {:.1} at {:.0?}",
-            self.name.replace(' ', "_"), self.near, self.seen, self.behind, self.bare, self.ready, self.strikes, self.hits, self.dealt, self.hurt, if self.alive { "left" } else if self.hull <= 0.0 { "killed" } else { "gone" }, self.worst.0, self.worst.1
-        )
-    }
-}
-fn watch(w: &mut World, all: &mut Vec<Copy>, harm: &[(Entity, f32)]) {
-    let dt = 1.0 / 60.0;
-    let up = w.resource::<Upgrades>().clone();
-    let marks = think::marks(w.query::<(Entity, &Plane, &Body)>().iter(w), &up);
-    let (y, z) = (w.resource::<Scroll>().y, w.query::<(&Plane, &Body)>().iter(w).find(|(p, _)| p.lead).map_or(20.0, |(_, b)| b.pos.z));
-    for c in all.iter_mut() {
-        c.alive = false;
-    }
-    let mut foes: Vec<(foes::Foe, Body)> = w.query::<(&foes::Foe, &Body)>().iter(w).filter(|(f, _)| f.kind.flies()).map(|(f, b)| (f.clone(), *b)).collect();
-    foes.sort_by_key(|x| x.1.id);
-    for (f, b) in &foes {
-        let Some(m) = marks.iter().min_by(|p, q| p.at.distance(b.pos).total_cmp(&q.at.distance(b.pos))) else { continue };
-        let d = b.pos - m.at;
-        let i = match all.iter().position(|c| c.id == b.id) {
-            Some(i) => i,
-            None if d.length() < 120.0 => {
-                all.push(Copy { id: b.id, name: f.kind.name(), hull: f.hull, volleys: f.volleys, ..default() });
-                all.len() - 1
-            }
-            None => continue,
-        };
-        let c = &mut all[i];
-        c.alive = true;
-        let (lost, fired) = (c.hull - f.hull, if f.stats().burst > 1 { f.burst > c.burst } else { f.volleys > c.volleys });
-        c.volleys = f.volleys;
-        c.hull = f.hull;
-        c.hurt += lost.max(0.0);
-        c.strikes += fired as u32;
-        c.burst = f.burst;
-        if d.length() > 120.0 {
-            (c.quiet, c.sum) = (0.0, Vec3::ZERO);
-            continue;
-        }
-        let (lo, hi) = gold_inside_out::tuning::seen(b.pos.z, z);
-        c.near += dt;
-        c.seen += dt * ((lo + 2.0..hi + 2.0).contains(&(b.pos.y - y))) as u32 as f32;
-        c.behind += dt * (d.y < 0.0) as u32 as f32;
-        c.bare += dt * marks.iter().any(|m| think::in_sights(m, b.pos, f.stats().size * f.stats().hit) > 0.5) as u32 as f32;
-        c.ready += dt * (f.cool <= 0.0 && f.burst == 0) as u32 as f32;
-        if fired || lost > 0.0 || f.burst > 0 {
-            (c.quiet, c.sum) = (0.0, Vec3::ZERO);
-        } else {
-            c.quiet += dt;
-            c.sum += d * dt;
-            if c.quiet > c.worst.0 {
-                c.worst = (c.quiet, c.sum / c.quiet);
-            }
-        }
-    }
-    for c in all.iter_mut().filter(|c| !c.alive && c.hull > 0.0 && c.near > 0.0) {
-        // It was there a moment ago: whatever took it took the rest of its hull.
-        c.hull = c.hull.min(0.0);
-    }
-    // Whose hit it was, by the harm it does.
-    for (_, amount) in harm {
-        let name = match amount {
-            a if (a - 22.0).abs() < 0.01 => "rival Longbow",
-            a if (a - 20.0).abs() < 0.01 => "rival Scythe",
-            a if (a - 18.0).abs() < 0.3 => "rival Falcon",
-            a if [8.0, 6.4, 5.12, 4.096].iter().any(|k| (a - k).abs() < 0.01) => "rival Tempest",
-            a if (a - 4.0).abs() < 0.01 => "rival Broadside",
-            a if (a - 1.0).abs() < 0.01 => "rival Cinder",
-            _ => continue,
-        };
-        if let Some(c) = all.iter_mut().filter(|c| c.name == name && c.alive).min_by(|a, b| a.quiet.total_cmp(&b.quiet)) {
-            c.hits += 1;
-            c.dealt += amount;
         }
     }
 }
