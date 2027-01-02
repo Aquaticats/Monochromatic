@@ -32,11 +32,12 @@ use super::connect_or_start;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Build, BuildAnswer, receive_build, send_answer, send_build } from '../the_build_a_client_and_a_server_compare/the_build_and_its_messages.js';
+/// import { Build, BuildAnswer, receive_answer, receive_build, send_answer, send_build } from '../the_build_a_client_and_a_server_compare/the_build_and_its_messages.js';
 /// ```
 use crate::the_build_a_client_and_a_server_compare::the_build_and_its_messages::{
     Build,
     BuildAnswer,
+    receive_answer,
     receive_build,
     send_answer,
     send_build,
