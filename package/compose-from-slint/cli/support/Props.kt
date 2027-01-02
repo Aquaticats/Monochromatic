@@ -24,6 +24,22 @@ import androidx.compose.runtime.getValue
 // import type { MutableState } from '@compose/runtime';
 // ```
 import androidx.compose.runtime.MutableState
+// What: `import androidx.compose.runtime.State` names Compose's read-only state-holder type.
+// Why: a cached binding holds the derived state whose reads a composition observes.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { State } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.State
+// What: `import androidx.compose.runtime.derivedStateOf` creates a cached value Compose recomputes only when an input changes.
+// Why: a scope reading a cached visible binding observes one derived state whose value changes when the inputs do.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { derivedStateOf } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.compositionLocalOf
 
 // What: `import androidx.compose.runtime.mutableStateOf` creates a Compose state cell whose reads are tracked.
@@ -489,6 +505,14 @@ class Prop<T>(
     // live = false
     // ```
     live: Boolean = false,
+    // What: `cachedBinding: Boolean = false` says whether a binding's value is kept in a Compose derived state.
+    // Why: a scope reading an element's bound `visible` watches that derived state, so a sibling's change to the group tree cannot drop its wake-up.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // cachedBinding = false
+    // ```
+    private val cachedBinding: Boolean = false,
 ) {
     // What: `private var delegate: Prop<T>? = null` points this property to another property it is linked with.
     // Why: a two-way link makes two properties one; writes and reads follow the delegate chain to the property that
@@ -564,6 +588,15 @@ class Prop<T>(
     // private binding: (() -> T) | undefined = undefined;
     // ```
     private var binding: (() -> T)? = null
+
+    // What: `private var bindingDerived: State<T>? = null` holds the derived state of a cached binding.
+    // Why: a scope that reads the property observes one derived state instead of the states its binding reads directly.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private bindingDerived: State<T> | undefined = undefined;
+    // ```
+    private var bindingDerived: State<T>? = null
 
     // What: `private var hasBinding: Boolean = false` says whether a binding is installed.
     // Why: every read of a plain stored property otherwise paid a state read to learn it has no binding.
@@ -877,6 +910,8 @@ class Prop<T>(
         val wasBoundOrAnimated = owner.hasBinding || owner.hasAnimatedTrack
         // `binding = null` removes the recomputing expression.
         owner.binding = null
+        // A new value discards the derived state of the old binding.
+        owner.bindingDerived = null
         // The fast lookup now sees no binding or animation track.
         owner.hasBinding = false
         owner.animatedTrack = null
@@ -947,6 +982,11 @@ class Prop<T>(
                 val bound = owner.binding
                 if (bound != null) {
                     if (SlintPropEvaluations.enabled) SlintPropEvaluations.record(owner)
+                    // A cached binding reads through one derived state, so its reader follows that state.
+                    if (owner.cachedBinding) {
+                        val derived = owner.bindingDerived ?: derivedStateOf(bound).also { owner.bindingDerived = it }
+                        return derived.value
+                    }
                     return bound.invoke()
                 }
             }
@@ -976,6 +1016,8 @@ class Prop<T>(
         val wasBoundOrAnimated = owner.hasBinding || owner.hasAnimatedTrack
         // A constant replaces any binding.
         owner.binding = null
+        // A constant discards the derived state of the old binding.
+        owner.bindingDerived = null
         owner.hasBinding = false
         // A constant also replaces any animation track.
         owner.animatedTrack = null
@@ -1006,6 +1048,8 @@ class Prop<T>(
         owner.hasAnimatedTrack = false
         // The closure becomes the source of this property's value.
         owner.binding = compute
+        // A new binding discards the derived state of the old binding.
+        owner.bindingDerived = null
         owner.hasBinding = true
         // A binding installed on an unread property with a changed callback makes its first bound value the baseline.
         if (owner.hasChangeBaseline && !owner.hasBeenRead) {

@@ -267,7 +267,8 @@ open class ItemState : SlintLayoutInfoSource {
     // Why: the conformance bench and UI tests find the drawn element by its written `.slint` name.
     val slintTestId = Prop("")
     // Whether the element is drawn, answers touches and is read aloud.
-    val visible = Prop(true)
+    // Its binding is kept in a derived state, so a scope that reads it keeps its wake-up when another component's groups move.
+    val visible = Prop(true, cachedBinding = true)
     // Opacity from 0 to 1.
     val opacity = Prop(1f)
     // What a screen reader announces the element as, or null for the element's natural role.
