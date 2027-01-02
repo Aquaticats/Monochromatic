@@ -10,6 +10,17 @@
 //! ```
 
 /// What:
+///  What a new client met on its connection.
+///  Its sibling is the connection trait the closure reads.
+/// Why:
+///  The verdict says whether the connection was silent or closed without a word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ServerAnswer } from './index.ts';
+/// ```
+use crate::ServerAnswer;
+/// What:
 ///  One connection from a new client to the server.
 ///  Its siblings are the Unix and loopback sockets that implement it.
 /// Why:
@@ -200,8 +211,9 @@ pub(crate) fn probe_new_client(
             let read_bounded: bool = connection.set_read_timeout(remaining).is_ok();
             if write_bounded && read_bounded {
                 let _ = connection.write_all(server.first_words);
-                if (server.said_something)(connection.as_mut()) {
-                    return Ok(());
+                match (server.said_something)(connection.as_mut()) {
+                    ServerAnswer::SaidSomething => return Ok(()),
+                    ServerAnswer::SaidNothing | ServerAnswer::ClosedWithoutWord => {}
                 }
             }
         }

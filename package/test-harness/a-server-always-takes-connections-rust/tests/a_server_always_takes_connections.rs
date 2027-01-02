@@ -8,7 +8,7 @@
 //! ```ts
 //! // for (const fault of faults) expect(() => new TestServer(fault).check()).to...
 //! ```
-#![cfg(unix)]
+#![cfg(target_os = "linux")]
 
 use monochromatic_empty_home as _;
 
@@ -26,6 +26,11 @@ const NO_OPEN_FILE_IS_LEFT: &str = "it has no open file left";
 const NO_FURTHER_THREAD: &str = "the system gives it no further thread";
 const JUST_STARTED: &str = "it has just started, and is not ready for work yet";
 const ENDING_AND_WAITING: &str = "it is ending, and still waits for work it began";
+/// The fixed number of silent and partial clients the old check held together.
+const OLD_FIXED_CLIENT_COUNT: usize = 16 + 16;
+/// A capacity one above the old fixed client count,
+/// so the old check left its probe a free slot.
+const CAPACITY_ABOVE_THE_OLD_FIXED_CLIENT_COUNT: usize = OLD_FIXED_CLIENT_COUNT + 1;
 
 fn failure_of(fault: Fault) -> String {
     let server = TestServer::new(fault);
@@ -54,6 +59,40 @@ fn handling_clients_on_the_accepting_thread_fails_when_work_is_stuck_and_clients
         failure.contains(CLIENTS_THAT_SAY_NOTHING),
         "the failure must name the silent-client state:\n{failure}"
     );
+    assert!(
+        failure.contains("a connection without a word after"),
+        "the failure must say the client got a connection without a word and after how long:\n{failure}"
+    );
+}
+
+#[test]
+fn a_server_serving_more_clients_than_the_old_check_held_fails_when_silent_clients_exceed_it() {
+    let server = TestServer::new(Fault::StopsAtItsCapacity)
+        .with_serves_at_once(CAPACITY_ABOVE_THE_OLD_FIXED_CLIENT_COUNT);
+    let error = server
+        .check(Some(RED_BOUND))
+        .expect_err("a server that stops above its capacity must fail when more silent clients arrive");
+    let failure: String = error.to_string();
+    assert!(
+        failure.contains(CLIENTS_THAT_SAY_NOTHING),
+        "the failure must name the silent-client state:\n{failure}"
+    );
+}
+
+#[test]
+fn removing_the_socket_when_ending_passes_the_ending_state() {
+    let server = TestServer::new(Fault::RemovesSocketWhileEnding);
+    server
+        .check(Some(RED_BOUND))
+        .expect("a server that removes its socket while ending closes its door and must pass");
+}
+
+#[test]
+fn refusing_connections_when_ending_passes_the_ending_state() {
+    let server = TestServer::new(Fault::RefusesWhileEnding);
+    server
+        .check(Some(RED_BOUND))
+        .expect("a server whose socket refuses connections while ending closes its door and must pass");
 }
 
 #[test]
@@ -66,6 +105,10 @@ fn stopping_at_no_open_file_left_fails_for_that_state_only() {
     assert!(
         !failure.contains(NO_FURTHER_THREAD),
         "the no-open-file fault must not be reported as the no-thread state:\n{failure}"
+    );
+    assert!(
+        failure.contains("a connection without a word after"),
+        "the failure must say the client got a connection without a word and after how long:\n{failure}"
     );
 }
 
@@ -80,6 +123,10 @@ fn keeping_the_door_open_while_ending_fails_for_that_state_only() {
         !failure.contains(NO_OPEN_FILE_IS_LEFT),
         "the ending fault must not be reported as the no-open-file state:\n{failure}"
     );
+    assert!(
+        failure.contains("a connection without a word after"),
+        "the failure must say the client got a connection without a word and after how long:\n{failure}"
+    );
 }
 
 #[test]
@@ -89,6 +136,10 @@ fn needing_a_thread_fails_when_the_system_gives_no_further_thread() {
         failure.contains(NO_FURTHER_THREAD),
         "the failure must name the no-further-thread state:\n{failure}"
     );
+    assert!(
+        failure.contains("a connection closed without a word after"),
+        "the failure must say the client got a connection closed without a word and after how long:\n{failure}"
+    );
 }
 
 #[test]
@@ -97,5 +148,9 @@ fn binding_late_after_starting_fails_the_just_started_state() {
     assert!(
         failure.contains(JUST_STARTED),
         "the failure must name the just-started state:\n{failure}"
+    );
+    assert!(
+        failure.contains("no connection after"),
+        "the failure must say the client got no connection and after how long:\n{failure}"
     );
 }

@@ -112,6 +112,9 @@ use std::time::Duration;
 
 /// The process start and limits of the check.
 mod a_server_process_the_check_starts;
+/// The running server's open-file and thread limits,
+/// set with `prlimit`.
+mod limits_of_the_running_server;
 /// The six states and what brings the server into each.
 mod the_six_states;
 /// One new client's bounded wait for a connection and a word.
@@ -172,6 +175,27 @@ pub trait ServerConnection: Read + Write {
 }
 
 /// What:
+///  What a new client met on its connection after sending its first words.
+///  Its sibling is the verdict text in the failure message.
+/// Why:
+///  The check must say whether the connection was silent,
+///  closed without a word,
+///  or answered.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ServerAnswer = 'said something' | 'said nothing' | 'closed without a word';
+/// ```
+pub enum ServerAnswer {
+    /// The server sent at least one byte back.
+    SaidSomething,
+    /// The server took the connection and stayed silent until the bound ran out.
+    SaidNothing,
+    /// The server closed the connection before saying a word.
+    ClosedWithoutWord,
+}
+
+/// What:
 ///  The bound methods for a local Unix socket connection.
 ///  Its siblings are the loopback and passed-socket connections a later caller supplies.
 /// Why:
@@ -181,7 +205,6 @@ pub trait ServerConnection: Read + Write {
 /// ```ts
 /// class UnixStream implements ServerConnection { ... }
 /// ```
-#[cfg(unix)]
 impl ServerConnection for std::os::unix::net::UnixStream {
     /// Bounds how long a read from this socket waits.
     fn set_read_timeout(
@@ -214,9 +237,10 @@ impl ServerConnection for std::os::unix::net::UnixStream {
 ///   start: () => Command;
 ///   connect: (timeLeftMs: number) => ServerConnection;
 ///   firstWords: Uint8Array;
-///   saidSomething: (connection: ServerConnection) => boolean;
+///   saidSomething: (connection: ServerConnection) => ServerAnswer;
 ///   makeWorkStick: (boundMs: number) => unknown;
 ///   askToEnd: (boundMs: number) => void;
+///   servesAtOnce: number;
 ///   boundMs?: number;
 /// };
 /// ```
@@ -269,9 +293,9 @@ pub struct ServerUnderCheck<'a> {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// // saidSomething: (connection) => connection.readByte().then(() => true, () => false);
+    /// // saidSomething: (connection) => connection.readByte().then(() => 'said something', 'said nothing');
     /// ```
-    pub said_something: &'a dyn Fn(&mut dyn ServerConnection) -> bool,
+    pub said_something: &'a dyn Fn(&mut dyn ServerConnection) -> ServerAnswer,
     /// What:
     ///  Makes all the server's work stick,
     ///  and returns a guard the check holds until the state ends.
@@ -297,6 +321,19 @@ pub struct ServerUnderCheck<'a> {
     /// // askToEnd: (bound) => { connect(); send('end'); await readAckWithin(bound); };
     /// ```
     pub ask_to_end: &'a dyn Fn(Duration) -> io::Result<()>,
+    /// What:
+    ///  How many clients the server serves at once.
+    ///  Its siblings are the silent and partial-message client counts the check derives from it.
+    /// Why:
+    ///  The saying-nothing state holds that many silent clients,
+    ///  that many clients that stop mid-message,
+    ///  and a few more.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // servesAtOnce: 4;
+    /// ```
+    pub serves_at_once: usize,
     /// What:
     ///  The caller's bound for each new client and setup wait,
     ///  or `None` for `DEFAULT_BOUND`.

@@ -11,6 +11,7 @@
 //! ```
 
 use a_server_always_takes_connections::{
+    ServerAnswer,
     ServerConnection,
     ServerTookNobody,
     ServerUnderCheck,
@@ -80,6 +81,12 @@ pub enum Fault {
     StopsWhenNoOpenFileIsLeft,
     /// Sets itself ending but never lets the accept loop answer another client.
     KeepsDoorOpenWhileEnding,
+    /// Removes its socket path when it is asked to end.
+    RemovesSocketWhileEnding,
+    /// Exits when it is asked to end and leaves its socket path behind.
+    RefusesWhileEnding,
+    /// Stops accepting once it holds as many clients as it serves at once.
+    StopsAtItsCapacity,
     /// Needs a new thread for every connection and drops the client when none can start.
     NeedsAThread,
     /// Sleeps before binding its socket,
@@ -97,6 +104,9 @@ impl Fault {
             Fault::HandlesClientsOnTheAcceptingThread => "handles-on-accepting-thread",
             Fault::StopsWhenNoOpenFileIsLeft => "stops-at-no-open-file",
             Fault::KeepsDoorOpenWhileEnding => "keeps-door-open-while-ending",
+            Fault::RemovesSocketWhileEnding => "removes-socket-while-ending",
+            Fault::RefusesWhileEnding => "refuses-while-ending",
+            Fault::StopsAtItsCapacity => "stops-at-its-capacity",
             Fault::NeedsAThread => "needs-a-thread",
             Fault::BindsLateAfterStarting => "binds-late",
             Fault::Right => "right",
@@ -109,6 +119,9 @@ impl Fault {
             "handles-on-accepting-thread" => Fault::HandlesClientsOnTheAcceptingThread,
             "stops-at-no-open-file" => Fault::StopsWhenNoOpenFileIsLeft,
             "keeps-door-open-while-ending" => Fault::KeepsDoorOpenWhileEnding,
+            "removes-socket-while-ending" => Fault::RemovesSocketWhileEnding,
+            "refuses-while-ending" => Fault::RefusesWhileEnding,
+            "stops-at-its-capacity" => Fault::StopsAtItsCapacity,
             "needs-a-thread" => Fault::NeedsAThread,
             "binds-late" => Fault::BindsLateAfterStarting,
             "right" => Fault::Right,
@@ -124,6 +137,8 @@ pub struct TestServer {
     pub fault: Fault,
     /// The local socket path where the server listens.
     pub socket: PathBuf,
+    /// How many clients the check tells the server it serves at once.
+    pub serves_at_once: usize,
 }
 
 impl TestServer {
@@ -139,7 +154,17 @@ impl TestServer {
         return TestServer {
             fault,
             socket,
+            serves_at_once: WORKERS,
         };
+    }
+
+    /// Sets how many clients the server serves at once.
+    pub fn with_serves_at_once(
+        mut self,
+        serves_at_once: usize,
+    ) -> TestServer {
+        self.serves_at_once = serves_at_once;
+        return self;
     }
 
     /// Runs the check with this server and the caller's bound.
@@ -150,6 +175,7 @@ impl TestServer {
         let executable: PathBuf = std::env::current_exe().expect("find this test binary");
         let start_fault: Fault = self.fault;
         let start_socket: PathBuf = self.socket.clone();
+        let start_serves_at_once: usize = self.serves_at_once;
         let start = move || -> Command {
             let mut command = Command::new(&executable);
             command.args([
@@ -160,6 +186,10 @@ impl TestServer {
             ]);
             command.env("AL_CHECK_SMALL_SERVER_FAULT", start_fault.word());
             command.env("AL_CHECK_SMALL_SERVER_SOCKET", &start_socket);
+            command.env(
+                "AL_CHECK_SMALL_SERVER_SERVES_AT_ONCE",
+                start_serves_at_once.to_string(),
+            );
             command
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
@@ -171,12 +201,18 @@ impl TestServer {
             let stream = UnixStream::connect(&connect_socket)?;
             return Ok(Box::new(stream) as Box<dyn ServerConnection>);
         };
-        let said_something = |connection: &mut dyn ServerConnection| -> bool {
+        let said_something = |connection: &mut dyn ServerConnection| -> ServerAnswer {
             let mut word: [u8; 16] = [0; 16];
             match connection.read(&mut word) {
-                Ok(0) => return false,
-                Ok(_) => return true,
-                Err(_) => return false,
+                Ok(0) => return ServerAnswer::ClosedWithoutWord,
+                Ok(_) => return ServerAnswer::SaidSomething,
+                Err(error)
+                    if error.kind() == io::ErrorKind::ConnectionReset
+                        || error.kind() == io::ErrorKind::BrokenPipe =>
+                {
+                    return ServerAnswer::ClosedWithoutWord;
+                }
+                Err(_) => return ServerAnswer::SaidNothing,
             }
         };
         let work_socket: PathBuf = self.socket.clone();
@@ -216,6 +252,7 @@ impl TestServer {
             said_something: &said_something,
             make_work_stick: &make_work_stick,
             ask_to_end: &ask_to_end,
+            serves_at_once: self.serves_at_once,
             bound,
         };
         return a_server_always_takes_connections(server);
@@ -236,22 +273,41 @@ fn serve_a_small_server() {
     let socket: PathBuf = PathBuf::from(
         std::env::var_os("AL_CHECK_SMALL_SERVER_SOCKET").expect("a small server socket path"),
     );
-    return run_small_server(Fault::from_word(fault_word.as_str()), &socket);
+    let serves_at_once: usize = std::env::var("AL_CHECK_SMALL_SERVER_SERVES_AT_ONCE")
+        .expect("a small server capacity")
+        .parse()
+        .expect("a small server capacity is a number");
+    return run_small_server(
+        Fault::from_word(fault_word.as_str()),
+        &socket,
+        serves_at_once,
+    );
 }
 
 /// The state of one small server process.
 struct ServerState {
     /// How many connections are doing work right now.
     active_work: AtomicUsize,
+    /// How many connections the server has accepted and not yet finished.
+    open_connections: AtomicUsize,
     /// Whether an ending request has been taken.
     ending: AtomicBool,
+    /// The socket path the server removes when the ending fault asks it to.
+    socket: PathBuf,
 }
 
 /// Runs the small server with one fault until it is killed.
 fn run_small_server(
     fault: Fault,
     socket: &Path,
+    serves_at_once: usize,
 ) {
+    if fault == Fault::StopsWhenNoOpenFileIsLeft {
+        raise_limit_to_its_hard_max(libc::RLIMIT_NOFILE);
+    }
+    if fault == Fault::NeedsAThread {
+        raise_limit_to_its_hard_max(libc::RLIMIT_NPROC);
+    }
     if fault == Fault::BindsLateAfterStarting {
         thread::sleep(LATE_BIND_DELAY);
     }
@@ -262,9 +318,16 @@ fn run_small_server(
         Some(std::fs::File::open("/dev/null").expect("the small server opens its reserve"));
     let state: Arc<ServerState> = Arc::new(ServerState {
         active_work: AtomicUsize::new(0),
+        open_connections: AtomicUsize::new(0),
         ending: AtomicBool::new(false),
+        socket: socket.to_path_buf(),
     });
     loop {
+        if fault == Fault::StopsAtItsCapacity
+            && state.open_connections.load(Ordering::Relaxed) >= serves_at_once
+        {
+            sleep_stuck();
+        }
         let result = listener.accept();
         let (mut stream, _address) = match result {
             Ok(pair) => pair,
@@ -281,15 +344,18 @@ fn run_small_server(
             }
             Err(_) => continue,
         };
+        state.open_connections.fetch_add(1, Ordering::Relaxed);
         if state.ending.load(Ordering::Relaxed) {
             if fault == Fault::KeepsDoorOpenWhileEnding {
                 sleep_stuck();
             }
-            let _ = stream.write_all(b"ending\n");
+            finish_ending(fault, &mut stream, &state);
+            state.open_connections.fetch_sub(1, Ordering::Relaxed);
             continue;
         }
         if fault == Fault::HandlesClientsOnTheAcceptingThread {
-            handle_on_accepting_thread(&mut stream, &state);
+            handle_on_accepting_thread(fault, &mut stream, &state);
+            state.open_connections.fetch_sub(1, Ordering::Relaxed);
             continue;
         }
         let reader_state: Arc<ServerState> = Arc::clone(&state);
@@ -300,19 +366,27 @@ fn run_small_server(
                     sleep_stuck();
                 }
                 let _ = stream.write_all(b"full\n");
+                state.open_connections.fetch_sub(1, Ordering::Relaxed);
                 continue;
             }
-            Err(_) => continue,
+            Err(_) => {
+                state.open_connections.fetch_sub(1, Ordering::Relaxed);
+                continue;
+            }
         };
         let spawn = thread::Builder::new().spawn(move || {
-            handle_connection(reader_stream, reader_state);
+            let copies: Arc<ServerState> = Arc::clone(&reader_state);
+            handle_connection(fault, reader_stream, reader_state);
+            copies.open_connections.fetch_sub(1, Ordering::Relaxed);
         });
         if spawn.is_err() {
             if fault == Fault::NeedsAThread {
                 drop(stream);
+                state.open_connections.fetch_sub(1, Ordering::Relaxed);
                 continue;
             }
-            handle_connection(stream, Arc::clone(&state));
+            handle_connection(fault, stream, Arc::clone(&state));
+            state.open_connections.fetch_sub(1, Ordering::Relaxed);
         }
     }
 }
@@ -320,6 +394,7 @@ fn run_small_server(
 /// Handles a client completely on the accepting thread,
 /// the fault of the first small server.
 fn handle_on_accepting_thread(
+    fault: Fault,
     stream: &mut UnixStream,
     state: &ServerState,
 ) {
@@ -331,7 +406,7 @@ fn handle_on_accepting_thread(
         b"stick\n" => sleep_stuck(),
         b"end\n" => {
             state.ending.store(true, Ordering::Relaxed);
-            let _ = stream.write_all(b"ending\n");
+            finish_ending(fault, stream, state);
         }
         _ => {
             let _ = stream.write_all(b"hi\n");
@@ -339,8 +414,26 @@ fn handle_on_accepting_thread(
     }
 }
 
+/// Answers that the server is ending,
+/// and closes its door as the fault asks.
+fn finish_ending(
+    fault: Fault,
+    stream: &mut UnixStream,
+    state: &ServerState,
+) {
+    let _ = stream.write_all(b"ending\n");
+    match fault {
+        Fault::RemovesSocketWhileEnding => {
+            let _ = std::fs::remove_file(&state.socket);
+        }
+        Fault::RefusesWhileEnding => std::process::exit(0),
+        _ => {}
+    }
+}
+
 /// Handles one accepted client in its reader thread.
 fn handle_connection(
+    fault: Fault,
     mut stream: UnixStream,
     state: Arc<ServerState>,
 ) {
@@ -361,7 +454,7 @@ fn handle_connection(
         }
         b"end\n" => {
             state.ending.store(true, Ordering::Relaxed);
-            let _ = stream.write_all(b"ending\n");
+            finish_ending(fault, &mut stream, &state);
         }
         _ => {
             if take_work_slot(&state) {
@@ -414,6 +507,25 @@ fn take_work_slot(state: &ServerState) -> bool {
             Ok(_) => return true,
             Err(actual) => current = actual,
         }
+    }
+}
+
+/// Raises one soft limit back to the hard limit the child inherited from the test process.
+fn raise_limit_to_its_hard_max(resource: libc::__rlimit_resource_t) {
+    // SAFETY: `getrlimit` and `setrlimit` write and read only the local `found` value for this process.
+    unsafe {
+        let mut found = libc::rlimit {
+            rlim_cur: 0,
+            rlim_max: 0,
+        };
+        if libc::getrlimit(resource, &raw mut found) != 0 {
+            return;
+        }
+        let raised = libc::rlimit {
+            rlim_cur: found.rlim_max,
+            rlim_max: found.rlim_max,
+        };
+        let _ = libc::setrlimit(resource, &raw const raised);
     }
 }
 
