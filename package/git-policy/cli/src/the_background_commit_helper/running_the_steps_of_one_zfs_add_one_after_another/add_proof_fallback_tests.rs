@@ -1235,6 +1235,7 @@ fn the_last_line_names_node_modules_only_when_the_worktree_has_it() {
     let repair: TheAddsRepair = TheAddsRepair {
         queued: false,
         needs_a_step: false,
+        without_a_package_repair: false,
     };
     let line: String = what_the_worktree_has_and_what_comes(&repair, false, has_node_modules);
     assert!(
@@ -1380,7 +1381,7 @@ fn the_fallback_copy_takes_the_first_commands_entries_and_leaves_the_caches_for_
 fn run_fallback_ignored_copy_control(
     fixture_name: &str,
     prepare: &dyn Fn(&Path, &Path),
-    check: &dyn Fn(&Path),
+    check: &dyn Fn(&Path, &TheAddsRepair),
 ) {
     let root: PathBuf = std::fs::canonicalize(fixture(fixture_name)).expect("the root");
     let repo: PathBuf =
@@ -1494,10 +1495,61 @@ fn run_fallback_ignored_copy_control(
         out: RefCell::new(Vec::new()),
         holder_wait: TheWaitForAHolderToLeave::for_an_add(),
     };
-    let _repair: TheAddsRepair = finish_the_ignored_state_and_repair(&steps)
+    let repair: TheAddsRepair = finish_the_ignored_state_and_repair(&steps)
         .expect("the fallback copy keeps what stands and finishes");
-    check(slot.as_path());
+    check(slot.as_path(), &repair);
     remove(root.as_path());
+}
+
+/// What:
+///  The ZFS add's finish in a folder with a pnpm lockfile and no chromapm plan
+///  queues nothing and says nothing about package repair.
+/// Why:
+///  The owner decided the wrapper knows no package manager but chromapm,
+///  and chromapm refuses a folder without `chromapm.plan.jsonc`;
+///  this is the ZFS way of an add,
+///  beside the copy way's control.
+#[test]
+fn a_fallback_add_in_a_folder_with_no_chromapm_plan_queues_nothing_and_says_nothing_about_packages()
+{
+    run_fallback_ignored_copy_control(
+        "fallback-no-chromapm-plan",
+        &|_repo, slot| {
+            std::fs::write(slot.join("pnpm-lock.yaml"), b"lockfileVersion: '9.0'\n")
+                .expect("the lockfile");
+            std::fs::create_dir_all(slot.join("node_modules/dep").as_path())
+                .expect("the copied node_modules");
+        },
+        &|slot, repair| {
+            assert!(
+                !repair.queued && !repair.needs_a_step,
+                "the add reported package work in a folder with no chromapm plan: queued={} needs_a_step={}",
+                repair.queued,
+                repair.needs_a_step
+            );
+            let line: String = what_the_worktree_has_and_what_comes(
+                repair,
+                false,
+                slot.join("node_modules").exists(),
+            );
+            assert!(
+                !line.contains("package-manager") && !line.contains("package state"),
+                "the add said something about package repair: {line}"
+            );
+            let root: &Path = slot
+                .parent()
+                .and_then(|folder| return folder.parent())
+                .expect("the fixture root");
+            let work: PathBuf =
+                crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(
+                    root.join("checkout/.git").as_path(),
+                );
+            assert!(
+                !work.exists(),
+                "a record was queued for a folder with no chromapm plan"
+            );
+        },
+    );
 }
 
 /// What:
@@ -1535,7 +1587,7 @@ fn a_fallback_keeps_a_tracked_path_the_main_checkout_ignores_and_copies_the_rest
                 ],
             );
         },
-        &|slot| {
+        &|slot, _repair| {
             assert_eq!(
                 std::fs::read(slot.join("node_modules/data")).expect("kept file"),
                 b"branch\n",
@@ -1570,7 +1622,7 @@ fn a_repeat_fallback_keeps_a_copied_file_that_changed_in_the_main_checkout() {
             std::fs::write(slot.join("node_modules/data"), b"old copy\n")
                 .expect("the copied file that stands");
         },
-        &|slot| {
+        &|slot, _repair| {
             assert_eq!(
                 std::fs::read(slot.join("node_modules/data")).expect("kept file"),
                 b"old copy\n",
