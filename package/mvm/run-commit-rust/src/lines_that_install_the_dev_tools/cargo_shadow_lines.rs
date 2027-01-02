@@ -157,6 +157,7 @@ pub const CARGO_SHADOW_SOURCE_FOLDERS: &[&str] = &[
     "package/dependency-catalog/core-native",
     "package/disposable-test-folders/core-rust",
     "package/installing-a-user-unit/core-rust",
+    "package/no-shadow-starts-a-shadow/core-rust",
     "package/old-leftover-removal/core-rust",
     "package/parallel-work-within-a-budget/core-rust",
     "package/quoting-a-word-for-every-shell/core-rust",

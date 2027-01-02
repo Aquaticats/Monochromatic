@@ -159,12 +159,20 @@ name = "monochromatic-empty-home"
 version = "0.1.0-alpha.1"
 
 [[package]]
+name = "monochromatic-no-shadow-starts-a-shadow"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "monochromatic-search-shadow"
 version = "0.2.3-alpha.19"
 dependencies = [
  "clap",
  "libc",
  "monochromatic-empty-home",
+ "monochromatic-no-shadow-starts-a-shadow",
  "serde_json",
  "tempfile",
 ]

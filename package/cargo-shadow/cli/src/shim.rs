@@ -251,7 +251,12 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
     {
         eprintln!(
             "{}",
-            crate::shadow_identity::arrival_line(SHADOWED_NAME, &arrival, stop)
+            crate::shadow_identity::arrival_line(
+                SHADOWED_NAME,
+                &arrival,
+                stop,
+                crate::own_identity()
+            )
         );
         return crate::shadow_identity::ARRIVAL_EXIT_CODE;
     }
@@ -264,7 +269,8 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
             crate::shadow_identity::arrival_line(
                 SHADOWED_NAME,
                 &arrival,
-                crate::shadow_identity::ArrivalStop::TooManyHopsThroughAnotherProcess
+                crate::shadow_identity::ArrivalStop::TooManyHopsThroughAnotherProcess,
+                crate::own_identity(),
             )
         );
         return crate::shadow_identity::ARRIVAL_EXIT_CODE;
