@@ -559,23 +559,6 @@ private val TRACK_MENU_INNER_INSET: Dp = 12.dp
 // ```ts
 // const hostKeyRouteOf = (route: PlayerRoute): HostKeyRoute => (route.kind === "template" ? "editor" : route.kind);
 // ```
-// What:     `SettingsLink?` is one of the linked pages or null; `when` yields the value for each route.
-// Why:      The wide page marks the row and fills the right pane by this value.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const linkOf = (route) => route === "licenses" ? "LICENSES" : route === "permissions" ? "PERMISSIONS" : undefined;
-// ```
-/** Returns the linked page that [route] shows, or null for any other route. */
-private fun linkOf(route: PlayerRoute): SettingsLink? = when (route) {
-    PlayerRoute.Licenses -> SettingsLink.LICENSES
-    PlayerRoute.Permissions -> SettingsLink.PERMISSIONS
-    PlayerRoute.TextSize -> SettingsLink.TEXT_SIZE
-    PlayerRoute.Memory -> SettingsLink.MEMORY
-    else -> null
-}
-
-/** Maps a host route to the route kind that the keyboard rules use. */
 private fun hostKeyRouteOf(route: PlayerRoute): HostKeyRoute = when (route) {
     PlayerRoute.Player -> HostKeyRoute.PLAYER
     PlayerRoute.Search -> HostKeyRoute.SEARCH

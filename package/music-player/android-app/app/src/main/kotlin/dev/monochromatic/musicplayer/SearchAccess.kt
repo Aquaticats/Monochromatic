@@ -3,56 +3,21 @@
 
 package dev.monochromatic.musicplayer
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.ProvidableCompositionLocal
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalInputModeManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import dev.monochromatic.musicplayer.core.CreaseState
-import dev.monochromatic.musicplayer.core.SEARCH_BACK_LABEL
-import dev.monochromatic.musicplayer.core.SEARCH_CLEAR_LABEL
 import dev.monochromatic.musicplayer.core.SEARCH_FOLDER_LINE_HEIGHT_DP
-import dev.monochromatic.musicplayer.core.SEARCH_RESULT_VERTICAL_PADDING_DP
 import dev.monochromatic.musicplayer.core.SEARCH_ROW_ICON_SLOT_DP
 import dev.monochromatic.musicplayer.core.SEARCH_TITLE_LINE_HEIGHT_DP
 import dev.monochromatic.musicplayer.core.SearchHighlight
@@ -60,9 +25,7 @@ import dev.monochromatic.musicplayer.core.SearchResult
 import dev.monochromatic.musicplayer.core.SearchResultKind
 import dev.monochromatic.musicplayer.core.SearchState
 import dev.monochromatic.musicplayer.core.SearchTextPiece
-import dev.monochromatic.musicplayer.core.creaseHalfClearanceDp
 import dev.monochromatic.musicplayer.core.isCurrentTrackResult
-import dev.monochromatic.musicplayer.core.leftPaneClearance
 import dev.monochromatic.musicplayer.core.searchRowHeightDp
 import dev.monochromatic.musicplayer.core.searchRowSecondLine
 import dev.monochromatic.musicplayer.core.searchRowSemantics
@@ -70,12 +33,8 @@ import dev.monochromatic.musicplayer.core.searchRowSpokenLabel
 import dev.monochromatic.musicplayer.core.searchStatusLine
 import dev.monochromatic.musicplayer.core.searchTextPieces
 import dev.monochromatic.musicplayer.core.searchWithEllipsis
-import dev.monochromatic.musicplayer.generated.Focus
 import dev.monochromatic.musicplayer.generated.S_SearchRow
 import dev.monochromatic.musicplayer.generated.S_SearchSegment
-import dev.monochromatic.musicplayer.generated.SearchPage
-import dev.monochromatic.musicplayer.generated.SearchPageState
-import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow
 
 /** Standard inset from the screen or pane edge to header and row content. */
 internal val SEARCH_EDGE_INSET: Dp = 16.dp

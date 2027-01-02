@@ -1,55 +1,18 @@
 // What:     `package dev.monochromatic.musicplayer` places the folder picker beside the other player composables.
-// Why:      The picker is a generated screen from the desktop's folders.slint, wrapped in the app's host answers.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // Module identity comes from the file path.
-// ```
-package dev.monochromatic.musicplayer
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalInputModeManager
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
-import dev.monochromatic.musicplayer.core.HostKeyZone
-import dev.monochromatic.musicplayer.core.KeyActivateRow
 import dev.monochromatic.musicplayer.core.RailCell
 import dev.monochromatic.musicplayer.core.RailSection
-import dev.monochromatic.musicplayer.core.TabletopBand
-import dev.monochromatic.musicplayer.core.ringAfter
-import dev.monochromatic.musicplayer.core.startFocus
-import dev.monochromatic.musicplayer.generated.Focus
 import dev.monochromatic.musicplayer.generated.FolderNamesApp
 import dev.monochromatic.musicplayer.generated.FolderNamesState
-import dev.monochromatic.musicplayer.generated.FolderPickerPane
-import dev.monochromatic.musicplayer.generated.FolderPickerPaneState
-import dev.monochromatic.musicplayer.generated.PickerLayout
-import dev.monochromatic.musicplayer.generated.S_FolderRailCell
-import dev.monochromatic.musicplayer.generated.TextSize
-import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow
 import dev.monochromatic.musicplayer.rail.RailLetterPlace
-import dev.monochromatic.musicplayer.rail.railOffsetShowingLetters
-import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
