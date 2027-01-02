@@ -142,24 +142,24 @@ use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{
 /// import { hostKeptOptions } from './ssh-command.ts';
 /// ```
 use super::settings::kept_options;
-/// Import the host caller,
-/// its reach probe and its settings.
+/// Import the host caller and its reach outcome.
 /// What:
 ///     `HostSsh` holds settings and caches,
-/// and `host_reach` asks the address.
+/// and `HostReach` holds the reach answer the opener measures.
 ///     Their sibling is today's module-level host code.
 /// Why:
-///     The opener uses the reach options and the kept options.
+///     The opener uses the reach outcome and the kept options.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { hostReach } from './host-address-that-answers.ts';
 /// ```
-use super::{
+use super::host_ssh_caller::{
     HostReach,
     HostSsh,
-    host_reach,
 };
+/// Import the reach probe.
+use super::reach::host_reach;
 
 /// Options of the scope question and every opener scope,
 /// copied from `SCOPE_OPTIONS` in `package/mvm/cli/src/backend/kept-ssh-connection-scope.ts:39`.

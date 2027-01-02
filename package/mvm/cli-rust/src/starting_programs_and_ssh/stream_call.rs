@@ -37,8 +37,8 @@ use super::settings::{
 
 /// Import the host caller,
 /// socket test and opener.
-use super::{
-    HostSsh,
+use super::host_ssh_caller::HostSsh;
+use super::opener::{
     host_connection_stands,
     open_host_connection,
 };

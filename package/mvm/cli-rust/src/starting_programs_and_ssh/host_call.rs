@@ -63,11 +63,11 @@ use super::settings::{
     socket_path_for,
 };
 
-/// Import the reach probe and the connection opener.
+/// Import the host caller and the connection opener.
 /// What:
-///     `host_reach` asks the host address,
+///     `HostSsh` holds the caller's settings and caches,
 ///     `open_host_connection` opens the kept connection and `host_connection_stands` tests its socket.
-///     Their sibling is today's host address and opener modules.
+///     Their sibling is today's host caller and opener modules.
 /// Why:
 ///     A call travels the kept connection and makes its own only when no kept connection can stand.
 ///
@@ -75,8 +75,8 @@ use super::settings::{
 /// ```ts
 /// import { openHostConnection, hostConnectionStands } from './open-host-connection.ts';
 /// ```
-use super::{
-    HostSsh,
+use super::host_ssh_caller::HostSsh;
+use super::opener::{
     host_connection_stands,
     open_host_connection,
 };

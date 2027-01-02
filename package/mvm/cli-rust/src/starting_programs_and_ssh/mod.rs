@@ -26,40 +26,36 @@
 //! - `settings.rs`:
 //!   Reads the settings and OpenSSH options every host call shares,
 //!   and finds the folder and name of a...
-//! - `starting_the_readers_of_a_started_program.rs`:
-//!   Starts the standard-input writer and the two pipe reader threads of one started child.
+//! - `host_ssh_caller.rs`:
+//!   Holds one command's SSH caller with its settings,
+//!   warnings and cached plans and reaches.
 //! - `streaming_a_started_program.rs`:
 //!   Pumps both streams of one started child while it runs,
 //!   forwards standard output byte for byte or...
-//! - `client.rs`:
-//!   Runs one configured SSH program with both streams kept,
-//!   optional standard input,
-//! - `connection_failures.rs`:
-//!   Words and actions for a host call that got no answer or a broke connection.
-//! - `ssh_to_a_host.rs`:
-//!   Runs commands on a host computer over SSH with today's words,
-//!   kept connection,
-//! - `note_json.rs`:
-//!   Holds one host note's fields,
-//!   checks a parsed JSON value as a note,
-//!   parses one note file with tod...
+//! - `starting_the_readers_of_a_started_program.rs`:
+//!   Starts the standard-input writer and the two pipe reader threads of one started child.
 //! - `pumping_a_started_programs_streams.rs`:
 //!   Pumps one started child's two output pipes while it runs,
 //!   forwarding standard output byte for byt...
 //! - `running_a_program_with_streamed_output.rs`:
 //!   Starts one program with its words,
 //!   forwards both output pipes to the caller as bytes arrive,
+//! - `client.rs`:
+//!   Runs one configured SSH program with both streams kept,
+//!   optional standard input,
+//! - `stream_once.rs`:
+//!   Runs one ssh call whose standard output lines are forwarded as they arrive.
 //! - `reach.rs`:
 //!   Asks ssh -G what a host alias reaches,
 //!   probes the name's addresses with plain TCP connections,
+//! - `connection_failures.rs`:
+//!   Words and actions for a host call that got no answer or a broke connection.
 //! - `direct_call.rs`:
 //!   Sends one host call over the kept connection or directly without one.
 //!   A missing socket or a broke...
 //! - `opener.rs`:
 //!   Opens a host's kept SSH connection in a process group of its own,
 //!   in a user scope where one can b...
-//! - `stream_once.rs`:
-//!   Runs one ssh call whose standard output lines are forwarded as they arrive.
 //! - `host_call.rs`:
 //!   Runs one command on a host over the kept SSH connection,
 //!   opens the connection when absent,
@@ -68,6 +64,13 @@
 //!   handing each completed standa...
 //! - `power_shell.rs`:
 //!   Builds the words and standard input of one PowerShell call on a Windows host.
+//! - `ssh_to_a_host.rs`:
+//!   Runs commands on a host computer over SSH with today's words,
+//!   kept connection,
+//! - `note_json.rs`:
+//!   Holds one host note's fields,
+//!   checks a parsed JSON value as a note,
+//!   parses one note file with tod...
 //! - `host_files.rs`:
 //!   Names mvm's own folder and files on a Windows host or a Mac,
 //!   quotes words for PowerShell and the...

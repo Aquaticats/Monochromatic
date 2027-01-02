@@ -6,32 +6,9 @@
 #      package/mvm/cli-rust.
 #      A line matches only while the use is still made and its two files are still in one loop.
 #      A line that matches nothing is a finding, so a round that untangles a use deletes its line.
-file-uses src/starting_programs_and_ssh connection_failures.rs -> ssh_to_a_host.rs
-file-uses src/starting_programs_and_ssh direct_call.rs -> connection_failures.rs
-file-uses src/starting_programs_and_ssh direct_call.rs -> reach.rs
-file-uses src/starting_programs_and_ssh direct_call.rs -> ssh_to_a_host.rs
-file-uses src/starting_programs_and_ssh host_call.rs -> connection_failures.rs
-file-uses src/starting_programs_and_ssh host_call.rs -> direct_call.rs
-file-uses src/starting_programs_and_ssh host_call.rs -> opener.rs
-file-uses src/starting_programs_and_ssh host_call.rs -> ssh_to_a_host.rs
-file-uses src/starting_programs_and_ssh opener.rs -> reach.rs
-file-uses src/starting_programs_and_ssh opener.rs -> ssh_to_a_host.rs
-file-uses src/starting_programs_and_ssh power_shell.rs -> host_call.rs
-file-uses src/starting_programs_and_ssh power_shell.rs -> ssh_to_a_host.rs
 file-uses src/starting_programs_and_ssh pumping_a_started_programs_streams.rs -> starting_the_readers_of_a_started_program.rs
-file-uses src/starting_programs_and_ssh pumping_a_started_programs_streams.rs -> streaming_a_started_program.rs
-file-uses src/starting_programs_and_ssh reach.rs -> ssh_to_a_host.rs
-file-uses src/starting_programs_and_ssh ssh_to_a_host.rs -> connection_failures.rs
-file-uses src/starting_programs_and_ssh ssh_to_a_host.rs -> host_call.rs
-file-uses src/starting_programs_and_ssh ssh_to_a_host.rs -> opener.rs
-file-uses src/starting_programs_and_ssh ssh_to_a_host.rs -> power_shell.rs
-file-uses src/starting_programs_and_ssh ssh_to_a_host.rs -> reach.rs
-file-uses src/starting_programs_and_ssh ssh_to_a_host.rs -> stream_call.rs
 file-uses src/starting_programs_and_ssh starting_the_readers_of_a_started_program.rs -> streaming_a_started_program.rs
-file-uses src/starting_programs_and_ssh stream_call.rs -> connection_failures.rs
-file-uses src/starting_programs_and_ssh stream_call.rs -> direct_call.rs
-file-uses src/starting_programs_and_ssh stream_call.rs -> opener.rs
-file-uses src/starting_programs_and_ssh stream_call.rs -> ssh_to_a_host.rs
+file-uses src/starting_programs_and_ssh pumping_a_started_programs_streams.rs -> streaming_a_started_program.rs
 file-uses src/starting_programs_and_ssh streaming_a_started_program.rs -> pumping_a_started_programs_streams.rs
 file-uses src/utm mac_process.rs -> utm_on_a_mac.rs
 file-uses src/utm utm_end.rs -> mac_process.rs

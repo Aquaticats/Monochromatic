@@ -21,12 +21,13 @@ use super::connection_failures::{
 };
 /// Import the OpenSSH option builders.
 use super::settings::direct_options;
-/// Import the host caller and its reach probe.
-use super::{
+/// Import the host caller and its reach outcome.
+use super::host_ssh_caller::{
     HostReach,
     HostSsh,
-    host_reach,
 };
+/// Import the reach probe.
+use super::reach::host_reach;
 /// Import the answer type and error type shared with the host call.
 use crate::starting_programs_and_ssh::ssh_host_command_types::{
     HostCommandAnswer,
