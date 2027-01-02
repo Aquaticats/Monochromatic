@@ -33,7 +33,7 @@ class StartingPlayerWiringTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    /** The starting frame draws the player's transport controls and the old starting gate is gone. */
+    /** The starting frame draws the frame the window draws, the Search action included, and no old gate. */
     @Test(timeout = 10_000L)
     fun theStartingFrameDrawsThePlayerChromeNotTheGate() {
         composeTestRule.setContent {
@@ -44,6 +44,9 @@ class StartingPlayerWiringTest {
         composeTestRule.onAllNodesWithContentDescription("Previous track").onFirst().assertExists()
         composeTestRule.onAllNodesWithContentDescription("Play").onFirst().assertExists()
         composeTestRule.onAllNodesWithContentDescription("Next track").onFirst().assertExists()
+        // The window shows the Search action on its first frame, so a listener must meet it before the host binds
+        // too and nothing jumps when the real host takes over.
+        composeTestRule.onAllNodesWithContentDescription("Search music", substring = true).onFirst().assertExists()
         composeTestRule.onNodeWithText("Starting Music Player...").assertDoesNotExist()
     }
 }

@@ -18,10 +18,95 @@ package dev.monochromatic.musicplayer
 import androidx.compose.runtime.Composable
 import dev.monochromatic.musicplayer.core.TEMPLATE_EDITOR_BACK_DESCRIPTION
 import dev.monochromatic.musicplayer.core.TemplateEditorEdit
+import dev.monochromatic.musicplayer.core.TemplateEditorFieldEntry
 import dev.monochromatic.musicplayer.core.TemplateEditorState
+import dev.monochromatic.musicplayer.core.TemplateHelp
 import dev.monochromatic.musicplayer.core.TemplateKind
+import dev.monochromatic.musicplayer.core.TemplatePreviewRow
+import dev.monochromatic.musicplayer.generated.S_EditorFieldRow
+import dev.monochromatic.musicplayer.generated.S_EditorHelpSegment
+import dev.monochromatic.musicplayer.generated.S_EditorPreviewRow
 import dev.monochromatic.musicplayer.generated.support.utf16IndexToUtf8ByteOffset
 import dev.monochromatic.musicplayer.generated.support.utf8ByteOffsetToUtf16Index
+
+// What:     `private fun fieldRowsOf(fields)` turns the state's field list into the generated page's records.
+// Why:      The generated screen's field rows take the label, insert call and value in one record each.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function fieldRowsOf(fields: TemplateEditorFieldEntry[]): S_EditorFieldRow[] {
+//   return fields.map(field => ({ label: field.label, insert: field.insert, value: field.value }));
+// }
+// ```
+/** Returns the generated field-row records for the editor state's insertable fields. */
+internal fun fieldRowsOf(fields: List<TemplateEditorFieldEntry>): List<S_EditorFieldRow> =
+    fields.map { field ->
+        S_EditorFieldRow(label = field.label, insert = field.insert, value = field.value)
+    }
+
+// What:     `internal fun helpSignatureSegmentsOf(help)` splits the help signature around the argument the caret is in.
+// Why:      The page draws the argument heavier by grade without changing any letter's width (D213).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function helpSignatureSegmentsOf(help: TemplateHelp | null): S_EditorHelpSegment[] {
+//   if (help === null || help.signature === '' || help.parameter === '') return [];
+//   const start = help.signature.indexOf(help.parameter);
+//   if (start < 0) return [{ text: help.signature, emphasized: false }];
+//   const end = start + help.parameter.length;
+//   return [
+//     ...(start > 0 ? [{ text: help.signature.slice(0, start), emphasized: false }] : []),
+//     { text: help.parameter, emphasized: true },
+//     ...(end < help.signature.length ? [{ text: help.signature.slice(end), emphasized: false }] : []),
+//   ];
+// }
+// ```
+/** Returns the generated help-signature pieces with the argument around the caret marked. */
+internal fun helpSignatureSegmentsOf(help: TemplateHelp?): List<S_EditorHelpSegment> {
+    if (help == null) {
+        return emptyList()
+    }
+    /** Signature of the call around the caret. */
+    val signature: String = help.signature
+    /** Argument name the caret is in, or empty when there is none. */
+    val parameter: String = help.parameter
+    if (signature.isEmpty() || parameter.isEmpty()) {
+        return emptyList()
+    }
+    /** Offset just past the argument inside the signature, or -1 when it is not named there. */
+    val start: Int = signature.indexOf(parameter)
+    if (start < 0) {
+        return listOf(S_EditorHelpSegment(text = signature, emphasized = false))
+    }
+    /** Offset just past the argument inside the signature. */
+    val end: Int = start + parameter.length
+    /** Pieces in reading order. */
+    val segments: MutableList<S_EditorHelpSegment> = mutableListOf()
+    if (start > 0) {
+        segments.add(S_EditorHelpSegment(text = signature.substring(0, start), emphasized = false))
+    }
+    segments.add(S_EditorHelpSegment(text = parameter, emphasized = true))
+    if (end < signature.length) {
+        segments.add(S_EditorHelpSegment(text = signature.substring(end), emphasized = false))
+    }
+    return segments
+}
+
+// What:     `private fun previewRowsOf(rows)` turns the state's preview rows into the generated page's records.
+// Why:      The generated screen's preview rows take the title and supporting line in one record each.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function previewRowsOf(rows: TemplatePreviewRow[]): S_EditorPreviewRow[] {
+//   return rows.map(row => ({ title: row.title, supporting: row.supporting }));
+// }
+// ```
+/** Returns the generated preview-row records for the editor state's preview rows. */
+internal fun previewRowsOf(
+    rows: List<TemplatePreviewRow>,
+): List<S_EditorPreviewRow> = rows.map { row ->
+    S_EditorPreviewRow(title = row.title, supporting = row.supporting)
+}
 
 // What:     `fun wholeWindowEditor(window, editor, route, settingsSelection, ...)` hands the open template over and
 //           takes its changes.

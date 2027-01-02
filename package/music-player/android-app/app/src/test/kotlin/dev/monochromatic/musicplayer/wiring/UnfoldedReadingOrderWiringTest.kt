@@ -31,9 +31,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
-import dev.monochromatic.musicplayer.DECK_BUTTON_TAG
 import dev.monochromatic.musicplayer.FEEDBACK_OVERLAY_TAG
-import dev.monochromatic.musicplayer.FOLDER_PICKER_TAG
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.NotificationQuestion
 import dev.monochromatic.musicplayer.PlayerController
@@ -45,7 +43,6 @@ import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.TRANSPORT_DECK_TAG
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.core.ALLOW_ACCESS_LABEL
-import dev.monochromatic.musicplayer.core.FeedbackKind
 import dev.monochromatic.musicplayer.core.FirstRunState
 import dev.monochromatic.musicplayer.core.OPEN_FOLDER_LABEL
 import dev.monochromatic.musicplayer.core.SEARCH_BACK_LABEL
@@ -56,7 +53,6 @@ import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.TrashRecord
 import dev.monochromatic.musicplayer.core.TrashRoute
 import dev.monochromatic.musicplayer.core.trashUndoMessage
-import dev.monochromatic.musicplayer.feedbackDismissDescription
 import dev.monochromatic.musicplayer.SHUFFLE_PREFIX
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.trackListMessage
@@ -371,7 +367,6 @@ class UnfoldedReadingOrderWiringTest {
     /** Test tags naming a deck in either build: the hand-drawn deck's and the generated window's element ids. */
     private val deckTags: Set<String> = setOf(
         TRANSPORT_DECK_TAG,
-        DECK_BUTTON_TAG,
         "deck",
         "side-deck",
         "card-deck",
@@ -480,7 +475,7 @@ class UnfoldedReadingOrderWiringTest {
         assertTrue(
             "the folder region keeps its letter strip: ${stops.map { it.label }}",
             stops.any { stop ->
-                (stop.hasAncestorTag(FOLDER_PICKER_TAG) || stop.label == "A") &&
+                (stop.hasAncestorTagIn(FOLDER_PICKER_TAGS.toSet()) || stop.label == "A") &&
                     playerRegionOf(stop, halfWidth) == 0
             },
         )
@@ -608,7 +603,7 @@ class UnfoldedReadingOrderWiringTest {
         assertRegionsInOrder(stops) { stop -> playerRegionOf(stop, halfWidth) }
         /** Stop of the round button, by its tag in the hand-drawn build and its spoken name in the generated one. */
         val button = stops.firstOrNull { stop ->
-            stop.hasAncestorTag(DECK_BUTTON_TAG) || stop.hasAncestorTag("deck-button") ||
+            stop.hasAncestorTag("deck-button") ||
                 stop.label.contains("Opens the playback controls")
         } ?: error("the short window draws the round deck button")
         assertEquals(
@@ -633,7 +628,7 @@ class UnfoldedReadingOrderWiringTest {
         assertRegionsInOrder(stops) { stop -> searchRegionOf(stop, halfWidth) }
         /** Stop of the round button, by its tag in the hand-drawn build and its spoken name in the generated one. */
         val button = stops.firstOrNull { stop ->
-            stop.hasAncestorTag(DECK_BUTTON_TAG) || stop.hasAncestorTag("deck-button") ||
+            stop.hasAncestorTag("deck-button") ||
                 stop.label.contains("Opens the playback controls")
         } ?: error("the short window draws the round deck button")
         assertEquals("the round button stands in the deck's region", 2, searchRegionOf(button, halfWidth))
@@ -673,9 +668,10 @@ class UnfoldedReadingOrderWiringTest {
         )
         assertTrue("the message text is first", overlayStops[0].label.contains(message.text))
         assertTrue("Undo follows the message", overlayStops[1].label.contains(TRASH_UNDO_ACTION_LABEL))
+        // The window speaks this name from `overlays.slint`'s name-dismiss-by-kind expression.
         assertTrue(
             "Dismiss follows Undo: ${overlayStops.map { it.label }}",
-            overlayStops[2].label.contains(feedbackDismissDescription(FeedbackKind.UNDO)),
+            overlayStops[2].label.contains("Dismiss Undo message"),
         )
         /** Last track pane stop before the overlay. */
         val lastTrackAt = stops.indexOfLast { stop -> playerRegionOf(stop, halfWidth) == 2 }

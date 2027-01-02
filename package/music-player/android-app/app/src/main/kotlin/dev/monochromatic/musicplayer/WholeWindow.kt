@@ -38,18 +38,58 @@ import dev.monochromatic.musicplayer.generated.AppWindowState
 import dev.monochromatic.musicplayer.generated.Focus
 import dev.monochromatic.musicplayer.generated.support.Prop
 
-// What:     `internal var wholeWindowFromSlintIsOn` says whether the host draws the generated window.
-// Why:      The hand-written pages stay on screen until every test is green with the window; the tests turn it on, for
-//           one
-//           class by writing it and for the whole suite by the property `musicplayer.wholeWindow`. It goes with the
-//           hand-written pages.
+// What:     `internal const val COVER_LAYOUT_MAX_WIDTH_DP` is the window width below which the player is one column.
+// Why:      A width under 600 dp is a folded or phone-width screen, and 600 dp and wider uses the two-pane layout.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// export let wholeWindowFromSlintIsOn = process.env.WHOLE_WINDOW === 'true';
+// export const COVER_LAYOUT_MAX_WIDTH_DP = 600;
 // ```
-/** Whether the host draws the whole window written from the desktop's files in place of the hand-written pages. */
-internal var wholeWindowFromSlintIsOn: Boolean = System.getProperty("musicplayer.wholeWindow") == "true"
+/** Width in density-independent pixels below which the folded cover layout is drawn. */
+internal const val COVER_LAYOUT_MAX_WIDTH_DP: Float = 600f
+
+// What:     `internal fun isCoverLayout(widthDp)` picks the folded cover layout for narrow widths.
+// Why:      The width test is pure, so the threshold is unit-tested without a composition.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const isCoverLayout = (widthDp: number): boolean => widthDp < 600;
+// ```
+/**
+ * Whether a width in density-independent pixels is narrow enough for the folded cover layout.
+ *
+ * @param widthDp available width in density-independent pixels.
+ * @returns true when the width is below [COVER_LAYOUT_MAX_WIDTH_DP].
+ */
+internal fun isCoverLayout(widthDp: Float): Boolean = widthDp < COVER_LAYOUT_MAX_WIDTH_DP
+
+// What:     `data class PlayerContentActions(...)` groups the callbacks every part of the window can invoke.
+// Why:      One value carries every action, so every part's signature stays short and the host wires each action once.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type PlayerContentActions = {
+//   onToggleFolderPicker: () => void; onSelectFolder: (name: string) => void; onOpen: () => void;
+//   onSettings: () => void; onPlay: (index: number) => void; deck: TransportDeckActions;
+// };
+// ```
+/** Callbacks the generated window's player parts invoke when the user acts on it. */
+data class PlayerContentActions(
+    /** Toggles the folder picker on the folded cover, where the title trigger is tapped. */
+    val onToggleFolderPicker: () -> Unit,
+    /** Selects the folder with the given name, where a folder name is tapped in the picker. */
+    val onSelectFolder: (String) -> Unit,
+    /** Opens the system folder chooser, where the Open button is tapped. */
+    val onOpen: () -> Unit,
+    /** Opens the settings page, where the settings action is tapped. */
+    val onSettings: () -> Unit,
+    /** Handles a tap on the track row of the given load-order index: selects it, or toggles play if it is current. */
+    val onPlay: (Int) -> Unit,
+    /** Transport deck callbacks for seek, previous, play or pause, next, and mode selection. */
+    val deck: TransportDeckActions,
+    /** Opens the Search page, where the Search action is tapped, or null when no Search action is offered. */
+    val onSearch: (() -> Unit)? = null,
+)
 
 // What:     `internal fun <T> Prop<T>.setIfChanged(next)` writes a generated property only when its value differs.
 // Why:      A generated property also counts its writes, so writing an equal value would wake its readers.

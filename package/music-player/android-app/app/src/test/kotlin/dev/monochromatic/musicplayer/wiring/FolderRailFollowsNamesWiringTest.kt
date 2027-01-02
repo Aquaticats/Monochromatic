@@ -1,33 +1,41 @@
 //! The letter rail follows the letters whose folder names stand in view, scrolling down and up in short and tall windows
 package dev.monochromatic.musicplayer.wiring
 
+import android.content.Context
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
-import dev.monochromatic.musicplayer.FOLDER_PICKER_TAG
+import androidx.test.core.app.ApplicationProvider
+import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.NAME_TARGET_MIN
-import dev.monochromatic.musicplayer.core.railFor
-import dev.monochromatic.musicplayer.folderPickerPane
+import dev.monochromatic.musicplayer.PlayerController
+import dev.monochromatic.musicplayer.ReportingAudioEngine
+import dev.monochromatic.musicplayer.SessionStore
+import dev.monochromatic.musicplayer.SweepProgress
+import dev.monochromatic.musicplayer.Track
+import dev.monochromatic.musicplayer.core.TemplateKind
+import dev.monochromatic.musicplayer.playerHost
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,14 +45,17 @@ import org.robolectric.annotation.Config
 /** Side of one rail cell in dp. */
 private const val CELL_DP: Int = 48
 
-/** Width of the pane under test in dp. */
+/** Width of the folder pane under test in dp, which is half of the two-pane window's width. */
 private const val PANE_WIDTH_DP: Int = 360
 
-/** A short window that shows three rail cells, the least height where three letters in view all fit. */
-private const val SHORT_HEIGHT_DP: Int = 144
+/** Width of the two-pane window in dp, so its left folder pane is [PANE_WIDTH_DP] wide. */
+private const val WINDOW_WIDTH_DP: Int = PANE_WIDTH_DP * 2
+
+/** A short window whose picker shows about three rail cells, the least height where three letters in view all fit. */
+private const val SHORT_WINDOW_HEIGHT_DP: Int = 220
 
 /** A tall window whose rail shows much of the alphabet. */
-private const val TALL_HEIGHT_DP: Int = 900
+private const val TALL_WINDOW_HEIGHT_DP: Int = 1200
 
 /** How far one scroll step moves the names list, in dp: one rail cell. */
 private const val STEP_DP: Float = 48f
@@ -57,6 +68,9 @@ private const val TOLERANCE_PX: Float = 1.5f
 
 /** Time in milliseconds the rail's short glide over the shared motion-enter duration is given to finish. */
 private const val GLIDE_SETTLE_MS: Long = 200L
+
+/** Longest wait, in milliseconds, for the picker and its rail to show the library. */
+private const val SHOW_WAIT_MS: Long = 10_000
 
 /** Top padding of a letter heading above its text, in dp, from the shared folder heading. */
 private const val HEADING_TOP_DP: Int = 8
@@ -79,26 +93,73 @@ private data class DrawnState(
     val railOffsetPx: Int,
 )
 
-/** Drives the folder picker over a 26-letter library and measures what the person sees. */
+/** Drives the folder picker in the generated window over a 26-letter library and measures what the person sees. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w360dp-h1200dp-xhdpi")
+@Config(qualifiers = "w720dp-h1200dp-xhdpi")
 class FolderRailFollowsNamesWiringTest {
     /** Compose test rule that hosts each case's content in an empty activity. */
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    /** Draws the folder picker in a window of [heightDp] with [current] selected. */
-    @Composable
+    /** Real player controller whose library the window shows. */
+    private val controller = PlayerController(ReportingAudioEngine())
+
+    /** Puts the process's saved settings into the shape the window expects. */
+    @Before
+    fun resetProcessState() {
+        /** Application context that holds the saved templates and flags. */
+        val context: Context = ApplicationProvider.getApplicationContext()
+        SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(ext)\$")
+        SessionStore.saveAutoPlayOnSelect(context, enabled = false)
+        SweepProgress.reset()
+    }
+
+    /** Matches a node inside either copy of the folder picker in the generated window. */
+    private fun inPicker(): SemanticsMatcher = hasAnyAncestor(hasOneTagOf(FOLDER_PICKER_TAGS))
+
+    /** Matches the names list of the folder picker. */
+    private fun namesList(): SemanticsMatcher =
+        hasScrollToIndexAction() and hasAnyAncestor(hasOneTagOf(FOLDER_PICKER_TAGS))
+
+    /** The placed interaction matching [matcher], which must have one placed node. */
+    private fun placedInteraction(matcher: SemanticsMatcher): SemanticsNodeInteraction {
+        /** Every node matching, placed or not. */
+        val all = composeTestRule.onAllNodes(matcher, useUnmergedTree = true)
+        /** Position of the first placed node, or -1. */
+        val index: Int = all.fetchSemanticsNodes().indexOfFirst { node -> node.layoutInfo.isPlaced }
+        check(index >= 0) { "no placed node matches $matcher" }
+        return all[index]
+    }
+
+    /** Draws the window in a window of [heightDp] with [current] selected. */
     private fun pane(heightDp: Int, current: String? = null) {
-        MaterialTheme {
-            Box(modifier = Modifier.size(PANE_WIDTH_DP.dp, heightDp.dp)) {
-                folderPickerPane(
-                    sections = railFor(LETTERS.map { letter -> "$letter folder" }),
-                    currentFolder = current,
-                    onSelectFolder = { },
+        controller.openLibrary(
+            LETTERS.mapIndexed { at, letter ->
+                Track(
+                    uri = "content://invented/tree/rail-follow/$at/document/0",
+                    displayPath = "$letter folder/${titleOf(0)}.mp3",
                 )
+            },
+        )
+        if (current != null) {
+            controller.selectPage(controller.uiState.pageLabels.indexOf(current))
+        }
+        composeTestRule.setContent {
+            MaterialTheme {
+                Box(modifier = Modifier.requiredSize(WINDOW_WIDTH_DP.dp, heightDp.dp)) {
+                    playerHost(
+                        controller = controller,
+                        feedback = FeedbackHostState(),
+                        onChooseFolder = { },
+                    )
+                }
             }
         }
+        composeTestRule.waitForIdle()
+        composeTestRule.waitUntil(SHOW_WAIT_MS) {
+            composeTestRule.firstOnScreen(hasOneTagOf(FOLDER_PICKER_TAGS)) != null
+        }
+        composeTestRule.waitForIdle()
     }
 
     /** Returns whether [rect] overlaps the vertical span of [viewport]. */
@@ -116,10 +177,10 @@ class FolderRailFollowsNamesWiringTest {
     /** Reads the visible letter set and every rail cell's drawn bounds from the rendered tree. */
     private fun drawnState(): DrawnState {
         /** Bounds of the whole picker row, in root pixels. */
-        val picker: Rect = composeTestRule.onNodeWithTag(FOLDER_PICKER_TAG, useUnmergedTree = true)
+        val picker: Rect = composeTestRule.firstOnScreen(hasOneTagOf(FOLDER_PICKER_TAGS))!!
             .fetchSemanticsNode().boundsInRoot
         /** Bounds of the names list's visible part, in root pixels. */
-        val list: Rect = composeTestRule.onNode(hasScrollToIndexAction()).fetchSemanticsNode().boundsInRoot
+        val list: Rect = composeTestRule.firstOnScreen(namesList())!!.fetchSemanticsNode().boundsInRoot
         /** Height of one rail cell in pixels. */
         val cellPx: Float = composeTestRule.density.run { CELL_DP.dp.toPx() }
         /** Top padding of a heading row above its text, in pixels. */
@@ -131,7 +192,7 @@ class FolderRailFollowsNamesWiringTest {
         /** Rail cells by their one-letter label, as the 48 dp target around each drawn letter. */
         val cells: Map<Char, Rect> = composeTestRule
             .onAllNodes(
-                SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected),
+                SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected) and inPicker(),
                 useUnmergedTree = false,
             )
             .fetchSemanticsNodes()
@@ -165,7 +226,7 @@ class FolderRailFollowsNamesWiringTest {
             /** Heading node of the letter, when composed, with its row padding around the drawn text. */
             val headingSeen: Boolean = composeTestRule
                 .onAllNodes(
-                    hasText(letter.toString()) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading),
+                    hasText(letter.toString()) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading) and inPicker(),
                     useUnmergedTree = true,
                 )
                 .fetchSemanticsNodes()
@@ -183,7 +244,7 @@ class FolderRailFollowsNamesWiringTest {
                 }
             /** Folder name target of the letter, when composed, as the target around its drawn text. */
             val nameSeen: Boolean = composeTestRule
-                .onAllNodes(hasText("$letter folder"), useUnmergedTree = false)
+                .onAllNodes(hasText("$letter folder") and inPicker(), useUnmergedTree = false)
                 .fetchSemanticsNodes()
                 .any { node ->
                     /** Drawn bounds of the folder name text before clipping. */
@@ -290,7 +351,7 @@ class FolderRailFollowsNamesWiringTest {
     }
 
     /** Current scroll value of the names list, in pixels. */
-    private fun scrollValue(): Float = composeTestRule.onNode(hasScrollToIndexAction())
+    private fun scrollValue(): Float = placedInteraction(namesList())
         .fetchSemanticsNode()
         .config[SemanticsProperties.VerticalScrollAxisRange]
         .value()
@@ -299,7 +360,7 @@ class FolderRailFollowsNamesWiringTest {
     private fun scrollBy(deltaPx: Float): Boolean {
         /** Scroll value before the step. */
         val before: Float = scrollValue()
-        composeTestRule.onNode(hasScrollToIndexAction())
+        placedInteraction(namesList())
             .performSemanticsAction(SemanticsActions.ScrollBy) { scroll -> scroll(0f, deltaPx) }
         composeTestRule.waitForIdle()
         composeTestRule.mainClock.advanceTimeBy(GLIDE_SETTLE_MS)
@@ -309,8 +370,7 @@ class FolderRailFollowsNamesWiringTest {
 
     /** Scrolls the names all the way down and back up, checking the rail at every step. */
     private fun checkFullScroll(heightDp: Int) {
-        composeTestRule.setContent { pane(heightDp) }
-        composeTestRule.waitForIdle()
+        pane(heightDp)
         /** Height of one scroll step in pixels. */
         val stepPx: Float = composeTestRule.density.run { STEP_DP.dp.toPx() }
         /** State drawn now. */
@@ -351,16 +411,21 @@ class FolderRailFollowsNamesWiringTest {
 
     /** In a short window the rail follows the names down and up, every visible letter whole. */
     @Test
-    fun aShortWindowFollowsTheNamesDownAndUp() = checkFullScroll(SHORT_HEIGHT_DP)
+    fun aShortWindowFollowsTheNamesDownAndUp() = checkFullScroll(SHORT_WINDOW_HEIGHT_DP)
 
     /** In a tall window the rail follows the names down and up, every visible letter whole. */
     @Test
-    fun aTallWindowFollowsTheNamesDownAndUp() = checkFullScroll(TALL_HEIGHT_DP)
+    fun aTallWindowFollowsTheNamesDownAndUp() = checkFullScroll(TALL_WINDOW_HEIGHT_DP)
 
     /** Opening on a folder far down the alphabet puts its letter on the rail at once. */
     @Test
     fun opensWithTheCurrentFoldersLetterOnTheRail() {
-        composeTestRule.setContent { pane(heightDp = SHORT_HEIGHT_DP, current = "M folder") }
+        pane(heightDp = SHORT_WINDOW_HEIGHT_DP, current = "M folder")
+        composeTestRule.waitUntil(SHOW_WAIT_MS) {
+            /** Rail and names as drawn now. */
+            val state: DrawnState = drawnState()
+            'M' in state.lettersInView && state.railOffsetPx > 0
+        }
         composeTestRule.waitForIdle()
         /** Rail and names as drawn at opening. */
         val state: DrawnState = drawnState()
@@ -372,10 +437,13 @@ class FolderRailFollowsNamesWiringTest {
     /** A tap on a rail letter scrolls the names there and the rail follows once they arrive. */
     @Test
     fun aRailTapMovesTheRailToTheTappedLetter() {
-        composeTestRule.setContent { pane(heightDp = SHORT_HEIGHT_DP) }
-        composeTestRule.waitForIdle()
-        composeTestRule.onNode(hasText("C") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
-            .performClick()
+        pane(heightDp = SHORT_WINDOW_HEIGHT_DP)
+        placedInteraction(
+            hasText("C") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton) and inPicker(),
+        ).performClick()
+        composeTestRule.waitUntil(SHOW_WAIT_MS) {
+            'C' in drawnState().lettersInView
+        }
         composeTestRule.waitForIdle()
         /** Rail and names as drawn after the tap arrived. */
         val state: DrawnState = drawnState()

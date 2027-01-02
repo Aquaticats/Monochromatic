@@ -1,18 +1,30 @@
 //! How many folder names the picker composes at several library sizes, and how long opening it takes
 package dev.monochromatic.musicplayer.wiring
 
+import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.NAMES_LAID_OUT_AT_ONCE
-import dev.monochromatic.musicplayer.core.RailSection
-import dev.monochromatic.musicplayer.core.railFor
-import dev.monochromatic.musicplayer.folderPickerPane
+import dev.monochromatic.musicplayer.PlayerController
+import dev.monochromatic.musicplayer.ReportingAudioEngine
+import dev.monochromatic.musicplayer.SessionStore
+import dev.monochromatic.musicplayer.SweepProgress
+import dev.monochromatic.musicplayer.Track
+import dev.monochromatic.musicplayer.core.TemplateKind
+import dev.monochromatic.musicplayer.folderTriggerContentDescription
+import dev.monochromatic.musicplayer.playerHost
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,13 +57,26 @@ private val FOLDER_COUNTS: List<Int> = listOf(100, 1_000, 100_000)
 internal fun wholeRowsLaidOut(): Boolean =
     ShadowLog.getLogsForTag("MusicPlayerFolderPane").any { line -> line.msg.startsWith("folder names laid out") }
 
-/** Renders the folder picker over invented libraries and counts the names it composes. */
+/** Renders the folder picker in the generated window and counts the names it composes. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w360dp-h640dp-xhdpi")
 class FolderPickerComposesWhatIsSeenWiringTest {
     /** Compose test rule that hosts each case's content in an empty activity. */
     @get:Rule
     val composeTestRule = createComposeRule()
+
+    /** Real player controller whose library the picker shows. */
+    private val controller = PlayerController(ReportingAudioEngine())
+
+    /** Puts the process's saved settings into the shape the window expects. */
+    @Before
+    fun resetProcessState() {
+        /** Application context that holds the saved templates and flags. */
+        val context: Context = ApplicationProvider.getApplicationContext()
+        SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(ext)\$")
+        SessionStore.saveAutoPlayOnSelect(context, enabled = false)
+        SweepProgress.reset()
+    }
 
     /** Names of [count] folders, all under one letter. */
     private fun underOneLetter(count: Int): List<String> = List(count) { at -> "A folder %06d".format(at) }
@@ -61,18 +86,39 @@ class FolderPickerComposesWhatIsSeenWiringTest {
         "${'A' + at % ('Z' - 'A' + 1)} folder %06d".format(at)
     }
 
+    /** One invented track per folder name, each URI inside a granted folder tree. */
+    private fun libraryOf(names: List<String>): List<Track> = names.mapIndexed { at, name ->
+        Track(
+            uri = "content://invented/tree/folder/$at/document/0",
+            displayPath = "$name/${titleOf(0)}.mp3",
+        )
+    }
+
+    /** Matches a node inside either copy of the folder picker in the generated window. */
+    private fun inPicker() = hasAnyAncestor(hasOneTagOf(FOLDER_PICKER_TAGS))
+
     /** Opens the pane on [names], and asserts that only what is seen and a little beside it is composed. */
     private fun assertComposesWhatIsSeen(label: String, names: List<String>) {
-        val sections: List<RailSection> = railFor(names)
+        controller.openLibrary(libraryOf(names))
+        // The folder the trigger names, which is the first page the library shows.
+        val current: String = controller.uiState.pageLabels.first()
         val began: Long = System.nanoTime()
+        ShadowLog.clear()
         composeTestRule.setContent {
             MaterialTheme {
                 Box(modifier = Modifier.size(PANE_WIDTH_DP.dp, PANE_HEIGHT_DP.dp)) {
-                    folderPickerPane(sections = sections, currentFolder = null, onSelectFolder = { })
+                    playerHost(
+                        controller = controller,
+                        feedback = FeedbackHostState(),
+                        onChooseFolder = { },
+                    )
                 }
             }
         }
-        val matcher = hasText("folder", substring = true)
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription(folderTriggerContentDescription(current)).performClick()
+        composeTestRule.waitForIdle()
+        val matcher = hasText("folder", substring = true) and inPicker()
         composeTestRule.waitUntil(timeoutMillis = LAYOUT_WAIT_MS) {
             // Up to 256 names are whole at once; more are whole only when laid out off the main thread.
             (names.size <= NAMES_LAID_OUT_AT_ONCE || wholeRowsLaidOut()) &&

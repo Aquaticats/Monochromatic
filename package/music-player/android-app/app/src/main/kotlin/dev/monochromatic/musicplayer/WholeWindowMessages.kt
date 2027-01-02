@@ -25,10 +25,16 @@ import dev.monochromatic.musicplayer.core.FeedbackKind
 import dev.monochromatic.musicplayer.core.FeedbackMessage
 import dev.monochromatic.musicplayer.generated.S_FeedbackItem
 
-/** Air above and below a message's lines in dp, as Android's own messages have it. */
+/** Test tag of one message's floating card, whose bottom edge the overlay floats above the deck. */
+internal const val FEEDBACK_MESSAGE_TAG: String = "feedback-message"
+
+/** Test tag of the error message's warning glyph, whose layout box the size and gap constants set. */
+internal const val FEEDBACK_ICON_TAG: String = "feedback-icon"
+
+/** Air around the message lines in dp, which Android's old Material card kept. */
 private const val MESSAGE_TEXT_INSET_DP: Float = 8f
 
-/** Side padding round the word Undo inside its button in dp. */
+/** Side padding inside the Undo control in dp, which Android's old Material card kept. */
 private const val MESSAGE_ACTION_PADDING_DP: Float = 12f
 
 // What:     `private fun slintFeedbackOf(messages)` turns the visible messages into the shared feedback records.

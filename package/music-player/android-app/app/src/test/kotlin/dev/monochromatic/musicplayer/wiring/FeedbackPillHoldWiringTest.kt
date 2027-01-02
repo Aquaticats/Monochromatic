@@ -71,7 +71,7 @@ import androidx.compose.material3.MaterialTheme
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { playerHost, FeedbackHostState, PlayerController, ReportingAudioEngine, TRACK_LIST_PLACEHOLDER_TAG } from "dev.monochromatic.musicplayer";
+// import { playerHost, FeedbackHostState, PlayerController, ReportingAudioEngine } from "dev.monochromatic.musicplayer";
 // ```
 import dev.monochromatic.musicplayer.FEEDBACK_MESSAGE_TAG
 import dev.monochromatic.musicplayer.FeedbackHostState
@@ -85,7 +85,6 @@ import dev.monochromatic.musicplayer.core.TRASH_UNDO_ACTION_LABEL
 import dev.monochromatic.musicplayer.core.TrashRecord
 import dev.monochromatic.musicplayer.core.TrashRoute
 import dev.monochromatic.musicplayer.core.trashUndoMessage
-import dev.monochromatic.musicplayer.feedbackDismissDescription
 import dev.monochromatic.musicplayer.playerHost
 
 // What:     `import org.junit.*` brings in the assertion, the rule and the test annotations.
@@ -282,8 +281,8 @@ class FeedbackPillHoldWiringTest {
         composeTestRule.waitForIdle()
         tabOntoUndo()
         assertNull("a pill whose Undo control holds focus schedules no expiry", feedback.queue.nextExpiryMs())
-        /** The control after Undo inside the same pill. */
-        val dismiss = composeTestRule.onNodeWithContentDescription(feedbackDismissDescription(FeedbackKind.UNDO))
+        /** The control after Undo inside the same pill, named as `overlays.slint` speaks an Undo dismiss. */
+        val dismiss = composeTestRule.onNodeWithContentDescription("Dismiss Undo message")
         pressTab()
         dismiss.assertIsFocused()
         assertNull("a pill whose Dismiss control holds focus schedules no expiry", feedback.queue.nextExpiryMs())
@@ -460,7 +459,7 @@ class FeedbackPillHoldWiringTest {
         /** The production Undo message the pill draws, whose text the case focuses. */
         val message = trashUndoMessage(inventedTrashRecord())
         /** The control that closes the pill. */
-        val dismiss = composeTestRule.onNodeWithContentDescription(feedbackDismissDescription(FeedbackKind.UNDO))
+        val dismiss = composeTestRule.onNodeWithContentDescription("Dismiss Undo message")
         /** The message's words. */
         val words = composeTestRule.onNodeWithText(message.text)
         /** The pill's Undo control. */
