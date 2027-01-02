@@ -13,10 +13,10 @@ use common::Game;
 
 fn open(g: &mut Game) -> usize {
     let land = g.w().resource::<Terrain>().clone();
-    g.w().resource::<Sites>().open_pads(&land)
+    return g.w().resource::<Sites>().open_pads(&land)
 }
 fn used(g: &mut Game, pad: usize) -> bool {
-    g.w().resource::<Sites>().list[pad].used
+    return g.w().resource::<Sites>().list[pad].used
 }
 /// Only these pads are still open.
 fn leave_open(g: &mut Game, keep: &[usize]) {
@@ -160,9 +160,9 @@ fn whoever_looks_for_a_pad_passes_over_the_shut_ones() {
     let y = land.sites[pads[1]].pos.y - 60.0;
     let closed = |g: &mut Game| {
         let w = g.w();
-        let list: Vec<(Plane, u32)> = w.query::<(&Plane, &Body)>().iter(w).map(|(p, b)| (p.clone(), b.id)).collect();
+        let list: Vec<(Plane, u32)> = w.query::<(&Plane, &Body)>().iter(w).map(|(p, b)| return (p.clone(), b.id)).collect();
         assert_eq!(list.len(), 1);
-        closed_to(list[0].1, w.resource::<Sites>(), &land, std::iter::empty())
+        return closed_to(list[0].1, w.resource::<Sites>(), &land, std::iter::empty())
     };
     let before = closed(&mut g);
     let near = fuel_to_pad(&land, &before, y, 0.0);

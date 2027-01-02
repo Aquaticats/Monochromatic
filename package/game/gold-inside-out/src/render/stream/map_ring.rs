@@ -92,7 +92,7 @@ impl Default for Ring {
     /// function defaultRing(): Ring { return { slots: Array(SLOTS).fill(undefined), next: undefined, rest: 0, y: 0, ahead: true }; }
     /// ```
     fn default() -> Self {
-        Self { slots: [None; SLOTS], next: None, rest: 0, y: 0.0, ahead: true }
+        return Self { slots: [None; SLOTS], next: None, rest: 0, y: 0.0, ahead: true }
     }
 }
 /// A strip is made ready in this many pieces,
@@ -115,6 +115,6 @@ impl Ring {
     /// Is this strip on the card,
     /// all of it or a part?
     pub(super) fn holds(&self, s: usize) -> bool {
-        self.slots[s % SLOTS] == Some(s) || self.next.is_some_and(|n| n.0 == s)
+        return self.slots[s % SLOTS] == Some(s) || self.next.is_some_and(|n| return n.0 == s)
     }
 }

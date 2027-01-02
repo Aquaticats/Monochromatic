@@ -56,7 +56,7 @@ use bake::{draw, draw_fast, models::*};
 /// }
 /// ```
 fn main() {
-    let size: usize = std::env::args().nth(1).map_or(768, |a| a.parse().unwrap());
+    let size: usize = std::env::args().nth(1).map_or(768, |a| return a.parse().unwrap());
     let all = all();
     let t0 = std::sync::Mutex::new((0.0, 0.0));
     let jobs = std::sync::Mutex::new(all.iter());

@@ -343,8 +343,11 @@ fn make_folder(path: &Path) -> Result<(), String> {
 /// function openLockAt(path: Path): File;
 /// ```
 fn open_lock_at(path: &Path) -> Result<File, String> {
+    // What: `truncate(false)` leaves what stands in the file alone.
+    // Why: the file only carries the lock, and another run may hold it at this moment.
     return match OpenOptions::new()
         .create(true)
+        .truncate(false)
         .read(true)
         .write(true)
         .open(path)
@@ -541,14 +544,14 @@ fn prune_old_compilers(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function chooseTargetFolder(root: Path, toolchain: string, now: Date): TargetLease;
+/// function chooseTargetFolder(root: Path, toolchainAsGiven: string, now: Date): TargetLease;
 /// ```
 pub(crate) fn choose_target_folder(
     root: &Path,
-    toolchain: &str,
+    toolchain_as_given: &str,
     now: SystemTime,
 ) -> Result<TargetLease, String> {
-    let toolchain: &str = plain_toolchain_name(toolchain)?;
+    let toolchain: &str = plain_toolchain_name(toolchain_as_given)?;
     make_folder(root)?;
     let in_use: File = in_use_lock_file(root, toolchain)?;
     match in_use.lock_shared() {

@@ -497,14 +497,14 @@ impl Material2d for SpriteMaterial {
     /// Why:
     ///     The sprite quads are flat shapes whose corners the vertex stage positions in the world.
     fn vertex_shader() -> ShaderRef {
-        SPRITE_SHADER.into()
+        return SPRITE_SHADER.into()
     }
     /// What:
     ///     `fragment_shader` names the shader used to fill each quad's pixels.
     /// Why:
     ///     The same `SPRITE_SHADER` looks up the picture and effect for each pixel.
     fn fragment_shader() -> ShaderRef {
-        SPRITE_SHADER.into()
+        return SPRITE_SHADER.into()
     }
     /// What:
     ///     `alpha_mode` returns `Blend`,
@@ -514,7 +514,7 @@ impl Material2d for SpriteMaterial {
     ///     glows and broken machines are partly transparent,
     ///     so they cannot be drawn as opaque shapes.
     fn alpha_mode(&self) -> AlphaMode2d {
-        AlphaMode2d::Blend
+        return AlphaMode2d::Blend
     }
     /// What:
     ///     `specialize` adjusts Bevy's pipeline descriptor so every colour target blends with premultiplied alpha.
@@ -533,7 +533,7 @@ impl Material2d for SpriteMaterial {
                 t.blend = Some(BlendState::PREMULTIPLIED_ALPHA_BLENDING);
             }
         }
-        Ok(())
+        return Ok(())
     }
 }
 
@@ -570,7 +570,7 @@ const SHEETS: &[(Packed, Packed)] = sheets!(0 1 2 3 4 5 6 7 8 9 10 11 12 13 14);
 ///     The game bakes pictures as WebP to keep the repository small,
 ///     and the card needs raw pixels in a picture that does not keep a processor-side copy.
 fn unpack(sheet: Packed) -> Vec<u8> {
-    Image::from_buffer(sheet, ImageType::Extension("webp"), CompressedImageFormats::NONE, true, ImageSampler::Default, RenderAssetUsages::RENDER_WORLD)
+    return Image::from_buffer(sheet, ImageType::Extension("webp"), CompressedImageFormats::NONE, true, ImageSampler::Default, RenderAssetUsages::RENDER_WORLD)
         .expect("a baked sheet")
         .data
         .expect("pixels")

@@ -82,16 +82,16 @@ pub trait Arm: Sync {
     fn steps(&self) -> [(&'static str, &'static str); 3];
     /// The order in which the computer buys them.
     fn order(&self) -> [u8; 3] {
-        [0, 1, 2]
+        return [0, 1, 2]
     }
     /// What a shot uses up:
     /// shots bought at the pads unless the weapon says otherwise.
     fn feed(&self) -> Feed {
-        Feed::Shots
+        return Feed::Shots
     }
     /// The share of their speed that its shots lose to the air in a second.
     fn drag(&self) -> f32 {
-        0.0
+        return 0.0
     }
     /// Fire once.
     /// Asked only when the weapon is ready and has something left to use up.
@@ -99,34 +99,34 @@ pub trait Arm: Sync {
     /// Where its shots start,
     /// for judging what it can hit.
     fn muzzle(&self, _: Quat, at: Vec3) -> Vec3 {
-        at
+        return at
     }
     /// Harm of one shot of a new weapon.
     fn harm(&self) -> f32;
     /// The middle of what it can reach:
     /// straight ahead for most.
     fn mid(&self, s: &Stance) -> Vec3 {
-        s.nose
+        return s.nose
     }
     /// It has such a middle on both sides.
     fn both(&self) -> bool {
-        false
+        return false
     }
     /// For a blade:
     /// how far to each side it swings,
     /// in degrees,
     /// and how long it is.
     fn arc(&self, _: &Upgrades) -> Option<(f32, f32)> {
-        None
+        return None
     }
     /// Can it hurt this at all?
     fn fits(&self, _: FoeKind) -> bool {
-        true
+        return true
     }
     /// How far in front of something that stands still it is best used,
     /// when it reaches this far.
     fn stand(&self, reach: f32) -> f32 {
-        (reach * 0.62).min(45.0)
+        return (reach * 0.62).min(45.0)
     }
     /// Where an enemy who has it wants to be while it is loaded,
     /// and while it loads:
@@ -136,7 +136,7 @@ pub trait Arm: Sync {
     /// and above it.
     /// Without an answer it stays in front.
     fn haunt(&self, _ready: bool, _: &t::FoeStats) -> Option<Vec3> {
-        None
+        return None
     }
     /// How far from its middle it can point,
     /// in degrees.
@@ -145,7 +145,7 @@ pub trait Arm: Sync {
     /// drop and range of its shots,
     /// to show where they arrive.
     fn sight(&self, _: &Upgrades) -> Option<(f32, f32, f32)> {
-        None
+        return None
     }
     /// Nearest and farthest that a target may be in front.
     fn reach(&self, up: &Upgrades) -> (f32, f32);
@@ -166,7 +166,7 @@ pub trait Arm: Sync {
         let give = d * (self.cone(l.up) * 0.8).to_radians().tangent();
         let across = ((x.at.x - q.x).abs() - x.r * 0.5 - give).max(0.0);
         let up = (q.z - x.top - give).max(0.0) + (x.low - give - q.z).max(0.0);
-        (1.0 - (across + up) / 9.0).max(0.0)
+        return (1.0 - (across + up) / 9.0).max(0.0)
     }
     /// Where the plane should be,
     /// across and up,
@@ -177,10 +177,10 @@ pub trait Arm: Sync {
     fn siege(&self, l: &Look, i: usize) -> Option<Vec2> {
         let (speed, drop, range) = self.sight(l.up)?;
         let cone = self.cone(l.up);
-        let good = |p: Vec2| Gun { at: Vec3::new(p.x, l.at.y, p.y), drag: self.drag(), ..l.gun(speed, drop, range, cone) }.at_site(l.terrain, l.sites, i).is_some();
+        let good = |p: Vec2| return Gun { at: Vec3::new(p.x, l.at.y, p.y), drag: self.drag(), ..l.gun(speed, drop, range, cone) }.at_site(l.terrain, l.sites, i).is_some();
         let here = Vec2::new(l.at.x, l.at.z);
         let post = self.post(l, &super::wing::target_site(&l.terrain.sites[i]));
-        if let Some(p) = [here, post].into_iter().find(|&p| good(p)) {
+        if let Some(p) = [here, post].into_iter().find(|&p| return good(p)) {
             return Some(p);
         }
         // Right in front of it, as high as its walls allow.
@@ -193,13 +193,13 @@ pub trait Arm: Sync {
             }
             z -= 3.0;
         }
-        None
+        return None
     }
     /// For a weapon that has to touch a building:
     /// where it can,
     /// on both sides.
     fn grip(&self, _: &Terrain, _: &Sites, _: &Upgrades, _: usize) -> Option<[Option<(f32, f32, f32)>; 2]> {
-        None
+        return None
     }
     /// Where to point it now to hit something worth it,
     /// if there is anything.

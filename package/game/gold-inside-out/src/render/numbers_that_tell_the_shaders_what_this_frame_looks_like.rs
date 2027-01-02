@@ -193,7 +193,7 @@ impl Default for SceneU {
     ///     and `setup` stores it in a fresh material before the first frame is drawn.
     fn default() -> Self {
         let (v, l, c) = (Vec4::ZERO, LightU::default(), CasterU::default());
-        SceneU { cam: v, fwd: v, up: v, view: v, sun: v, sun_col: v, sky_col: v, gnd_col: v, fog_col: v, low_col: v, high_col: v, misc: v, counts: UVec4::ZERO, grid: v, lights: [l; MAX_LIGHTS], beams: [l; MAX_BEAMS], casters: [c; MAX_CASTERS], near: [UVec4::ZERO; GRID.0 * GRID.1] }
+        return SceneU { cam: v, fwd: v, up: v, view: v, sun: v, sun_col: v, sky_col: v, gnd_col: v, fog_col: v, low_col: v, high_col: v, misc: v, counts: UVec4::ZERO, grid: v, lights: [l; MAX_LIGHTS], beams: [l; MAX_BEAMS], casters: [c; MAX_CASTERS], near: [UVec4::ZERO; GRID.0 * GRID.1] }
     }
 }
 

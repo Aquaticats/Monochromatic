@@ -96,14 +96,14 @@ pub fn engines(k: Kind) -> (&'static [Vec3], Vec3) {
     /// The two engines of the Falcon.
     const FALCON: [Vec3; 2] = [Vec3::new(0.072, -0.92, 0.0), Vec3::new(-0.072, -0.92, 0.0)];
     match k {
-        Kind::Kestrel => (&ONE, Vec3::new(0.35, 1.1, 1.5)),
-        Kind::Tempest => (&TEMPEST, Vec3::new(0.45, 0.8, 1.9)),
-        Kind::Cinder => (&ONE, Vec3::new(1.7, 0.75, 0.2)),
-        Kind::Anvil => (&ANVIL, Vec3::new(1.5, 1.05, 0.45)),
-        Kind::Longbow => (&LONGBOW, Vec3::new(0.30, 0.95, 1.8)),
-        Kind::Scythe => (&SCYTHE, Vec3::new(1.6, 0.35, 1.2)),
-        Kind::Broadside => (&BROADSIDE, Vec3::new(1.4, 1.15, 0.6)),
-        Kind::Falcon => (&FALCON, Vec3::new(0.35, 1.6, 0.95)),
+        Kind::Kestrel => return (&ONE, Vec3::new(0.35, 1.1, 1.5)),
+        Kind::Tempest => return (&TEMPEST, Vec3::new(0.45, 0.8, 1.9)),
+        Kind::Cinder => return (&ONE, Vec3::new(1.7, 0.75, 0.2)),
+        Kind::Anvil => return (&ANVIL, Vec3::new(1.5, 1.05, 0.45)),
+        Kind::Longbow => return (&LONGBOW, Vec3::new(0.30, 0.95, 1.8)),
+        Kind::Scythe => return (&SCYTHE, Vec3::new(1.6, 0.35, 1.2)),
+        Kind::Broadside => return (&BROADSIDE, Vec3::new(1.4, 1.15, 0.6)),
+        Kind::Falcon => return (&FALCON, Vec3::new(0.35, 1.6, 0.95)),
     }
 }
 /// Where a copy of a plane glows before its weapon lets go.
@@ -136,12 +136,12 @@ pub fn muzzles(k: Kind) -> &'static [Vec3] {
     /// The nose glow of the planes whose weapon has no glow of its own.
     const NOSE: [Vec3; 1] = [Vec3::new(0.0, 0.92, 0.0)];
     match k {
-        Kind::Cinder => &POTS,
-        Kind::Longbow => &BRAKE,
-        Kind::Scythe => &HINGE,
-        Kind::Broadside => &ROWS,
-        Kind::Falcon => &RAILS,
-        _ => &NOSE,
+        Kind::Cinder => return &POTS,
+        Kind::Longbow => return &BRAKE,
+        Kind::Scythe => return &HINGE,
+        Kind::Broadside => return &ROWS,
+        Kind::Falcon => return &RAILS,
+        _ => return &NOSE,
     }
 }
 
@@ -314,7 +314,7 @@ pub fn blade(out: &mut Sprites, lamps: &mut Lamps, s: &Swing, early: f32, long: 
     let col = if foe { REDDISH * 1.7 } else { PINK };
     // It unfolds in the first moment, and folds again in the last.
     let f = age / t::SWING_TIME;
-    let grown = |f: f32| 0.5 + 0.5 * (f * 7.0).min((1.0 - f) * 7.0).clamp(0.0, 1.0);
+    let grown = |f: f32| return 0.5 + 0.5 * (f * 7.0).min((1.0 - f) * 7.0).clamp(0.0, 1.0);
     put(s.arm(flat, s.angle(age)), s.long * grown(f));
     // The light it leaves behind, for the last moment of its way.
     let right = flat.cross(Vec3::Z);

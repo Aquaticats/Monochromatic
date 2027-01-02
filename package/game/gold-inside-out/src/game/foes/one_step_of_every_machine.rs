@@ -103,7 +103,7 @@ fn act(
     mut scars: MessageWriter<super::scars::Scar>,
 ) {
     let dt = time.delta_secs();
-    let order = in_order(foes.iter().map(|(e, _, b)| (e, b)));
+    let order = in_order(foes.iter().map(|(e, _, b)| return (e, b)));
     let mut field = Field {
         dt,
         clock: clock.0,
@@ -112,18 +112,18 @@ fn act(
         sites: &sites,
         marks: think::marks(planes.iter(), &up),
         moves: Vec::new(),
-        mates: order.iter().filter_map(|&e| foes.get(e).ok()).map(|(_, f, b)| Mate { id: b.id, kind: f.kind, at: b.pos, mark: f.mark }).collect(),
+        mates: order.iter().filter_map(|&e| return foes.get(e).ok()).map(|(_, f, b)| return Mate { id: b.id, kind: f.kind, at: b.pos, mark: f.mark }).collect(),
         shots: think::dangers(shots.iter(), true, Vec3::ZERO),
         bombs: Vec::new(),
-        eye: Vec2::new(scroll.y, planes.iter().find(|(_, p, _)| p.lead).map_or(20.0, |(_, _, b)| b.pos.z)),
+        eye: Vec2::new(scroll.y, planes.iter().find(|(_, p, _)| return p.lead).map_or(20.0, |(_, _, b)| return b.pos.z)),
     };
-    let mut falling: Vec<(u32, Vec3, f32)> = shots.iter().filter_map(|(s, b)| if let Sort::Bomb { blast, pull, .. } = s.sort { Some((b.id, bomb_spot(&terrain, b.pos, s.vel, pull), blast)) } else { None }).collect();
-    falling.sort_unstable_by_key(|x| x.0);
-    field.bombs = falling.into_iter().map(|x| (x.1, x.2)).collect();
+    let mut falling: Vec<(u32, Vec3, f32)> = shots.iter().filter_map(|(s, b)| if let Sort::Bomb { blast, pull, .. } = s.sort { return Some((b.id, bomb_spot(&terrain, b.pos, s.vel, pull), blast)) } else { return None }).collect();
+    falling.sort_unstable_by_key(|x| return x.0);
+    field.bombs = falling.into_iter().map(|x| return (x.1, x.2)).collect();
     let coming = think::dangers(shots.iter(), false, Vec3::ZERO);
-    field.moves = field.marks.iter().map(|m| Moves::of(m, &coming, &terrain)).collect();
+    field.moves = field.marks.iter().map(|m| return Moves::of(m, &coming, &terrain)).collect();
     for m in &mut field.marks {
-        m.busy = field.mates.iter().filter(|o| o.mark == m.id).count() as u32;
+        m.busy = field.mates.iter().filter(|o| return o.mark == m.id).count() as u32;
     }
 
     for e in order {
@@ -180,7 +180,7 @@ fn act(
                 if f.kind == FoeKind::Manta {
                     if f.cool <= 0.0
                         && field.on_screen(b.pos)
-                        && let Some(m) = field.marks.iter().find(|m| m.id == f.mark)
+                        && let Some(m) = field.marks.iter().find(|m| return m.id == f.mark)
                         && (18.0..st.range).contains(&(b.pos.distance(m.at)))
                         && (b.pos.x - m.at.x).abs() < 46.0
                         && clear(&terrain, b.pos, m.at, 6.0)
@@ -223,7 +223,7 @@ fn act(
                     }
                 }
                 // Close to you, loaded, and no shot: it does not hang around, but breaks off for a new run.
-                let close = field.marks.iter().any(|m| m.at.distance(b.pos) < st.range * 1.3 + 12.0);
+                let close = field.marks.iter().any(|m| return m.at.distance(b.pos) < st.range * 1.3 + 12.0);
                 f.stale = if f.burst > 0 || f.cool > 0.0 || f.charge > 0.0 { 0.0 } else { f.stale + dt * close as u32 as f32 };
                 if f.stale > t::RIVAL_PATIENCE {
                     (f.stale, f.cool, f.side) = (0.0, t::RIVAL_BREAK, -f.side);
@@ -232,7 +232,7 @@ fn act(
                 if !fires && !f.swing.on() {
                     continue;
                 }
-                let list: Vec<Aimed> = field.marks.iter().map(|m| Aimed { who: m.who, at: m.at, vel: m.vel, size: t::PLANE_SIZE * 0.6, id: m.id, hull: m.hull }).collect();
+                let list: Vec<Aimed> = field.marks.iter().map(|m| return Aimed { who: m.who, at: m.at, vel: m.vel, size: t::PLANE_SIZE * 0.6, id: m.id, hull: m.hull }).collect();
                 let arm = kind.arm();
                 let mut g = Gunner {
                     terrain: &terrain,
@@ -290,7 +290,7 @@ fn act(
             }
             FoeKind::Mine => {
                 drift(&mut f, &mut b, &field);
-                if field.marks.iter().any(|m| m.at.distance(b.pos) < t::MINE_NEAR) {
+                if field.marks.iter().any(|m| return m.at.distance(b.pos) < t::MINE_NEAR) {
                     fx.write(Fx::Boom { at: b.pos, size: t::MINE_BLAST * 0.75, vel: Vec3::ZERO });
                     f.hull = -1.0;
                 }
@@ -311,8 +311,8 @@ fn act(
         // Guns that fire straight shots.
         let mut choice = field.aim(&f, gun, if f.kind == FoeKind::Scarab { st.burst } else { 1 });
         // On its way to a golden plane, a gun that is fixed to its nose waits a moment for it.
-        let lured = |id: u32| field.marks.iter().any(|m| m.id == id && m.gold);
-        if f.kind == FoeKind::Wraith && f.cool <= 0.0 && f.stale < t::GOLD_WAIT && lured(f.mark) && choice.as_ref().is_some_and(|c| !c.0.gold) {
+        let lured = |id: u32| return field.marks.iter().any(|m| return m.id == id && m.gold);
+        if f.kind == FoeKind::Wraith && f.cool <= 0.0 && f.stale < t::GOLD_WAIT && lured(f.mark) && choice.as_ref().is_some_and(|c| return !c.0.gold) {
             f.stale += dt;
             choice = None;
         }
@@ -321,7 +321,7 @@ fn act(
                 f.mark = m.id;
                 *way
             }
-            None => match field.marks.iter().find(|m| m.id == f.mark && m.gold).or_else(|| field.near(gun)) {
+            None => match field.marks.iter().find(|m| return m.id == f.mark && m.gold).or_else(|| return field.near(gun)) {
                 Some(m) => {
                     f.mark = m.id;
                     (m.at - gun).normalize_or(-Vec3::Y)

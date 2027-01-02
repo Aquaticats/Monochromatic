@@ -32,6 +32,17 @@ use super::CAPABILITY_SYS_ADMIN;
 /// ```
 use super::CAPABILITY_SYS_RESOURCE;
 /// What:
+///  The limit below which a few descriptor numbers are free,
+///  under test.
+/// Why:
+///  The tests give it a table of open descriptors directly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { limitLeavingFreePlaces } from './limits_of_the_running_server';
+/// ```
+use super::limit_leaving_free_places;
+/// What:
 ///  The status parser under test.
 ///  Its siblings are the two capability constants above.
 /// Why:
@@ -42,6 +53,16 @@ use super::CAPABILITY_SYS_RESOURCE;
 /// import { statusShowsPrivilegesThatBypassTheThreadLimit } from './limits_of_the_running_server';
 /// ```
 use super::status_shows_privileges_that_bypass_the_thread_limit;
+/// What:
+///  A set of numbers kept in order.
+/// Why:
+///  A table of open descriptors is one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `Set`.
+/// ```
+use std::collections::BTreeSet;
 
 /// What:
 ///  Shows that root's effective user and either capability bypass the thread limit.
@@ -87,4 +108,30 @@ fn an_ordinary_user_status_is_bound_by_the_thread_limit() {
         !status_shows_privileges_that_bypass_the_thread_limit(status),
         "an ordinary account is bound by the thread limit"
     );
+}
+
+/// What:
+///  Shows that one inherited descriptor with a high number widens the room of the server by nothing.
+/// Why:
+///  On a runner whose programs inherit such a descriptor the check had far more places to fill than its bound allows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('leaves the same few places with a gap in the table', () => { ... });
+/// ```
+#[test]
+fn a_gap_in_the_table_leaves_the_same_few_places() {
+    let places: usize = 4;
+    let low: u64 = 6;
+    let without_a_gap: BTreeSet<u64> = (0..low).collect();
+    let mut with_a_gap: BTreeSet<u64> = without_a_gap.clone();
+    with_a_gap.insert(low * 100);
+    for open in [&without_a_gap, &with_a_gap] {
+        let limit: u64 = limit_leaving_free_places(open, places);
+        let free: usize = (0..limit)
+            .filter(|number| return !open.contains(number))
+            .count();
+        assert_eq!(free, places, "free places below the limit {limit}");
+        assert_eq!(limit, low + places as u64);
+    }
 }

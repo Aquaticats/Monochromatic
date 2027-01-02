@@ -109,7 +109,7 @@ use bevy::math::vec2;
 /// function threads(): number { return Math.min(16, Math.max(1, navigator.hardwareConcurrency ?? 4)); }
 /// ```
 fn threads() -> usize {
-    std::thread::available_parallelism().map_or(4, |n| n.get()).clamp(1, 16)
+    return std::thread::available_parallelism().map_or(4, |n| return n.get()).clamp(1, 16)
 }
 
 /// Split `data` into runs of whole rows and fill them side by side.
@@ -147,7 +147,7 @@ pub(super) fn par_rows<T: Send>(data: &mut [T], row_len: usize, f: impl Fn(usize
 /// ```
 pub(super) fn bspline(t: f32) -> [f32; 4] {
     let (t2, t3) = (t * t, t * t * t);
-    [(1.0 - 3.0 * t + 3.0 * t2 - t3) / 6.0, (4.0 - 6.0 * t2 + 3.0 * t3) / 6.0, (1.0 + 3.0 * t + 3.0 * t2 - 3.0 * t3) / 6.0, t3 / 6.0]
+    return [(1.0 - 3.0 * t + 3.0 * t2 - t3) / 6.0, (4.0 - 6.0 * t2 + 3.0 * t3) / 6.0, (1.0 + 3.0 * t + 3.0 * t2 - 3.0 * t3) / 6.0, t3 / 6.0]
 }
 
 /// Large shapes of the land:
@@ -206,7 +206,7 @@ pub(super) fn land(level: &Level, x: f32, y: f32) -> (f32, f32) {
         let t = smoothstep(0.74, 1.16, lake);
         h = lerp(bed - 1.0, h.min(WATER + 0.6 + (lake - 0.95).max(0.0) * 70.0), t);
     }
-    (h, rock * smoothstep(WATER + 1.0, WATER + 6.0, h))
+    return (h, rock * smoothstep(WATER + 1.0, WATER + 6.0, h))
 }
 
 /// What:
@@ -242,8 +242,8 @@ pub(super) fn grow_trees(level: &Level, low: &Low, sites: &[Site], len: usize) -
             let slope = (low.at(p + vec2(2.0, 0.0)) - z).abs().max((low.at(p + vec2(0.0, 2.0)) - z).abs()) / 2.0;
             let wood = fbm(x / 41.0, y / 41.0, s + 42, 3);
             let pick = rand2(i, j, s + 43);
-            let near = sites.iter().any(|q| p.distance(q.pos) < q.r * q.kind.reach() + 5.0);
-            if near || level.roads.iter().any(|r| r.distance(p) < 7.5) || level.walks.iter().any(|r| r.distance(p) < 12.0) {
+            let near = sites.iter().any(|q| return p.distance(q.pos) < q.r * q.kind.reach() + 5.0);
+            if near || level.roads.iter().any(|r| return r.distance(p) < 7.5) || level.walks.iter().any(|r| return r.distance(p) < 12.0) {
                 continue;
             }
             let part = (y / len as f32 + 0.10 * wood).clamp(0.0, 1.0);
@@ -269,7 +269,7 @@ pub(super) fn grow_trees(level: &Level, low: &Low, sites: &[Site], len: usize) -
             }
         }
     }
-    out
+    return out
 }
 
 /// Small bumps on the land.
@@ -282,5 +282,5 @@ pub(super) fn bumps(x: f32, y: f32, z: f32, rock: f32, s: u32) -> f32 {
     if rock > 0.02 {
         v += dry * rock * (1.7 * (0.32 - noise(x / 8.5, y / 8.5, s + 22).abs()) + 0.8 * (0.3 - noise(x / 3.1, y / 3.1, s + 23).abs()));
     }
-    v
+    return v
 }

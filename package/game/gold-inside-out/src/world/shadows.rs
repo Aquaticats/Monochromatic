@@ -82,8 +82,8 @@ const SIDE: f32 = 60.0;
 /// It goes up and down along the valley,
 /// as the shadow of a row of peaks does.
 fn reach(y: f32) -> f32 {
-    let peaks = |k: f32, off: f32| (y * k + off).sine().abs() * 2.0 - 1.0;
-    26.0 + 9.0 * peaks(0.046, 1.3) + 6.0 * peaks(0.131, 0.4) + 2.5 * peaks(0.37, 2.0)
+    let peaks = |k: f32, off: f32| return (y * k + off).sine().abs() * 2.0 - 1.0;
+    return 26.0 + 9.0 * peaks(0.046, 1.3) + 6.0 * peaks(0.131, 0.4) + 2.5 * peaks(0.37, 2.0)
 }
 
 /// What:
@@ -117,19 +117,19 @@ pub fn cast(h: &[u16], w: usize, first: i64, sun: Vec3) -> Vec<f32> {
     let cap: Vec<f32> = (0..w)
         .map(|i| {
             let x = i as f32 * 0.5 - HALF_W;
-            if x * sun.x <= 0.0 || x.abs() < SIDE { f32::MAX } else { WATER + (x.abs() - SIDE) * slope }
+            if x * sun.x <= 0.0 || x.abs() < SIDE { return f32::MAX } else { return WATER + (x.abs() - SIDE) * slope }
         })
         .collect();
     let mut tall = Vec::with_capacity(h.len());
     for (n, r) in h.chunks(w).enumerate() {
         let more = reach((first + n as i64) as f32 * 0.5) * slope;
-        tall.extend(r.iter().zip(&cap).map(|(&v, &c)| (v as f32 / H_SCALE).min(c + more)));
+        tall.extend(r.iter().zip(&cap).map(|(&v, &c)| return (v as f32 / H_SCALE).min(c + more)));
     }
     if sun.y.abs() >= sun.x.abs() {
-        sweep(&tall, w, sun.x, sun.y, sun.z)
+        return sweep(&tall, w, sun.x, sun.y, sun.z)
     } else {
         // The same with the sides of the map swapped.
-        flip(&sweep(&flip(&tall, w), rows, sun.y, sun.x, sun.z), rows)
+        return flip(&sweep(&flip(&tall, w), rows, sun.y, sun.x, sun.z), rows)
     }
 }
 
@@ -177,7 +177,7 @@ fn sweep(h: &[f32], w: usize, side: f32, along: f32, up: f32) -> Vec<f32> {
             *e = e.max(v + sunk);
         }
     }
-    out
+    return out
 }
 
 /// What:
@@ -222,7 +222,7 @@ fn flip(a: &[f32], w: usize) -> Vec<f32> {
             }
         }
     }
-    out
+    return out
 }
 
 /// Import the tests of this file.

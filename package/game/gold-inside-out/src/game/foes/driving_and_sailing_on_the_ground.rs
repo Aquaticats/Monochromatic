@@ -39,7 +39,7 @@ use super::*;
 
 /// Is one of your planes close enough for a machine here to think about how to fight it?
 fn in_touch(at: f32, field: &Field) -> bool {
-    field.marks.iter().any(|m| (-30.0..115.0).contains(&(at - m.at.y)))
+    return field.marks.iter().any(|m| return (-30.0..115.0).contains(&(at - m.at.y)))
 }
 
 /// Tanks and golems:
@@ -58,7 +58,7 @@ pub(super) fn drive(f: &mut Foe, b: &mut Body, field: &Field) {
         let lane = ((b.id % 5) as f32 - 2.0) * 1.6;
         f.goal = field.nav.next(here).map_or(here, |p| {
             let side = p + Vec2::X * lane;
-            if field.nav.open(side) { side } else { p }
+            if field.nav.open(side) { return side } else { return p }
         });
     } else if (field.clock + b.id) % 6 == 0 {
         let up = foot(f.kind) + gun_height(f).z;
@@ -78,14 +78,14 @@ pub(super) fn drive(f: &mut Foe, b: &mut Body, field: &Field) {
                 w += 0.8 * field.hidden(gun);
             }
             if golem {
-                w += field.marks.iter().zip(&field.moves).any(|(m, moves)| lob(terrain, gun, m, moves).is_some()) as u32 as f32;
+                w += field.marks.iter().zip(&field.moves).any(|(m, moves)| return lob(terrain, gun, m, moves).is_some()) as u32 as f32;
             } else if !hide {
                 w += field.reaches(&me, gun) as u32 as f32;
             }
-            w
+            return w
         };
         let (steep, wide) = if golem { (2.6, 9.0) } else { (2.0, 6.0) };
-        f.goal = think::best_spot(here, if golem { 9.0 } else { 8.0 }, |a, q| field.way(a, q, steep, wide), worth);
+        f.goal = think::best_spot(here, if golem { 9.0 } else { 8.0 }, |a, q| return field.way(a, q, steep, wide), worth);
     }
     let to = f.goal - here;
     let long = to.length();
@@ -98,7 +98,7 @@ pub(super) fn drive(f: &mut Foe, b: &mut Body, field: &Field) {
         let turned = ((front.dot(way) - 0.6) / 0.35).clamp(0.0, 1.0);
         // On the march it does not brake for every corner, but it does for whoever drives in front.
         let brake = if close { long / (st.lag * 1.2) } else { f32::MAX };
-        let queue = field.mates.iter().any(|o| o.id < b.id && o.kind.grounded() && (o.at.truncate() - here).dot(way) > 0.0 && o.at.truncate().distance(here) < st.size + o.kind.stats().size + 1.0);
+        let queue = field.mates.iter().any(|o| return o.id < b.id && o.kind.grounded() && (o.at.truncate() - here).dot(way) > 0.0 && o.at.truncate().distance(here) < st.size + o.kind.stats().size + 1.0);
         push = way * (st.speed * if queue && !close { 0.25 } else { 1.0 }).min(brake) * turned;
     }
     let mut v = f.vel.truncate();
@@ -106,7 +106,7 @@ pub(super) fn drive(f: &mut Foe, b: &mut Body, field: &Field) {
     let at = here + v * dt;
     f.vel = v.extend(0.0);
     let d = Vec2::new(-f.yaw.sine(), f.yaw.cosine());
-    let h = |q: Vec2| terrain.surface(q);
+    let h = |q: Vec2| return terrain.surface(q);
     let (len, wid) = if golem { (3.0, 3.0) } else { (3.4, 2.6) };
     let side = d.perp();
     let (fr, bk) = (h(at + d * len), h(at - d * len));
@@ -124,14 +124,14 @@ pub(super) fn sail(f: &mut Foe, b: &mut Body, field: &Field) {
     let (dt, terrain, st) = (field.dt, field.terrain, f.stats());
     // Is the river free from here to there?
     let wet = |y: f32| {
-        (1..=4).all(|i| {
+        return (1..=4).all(|i| {
             let q = f_at(b.pos.y + (y - b.pos.y) * i as f32 / 4.0).truncate();
-            [-3.0, 0.0, 3.0].iter().all(|dx| terrain.surface(q + Vec2::X * *dx) <= WATER + 0.3) && !field.mates.iter().any(|o| o.id < b.id && o.kind == FoeKind::Boat && o.at.truncate().distance(q) < st.size * 2.0)
+            return [-3.0, 0.0, 3.0].iter().all(|dx| return terrain.surface(q + Vec2::X * *dx) <= WATER + 0.3) && !field.mates.iter().any(|o| return o.id < b.id && o.kind == FoeKind::Boat && o.at.truncate().distance(q) < st.size * 2.0)
         })
     };
     if (field.clock + b.id) % 6 == 0 && !in_touch(b.pos.y, field) {
         // On the way to you.
-        let gap = field.marks.first().map_or(0.0, |m| m.at.y + 65.0 - b.pos.y);
+        let gap = field.marks.first().map_or(0.0, |m| return m.at.y + 65.0 - b.pos.y);
         let y = b.pos.y + gap.clamp(-14.0, 14.0);
         f.goal.y = if wet(y) { y } else { b.pos.y };
     } else if (field.clock + b.id) % 6 == 0 {
@@ -146,7 +146,7 @@ pub(super) fn sail(f: &mut Foe, b: &mut Body, field: &Field) {
             } else {
                 w += field.reaches(&me, gun) as u32 as f32;
             }
-            w
+            return w
         };
         let mut best = (worth(b.pos.y) + 0.05, b.pos.y);
         for k in [-2.0, -1.0, 1.0, 2.0] {

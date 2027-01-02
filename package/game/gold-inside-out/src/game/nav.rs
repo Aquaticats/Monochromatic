@@ -163,7 +163,7 @@ pub fn plug(app: &mut App) {
 /// }
 /// ```
 fn middle(i: usize) -> Vec2 {
-    Vec2::new((i % WIDE) as f32 * SIDE - 62.0, (i / WIDE) as f32 * SIDE + 2.0)
+    return Vec2::new((i % WIDE) as f32 * SIDE - 62.0, (i / WIDE) as f32 * SIDE + 2.0)
 }
 
 /// What:
@@ -208,16 +208,16 @@ impl Nav {
     /// ```
     fn at(&self, p: Vec2) -> Option<usize> {
         let (x, y) = ((p.x + 64.0) / SIDE, p.y / SIDE);
-        (x >= 0.0 && y >= 0.0 && x < WIDE as f32 && (y as usize) < self.long).then(|| y as usize * WIDE + x as usize)
+        return (x >= 0.0 && y >= 0.0 && x < WIDE as f32 && (y as usize) < self.long).then(|| return y as usize * WIDE + x as usize)
     }
     /// The squares next to one,
     /// and how much farther it is across a corner.
     fn beside(&self, i: usize) -> impl Iterator<Item = (usize, u16)> + '_ {
         let (x, y) = ((i % WIDE) as i32, (i / WIDE) as i32);
-        [(1, 0, 2), (-1, 0, 2), (0, 1, 2), (0, -1, 2), (1, 1, 3), (-1, 1, 3), (1, -1, 3), (-1, -1, 3)].into_iter().filter_map(move |(dx, dy, w)| {
+        return [(1, 0, 2), (-1, 0, 2), (0, 1, 2), (0, -1, 2), (1, 1, 3), (-1, 1, 3), (1, -1, 3), (-1, -1, 3)].into_iter().filter_map(move |(dx, dy, w)| {
             let (a, b) = (x + dx, y + dy);
             let ok = a >= 0 && b >= 0 && a < WIDE as i32 && (b as usize) < self.long;
-            ok.then(|| (b as usize * WIDE + a as usize, w))
+            return ok.then(|| return (b as usize * WIDE + a as usize, w))
         })
     }
     /// What:
@@ -237,14 +237,14 @@ impl Nav {
     /// ```
     fn measure(&self, terrain: &Terrain, sites: &Sites, i: usize) -> bool {
         let c = middle(i);
-        let h = |o: Vec2| terrain.surface(c + o);
+        let h = |o: Vec2| return terrain.surface(c + o);
         let m = h(Vec2::ZERO);
-        let ends = [Vec2::X, -Vec2::X, Vec2::Y, -Vec2::Y].map(|o| h(o * 2.0));
+        let ends = [Vec2::X, -Vec2::X, Vec2::Y, -Vec2::Y].map(|o| return h(o * 2.0));
         // Not through what stands, and not over a pad: that would crush your parked plane.
-        c.x.abs() < 57.0
+        return c.x.abs() < 57.0
             && m.min(ends.into_iter().fold(m, f32::min)) > SHORE
-            && ends.iter().all(|e| (e - m).abs() < 2.0)
-            && !terrain.sites.iter().enumerate().any(|(k, s)| s.kind != Built::Wall && s.kind != Built::Obelisk && (sites.standing(k) || s.kind == Built::Pad) && s.pos.distance(c) < s.r + 4.5)
+            && ends.iter().all(|e| return (e - m).abs() < 2.0)
+            && !terrain.sites.iter().enumerate().any(|(k, s)| return s.kind != Built::Wall && s.kind != Built::Obelisk && (sites.standing(k) || s.kind == Built::Pad) && s.pos.distance(c) < s.r + 4.5)
     }
     /// Number the pieces of land.
     fn cut(&mut self) {
@@ -260,7 +260,7 @@ impl Nav {
             self.piece[i] = self.pieces;
             todo.push(i);
             while let Some(j) = todo.pop() {
-                for n in self.beside(j).map(|n| n.0).collect::<Vec<_>>() {
+                for n in self.beside(j).map(|n| return n.0).collect::<Vec<_>>() {
                     if self.open[n] && self.piece[n] == 0 {
                         self.piece[n] = self.pieces;
                         todo.push(n);
@@ -320,21 +320,21 @@ impl Nav {
         let mut i = self.at(from)?;
         if self.dist[i] == FAR {
             // Beside the way: back to the nearest square that is on it.
-            i = self.beside(i).map(|n| n.0).filter(|&n| self.dist[n] != FAR).min_by_key(|&n| self.dist[n])?;
+            i = self.beside(i).map(|n| return n.0).filter(|&n| return self.dist[n] != FAR).min_by_key(|&n| return self.dist[n])?;
             return Some(middle(i));
         }
         if self.dist[i] < 4 {
             return None;
         }
         for _ in 0..3 {
-            let Some((n, _)) = self.beside(i).filter(|n| self.dist[n.0] < self.dist[i]).min_by_key(|n| self.dist[n.0]) else { break };
+            let Some((n, _)) = self.beside(i).filter(|n| return self.dist[n.0] < self.dist[i]).min_by_key(|n| return self.dist[n.0]) else { break };
             i = n;
         }
-        Some(middle(i))
+        return Some(middle(i))
     }
     /// Can a machine stand here?
     pub fn open(&self, p: Vec2) -> bool {
-        self.at(p).is_some_and(|i| self.open[i])
+        return self.at(p).is_some_and(|i| return self.open[i])
     }
 }
 
@@ -344,17 +344,17 @@ pub fn look(mut nav: ResMut<Nav>, terrain: Res<Terrain>, sites: Res<Sites>, cloc
     if clock.0 % EVERY != 0 {
         return;
     }
-    let stand: Vec<bool> = (0..terrain.sites.len()).map(|i| sites.standing(i)).collect();
+    let stand: Vec<bool> = (0..terrain.sites.len()).map(|i| return sites.standing(i)).collect();
     if clock.0 == 0 || nav.stood.len() != stand.len() {
         nav.long = (terrain.length() / SIDE) as usize;
-        nav.open = (0..nav.long * WIDE).map(|i| nav.measure(&terrain, &sites, i)).collect();
+        nav.open = (0..nav.long * WIDE).map(|i| return nav.measure(&terrain, &sites, i)).collect();
         nav.stood = stand;
         nav.cut();
     } else {
         // A fall takes a moment, so the squares are looked at while it lasts and once after it.
         let mut new = false;
         for k in 0..stand.len() {
-            let moving = sites.list[k].fall.is_some_and(|f| f < 1.0) || (0.0..1.0).contains(&sites.list[k].built);
+            let moving = sites.list[k].fall.is_some_and(|f| return f < 1.0) || (0.0..1.0).contains(&sites.list[k].built);
             if stand[k] != nav.stood[k] || moving {
                 let s = terrain.sites[k];
                 let r = s.reach() + 8.0;
@@ -371,7 +371,7 @@ pub fn look(mut nav: ResMut<Nav>, terrain: Res<Terrain>, sites: Res<Sites>, cloc
         }
     }
     // They want to be in front of you, where they can see you.
-    if let Some((_, b)) = planes.iter().find(|(p, _)| p.lead && p.status != planes::Status::Lost) {
+    if let Some((_, b)) = planes.iter().find(|(p, _)| return p.lead && p.status != planes::Status::Lost) {
         nav.flow(Vec2::new(b.pos.x * 0.7, b.pos.y + 62.0));
     }
 }

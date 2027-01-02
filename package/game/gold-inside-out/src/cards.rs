@@ -173,29 +173,29 @@ pub const SMALL: u64 = 800;
 /// Nothing when no card is known to show a window:
 /// then all stays as the system has it.
 pub fn choose(cards: &[Card]) -> Option<Choice> {
-    let room = |i: usize, need: u64| cards[i].free.is_some_and(|f| f >= need);
-    let most = |sort: &dyn Fn(Sort) -> bool, need: u64| (0..cards.len()).filter(|&i| cards[i].shows && !cards[i].usual && sort(cards[i].sort) && room(i, need)).max_by_key(|&i| (cards[i].free, std::cmp::Reverse(i)));
-    let usual = (0..cards.len()).find(|&i| cards[i].usual && cards[i].shows);
+    let room = |i: usize, need: u64| return cards[i].free.is_some_and(|f| return f >= need);
+    let most = |sort: &dyn Fn(Sort) -> bool, need: u64| return (0..cards.len()).filter(|&i| return cards[i].shows && !cards[i].usual && sort(cards[i].sort) && room(i, need)).max_by_key(|&i| return (cards[i].free, std::cmp::Reverse(i)));
+    let usual = (0..cards.len()).find(|&i| return cards[i].usual && cards[i].shows);
     if let Some(card) = usual
         && (cards[card].free.is_none() || room(card, FULL))
-        && (cards[card].sort != Sort::Software || cards.iter().all(|c| !c.shows || c.sort == Sort::Software))
+        && (cards[card].sort != Sort::Software || cards.iter().all(|c| return !c.shows || c.sort == Sort::Software))
     {
         return Some(Choice { card, small: false, why: Why::Usual });
     }
-    if let Some(card) = most(&|s| s == Sort::Card, FULL) {
+    if let Some(card) = most(&|s| return s == Sort::Card, FULL) {
         return Some(Choice { card, small: false, why: Why::Another });
     }
-    if let Some(card) = usual.filter(|&i| cards[i].sort != Sort::Software && room(i, SMALL)) {
+    if let Some(card) = usual.filter(|&i| return cards[i].sort != Sort::Software && room(i, SMALL)) {
         return Some(Choice { card, small: true, why: Why::Smaller });
     }
     if let Some(card) = most(&|s| matches!(s, Sort::BuiltIn | Sort::Other), SMALL) {
         return Some(Choice { card, small: !room(card, FULL), why: Why::BuiltIn });
     }
     // Drawing without a card is so slow that it comes last, however much memory there is.
-    (0..cards.len())
-        .filter(|&i| cards[i].shows)
-        .max_by_key(|&i| (cards[i].sort != Sort::Software, cards[i].free, cards[i].usual, std::cmp::Reverse(i)))
-        .map(|card| Choice { card, small: true, why: Why::Most })
+    return (0..cards.len())
+        .filter(|&i| return cards[i].shows)
+        .max_by_key(|&i| return (cards[i].sort != Sort::Software, cards[i].free, cards[i].usual, std::cmp::Reverse(i)))
+        .map(|card| return Choice { card, small: true, why: Why::Most })
 }
 
 /// What was found and chosen,
@@ -203,8 +203,8 @@ pub fn choose(cards: &[Card]) -> Option<Choice> {
 pub fn line(cards: &[Card], c: &Choice) -> String {
     let gb = |m: u64| format!("{:.1}", m as f32 / 1024.0);
     let room = |k: &Card| match k.free {
-        Some(f) => format!("{} of {} GB free", gb(f), gb(k.total)),
-        None => format!("{} GB, free memory unknown", gb(k.total)),
+        Some(f) => return format!("{} of {} GB free", gb(f), gb(k.total)),
+        None => return format!("{} GB, free memory unknown", gb(k.total)),
     };
     let why = match c.why {
         Why::Usual if cards[c.card].free.is_none() => "your usual card",
@@ -215,8 +215,8 @@ pub fn line(cards: &[Card], c: &Choice) -> String {
         Why::BuiltIn => "no card has room enough, so the built-in one draws",
         Why::Most => "none has room enough, so the one with the most, with smaller pictures",
     };
-    let rest: Vec<String> = cards.iter().enumerate().filter(|(i, _)| *i != c.card).map(|(_, k)| format!("{} ({}{})", k.name, room(k), if k.shows { "" } else { ", cannot show a window here" })).collect();
-    format!("Graphics: {} ({}): {why}.{}", cards[c.card].name, room(&cards[c.card]), if rest.is_empty() { String::new() } else { format!(" Also here: {}.", rest.join(", ")) })
+    let rest: Vec<String> = cards.iter().enumerate().filter(|(i, _)| return *i != c.card).map(|(_, k)| format!("{} ({}{})", k.name, room(k), if k.shows { "" } else { ", cannot show a window here" })).collect();
+    return format!("Graphics: {} ({}): {why}.{}", cards[c.card].name, room(&cards[c.card]), if rest.is_empty() { String::new() } else { format!(" Also here: {}.", rest.join(", ")) })
 }
 
 /// The name of the card that draws,
@@ -379,15 +379,15 @@ mod linux {
     /// When anything about that fails,
     /// all stays as it would be without it.
     pub fn prepare(asked: WgpuSettings, wanted: &Wanted) -> (RenderCreation, bool) {
-        let named = std::env::var_os("WGPU_ADAPTER_NAME").is_some_and(|v| !v.is_empty());
-        let vulkan = asked.backends.is_some_and(|b| b.contains(wgpu::Backends::VULKAN));
+        let named = std::env::var_os("WGPU_ADAPTER_NAME").is_some_and(|v| return !v.is_empty());
+        let vulkan = asked.backends.is_some_and(|b| return b.contains(wgpu::Backends::VULKAN));
         if named || !vulkan {
             // Somebody has chosen already.
             return (asked.into(), false);
         }
         match look(&asked, wanted) {
-            Some((found, small)) => (found.unwrap_or_else(|| asked.into()), small),
-            None => (asked.into(), false),
+            Some((found, small)) => return (found.unwrap_or_else(|| return asked.into()), small),
+            None => return (asked.into(), false),
         }
     }
 
@@ -425,17 +425,17 @@ mod linux {
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor { backends: wgpu::Backends::VULKAN, flags: asked.instance_flags, memory_budget_thresholds: asked.instance_memory_budget_thresholds, display: None, backend_options: default() });
         let all = block_on(instance.enumerate_adapters(wgpu::Backends::VULKAN));
         let usual = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions { power_preference: asked.power_preference, ..default() })).ok()?;
-        let handle = |a: &wgpu::Adapter| unsafe { a.as_hal::<Vulkan>() }.map(|a| a.raw_physical_device());
+        let handle = |a: &wgpu::Adapter| return unsafe { a.as_hal::<Vulkan>() }.map(|a| return a.raw_physical_device());
         let usual = handle(&usual)?;
         let screen = Screen::open()?;
-        let cards: Vec<Card> = all.iter().filter_map(|a| card(a, usual, &screen)).collect();
+        let cards: Vec<Card> = all.iter().filter_map(|a| return card(a, usual, &screen)).collect();
         if cards.len() != all.len() || cards.is_empty() {
             return None;
         }
-        let part = wanted.0.as_ref().map(|w| w.to_lowercase());
-        let asked_for = part.and_then(|w| (0..cards.len()).find(|&i| cards[i].name.to_lowercase().contains(&w)));
+        let part = wanted.0.as_ref().map(|w| return w.to_lowercase());
+        let asked_for = part.and_then(|w| return (0..cards.len()).find(|&i| return cards[i].name.to_lowercase().contains(&w)));
         let choice = match asked_for {
-            Some(card) => Choice { card, small: cards[card].free.is_some_and(|f| f < FULL), why: Why::Usual },
+            Some(card) => Choice { card, small: cards[card].free.is_some_and(|f| return f < FULL), why: Why::Usual },
             None => choose(&cards)?,
         };
         if asked_for.is_some() {
@@ -449,7 +449,7 @@ mod linux {
             return Some((None, choice.small));
         }
         let adapter = all.into_iter().nth(choice.card)?;
-        Some((Some(open(instance, adapter, asked)?), choice.small))
+        return Some((Some(open(instance, adapter, asked)?), choice.small))
     }
 
     /// One card,
@@ -460,7 +460,7 @@ mod linux {
         let (phys, shared) = (raw.raw_physical_device(), raw.shared_instance());
         let vk = shared.raw_instance();
         // Without this extension nobody knows how much is free.
-        let says = unsafe { vk.enumerate_device_extension_properties(phys) }.is_ok_and(|v| v.iter().any(|e| e.extension_name_as_c_str() == Ok(ash::ext::memory_budget::NAME)));
+        let says = unsafe { vk.enumerate_device_extension_properties(phys) }.is_ok_and(|v| return v.iter().any(|e| return e.extension_name_as_c_str() == Ok(ash::ext::memory_budget::NAME)));
         let mut budget = vk::PhysicalDeviceMemoryBudgetPropertiesEXT::default();
         let mut memory = vk::PhysicalDeviceMemoryProperties2::default();
         if says {
@@ -469,9 +469,9 @@ mod linux {
         unsafe { vk.get_physical_device_memory_properties2(phys, &mut memory) };
         let memory = memory.memory_properties;
         // The largest heap that is the card's own: some have a small second one.
-        let heap = (0..memory.memory_heap_count as usize).filter(|&i| memory.memory_heaps[i].flags.contains(vk::MemoryHeapFlags::DEVICE_LOCAL)).max_by_key(|&i| memory.memory_heaps[i].size)?;
-        let mb = |b: u64| b / (1 << 20);
-        Some(Card {
+        let heap = (0..memory.memory_heap_count as usize).filter(|&i| return memory.memory_heaps[i].flags.contains(vk::MemoryHeapFlags::DEVICE_LOCAL)).max_by_key(|&i| return memory.memory_heaps[i].size)?;
+        let mb = |b: u64| return b / (1 << 20);
+        return Some(Card {
             name: info.name,
             sort: match info.device_type {
                 wgpu::DeviceType::DiscreteGpu => Sort::Card,
@@ -480,7 +480,7 @@ mod linux {
                 _ => Sort::Other,
             },
             total: mb(memory.memory_heaps[heap].size),
-            free: says.then(|| mb(budget.heap_budget[heap].saturating_sub(budget.heap_usage[heap]))),
+            free: says.then(|| return mb(budget.heap_budget[heap].saturating_sub(budget.heap_usage[heap]))),
             shows: screen.shown_by(shared.entry(), vk, phys),
             usual: phys == usual,
         })
@@ -512,7 +512,7 @@ mod linux {
             trace: wgpu::Trace::Off,
         }))
         .ok()?;
-        Some(RenderCreation::manual(RenderDevice::from(device), RenderQueue::new(queue), RenderAdapterInfo::new(info), RenderAdapter::new(adapter), RenderInstance::new(instance)))
+        return Some(RenderCreation::manual(RenderDevice::from(device), RenderQueue::new(queue), RenderAdapterInfo::new(info), RenderAdapter::new(adapter), RenderInstance::new(instance)))
     }
     /// What:
     ///     `fn default<T: Default>() -> T` returns `T::default()`,
@@ -529,7 +529,7 @@ mod linux {
     /// function defaultOf<T extends { default(): T }>(): T { return T.default(); }
     /// ```
     fn default<T: Default>() -> T {
-        T::default()
+        return T::default()
     }
 
     /// The screen that the window will be on,
@@ -580,7 +580,7 @@ mod linux {
         /// }
         /// ```
         fn open() -> Option<Self> {
-            let set = |n: &str| std::env::var_os(n).is_some_and(|v| !v.is_empty());
+            let set = |n: &str| return std::env::var_os(n).is_some_and(|v| return !v.is_empty());
             if set("WAYLAND_SOCKET") {
                 // That line can be used only once, and the window needs it.
                 return None;
@@ -593,7 +593,7 @@ mod linux {
                 let lib = libloading::Library::new("libwayland-client.so.0").ok()?;
                 let connect = *lib.get::<unsafe extern "C" fn(*const c_char) -> *mut c_void>(b"wl_display_connect\0").ok()?;
                 let close = *lib.get::<unsafe extern "C" fn(*mut c_void)>(b"wl_display_disconnect\0").ok()?;
-                let display = patient(|| connect(std::ptr::null()));
+                let display = patient(|| return connect(std::ptr::null()));
                 return (!display.is_null()).then_some(Screen::Wayland { display, close, _lib: lib });
             }
         }
@@ -618,13 +618,13 @@ mod linux {
         fn shown_by(&self, entry: &ash::Entry, vk: &ash::Instance, phys: vk::PhysicalDevice) -> bool {
             // The renderer uses the first family of queues, and it has to be able to put pictures into a window.
             unsafe {
-                let has = |name: &CStr| vk.enumerate_device_extension_properties(phys).is_ok_and(|v| v.iter().any(|e| e.extension_name_as_c_str() == Ok(name)));
+                let has = |name: &CStr| return vk.enumerate_device_extension_properties(phys).is_ok_and(|v| return v.iter().any(|e| return e.extension_name_as_c_str() == Ok(name)));
                 if !has(ash::khr::swapchain::NAME) {
                     return false;
                 }
-                let can = |name: &CStr| entry.get_instance_proc_addr(vk.handle(), name.as_ptr()).is_some();
+                let can = |name: &CStr| return entry.get_instance_proc_addr(vk.handle(), name.as_ptr()).is_some();
                 match self {
-                    Screen::Wayland { display, .. } => can(c"vkGetPhysicalDeviceWaylandPresentationSupportKHR") && ash::khr::wayland_surface::Instance::new(entry, vk).get_physical_device_wayland_presentation_support(phys, 0, &mut *(*display).cast()),
+                    Screen::Wayland { display, .. } => return can(c"vkGetPhysicalDeviceWaylandPresentationSupportKHR") && ash::khr::wayland_surface::Instance::new(entry, vk).get_physical_device_wayland_presentation_support(phys, 0, &mut *(*display).cast()),
                 }
             }
         }
@@ -638,7 +638,7 @@ mod linux {
             }
             std::thread::sleep(std::time::Duration::from_millis(60));
         }
-        std::ptr::null_mut()
+        return std::ptr::null_mut()
     }
     /// What:
     ///     `impl Drop for Screen` implements Rust's destructor trait:
