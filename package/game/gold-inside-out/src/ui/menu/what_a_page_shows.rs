@@ -1,7 +1,7 @@
 //! The sheet a page shows.
 //!
 //! What:
-//!     `sheet_of.rs` holds `sheet_of`,
+//!     `what_a_page_shows.rs` holds `sheet_of`,
 //!     which builds the `Sheet` of one page from the current state:
 //!     its title,
 //!     line,
@@ -19,24 +19,15 @@
 //! function sheetOf(page, hand, q, full, auto, wallet, up, goals, tally, hangar, planes, plan, open): Sheet;
 //! ```
 /// What:
-///     `use super::*;` brings every name that `src/ui/menu.rs` holds or imports:
-///     the parent `ui` module's colours and its `words`,
-///     `plate`,
-///     `icon`,
-///     `track` and `write` helpers,
-///     the names taken from `crate::game`,
-///     `crate::render`,
-///     `crate::settings`,
-///     `crate::show`,
-///     `crate::tuning` and Bevy,
-///     and the menu types and sibling parts that `menu.rs` passes on.
+///     `use super::*;` brings three names from the parent `src/ui/menu.rs`:
+///     `Page`,
+///     `Row` and `Sheet`.
 /// Why:
-///     This file needs no import list of its own;
-///     the parent already names every type and helper the menu pages share.
+///     `sheet_of` builds a `Sheet` of `Row`s for a `Page` from the current state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // See the import block at the top of src/ui/menu.rs.
+/// import { Page, Row, Sheet } from './index';
 /// ```
 use super::*;
 

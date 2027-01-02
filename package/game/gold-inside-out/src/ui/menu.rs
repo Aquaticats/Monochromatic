@@ -15,12 +15,12 @@
 //! the row and its builders,
 //! the sheet and its wording;
 //! `loading_plan.rs` holds the chosen planes and loads and their cost;
-//! `desk.rs` holds what the menu keeps between frames and the plan that follows the shop;
+//! `what_the_menu_remembers.rs` holds what the menu keeps between frames and the plan that follows the shop;
 //! `press_pages.rs` holds reading the keys,
 //! gamepad,
 //! mouse and touches;
-//! `act.rs` holds carrying out the actions they picked;
-//! `sheet_of.rs` holds building the sheet of one page;
+//! `what_a_picked_row_does.rs` holds carrying out the actions they picked;
+//! `what_a_page_shows.rs` holds building the sheet of one page;
 //! `drawing_pages.rs` holds drawing the page nodes,
 //! the scroll thumb and the picked row.
 
@@ -46,11 +46,11 @@ mod pages_and_rows;
 ///     its cost and the way one part of it changes against the gold.
 mod loading_plan;
 /// What:
-///     `mod desk;` declares the menu part `desk.rs` under `src/ui/menu/`.
+///     `mod what_the_menu_remembers;` declares the menu part `what_the_menu_remembers.rs` under `src/ui/menu/`.
 /// Why:
 ///     The resource that holds the open pages and picked row,
 ///     and the system that keeps the plan in step with the shop.
-mod desk;
+mod what_the_menu_remembers;
 /// What:
 ///     `mod press_pages;` declares the menu part `press_pages.rs` under `src/ui/menu/`.
 /// Why:
@@ -59,16 +59,16 @@ mod desk;
 ///     mouse and touches.
 mod press_pages;
 /// What:
-///     `mod act;` declares the menu part `act.rs` under `src/ui/menu/`.
+///     `mod what_a_picked_row_does;` declares the menu part `what_a_picked_row_does.rs` under `src/ui/menu/`.
 /// Why:
 ///     The system that carries out the actions the player picked,
 ///     and the fixed land-detail sizes.
-mod act;
+mod what_a_picked_row_does;
 /// What:
-///     `mod sheet_of;` declares the menu part `sheet_of.rs` under `src/ui/menu/`.
+///     `mod what_a_page_shows;` declares the menu part `what_a_page_shows.rs` under `src/ui/menu/`.
 /// Why:
 ///     The function that builds the sheet of one page from the game state.
-mod sheet_of;
+mod what_a_page_shows;
 /// What:
 ///     `mod drawing_pages;` declares the menu part `drawing_pages.rs` under `src/ui/menu/`.
 /// Why:
@@ -340,7 +340,7 @@ use pages_and_rows::{Act, Page, Row, Sheet, Side, clock, pads, pinned, side_of};
 ///     `use loading_plan::*;` brings `Plan`,
 ///     `PARTS` and `part` from `src/ui/menu/loading_plan.rs`.
 /// Why:
-///     `desk` keeps a plan,
+///     `what_the_menu_remembers` keeps a plan,
 ///     and the page and action parts price and change its loads.
 ///
 /// In TS you'd write (pseudocode):
@@ -349,17 +349,17 @@ use pages_and_rows::{Act, Page, Row, Sheet, Side, clock, pads, pinned, side_of};
 /// ```
 use loading_plan::*;
 /// What:
-///     `use desk::*;` brings `Desk`,
-///     `Finger` and `keep_plan` from `src/ui/menu/desk.rs`.
+///     `use what_the_menu_remembers::*;` brings `Desk`,
+///     `Finger` and `keep_plan` from `src/ui/menu/what_the_menu_remembers.rs`.
 /// Why:
 ///     `plug` makes the `Desk` resource and chains `keep_plan`,
 ///     and the parts that read input or draw a page find `Desk` and `Finger` through `super::*`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export * from './menu/desk';
+/// export * from './menu/what_the_menu_remembers';
 /// ```
-use desk::*;
+use what_the_menu_remembers::*;
 /// What:
 ///     `use press_pages::*;` brings `turn` and `press` from `src/ui/menu/press_pages.rs`.
 /// Why:
@@ -371,25 +371,25 @@ use desk::*;
 /// ```
 use press_pages::*;
 /// What:
-///     `use act::*;` brings the `act` system from `src/ui/menu/act.rs`.
+///     `use what_a_picked_row_does::*;` brings the `act` system from `src/ui/menu/what_a_picked_row_does.rs`.
 /// Why:
 ///     `plug` chains `act` in the menu update systems.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export * from './menu/act';
+/// export * from './menu/what_a_picked_row_does';
 /// ```
-use act::*;
+use what_a_picked_row_does::*;
 /// What:
-///     `use sheet_of::*;` brings the `sheet_of` function from `src/ui/menu/sheet_of.rs`.
+///     `use what_a_page_shows::*;` brings the `sheet_of` function from `src/ui/menu/what_a_page_shows.rs`.
 /// Why:
 ///     `drawing_pages` builds the sheet of a page with `sheet_of` through `super::*`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export * from './menu/sheet_of';
+/// export * from './menu/what_a_page_shows';
 /// ```
-use sheet_of::*;
+use what_a_page_shows::*;
 /// What:
 ///     `use drawing_pages::*;` brings `build`,
 ///     `paint` and `thumb` from `src/ui/menu/drawing_pages.rs`.

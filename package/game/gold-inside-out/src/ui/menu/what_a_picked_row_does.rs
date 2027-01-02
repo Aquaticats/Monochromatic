@@ -1,7 +1,7 @@
 //! Carrying out the actions the player picked.
 //!
 //! What:
-//!     `act.rs` holds the `SIZES` array of fixed land-detail scales
+//!     `what_a_picked_row_does.rs` holds the `SIZES` array of fixed land-detail scales
 //!     and `act`,
 //!     which takes the queued actions from `Desk.todo` and changes the world:
 //!     changes the mode,
@@ -19,24 +19,16 @@
 //! function act(world: World): void;
 //! ```
 /// What:
-///     `use super::*;` brings every name that `src/ui/menu.rs` holds or imports:
-///     the parent `ui` module's colours and its `words`,
-///     `plate`,
-///     `icon`,
-///     `track` and `write` helpers,
-///     the names taken from `crate::game`,
-///     `crate::render`,
-///     `crate::settings`,
-///     `crate::show`,
-///     `crate::tuning` and Bevy,
-///     and the menu types and sibling parts that `menu.rs` passes on.
+///     `use super::*;` brings three names from the parent `src/ui/menu.rs`:
+///     `Act`,
+///     `Desk` and `Order`.
 /// Why:
-///     This file needs no import list of its own;
-///     the parent already names every type and helper the menu pages share.
+///     `act` takes each `Act` from `Desk.todo`,
+///     and sends `Order`s to the rules or changes the world.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // See the import block at the top of src/ui/menu.rs.
+/// import { Act, Desk, Order } from './index';
 /// ```
 use super::*;
 

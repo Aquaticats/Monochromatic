@@ -1,7 +1,7 @@
 //! What the menu holds between frames.
 //!
 //! What:
-//!     `desk.rs` holds the `Desk` resource:
+//!     `what_the_menu_remembers.rs` holds the `Desk` resource:
 //!     the stack of open pages,
 //!     the picked row,
 //!     the last sheet shown,
@@ -22,24 +22,17 @@
 //! function keepPlan(world: World): void;
 //! ```
 /// What:
-///     `use super::*;` brings every name that `src/ui/menu.rs` holds or imports:
-///     the parent `ui` module's colours and its `words`,
-///     `plate`,
-///     `icon`,
-///     `track` and `write` helpers,
-///     the names taken from `crate::game`,
-///     `crate::render`,
-///     `crate::settings`,
-///     `crate::show`,
-///     `crate::tuning` and Bevy,
-///     and the menu types and sibling parts that `menu.rs` passes on.
+///     `use super::*;` brings three names from the parent `src/ui/menu.rs`:
+///     `Mode`,
+///     `here` and `fill`.
 /// Why:
-///     This file needs no import list of its own;
-///     the parent already names every type and helper the menu pages share.
+///     `keep_plan` reads the `Mode`,
+///     lists the planes on the pad with `here`,
+///     and loads them with `fill`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // See the import block at the top of src/ui/menu.rs.
+/// import { Mode, fill, here } from './index';
 /// ```
 use super::*;
 

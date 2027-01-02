@@ -21,22 +21,17 @@
 //! ```
 
 /// What:
-///     `use super::*;` brings every name that `src/ui/hud.rs` holds or imports:
-///     the parent `ui` module's colours and `words`,
-///     `plate`,
-///     `icon`,
-///     `track` and `write` helpers,
-///     the names it takes from `crate::game`,
-///     `crate::tuning` and `crate::world`,
-///     Bevy's prelude,
-///     and the HUD node types and sibling parts that `hud.rs` passes on.
+///     `use super::*;` brings three names from the parent `src/ui/hud.rs`:
+///     `Word`,
+///     `plane_pic` and `write`.
 /// Why:
-///     This file needs no import list of its own;
-///     the parent already names every type and helper the instruments share.
+///     `cards` finds each text by `Word`,
+///     picks a card picture with `plane_pic`,
+///     and writes it with `write`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // See the import block at the top of src/ui/hud.rs.
+/// import { Word, plane_pic, write } from './index';
 /// ```
 use super::*;
 

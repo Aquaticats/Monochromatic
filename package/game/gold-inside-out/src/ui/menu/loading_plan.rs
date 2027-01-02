@@ -19,24 +19,16 @@
 //! // cost, set and trimPart on Plan
 //! ```
 /// What:
-///     `use super::*;` brings every name that `src/ui/menu.rs` holds or imports:
-///     the parent `ui` module's colours and its `words`,
-///     `plate`,
-///     `icon`,
-///     `track` and `write` helpers,
-///     the names taken from `crate::game`,
-///     `crate::render`,
-///     `crate::settings`,
-///     `crate::show`,
-///     `crate::tuning` and Bevy,
-///     and the menu types and sibling parts that `menu.rs` passes on.
+///     `use super::*;` brings three names from the parent `src/ui/menu.rs`:
+///     `Load`,
+///     `Plane` and `Upgrades`.
 /// Why:
-///     This file needs no import list of its own;
-///     the parent already names every type and helper the menu pages share.
+///     `Plan::cost` prices each `Load` on a `Plane`,
+///     and `Plan::set` caps a part by `Upgrades`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // See the import block at the top of src/ui/menu.rs.
+/// import { Load, Plane, Upgrades } from './index';
 /// ```
 use super::*;
 
