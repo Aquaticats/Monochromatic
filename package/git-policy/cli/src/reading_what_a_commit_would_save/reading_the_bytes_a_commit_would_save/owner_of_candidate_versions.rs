@@ -56,6 +56,18 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::the_output_a_captured_query_gives::MetadataOutput;
 /// `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
+/// `HashMap<K, V>` is a key-to-value table (siblings:
+/// `BTreeMap`,
+/// which keeps keys sorted,
+/// and `Vec` of pairs).
+/// Why:
+///  The base-side objects of changed paths are looked up by pathname and never listed in order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const previousObjects = new Map<string, bigint>();
+/// ```
+use std::collections::HashMap;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths of raw OS bytes.
 use std::path::{
     Path,
@@ -130,7 +142,7 @@ pub struct CandidateStore {
     /// Why:
     ///  The copy note compares a changed file's functions with its parent version
     ///  without starting another Git process for that version.
-    previous_objects: HashMap<Vec<u8>, ObjectId>,
+    pub(crate) previous_objects: HashMap<Vec<u8>, ObjectId>,
 }
 
 /// What:
