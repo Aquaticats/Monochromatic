@@ -89,6 +89,14 @@ internal fun wholeWindowMessages(
         // Android's messages keep 16 dp from the edges they float over, and their start edge follows reading order.
         window.state.feedbackEdgeInset.setIfChanged(FEEDBACK_EDGE_INSET.value)
         window.state.feedbackRightToLeft.setIfChanged(rightToLeft)
+        if (messages.isNotEmpty()) {
+            println(
+                "PROBE x=${overlay.x.value} endInset=${window.state.feedbackEndInset.value} " +
+                    "startInset=${window.state.feedbackStartInset.value} safeLeft=${window.state.safeLeft.value} " +
+                    "safeRight=${window.state.safeRight.value} edge=${window.state.feedbackEdgeInset.value} " +
+                    "rtl=$rightToLeft width=${overlay.width.value} avail=${overlay.availableWidth.value}",
+            )
+        }
         window.state.feedbackDismiss.f = { id -> feedback.dismiss(id) }
         window.state.feedbackAction.f = { id -> latestAction.value(id) }
         window.state.feedbackPillInUse.f = { id, inUse ->
