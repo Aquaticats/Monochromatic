@@ -587,7 +587,11 @@ impl RunningService {
         let mut connection: UnixStream = self.command();
         let _ = connection.set_read_timeout(Some(within));
         let _ = connection.set_write_timeout(Some(within));
-        let line: Vec<u8> = as_line(question).map_err(|problem| return problem.to_string())?;
+        // What: Copies the line out of the wrapper that clears it from memory.
+        // Why: The test sends these bytes itself.
+        let line: Vec<u8> = as_line(question)
+            .map_err(|problem| return problem.to_string())?
+            .to_vec();
         connection
             .write_all(&line)
             .map_err(|problem| return problem.to_string())?;
@@ -783,7 +787,11 @@ fn expect_programs_full(connection: &mut TcpStream) {
 #[test]
 fn silent_and_partial_clients_hear_a_line_after_the_bound_on_every_door() {
     let service = RunningService::start(None);
-    let question: Vec<u8> = as_line(&Question::Status {}).expect("the question can be written");
+    // What: Copies the line out of the wrapper that clears it from memory.
+    // Why: The test sends these bytes itself.
+    let question: Vec<u8> = as_line(&Question::Status {})
+        .expect("the question can be written")
+        .to_vec();
     let mut silent_command: UnixStream = service.command();
     let mut partial_command: UnixStream = service.command();
     partial_command
@@ -839,7 +847,11 @@ fn a_new_client_is_answered_on_every_door_when_no_open_file_is_left() {
     for _ in 0..SILENT_CLIENTS {
         held.push(service.command());
     }
-    let question: Vec<u8> = as_line(&Question::Status {}).expect("the question can be written");
+    // What: Copies the line out of the wrapper that clears it from memory.
+    // Why: The test sends these bytes itself.
+    let question: Vec<u8> = as_line(&Question::Status {})
+        .expect("the question can be written")
+        .to_vec();
     let mut command_probe: UnixStream = service.command();
     command_probe
         .write_all(&question)
