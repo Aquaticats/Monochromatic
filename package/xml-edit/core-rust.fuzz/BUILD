@@ -295,3 +295,42 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(packages=["xml-edit/core-rust"], for_own_checks=["test-harness/empty-home-rust"])
+check_clippy()
+check_rustfmt()
+check("check.test", "cargo nextest run --lib")
+check_script("check.smoke", r"""
+const { execFileSync } = await import('node:child_process')
+const { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } = await import('node:fs')
+const { homedir } = await import('node:os')
+const { join } = await import('node:path')
+const targets = execFileSync('cargo', ['fuzz', 'list', '--fuzz-dir', '.'], { encoding: 'utf8' }).split('\n').map((line) => line.trim()).filter(Boolean)
+const scratchParent = join(homedir(), '.cache', 'monochromatic-dev')
+mkdirSync(scratchParent, { recursive: true })
+const scratch = mkdtempSync(join(scratchParent, 'xml-edit-fuzz-smoke-'))
+try {
+  for (const target of targets) {
+    console.log(`--- ${target} ---`)
+    // Corpus scratch lives outside the checkout. Seeds are copied in without
+    // overwriting discoveries; only one corpus directory is passed to libFuzzer, because
+    // with two libFuzzer also writes newly discovered units into the second and pollutes
+    // the committed seed directory.
+    const corpus = join(scratch, 'corpus', target)
+    mkdirSync(corpus, { recursive: true })
+    const seedDir = `seed/${target}`
+    if (existsSync(seedDir)) {
+      for (const entry of readdirSync(seedDir)) {
+        const destination = join(corpus, entry)
+        if (!existsSync(destination)) copyFileSync(`${seedDir}/${entry}`, destination)
+      }
+    }
+    execFileSync('cargo', ['fuzz', 'run', '--fuzz-dir', '.', target, '--sanitizer', 'address', '--target', 'x86_64-unknown-linux-gnu', corpus, '--', '-max_total_time=30', '-rss_limit_mb=2048', '-dict=dictionary/xml-edit.dict'], { stdio: 'inherit' })
+  }
+} finally {
+  rmSync(scratch, { recursive: true, force: true })
+}
+""", sees=["DBUS_SESSION_BUS_ADDRESS", "USER", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME"])
+check_repository_lint()

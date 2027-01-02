@@ -642,3 +642,11 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(files_of=["gradle/switch-library-sites"])
+check("check.test", "sh -c './gradlew test --no-daemon --console=plain'", sees=["ANDROID_HOME", "ANDROID_NDK_HOME", "ANDROID_SERIAL", "FORBIDDEN_STRINGS_RULES", "JAVA_HOME", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"])
+check("check.verify.publication", "sh -c './gradlew centralBundle --no-daemon --console=plain'", sees=["ANDROID_HOME", "ANDROID_NDK_HOME", "ANDROID_SERIAL", "FORBIDDEN_STRINGS_RULES", "JAVA_HOME", "ORG_GRADLE_PROJECT_signingKey", "ORG_GRADLE_PROJECT_signingPassword", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"])
+check("check.lint.detekt", "sh -c './gradlew detektCheck -PdetektInput=./src/main/kotlin --no-daemon --console=plain'", sees=["ANDROID_HOME", "ANDROID_NDK_HOME", "ANDROID_SERIAL", "FORBIDDEN_STRINGS_RULES", "JAVA_HOME", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"])
+check_repository_lint()
