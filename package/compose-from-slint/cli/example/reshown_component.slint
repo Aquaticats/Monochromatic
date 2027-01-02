@@ -62,10 +62,6 @@ component ActionRow inherits Rectangle {
 export component ReshownComponent inherits Window {
     in-out property <bool> show-actions: true;
     in-out property <int> presses: 0;
-    in-out property <int> tick: 0;
-    changed show-actions => {
-        root.tick = root.tick;
-    }
     // One animated property, as the player window has, so its placed children use the deferred place.
     property <float> fade: 1;
     animate fade {
@@ -83,20 +79,6 @@ export component ReshownComponent inherits Window {
         height: root.height;
     }
 
-    status := Text {
-        x: 0px;
-        y: 80px;
-        text: root.show-actions ? "shown" : "hidden";
-        font-size: 12px;
-    }
-
-    counter := Text {
-        x: 0px;
-        y: 90px;
-        text: root.tick == 0 ? "zero" : "other";
-        font-size: 12px;
-    }
-
     header := HeaderBar {
         x: 0px;
         y: 0px;
@@ -111,7 +93,7 @@ export component ReshownComponent inherits Window {
         width: root.width;
         height: header.height;
         visible: root.show-actions;
-        show-search: root.show-actions;
+        show-search: true;
         search => { root.presses += 1; }
     }
 }
