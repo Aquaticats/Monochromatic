@@ -80,6 +80,8 @@
 /// import type { PathLike } from 'node:fs'; import { posix } from 'node:path';
 /// ```
 use std::ffi::OsString;
+/// What:
+///  `Path` and `PathBuf` are borrowed and owned file paths.
 use std::path::{
     Path,
     PathBuf,
@@ -95,6 +97,8 @@ use std::path::{
 /// import type { ChildProcess } from 'node:child_process';
 /// ```
 use std::process::Child;
+/// What:
+///  `Duration` is a span of time and `Instant` is a reading of a clock that only moves forward.
 use std::time::{
     Duration,
     Instant,
