@@ -196,54 +196,16 @@ pub fn materialize_plant_repository(repository: &Path) {
     // await writeFile(join(repository, 'package/git-policy/cli.fuzz/Cargo.toml'), ...);
     // ```
     crate::recorded_wrapper_crates::declare_recorded_crates(&repository.join("package"));
-    // What: Add the waits-logs-and-checksums crate to the made-up wrapper manifest and its placeholder manifest and lock.
-    // Why:  One plant edits the worktree_copy_owner module of that crate.
+    // What: Add the waits crate the worktree_copy_owner plant edits to the made-up wrapper manifest.
+    // Why:  The snapshot copies the wrapper's path crates from that manifest, so its module must be found there.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // await appendFile(join(repository, 'package/git-policy/cli/Cargo.toml'), '[target.\'cfg(unix)\'.dependencies.waits-logs-and-checksums]\npath = "../../waits-logs-and-checksums/core-rust"\n');
+    // declareWaitsLogsAndChecksumsCrate(join(repository, 'package'));
     // ```
-    let wrapper_manifest: PathBuf = repository
-        .join("package")
-        .join("git-policy")
-        .join("cli")
-        .join("Cargo.toml");
-    let manifest_text: String =
-        fs::read_to_string(wrapper_manifest.as_path()).expect("fixture wrapper manifest reads");
-    let waits_dependency: &str = "[target.'cfg(unix)'.dependencies.waits-logs-and-checksums]\npath = \"../../waits-logs-and-checksums/core-rust\"\n";
-    let manifest_with_waits: String = format!("{manifest_text}{waits_dependency}");
-    if let Err(error) = fs::write(wrapper_manifest.as_path(), manifest_with_waits.as_bytes()) {
-        panic!(
-            "write fixture wrapper manifest {}: {error}",
-            wrapper_manifest.display()
-        );
-    }
-    let waits_crate: PathBuf = repository
-        .join("package")
-        .join("waits-logs-and-checksums")
-        .join("core-rust");
-    let waits_src: PathBuf = waits_crate.join("src");
-    if let Err(error) = fs::create_dir_all(waits_src.as_path()) {
-        panic!(
-            "create fixture waits crate src {}: {error}",
-            waits_src.display()
-        );
-    }
-    for (name, text) in [
-        (
-            "Cargo.toml",
-            "fixture:package/waits-logs-and-checksums/core-rust/Cargo.toml\n",
-        ),
-        (
-            "Cargo.lock",
-            "fixture:package/waits-logs-and-checksums/core-rust/Cargo.lock\n",
-        ),
-    ] {
-        let target: PathBuf = waits_crate.join(name);
-        if let Err(error) = fs::write(target.as_path(), text.as_bytes()) {
-            panic!("write fixture waits file {}: {error}", target.display());
-        }
-    }
+    crate::fuzz_controls_planted_fixture_crates::declare_waits_logs_and_checksums_crate(
+        repository.join("package").as_path(),
+    );
     let inputs: [(&str, &str); 5] = [
         ("Cargo.toml", "fixture cli.fuzz manifest\n"),
         ("Cargo.lock", "fixture cli.fuzz lock\n"),
