@@ -94,7 +94,12 @@ internal fun wholeWindowMessages(
                 "PROBE x=${overlay.x.value} endInset=${window.state.feedbackEndInset.value} " +
                     "startInset=${window.state.feedbackStartInset.value} safeLeft=${window.state.safeLeft.value} " +
                     "safeRight=${window.state.safeRight.value} edge=${window.state.feedbackEdgeInset.value} " +
-                    "rtl=$rightToLeft width=${overlay.width.value} avail=${overlay.availableWidth.value}",
+                    "rtl=$rightToLeft width=${overlay.width.value} avail=${overlay.availableWidth.value} " +
+                    "overlayAssigned=${overlay.assignedWidth} vAssigned=${overlay.verticalLayout.assignedWidth} " +
+                    "mAssigned=${overlay.messagesRow.assignedWidth} sAssigned=${overlay.stack.assignedWidth} " +
+                    "vW=${overlay.verticalLayout.width.value} mW=${overlay.messagesRow.width.value} sW=${overlay.stack.width.value} " +
+                    "rowW=${overlay.scope_FeedbackOverlay_cardRows.instances().firstOrNull()?.width?.value} " +
+                    "rowAssigned=${overlay.scope_FeedbackOverlay_cardRows.instances().firstOrNull()?.assignedWidth}", 
             )
         }
         window.state.feedbackDismiss.f = { id -> feedback.dismiss(id) }
