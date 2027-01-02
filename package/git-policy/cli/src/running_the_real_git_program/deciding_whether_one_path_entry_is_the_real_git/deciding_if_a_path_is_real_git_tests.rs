@@ -63,8 +63,8 @@ use std::path::{
 };
 
 /// What:
-///  Hold pipes so the account's pipe pages sit just below the soft limit,
-///  leaving room for a sixteen-page pipe and a two-page pipe to be made one after the other.
+///  Hold pipes so the account's pipe pages sit at the soft limit,
+///  leaving room for a sixteen-page pipe to cross it and the next pipe to get two pages.
 /// Why:
 ///  The planted state reproduces a tee whose second pipe was made after the account crossed the limit.
 ///
@@ -81,21 +81,36 @@ fn hold_the_accounts_pipes_at_the_soft_limit() -> Vec<(std::io::PipeReader, std:
     if soft_pages == 0 {
         return Vec::new();
     }
+    let big_text: String = std::fs::read_to_string("/proc/sys/fs/pipe-max-size")
+        .expect("read the pipe size limit");
+    let big_bytes: libc::c_int = big_text.trim().parse().expect("parse the pipe size limit");
+    let big_pages: usize = usize::try_from(big_bytes).expect("positive pipe size") / 4096;
     let mut held: Vec<(std::io::PipeReader, std::io::PipeWriter)> = Vec::new();
     loop {
         let (reader, writer) = std::io::pipe().expect("make a planted pipe");
-        let capacity = unsafe { libc::fcntl(reader.as_raw_fd(), libc::F_GETPIPE_SZ) };
-        let pages: usize = usize::try_from(capacity).expect("positive pipe capacity") / 4096;
-        if pages == 16 {
-            held.push((reader, writer));
-            continue;
+        let size = unsafe { libc::fcntl(writer.as_raw_fd(), libc::F_SETPIPE_SZ, big_bytes) };
+        let pages: usize = usize::try_from(size).unwrap_or(0) / 4096;
+        if pages != big_pages {
+            drop(reader);
+            drop(writer);
+            break;
         }
-        assert_eq!(pages, 2, "a pipe after the soft limit holds two pages");
-        drop(reader);
-        drop(writer);
-        held.pop().expect("one sixteen-page pipe");
-        held.pop().expect("another sixteen-page pipe");
-        return held;
+        held.push((reader, writer));
+    }
+    loop {
+        let (reader, writer) = std::io::pipe().expect("make a planted pipe");
+        let capacity = unsafe { libc::fcntl(writer.as_raw_fd(), libc::F_GETPIPE_SZ) };
+        let pages: usize = usize::try_from(capacity).expect("positive pipe capacity") / 4096;
+        if pages != 16 {
+            assert_eq!(pages, 2, "a pipe after the soft limit holds two pages");
+            drop(reader);
+            drop(writer);
+            let (last_reader, last_writer) = held.pop().expect("the pipe that crossed the limit");
+            drop(last_reader);
+            drop(last_writer);
+            return held;
+        }
+        held.push((reader, writer));
     }
 }
 
