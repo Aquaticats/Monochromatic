@@ -58,5 +58,14 @@ await describe({
         expect(recipe.script,).not.toContain('qml-qt6',);
       },
     },),
+    it({
+      name: 'installs the repository\'s pinned tools only when the pinned-tools need asks for them',
+      fn: async () => {
+        const without = await devToolsRecipeOf({ root: REPO_ROOT, },);
+        const withNeed = await devToolsRecipeOf({ needs: ['pinned-tools',], root: REPO_ROOT, },);
+        expect(withNeed.script,).toContain('chromapm.ts install --frozen-lockfile',);
+        expect(without.script,).not.toContain('chromapm.ts install --frozen-lockfile',);
+      },
+    },),
   ],
 },);

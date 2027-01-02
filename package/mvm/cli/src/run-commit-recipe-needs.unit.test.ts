@@ -77,5 +77,26 @@ await describe({
         expect(script,).not.toContain('sdk install',);
       },
     },),
+    it({
+      name: 'installs the repository\'s pinned tools in the recipe when --needs pinned-tools asks for them',
+      fn: async () => {
+        const { androidDigest, pins, } = await readToolchainPins({ root: REPO_ROOT, },);
+        const without = (await runCommitPreparationScriptOf({
+          androidDigest,
+          needsWorkspace: false,
+          pins,
+          root: REPO_ROOT,
+        },)).join('\n',);
+        const withNeed = (await runCommitPreparationScriptOf({
+          androidDigest,
+          needsPinnedTools: true,
+          needsWorkspace: false,
+          pins,
+          root: REPO_ROOT,
+        },)).join('\n',);
+        expect(withNeed,).toContain('chromapm.ts install --frozen-lockfile',);
+        expect(without,).not.toContain('chromapm.ts install --frozen-lockfile',);
+      },
+    },),
   ],
 },);
