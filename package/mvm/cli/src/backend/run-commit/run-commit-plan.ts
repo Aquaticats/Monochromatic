@@ -332,6 +332,10 @@ export async function prepareRunCommitPlan({
       javaDigest,
       pins,
     } = await readToolchainPins({ root: needs.lockRoot, },);
+    /**
+     What the command asked for in the repository's pinned tools.
+     */
+    const { pinnedTools, } = needs.reasons;
     return await runCommitPreparationScriptOf({
       androidDigest,
       ...(architecture === undefined ? {} : { architecture, }),
@@ -340,6 +344,7 @@ export async function prepareRunCommitPlan({
       needsJava: needs.needsJava,
       needsQmlRuntime: needs.needsQmlRuntime,
       needsWindowsTarget: needs.needsWindowsTarget,
+      needsPinnedTools: pinnedTools.length > 0,
       needsWorkspace: needs.needsWorkspace,
       pins,
       root: needs.lockRoot,

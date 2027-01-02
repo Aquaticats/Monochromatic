@@ -226,6 +226,31 @@ const SOPS_ARM64_SHA256 = 'a5'.repeat(32,);
 const SOPS_ARM64_URL = 'https://example.invalid/sops-arm64';
 
 /**
+ Release word the stand-in lock records for `cargo:monochromatic-git-policy-cli`.
+ */
+const GIT_POLICY_CLI_LOCK_RELEASE = '0.6.1-alpha.100';
+
+/**
+ Sha256 the stand-in lock records for the x64 git policy CLI archive.
+ */
+const GIT_POLICY_CLI_X64_SHA256 = 'a6'.repeat(32,);
+
+/**
+ Address the stand-in lock records for the x64 git policy CLI archive.
+ */
+const GIT_POLICY_CLI_X64_URL = 'https://example.invalid/git-policy-cli-x64.tar.gz';
+
+/**
+ Sha256 the stand-in lock records for the Arm git policy CLI archive.
+ */
+const GIT_POLICY_CLI_ARM64_SHA256 = 'a7'.repeat(32,);
+
+/**
+ Address the stand-in lock records for the Arm git policy CLI archive.
+ */
+const GIT_POLICY_CLI_ARM64_URL = 'https://example.invalid/git-policy-cli-arm64.tar.gz';
+
+/**
  Writes a temporary lock root whose `cargo-nextest` row records distinct
  digests and addresses for x64 and Arm.
 
@@ -318,6 +343,19 @@ async function rootWithNextestArtifacts(): Promise<string> {
           },
         },
         version: FILE_ENFORCER_LOCK_RELEASE,
+      },
+      'cargo:monochromatic-git-policy-cli': {
+        artifacts: {
+          'linux-arm64': {
+            sha256: GIT_POLICY_CLI_ARM64_SHA256,
+            url: GIT_POLICY_CLI_ARM64_URL,
+          },
+          'linux-x64': {
+            sha256: GIT_POLICY_CLI_X64_SHA256,
+            url: GIT_POLICY_CLI_X64_URL,
+          },
+        },
+        version: GIT_POLICY_CLI_LOCK_RELEASE,
       },
       'cargo:monochromatic-lint': {
         artifacts: both,
@@ -776,7 +814,7 @@ await describe({
       },
     },),
     it({
-      name: 'reads the ripgrep and sops lock rows of each architecture',
+      name: 'reads the ripgrep, sops and git policy CLI lock rows of each architecture',
       fn: async () => {
         /**
          Folder holding the fixture lock.
@@ -800,6 +838,11 @@ await describe({
         expect(x64.sops.url,).toBe(SOPS_X64_URL,);
         expect(arm64.sops.sha256,).toBe(SOPS_ARM64_SHA256,);
         expect(arm64.sops.url,).toBe(SOPS_ARM64_URL,);
+        expect(x64.gitPolicyCli.release,).toBe(GIT_POLICY_CLI_LOCK_RELEASE,);
+        expect(x64.gitPolicyCli.sha256,).toBe(GIT_POLICY_CLI_X64_SHA256,);
+        expect(x64.gitPolicyCli.url,).toBe(GIT_POLICY_CLI_X64_URL,);
+        expect(arm64.gitPolicyCli.sha256,).toBe(GIT_POLICY_CLI_ARM64_SHA256,);
+        expect(arm64.gitPolicyCli.url,).toBe(GIT_POLICY_CLI_ARM64_URL,);
       },
     },),
     it({

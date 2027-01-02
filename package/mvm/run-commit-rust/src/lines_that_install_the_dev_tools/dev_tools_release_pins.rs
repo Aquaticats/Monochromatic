@@ -236,6 +236,8 @@ pub struct DevToolsRecipePins {
     pub pants: DownloadedRelease,
     /// The repository linter's download row.
     pub linter: DownloadedRelease,
+    /// The Git policy CLI release row of the lock.
+    pub git_policy_cli: DownloadedRelease,
     /// The `cargo-nextest` archive row of the lock.
     pub nextest: DownloadedRelease,
     /// The prebuilt `cargo-shadow` release row of the lock.

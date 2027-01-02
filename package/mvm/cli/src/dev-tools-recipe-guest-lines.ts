@@ -134,6 +134,8 @@ export function manifestLinesOf({
       .release,
     'monochromatic-lint': pins.linter
       .release,
+    'git-policy-cli': pins.gitPolicyCli
+      .release,
     'cargo-nextest': pins.nextest
       .release,
     'cargo-shadow': pins.cargoShadow

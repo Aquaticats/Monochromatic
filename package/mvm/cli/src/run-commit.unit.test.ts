@@ -513,6 +513,15 @@ function toolchainLockTextOf(): string {
         },
         version: '0.1.4-alpha.14',
       },
+      'cargo:monochromatic-git-policy-cli': {
+        artifacts: {
+          'linux-x64': {
+            sha256: 'c'.repeat(64,),
+            url: 'https://example.invalid/git-policy-cli.tar.gz',
+          },
+        },
+        version: '0.6.1-alpha.100',
+      },
       'cargo:monochromatic-lint': {
         artifacts: {
           'linux-x64': {
