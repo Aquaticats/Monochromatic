@@ -1089,7 +1089,7 @@ version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-nested-wayland-session"
-version = "0.7.1"
+version = "0.8.0"
 dependencies = [
  "anyhow",
  "clap",
