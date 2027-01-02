@@ -11,20 +11,18 @@
 use super::*;
 use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::Wake;
 use crate::the_background_commit_helper::landing_commits::service_busy::LandingBoard;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::{
-    self,
-    HoldOnAnyThread,
-};
+use monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::HoldOnAnyThread;
+use monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support as hooks;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_decode_service_answers::decode_service;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_client_messages::encode_client;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     ClientMessage,
     FailureCode,
     HEARTBEAT_EVERY,
 };
 use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_reply::NoteSource;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::is_held;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::release;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::is_held;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::release;
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_connection_handling_one_message::answer_request;
 #[cfg(test)]
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_connection_handling_the_note_of_a_stuck_landing::StuckNotice;
@@ -39,7 +37,7 @@ use crate::what_happens_when_you_type_a_command::running_the_background_commit_s
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_connection_handling_whose_message_it_is::instance_read_point;
 use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_server_queue_types_and_send::Job;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::Arrival;
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::HEARTBEAT_SILENCE;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::HEARTBEAT_SILENCE;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside;
 use std::path::{
@@ -283,10 +281,10 @@ fn a_write_that_is_over_is_taken_back() {
     let ((), _ticks) = with_a_ticker_beside(async {
         let _admitted = shared.board.begin_group(&[String::from("a-request")]);
         let step: PathBuf = shared.board.directory.join(
-            crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::STEP_FILE,
+            monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::STEP_FILE,
         );
         std::fs::create_dir_all(shared.board.directory.as_path()).expect("the record's folder");
-        let now: u128 = crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::now_millis();
+        let now: u128 = monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::now_millis();
         std::fs::write(step.as_path(), format!("{now}\ngit update-ref --stdin\n\n"))
             .expect("the record of a write");
         let mut notice: StuckNotice =
@@ -313,7 +311,7 @@ fn a_write_that_is_over_is_taken_back() {
 /// so it needs no repository.
 fn a_request_of(
     id: &str
-) -> crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest{
+) -> monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest{
     return a_request_at(Path::new("/nowhere/repo/gitdir"), id);
 }
 
@@ -322,13 +320,13 @@ fn a_request_of(
 fn a_request_at(
     git_dir: &Path,
     id: &str,
-) -> crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest{
-    return crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest {
+) -> monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest{
+    return monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest {
         id: String::from(id),
         repository: PathBuf::from("/nowhere"),
         common_dir: PathBuf::from("/nowhere/.git"),
         git_dir: git_dir.to_path_buf(),
-        reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
+        reference: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
         base: "a".repeat(40),
         changes: Vec::new(),
         message: String::from("m\n"),
@@ -1071,7 +1069,12 @@ fn a_client_is_greeted_and_beaten_while_every_place_of_the_pool_is_held() {
         let (service, client_stream) = UnixStream::pair().expect("a connected pair");
         let (client_read, mut client_write) = client_stream.into_split();
         let mut client = BufReader::new(client_read);
-        let serving = tokio::spawn(handle_connection(service, shared, a_retirement_of_its_own()));
+        let serving = tokio::spawn(handle_connection(
+            service,
+            shared,
+            a_retirement_of_its_own(),
+            std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        ));
         let greeting = tokio::time::timeout(HEARTBEAT_SILENCE, a_line(&mut client)).await.expect("the service greets the client while every place is held");
         assert!(matches!(greeting, ServiceMessage::Welcome { .. }), "the greeting is the first line, whatever the pool is doing");
         client_write.write_all(request_line.as_bytes()).await.expect("the client sends its request");
@@ -1139,7 +1142,7 @@ fn a_service_gives_up_the_values_of_the_records_a_forget_message_names() {
         held,
         remember,
     };
-    use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms;
+    use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms;
     let own: PathBuf = PathBuf::from("/srv/repo/gitdir");
     let elsewhere: PathBuf = PathBuf::from("/srv/other-repo/gitdir");
     let (shared, _jobs) = shared_serving("connection-forget-programs", own.clone());

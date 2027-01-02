@@ -14,7 +14,7 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks;
+use monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support as hooks;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::an_empty_process_table;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{

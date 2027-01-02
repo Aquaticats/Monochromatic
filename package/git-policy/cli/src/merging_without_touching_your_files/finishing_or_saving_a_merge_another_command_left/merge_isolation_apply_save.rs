@@ -36,12 +36,12 @@
 //! ```
 
 /// Diagnostics for the log.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The named step a control stops this program at.
 use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_apply_record::reach_phase;
-use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase;
+use monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase;
 /// A transaction identifier of the record that names the save.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 /// Keeping a saved merge's commit on a side ref,
 /// so the record that names it outlives garbage collection.
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_keep_a_saved_merge_on_a_side_ref::keep_on_a_side_ref;
@@ -93,12 +93,12 @@ use crate::running_the_real_git_program::the_merge_command_line_its_values_and_t
 /// which a saved merge keeps.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_save_records_the_ref_that_was_typed::the_ref_the_person_typed;
 /// The failure rendering for a state that cannot be read.
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::{
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::{
     EngineFailureCode,
     render_engine_failure_with_hint,
 };
 /// One Git command's output.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput;
 /// `Path` is a borrowed filesystem path,
 /// and `PathBuf` an owned one.
 use std::path::{

@@ -6,8 +6,8 @@
 //! which an earlier release loaded.
 
 use super::*;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::GITDIR_HEX_PREFIX;
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT;
+use monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::GITDIR_HEX_PREFIX;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
 use crate::pushing_after_a_commit_and_pushing_by_hand::keeping_the_git_directories_the_service_was_woken_for::service_claim_watch::{
     ClaimWatch,
@@ -58,7 +58,7 @@ use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_th
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::time::Duration;
 use std::time::SystemTime;
 
@@ -378,7 +378,7 @@ fn a_landed_batch(
         seq: 7,
         repository: PathBuf::from("/nowhere/repository"),
         common_dir: PathBuf::from("/nowhere/repository/.git"),
-        reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
+        reference: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
         old: "2".repeat(40),
         new: String::from(commit),
         ids: vec![String::from(request)],
@@ -574,7 +574,7 @@ fn a_finished_record_of_an_earlier_release_is_judged_by_its_modification_time() 
     );
     let long_ago: SystemTime = SystemTime::now()
         .checked_sub(
-            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::A_FINISHED_RECORD_IS_READ
+            monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::A_FINISHED_RECORD_IS_READ
                 .saturating_add(Duration::from_secs(1)),
         )
         .expect("a fixture time after the epoch");
@@ -852,7 +852,7 @@ fn the_sweep_clears_a_journal_of_a_removed_worktree_that_no_note_or_socket_names
         format!(
             "seq=1\n{}{}\n",
             GITDIR_HEX_PREFIX,
-            crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(gone.as_path())
+            monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(gone.as_path())
         ),
     )
     .expect("a landed batch that names the Git directory");
@@ -986,7 +986,7 @@ fn the_journal_goes_once_nothing_of_the_service_is_there() {
         note.as_path(),
         format!(
             "1 {}\n",
-            crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::identity_of_birth("linux:000000")
+            monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::identity_of_birth("linux:000000")
         ),
     )
     .expect("a killed service's note");
@@ -1110,8 +1110,8 @@ fn a_note_that_is_a_named_pipe_is_written_over_at_once() {
         std::fs::read_to_string(note.as_path()).expect("the note"),
         format!(
             "{}{}\n",
-            crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::GITDIR_HEX_PREFIX,
-            crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(git_dir.as_path())
+            monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::GITDIR_HEX_PREFIX,
+            monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(git_dir.as_path())
         )
     );
     remove(root.as_path());

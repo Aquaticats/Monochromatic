@@ -24,7 +24,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text;
-use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::TransactionOwner;
+use monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::TransactionOwner;
 use std::path::PathBuf;
 
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_records::{
@@ -55,7 +55,7 @@ fn an_old_record_of_another_namespace_is_refused_and_named_and_nothing_changes()
         .expect("open")
         .set_modified(
             std::time::SystemTime::now()
-                - crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::FOREIGN_OWNER_PATIENCE
+                - monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::process_numbers_in_other_containers::FOREIGN_OWNER_PATIENCE
                 - std::time::Duration::from_secs(300),
         )
         .expect("age the record");
@@ -116,7 +116,7 @@ fn an_old_record_of_another_namespace_after_a_dead_one_stops_recovery_before_the
         .expect("open")
         .set_modified(
             std::time::SystemTime::now()
-                - crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::FOREIGN_OWNER_PATIENCE
+                - monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::process_numbers_in_other_containers::FOREIGN_OWNER_PATIENCE
                 - std::time::Duration::from_secs(300),
         )
         .expect("age the record");

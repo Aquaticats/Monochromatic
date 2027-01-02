@@ -39,7 +39,7 @@ use std::time::{
     Instant,
 };
 
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE;
+use monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE;
 
 /// The number of long large files to make,
 /// which turns this control on.

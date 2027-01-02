@@ -38,7 +38,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 // ```ts
 // import type { GitContext } from '../transaction_git';
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 // What:     `use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item::WorkItem;` imports the durable record of one
 //           handed-over removal.
 // Why:      The worktree this removal acts on is the one that record names.

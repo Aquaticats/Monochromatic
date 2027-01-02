@@ -63,10 +63,10 @@ use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_
 /// Import the one step that starts this worktree's service and reports a start that sent no greeting.
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_server_start_by_the_wrapper::start_the_server_of;
 /// Import the bound the hand-over's greeting is waited under.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::HAND_OVER_GREETING_WAIT;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::HAND_OVER_GREETING_WAIT;
 /// Import the silence a heartbeat may leave,
 /// and the route to the service.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::HEARTBEAT_SILENCE;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::HEARTBEAT_SILENCE;
 /// Import the environment and path types the controls write their own calls in.
 #[cfg(test)]
 use std::ffi::OsString;
@@ -136,7 +136,7 @@ pub fn hand_over_if_ahead(
     if let Err(failure) = write_push_record(
         watch.layout().worktree_root.as_path(),
         watch.layout().git_dir.as_path(),
-        &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(branch),
+        &monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(branch),
         tip.as_str(),
         watch.tip_before(),
     ) {
@@ -155,8 +155,8 @@ pub fn hand_over_if_ahead(
     // Why:  A control of what a running service does with the record in that window stands at this instant
     //  (`transaction_phase.rs`, `PushRecordWritten`); a release build reads no marker and an unarmed marker costs one
     //  environment lookup.
-    let _reached = crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::reach_transaction_phase(
-        crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase::PushRecordWritten,
+    let _reached = monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::reach_transaction_phase(
+        monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase::PushRecordWritten,
         None,
     );
     // What: The push's hand-over starts this worktree's service where no address answers, and then wakes it.
@@ -213,15 +213,15 @@ pub fn hand_over_if_ahead(
             // Why:  The start above waited for the service's greeting itself.
             start_watch: None,
             keep_fresh: None,
-            answer_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::ANSWER_CEILING,
-            withdraw_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING,
-            extra_wait: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT,
+            answer_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::ANSWER_CEILING,
+            withdraw_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING,
+            extra_wait: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT,
             start_ceiling: HAND_OVER_GREETING_WAIT,
-            waiting_notice_after: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::waiting_notice_after(),
+            waiting_notice_after: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::waiting_notice_after(),
         },
         repository: watch.layout().worktree_root.clone(),
         git_dir: watch.layout().git_dir.clone(),
-        reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(watch.branch_ref()),
+        reference: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(watch.branch_ref()),
         parent: watch.tip_before().to_owned(),
     };
     if let Err(failure) = hand_over_push(&handoff, tip.as_str(), stderr) {

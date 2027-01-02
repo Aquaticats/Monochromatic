@@ -995,9 +995,9 @@ fn a_ledger_line_keeps_the_one_site_its_text_names() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const row = 'push/a_tests.rs | use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING; | the figure is the program\'s';
+    // const row = 'push/a_tests.rs | use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING; | the figure is the program\'s';
     // ```
-    let row: &str = "push/a_tests.rs | use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING; | a control states the figure the program uses";
+    let row: &str = "push/a_tests.rs | use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING; | a control states the figure the program uses";
     // What: The parts the reader splits a row into.
     // Why:  The reader keeps the path and the line, which is the identity a finding is compared by.
     //
@@ -1009,7 +1009,7 @@ fn a_ledger_line_keeps_the_one_site_its_text_names() {
     let site: String = format!("{} | {}", parts[0].trim(), parts[1].trim());
     let found: Vec<Finding> = findings_in_a_file(
         "push/a_tests.rs",
-        "use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING;\nuse crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OTHER_CEILING;\n",
+        "use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING;\nuse monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::OTHER_CEILING;\n",
         THE_PROGRAM_MODULES,
     );
     assert_eq!(found.len(), 2, "the fixture names two lines");

@@ -245,9 +245,9 @@ pub(super) fn read_prefix(
 ) -> Result<Option<Vec<u8>>, String> {
     let path: PathBuf = home.join(name);
     let file: std::fs::File =
-        match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::open_regular_file(path.as_path()) {
+        match monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::open_regular_file(path.as_path()) {
             Ok(opened) => opened,
-            Err(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing) => return Ok(None),
+            Err(monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing) => return Ok(None),
             Err(refusal) => {
                 return Err(format!(
                     "the capture {} cannot be read ({refusal:?})",

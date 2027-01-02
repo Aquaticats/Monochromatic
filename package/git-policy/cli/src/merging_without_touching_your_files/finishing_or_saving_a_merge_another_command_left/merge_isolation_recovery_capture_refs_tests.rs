@@ -39,7 +39,7 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
     REAL_GIT,
     git_text,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner;
+use monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner;
 use std::path::{
     Path,
     PathBuf,
@@ -68,7 +68,7 @@ fn a_merge_that_wrote_its_record_after_the_owners_were_read_keeps_its_copy() {
     let git_directory = world.git_dir.clone();
     let old_oid = world.old_oid.clone();
     let new_oid = world.new_oid.clone();
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::set(
         "recovery-owners-planned",
         std::rc::Rc::new(move || {
             let owner =
@@ -101,7 +101,7 @@ fn a_merge_that_wrote_its_record_after_the_owners_were_read_keeps_its_copy() {
     );
     let attempted =
         recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut Vec::new());
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::clear();
     attempted.expect("recovery");
     assert!(
         !world.repo.join("f.txt").exists(),

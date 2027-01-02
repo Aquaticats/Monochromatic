@@ -181,7 +181,6 @@
     "conflict_side_state": "merge_engine"
   },
   "items": {
-    "stale_ref_lock_message::shell_quote": "pid_namespace",
     "service_route::remember_own_executable": "real_git",
     "is_a_merge_or_rebase_in_progress::SequencerFacts": "repo_read_adapter",
     "is_a_merge_or_rebase_in_progress::SequencerState": "repo_read_adapter",
@@ -191,8 +190,6 @@
     "deciding_what_one_git_command_does::plan_invocation": "(removed)",
     "deciding_what_one_git_command_does::run_process": "(removed)",
     "locks_a_stopped_git_may_leave::LockLedger": "(removed)",
-    "shadow_git::SHADOW_NO_HOOKS_NAME": "traditional_hook_warning",
-    "shadow_git::SHADOW_ROOT_NAME": "traditional_hook_warning",
     "worktree_identity::WorktreeIdentity": "effective_target",
     "worktree_add_plan::start_directory": "forwarded_lock_notice",
     "the_decision_one_command_ends_in::Action": "(removed)",
@@ -203,13 +200,11 @@
     "real_git::SearchedCandidate": "real_git_candidate",
     "real_git_the_search_of_path::search_path_for_real_git": "real_git_candidate",
     "landing_location::LandingLocation": "repo_read_adapter",
-    "service_index_marker::Marked": "service_index_identity",
     "bounded_push::run_bounded_push_once": "bounded_push_waiting",
     "pushing_a_landed_commit::PUSH_FAILED_NOTE": "push_failure_notice",
     "worktree_copy::GitRunner": "worktree_copy_git_steps",
     "worktree_copy::GitStatus": "worktree_copy_git_steps",
-    "worktree_copy::GitStep": "worktree_copy_git_steps",
-    "service_index_found::WaitNotes": "service_timing"
+    "worktree_copy::GitStep": "worktree_copy_git_steps"
   },
   "order": [
     "basic_tools",
@@ -4632,12 +4627,12 @@
         "add_source_the_restore_cannot_prove"
       ],
       "add_standing_notice": [
-        "cli",
+        "waits-logs-and-checksums",
         "recording_where_worktree_add_spent_its_time",
         "add_standing_notice"
       ],
       "add_standing_notice_step_words": [
-        "cli",
+        "waits-logs-and-checksums",
         "recording_where_worktree_add_spent_its_time",
         "add_standing_notice_step_words"
       ],
@@ -4647,7 +4642,7 @@
         "add_state_commands"
       ],
       "add_timing": [
-        "cli",
+        "waits-logs-and-checksums",
         "recording_where_worktree_add_spent_its_time",
         "where_worktree_add_spent_its_time"
       ],
@@ -5022,7 +5017,7 @@
         "captured_child_run_to_its_end"
       ],
       "chain_starts_record": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_chain_of_starts_and_the_cached_git_version",
         "chain_starts_record"
       ],
@@ -5057,12 +5052,12 @@
         "child_awaited_until_it_exits_the_stop_or_the_ceiling"
       ],
       "child_class": [
-        "cli",
+        "waits-logs-and-checksums",
         "how_long_the_program_waits_for_git_steps",
         "kinds_of_git_step"
       ],
       "child_environment": [
-        "cli",
+        "waits-logs-and-checksums",
         "environment_variables_for_git_children",
         "environment_variables_for_git_children"
       ],
@@ -5117,7 +5112,7 @@
         "claim_time"
       ],
       "client_journal": [
-        "cli",
+        "waits-logs-and-checksums",
         "keeping_a_line_the_wrapper_printed_in_the_journal",
         "client_journal"
       ],
@@ -5542,7 +5537,7 @@
         "commit_worktree_records"
       ],
       "common_directory_of_a_git_directory": [
-        "cli",
+        "waits-logs-and-checksums",
         "what_a_commondir_file_says_and_a_ref_name_as_git_printed_it",
         "common_directory_of_a_git_directory"
       ],
@@ -5872,12 +5867,12 @@
         "descriptor_record"
       ],
       "diagnostic_lines_off_the_calling_thread": [
-        "text-time-and-log-line-formats",
+        "waits-logs-and-checksums",
         "lines_printed_for_the_person",
         "diagnostic_lines_off_the_calling_thread"
       ],
       "diagnostic_log": [
-        "text-time-and-log-line-formats",
+        "waits-logs-and-checksums",
         "lines_printed_for_the_person",
         "debug_and_warning_lines_on_standard_error"
       ],
@@ -6027,12 +6022,12 @@
         "earlier_folder_entries_moved_into_current_folder"
       ],
       "earlier_log_lines_added_to_current_log": [
-        "cli",
+        "waits-logs-and-checksums",
         "adding_the_lines_of_an_earlier_log_to_the_current_log",
         "earlier_log_lines_added_to_current_log"
       ],
       "earlier_log_lines_journal_held_and_recorded": [
-        "cli",
+        "waits-logs-and-checksums",
         "adding_the_lines_of_an_earlier_log_to_the_current_log",
         "earlier_log_lines_journal_held_and_recorded"
       ],
@@ -6062,7 +6057,7 @@
         "earlier_service_journal_adopted"
       ],
       "earlier_service_look_paths": [
-        "cli",
+        "waits-logs-and-checksums",
         "reading_paths_and_listening_sockets_from_the_machine",
         "earlier_service_look_paths"
       ],
@@ -6077,7 +6072,7 @@
         "earlier_service_unsure_program"
       ],
       "earlier_unix_sockets_that_listen": [
-        "cli",
+        "waits-logs-and-checksums",
         "reading_paths_and_listening_sockets_from_the_machine",
         "earlier_unix_sockets_that_listen"
       ],
@@ -6092,7 +6087,7 @@
         "empty_tree"
       ],
       "entries_of_one_open_folder": [
-        "safe-file-saving",
+        "waits-logs-and-checksums",
         "saving_files_so_a_crash_leaves_no_half_file",
         "entries_of_one_open_folder"
       ],
@@ -6172,7 +6167,7 @@
         "file_only_root_may_write"
       ],
       "file_open_for_write_by_any_process": [
-        "cli",
+        "waits-logs-and-checksums",
         "which_release_is_newer_and_whether_a_writer_holds_a_file_open",
         "file_open_for_write_by_any_process"
       ],
@@ -6342,7 +6337,7 @@
         "git_version"
       ],
       "git_version_cache": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_chain_of_starts_and_the_cached_git_version",
         "git_version_cache"
       ],
@@ -6447,7 +6442,7 @@
         "held_push_release_wakes_the_service"
       ],
       "hexadecimal_of_bytes": [
-        "text-time-and-log-line-formats",
+        "waits-logs-and-checksums",
         "text_time_and_records_written_like_javascript",
         "hexadecimal_of_bytes"
       ],
@@ -6507,12 +6502,12 @@
         "holder_scan_text"
       ],
       "hooks_off": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run",
         "hooks_off"
       ],
       "hooks_path_values": [
-        "cli",
+        "waits-logs-and-checksums",
         "reading_the_pathnames_git_prints_and_the_hook_paths_it_configures",
         "hooks_path_values"
       ],
@@ -6697,7 +6692,7 @@
         "settings_of_the_worktree_a_command_runs_in"
       ],
       "iso_time": [
-        "text-time-and-log-line-formats",
+        "waits-logs-and-checksums",
         "text_time_and_records_written_like_javascript",
         "utc_time_stamps_like_javascript"
       ],
@@ -6707,27 +6702,27 @@
         "jobs_waiting_for_a_place"
       ],
       "journald_native": [
-        "cli",
+        "waits-logs-and-checksums",
         "sending_log_entries_to_the_system_journal",
         "writing_to_the_system_journal"
       ],
       "journald_native_socket_target": [
-        "cli",
+        "waits-logs-and-checksums",
         "sending_log_entries_to_the_system_journal",
         "where_journal_entries_are_sent"
       ],
       "js_text": [
-        "text-time-and-log-line-formats",
+        "waits-logs-and-checksums",
         "text_time_and_records_written_like_javascript",
         "text_operations_like_javascript"
       ],
       "json_record": [
-        "text-time-and-log-line-formats",
+        "waits-logs-and-checksums",
         "text_time_and_records_written_like_javascript",
         "compact_json_records"
       ],
       "jsonc_member_text": [
-        "text-time-and-log-line-formats",
+        "waits-logs-and-checksums",
         "text_time_and_records_written_like_javascript",
         "jsonc_member_text"
       ],
@@ -6812,7 +6807,7 @@
         "lazy_runtime"
       ],
       "lexical_path": [
-        "safe-file-saving",
+        "waits-logs-and-checksums",
         "saving_files_so_a_crash_leaves_no_half_file",
         "cleaning_up_a_path_by_its_text"
       ],
@@ -6857,7 +6852,7 @@
         "exact_large_files_a_push_introduces"
       ],
       "lfs_output_mask": [
-        "cli",
+        "waits-logs-and-checksums",
         "lines_about_worktrees_and_large_files",
         "hiding_passwords_in_urls"
       ],
@@ -6937,7 +6932,7 @@
         "lineage_proof"
       ],
       "lines_written_by_a_thread": [
-        "text-time-and-log-line-formats",
+        "waits-logs-and-checksums",
         "lines_printed_for_the_person",
         "lines_written_by_a_thread"
       ],
@@ -6997,12 +6992,12 @@
         "lock_words"
       ],
       "log_generations_kept_to_a_bound": [
-        "text-time-and-log-line-formats",
+        "waits-logs-and-checksums",
         "lines_printed_for_the_person",
         "log_generations_kept_to_a_bound"
       ],
       "log_lines_appended_without_a_lock": [
-        "safe-file-saving",
+        "waits-logs-and-checksums",
         "saving_files_so_a_crash_leaves_no_half_file",
         "log_lines_appended_without_a_lock"
       ],
@@ -7537,7 +7532,7 @@
         "mounted_dataset_refusal"
       ],
       "name_held_while_one_thread_publishes_it": [
-        "safe-file-saving",
+        "waits-logs-and-checksums",
         "saving_files_so_a_crash_leaves_no_half_file",
         "name_held_while_one_thread_publishes_it"
       ],
@@ -7577,7 +7572,7 @@
         "nested_dataset_unit_text"
       ],
       "notice_stream_that_does_not_hold_its_writer": [
-        "text-time-and-log-line-formats",
+        "waits-logs-and-checksums",
         "lines_printed_for_the_person",
         "notice_stream_that_does_not_hold_its_writer"
       ],
@@ -7922,12 +7917,12 @@
         "pass_refusal_lines"
       ],
       "path_bytes": [
-        "safe-file-saving",
+        "waits-logs-and-checksums",
         "saving_files_so_a_crash_leaves_no_half_file",
         "paths_as_exact_bytes"
       ],
       "path_bytes_in_records": [
-        "safe-file-saving",
+        "waits-logs-and-checksums",
         "the_fields_of_a_record_with_a_path_as_hexadecimal_bytes",
         "path_bytes_in_records"
       ],
@@ -7937,7 +7932,7 @@
         "per_slot_root_claim"
       ],
       "pid_namespace": [
-        "cli",
+        "waits-logs-and-checksums",
         "who_owns_a_transaction_folder",
         "process_numbers_in_other_containers"
       ],
@@ -7947,7 +7942,7 @@
         "pid_namespace_controls_that_ran_elsewhere"
       ],
       "plain_file": [
-        "safe-file-saving",
+        "waits-logs-and-checksums",
         "opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path",
         "plain_file"
       ],
@@ -8152,17 +8147,17 @@
         "private_index_stage"
       ],
       "private_storage": [
-        "safe-file-saving",
+        "waits-logs-and-checksums",
         "saving_files_so_a_crash_leaves_no_half_file",
         "saving_private_files"
       ],
       "private_storage_replacing_a_record": [
-        "safe-file-saving",
+        "waits-logs-and-checksums",
         "saving_files_so_a_crash_leaves_no_half_file",
         "private_storage_replacing_a_record"
       ],
       "private_storage_syncs_test_support": [
-        "safe-file-saving",
+        "waits-logs-and-checksums",
         "saving_files_so_a_crash_leaves_no_half_file",
         "private_storage_syncs_test_support"
       ],
@@ -8372,7 +8367,7 @@
         "prune_removes_nothing"
       ],
       "publishing_entries_in_one_open_folder": [
-        "safe-file-saving",
+        "waits-logs-and-checksums",
         "saving_files_so_a_crash_leaves_no_half_file",
         "publishing_entries_in_one_open_folder"
       ],
@@ -8397,7 +8392,7 @@
         "push_deadline_advice"
       ],
       "push_deadline_and_patience_settings": [
-        "cli",
+        "waits-logs-and-checksums",
         "how_long_the_program_waits_for_git_steps",
         "how_long_a_push_may_show_nothing"
       ],
@@ -8537,7 +8532,7 @@
         "longest_quiet_gaps"
       ],
       "random_id": [
-        "safe-file-saving",
+        "waits-logs-and-checksums",
         "saving_files_so_a_crash_leaves_no_half_file",
         "random_names"
       ],
@@ -8617,12 +8612,12 @@
         "recorded_lock_facts"
       ],
       "recovery_error": [
-        "safe-file-saving",
+        "waits-logs-and-checksums",
         "saving_files_so_a_crash_leaves_no_half_file",
         "why_a_file_step_failed"
       ],
       "recovery_files": [
-        "safe-file-saving",
+        "waits-logs-and-checksums",
         "saving_files_so_a_crash_leaves_no_half_file",
         "file_steps_that_report_why_they_failed"
       ],
@@ -8632,7 +8627,7 @@
         "ref_file_answers"
       ],
       "ref_name": [
-        "cli",
+        "waits-logs-and-checksums",
         "what_a_commondir_file_says_and_a_ref_name_as_git_printed_it",
         "ref_name"
       ],
@@ -8777,7 +8772,7 @@
         "removal_stop"
       ],
       "rename_that_never_replaces": [
-        "safe-file-saving",
+        "waits-logs-and-checksums",
         "saving_files_so_a_crash_leaves_no_half_file",
         "rename_that_never_replaces"
       ],
@@ -9252,22 +9247,22 @@
         "scratch_commit_step"
       ],
       "scratch_entry_removal": [
-        "safe-file-saving",
+        "waits-logs-and-checksums",
         "saving_files_so_a_crash_leaves_no_half_file",
         "scratch_entry_removal"
       ],
       "scratch_location": [
-        "safe-file-saving",
+        "waits-logs-and-checksums",
         "saving_files_so_a_crash_leaves_no_half_file",
         "private_scratch_places"
       ],
       "scratch_location_privacy_proofs_test_support": [
-        "safe-file-saving",
+        "waits-logs-and-checksums",
         "saving_files_so_a_crash_leaves_no_half_file",
         "scratch_location_privacy_proofs_test_support"
       ],
       "scratch_location_removal_targets_test_support": [
-        "safe-file-saving",
+        "waits-logs-and-checksums",
         "saving_files_so_a_crash_leaves_no_half_file",
         "scratch_location_removal_targets_test_support"
       ],
@@ -9552,7 +9547,7 @@
         "service_fault"
       ],
       "service_fault_hooks_test_support": [
-        "cli",
+        "waits-logs-and-checksums",
         "stopping_the_program_at_a_named_step_for_tests",
         "service_fault_hooks_test_support"
       ],
@@ -9597,7 +9592,7 @@
         "choosing_one_reclaimer_of_a_stale_lock"
       ],
       "service_index_found": [
-        "cli",
+        "waits-logs-and-checksums",
         "what_a_wait_for_the_index_lock_found_and_where_its_time_went",
         "service_index_found"
       ],
@@ -9607,7 +9602,7 @@
         "holding_the_lock_after_it_is_placed"
       ],
       "service_index_identity": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_proof_that_says_which_process_holds_a_lock",
         "service_index_identity"
       ],
@@ -9617,7 +9612,7 @@
         "the_hold_on_the_index_lock"
       ],
       "service_index_marker": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_proof_that_says_which_process_holds_a_lock",
         "service_index_marker"
       ],
@@ -9897,7 +9892,7 @@
         "service_messages_the_failures_a_person_can_meet"
       ],
       "service_messages_what_a_failure_gives_a_person": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_checked_message_values_and_the_commands_a_failure_gives",
         "service_messages_what_a_failure_gives_a_person"
       ],
@@ -9972,12 +9967,12 @@
         "service_protocol_forgetting_programs"
       ],
       "service_protocol_messages_and_name_checks": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_checked_message_values_and_the_commands_a_failure_gives",
         "service_protocol_messages_and_name_checks"
       ],
       "service_protocol_programs_of_a_request": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_checked_message_values_and_the_commands_a_failure_gives",
         "service_protocol_programs_of_a_request"
       ],
@@ -10037,7 +10032,7 @@
         "service_review"
       ],
       "service_review_key": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_review_credential_that_hides_its_value",
         "service_review_key"
       ],
@@ -10087,7 +10082,7 @@
         "service_scratch_renewal"
       ],
       "service_scratch_trees_of_queued_requests": [
-        "safe-file-saving",
+        "waits-logs-and-checksums",
         "saving_files_so_a_crash_leaves_no_half_file",
         "service_scratch_trees_of_queued_requests"
       ],
@@ -10392,7 +10387,7 @@
         "shadow_drawn"
       ],
       "shadow_git": [
-        "cli",
+        "waits-logs-and-checksums",
         "naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it",
         "shadow_git"
       ],
@@ -10432,7 +10427,7 @@
         "shadow_skeleton"
       ],
       "shared_notice_stream": [
-        "text-time-and-log-line-formats",
+        "waits-logs-and-checksums",
         "lines_printed_for_the_person",
         "shared_notice_stream"
       ],
@@ -10657,7 +10652,7 @@
         "staging_folder_name"
       ],
       "stale_ref_lock_found": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_record_limits_and_printed_words_of_a_judged_lock",
         "stale_ref_lock_found"
       ],
@@ -10677,7 +10672,7 @@
         "stale_ref_lock_judge_environment"
       ],
       "stale_ref_lock_message": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_record_limits_and_printed_words_of_a_judged_lock",
         "stale_ref_lock_message"
       ],
@@ -10697,12 +10692,12 @@
         "clearing_all_stale_reference_locks"
       ],
       "standard_error_descriptor": [
-        "text-time-and-log-line-formats",
+        "waits-logs-and-checksums",
         "lines_printed_for_the_person",
         "standard_error_descriptor"
       ],
       "standard_error_off_the_calling_thread": [
-        "text-time-and-log-line-formats",
+        "waits-logs-and-checksums",
         "lines_printed_for_the_person",
         "standard_error_off_the_calling_thread"
       ],
@@ -10762,7 +10757,7 @@
         "start_directory"
       ],
       "start_marker": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_chain_of_starts_and_the_cached_git_version",
         "start_marker"
       ],
@@ -10772,7 +10767,7 @@
         "start_retry"
       ],
       "started_as_git": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_chain_of_starts_and_the_cached_git_version",
         "started_as_git"
       ],
@@ -10992,7 +10987,7 @@
         "subvolume_run"
       ],
       "subvolume_sha": [
-        "cli",
+        "waits-logs-and-checksums",
         "sha_1_and_sha_256_of_bytes",
         "sha_1_and_sha_256"
       ],
@@ -11112,7 +11107,7 @@
         "tcp_sockets"
       ],
       "test_only_switches": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_one_read_every_test_only_switch_of_the_program_goes_through",
         "test_only_switches"
       ],
@@ -11122,7 +11117,7 @@
         "the_acts_journal_lines"
       ],
       "the_answer_a_control_states": [
-        "cli",
+        "waits-logs-and-checksums",
         "stopping_the_program_at_a_named_step_for_tests",
         "the_answer_a_control_states"
       ],
@@ -11287,7 +11282,7 @@
         "transaction_git_awaiting"
       ],
       "transaction_git_request_and_reply_types": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run",
         "transaction_git_request_and_reply_types"
       ],
@@ -11312,12 +11307,12 @@
         "transaction_journal"
       ],
       "transaction_owner": [
-        "cli",
+        "waits-logs-and-checksums",
         "who_owns_a_transaction_folder",
         "owner_record_of_a_folder"
       ],
       "transaction_phase": [
-        "cli",
+        "waits-logs-and-checksums",
         "stopping_the_program_at_a_named_step_for_tests",
         "phase_markers_for_crash_tests"
       ],
@@ -11392,7 +11387,7 @@
         "wait_after_the_stop_saying_the_kernel_holds_it_control_window"
       ],
       "wait_ceilings": [
-        "cli",
+        "waits-logs-and-checksums",
         "how_long_the_program_waits_for_git_steps",
         "longest_waits"
       ],
@@ -11472,7 +11467,7 @@
         "worktree_add_plan"
       ],
       "worktree_add_plan_path_questions": [
-        "safe-file-saving",
+        "waits-logs-and-checksums",
         "saving_files_so_a_crash_leaves_no_half_file",
         "questions_about_a_path_or_a_byte"
       ],
@@ -11762,7 +11757,7 @@
         "worktree_copy_compare"
       ],
       "worktree_copy_error": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_failure_and_the_item_names_of_ignored_file_copies",
         "worktree_copy_error"
       ],
@@ -11852,7 +11847,7 @@
         "worktree_copy_owed_taking"
       ],
       "worktree_copy_owner": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_failure_and_the_item_names_of_ignored_file_copies",
         "worktree_copy_owner"
       ],
@@ -12142,7 +12137,7 @@
         "worktree_operands"
       ],
       "worktree_path_failure_message": [
-        "cli",
+        "waits-logs-and-checksums",
         "lines_about_worktrees_and_large_files",
         "message_when_a_step_on_a_path_fails"
       ],
@@ -12417,7 +12412,7 @@
         "wrapper_invocation"
       ],
       "wrapper_names_old_and_new": [
-        "cli",
+        "waits-logs-and-checksums",
         "every_name_this_program_answers_to_and_keeps_on_disk",
         "wrapper_names_old_and_new"
       ],
@@ -12612,27 +12607,27 @@
         "a_finished_command"
       ],
       "a_line_a_command_printed_once_kept_in_the_journal": [
-        "cli",
+        "waits-logs-and-checksums",
         "keeping_a_line_the_wrapper_printed_in_the_journal",
         "a_line_a_command_printed_once_kept_in_the_journal"
       ],
       "common_directory_of_a_git_directory_tests": [
-        "cli",
+        "waits-logs-and-checksums",
         "what_a_commondir_file_says_and_a_ref_name_as_git_printed_it",
         "common_directory_of_a_git_directory_tests"
       ],
       "current_step_record": [
-        "cli",
+        "waits-logs-and-checksums",
         "recording_the_write_the_program_is_stuck_in",
         "current_step_record"
       ],
       "current_step_record_tests": [
-        "cli",
+        "waits-logs-and-checksums",
         "recording_the_write_the_program_is_stuck_in",
         "current_step_record_tests"
       ],
       "earlier_log_lines_added_to_current_log_tests": [
-        "cli",
+        "waits-logs-and-checksums",
         "adding_the_lines_of_an_earlier_log_to_the_current_log",
         "earlier_log_lines_added_to_current_log_tests"
       ],
@@ -12647,37 +12642,37 @@
         "git_directory_of_a_pointer_file_tests"
       ],
       "path_bytes_in_records_tests": [
-        "safe-file-saving",
+        "waits-logs-and-checksums",
         "the_fields_of_a_record_with_a_path_as_hexadecimal_bytes",
         "path_bytes_in_records_tests"
       ],
       "plain_file_tests": [
-        "safe-file-saving",
+        "waits-logs-and-checksums",
         "opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path",
         "plain_file_tests"
       ],
       "ref_name_tests": [
-        "cli",
+        "waits-logs-and-checksums",
         "what_a_commondir_file_says_and_a_ref_name_as_git_printed_it",
         "ref_name_tests"
       ],
       "the_bytes_that_separate_lines_paths_and_words": [
-        "text-time-and-log-line-formats",
+        "waits-logs-and-checksums",
         "answering_the_byte_questions_a_scan_of_git_output_asks",
         "the_bytes_that_separate_lines_paths_and_words"
       ],
       "the_bytes_that_separate_lines_paths_and_words_tests": [
-        "text-time-and-log-line-formats",
+        "waits-logs-and-checksums",
         "answering_the_byte_questions_a_scan_of_git_output_asks",
         "the_bytes_that_separate_lines_paths_and_words_tests"
       ],
       "the_lines_of_a_log_compared_and_appended": [
-        "cli",
+        "waits-logs-and-checksums",
         "adding_the_lines_of_an_earlier_log_to_the_current_log",
         "the_lines_of_a_log_compared_and_appended"
       ],
       "wrapper_names_old_and_new_tests": [
-        "cli",
+        "waits-logs-and-checksums",
         "every_name_this_program_answers_to_and_keeps_on_disk",
         "wrapper_names_old_and_new_tests"
       ],
@@ -12727,7 +12722,7 @@
         "announced_query_tests"
       ],
       "chain_starts_record_tests": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_chain_of_starts_and_the_cached_git_version",
         "chain_starts_record_tests"
       ],
@@ -12747,7 +12742,7 @@
         "forwarded_command_tests"
       ],
       "git_version_cache_tests": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_chain_of_starts_and_the_cached_git_version",
         "git_version_cache_tests"
       ],
@@ -12757,7 +12752,7 @@
         "git_version_tests"
       ],
       "hooks_off_tests": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run",
         "hooks_off_tests"
       ],
@@ -12787,7 +12782,7 @@
         "repository_selection_tests"
       ],
       "started_as_git_tests": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_chain_of_starts_and_the_cached_git_version",
         "started_as_git_tests"
       ],
@@ -12797,7 +12792,7 @@
         "wrapper_invocation_tests"
       ],
       "earlier_service_look_paths_tests": [
-        "cli",
+        "waits-logs-and-checksums",
         "reading_paths_and_listening_sockets_from_the_machine",
         "earlier_service_look_paths_tests"
       ],
@@ -12927,12 +12922,12 @@
         "service_durable_the_background_sync_thread"
       ],
       "service_index_found_tests": [
-        "cli",
+        "waits-logs-and-checksums",
         "what_a_wait_for_the_index_lock_found_and_where_its_time_went",
         "service_index_found_tests"
       ],
       "service_index_prestage_the_markers_made_ahead": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_proof_that_says_which_process_holds_a_lock",
         "service_index_prestage_the_markers_made_ahead"
       ],
@@ -13117,17 +13112,17 @@
         "index_lock_looks"
       ],
       "lock_holder_records": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_proof_that_says_which_process_holds_a_lock",
         "lock_holder_records"
       ],
       "stale_ref_lock_judge_limits": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_record_limits_and_printed_words_of_a_judged_lock",
         "stale_ref_lock_judge_limits"
       ],
       "stale_ref_lock_message_tests": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_record_limits_and_printed_words_of_a_judged_lock",
         "stale_ref_lock_message_tests"
       ],
@@ -13722,22 +13717,22 @@
         "content_offered_to_policies_tests"
       ],
       "messages_as_json_lines": [
-        "cli",
+        "waits-logs-and-checksums",
         "why_the_engine_failed_and_where_a_policy_runs",
         "messages_as_json_lines"
       ],
       "messages_as_json_lines_tests": [
-        "cli",
+        "waits-logs-and-checksums",
         "why_the_engine_failed_and_where_a_policy_runs",
         "messages_as_json_lines_tests"
       ],
       "points_at_which_policies_run": [
-        "cli",
+        "waits-logs-and-checksums",
         "why_the_engine_failed_and_where_a_policy_runs",
         "points_at_which_policies_run"
       ],
       "points_at_which_policies_run_tests": [
-        "cli",
+        "waits-logs-and-checksums",
         "why_the_engine_failed_and_where_a_policy_runs",
         "points_at_which_policies_run_tests"
       ],
@@ -13767,17 +13762,17 @@
         "work_not_ported_yet_tests"
       ],
       "paths_as_exact_bytes": [
-        "safe-file-saving",
+        "waits-logs-and-checksums",
         "opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path",
         "paths_as_exact_bytes"
       ],
       "paths_as_exact_bytes_tests": [
-        "safe-file-saving",
+        "waits-logs-and-checksums",
         "opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path",
         "paths_as_exact_bytes_tests"
       ],
       "client_journal_tests": [
-        "cli",
+        "waits-logs-and-checksums",
         "keeping_a_line_the_wrapper_printed_in_the_journal",
         "client_journal_tests"
       ],
@@ -13837,12 +13832,12 @@
         "service_own_worktree_gone_and_the_stop_of_its_socket"
       ],
       "service_protocol_programs_of_a_request_tests": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_checked_message_values_and_the_commands_a_failure_gives",
         "service_protocol_programs_of_a_request_tests"
       ],
       "service_review_key_tests": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_review_credential_that_hides_its_value",
         "service_review_key_tests"
       ],
@@ -14047,7 +14042,7 @@
         "shadow_create_tests"
       ],
       "shadow_git_tests": [
-        "cli",
+        "waits-logs-and-checksums",
         "naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it",
         "shadow_git_tests"
       ],
@@ -14092,7 +14087,7 @@
         "transaction_git_awaiting_tests"
       ],
       "transaction_git_step_words": [
-        "cli",
+        "waits-logs-and-checksums",
         "parsing_the_words_of_a_git_step",
         "transaction_git_step_words"
       ],
@@ -14432,7 +14427,7 @@
         "worktree_copy_creation_settlement"
       ],
       "worktree_copy_error_tests": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_failure_and_the_item_names_of_ignored_file_copies",
         "worktree_copy_error_tests"
       ],
@@ -14442,7 +14437,7 @@
         "worktree_copy_lifecycle_tests"
       ],
       "worktree_copy_owner_tests": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_failure_and_the_item_names_of_ignored_file_copies",
         "worktree_copy_owner_tests"
       ],
@@ -14452,7 +14447,7 @@
         "worktree_copy_settles_one_invocation"
       ],
       "worktree_copy_stage_prefix": [
-        "cli",
+        "waits-logs-and-checksums",
         "the_failure_and_the_item_names_of_ignored_file_copies",
         "worktree_copy_stage_prefix"
       ],
@@ -14962,11 +14957,11 @@
           "files": 25
         },
         {
-          "target": "safe-file-saving/saving_files_so_a_crash_leaves_no_half_file",
+          "target": "waits-logs-and-checksums/saving_files_so_a_crash_leaves_no_half_file",
           "files": 15
         },
         {
-          "target": "text-time-and-log-line-formats/lines_printed_for_the_person",
+          "target": "waits-logs-and-checksums/lines_printed_for_the_person",
           "files": 9
         },
         {
@@ -14974,11 +14969,11 @@
           "files": 5
         },
         {
-          "target": "text-time-and-log-line-formats/text_time_and_records_written_like_javascript",
+          "target": "waits-logs-and-checksums/text_time_and_records_written_like_javascript",
           "files": 5
         },
         {
-          "target": "cli/which_release_is_newer_and_whether_a_writer_holds_a_file_open",
+          "target": "waits-logs-and-checksums/which_release_is_newer_and_whether_a_writer_holds_a_file_open",
           "files": 4
         },
         {
@@ -14990,7 +14985,7 @@
           "files": 2
         },
         {
-          "target": "cli/stopping_the_program_at_a_named_step_for_tests",
+          "target": "waits-logs-and-checksums/stopping_the_program_at_a_named_step_for_tests",
           "files": 2
         },
         {
@@ -15060,7 +15055,7 @@
           "files": 2
         },
         {
-          "target": "cli/environment_variables_for_git_children",
+          "target": "waits-logs-and-checksums/environment_variables_for_git_children",
           "files": 1
         },
         {
@@ -15128,7 +15123,7 @@
           "files": 17
         },
         {
-          "target": "cli/lines_about_worktrees_and_large_files",
+          "target": "waits-logs-and-checksums/lines_about_worktrees_and_large_files",
           "files": 1
         }
       ],
@@ -15214,7 +15209,7 @@
           "files": 1
         },
         {
-          "target": "safe-file-saving/saving_files_so_a_crash_leaves_no_half_file",
+          "target": "waits-logs-and-checksums/saving_files_so_a_crash_leaves_no_half_file",
           "files": 1
         }
       ],
@@ -15232,7 +15227,7 @@
           "files": 4
         },
         {
-          "target": "cli/who_owns_a_transaction_folder",
+          "target": "waits-logs-and-checksums/who_owns_a_transaction_folder",
           "files": 1
         }
       ],
@@ -15254,7 +15249,7 @@
           "files": 10
         },
         {
-          "target": "cli/how_long_the_program_waits_for_git_steps",
+          "target": "waits-logs-and-checksums/how_long_the_program_waits_for_git_steps",
           "files": 2
         },
         {
@@ -15322,13 +15317,13 @@
       ],
       "native/safe_file_saving": [
         {
-          "target": "safe-file-saving/saving_files_so_a_crash_leaves_no_half_file",
+          "target": "waits-logs-and-checksums/saving_files_so_a_crash_leaves_no_half_file",
           "files": 1
         }
       ],
       "native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file": [
         {
-          "target": "safe-file-saving/saving_files_so_a_crash_leaves_no_half_file",
+          "target": "waits-logs-and-checksums/saving_files_so_a_crash_leaves_no_half_file",
           "files": 3
         }
       ],
@@ -15358,11 +15353,11 @@
           "files": 4
         },
         {
-          "target": "cli/sending_log_entries_to_the_system_journal",
+          "target": "waits-logs-and-checksums/sending_log_entries_to_the_system_journal",
           "files": 3
         },
         {
-          "target": "cli/stopping_the_program_at_a_named_step_for_tests",
+          "target": "waits-logs-and-checksums/stopping_the_program_at_a_named_step_for_tests",
           "files": 2
         },
         {
@@ -15374,7 +15369,7 @@
           "files": 1
         },
         {
-          "target": "cli/how_long_the_program_waits_for_git_steps",
+          "target": "waits-logs-and-checksums/how_long_the_program_waits_for_git_steps",
           "files": 1
         },
         {
@@ -15428,7 +15423,7 @@
           "files": 2
         },
         {
-          "target": "cli/sha_1_and_sha_256_of_bytes",
+          "target": "waits-logs-and-checksums/sha_1_and_sha_256_of_bytes",
           "files": 1
         }
       ],
@@ -15438,7 +15433,7 @@
           "files": 7
         },
         {
-          "target": "safe-file-saving/saving_files_so_a_crash_leaves_no_half_file",
+          "target": "waits-logs-and-checksums/saving_files_so_a_crash_leaves_no_half_file",
           "files": 2
         },
         {
@@ -15446,11 +15441,11 @@
           "files": 1
         },
         {
-          "target": "cli/stopping_the_program_at_a_named_step_for_tests",
+          "target": "waits-logs-and-checksums/stopping_the_program_at_a_named_step_for_tests",
           "files": 1
         },
         {
-          "target": "cli/who_owns_a_transaction_folder",
+          "target": "waits-logs-and-checksums/who_owns_a_transaction_folder",
           "files": 1
         }
       ],
@@ -15480,7 +15475,7 @@
           "files": 5
         },
         {
-          "target": "cli/lines_about_worktrees_and_large_files",
+          "target": "waits-logs-and-checksums/lines_about_worktrees_and_large_files",
           "files": 1
         },
         {
@@ -15488,7 +15483,7 @@
           "files": 1
         },
         {
-          "target": "cli/recording_where_worktree_add_spent_its_time",
+          "target": "waits-logs-and-checksums/recording_where_worktree_add_spent_its_time",
           "files": 1
         },
         {
@@ -15496,11 +15491,11 @@
           "files": 1
         },
         {
-          "target": "safe-file-saving/saving_files_so_a_crash_leaves_no_half_file",
+          "target": "waits-logs-and-checksums/saving_files_so_a_crash_leaves_no_half_file",
           "files": 1
         },
         {
-          "target": "text-time-and-log-line-formats/lines_printed_for_the_person",
+          "target": "waits-logs-and-checksums/lines_printed_for_the_person",
           "files": 1
         }
       ],
@@ -15670,7 +15665,7 @@
           "files": 16
         },
         {
-          "target": "cli/why_the_engine_failed_and_where_a_policy_runs",
+          "target": "waits-logs-and-checksums/why_the_engine_failed_and_where_a_policy_runs",
           "files": 4
         }
       ],
@@ -15716,13 +15711,13 @@
       "cli/repairs_the_service_runs_for_a_new_worktree": "The repairing of a new worktree package state that the add hands to the commit service instead of waiting for it.",
       "cli/the_trash_a_worktree_removal_sets_aside": "The trash a worktree removal sets aside, its manifest, its ignore rule, and the pass that empties it.",
       "cli/creating_the_hidden_git_folder_one_commit_is_prepared_in": "Creates the hidden Git folder one commit is prepared in: an empty bare repository with its config and alternates, the links to the real Git folder, the conclusion state and the refs, taking a finished tree the commit service drew or the pool holds when one is there.",
-      "cli/naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it": "Says where a transaction's hidden Git folder is, builds the request that runs Git inside it, with every variable that would send Git elsewhere removed, the redirect check a pool fill reads and hooks pointed at a folder that does not exist, and removes that folder once the commit is done with it.",
+      "waits-logs-and-checksums/naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it": "Says where a transaction's hidden Git folder is, builds the request that runs Git inside it, with every variable that would send Git elsewhere removed, the redirect check a pool fill reads and hooks pointed at a folder that does not exist, and removes that folder once the commit is done with it.",
       "cli/finishing_or_saving_a_merge_another_command_left": "Finishes or discards a merge whose process died, saves a merge the checkout could not take when it was made so that the next command lands it, and carries the person's own bytes back into every path a merge touched.",
       "cli/walking_one_directory_of_a_copy_pass": "Walks one directory of the pass that makes a copy match its source: opens the destination, lists the source, deletes what the deletion pass removes, hands each source entry to the step that copies it, and forgets a folder that held only another command's stage container.",
       "cli/running_one_command_and_cleaning_up_the_worktree_it_made": "Runs the person's own command around real Git, copies the ignored state into the worktree it created, and finishes with the work that outlives it: the snapshot's trash handed to the commit service, the new worktree's packages repaired, and the exit status the person reads.",
       "cli/what_one_ignored_file_copy_is_handed_and_answers": "Holds the facts and the answer one ignored-file copy shares with the command that settles it: what the run is handed, the steps it asks real Git for, the settlement it answers with, and the summary line and exit status a person reads.",
       "cli/reading_the_ignored_files_and_stage_containers_standing_in_the_tree": "Reads, before the command acts on a tree, which ignored entries only that worktree holds and which stage containers a live command is still filling, so a removal keeps the person's own files and a conversion never steps into another command's work.",
-      "cli/the_failure_and_the_item_names_of_ignored_file_copies": "Holds the words every other file of the ignored-file copy shares: the one failure type with its complete message, the process that owns an item written into the item's own name, and the prefix every private stage container's name begins with.",
+      "waits-logs-and-checksums/the_failure_and_the_item_names_of_ignored_file_copies": "Holds the words every other file of the ignored-file copy shares: the one failure type with its complete message, the process that owns an item written into the item's own name, and the prefix every private stage container's name begins with.",
       "cli/reading_and_parsing_one_attributes_file": "Reads one attributes file the way Git does: an absolute path Git configured or the `.gitattributes` of a held directory, each byte charged to the caller's bound, the name looked at before and after the read, and the lines parsed into attribute rules.",
       "cli/deciding_whether_one_worktree_is_clean_enough_to_copy_from": "Decides whether one worktree is clean enough to copy from: reads its Git directory and index, compares every tracked file with the commit's tree by stat data or by content, matches the attribute lines that could change a file's bytes, and asks Git which untracked files its ignore rules cover.",
       "cli/the_facts_one_worktree_removal_audit_line_carries": "Gathers the facts one audit line carries about a `git worktree remove`: the directory it names, whether the person forced it, the commit the removed worktree's `HEAD` held, and how many tracked paths differed, read under a bound.",
@@ -15745,7 +15740,7 @@
       "cli/the_scope_of_each_update_of_one_typed_push": "Reads, for one push a person typed, the commits and trees each update of it would publish, bounded by what that update's own destination already has and read side by side in the order Git negotiated them, with the destination's branches the upload plan of the same push reads and the sentence a refused probe needs.",
       "cli/putting_the_corrected_files_of_a_fix_into_the_worktree": "Puts the corrected files a fix settled on into the worktree, all of them or none: proves each file still holds the bytes the fix read, writes the corrected bytes into a journal inside the Git directory, swaps them in, and puts the displaced bytes back when a file changed under it.",
       "cli/building_the_layout_from_the_places_git_answered": "Builds the layout of a repository whose places Git has already answered, from the two directory names and the worktree top it gave, the object format read from the shared directory's own configuration file, and the prefix below the top, so a command line that names its repository with `--git-dir`, `--work-tree`, `-c` or a `GIT_` variable needs no walk up from a directory.",
-      "cli/what_a_commondir_file_says_and_a_ref_name_as_git_printed_it": "Answers two questions about names Git's own records carry: which Git folder a worktree's own Git folder belongs to, read from the `commondir` file and answered with the folder itself when a Git directory has none, and a branch, tag or other reference name kept as the bytes Git printed, with the spelling a person reads and the one a command line takes.",
+      "waits-logs-and-checksums/what_a_commondir_file_says_and_a_ref_name_as_git_printed_it": "Answers two questions about names Git's own records carry: which Git folder a worktree's own Git folder belongs to, read from the `commondir` file and answered with the folder itself when a Git directory has none, and a branch, tag or other reference name kept as the bytes Git printed, with the spelling a person reads and the one a command line takes.",
       "cli/writing_the_whole_index_file_as_git_writes_it": "Writes the whole index file as Git's own `do_write_index` writes it for the plain case: the version Git picks, every entry with its stat data and flags, the cache-tree, resolve-undo, untracked-cache and file-watch extensions in Git's order, and the trailing checksum.",
       "cli/deciding_without_git_whether_a_marker_name_may_exist": "Decides from the ref files, with no Git process, whether one of the names a merge, a rebase, a cherry-pick or a revert leaves behind may be there, and leaves the name to Git whenever it cannot prove it absent.",
       "cli/turning_the_text_of_a_git_settings_file_into_entries": "Reads the text of a Git settings file and gives its entries in file order, with each key in the spelling `git config --list` prints and a bare name read as the boolean true, and gives up rather than guess on any spelling it cannot prove it reads as Git reads it.",
@@ -15754,22 +15749,22 @@
       "cli/what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured": "Holds the values a commit's preparation and the service's landing both name, the base, the symbolic head, the mode, the conclusion, the ref storage format and one policy-added path, and the reading of the monotonic clock each capture is stamped with.",
       "cli/destroying_the_origin_snapshot_each_worktree_command_finds": "Looks once at the origin cleanup folder in the name of each worktree command, reads and attempts every record it finds there, and prints the one line the project allows for a destruction, a refusal or a record whose reason changed.",
       "cli/spelling_the_numbers_and_the_start_time_a_removal_plan_writes": "Spells two values of the record that says what a clone removal will destroy, an unsigned number with no sign and no leading zero and the moment the removal started as an ISO 8601 second with the machine's own offset, and reads both back.",
-      "cli/the_review_credential_that_hides_its_value": "The gateway credential a standards review carries from the wrapper to the service, a value that prints as redacted and takes an explicit call to read, which is read from the wrapper's own environment and travels only in the in-memory work message over the user-only socket.",
+      "waits-logs-and-checksums/the_review_credential_that_hides_its_value": "The gateway credential a standards review carries from the wrapper to the service, a value that prints as redacted and takes an explicit call to read, which is read from the wrapper's own environment and travels only in the in-memory work message over the user-only socket.",
       "cli/the_facts_a_policy_asks_and_the_work_a_command_would_throw_away": "Declares the facts a policy may ask a repository through, with the shapes the answer about an abort's discarded work comes back in, and holds what the rules that refuse a command need for the work it would throw away: the paths an abort discards and the ways forward, the arguments that keep a clean's nested repositories, and the sentences for work an index mark or a submodule hides.",
       "cli/running_the_policies_at_one_point_and_deciding_the_outcome": "Runs the configured policies at one point of a commit or push and decides the outcome: what one lifecycle offers the content policies and the candidates it prepared for them, the corrections a fixing pass proposes and a later pass reads, whether the command may go on, and the notice a command prints when this program cannot do that work yet.",
-      "cli/why_the_engine_failed_and_where_a_policy_runs": "Holds the two closed lists the wrapper's own lines and its policy runs are keyed by: the causes of an engine failure, each with the wire code, the JSON line and the hint its event carries, and the points at which policies run, which policy runs at each point, and which of those points this program serves.",
+      "waits-logs-and-checksums/why_the_engine_failed_and_where_a_policy_runs": "Holds the two closed lists the wrapper's own lines and its policy runs are keyed by: the causes of an engine failure, each with the wire code, the JSON line and the hint its event carries, and the points at which policies run, which policy runs at each point, and which of those points this program serves.",
       "cli/the_provider_that_asks_real_git_for_a_repository_fact": "Holds the one provider that asks real Git for a repository fact: the executable path, the global options and the child environment it carries, the one counted query every fact goes through, and the message a fact reports when Git could not be started.",
       "cli/running_a_push_and_stopping_it_when_it_stalls": "Runs the real Git a push needs, and the read-only questions it asks first, and ends any of those runs that stops showing work, keeping the output it printed, saying which server it held, measuring the least traffic that counts as progress, and sweeping the lock files a stopped push leaves behind.",
       "cli/turning_a_read_layout_into_the_shapes_callers_hold": "Turns a repository layout already read from files into the shapes the wrapper's own callers hold: where the repository is, which sequencer state it is in, and the paths and object format one invocation records.",
       "cli/clearing_the_locks_before_a_fetch_or_push_goes_to_git": "Clears the reference locks a killed Git left behind before one fetch or push is handed to real Git, and writes the notice that goes ahead of Git's own refusal, with the command that clears a lock it will not remove.",
-      "cli/the_record_limits_and_printed_words_of_a_judged_lock": "Holds what one judged reference lock and one clearing pass are recorded as, the measured limits a judgement may rest on, and the words and the safe command a person is given when a lock is removed or left alone.",
+      "waits-logs-and-checksums/the_record_limits_and_printed_words_of_a_judged_lock": "Holds what one judged reference lock and one clearing pass are recorded as, the measured limits a judgement may rest on, and the words and the safe command a person is given when a lock is removed or left alone.",
       "cli/choosing_which_git_each_start_runs": "Chooses the real Git a start runs: the search of PATH that skips this wrapper, the record the commit service leaves beside its socket, and the one resolution that falls back to that record and says why.",
-      "cli/the_chain_of_starts_and_the_cached_git_version": "Keeps what one start carries so that a wrapper cannot start itself as Git: the marker's words, the memory record a launcher cannot clear, the check that stops the start and the words it refuses with, and the cache of what one Git executable printed for its version.",
+      "waits-logs-and-checksums/the_chain_of_starts_and_the_cached_git_version": "Keeps what one start carries so that a wrapper cannot start itself as Git: the marker's words, the memory record a launcher cannot clear, the check that stops the start and the words it refuses with, and the cache of what one Git executable printed for its version.",
       "cli/reading_every_git_setting_once_and_looking_them_up": "Reads the whole Git configuration in one start of Git, with the scope order Git lists the entries in, and answers the lookups a commit makes against that one reading instead of starting Git for each key.",
       "cli/the_word_a_typed_line_names_and_running_git_for_it": "Works out the Git command a typed line becomes, through the wrapper's own read of the configuration and Git's alias and `git-<word>` rules, and runs real Git for it: the version check, one captured query, and the step of a transaction on either face of the runtime.",
-      "cli/parsing_the_words_of_a_git_step": "Parses the words of one Git step: the subcommand and where it stands past the global options, the words after it, and their split into the options before a `--`, the other words before it, and the words after it.",
+      "waits-logs-and-checksums/parsing_the_words_of_a_git_step": "Parses the words of one Git step: the subcommand and where it stands past the global options, the words after it, and their split into the options before a `--`, the other words before it, and the words after it.",
       "cli/what_a_finished_command_hands_back_and_what_a_forward_carries": "Holds what one command hands back when it runs: the exit status and the bytes of each stream of a command that only finishes, how a run the wrapper handed to Git ended, the facts a forward that stays alive around Git carries, and how that forward ended.",
-      "cli/the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run": "Holds the arguments that switch every hook off for a start of real Git and the file-watching monitor off for the wrapper's own starts, which owner a start runs for, and the request, reply and failure one such start is described with.",
+      "waits-logs-and-checksums/the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run": "Holds the arguments that switch every hook off for a start of real Git and the file-watching monitor off for the wrapper's own starts, which owner a start runs for, and the request, reply and failure one such start is described with.",
       "cli/asking_the_real_git_which_settings_files_it_reads": "Asks the real Git executable which system configuration file and which system attributes file it compiles in, says why when it printed none, and keeps each answer beside the cache of that executable's version.",
       "cli/the_repository_locations_and_worktree_command_plans_of_one_command": "Holds what one command's repository is and what the worktree command it typed plans: which repository and worktree real Git selects, where inside the worktree the command runs, the Git directory and the index it would write, the facts a forwarded run must copy, and the add and remove plans other folders carry.",
       "cli/reading_the_git_directory_a_pointer_file_names": "Reads the Git directory a worktree's .git pointer file names, by Git's own rule for that file: the eight bytes it checks, every carriage return and line feed it strips at the end, and a directory name that is no text.",
@@ -15781,7 +15776,7 @@
       "starting-and-watching-programs/the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets": "Holds the processes below one process, read from the kernel with the start time that proves each is still that process and signalled after its root is stopped; the device number and the inode number that name the file an open descriptor refers to; and the connected TCP sockets of this machine, with the bytes each has sent, had acknowledged and received, and the sockets a process holds.",
       "cli/the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names": "Writes, spells, bounds and reads back the one note that tells the service which repository still has after-commit work to run, answers whose repository a Git directory is, lists the repositories the notes name, and holds the kinds of work the service runs and what each wake message brings.",
       "cli/settling_the_batches_an_earlier_service_left_open": "Finishes, when the service starts and when a person asks, the batches an earlier release's commit service accepted and did not save, and says for each of them whether this instance finished it, dropped it or held it.",
-      "cli/reading_paths_and_listening_sockets_from_the_machine": "Reads what the machine itself says before a look at an earlier service can answer: the bytes of a path as a command line spells it, the part of that path the file system knows, the identity of each journal folder, and whether a socket of an earlier release's unit is listening now.",
+      "waits-logs-and-checksums/reading_paths_and_listening_sockets_from_the_machine": "Reads what the machine itself says before a look at an earlier service can answer: the bytes of a path as a command line spells it, the part of that path the file system knows, the identity of each journal folder, and whether a socket of an earlier release's unit is listening now.",
       "cli/reading_one_process_command_line_to_find_the_earlier_service": "Reads the command line of one process and says whether that process is the commit service of a worktree, with the words that start the service mode, the journal and instance options each release passed, and the answers the look gives when it finds one or cannot look at all.",
       "cli/the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives": "Decides what finishes a landing: which reference locks still refuse a held commit's branch write and whether that write may be tried now, whether an open batch a killed or failed landing left may be replayed, and what a landed commit leaves the command to report.",
       "cli/the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps": "Keeps the note of a commit a reference lock held off its branch and the words about it, the text of a batch's intent, the private trees and side references a batch's commit is kept on and when a later command may remove them, proves from the file system whether a Git directory is gone, and runs the scan of processes that a look at an earlier service waits for under a ceiling.",
@@ -15811,29 +15806,29 @@
       "cli/running_the_large_file_upload_before_a_push": "Runs the Git LFS upload a push needs before the push itself starts: checks that git-lfs can start, works out what it sends, runs it as one child it owns, says why an upload failed or was refused, and pushes once the upload is done.",
       "cli/running_the_typed_push_upload_on_the_persons_own_terminal": "Runs the Git LFS step before a push a person typed: the check that git-lfs can start, the plan of what the upload sends, and the upload itself, with the caller's own streams.",
       "cli/reading_the_configuration_a_push_carries": "Reads the configuration a push carries on its command line, the pairs that -c and --config-env name, and builds the variables a child that reads Git's configuration receives for them.",
-      "cli/what_a_wait_for_the_index_lock_found_and_where_its_time_went": "Writes down what a wait for Git's index lock found, with the marker the lock carries, how old the lock is, whether the holder it names is running, gone or unknown, and which processes have it open, and keeps the figures the wait's own time is split into, so the commit service's log line about the wait is written from them.",
+      "waits-logs-and-checksums/what_a_wait_for_the_index_lock_found_and_where_its_time_went": "Writes down what a wait for Git's index lock found, with the marker the lock carries, how old the lock is, whether the holder it names is running, gone or unknown, and which processes have it open, and keeps the figures the wait's own time is split into, so the commit service's log line about the wait is written from them.",
       "cli/gathering_the_evidence_about_a_foreign_index_lock": "Reads a lock file another program wrote, with its device, inode and change time, Git's own PID file beside it, and the processes that hold it open, says whether the holder is proven alive, proven gone, or not proven at all, and hands that scan of the processes to every caller as one function.",
-      "cli/the_proof_that_says_which_process_holds_a_lock": "Writes the marker the commit service puts in the index lock it holds, the identity of the process named there (its process number, when it started, and the boot, process namespace and machine those mean something in), the marked lock files kept ready before a landing asks for one, and the record of every process the wrapper started in a repository, so a later command can tell a holder that still runs from one that has ended.",
+      "waits-logs-and-checksums/the_proof_that_says_which_process_holds_a_lock": "Writes the marker the commit service puts in the index lock it holds, the identity of the process named there (its process number, when it started, and the boot, process namespace and machine those mean something in), the marked lock files kept ready before a landing asks for one, and the record of every process the wrapper started in a repository, so a later command can tell a holder that still runs from one that has ended.",
       "cli/the_state_a_landing_carries_with_its_task": "Holds the state one landing keeps while it runs, carried by the task that runs the landing, or by the one thread in the synchronous service loop, and never by the thread the code happens to be on, so two landings that interleave on one thread cannot overwrite one another's state.",
       "cli/looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go": "Looks at Git's index lock while another program holds it and waits, with the events that wake the wait, the ceiling it gives up at, the notices it prints, and the two looks a command makes without waiting, and says what each look proves.",
-      "cli/recording_the_write_the_program_is_stuck_in": "Writes a small file that names the write the program is stuck in, keeps the detail of what that write does for as long as it lasts, and removes the file when the write ends.",
-      "cli/adding_the_lines_of_an_earlier_log_to_the_current_log": "Adds every line of a log an earlier release wrote to the log this release writes, then removes the earlier log, so a repository whose history is split across both names has one log again.",
-      "cli/every_name_this_program_answers_to_and_keeps_on_disk": "Holds every name the program answers to or keeps on disk as a pair, the spelling this release writes and the spelling an earlier release wrote, so a place that reads or writes one of them never spells either half itself.",
-      "safe-file-saving/opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path": "Opens and writes a file only when the thing at the name is a plain one, and keeps a path's bytes exact for Git and for the text a person reads.",
-      "safe-file-saving/the_fields_of_a_record_with_a_path_as_hexadecimal_bytes": "Writes a path, or other bytes, into a field of a record as hexadecimal, and reads one back, so the record stays one line and a path that is not text survives it.",
-      "cli/keeping_a_line_the_wrapper_printed_in_the_journal": "Sends the line a command printed once to the systemd journal as one entry that names the facts its caller states, as a datagram sent without waiting, so the line is findable after the command ends and never fails the command.",
+      "waits-logs-and-checksums/recording_the_write_the_program_is_stuck_in": "Writes a small file that names the write the program is stuck in, keeps the detail of what that write does for as long as it lasts, and removes the file when the write ends.",
+      "waits-logs-and-checksums/adding_the_lines_of_an_earlier_log_to_the_current_log": "Adds every line of a log an earlier release wrote to the log this release writes, then removes the earlier log, so a repository whose history is split across both names has one log again.",
+      "waits-logs-and-checksums/every_name_this_program_answers_to_and_keeps_on_disk": "Holds every name the program answers to or keeps on disk as a pair, the spelling this release writes and the spelling an earlier release wrote, so a place that reads or writes one of them never spells either half itself.",
+      "waits-logs-and-checksums/opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path": "Opens and writes a file only when the thing at the name is a plain one, and keeps a path's bytes exact for Git and for the text a person reads.",
+      "waits-logs-and-checksums/the_fields_of_a_record_with_a_path_as_hexadecimal_bytes": "Writes a path, or other bytes, into a field of a record as hexadecimal, and reads one back, so the record stays one line and a path that is not text survives it.",
+      "waits-logs-and-checksums/keeping_a_line_the_wrapper_printed_in_the_journal": "Sends the line a command printed once to the systemd journal as one entry that names the facts its caller states, as a datagram sent without waiting, so the line is findable after the command ends and never fails the command.",
       "cli/how_a_control_ends_or_holds_the_background_commit_helper": "Lets a control end the background commit helper at a named point or hold a step of it still, and names the points, the batch count and the queued-request files such a control reads.",
-      "cli/the_one_read_every_test_only_switch_of_the_program_goes_through": "Takes a test-only variable from this process's environment or from an environment a caller already holds, and answers nothing at all in a build without the feature, so a released program holds no read of one.",
+      "waits-logs-and-checksums/the_one_read_every_test_only_switch_of_the_program_goes_through": "Takes a test-only variable from this process's environment or from an environment a caller already holds, and answers nothing at all in a build without the feature, so a released program holds no read of one.",
       "cli/making_a_commits_records_reach_the_disk_in_the_background": "Makes the file syncs of the records a landing writes in a background task once the commit has answered, one batch of handles at a time with a thread for each handle, and lets a control wait until every queued sync is done.",
       "cli/deciding_whether_a_commit_waits_for_the_disk": "Decides whether the writes of a landing are queued for the background task or made before the landing answers, flushes the index only when core.fsync names it, and carries the controls that prove what a landing which publishes queues and what one which publishes nothing makes at once.",
-      "text-time-and-log-line-formats/answering_the_byte_questions_a_scan_of_git_output_asks": "Answers, once for the whole crate, the questions a scan of Git's output asks of a single byte: whether it ends a record of a -z listing, ends a line, separates two words, separates two segments of a path, or is one of the four bytes Git's own word splitting calls whitespace, with the controls that prove each answer.",
+      "waits-logs-and-checksums/answering_the_byte_questions_a_scan_of_git_output_asks": "Answers, once for the whole crate, the questions a scan of Git's output asks of a single byte: whether it ends a record of a -z listing, ends a line, separates two words, separates two segments of a path, or is one of the four bytes Git's own word splitting calls whitespace, with the controls that prove each answer.",
       "cli/reading_the_line_a_client_sent_as_a_message": "Reads and checks one line a client sent the commit service: the length ceiling, the protocol version, the kind of request, and every name, path, mode and object name the message carries, so a damaged or unknown line is refused rather than guessed at.",
-      "cli/the_checked_message_values_and_the_commands_a_failure_gives": "Holds the values both ends of the commit protocol check, the checks on every object name, plain path, identity and scratch directory, the programs and transport settings a push's children find through a request, and the commands, terms and wording a failure hands a person.",
+      "waits-logs-and-checksums/the_checked_message_values_and_the_commands_a_failure_gives": "Holds the values both ends of the commit protocol check, the checks on every object name, plain path, identity and scratch directory, the programs and transport settings a push's children find through a request, and the commands, terms and wording a failure hands a person.",
       "cli/sweeping_up_after_the_services_of_removed_worktrees": "Sweeps up after the commit services of worktrees that are gone: the journal folder and the entries of a stopped instance with what of them a person may still want, the survey that sorts instances by whether their unit or their worktree is still there, and the ending of a gone worktree's service through the note it left.",
       "cli/the_socket_paths_and_unit_names_of_one_service_instance": "Works out the paths and unit instance names the name of one worktree's commit service gives: the socket path and its length limit, the unit instances of this release and of the one before, the journal folder, the notes folder and the one program link a unit runs.",
       "cli/keeping_the_queue_of_work_a_landed_commit_leaves": "Keeps the record of the work a landed commit leaves the service to finish later: the field a push record carries until the programs its push needs arrive, the words that record is named with, the item's record and the one line it is written as, the writing, taking, holding, settling and recovering of an item, and the names its writer wrote at the top of a worktree.",
       "cli/keeping_the_git_directories_the_service_was_woken_for": "Keeps the Git directories a woken commit service still owes after-commit work for, in the instance's own journal on disk so that a service which starts again looks at them by itself, and reads that store back saying which notes are kept, which are removed and which could not be read at all.",
-      "cli/reading_the_pathnames_git_prints_and_the_hook_paths_it_configures": "Reads pathnames the way Git prints them: one answer with its line-feed terminator removed, a pathname from raw bytes, the bytes of a file without the line breaks Git strips, and every value of core.hooksPath with the scope it came from and whether the wrapper's own override set it."
+      "waits-logs-and-checksums/reading_the_pathnames_git_prints_and_the_hook_paths_it_configures": "Reads pathnames the way Git prints them: one answer with its line-feed terminator removed, a pathname from raw bytes, the bytes of a file without the line breaks Git strips, and every value of core.hooksPath with the scope it came from and whether the wrapper's own override set it."
     },
     "rows_whose_file_is_gone": [
       "blob_batch",

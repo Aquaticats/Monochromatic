@@ -27,7 +27,42 @@
 //! expect(await wrapped(['merge', '--no-enforce-worktree', '--abort'])).toExit(0);
 //! ```
 
-use super::support::bounded_for;
+/// Owned and borrowed operating-system text for the fixture paths.
+/// What:
+///     `OsStr` borrows raw path text and `PathBuf`/`Path` hold paths.
+/// Why:
+///     Fixture repositories are opened by the borrowed name `repo`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OsStr } from 'node:os';
+/// ```
+use std::ffi::OsStr;
+use super::support::{
+    bounded,
+    bounded_for,
+};
+/// What:
+///  The corpus and fixtures of the word-level second merge pass.
+/// Why:
+///  The abort controls need a conflict the pass resolves and one it leaves,
+///  and those inputs are defined once in the pass's own controls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ADJACENT, STOPS, Stop, arguments_of, corpus, expected_after, prepared, tracked, unmerged } from './binary_word_merge_tests';
+/// ```
+use super::word_merge::{
+    ADJACENT,
+    STOPS,
+    Stop,
+    arguments_of,
+    corpus,
+    expected_after,
+    prepared,
+    tracked,
+    unmerged,
+};
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::support_fixture_directories::{
     fixture,
@@ -35,7 +70,10 @@ use crate::support_fixture_directories::{
 };
 use crate::support_fixture_service::Fixture;
 use crate::support_native_git_command::direct;
-use crate::support_observation::Observed;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
@@ -65,7 +103,7 @@ use std::time::{
 /// How long one real-Git command this file starts may run before the control ends it.
 /// Why this value:
 ///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick Git command
-///  (`git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits`),
+///  (`monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits`),
 ///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
 ///  and every command below is one such step:
 /// `init`,
@@ -77,7 +115,7 @@ use std::time::{
 /// ```ts
 /// const A_QUERY_CEILING: Duration = PLUMBING_STEP_CEILING;
 /// ```
-const A_QUERY_CEILING: Duration = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
+const A_QUERY_CEILING: Duration = monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 
 /// What:
 ///  The bound one command this file starts through the wrapper runs under,
@@ -2983,4 +3021,535 @@ fn a_merge_abort_refuses_a_person_resolution_with_no_record() {
         "nothing was changed: {said}"
     );
     remove(&fixture);
+}
+
+/// The path Git leaves conflicted beside the word-resolved file,
+///  in every operation's repository the abort controls build.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LEFT = 'left.txt';
+/// ```
+const LEFT: &str = "left.txt";
+
+/// A repository prepared for `stop` with one file the word pass resolves and one it leaves.
+/// Why:
+///  A rebase and a revert need different commit histories,
+///  and every operation must leave a conflict open beside the pass's own resolution
+///  so the abort is asked while the operation still waits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const repo = preparedWithLeftConflict(fixture, stop); // ADJACENT resolves, left.txt stays unmerged
+/// ```
+fn prepared_with_a_left_conflict(
+    fixture: &Fixture,
+    stop: Stop,
+) -> PathBuf {
+    let repo: PathBuf = repository(fixture, OsStr::new("repo"));
+    let write = |extension: &str, left: &[u8]| {
+        std::fs::write(repo.join(tracked(ADJACENT)), corpus(ADJACENT, extension))
+            .expect("the word-resolved input");
+        std::fs::write(repo.join(LEFT), left).expect("the left-conflict input");
+    };
+    let commit_all = |message: &str| {
+        git(fixture, repo.as_path(), &["add", "--all"]);
+        git(
+            fixture,
+            repo.as_path(),
+            &["commit", "--quiet", format!("--message={message}").as_str()],
+        );
+    };
+    write("base", b"base-only\n");
+    commit_all("base");
+    if matches!(stop, Stop::Revert) {
+        write("ours", b"ours-only\n");
+        commit_all("the edit that is reverted");
+        write("word.out", b"later-only\n");
+        commit_all("the later state");
+        return repo;
+    }
+    git(
+        fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "topic"],
+    );
+    write("theirs", b"theirs-only\n");
+    commit_all("theirs");
+    git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    write("ours", b"ours-only\n");
+    commit_all("ours");
+    if matches!(stop, Stop::Rebase) {
+        git(fixture, repo.as_path(), &["switch", "--quiet", "topic"]);
+    }
+    return repo;
+}
+
+/// What:
+///  The commit a linked worktree of a word-merge repository starts at for `stop`.
+/// Why:
+///  A real merge in the main checkout parks a conflict instead of leaving it open,
+///  while a linked worktree keeps Git's open operation and its word pass;
+///  a rebase replays `topic` and the other operations run on `main`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const start = (stop) => stop === Stop.Rebase ? 'topic' : 'main';
+/// ```
+fn word_merge_start(stop: Stop) -> &'static str {
+    return match stop {
+        Stop::Rebase => "topic",
+        _ => "main",
+    };
+}
+
+/// What:
+///  A linked worktree of a repository prepared for `stop`,
+///  tracking `names`,
+///  with no operation started yet.
+/// Why:
+///  The next word pass must run in a checkout where Git leaves a conflicted operation open,
+///  which the main checkout does not for a merge.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const work = linkedWorktree(preparedWithLeftConflict(fixture, stop), start(stop));
+/// ```
+fn word_merge_worktree(
+    fixture: &Fixture,
+    stop: Stop,
+) -> PathBuf {
+    let repo: PathBuf = prepared_with_a_left_conflict(fixture, stop);
+    let work: PathBuf = fixture.root.join("work");
+    git(
+        fixture,
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "--detach",
+            work.to_str().expect("a text path"),
+            word_merge_start(stop),
+        ],
+    );
+    return work;
+}
+
+/// What:
+///  The abort command words of `stop`.
+/// Why:
+///  Each operation has its own abort spelling,
+///  and a rebase's `topic` start must be aborted through rebase rather than merge.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const abortWords = (stop) => ({ merge: ['merge', '--abort'], rebase: ['rebase', '--abort'], cherryPick: ['cherry-pick', '--abort'], revert: ['revert', '--abort'] }[stop]);
+/// ```
+fn abort_words(stop: Stop) -> Vec<&'static str> {
+    return match stop {
+        Stop::Merge => vec!["merge", "--abort"],
+        Stop::Rebase => vec!["rebase", "--abort"],
+        Stop::CherryPick => vec!["cherry-pick", "--abort"],
+        Stop::Revert => vec!["revert", "--abort"],
+    };
+}
+
+/// What:
+///  A merge abort runs when the only resolution standing is what the second merge pass wrote.
+/// Why:
+///  The pass staged its own word-level merge and left the merge waiting,
+///  and the same merge makes that same resolution again,
+///  so nothing is lost by aborting it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await wrapped(['merge', '--no-commit', '--no-edit', 'topic']); // the pass resolved ADJACENT
+/// expect(await wrapped(['merge', '--abort'])).toExit(0);
+/// ```
+#[test]
+fn a_merge_abort_runs_when_only_the_second_pass_resolved_the_file() {
+    let fixture: Fixture = fixture("abort-merge-word-pass");
+    let repo: PathBuf = prepared(&fixture, Stop::Merge, &[ADJACENT]);
+    let merged: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["merge", "--no-commit", "--no-edit", "topic"],
+    );
+    let merged_said: String = stderr_of(&merged);
+    assert_eq!(merged.code, Some(0), "{merged_said}");
+    assert_eq!(
+        unmerged(&fixture, repo.as_path()),
+        Vec::<String>::new(),
+        "{merged_said}"
+    );
+    assert!(
+        std::fs::read(repo.join(tracked(ADJACENT))).expect("the file")
+            == corpus(ADJACENT, "word.out"),
+        "the pass wrote its resolution: {merged_said}"
+    );
+    let aborted: Observed = run_wrapped(&fixture, repo.as_path(), &["merge", "--abort"]);
+    let said: String = stderr_of(&aborted);
+    assert_eq!(aborted.code, Some(0), "{said}");
+    assert!(!rejected(&aborted), "{said}");
+    assert!(
+        !git_path_is_there(&fixture, repo.as_path(), "MERGE_HEAD"),
+        "the merge state is gone: {said}"
+    );
+    assert_eq!(
+        std::fs::read(repo.join(tracked(ADJACENT))).expect("the file"),
+        corpus(ADJACENT, "ours"),
+        "the abort restored the branch's own bytes: {said}"
+    );
+    assert_eq!(
+        plain(&fixture, repo.as_path(), &["status", "--porcelain=v1"]).trim(),
+        "",
+        "the worktree is clean after the abort: {said}"
+    );
+    remove(&fixture);
+}
+
+/// What:
+///  The same abort runs for merge,
+///  rebase,
+///  cherry-pick and revert when only the pass resolved a file.
+/// Why:
+///  All four operations get the word-level second pass,
+///  and the guard that lets an abort keep a pass resolution must answer them alike.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const stop of STOPS) { await wrapped(argumentsOf(stop)); expect(await wrapped(abortWords(stop))).toExit(0); }
+/// ```
+#[test]
+fn an_abort_runs_after_the_second_pass_resolved_a_file_for_every_operation() {
+    for &stop in STOPS {
+        let fixture: Fixture = fixture(format!("abort-word-pass-{stop:?}").to_lowercase().as_str());
+        let work: PathBuf = word_merge_worktree(&fixture, stop);
+        let started: Observed =
+            run_wrapped(&fixture, work.as_path(), arguments_of(stop).as_slice());
+        let started_said: String = stderr_of(&started);
+        assert_eq!(
+            unmerged(&fixture, work.as_path()),
+            vec![String::from(LEFT)],
+            "{stop:?}: {started_said}"
+        );
+        assert_eq!(
+            std::fs::read(work.join(tracked(ADJACENT))).expect("the file"),
+            expected_after(stop, ADJACENT),
+            "{stop:?}: the pass wrote its resolution: {started_said}"
+        );
+        let aborted: Observed = run_wrapped(&fixture, work.as_path(), abort_words(stop).as_slice());
+        let said: String = stderr_of(&aborted);
+        assert_eq!(aborted.code, Some(0), "{stop:?}: {said}");
+        assert!(!rejected(&aborted), "{stop:?}: {said}");
+        assert_eq!(
+            plain(&fixture, work.as_path(), &["status", "--porcelain=v1"]).trim(),
+            "",
+            "{stop:?}: the worktree is clean after the abort: {said}"
+        );
+        remove(&fixture);
+    }
+}
+
+/// What:
+///  An abort is refused when a file the second pass resolved differs from it by one byte.
+/// Why:
+///  The person's edit is work that stands nowhere else,
+///  so the resolution no longer being exactly what the pass wrote must keep the guard's refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await wrapped(argumentsOf(stop)); writeFile(ADJACENT, bytes + '!'); expect(await wrapped(abortWords(stop))).toBeRefused();
+/// ```
+#[test]
+fn an_abort_refuses_a_second_pass_resolution_edited_by_a_byte() {
+    for &stop in STOPS {
+        let fixture: Fixture = fixture(
+            format!("abort-word-pass-edited-{stop:?}")
+                .to_lowercase()
+                .as_str(),
+        );
+        let work: PathBuf = word_merge_worktree(&fixture, stop);
+        let started: Observed =
+            run_wrapped(&fixture, work.as_path(), arguments_of(stop).as_slice());
+        assert_eq!(
+            unmerged(&fixture, work.as_path()),
+            vec![String::from(LEFT)],
+            "{stop:?}: {}",
+            stderr_of(&started)
+        );
+        let resolved: PathBuf = work.join(tracked(ADJACENT));
+        let mut edited: Vec<u8> = std::fs::read(resolved.as_path()).expect("the resolved file");
+        edited.push(b'!');
+        std::fs::write(resolved.as_path(), edited.as_slice()).expect("the one-byte edit");
+        let before: String = state_after(&fixture, work.as_path(), &[tracked(ADJACENT).as_str()]);
+        let aborted: Observed = run_wrapped(&fixture, work.as_path(), abort_words(stop).as_slice());
+        let said: String = stderr_of(&aborted);
+        assert!(
+            rejected(&aborted),
+            "{stop:?}: the one-byte edit is refused: {said}"
+        );
+        assert!(
+            said.contains(format!("{} (a resolution", tracked(ADJACENT)).as_str()),
+            "{stop:?}: the refusal names the edited file: {said}"
+        );
+        assert_eq!(
+            state_after(&fixture, work.as_path(), &[tracked(ADJACENT).as_str()]),
+            before,
+            "{stop:?}: nothing was changed: {said}"
+        );
+        remove(&fixture);
+    }
+}
+
+/// What:
+///  An abort is refused when one other file was resolved by hand beside a file the pass resolved.
+/// Why:
+///  The hand resolution stands nowhere else,
+///  so the refusal must name it and never the pass's own file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await wrapped(argumentsOf(stop)); writeFile(LEFT, 'hand\n'); git add LEFT; expect(await wrapped(abortWords(stop))).toBeRefusedNamingOnly(LEFT);
+/// ```
+#[test]
+fn an_abort_refuses_another_file_resolved_by_hand_beside_a_second_pass_file() {
+    for &stop in STOPS {
+        let fixture: Fixture = fixture(
+            format!("abort-word-pass-by-hand-{stop:?}")
+                .to_lowercase()
+                .as_str(),
+        );
+        let work: PathBuf = word_merge_worktree(&fixture, stop);
+        let started: Observed =
+            run_wrapped(&fixture, work.as_path(), arguments_of(stop).as_slice());
+        assert_eq!(
+            unmerged(&fixture, work.as_path()),
+            vec![String::from(LEFT)],
+            "{stop:?}: {}",
+            stderr_of(&started)
+        );
+        std::fs::write(work.join(LEFT), b"resolved by hand\n").expect("the hand resolution");
+        git(&fixture, work.as_path(), &["add", "--", LEFT]);
+        let before: String = state_after(
+            &fixture,
+            work.as_path(),
+            &[tracked(ADJACENT).as_str(), LEFT],
+        );
+        let aborted: Observed = run_wrapped(&fixture, work.as_path(), abort_words(stop).as_slice());
+        let said: String = stderr_of(&aborted);
+        assert!(
+            rejected(&aborted),
+            "{stop:?}: the hand resolution is refused: {said}"
+        );
+        assert!(
+            said.contains(format!("{LEFT} (a resolution").as_str()),
+            "{stop:?}: the refusal names the hand resolution: {said}"
+        );
+        assert!(
+            !said.contains(tracked(ADJACENT).as_str()),
+            "{stop:?}: the pass's own file is not named: {said}"
+        );
+        assert_eq!(
+            state_after(
+                &fixture,
+                work.as_path(),
+                &[tracked(ADJACENT).as_str(), LEFT],
+            ),
+            before,
+            "{stop:?}: nothing was changed: {said}"
+        );
+        remove(&fixture);
+    }
+}
+
+/// How many joined files the small counted abort merges.
+/// Why:
+///  Three files already need one query per file when the comparison asks each path separately,
+///  and thirty show how the count grows with the files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FEW_JOINED_FILES = 3;
+/// ```
+const FEW_JOINED_FILES: usize = 3;
+
+/// How many joined files the large counted abort merges.
+/// Why:
+///  The count is the same shape as `FEW_JOINED_FILES` and a different order of magnitude,
+///  so a per-file Git start changes the count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MANY_JOINED_FILES = 30;
+/// ```
+const MANY_JOINED_FILES: usize = 30;
+
+/// What:
+///  The repository-relative path of joined file `number`.
+/// Why:
+///  Each counted file needs its own name,
+///  and the number is the only part that differs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const joinedFile = (number: number) => `joined-${String(number).padStart(2, '0')}.md`;
+/// ```
+fn joined_file(number: usize) -> String {
+    return format!("joined-{number:02}.md");
+}
+
+/// What:
+///  A repository ready for a merge of `count` files that all conflict on `ADJACENT` and all word-resolve.
+/// Why:
+///  The abort counts Git starts per file the second pass joined,
+///  which needs the same conflict in every one of the counted files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const repo = preparedWithJoinedFiles(fixture, count);
+/// ```
+fn prepared_with_joined_files(
+    fixture: &Fixture,
+    count: usize,
+) -> PathBuf {
+    let repo: PathBuf = repository(fixture, OsStr::new("repo"));
+    let write = |extension: &str| {
+        for number in 0..count {
+            std::fs::write(repo.join(joined_file(number)), corpus(ADJACENT, extension))
+                .expect("a joined input");
+        }
+    };
+    let commit_all = |message: &str| {
+        git(fixture, repo.as_path(), &["add", "--all"]);
+        git(
+            fixture,
+            repo.as_path(),
+            &["commit", "--quiet", format!("--message={message}").as_str()],
+        );
+    };
+    write("base");
+    commit_all("base");
+    git(
+        fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "topic"],
+    );
+    write("theirs");
+    commit_all("theirs");
+    git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    write("ours");
+    commit_all("ours");
+    return repo;
+}
+
+/// What:
+///  A stand-in for real Git that logs each start's arguments before running the real program.
+/// Why:
+///  The abort's Git starts are what the count reads,
+///  and every start must still be real Git's own answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [shim, log] = recordingRealGit(fixture);
+/// ```
+fn recording_real_git(fixture: &Fixture) -> (PathBuf, PathBuf) {
+    let directory: PathBuf = fixture.root.join("shim");
+    std::fs::create_dir(directory.as_path()).expect("shim directory");
+    let log: PathBuf = fixture.root.join("git-starts.log");
+    let shim: PathBuf = directory.join("git");
+    executable(
+        shim.as_path(),
+        format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nexec /usr/bin/git \"$@\"\n",
+            log.display()
+        )
+        .as_bytes(),
+    );
+    return (shim, log);
+}
+
+/// What:
+///  Run `git merge --abort` through the wrapper with the recording Git first on its search path.
+/// Why:
+///  The log then names every Git process the abort itself started.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const observed = abortWithRecordedGit(fixture, repo, shim);
+/// ```
+fn abort_with_recorded_git(
+    fixture: &Fixture,
+    repo: &Path,
+    shim: &Path,
+) -> Observed {
+    let mut path: std::ffi::OsString = fixture.root.join("bin").into_os_string();
+    path.push(":");
+    path.push(shim.parent().expect("the shim's directory").as_os_str());
+    path.push(":/bin");
+    let mut command: Command = bounded(
+        fixture,
+        fixture.root.join("bin/git").as_path(),
+        path.as_os_str(),
+    );
+    command.current_dir(repo).args(["merge", "--abort"]);
+    return observe(&mut command, b"");
+}
+
+/// What:
+///  An abort starts Git the same number of times whether the second pass joined three files or thirty.
+/// Why:
+///  One `ls-files --stage` and one worktree comparison answer for all paths together,
+///  so the number of Git processes does not grow with the files the pass joined.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(startsFor(3).length).toBe(startsFor(30).length);
+/// ```
+#[test]
+fn an_abort_starts_git_the_same_number_of_times_for_three_and_for_thirty_joined_files() {
+    let mut counted: Vec<(usize, Vec<String>)> = Vec::new();
+    for count in [FEW_JOINED_FILES, MANY_JOINED_FILES] {
+        let fixture: Fixture = fixture(format!("abort-joined-{count}").as_str());
+        let repo: PathBuf = prepared_with_joined_files(&fixture, count);
+        let merged: Observed = run_wrapped(
+            &fixture,
+            repo.as_path(),
+            &["merge", "--no-commit", "--no-edit", "topic"],
+        );
+        let merged_said: String = stderr_of(&merged);
+        assert_eq!(merged.code, Some(0), "{count} files: {merged_said}");
+        assert_eq!(
+            unmerged(&fixture, repo.as_path()),
+            Vec::<String>::new(),
+            "{count} files: {merged_said}"
+        );
+        let (shim, log): (PathBuf, PathBuf) = recording_real_git(&fixture);
+        let aborted: Observed = abort_with_recorded_git(&fixture, repo.as_path(), shim.as_path());
+        let said: String = stderr_of(&aborted);
+        assert_eq!(aborted.code, Some(0), "{count} files: {said}");
+        let starts: Vec<String> = std::fs::read_to_string(log.as_path())
+            .unwrap_or_default()
+            .lines()
+            .map(str::to_owned)
+            .collect();
+        assert!(
+            !starts.is_empty(),
+            "{count} files: the recording Git saw the abort's starts: {said}"
+        );
+        counted.push((count, starts));
+        remove(&fixture);
+    }
+    let few: &[String] = counted[0].1.as_slice();
+    let many: &[String] = counted[1].1.as_slice();
+    assert_eq!(
+        few.len(),
+        many.len(),
+        "{} files started {} Git processes and {} files started {}: few {few:?}, many {many:?}",
+        FEW_JOINED_FILES,
+        few.len(),
+        MANY_JOINED_FILES,
+        many.len()
+    );
 }

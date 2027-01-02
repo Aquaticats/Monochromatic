@@ -15,7 +15,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     claim_generation_of,
 };
 use crate::converting_the_main_checkout::single_owner_claim_purpose_note::PURPOSE_NOTE_SUFFIX;
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
 use std::path::{
     Path,
     PathBuf,

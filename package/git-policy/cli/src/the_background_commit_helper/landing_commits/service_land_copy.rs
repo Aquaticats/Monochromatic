@@ -31,13 +31,13 @@
 //! const copy = await PrivateCopy.make(lock, seq) // mkdir beside the index, owner only; copy the index into it
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::random_names::{
     is_canonical_uuid,
     random_uuid,
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::holding_the_lock_after_it_is_placed::IndexLock;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::storage_failure;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
 use std::io::Write as _;
 use std::os::unix::fs::{
     DirBuilderExt as _,
@@ -315,13 +315,11 @@ impl PrivateCopy {
     }
 
     /// What:
-    ///  `make` for the index at `live`,
-    ///  with no lock held.
+    ///  `make` for the index at `live`.
     /// Why:
-    ///  The stat refresh of a landing works on a copy before the lock is taken
-    ///  (`index_stat_refreshed_before_the_lock.rs`).
-    ///  Nothing here needs the lock:
-    ///  the directory is new,
+    ///  `make` takes the lock the landing holds,
+    ///  and this takes the path of the index directly.
+    ///  The directory is new,
     ///  and the sweep of the directories a dead service left removes only one it can hold.
     ///
     /// In TS you'd write (pseudocode):
@@ -368,7 +366,7 @@ impl PrivateCopy {
                     .mode(0o600)
                     .open(copy.path.as_path())
                     .map_err(storage_failure_of)?;
-                crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_open_bytes_by_reading_and_writing(&mut source, &mut made).map_err(storage_failure_of)?;
+                monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_open_bytes_by_reading_and_writing(&mut source, &mut made).map_err(storage_failure_of)?;
                 // No flush here: every writer of the copy replaces it by rename, and the copy that is installed is flushed by the
                 //  release of the lock, after its last writer (`service_index_hold.rs`).
                 std::fs::set_permissions(copy.path.as_path(), live_permissions)
@@ -478,7 +476,7 @@ fn write_new(
 /// ```
 pub(crate) fn put_the_live_times_back(copy: &PrivateCopy) {
     if let Err(error) = copy.keep_the_live_times() {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
             "serviceLand",
             format!(
                 "the index {} keeps the time it was written at, so Git may trust stat data it would otherwise read again ({error})",

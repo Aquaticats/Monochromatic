@@ -28,12 +28,12 @@
 // Whether `byte` is a space,
 // the separator between mountinfo fields.
 // The answer is the shared one: `is_space_byte`.
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
+use monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
 
 // Whether `byte` is a newline,
 // the separator between mountinfo lines.
 // The answer is the shared one: `is_line_feed_byte`.
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+use monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
@@ -252,7 +252,7 @@ pub fn parse_mount_table(text: &[u8]) -> Vec<MountFacts> {
 /// const rows = readStagingMounts(path); // throws if a row is missing or unreadable
 /// ```
 pub(crate) fn read_staging_mounts(path: &Path) -> std::io::Result<Vec<MountFacts>> {
-    use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+    use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
         MOUNT_TABLE_LIMIT,
         read_plain_file,
     };
@@ -437,10 +437,10 @@ pub fn read_mount_facts(path: &Path) -> Result<Option<MountFacts>, String> {
         Err(error) => return Err(format!("cannot resolve {}: {error}", path.display())),
     };
     // The table's length is the system's state: another process's namespace can hold tens of thousands of mounts, and a
-    //  table past the bound is refused rather than read whole (`crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::MOUNT_TABLE_LIMIT`).
-    let text: Vec<u8> = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
+    //  table past the bound is refused rather than read whole (`monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::MOUNT_TABLE_LIMIT`).
+    let text: Vec<u8> = match monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
         Path::new(MOUNTINFO_PATH),
-        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::MOUNT_TABLE_LIMIT,
+        monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::MOUNT_TABLE_LIMIT,
     ) {
         Ok(bytes) => bytes,
         Err(error) => return Err(format!("cannot read {MOUNTINFO_PATH}: {error}")),
@@ -464,9 +464,9 @@ pub fn read_mount_facts(path: &Path) -> Result<Option<MountFacts>, String> {
 /// const rows = theMountRowsOnThisMachine(); // parseMountTable(readPlainFile(MOUNTINFO_PATH, MOUNT_TABLE_LIMIT))
 /// ```
 pub(crate) fn the_mount_rows_on_this_machine() -> Vec<MountFacts> {
-    let text: Vec<u8> = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
+    let text: Vec<u8> = match monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
         Path::new(MOUNTINFO_PATH),
-        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::MOUNT_TABLE_LIMIT,
+        monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::MOUNT_TABLE_LIMIT,
     ) {
         Ok(bytes) => bytes,
         Err(_why) => return Vec::new(),

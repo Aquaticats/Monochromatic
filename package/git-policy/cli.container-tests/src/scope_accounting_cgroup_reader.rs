@@ -23,7 +23,7 @@ use crate::scope_accounting_file_error_codes::{
     is_removed,
 };
 /// Import the wrapper's JavaScript-compatible UTC timestamp formatter.
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 /// Import the ordered maps holding named counters and figures.
 use std::collections::BTreeMap;
 /// Import filesystem reading for the control-group files.

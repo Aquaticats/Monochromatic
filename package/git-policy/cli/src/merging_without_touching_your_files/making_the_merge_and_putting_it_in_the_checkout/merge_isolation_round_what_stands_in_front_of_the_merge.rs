@@ -17,7 +17,7 @@
 //! ```
 
 /// Diagnostics for the log.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The merge that is open in this checkout.
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_a_merge_that_is_open::AnOpenMerge;
 /// The bounded wait for the merge another command left open.
@@ -48,7 +48,7 @@ use crate::running_the_real_git_program::the_merge_command_line_its_values_and_t
 /// The landed commit's owed index update.
 use crate::what_a_landed_commit_owes_the_index::owed_index_settle_before_a_command::settle_owed_index_updates;
 /// Real Git.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
 };
 /// `Path` is a borrowed filesystem path.

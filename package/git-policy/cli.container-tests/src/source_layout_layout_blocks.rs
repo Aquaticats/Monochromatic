@@ -42,6 +42,7 @@ pub const COVERED_PACKAGES: &[&str] = &[
     "git-policy-test-fixtures",
     "parallel-work-within-a-budget",
     "starting-and-watching-programs",
+    "waits-logs-and-checksums",
 ];
 
 /// The repository linter's configuration file,

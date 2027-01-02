@@ -163,7 +163,7 @@ fn publish_origin_receipt(
         errno: None,
         said: said.map(String::from),
         boot: this_boot(),
-        time: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso_never_the_same_twice(),
+        time: monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso_never_the_same_twice(),
     };
     receipts
         .prepare()
@@ -231,7 +231,7 @@ fn serve_clone_mount_step(
             errno: None,
             said: None,
             boot: this_boot(),
-            time: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso_never_the_same_twice(),
+            time: monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso_never_the_same_twice(),
         };
         receipts
             .publish(&receipt)

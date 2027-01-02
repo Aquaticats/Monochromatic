@@ -17,7 +17,7 @@ use git_policy_cli::waiting_your_turn_to_change_git_files::gathering_the_evidenc
 /// The JavaScript `trimEnd` the incumbent applies before reading a PID file.
 use monochromatic_javascript_text::trim_javascript_end;
 /// The safe-integer bound both readers apply.
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::MAX_SAFE_INTEGER;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::MAX_SAFE_INTEGER;
 /// The stat-line reader under test.
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::parse_linux_stat;
 

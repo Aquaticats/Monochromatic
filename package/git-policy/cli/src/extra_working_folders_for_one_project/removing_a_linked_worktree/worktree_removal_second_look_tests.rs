@@ -238,7 +238,7 @@ fn a_table_with_a_hidden_process(
 fn a_hidden_process_with_no_evidence_does_not_stop_the_second_look() {
     for name in ["second-look-hidden-elsewhere", "second-look-hidden-here"] {
         let fixture: Fixture = a_repository_with_a_worktree(name, ".claude/\n");
-        let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+        let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
             git_context();
         let table: PathBuf = a_table_with_a_hidden_process(fixture.root.as_path(), 4242, None);
         let look: SecondLook<'_> = SecondLook {
@@ -265,7 +265,7 @@ fn a_hidden_process_with_no_evidence_does_not_stop_the_second_look() {
 fn a_hidden_process_naming_the_worktree_on_its_command_line_stops_the_second_look() {
     let fixture: Fixture =
         a_repository_with_a_worktree("second-look-hidden-command-line", ".claude/\n");
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let named_file: PathBuf = fixture.worktree.join("README.md");
     let mut line: Vec<u8> = b"a-tool\0".to_vec();
@@ -300,7 +300,7 @@ fn a_hidden_process_naming_the_worktree_on_its_command_line_stops_the_second_loo
 #[test]
 fn nothing_in_the_way_of_a_clean_worktree_is_no_reason_to_keep_it() {
     let fixture: Fixture = a_repository_with_a_worktree("second-look-clean", ".claude/\n");
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let empty: PathBuf = fixture.root.join("proc");
     std::fs::create_dir(empty.as_path()).expect("an empty process table");
@@ -330,7 +330,7 @@ fn nothing_in_the_way_of_a_clean_worktree_is_no_reason_to_keep_it() {
 #[test]
 fn a_worktree_a_process_is_working_in_stays_on_the_second_look() {
     let fixture: Fixture = a_repository_with_a_worktree("second-look-busy", ".claude/\n");
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let table: PathBuf =
         a_table_with_one_process(fixture.root.as_path(), 4242, fixture.worktree.as_path());
@@ -374,7 +374,7 @@ fn a_worktree_another_worktree_was_added_inside_stays_on_the_second_look() {
             inside.to_str().expect("a UTF-8 fixture path"),
         ],
     );
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let empty: PathBuf = fixture.root.join("proc");
     std::fs::create_dir(empty.as_path()).expect("an empty process table");
@@ -429,7 +429,7 @@ fn a_worktree_a_detached_worktree_was_added_inside_stays_on_the_second_look() {
         b"# an edit that exists nowhere else\n",
     )
     .expect("an edit in the nested worktree");
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let empty: PathBuf = fixture.root.join("proc");
     std::fs::create_dir(empty.as_path()).expect("an empty process table");
@@ -487,7 +487,7 @@ fn a_worktree_inside_one_whose_path_is_not_text_stays_on_the_second_look() {
             inside.as_os_str().to_os_string(),
         ],
     );
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let empty: PathBuf = fixture.root.join("proc");
     std::fs::create_dir(empty.as_path()).expect("an empty process table");
@@ -522,7 +522,7 @@ fn a_worktree_holding_an_ignored_file_the_compared_worktree_does_not_hold_stays(
         b"what the person wrote\n",
     )
     .expect("an ignored file");
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let empty: PathBuf = fixture.root.join("proc");
     std::fs::create_dir(empty.as_path()).expect("an empty process table");
@@ -618,7 +618,7 @@ fn an_ordinary_add_ignored_file_main_changed_after_the_add_goes() {
         b"main's newer bytes\n",
     )
     .expect("main's newer file");
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let empty: PathBuf = fixture.root.join("proc");
     std::fs::create_dir(empty.as_path()).expect("an empty process table");
@@ -673,7 +673,7 @@ fn an_ordinary_add_ignored_file_without_a_good_record_stays() {
             b"main's newer bytes\n",
         )
         .expect("main's newer file");
-        let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+        let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
             git_context();
         let empty: PathBuf = fixture.root.join("proc");
         std::fs::create_dir(empty.as_path()).expect("an empty process table");
@@ -705,7 +705,7 @@ fn an_ordinary_add_ignored_file_without_a_good_record_stays() {
 #[test]
 fn a_worktree_with_no_compared_worktree_stays_on_the_second_look() {
     let fixture: Fixture = a_repository_with_a_worktree("second-look-no-source", ".claude/\n");
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let empty: PathBuf = fixture.root.join("proc");
     std::fs::create_dir(empty.as_path()).expect("an empty process table");
@@ -741,7 +741,7 @@ fn a_commit_only_its_detached_head_names_keeps_the_worktree() {
     let fixture: Fixture =
         a_repository_with_a_worktree("second-look-stranded-commit", ".claude/\n");
     let commit: String = a_commit_on_a_detached_head(fixture.worktree.as_path(), "kept");
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     // The process table is bound here, because the look lends its path and a temporary would be freed at the end of the
     // statement that built the look.
@@ -1275,7 +1275,7 @@ fn an_edit_behind_a_mark_is_gone_once_a_removal_asks_nothing() {
 /// const why = theSecondLookNames(fixture); // string | undefined
 /// ```
 fn the_second_look_names(fixture: &Fixture) -> Option<String> {
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let table: PathBuf =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::an_empty_process_table(fixture.root.as_path());
@@ -1346,7 +1346,7 @@ impl OpensRegularFiles for CountingOpener<'_> {
     fn open_regular_file(
         &self,
         path: &Path,
-    ) -> Result<Option<std::fs::File>, crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError>{
+    ) -> Result<Option<std::fs::File>, monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError>{
         self.opens.set(self.opens.get() + 1);
         return LIVE_REGULAR_FILE_OPENER.open_regular_file(path);
     }

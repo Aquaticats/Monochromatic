@@ -21,7 +21,7 @@
 //! const worktree = theWorktreeASecondLookJudges(given, item, procRoot); // throws Verdict
 //! ```
 
-// What:     `use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;`
+// What:     `use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;`
 //           imports the debug line sink this file writes to.
 // Why:      A path that is gone and another worktree at the same path each say a line in the journal.
 //
@@ -29,7 +29,7 @@
 // ```ts
 // // No 1:1 equivalent — the package's own logger, called by tag.
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 // What:     `use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;`
 //           imports the verdict one service removal returns.
 // Why:      This step answers a `Verdict` when it stops before the second look.
@@ -48,7 +48,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 // import type { WorkItem } from './work_item_record';
 // ```
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
-// What:     `use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;`
+// What:     `use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;`
 //           imports the Git setup this removal runs its children in.
 // Why:      The resolved Git is handed to the later probe of the worktree and to Git's own removal.
 //
@@ -56,7 +56,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 // ```ts
 // import type { GitContext } from './git_types';
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 // What:     `use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::{Creation, UNVERIFIED_CREATION, creation_for_removal};`
 //           imports the record that this program made the worktree and its reading beside the registration.
 // Why:      A record without that proof keeps the worktree, and the creation is handed to the managed-clone route.

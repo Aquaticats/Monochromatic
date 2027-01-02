@@ -45,7 +45,7 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
     unfinished_work,
     wait_for_the_work,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_stream_writer::send_without_waiting;
+use monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_stream_writer::send_without_waiting;
 use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_runtime_build_report::{
     EXIT_NO_WORKER,
     no_worker_words,
@@ -57,7 +57,7 @@ use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_
     start_the_sweep_at_the_stop,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_line_text::stamped_line;
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::{
     SWEEP_CEILING,
     WARNING_WRITE_CEILING,
 };

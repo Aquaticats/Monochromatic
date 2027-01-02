@@ -316,7 +316,7 @@ fn file_a_receipt() -> Result<String, String> {
         failed_step: None,
         errno: None,
         boot: boot(),
-        time: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
+        time: monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
         said: None,
     };
     ReceiptsFolder::live()

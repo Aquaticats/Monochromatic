@@ -85,7 +85,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 /// ```ts
 /// import { OBJECT_STEP_CEILING } from './longest_waits';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING;
 /// Import the runtime's door for one pause from a synchronous function.
 /// What:
 ///  `run_on_runtime` runs one future on the process's runtime and waits for its answer.
@@ -198,7 +198,7 @@ pub(crate) fn take_the_slot_claim_over_a_try_to_settle_with_purpose(
             && began.elapsed() < OBJECT_STEP_CEILING
             && ask_to_give_way(home, slot).is_ok()
         {
-            crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::note(
+            monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::note(
                 "zfsClaimWaitedFor",
                 format!("process {} (a try to settle this slot)", owner.pid).as_str(),
             );

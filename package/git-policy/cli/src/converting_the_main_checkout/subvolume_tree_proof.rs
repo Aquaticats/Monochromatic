@@ -30,7 +30,7 @@
 //! const written = writtenAtOrAfter(stat, since);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file;
 use crate::converting_the_main_checkout::subvolume_sync_pass_state_and_checks::PARTIAL_NAME;
 use std::ffi::OsStr;
 use std::io::Read;
@@ -74,7 +74,7 @@ pub(crate) fn is_bookkeeping_of_this_program(relative: &Path) -> bool {
     }
     // The folder the writer itself names, so the folder this program leaves alone and the folder it fills cannot drift apart.
     if relative
-        .starts_with(crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::folder_of(Path::new(".git")).as_path())
+        .starts_with(monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::folder_of(Path::new(".git")).as_path())
     {
         return true;
     }

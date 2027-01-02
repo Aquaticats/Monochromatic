@@ -45,9 +45,9 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
 /// for a caller that is a task.
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git_awaiting::run_git_awaiting;
 /// The context a Git read runs in.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// The output one bounded read of the branch gives.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitOutput,
     GitRequest,
 };
@@ -69,7 +69,7 @@ use std::path::Path;
 fn branch_shows_request(
     context: &GitContext,
     cwd: &Path,
-    reference: &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
+    reference: &monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
     prepared: &str,
 ) -> GitRequest {
     // Whether the branch holds the commit, which the tip itself does and so does every commit under it:
@@ -124,7 +124,7 @@ fn shows_answered_by(asked: std::io::Result<GitOutput>) -> WhatTheBranchShows {
 pub fn what_the_branch_shows(
     context: &GitContext,
     cwd: &Path,
-    reference: &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
+    reference: &monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
     prepared: &str,
 ) -> WhatTheBranchShows {
     return shows_answered_by(run_git(
@@ -149,7 +149,7 @@ pub fn what_the_branch_shows(
 pub async fn what_the_branch_shows_awaiting(
     context: &GitContext,
     cwd: &Path,
-    reference: &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
+    reference: &monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
     prepared: &str,
 ) -> WhatTheBranchShows {
     return shows_answered_by(
@@ -195,12 +195,12 @@ pub(crate) fn display_text(file: &Path) -> String {
 /// const stop = refusedWhenTheBranchSwitched(firstReference, reference, messageFile);
 /// ```
 pub(crate) fn refused_when_the_branch_switched(
-    first_reference: Option<&crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName>,
-    reference: &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
+    first_reference: Option<&monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName>,
+    reference: &monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
     fixed_message: Option<&Path>,
 ) -> Option<TransactionStop> {
     // A commit whose first preparation found this same branch has not switched anywhere, and names are compared as bytes.
-    let first_branch: &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName = match first_reference {
+    let first_branch: &monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName = match first_reference {
         Some(known) => known,
         None => reference,
     };
@@ -229,7 +229,7 @@ pub(crate) fn refused_when_the_branch_switched(
 pub fn the_silent_service_after_a_prepare(
     context: &GitContext,
     cwd: &Path,
-    reference: &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
+    reference: &monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
     prepared: Option<&str>,
 ) -> Option<ClientFailure> {
     let shows: WhatTheBranchShows = match prepared {
@@ -255,7 +255,7 @@ pub fn the_silent_service_after_a_prepare(
 pub async fn the_silent_service_after_a_prepare_awaiting(
     context: &GitContext,
     cwd: &Path,
-    reference: &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
+    reference: &monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
     prepared: Option<&str>,
 ) -> Option<ClientFailure> {
     let shows: WhatTheBranchShows = match prepared {
@@ -284,7 +284,7 @@ pub async fn the_silent_service_after_a_prepare_awaiting(
 pub(crate) fn the_silent_service_with_no_commit_to_look_for(
     context: &GitContext,
     cwd: &Path,
-    reference: &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
+    reference: &monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
     base: &str,
 ) -> Option<ClientFailure> {
     // What: The words of one Git question, an array of four owned texts of the operating system's kind (`OsString`, not

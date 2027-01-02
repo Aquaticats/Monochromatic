@@ -6,7 +6,7 @@
 //!  and a reason a person reads must name the state instead of a constant.
 
 use super::Woken;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
 
 /// What:
 ///  Only `Taken` holds the work,

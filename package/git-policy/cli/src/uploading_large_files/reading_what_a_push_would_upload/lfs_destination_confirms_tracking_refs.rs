@@ -46,7 +46,7 @@ use super::lfs_destination_confirms_tracking_refs_reading::{
     is_filled,
     standing_elsewhere,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The read-only Git questions,
 /// and the answers their callers read.
 use crate::uploading_large_files::reading_what_a_push_would_upload::settings_the_upload_plan_reads::{

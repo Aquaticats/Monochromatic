@@ -23,7 +23,7 @@ use super::{
     run_guarded,
 };
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::fixture_notice_sinks::{
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::fixture_notice_sinks::{
     ActionSink,
     SharedSink,
 };

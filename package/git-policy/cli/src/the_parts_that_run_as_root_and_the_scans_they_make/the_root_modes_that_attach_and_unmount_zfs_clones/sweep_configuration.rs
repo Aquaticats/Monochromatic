@@ -38,7 +38,7 @@
 //! ```
 
 use super::sweep_configuration_refusal::ConfigurationRefusal;
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::jsonc_member_text::{
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::jsonc_member_text::{
     MemberReading,
     text_of_member,
 };

@@ -14,7 +14,7 @@
 //! for (const stale of claimed.filter(expired)) requeue(stale)
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::{
     CLAIM_LEASE,
     ClaimTime,
@@ -30,7 +30,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
     GivenUpNotice,
     NoNotice,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     CLAIMED,
     FAILED,
@@ -82,7 +82,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 /// ```ts
 /// import { Claimant, claimantOf, announceClaimant } from './claimant_record_and_its_push_programs';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::{
+use monochromatic_waits_logs_and_checksums::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::{
     Claimant,
     announce_claimant,
     claimant_of,
@@ -401,10 +401,10 @@ fn recover(
     }
     // A record that cannot be read after it was taken is settled like one that cannot be decoded: leaving it in `recovering`
     //  would have every later pass take it, fail the same way, and keep the service waiting on it for good.
-    //  A named pipe at its name answers as unreadable at once (`crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text`), where a plain read would
+    //  A named pipe at its name answers as unreadable at once (`monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text`), where a plain read would
     //  wait for a writer that may never come.
     let failed_folder: PathBuf = state_directory(work_dir, FAILED);
-    let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(owned.as_path()) else {
+    let Ok(text) = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(owned.as_path()) else {
         // The folder is made first, as the queue's own writer makes it, so a queue whose `failed` folder was removed still
         //  settles the record instead of taking it again every pass.
         return (create_private_directory_all(failed_folder.as_path()).is_ok()

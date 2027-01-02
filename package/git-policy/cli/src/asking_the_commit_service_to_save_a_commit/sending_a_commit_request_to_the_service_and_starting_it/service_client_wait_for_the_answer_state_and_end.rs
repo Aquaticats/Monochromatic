@@ -20,7 +20,7 @@ use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_
 /// What a commit request came to.
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_a_request_came_to::Submitted;
 /// The request line and the messages of the service protocol.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
 /// Where the words a waiting person reads are written.
 use std::io::Write;
 /// The instant both waits of one request are measured from.

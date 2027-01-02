@@ -26,7 +26,7 @@
 //! const outcome = clearStaleRefLocks(rootsOfCommand(command), Judge.here());
 //! if (outcome.clearedAny()) await runAgain(command); else process.stderr.write(outcome.notice());
 //! ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::Outcome;
+use monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::Outcome;
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::judging_one_reference_lock::Judge;
 /// Judging and removing one candidate.
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::setting_aside_and_removing_a_stale_lock::judge_and_clear;

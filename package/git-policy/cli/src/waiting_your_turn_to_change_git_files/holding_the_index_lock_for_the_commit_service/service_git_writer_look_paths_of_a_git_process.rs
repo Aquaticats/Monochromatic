@@ -19,7 +19,7 @@
 /// Why:
 ///  A linked worktree's `.git` file names its Git directory,
 ///  and a named pipe at that name must not hold a removal.
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     GIT_FILE_LIMIT,
     read_plain_file,
 };
