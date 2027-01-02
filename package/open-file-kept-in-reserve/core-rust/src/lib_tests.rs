@@ -60,6 +60,17 @@ use std::io::{
 };
 
 /// What:
+///  The number of the fixture folder's open file.
+/// Why:
+///  The socket is reached through `/proc/self/fd` to keep its path short enough for a Unix address.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const fd: number = folder.fd;
+/// ```
+use std::os::fd::AsRawFd;
+
+/// What:
 ///  Unix sockets.
 /// Why:
 ///  The listener and the waiting client are real sockets.
@@ -245,14 +256,30 @@ fn a_new_client_is_answered_and_the_reserve_survives_when_another_open_takes_the
     // const folder = childDirectory()!;
     // ```
     let folder: PathBuf = child_directory().expect("the child knows its fixture folder");
-    // What: `join` adds the socket file's name to the folder.
+    // What: `File::open` opens the folder to borrow its descriptor number.
+    // Why:  the socket's path is reached through `/proc/self/fd` so it fits a Unix address.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folderFile = openSync(folder);
+    // ```
+    let folder_file: File = File::open(&folder).expect("the fixture folder opens");
+    // What: `format!` writes the short folder path through the open folder's number.
+    // Why:  the fixture path is longer than a Unix socket address allows.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const short = `/proc/self/fd/${folderFile.fd}`;
+    // ```
+    let short: PathBuf = PathBuf::from(format!("/proc/self/fd/{}", folder_file.as_raw_fd()));
+    // What: `join` adds the socket file's name to the short folder.
     // Why:  the listener binds a file of this control's own.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const doorPath = join(folder, 'door');
+    // const doorPath = join(short, 'door');
     // ```
-    let door: PathBuf = folder.join("door");
+    let door: PathBuf = short.join("door");
     // What: `UnixListener::bind` listens on a path and returns the listener.
     // Why:  the control uses a real Unix listener like a server of ours.
     //
