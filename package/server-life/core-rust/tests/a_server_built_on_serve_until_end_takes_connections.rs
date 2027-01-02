@@ -38,6 +38,7 @@ use monochromatic_server_life::{
     RunningServer,
     ServerSettings,
     WorkInFlight,
+    WorkNotice,
     serve_until_end,
 };
 /// Import the build answer and the two codecs of the first exchange.
@@ -135,6 +136,15 @@ struct NoWorkInFlight;
 impl WorkInFlight for NoWorkInFlight {
     fn is_running(&self) -> bool {
         return false;
+    }
+
+    /// Says this work tells its server,
+    /// because no work outside connections ever runs.
+    fn tell_when_running_changes(
+        &self,
+        _notice: WorkNotice,
+    ) -> bool {
+        return true;
     }
 }
 
@@ -322,7 +332,6 @@ fn small_server_using_serve_until_end() -> io::Result<()> {
     std::fs::write(folder.join("bound"), b"")?;
     let settings = ServerSettings {
         idle: Duration::from_millis(idle_ms),
-        look_every: Duration::from_millis(10),
         handshake_limit: Duration::from_millis(handshake_ms),
         most_connections: SERVES_AT_ONCE,
         build: own_build(),

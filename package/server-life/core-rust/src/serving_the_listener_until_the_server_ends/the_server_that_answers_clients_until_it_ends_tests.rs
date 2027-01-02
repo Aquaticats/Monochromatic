@@ -304,7 +304,6 @@ fn environment_for_a_server(
             "SL_END_HANDSHAKE_MS",
             OsString::from(handshake_ms.to_string()),
         ),
-        ("SL_END_LOOK_MS", OsString::from("5")),
         ("SL_END_MOST_CONNECTIONS", OsString::from("8")),
         ("SL_END_PROTOCOL", OsString::from(protocol.to_string())),
         ("SL_END_IDENTITY", OsString::from(identity)),
@@ -502,9 +501,6 @@ fn the_server_process() -> std::io::Result<()> {
     let handshake_ms: u64 = an_environment_value("SL_END_HANDSHAKE_MS")
         .parse()
         .expect("the handshake limit is a number");
-    let look_ms: u64 = an_environment_value("SL_END_LOOK_MS")
-        .parse()
-        .expect("the look interval is a number");
     let most_connections: usize = an_environment_value("SL_END_MOST_CONNECTIONS")
         .parse()
         .expect("the connection count is a number");
@@ -528,7 +524,6 @@ fn the_server_process() -> std::io::Result<()> {
     };
     let settings = ServerSettings {
         idle: Duration::from_millis(idle_ms),
-        look_every: Duration::from_millis(look_ms),
         handshake_limit: Duration::from_millis(handshake_ms),
         most_connections,
         build: Build {
