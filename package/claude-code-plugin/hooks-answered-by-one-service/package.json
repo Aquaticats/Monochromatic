@@ -6,7 +6,7 @@
   "bin": {
     "claude-code-plugin-hooks-answered-by-one-service": "./bundle/node/index.mjs"
   },
-  "version": "0.0.2",
+  "version": "0.0.4",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
@@ -16,6 +16,7 @@
   "sideEffects": true,
   "dependencies": {
     "@monochromatic-dev/claude-code-plugin-source": "workspace:*",
+    "@monochromatic-dev/installing-a-user-unit-core-ts": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*"
   },
   "devDependencies": {
