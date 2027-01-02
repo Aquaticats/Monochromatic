@@ -38,8 +38,8 @@ use std::time::Duration;
 use crate::aws::aws_destroy_answer::aws_destroy_text::say_warn;
 /// Import the `aws` command fallback reader.
 use crate::aws::aws_requests::aws_fallback_reads::read_instances_fallback;
-/// Import the call deadline reader.
-use crate::aws::aws_requests::aws_http_failures::configured_deadline_ms;
+/// Import the wait deadline reader.
+use crate::aws::aws_requests::aws_http_failures::configured_wait_deadline_ms;
 /// Import the request context.
 use crate::aws::aws_requests::aws_http_requests::AwsHttpContext;
 /// Import the merged instance answer and its reader.
@@ -228,8 +228,8 @@ pub(crate) fn terminate_region(
         what.as_str(),
     )?;
     // What: milliseconds one wait may take.
-    // Why:  today's wait gives up after `awsCallDeadlineMs` from now.
-    let deadline_ms: u64 = configured_deadline_ms(who);
+    // Why:  today's wait gives up after `awsWaitDeadlineMs` from now.
+    let deadline_ms: u64 = configured_wait_deadline_ms(who);
     let deadline_at: i64 =
         system_clock_ms().saturating_add(i64::try_from(deadline_ms).unwrap_or(i64::MAX));
     loop {
@@ -248,16 +248,19 @@ pub(crate) fn terminate_region(
         let Some(remaining) = standing else {
             return Ok(());
         };
-        if system_clock_ms() >= deadline_at {
+        // What: the pause before the next look,
+        // or today's refusal when the variable is malformed.
+        // Why:  the loop waits as `awsRetryMs` says.
+        let pause_ms: u64 = aws_retry_ms(who)?;
+        // What: the pause in the clock's own signed width.
+        // Why:  the deadline comparison adds it to the current moment.
+        let pause_i64: i64 = i64::try_from(pause_ms).unwrap_or(i64::MAX);
+        if system_clock_ms().saturating_add(pause_i64) >= deadline_at {
             return Err(format!(
                 "aws ec2 wait instance-terminated in {region} did not see {} terminated (it is {}) before its deadline",
                 remaining.id, remaining.state
             ));
         }
-        // What: the pause before the next look,
-        // or today's refusal when the variable is malformed.
-        // Why:  the loop waits as `awsRetryMs` says.
-        let pause_ms: u64 = aws_retry_ms(who)?;
         thread::sleep(Duration::from_millis(pause_ms));
     }
 }
