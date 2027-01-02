@@ -419,8 +419,44 @@ impl std::error::Error for ServerTookNobody {}
 pub fn a_server_always_takes_connections(
     server: ServerUnderCheck<'_>
 ) -> Result<(), ServerTookNobody> {
-    let _ = server;
-    unimplemented!("the six states are not wired yet")
+    let bound: Duration = server.bound.unwrap_or(DEFAULT_BOUND);
+    let mut failures: Vec<StateFailure> = Vec::new();
+    record_failure(
+        &mut failures,
+        the_six_states::ALL_WORK_IS_STUCK,
+        the_six_states::check_all_work_is_stuck(&server, bound),
+    );
+    record_failure(
+        &mut failures,
+        the_six_states::CLIENTS_THAT_SAY_NOTHING,
+        the_six_states::check_clients_that_say_nothing(&server, bound),
+    );
+    record_failure(
+        &mut failures,
+        the_six_states::NO_OPEN_FILE_IS_LEFT,
+        the_six_states::check_no_open_file_is_left(&server, bound),
+    );
+    record_failure(
+        &mut failures,
+        the_six_states::NO_FURTHER_THREAD,
+        the_six_states::check_no_further_thread(&server, bound),
+    );
+    record_failure(
+        &mut failures,
+        the_six_states::JUST_STARTED,
+        the_six_states::check_just_started(&server, bound),
+    );
+    record_failure(
+        &mut failures,
+        the_six_states::ENDING_AND_WAITING,
+        the_six_states::check_ending_and_waiting(&server, bound),
+    );
+    if failures.is_empty() {
+        return Ok(());
+    }
+    return Err(ServerTookNobody {
+        failures,
+    });
 }
 
 /// What:

@@ -276,9 +276,7 @@ pub(crate) fn check_all_work_is_stuck(
     server: &ServerUnderCheck<'_>,
     bound: Duration,
 ) -> Result<(), String> {
-    return check_one_state(server, bound, Limits::SystemDefault, |server, bound| {
-        return (server.make_work_stick)(bound);
-    });
+    return check_one_state(server, bound, Limits::SystemDefault, bring_into_stuck_work);
 }
 
 /// What:
@@ -307,23 +305,12 @@ pub(crate) fn check_clients_that_say_nothing(
     server: &ServerUnderCheck<'_>,
     bound: Duration,
 ) -> Result<(), String> {
-    return check_one_state(server, bound, Limits::SystemDefault, |server, bound| {
-        let deadline: Instant = Instant::now() + bound;
-        let mut held: Vec<Box<dyn ServerConnection>> = Vec::new();
-        for _ in 0..SILENT_CLIENTS {
-            held.push(connect_before(server, deadline)?);
-        }
-        let prefix_length: usize = server.first_words.len() / 2;
-        let prefix: &[u8] = &server.first_words[..prefix_length];
-        for _ in 0..PARTIAL_MESSAGE_CLIENTS {
-            let mut connection: Box<dyn ServerConnection> = connect_before(server, deadline)?;
-            let remaining: Duration = remaining_before(deadline)?;
-            connection.set_write_timeout(remaining)?;
-            let _ = connection.write_all(prefix);
-            held.push(connection);
-        }
-        return Ok(Box::new(held) as Box<dyn Any>);
-    });
+    return check_one_state(
+        server,
+        bound,
+        Limits::SystemDefault,
+        bring_into_silent_clients,
+    );
 }
 
 /// What:
@@ -352,16 +339,7 @@ pub(crate) fn check_no_open_file_is_left(
         Limits::OpenFiles {
             limit: OPEN_FILE_LIMIT,
         },
-        |server, bound| {
-            let deadline: Instant = Instant::now() + bound;
-            let mut held: Vec<Box<dyn ServerConnection>> = Vec::new();
-            let clients: usize = usize::try_from(OPEN_FILE_LIMIT)
-                .expect("the open-file limit is a small non-negative count");
-            for _ in 0..clients {
-                held.push(connect_before(server, deadline)?);
-            }
-            return Ok(Box::new(held) as Box<dyn Any>);
-        },
+        bring_into_no_open_file,
     );
 }
 
@@ -387,7 +365,7 @@ pub(crate) fn check_no_further_thread(
         Limits::Threads {
             limit: THREAD_LIMIT,
         },
-        |_server, _bound| return Ok(Box::new(()) as Box<dyn Any>),
+        bring_into_no_setup,
     );
 }
 
@@ -407,9 +385,7 @@ pub(crate) fn check_just_started(
     server: &ServerUnderCheck<'_>,
     bound: Duration,
 ) -> Result<(), String> {
-    return check_one_state(server, bound, Limits::SystemDefault, |_server, _bound| {
-        return Ok(Box::new(()) as Box<dyn Any>);
-    });
+    return check_one_state(server, bound, Limits::SystemDefault, bring_into_no_setup);
 }
 
 /// What:
@@ -432,11 +408,7 @@ pub(crate) fn check_ending_and_waiting(
     server: &ServerUnderCheck<'_>,
     bound: Duration,
 ) -> Result<(), String> {
-    return check_one_state(server, bound, Limits::SystemDefault, |server, bound| {
-        let held: Box<dyn Any> = (server.make_work_stick)(bound)?;
-        (server.ask_to_end)(bound)?;
-        return Ok(held);
-    });
+    return check_one_state(server, bound, Limits::SystemDefault, bring_into_ending);
 }
 
 /// What:
@@ -470,12 +442,85 @@ fn check_one_state(
     bring_into_state: impl FnOnce(&ServerUnderCheck<'_>, Duration) -> io::Result<Box<dyn Any>>,
 ) -> Result<(), String> {
     let command = (server.start)();
-    let running = start_server(command, limits)
-        .map_err(|error| return format!("could not start the server: {error}"))?;
-    let held: Box<dyn Any> = bring_into_state(server, bound)
-        .map_err(|error| return format!("could not bring the server into this state: {error}"))?;
+    let running = start_server(command, limits).map_err(start_error)?;
+    let held: Box<dyn Any> = bring_into_state(server, bound).map_err(setup_error)?;
     probe_new_client(server, bound)?;
     drop(held);
     drop(running);
     return Ok(());
+}
+
+/// Runs the caller's step that makes all the server's work stick.
+fn bring_into_stuck_work(
+    server: &ServerUnderCheck<'_>,
+    bound: Duration,
+) -> io::Result<Box<dyn Any>> {
+    return (server.make_work_stick)(bound);
+}
+
+/// Opens silent clients and partial-message clients and holds them until the state ends.
+fn bring_into_silent_clients(
+    server: &ServerUnderCheck<'_>,
+    bound: Duration,
+) -> io::Result<Box<dyn Any>> {
+    let deadline: Instant = Instant::now() + bound;
+    let mut held: Vec<Box<dyn ServerConnection>> = Vec::new();
+    for _ in 0..SILENT_CLIENTS {
+        held.push(connect_before(server, deadline)?);
+    }
+    let prefix_length: usize = server.first_words.len() / 2;
+    let prefix: &[u8] = &server.first_words[..prefix_length];
+    for _ in 0..PARTIAL_MESSAGE_CLIENTS {
+        let mut connection: Box<dyn ServerConnection> = connect_before(server, deadline)?;
+        let remaining: Duration = remaining_before(deadline)?;
+        connection.set_write_timeout(remaining)?;
+        let _ = connection.write_all(prefix);
+        held.push(connection);
+    }
+    return Ok(Box::new(held) as Box<dyn Any>);
+}
+
+/// Opens as many clients as the open-file limit and holds them until the state ends.
+fn bring_into_no_open_file(
+    server: &ServerUnderCheck<'_>,
+    bound: Duration,
+) -> io::Result<Box<dyn Any>> {
+    let deadline: Instant = Instant::now() + bound;
+    let mut held: Vec<Box<dyn ServerConnection>> = Vec::new();
+    let clients: usize = usize::try_from(OPEN_FILE_LIMIT)
+        .expect("the open-file limit is a small non-negative count");
+    for _ in 0..clients {
+        held.push(connect_before(server, deadline)?);
+    }
+    return Ok(Box::new(held) as Box<dyn Any>);
+}
+
+/// Holds nothing for the states whose condition comes from the process limit or just its start.
+fn bring_into_no_setup(
+    _server: &ServerUnderCheck<'_>,
+    _bound: Duration,
+) -> io::Result<Box<dyn Any>> {
+    return Ok(Box::new(()) as Box<dyn Any>);
+}
+
+/// Makes work stick,
+/// asks the server to end,
+/// and keeps the work guard until the state ends.
+fn bring_into_ending(
+    server: &ServerUnderCheck<'_>,
+    bound: Duration,
+) -> io::Result<Box<dyn Any>> {
+    let held: Box<dyn Any> = (server.make_work_stick)(bound)?;
+    (server.ask_to_end)(bound)?;
+    return Ok(held);
+}
+
+/// Turns a failed start into the state's failure text.
+fn start_error(error: io::Error) -> String {
+    return format!("could not start the server: {error}");
+}
+
+/// Turns a failed setup into the state's failure text.
+fn setup_error(error: io::Error) -> String {
+    return format!("could not bring the server into this state: {error}");
 }
