@@ -473,7 +473,6 @@ internal fun searchRoute(
                 compact.value = isCover
                 this.contentStartX.value = contentStartX
                 endInset.value = SEARCH_EDGE_INSET.value
-                fieldSpeaksForItself.value = true
                 this.statusTitle.value = statusTitle
                 this.statusDetail.value = statusDetail
                 this.rows.value = rows
@@ -491,7 +490,6 @@ internal fun searchRoute(
             if (page.compact.value != isCover) page.compact.value = isCover
             if (page.contentStartX.value != contentStartX) page.contentStartX.value = contentStartX
             if (page.endInset.value != SEARCH_EDGE_INSET.value) page.endInset.value = SEARCH_EDGE_INSET.value
-            if (!page.fieldSpeaksForItself.value) page.fieldSpeaksForItself.value = true
             if (page.query.value != query) page.query.value = query
             if (page.statusTitle.value != statusTitle) page.statusTitle.value = statusTitle
             if (page.statusDetail.value != statusDetail) page.statusDetail.value = statusDetail
