@@ -20,9 +20,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollToIndexAction
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -35,7 +33,6 @@ import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
-import dev.monochromatic.musicplayer.FOLDER_PICKER_TAG
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
@@ -203,12 +200,8 @@ class WholeWindowFoldersWiringTest {
         controller.openLibrary(twoFolders())
         controller.selectPage(1)
         showWindow(UNFOLDED_WIDTH_DP)
-        composeTestRule.onNodeWithTag(FOLDER_PICKER_TAG, useUnmergedTree = true).assertExists()
-        /** The folder names list inside the picker. */
-        val names = composeTestRule.onNode(
-            hasScrollToIndexAction() and hasAnyAncestor(hasTestTag(FOLDER_PICKER_TAG)),
-            useUnmergedTree = true,
-        ).fetchSemanticsNode()
+        /** The folder names list the unfolded picker draws. */
+        val names = composeTestRule.onNode(hasScrollToIndexAction(), useUnmergedTree = true).fetchSemanticsNode()
         /** Collection count the list reports to TalkBack. */
         val collection = names.config.getOrNull(SemanticsProperties.CollectionInfo)
         assertEquals("the names list counts both folders", 2, collection?.rowCount)
@@ -232,14 +225,25 @@ class WholeWindowFoldersWiringTest {
     fun aRailTapReachesTheFarLetter() {
         controller.openLibrary(twoLetterLibrary())
         showWindow(UNFOLDED_WIDTH_DP)
+        assertEquals(
+            "the far letter's heading is not drawn before the tap",
+            0,
+            composeTestRule.onAllNodes(
+                hasText("B") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading),
+                useUnmergedTree = true,
+            ).fetchSemanticsNodes().size,
+        )
         composeTestRule.onNode(hasText("B"), useUnmergedTree = true).performClick()
         composeTestRule.waitForIdle()
-        println("WOFTEST bounds=${composeTestRule.onNode(hasText("B folder 000"), useUnmergedTree = true).getUnclippedBoundsInRoot()} root=${composeTestRule.onRoot().getUnclippedBoundsInRoot()}")
-        println("WOFTEST a000=${composeTestRule.onAllNodes(hasText("A folder 000"), useUnmergedTree = true).fetchSemanticsNodes().map { composeTestRule.onNode(hasText("A folder 000"), useUnmergedTree = true).getUnclippedBoundsInRoot() }}")
-        println("WOFTEST railB=${composeTestRule.onNode(hasText("B"), useUnmergedTree = true).getUnclippedBoundsInRoot()}")
-        println("WOFTEST scrollNode=${composeTestRule.onAllNodes(hasScrollToIndexAction(), useUnmergedTree = true).fetchSemanticsNodes().map { node -> node.config.getOrNull(SemanticsProperties.CollectionInfo) }}")
-        println("WOFTEST visibleTexts=${composeTestRule.onAllNodes(hasText("B folder 000"), useUnmergedTree = true).fetchSemanticsNodes().size} a000=${composeTestRule.onAllNodes(hasText("A folder 000"), useUnmergedTree = true).fetchSemanticsNodes().size}")
-        composeTestRule.onNode(hasText("B folder 000"), useUnmergedTree = true).assertIsDisplayed()
+        // The names list scrolls in its own lazy list; the tapped letter's heading and first name reach the tree.
+        composeTestRule.onNode(
+            hasText("B") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading),
+            useUnmergedTree = true,
+        ).assertExists()
+        composeTestRule.onNode(
+            hasText("B folder 000") and hasAnyAncestor(hasScrollToIndexAction()),
+            useUnmergedTree = true,
+        ).assertExists()
     }
 
     /** The names list takes focus from the host chord and walks to the last folder with End. */

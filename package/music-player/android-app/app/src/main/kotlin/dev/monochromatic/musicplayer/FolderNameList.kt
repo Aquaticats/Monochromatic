@@ -228,7 +228,6 @@ internal class FolderNamesScroll(
 
     /** Scrolls to the heading of the cell with [cellKey], now or as soon as there are rows. */
     suspend fun jumpTo(cellKey: String) {
-        println("WOF jumpTo key=$cellKey rows=${rows?.size}")
         // The shared pane opens by asking for its current cell, which is empty when no folder is current.
         // No heading has that key, so the ask goes nowhere and must not replace a saved place waiting for rows.
         if (cellKey.isEmpty()) {

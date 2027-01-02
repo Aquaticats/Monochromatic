@@ -317,12 +317,7 @@ internal class GeneratedFolderNamesApp(
         val scroll: FolderNamesScroll = host.scroll ?: return
         /** Scope that runs the suspend scroll. */
         val scope: CoroutineScope = host.scope ?: return
-        println("WOF requestScroll key=$key scrollRows=${scroll.rows?.size}")
-        scope.launch {
-            println("WOF launch key=$key")
-            scroll.jumpTo(key)
-            println("WOF done key=$key")
-        }
+        scope.launch { scroll.jumpTo(key) }
     }
 
     /** Reveals the current folder's name when the host has a scroll action. */
