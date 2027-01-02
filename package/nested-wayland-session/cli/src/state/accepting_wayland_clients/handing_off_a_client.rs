@@ -8,6 +8,18 @@
 //!  Accepting and registering touch the same client socket and reserve,
 //!  so one owner takes each socket under the shared lock.
 
+/// What:
+///  The socket type.
+///  The shared lock and its guard and poisoning answer.
+///  The atomic reference count.
+///  The two time types of a waiting client.
+/// Why:
+///  One accepted client socket is shared through a mutex and carries a deadline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a socket, a lock and two numbers.
+/// ```
 use std::{
     os::unix::net::UnixStream,
     sync::{
@@ -22,6 +34,15 @@ use std::{
     },
 };
 
+/// What:
+///  One open file kept in reserve for a full descriptor table.
+/// Why:
+///  The display door holds it in its shared state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OpenFileInReserve } from '@monochromatic-dev/open-file-kept-in-reserve/ts';
+/// ```
 use monochromatic_open_file_kept_in_reserve::OpenFileInReserve;
 
 /// How long the accepting thread sleeps in poll while a handed-off client still waits for the loop.
@@ -145,7 +166,7 @@ impl WaylandDoor {
 /// ```ts
 /// type HandedOffClient = { socket: { state: Handoff }; door: WaylandDoor };
 /// ```
-pub(super) struct HandedOffClient {
+pub(in crate::state) struct HandedOffClient {
     /// Where the one client socket is and who took it.
     pub(super) socket: Arc<Mutex<Handoff>>,
     /// The shared listener descriptor and spare descriptor of the display door.

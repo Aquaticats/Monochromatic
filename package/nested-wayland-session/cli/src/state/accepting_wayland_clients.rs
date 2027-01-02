@@ -120,14 +120,39 @@ use crate::state::wayland_clients::ClientState;
 ///  Accepting and registering write the same protocol error to a refused client.
 use super::refusing_wayland_clients::refuse_wayland_client;
 
-/// The accepted clients waiting for the event loop,
-/// and the door's shared reserve.
+/// What:
+///  The accepted clients waiting for the event loop,
+///  and the door's shared lock and reserve,
+///  in a file of their own.
+/// Why:
+///  Accepting and registering share those values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as handingOffAClient from './handing_off_a_client.ts';
+/// ```
 mod handing_off_a_client;
 
-/// The accepted clients waiting for the event loop,
-/// part of this module's interface.
+/// What:
+///  The client handed across the channel to the event loop.
+/// Why:
+///  The channel source in the state module names this type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { HandedOffClient } from './handing_off_a_client.ts';
+/// ```
 pub(super) use handing_off_a_client::HandedOffClient;
 
+/// What:
+///  The shared door state and the answers about a waiting client.
+/// Why:
+///  The accepting thread and the display registration use them both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Handoff, PENDING_POLL_PAUSE, WaitingClient, WaylandDoor, still_waiting, take_waiting_client } from './handing_off_a_client.ts';
+/// ```
 use handing_off_a_client::{
     Handoff,
     PENDING_POLL_PAUSE,
