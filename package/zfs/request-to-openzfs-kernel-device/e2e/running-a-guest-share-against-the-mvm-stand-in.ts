@@ -54,6 +54,7 @@ const CONTROL_NAMES: readonly string[] = [
   'create-state',
   'destroy-attempted',
   'destroy-refusal',
+  'destroy-taken-away-once',
   'disappear-after-listings',
   'exec-exit',
   'exec-message',
@@ -199,7 +200,12 @@ async function writeShareWorld({
 
  @param destroyRefusal - what the stand-in's destroy answers instead of removing the machine, or empty text
 
- @param backendKind - backend the share's guest is made on, Beam when none is named
+ @param destroyTakenAwayOnce - whether the provider takes the guest back before the first destroy, so that
+ *   destroy answers as one of a machine already gone
+ *
+ * @param listFailsAfterDestroy - whether a listing asked for after a destroy cannot be read
+ *
+ * @param backendKind - backend the share's guest is made on, Beam when none is named
 
  @param accountOnly - whether this share runs only the delegated account arm
 
@@ -215,6 +221,8 @@ export async function runAOneGuestShareWithStandIn({
   name,
   ending,
   destroyRefusal = '',
+  destroyTakenAwayOnce = false,
+  listFailsAfterDestroy = false,
   backendKind = 'beam',
   accountOnly = false,
 }: {
@@ -222,6 +230,8 @@ export async function runAOneGuestShareWithStandIn({
   readonly name: string;
   readonly ending: 'ends' | 'prepare-fails';
   readonly destroyRefusal?: string;
+  readonly destroyTakenAwayOnce?: boolean;
+  readonly listFailsAfterDestroy?: boolean;
   readonly backendKind?: GuestBackendKind;
   readonly accountOnly?: boolean;
 },): Promise<StandInShareAnswer> {
@@ -306,6 +316,8 @@ export async function runAOneGuestShareWithStandIn({
   const scenarioControls: Readonly<Record<string, string>> = {
     'create-records-machine': 'yes',
     ...((destroyRefusal === '') ? {} : { 'destroy-refusal': destroyRefusal, }),
+    ...(destroyTakenAwayOnce ? { 'destroy-taken-away-once': 'yes', } : {}),
+    ...(listFailsAfterDestroy ? { 'list-exit-after-destroy': '1', } : {}),
   };
   await Promise.all(
     CONTROL_NAMES.map(async function oneControl(controlName: string,): Promise<void> {
