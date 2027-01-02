@@ -132,8 +132,8 @@ fn client_binary() -> PathBuf {
     let shared = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("nws-wayland-sync-client");
     let root = shared.join(std::process::id().to_string());
     fs::create_dir_all(&root).expect("creating the client build directory");
-    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures/wayland_sync_client.c");
+    let fixture =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/wayland_sync_client.c");
     let built = root.join("wayland-sync-client");
     let status = Command::new("gcc")
         .arg("-O2")
@@ -143,7 +143,10 @@ fn client_binary() -> PathBuf {
         .arg("-lwayland-client")
         .status()
         .expect("compiling the real Wayland client");
-    assert!(status.success(), "compiling the real Wayland client failed: {status}");
+    assert!(
+        status.success(),
+        "compiling the real Wayland client failed: {status}"
+    );
     let binary = shared.join("wayland-sync-client");
     fs::rename(&built, &binary).expect("moving the finished client into place");
     fs::remove_dir_all(&root).expect("removing the client build directory");
@@ -153,8 +156,8 @@ fn client_binary() -> PathBuf {
 
 /// Finds the `wayland-N` socket the compositor bound in `runtime`.
 fn wayland_socket(runtime: &Path) -> Option<PathBuf> {
-    for entry in fs::read_dir(runtime).ok()? {
-        let entry = entry.ok()?;
+    for listed in fs::read_dir(runtime).ok()? {
+        let entry = listed.ok()?;
         let name = entry.file_name();
         let text = name.to_string_lossy();
         if text.starts_with("wayland-") && !text.ends_with(".lock") {
@@ -255,10 +258,10 @@ fn connect_before(
 ) -> io::Result<UnixStream> {
     loop {
         let found = wayland_socket(runtime);
-        if let Some(path) = found {
-            if let Ok(stream) = UnixStream::connect(path) {
-                return Ok(stream);
-            }
+        if let Some(path) = found
+            && let Ok(stream) = UnixStream::connect(path)
+        {
+            return Ok(stream);
         }
         let now = Instant::now();
         if now >= deadline {
@@ -283,7 +286,7 @@ fn what_the_wayland_client_met(runtime: &Path) -> ServerAnswer {
         None => return ServerAnswer::SaidNothing,
     };
     let timeout_millis = CLIENT_TIMEOUT.as_millis().to_string();
-    let status = Command::new(client_binary())
+    let started = Command::new(client_binary())
         .arg(timeout_millis)
         .env("XDG_RUNTIME_DIR", runtime)
         .env("WAYLAND_DISPLAY", name)
@@ -293,8 +296,8 @@ fn what_the_wayland_client_met(runtime: &Path) -> ServerAnswer {
         .env_remove("DBUS_SESSION_BUS_ADDRESS")
         .stdin(Stdio::null())
         .status();
-    let status = match status {
-        Ok(status) => status,
+    let status = match started {
+        Ok(ended) => ended,
         Err(error) => panic!("running the real Wayland client failed: {error}"),
     };
     return match status.code() {

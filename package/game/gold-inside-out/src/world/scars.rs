@@ -521,8 +521,8 @@ impl Terrain {
             }
         }
         for i in self.trees_near(mid, reach) {
-            let t = self.trees[i].shown();
-            let Some(t) = t else { continue };
+            let shown = self.trees[i].shown();
+            let Some(t) = shown else { continue };
             let r = t.r + 0.5;
             let a = ((((t.p.x - r + HALF_W) * c) as usize).max(x0), (((t.p.y - r) * c).max(0.0) as usize).max(y0));
             let b = ((((t.p.x + r + HALF_W) * c) as usize + 2).min(x1), (((t.p.y + r) * c).max(0.0) as usize + 2).min(y1));
@@ -622,9 +622,9 @@ impl Terrain {
             let Some(t) = self.trees[i].shown().filter(|t| return t.state == TreeState::Burnt) else { continue };
             let r = t.r + 0.3;
             for j in ((t.p.y - r) * 2.0).max(0.0) as usize..=((t.p.y + r) * 2.0) as usize {
-                for i in ((t.p.x - r + HALF_W) * 2.0).max(0.0) as usize..=(((t.p.x + r + HALF_W) * 2.0) as usize).min(HALF - 1) {
-                    if j < self.rows / 2 && vec2(i as f32 * 0.5 - HALF_W, j as f32 * 0.5).distance(t.p) < r {
-                        self.col[j * HALF + i] = store(hex(0x120d15), 0.0);
+                for x in ((t.p.x - r + HALF_W) * 2.0).max(0.0) as usize..=(((t.p.x + r + HALF_W) * 2.0) as usize).min(HALF - 1) {
+                    if j < self.rows / 2 && vec2(x as f32 * 0.5 - HALF_W, j as f32 * 0.5).distance(t.p) < r {
+                        self.col[j * HALF + x] = store(hex(0x120d15), 0.0);
                     }
                 }
             }

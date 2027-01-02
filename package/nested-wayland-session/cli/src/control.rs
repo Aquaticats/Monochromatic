@@ -259,46 +259,26 @@ fn on_control_event(
     }
 }
 
+/// Bind the control socket,
+///  register the channel source,
+///  and spawn the control thread with the shared session-ending flag.
+///
 /// What:
-///      `pub fn start(loop_handle: &LoopHandle<Compositor>, socket_path: &Path) -> Result<()>`.
-///  Borrows the loop handle (to insert the channel source) and the socket path.
+///      `pub fn start(loop_handle: &LoopHandle<Compositor>, socket_path: &Path, ending: Arc<AtomicBool>) -> Result<()>`.
+///  Borrows the loop handle (to insert the channel source),
+///  the socket path,
+///  and the flag shared with the Wayland display socket's accepting thread.
 ///  The loop-handle lifetime is elided,
 ///  matching `child.rs`.
 /// Why:
-///       Keeps the released library entry point unchanged for callers outside this crate;
-///  the session itself starts it with the shared ending flag.
+///       Both doors tell a new client the session is ending when a quit request has been taken;
+///  one entry point keeps the two doors on one flag.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function start(loopHandle, socketPath): void { return startWithEnding(loopHandle, socketPath, { value: false }); }
+/// function start(loopHandle, socketPath, ending): void { ... }
 /// ```
 pub fn start(
-    loop_handle: &LoopHandle<Compositor>,
-    socket_path: &Path,
-) -> Result<()> {
-    return start_with_ending(
-        loop_handle,
-        socket_path,
-        Arc::new(AtomicBool::new(false)),
-    );
-}
-
-/// Bind the control socket,
-///  register the channel source,
-///  and spawn the control thread with a shared session-ending flag.
-///
-/// What:
-///      `pub(crate) fn start_with_ending(loop_handle: &LoopHandle<Compositor>, socket_path: &Path, ending: Arc<AtomicBool>) -> Result<()>`.
-///  Same steps as `start`,
-///  and the flag is shared with the Wayland display socket's accepting thread.
-/// Why:
-///       Both doors tell a new client the session is ending when a quit request has been taken.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function startWithEnding(loopHandle, socketPath, ending): void { ... }
-/// ```
-pub(crate) fn start_with_ending(
     loop_handle: &LoopHandle<Compositor>,
     socket_path: &Path,
     ending: Arc<AtomicBool>,

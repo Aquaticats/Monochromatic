@@ -126,7 +126,7 @@ pub(super) fn par_rows<T: Send>(data: &mut [T], row_len: usize, f: impl Fn(usize
         for _ in 0..threads() {
             s.spawn(|| {
                 loop {
-                    let job = jobs.lock().unwrap().next();
+                    let job = jobs.lock().expect("nothing panics while the job list is held").next();
                     let Some((i, chunk)) = job else { break };
                     f(i * per, chunk);
                 }
@@ -203,8 +203,8 @@ pub(super) fn land(level: &Level, x: f32, y: f32) -> (f32, f32) {
         lake = lake.min(e);
     }
     if lake < 1.6 {
-        let t = smoothstep(0.74, 1.16, lake);
-        h = lerp(bed - 1.0, h.min(WATER + 0.6 + (lake - 0.95).max(0.0) * 70.0), t);
+        let blend = smoothstep(0.74, 1.16, lake);
+        h = lerp(bed - 1.0, h.min(WATER + 0.6 + (lake - 0.95).max(0.0) * 70.0), blend);
     }
     return (h, rock * smoothstep(WATER + 1.0, WATER + 6.0, h))
 }

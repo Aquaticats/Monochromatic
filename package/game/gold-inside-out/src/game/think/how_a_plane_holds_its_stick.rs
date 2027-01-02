@@ -238,8 +238,8 @@ impl<E: Fn(Vec3) -> f32> Trial<'_, E> {
         let glides = !f.frame.engine;
         let edge = |p: Vec3| {
             // The screen is narrower for a high plane.
-            let side = t::edge(p.z);
-            return Vec3::new(p.x.clamp(-side, side), p.y, p.z.min(t::CEILING))
+            let half_width = t::edge(p.z);
+            return Vec3::new(p.x.clamp(-half_width, half_width), p.y, p.z.min(t::CEILING))
         };
         let calm = self.ahead.clear();
         let far = if calm { 9 } else { LOOK };
@@ -256,11 +256,11 @@ impl<E: Fn(Vec3) -> f32> Trial<'_, E> {
                 let mut mid = p;
                 let (mut low, mut close, mut hit) = (f32::MAX, f32::MAX, 9.0);
                 let mut path: Path = [(p, a.vel); LOOK + 1];
-                for k in 1..=far {
+                for (k, slot) in path.iter_mut().enumerate().skip(1).take(far) {
                     let was = a.vel;
                     f.frame.step(&mut a, &stick, &pace);
                     p = edge(p + (was + a.vel) * 0.5 * DT);
-                    path[k] = (p, a.vel);
+                    *slot = (p, a.vel);
                     if k > 9 {
                         continue;
                     }
@@ -276,17 +276,17 @@ impl<E: Fn(Vec3) -> f32> Trial<'_, E> {
                 }
                 // Then pull up as hard as it goes, or glide on. Still clear?
                 let out = Pilot { climb: if glides { 0.0 } else { 1.0 }, throttle: th, ..default() };
-                let (mut p, mut a) = turn;
+                let (mut pulled_at, mut pulled_air) = turn;
                 for k in TURN + 1..=26 {
-                    let was = a.vel;
-                    f.frame.step(&mut a, &out, &pace);
-                    p = edge(p + (was + a.vel) * 0.5 * DT);
-                    let room = p.z - land.top(p.x, p.y);
+                    let was = pulled_air.vel;
+                    f.frame.step(&mut pulled_air, &out, &pace);
+                    pulled_at = edge(pulled_at + (was + pulled_air.vel) * 0.5 * DT);
+                    let room = pulled_at.z - land.top(pulled_at.x, pulled_at.y);
                     if room < ROOM && hit > 8.0 {
                         hit = k as f32 * DT;
                     }
                     low = low.min(room);
-                    if (p.y - f.at.y).abs() > 150.0 {
+                    if (pulled_at.y - f.at.y).abs() > 150.0 {
                         break;
                     }
                 }

@@ -276,9 +276,9 @@ impl Terrain {
         }
         let len = self.rows / CELLS;
         let at = |x: i32, y: i32| {
-            let x = x.clamp(0, UNITS_W as i32 - 1) as usize;
-            let y = y.clamp(0, len as i32 - 1) as usize;
-            return self.h[y * CELLS * MAP_W + x * CELLS] as f32 / H_SCALE
+            let clipped_x = x.clamp(0, UNITS_W as i32 - 1) as usize;
+            let clipped_y = y.clamp(0, len as i32 - 1) as usize;
+            return self.h[clipped_y * CELLS * MAP_W + clipped_x * CELLS] as f32 / H_SCALE
         };
         let w = x1 - x0;
         let mut out = vec![0u8; w * (y1 - y0)];

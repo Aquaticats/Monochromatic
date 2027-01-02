@@ -289,14 +289,14 @@ fn main() {
             "--fullscreen" => full.0 = true,
             "--size" => {
                 let v = args.next();
-                match v.as_deref().and_then(|v| return v.split_once('x')).and_then(|(w, h)| return Some((w.parse::<u32>().ok()?, h.parse::<u32>().ok()?))) {
+                match v.as_deref().and_then(|size| return size.split_once('x')).and_then(|(w, h)| return Some((w.parse::<u32>().ok()?, h.parse::<u32>().ok()?))) {
                     Some((w, h)) if w >= 320 && h >= 200 => window.resolution = WindowResolution::new(w, h),
                     _ => bad(v),
                 }
             }
             "--scale" => {
                 let v = args.next();
-                match v.as_deref().and_then(|v| return v.parse::<f32>().ok()) {
+                match v.as_deref().and_then(|scale| return scale.parse::<f32>().ok()) {
                     Some(s) if (0.2..=2.0).contains(&s) => (quality.scale, quality.auto) = (s, false),
                     _ => bad(v),
                 }
@@ -314,7 +314,7 @@ fn main() {
                 let v = args.next();
                 match v {
                     Some(n) if !n.is_empty() => gpu = Some(n),
-                    v => bad(v),
+                    other => bad(other),
                 }
             }
             // For testing: how much graphics memory the game has taken after a few seconds.

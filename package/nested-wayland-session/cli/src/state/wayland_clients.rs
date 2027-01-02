@@ -3,6 +3,8 @@
 //!
 //! Split out of `state.rs` to keep that file under the code-line limit.
 
+/// The compositor these callbacks hand their state to.
+use super::Compositor;
 /// The event loop's post-action,
 ///  a readable source's readiness,
 ///  and the display the source holds.
@@ -23,15 +25,19 @@ use smithay::reexports::{
 };
 /// The compositor protocol's per-client sub-state.
 use smithay::wayland::compositor::CompositorClientState;
-/// The compositor these callbacks hand their state to.
-use super::Compositor;
+/// What:
+///  `use tracing::warn;`.
+///  Structured log macro.
+/// Why:
+///  A failure while dispatching client requests is logged and the session goes on.
+use tracing::warn;
 /// The display source's callback:
 ///  dispatch the queued requests of every connected client.
 ///
 /// What:
 ///      `fn dispatch_display_clients(_readiness: Readiness, pending_display: &mut NoIoDrop<Display<Compositor>>, state: &mut Compositor) -> std::io::Result<PostAction>`.
-///  A failure ends the event loop;
-///  `run` reports it as "event loop failed".
+///  A failure is logged rather than returned to calloop,
+///  so one client's error never ends the event loop.
 ///  `Ok(PostAction::Continue)` tells calloop the source is healthy and should keep listening.
 /// Why:
 ///       This is what actually processes client protocol messages.
@@ -44,10 +50,7 @@ pub(super) fn dispatch_display_clients(
     // SAFETY: the display is never dropped while dispatching.
     let dispatched = unsafe { pending_display.get_mut().dispatch_clients(state) };
     if let Err(error) = dispatched {
-        return Err(std::io::Error::new(
-            error.kind(),
-            format!("dispatching Wayland client requests failed: {error}"),
-        ));
+        warn!("dispatching Wayland client requests failed: {error}; continuing");
     }
     return Ok(PostAction::Continue);
 }

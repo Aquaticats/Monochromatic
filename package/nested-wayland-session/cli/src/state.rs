@@ -126,6 +126,9 @@ use smithay::{
 /// The Wayland display socket's accepting thread and client handoff.
 mod accepting_wayland_clients;
 
+/// The Wayland protocol refusal and the reserve helper it shares with the accepting thread.
+mod refusing_wayland_clients;
+
 /// The methods the state itself answers for.
 mod the_compositors_methods;
 
