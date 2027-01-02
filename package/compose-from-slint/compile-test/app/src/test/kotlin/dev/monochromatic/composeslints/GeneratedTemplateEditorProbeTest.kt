@@ -53,7 +53,6 @@ class GeneratedTemplateEditorProbeTest {
         composeTestRule.waitForIdle()
         composeTestRule.runOnIdle {
             println("PROBE before: body infoV(360)=${state.body.intrinsicInfoV(360f).preferred} body kept infoV(360)=${state.body.infoV(360f).preferred} flick contentHeight=${state.flick.contentHeight.value} contentWidth=${state.flick.contentWidth.value}")
-            println("PROBE before: help top=${composeTestRule.onNodeWithTag("help-description", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top} heading top=${composeTestRule.onNodeWithText("Fields", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top}")
             SlintMeasurement.reset()
         }
         composeTestRule.runOnIdle { state.hasHelp.set(true) }
