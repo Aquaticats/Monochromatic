@@ -33,6 +33,7 @@ path = "tests/server_memory_locking/probe.rs"
 [dependencies]
 anyhow = { workspace = true }
 browser-selector-shared-by-client-and-server = { version = "=0.1.0", path = "../shared-by-client-and-server" }
+connection-between-a-client-and-its-server = { version = "=0.1.0", path = "../../connection-between-a-client-and-its-server/core-rust" }
 clap = { workspace = true, features = ["derive"] }
 gio = { workspace = true, features = ["v2_66"] }
 libc = { workspace = true }

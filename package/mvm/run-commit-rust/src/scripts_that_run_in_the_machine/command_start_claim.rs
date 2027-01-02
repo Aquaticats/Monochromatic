@@ -17,7 +17,7 @@
 /// ```ts
 /// import { posixQuotedWord } from '../run-report/guest-metrics-shell.ts';
 /// ```
-use crate::scripts_that_run_in_the_machine::shell_words_and_guest_paths::posix_quoted_word;
+use crate::one_word_quoted_for_a_posix_shell::posix_quoted_word;
 
 /// What:
 ///     Import the claim statuses and token environment name.

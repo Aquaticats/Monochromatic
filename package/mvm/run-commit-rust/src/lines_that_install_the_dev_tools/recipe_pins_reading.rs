@@ -60,7 +60,6 @@ use super::systems_the_recipe_prepares::DevToolsArchitecture;
 /// import { readToolchainPins } from './backend/run-commit/toolchain-pins.ts';
 /// ```
 use crate::tool_releases_from_the_lock::{
-    Architecture,
     download_in_lock,
     read_toolchain_pins,
     text_in_lock,
@@ -130,9 +129,8 @@ pub fn dev_tools_pins_of(
     // const lock: unknown = JSON.parse(lockText);
     // ```
     let lock: Value = serde_json::from_str(lock_text).map_err(parse_error_text)?;
-    // What:     `match architecture` maps the recipe architecture to the
-    //           release folder's architecture type; the two variants have the
-    //           same names.
+    // What:     `architecture.lock_architecture()` maps the recipe
+    //           architecture to the release folder's architecture type.
     // Why:      Every row read below belongs to the chosen architecture,
     //           and the release folder keys its rows by this type.
     //
@@ -140,10 +138,7 @@ pub fn dev_tools_pins_of(
     // ```ts
     // const artifact = LOCK_ARTIFACT_OF[architecture];
     // ```
-    let lock_arch = match architecture {
-        DevToolsArchitecture::Arm64 => Architecture::Arm64,
-        DevToolsArchitecture::X64 => Architecture::X64,
-    };
+    let lock_arch = architecture.lock_architecture();
     // What:     `download_in_lock(&lock, row, lock_arch)?` reads the row's
     //           version, URL and sha256 for the chosen architecture.
     // Why:      cargo-shadow comes from the lock and refuses in the same words

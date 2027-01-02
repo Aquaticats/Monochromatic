@@ -32,7 +32,7 @@ use std::sync::atomic::{
 /// ```ts
 /// import { writeLine } from '@monochromatic-dev/browser-selector/lines';
 /// ```
-use browser_selector_shared_by_client_and_server::lines_written_to_standard_error::write_line;
+use connection_between_a_client_and_its_server::lines_written_to_standard_error::write_line;
 
 /// What:
 ///     The line the server writes when it cannot follow a folder of the browser list.
