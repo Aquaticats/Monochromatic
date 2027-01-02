@@ -129,9 +129,10 @@ pub struct TestServer {
 impl TestServer {
     /// Makes a fresh socket path under this test process's runtime folder and names a fault.
     pub fn new(fault: Fault) -> TestServer {
-        let root: PathBuf = std::env::var_os("XDG_RUNTIME_DIR")
-            .map(PathBuf::from)
-            .unwrap_or_else(std::env::temp_dir);
+        let root: PathBuf = PathBuf::from(
+            std::env::var_os("XDG_RUNTIME_DIR")
+                .expect("the test binary has its own runtime folder"),
+        );
         static NEXT: AtomicU32 = AtomicU32::new(0);
         let index: u32 = NEXT.fetch_add(1, Ordering::Relaxed);
         let socket: PathBuf = root.join(format!("s{}-{index}.sock", std::process::id()));
@@ -179,8 +180,8 @@ impl TestServer {
             }
         };
         let work_socket: PathBuf = self.socket.clone();
-        let make_work_stick = move |bound: Duration| -> io::Result<Box<dyn Any>> {
-            let deadline: Instant = Instant::now() + bound;
+        let make_work_stick = move |time_left: Duration| -> io::Result<Box<dyn Any>> {
+            let deadline: Instant = Instant::now() + time_left;
             let mut connections: Vec<Box<dyn ServerConnection>> = Vec::new();
             for _ in 0..WORKERS {
                 let mut connection: Box<dyn ServerConnection> =
@@ -192,8 +193,8 @@ impl TestServer {
             return Ok(Box::new(connections) as Box<dyn Any>);
         };
         let end_socket: PathBuf = self.socket.clone();
-        let ask_to_end = move |bound: Duration| -> io::Result<()> {
-            let deadline: Instant = Instant::now() + bound;
+        let ask_to_end = move |time_left: Duration| -> io::Result<()> {
+            let deadline: Instant = Instant::now() + time_left;
             let mut connection: Box<dyn ServerConnection> = connect_before(&end_socket, deadline)?;
             connection.set_write_timeout(remaining_before(deadline)?)?;
             connection.set_read_timeout(remaining_before(deadline)?)?;
