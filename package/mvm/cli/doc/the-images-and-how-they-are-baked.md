@@ -619,8 +619,10 @@ An Ubuntu template carrying the dev tools has a dated name with the digest,
 `template-ubuntu-<date>-<digest>.qcow2`;
 a plain template keeps `template-ubuntu-<date>.qcow2`.
 A create never waits for a bake:
-a local libvirt create uses the newest dev-tools template of this checkout's recipe when one stands,
-else the newest dev-tools template of any recipe at once.
+a local libvirt create uses the newest dev-tools template of this checkout's recipe when one stands and is under a day old,
+else the newest dev-tools template of any recipe under a day old,
+and otherwise uses the plain template and starts a dev-tools bake,
+saying in one line that the dev-tools template it found is older than a day.
 It starts a dev-tools bake in a user unit of its own beside it only when this checkout's lock names the recipe on `main`;
 its line names the template used,
 that another recipe made it,
@@ -630,12 +632,12 @@ When no template of its own recipe stands,
 its line says no image is baked for this worktree's recipe and gives `mvm --backend libvirt update --only-what-changed` to bake one by hand.
 A checkout where `main` cannot be asked behaves as if its own lock were `main`'s.
 A recipe whose bake failed is not baked again by a create until the lock changes or an update bakes it.
-A local Podman create uses the newest Podman image of its system that stands,
+A local Podman create uses the newest Podman image of its system under a day old,
 whatever digest it carries,
 and logs one line naming the releases that differ from the caller's `chromapm.lock.json`.
-When none stands,
+When none stands under a day old,
 the create uses the plain template or plain Podman image at once,
-logs one line saying so,
+logs one line saying so (naming the image older than a day when that is why),
 and starts a dev-tools bake in a user unit of its own.
 What a bake takes and what a create saves:
 [What the Ubuntu dev tools images take to build and what they save](ubuntu-dev-tools-bake-measurements.md).
@@ -725,7 +727,9 @@ except that an Ubuntu or CachyOS dev-tools template already carrying the current
   still names the cached bytes download nothing;
 - a plain template is rebuilt only when its base image changed or the way it is baked changed,
   and the bake record beside the template records both digests;
-- a dev-tools template is rebuilt only when its recipe digest or its base image changed,
+- a dev-tools template is rebuilt when its recipe digest or its base image changed,
+  or when it is half a day old,
+  so the nightly update renews it before it reaches a day,
   except that the Windows dev-tools layer never installs Windows again
   for a tool release;
 - a plain Windows evaluation template is renewed once it is 150 days old,
@@ -740,14 +744,14 @@ from the bake stamp in its name,
 or from its file's modification time.
 The daily update runs every backend's update with `--only-what-changed`
 (`package/monorepo-task/core-exec/README.md`).
-`mvm --backend podman update` renews the Ubuntu Podman dev-tools image when its recipe digest changed,
+`mvm --backend podman update` renews the Ubuntu Podman dev-tools image when its recipe digest changed or it is half a day old,
 as does every update that renews the Ubuntu image;
 the two take turns under one lock,
 so they never build one Ubuntu Podman image at the same time.
 `mvm --backend podman update` then renews the CachyOS Podman dev-tools image,
 with or without `--only-what-changed`,
 when one of those images stands on the computer:
-it builds the current one when the recipe digest changed,
+it builds the current one when the recipe digest changed or it is half a day old,
 then removes each older one that no container uses,
 and says which one it kept for a container.
 When none stands,

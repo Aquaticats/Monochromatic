@@ -80,6 +80,8 @@ const NO_BAKE_FOR_THIS_WORKTREE = 'no image is baked for this worktree\'s recipe
  One line a create logs when no dev-tools template stands, naming the plain
  template it uses and whether the background bake started.
 
+ @param expiredTemplatePath - newest standing dev-tools template older than a day, when one stands
+
  @param failedBefore - whether an earlier bake of this recipe failed
 
  @param offMain - whether this worktree's lock differs from main's
@@ -100,6 +102,7 @@ const NO_BAKE_FOR_THIS_WORKTREE = 'no image is baked for this worktree\'s recipe
  ```
  */
 export function devToolsPlainFallbackLine({
+  expiredTemplatePath,
   failedBefore = false,
   offMain = false,
   plainTemplatePath,
@@ -107,6 +110,7 @@ export function devToolsPlainFallbackLine({
   started,
   system = 'ubuntu',
 }: {
+  readonly expiredTemplatePath?: string;
   readonly failedBefore?: boolean;
   readonly offMain?: boolean;
   readonly plainTemplatePath: string;
@@ -121,7 +125,9 @@ export function devToolsPlainFallbackLine({
   /**
    What the line says about the plain template.
    */
-  const head = `no dev-tools template stands for ${root}, so this create uses the plain template ${plainTemplatePath}`;
+  const head = (expiredTemplatePath === undefined)
+    ? `no dev-tools template stands for ${root}, so this create uses the plain template ${plainTemplatePath}`
+    : `the dev-tools template ${expiredTemplatePath} is older than a day, so this create uses the plain template ${plainTemplatePath}`;
   if (offMain)
     return `${head}; ${NO_BAKE_FOR_THIS_WORKTREE}`;
   if (failedBefore)

@@ -99,6 +99,7 @@ const {
   devToolsReleaseRowsFromLock,
   ensureLinuxTemplate,
   ensureTemplate,
+  ensureTemplateAt,
   IMAGES,
   readDevToolsTemplateReleases,
   recordDevToolsTemplateBakeFailure,
@@ -596,7 +597,7 @@ await describe({
         /**
          Template path the create chose.
          */
-        const chosen = await ensureTemplate(devToolsUbuntuSpec(), { nowMs, },);
+        const chosen = await ensureTemplateAt({ nowMs, spec: devToolsUbuntuSpec(), },);
         expect(chosen,).not.toBe(standing,);
         expect(await readFile(standing, 'utf8',),).toBe(WHOLE_TEMPLATE,);
         /**
@@ -656,11 +657,15 @@ await describe({
          */
         const digest = 'a'.repeat(32,);
         /**
+         Clock reading the standing template was baked at, an hour before this run.
+         */
+        const bakedMoment = new Date(Date.now() - MS_PER_HOUR,);
+        /**
          Template path the create must pick.
          */
         const templatePath = join(
           images,
-          `template-ubuntu-2026-12-23T00-00-00.000Z-${digest}.qcow2`,
+          `template-ubuntu-${bakedMoment.toISOString().replaceAll(':', '-')}-${digest}.qcow2`,
         );
         await writeFile(templatePath, '',);
         /**

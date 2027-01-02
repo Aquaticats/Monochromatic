@@ -32,6 +32,8 @@ type InfoLogger = { readonly info: (message: string,) => void; };
 
  @param rl - logger to report through
 
+ @param nowMs - current clock reading, in milliseconds since the Unix epoch
+
  @example
  ```ts
  await updateEntriesOnlyWhatChanged({ entries: [['alpine', IMAGES.alpine]], rl });
@@ -39,12 +41,14 @@ type InfoLogger = { readonly info: (message: string,) => void; };
  */
 export async function updateEntriesOnlyWhatChanged({
   entries,
+  nowMs = Date.now(),
   rl,
 }: {
   readonly entries: readonly (readonly [
     string,
     FixedImageSpec,
   ])[];
+  readonly nowMs?: number;
   readonly rl: InfoLogger;
 },): Promise<void> {
   /**
@@ -55,6 +59,7 @@ export async function updateEntriesOnlyWhatChanged({
     // oxlint-disable-next-line no-await-in-loop -- images refresh sequentially to avoid resource contention
     await renewOneImageOnlyWhatChanged({
       name,
+      nowMs,
       outcomes,
       rl,
       spec,

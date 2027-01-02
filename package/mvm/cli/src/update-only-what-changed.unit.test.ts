@@ -579,7 +579,7 @@ async function seedPodmanCurrent(current: string,): Promise<void> {
     JSON.stringify({
       builds: [],
       containers: [],
-      images: [{ Created: 1, RepoTags: [current,], },],
+      images: [{ Created: Math.floor(Date.now() / 1_000), RepoTags: [current,], },],
     }),
   );
 }

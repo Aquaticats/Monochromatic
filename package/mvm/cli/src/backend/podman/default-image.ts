@@ -8,6 +8,11 @@
 import { rm, } from 'node:fs/promises';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import {
+  localDevToolsImageIsTooOld,
+  localDevToolsImageNeedsNightlyRenewal,
+} from '../../local-dev-tools-image-age.ts';
+import { MS_PER_SECOND, } from '@monochromatic-dev/const-core/ts';
 import { IMAGES_DIR, } from '../../config.ts';
 import { devToolsLockRoot, } from '../../dev-tools-image.ts';
 import { devToolsRecipeOf, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe.ts';
@@ -100,6 +105,8 @@ const l = tagged({ tag: 'mvm', },);
 
  @param system - system whose dev-tools image to choose, Ubuntu when omitted
 
+ @param nowMs - current clock reading, in milliseconds since the Unix epoch
+
  @param arch - host architecture in `process.arch` spelling, or the running process's when absent
 
  @param l - logger the CachyOS image choice logs to, or the shared logger when absent
@@ -118,9 +125,11 @@ const l = tagged({ tag: 'mvm', },);
 export async function ensureDefaultPodmanImage({
   arch,
   l: choiceLogger,
+  nowMs = Date.now(),
   readLoader,
   system = 'ubuntu',
 }: {
+  readonly nowMs?: number;
   readonly system?: DevToolsSystem;
 } & PodmanCachyosImageOptions = {},): Promise<string> {
   /**
@@ -153,9 +162,18 @@ export async function ensureDefaultPodmanImage({
    */
   const existing = await listPodmanDevToolsImages(system,);
   /**
-   The newest existing image, absent when none is built.
+   Dev-tools images under a day old, newest first.
    */
-  const [newest] = existing;
+  const fresh = existing.filter(function freshImage(entry,) {
+    return !localDevToolsImageIsTooOld({
+      madeAtMs: (entry.created * MS_PER_SECOND),
+      nowMs,
+    },);
+  },);
+  /**
+   The newest fresh image, absent when none is usable.
+   */
+  const [newest] = fresh;
   if (newest !== undefined) {
     /**
      Digest the chosen image's reference carries.
@@ -192,7 +210,12 @@ export async function ensureDefaultPodmanImage({
    Plain image this create uses while the bake runs, or when no bake could start.
    */
   const fallback = await plainImage();
+  /**
+   Newest standing dev-tools image, present only when one stands.
+   */
+  const [oldest] = existing;
   rl.info(podmanImagePlainFallbackLine({
+    ...((oldest === undefined) ? {} : { expiredImage: oldest.reference, }),
     plainImage: fallback,
     root,
     started,
@@ -208,6 +231,8 @@ export async function ensureDefaultPodmanImage({
 
  @param system - system the image prepares, Ubuntu when omitted
 
+ @param nowMs - current clock reading, in milliseconds since the Unix epoch
+
  @throws Error when the lock cannot be read or the build fails
 
  @example
@@ -216,8 +241,10 @@ export async function ensureDefaultPodmanImage({
  ```
  */
 export async function bakePodmanDevToolsImage({
+  nowMs = Date.now(),
   system = 'ubuntu',
 }: {
+  readonly nowMs?: number;
   readonly system?: DevToolsSystem;
 } = {},): Promise<void> {
   /**
@@ -239,10 +266,21 @@ export async function bakePodmanDevToolsImage({
    Dev-tools images already built, whatever digest they carry.
    */
   const existing = await listPodmanDevToolsImages(system,);
-  if (existing.length > 0) {
-    rl.info(`a dev-tools Podman image already stands at ${existing[0]
-      ?.reference
-      ?? ''}, so no build runs`,);
+  /**
+   Dev-tools images under a day old, newest first.
+   */
+  const fresh = existing.filter(function freshImage(entry,) {
+    return !localDevToolsImageIsTooOld({
+      madeAtMs: (entry.created * MS_PER_SECOND),
+      nowMs,
+    },);
+  },);
+  /**
+   Newest fresh standing image, present only when one stands.
+   */
+  const [newestFresh] = fresh;
+  if (newestFresh !== undefined) {
+    rl.info(`a dev-tools Podman image already stands at ${newestFresh.reference}, so no build runs`,);
     return;
   }
   /**
@@ -256,6 +294,7 @@ export async function bakePodmanDevToolsImage({
    Reference the build makes.
    */
   const built = await ensurePodmanDevToolsImage({
+    rebuild: existing.length > 0,
     root,
     system,
   },);
@@ -334,6 +373,8 @@ async function podmanImageInUse(reference: string,): Promise<boolean> {
 
  @param system - system whose image to renew, Ubuntu when omitted
 
+ @param nowMs - current clock reading, in milliseconds since the Unix epoch
+
  @returns the current image reference, or the plain one when no lock is found
 
  @throws Error when the lock cannot be read, listing fails, or a build fails
@@ -344,8 +385,10 @@ async function podmanImageInUse(reference: string,): Promise<boolean> {
  ```
  */
 export async function updatePodmanDevToolsImage({
+  nowMs = Date.now(),
   system = 'ubuntu',
 }: {
+  readonly nowMs?: number;
   readonly system?: DevToolsSystem;
 } = {},): Promise<string> {
   /**
@@ -386,11 +429,20 @@ export async function updatePodmanDevToolsImage({
    Dev-tools images already built for this system.
    */
   const before = await listPodmanDevToolsImages(system,);
-  if (!before.some(function isCurrent(entry,) {
+  /**
+   Standing entry of the current reference, when one stands.
+   */
+  const currentEntry = before.find(function isCurrent(entry,) {
     return entry.reference === currentReference;
-  },)) {
+  },);
+  if ((currentEntry === undefined)
+    || localDevToolsImageNeedsNightlyRenewal({
+      madeAtMs: (currentEntry.created * MS_PER_SECOND),
+      nowMs,
+    },)) {
     rl.info(`building podman dev-tools image ${currentReference}`,);
     await ensurePodmanDevToolsImage({
+      rebuild: currentEntry !== undefined,
       root,
       system,
     },);

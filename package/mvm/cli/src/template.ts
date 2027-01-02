@@ -34,8 +34,11 @@ import {
   NO_FIXED_IMAGE_TEMPLATE,
 } from './fixed-image-templates.ts';
 import { removeOldFixedImageTemplates, } from './fixed-image-template-removal.ts';
+import {
+  devToolsTemplateIsTooOld,
+  freshDevToolsTemplates,
+} from './local-dev-tools-template-choice.ts';
 import { moveImagesIntoTheCacheFolder, } from './move-images-into-the-cache-folder.ts';
-import { reactosTemplateForCreate, } from './reactos-templates.ts';
 import {
   NO_RECIPE_DIGEST,
   storedImageChoiceOf,
@@ -45,7 +48,6 @@ import { NO_LOCK_ROOT, } from './backend/run-commit/run-commit-work-needs.ts';
 import type {
   FixedImageSpec,
   LinuxImageSpec,
-  ResolvedImage,
 } from './registry.ts';
 import { ensureLinuxTemplate, } from './template-linux.ts';
 import { ensureWindowsTemplate, } from './template-windows.ts';
@@ -82,17 +84,24 @@ const l = tagged({ tag: 'mvm', },);
  
  @param spec - Image specification from the registry
  
+ @param nowMs - current clock reading, in milliseconds since the Unix epoch
+ 
  @returns Absolute path to the template qcow2 image
  
  @throws Error when template creation fails
  
  @example
  ```ts
- const linuxTemplate = await ensureTemplate(IMAGES['ubuntu']);
- const windowsTemplate = await ensureTemplate(IMAGES['windows']);
+ const linuxTemplate = await ensureTemplateAt({ nowMs: Date.now(), spec: IMAGES['ubuntu'] });
  ```
  */
-export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
+export async function ensureTemplateAt({
+  nowMs = Date.now(),
+  spec,
+}: {
+  readonly nowMs?: number;
+  readonly spec: FixedImageSpec;
+},): Promise<string> {
   /**
    Tagged logger so template-baking messages name the call site.
    */
@@ -162,22 +171,15 @@ export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
      */
     const templates = await installedFixedImageTemplates(spec,);
     /**
-     Standing templates with the recipe digest each name carries.
+     Fresh standing templates with the digest each name carries and the newest one older than a day.
      */
-    const images = templates.flatMap(function templateWithDigest(template,) {
-      /**
-       Recipe digest the template's name carries.
-       */
-      const templateDigest = devToolsDigestOfTemplateName({
-        name: template.name,
-        spec,
-      },);
-      return ((typeof templateDigest) === 'string')
-        ? [{
-          digest: templateDigest,
-          path: template.path,
-        },]
-        : [];
+    const {
+      expiredTemplatePath,
+      images,
+    } = await freshDevToolsTemplates({
+      nowMs,
+      spec,
+      templates,
     },);
     /**
      Template this create boots and whether a bake starts beside it.
@@ -267,6 +269,7 @@ export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
       root,
       started,
       system,
+      ...(expiredTemplatePath === undefined ? {} : { expiredTemplatePath, }),
     },),);
     return plainPath;
   }
@@ -283,6 +286,30 @@ export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
   }
 
   return await bakeTemplate(spec,);
+}
+
+/**
+ Ensures a template image exists for the given image spec, judging a standing
+ dev-tools template at the current clock.
+
+ {@inheritDoc ensureTemplateAt}
+
+ @param spec - Image specification from the registry
+
+ @returns Absolute path to the template qcow2 image
+
+ @throws Error when template creation fails
+
+ @example
+ ```ts
+ const linuxTemplate = await ensureTemplate(IMAGES['ubuntu']);
+ ```
+ */
+export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
+  return await ensureTemplateAt({
+    nowMs: Date.now(),
+    spec,
+  },);
 }
 
 /**
@@ -332,6 +359,8 @@ async function plainTemplateFor({
  @param force - bake a dev-tools template even when its name already carries
  the current recipe digest, because its base image changed
  
+ @param nowMs - current clock reading, in milliseconds since the Unix epoch
+ 
  @returns Absolute path to the new dated template qcow2 image
  
  @throws Error when template creation fails, leaving any cached template whole
@@ -344,9 +373,11 @@ async function plainTemplateFor({
 export async function refreshTemplate(
   {
     force = false,
+    nowMs = Date.now(),
     spec,
   }: {
     readonly force?: boolean;
+    readonly nowMs?: number;
     readonly spec: FixedImageSpec;
   },
 ): Promise<string> {
@@ -411,7 +442,11 @@ export async function refreshTemplate(
       },);
       if ((!force)
         && (newestDigest !== NO_DEV_TOOLS_DIGEST)
-        && (newestDigest === recipeDigest)) {
+        && (newestDigest === recipeDigest)
+        && (!(await devToolsTemplateIsTooOld({
+          nowMs,
+          templatePath: newest,
+        },)))) {
         rl.info(`template ${newest} already holds dev-tools digest ${recipeDigest}, so update leaves it`,);
         await removeOldFixedImageTemplates({
           keepPath: newest,
@@ -459,40 +494,4 @@ async function bakeTemplate(spec: FixedImageSpec,): Promise<string> {
     === 'windows')
     return await ensureWindowsTemplate(spec,);
   return await ensureLinuxTemplate(spec,);
-}
-
-/**
- The template a create makes its guest's disk over, and what the create should say
- about it: a registry image's baked template, the ReactOS build a create chose
- (`reactos-templates.ts`), or a person's own template file.
-
- @param resolved - the image as `resolveImage` answered it
-
- @returns the template's path and the sentences to print about it
-
- @throws Error when a template cannot be had
-
- @example
- ```ts
- const { notes, templatePath } = await templateForCreate(await resolveImage('reactos'));
- ```
- */
-export async function templateForCreate(resolved: ResolvedImage,): Promise<{
-  readonly notes: readonly string[];
-  readonly templatePath: string;
-}> {
-  if (resolved.kind === 'custom') {
-    return {
-      notes: [],
-      templatePath: resolved.customTemplatePath,
-    };
-  }
-  if (resolved.spec
-    .osFamily
-    === 'reactos')
-    return await reactosTemplateForCreate({ spec: resolved.spec, },);
-  return {
-    notes: [],
-    templatePath: await ensureTemplate(resolved.spec,),
-  };
 }

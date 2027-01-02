@@ -795,11 +795,12 @@ await describe({
          */
         const ubuntuOld = `${PODMAN_DEV_TOOLS_IMAGE_NAME}:older`;
         const cachyosOld = `${PODMAN_DEV_TOOLS_CACHYOS_IMAGE_NAME}:older`;
+        const nowSeconds = Math.floor(Date.now() / 1_000,);
         await writeFakeState({
           images: [
-            { Created: 1, RepoTags: [ubuntuOld,], },
-            { Created: 2, RepoTags: [cachyosCurrent,], },
-            { Created: 3, RepoTags: [cachyosOld,], },
+            { Created: nowSeconds - 7_200, RepoTags: [ubuntuOld,], },
+            { Created: nowSeconds - 3_600, RepoTags: [cachyosCurrent,], },
+            { Created: nowSeconds - 1_800, RepoTags: [cachyosOld,], },
           ],
         },);
         expect(await updatePodmanDevToolsImage({ system: 'cachyos', },),).toBe(cachyosCurrent,);
@@ -814,10 +815,10 @@ await describe({
         expect(afterCachyosUpdate,).toContain(ubuntuOld,);
         await writeFakeState({
           images: [
-            { Created: 1, RepoTags: [ubuntuOld,], },
-            { Created: 2, RepoTags: [ubuntuCurrent,], },
-            { Created: 3, RepoTags: [cachyosOld,], },
-            { Created: 4, RepoTags: [cachyosCurrent,], },
+            { Created: nowSeconds - 7_200, RepoTags: [ubuntuOld,], },
+            { Created: nowSeconds - 3_600, RepoTags: [ubuntuCurrent,], },
+            { Created: nowSeconds - 1_800, RepoTags: [cachyosOld,], },
+            { Created: nowSeconds - 900, RepoTags: [cachyosCurrent,], },
           ],
         },);
         expect(await updatePodmanDevToolsImage(),).toBe(ubuntuCurrent,);

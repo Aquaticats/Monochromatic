@@ -73,6 +73,8 @@ const SUBJECT = 'the Podman dev-tools image build';
  One line a create logs when no dev-tools Podman image stands, naming the plain
  image it uses and whether the background build started.
 
+ @param expiredImage - newest standing dev-tools image older than a day, when one stands
+
  @param root - folder holding the caller's lock
 
  @param started - whether the background build unit started
@@ -89,11 +91,13 @@ const SUBJECT = 'the Podman dev-tools image build';
  ```
  */
 export function podmanImagePlainFallbackLine({
+  expiredImage,
   plainImage = PODMAN_BASE_IMAGE,
   root,
   started,
   unitName = PODMAN_DEV_TOOLS_BAKE_UNIT,
 }: {
+  readonly expiredImage?: string;
   readonly root: string;
   readonly started: boolean;
   readonly plainImage?: string;
@@ -102,7 +106,9 @@ export function podmanImagePlainFallbackLine({
   /**
    What the line says about the plain image.
    */
-  const head = `no dev-tools Podman image stands for ${root}, so this create uses the plain image ${plainImage}`;
+  const head = (expiredImage === undefined)
+    ? `no dev-tools Podman image stands for ${root}, so this create uses the plain image ${plainImage}`
+    : `the dev-tools Podman image ${expiredImage} is older than a day, so this create uses the plain image ${plainImage}`;
   return started
     ? `${head} and started a dev-tools image build in the background unit ${unitName}.service`
     : `${head}; the dev-tools image build could not start`;

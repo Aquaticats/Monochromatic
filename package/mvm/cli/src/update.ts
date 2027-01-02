@@ -78,6 +78,11 @@ export type UpdateOptions = {
    recipe digest.
    */
   readonly onlyWhatChanged?: boolean;
+  /**
+   Current clock reading, in milliseconds since the Unix epoch; the evening
+   update's tests hand one in so no image is waited a day for.
+   */
+  readonly nowMs?: number;
 };
 
 /**
@@ -92,9 +97,11 @@ export type UpdateOptions = {
  @throws Error when the lock cannot be read, listing fails, or a build fails
  */
 async function renewPodmanDevToolsIfUbuntuSelected({
+  nowMs,
   rl,
   selectedEntries,
 }: {
+  readonly nowMs: number;
   readonly rl: { readonly info: (message: string,) => void; };
   readonly selectedEntries: readonly FixedImageEntry[];
 },): Promise<void> {
@@ -109,7 +116,7 @@ async function renewPodmanDevToolsIfUbuntuSelected({
   /**
    Current Podman dev-tools image reference, baked when its digest changed.
    */
-  const podmanImage = await updatePodmanDevToolsImage();
+  const podmanImage = await updatePodmanDevToolsImage({ nowMs, },);
   rl.info(`podman dev-tools image is ${podmanImage}`,);
 }
 
@@ -163,7 +170,10 @@ async function renewPodmanDevToolsIfUbuntuSelected({
  await update({ onlyWhatChanged: true });
  ```
  */
-export async function update({ onlyWhatChanged = false, }: UpdateOptions = {},): Promise<void> {
+export async function update({
+  nowMs = Date.now(),
+  onlyWhatChanged = false,
+}: UpdateOptions = {},): Promise<void> {
   /**
    Logger scoped to this update call so each per-image step is namespaced.
    */
@@ -194,10 +204,12 @@ export async function update({ onlyWhatChanged = false, }: UpdateOptions = {},):
   const [cachyos,] = await Promise.allSettled([
     renewTheCachyosImagesOfAnUpdate({
       names: cachyosImagesToRenew(),
+      nowMs,
       onlyWhatChanged,
     },),
   ],);
   await renewRegistryImages({
+    nowMs,
     onlyWhatChanged,
     rl,
   },);
@@ -216,9 +228,11 @@ export async function update({ onlyWhatChanged = false, }: UpdateOptions = {},):
  @throws Error when a download, a build or a template creation fails
  */
 async function renewRegistryImages({
+  nowMs,
   onlyWhatChanged,
   rl,
 }: {
+  readonly nowMs: number;
   readonly onlyWhatChanged: boolean;
   readonly rl: { readonly info: (message: string,) => void; };
 },): Promise<void> {
@@ -239,9 +253,11 @@ async function renewRegistryImages({
   if (onlyWhatChanged) {
     await updateEntriesOnlyWhatChanged({
       entries: selectedEntries,
+      nowMs,
       rl,
     },);
     await renewPodmanDevToolsIfUbuntuSelected({
+      nowMs,
       rl,
       selectedEntries,
     },);
@@ -277,11 +293,15 @@ async function renewRegistryImages({
      Path of the new dated template this image's update published.
      */
     // oxlint-disable-next-line no-await-in-loop -- templates must build sequentially to avoid resource contention
-    const templatePath = await refreshTemplate({ spec, },);
+    const templatePath = await refreshTemplate({
+      nowMs,
+      spec,
+    },);
     rl.info(`template for ${name} rebuilt successfully at ${templatePath}`,);
   }
 
   await renewPodmanDevToolsIfUbuntuSelected({
+    nowMs,
     rl,
     selectedEntries,
   },);

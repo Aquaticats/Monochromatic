@@ -48,8 +48,8 @@ Each host that offers containers has its route:
    else plain `cachyos`),
    and refuses that name on a host that is not x86-64;
    `--image cachyos` makes the container from the CachyOS dev-tools image,
-   uses the plain CachyOS image at once and starts a bake in its own background unit when none stands,
-   and takes the newest CachyOS dev-tools image when one stands.
+   uses the plain CachyOS image at once and starts a bake in its own background unit when none under a day old stands,
+   and takes the newest CachyOS dev-tools image under a day old when one stands.
 - **Beam's container sandbox** (`beam-container`):
    made on the cheapest capacity tier with room,
    spot before shared before performance,
