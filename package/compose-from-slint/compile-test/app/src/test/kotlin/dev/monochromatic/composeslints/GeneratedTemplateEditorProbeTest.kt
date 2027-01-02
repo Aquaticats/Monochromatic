@@ -104,6 +104,11 @@ class GeneratedTemplateEditorProbeTest {
         val level5 = VerticalLayoutState().apply { cells = { listOf(SlintBoxCell(source = level4)) } }
         composeTestRule.setContent {
             Box(Modifier.requiredSize(360.dp, 800.dp)) {
+                Box(Modifier.layout { measurable, constraints ->
+                    val observed = leaf.value
+                    val placeable = measurable.measure(constraints)
+                    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                }) {
                 Box(Modifier.fillMaxWidth().wrapContentHeight(unbounded = true)) {
                     SlintVerticalLayout(state = level5) {
                         Cell(source = level4) {
@@ -120,6 +125,7 @@ class GeneratedTemplateEditorProbeTest {
                             }
                         }
                     }
+                }
                 }
             }
         }
