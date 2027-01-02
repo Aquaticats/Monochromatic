@@ -1152,6 +1152,7 @@ class Prop<T>(
         if (SlintPropEvaluations.enabled) SlintPropEvaluations.recordObserve(this)
         // A value different from the last run value queues the callback.
         if (value != lastChangeValue) {
+            println("PROBOBS value=$value last=$lastChangeValue pending=$changePending")
             scheduleChange()
         }
     }
