@@ -6457,6 +6457,8 @@ files(
     name="external_inputs_package_mvm_cli",
     sources=[
         "doc/troubleshooting/libvirt-undefine-leaves-an-active-domain-running.md",
+        "package/cargo-shadow/cli/Cargo.lock",
+        "package/cargo-shadow/cli/Cargo.toml",
         "package/gradle/switch-library-sites/switch-library-sites.gradle.kts",
         "package/monorepo-task/core-exec/src/processor-allowance.ts",
         "package/mvm/cli-rust/src/backend_refusal.rs",
