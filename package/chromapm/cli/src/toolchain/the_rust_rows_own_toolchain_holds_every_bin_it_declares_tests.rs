@@ -401,7 +401,7 @@ impl Component {
 }
 
 // What:
-// `const THE_COMPONENTS: [Component; 8]` is every component this file's controls need,
+// `const THE_COMPONENTS: [Component; 9]` is every component this file's controls need,
 // with the programs its manifest lists and the manifest's own name.
 // Why:
 // The programs a component installs are what decides whether the row's `bins` can resolve,
@@ -422,7 +422,7 @@ impl Component {
 // ```ts
 // const theComponents: readonly Component[] = [ ... ];
 // ```
-const THE_COMPONENTS: [Component; 8] = [
+const THE_COMPONENTS: [Component; 9] = [
     // `cargo` is the profile's own compiler driver, from `manifest-cargo-<triple>`.
     Component {
         name: "cargo",
@@ -516,27 +516,27 @@ const THE_COMPONENTS: [Component; 8] = [
 const THE_MINIMAL_PROFILES_COMPONENTS: [&str; 3] = ["rustc", "cargo", "rust-std"];
 
 // What:
-// `const THE_COMPONENT_LISTING_THIS_MACHINES_RUSTUP_PRINTS: [&str; 11]` is what
-// `rustup component list --installed --toolchain nightly-2026-12-23` printed on this machine.
+// `const THE_COMPONENT_LISTING_THIS_MACHINES_RUSTUP_PRINTS: [&str; 12]` is what
+// `rustup component list --installed --toolchain nightly-2027-01-02` printed on this machine.
 // Why:
 // The stand-in listing the controls answer with is derived, so this capture is what checks the
 // derivation: a spelling this list does not hold is one no real rustup would print.
 // Gotcha:
-// The lines are a real capture, taken again on 2026-12-23T03:26:45-05:00 (rustup 1.29.4),
-// because the row's `rustTargets` had gained a target:
-// a new target in the row needs a new capture.
+// The lines are a real capture, taken again on 2027-01-02T08:31:35-05:00 (rustup 1.29.4),
+// because the row's `rustComponents` had gained `rust-analyzer`:
+// a new component or target in the row needs a new capture.
 // That toolchain holds a profile's components, the row's declared ones,
-// `rustfmt` (which that machine had added by hand),
 // and one standard library for each of the row's `rustTargets`.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // const theComponentListingThisMachinesRustupPrints = [...];
 // ```
-const THE_COMPONENT_LISTING_THIS_MACHINES_RUSTUP_PRINTS: [&str; 11] = [
+const THE_COMPONENT_LISTING_THIS_MACHINES_RUSTUP_PRINTS: [&str; 12] = [
     "cargo-x86_64-unknown-linux-gnu",
     "clippy-x86_64-unknown-linux-gnu",
     "llvm-tools-x86_64-unknown-linux-gnu",
+    "rust-analyzer-x86_64-unknown-linux-gnu",
     "rust-src",
     "rust-std-aarch64-linux-android",
     "rust-std-x86_64-linux-android",

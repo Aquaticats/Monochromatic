@@ -27,7 +27,10 @@ fn a_long_folder_gives_way_to_the_name() {
     let shared = fixture(6);
     let window = &shared.window;
     let name = "path.d.ts";
-    show(window, &format!("/{}{name}", "long-directory-name/".repeat(60)));
+    show(
+        window,
+        &format!("/{}{name}", "long-directory-name/".repeat(60)),
+    );
     for (width, height) in [(1100.0, 660.0), (480.0, 320.0)] {
         resize(window, width, height);
         settle(window);
