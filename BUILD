@@ -6472,6 +6472,11 @@ files(
     sources=[
         "package/mvm/cli/src/backend/beam-failure.ts",
         "package/mvm/cli/src/backend/beam/fixture.beam-cli-stand-in.ts",
+        "package/mvm/cli/src/backend/disk-size-providers.ts",
+        "package/mvm/cli/src/backend/machine-kind.ts",
+        "package/mvm/cli/src/backend/memory-for-a-rented-machine.ts",
+        "package/mvm/cli/src/backend/rental-kind.ts",
+        "package/mvm/cli/src/backend/which-providers-meet-a-need.ts",
         "package/mvm/cli/src/cli.ts",
         "package/mvm/cli/src/fixture.fake-virsh.ts",
         "package/mvm/cli/src/fixture.fake-podman.ts",

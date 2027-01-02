@@ -1,20 +1,11 @@
 //! What:
 //!     How a rented machine is billed,
 //!     what each place sells,
-//!     and the
-//!     refusals a rental word earns.
+//!     and the refusals a rental word earns.
 //! Why:
 //!     Every place reads the same rental words and sells the kinds the one
 //!     provider table in `provider_offers.rs` gives it.
 
-// What: `use super::provider_offers::{...}` brings the rental kind, its word
-//       list and the row lookup into this file.
-// Why:  this file never branches on a provider's name; the table answers it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { SOLD_RENTALS, RentalKind, RENTAL_KINDS } from './provider_offers.ts';
-// ```
 /// Every rental word `--rental` accepts,
 /// in the order help lists them.
 ///
@@ -23,6 +14,17 @@
 /// export const RENTAL_KINDS = ['spot', 'on-demand'];
 /// ```
 pub use super::provider_offers::RENTAL_KINDS;
+/// Import the rental kind and the provider table lookup.
+/// What:
+///     `RentalKind` names the two billing kinds and `offers_of` finds one row of the provider table by backend word.
+/// Why:
+///     This file never branches on a provider's name;
+/// the table answers it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SOLD_RENTALS, RentalKind, RENTAL_KINDS } from './provider_offers.ts';
+/// ```
 use super::provider_offers::{
     RentalKind,
     offers_of,
@@ -59,8 +61,7 @@ pub fn rental_of_cli_options(
     return Ok(Some(RentalKind::OnDemand));
 }
 
-/// Why auto cannot choose this computer or a host place when a rental kind
-/// was asked for.
+/// Why auto cannot choose this computer or a host place when a rental kind was asked for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -162,8 +163,7 @@ pub fn refuse_rental_beside_source(
 }
 
 /// Refuses `--rental` on a command that named a backend renting nothing,
-/// or
-/// beside a `--from` source machine,
+/// or beside a `--from` source machine,
 /// before the backend is loaded.
 ///
 /// In TS you'd write (pseudocode):

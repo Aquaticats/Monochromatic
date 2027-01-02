@@ -1,19 +1,14 @@
 //! What:
 //!     The one table of what each provider offers:
-//!     the needs its machines
-//!     cannot meet,
+//!     the needs its machines cannot meet,
 //!     whether it can choose a disk size,
-//!     which rental kinds it
-//!     sells,
+//!     which rental kinds it sells,
 //!     and where its machines run when it rents nothing.
 //! Why:
 //!     Every rule in this folder reads this table,
-//!     so no rule branches on a
-//!     provider's name and no second table of providers stands beside it.
-//!     The sentences are copied from the TypeScript maps in
-//!     `which-providers-meet-a-need.ts`,
-//!     `disk-size-providers.ts` and
-//!     `rental-kind.ts` in `package/mvm/cli/src/backend`.
+//!     so no rule branches on a provider's name and no second table of providers stands beside it.
+//!     The sentences are copied from the TypeScript maps in `which-providers-meet-a-need.ts`,
+//!     `disk-size-providers.ts` and `rental-kind.ts` in `package/mvm/cli/src/backend`.
 
 /// How a rented machine is billed.
 ///
@@ -29,6 +24,12 @@ pub enum RentalKind {
     OnDemand,
 }
 
+/// The word today's program prints or reads for each rental kind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RentalKind = 'spot' | 'on-demand';
+/// ```
 impl RentalKind {
     /// The word today's program gives this kind.
     ///
@@ -110,8 +111,7 @@ pub(super) struct ProviderOffers {
     /// empty when it rents nothing.
     pub(super) sells: &'static [RentalKind],
     /// Where machines run when this provider rents nothing,
-    /// or nothing when
-    /// the command refusal leaves it alone.
+    /// or nothing when the command refusal leaves it alone.
     pub(super) runs_on: Option<&'static str>,
 }
 

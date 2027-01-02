@@ -1,16 +1,12 @@
 //! What:
-//!     The memory a rented machine is asked for when the caller names
-//!     processors and no memory:
+//!     The memory a rented machine is asked for when the caller names processors and no memory:
 //!     one number per processor,
-//!     written once for
-//!     every place that rents.
+//!     written once for every place that rents.
 //! Why:
 //!     A caller's own `--memory` always wins;
-//!     a request that names neither
-//!     number keeps the default floors,
+//!     a request that names neither number keeps the default floors,
 //!     4 vCPUs and 8 GiB,
-//!     which this ratio
-//!     gives as 4 times 2.
+//!     which this ratio gives as 4 times 2.
 
 /// Memory each requested processor asks for,
 /// in gibibytes.

@@ -3,8 +3,7 @@
 //!     from the needs it declares.
 //! Why:
 //!     A job that declares no need runs in a container;
-//!     any declared need
-//!     keeps it on a virtual machine,
+//!     any declared need keeps it on a virtual machine,
 //!     and an unknown need is refused by name.
 
 /// Every need a job may declare,
@@ -38,6 +37,12 @@ pub enum MachineKind {
     VirtualMachine,
 }
 
+/// The words today's program prints for each machine kind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// kind === 'container' ? 'container' : 'virtual-machine'
+/// ```
 impl MachineKind {
     /// The word today's program gives this kind.
     ///

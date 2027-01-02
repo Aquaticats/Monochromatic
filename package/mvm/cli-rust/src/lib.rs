@@ -28,8 +28,7 @@ pub mod command_line;
 
 /// Says which providers meet a need,
 /// a disk size,
-/// a kind of machine and a kind
-/// of rental,
+/// a kind of machine and a kind of rental,
 /// in today's sentences.
 /// What:
 ///     The folder reads one table of what each provider offers and has no file,

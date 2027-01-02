@@ -3,19 +3,15 @@
 //!     without reading any file or starting any program,
 //!     which providers meet a need,
 //!     a disk size,
-//!     a kind of machine and a kind
-//!     of rental,
+//!     a kind of machine and a kind of rental,
 //!     in today's sentences and today's provider order.
 //! Why:
 //!     Beam,
-//!     Google Cloud and Podman creates already hold pieces of these
-//!     answers in their own folders;
+//!     Google Cloud and Podman creates already hold pieces of these answers in their own folders;
 //!     the rest stands here beside them,
-//!     in one
-//!     table no provider folder has to import another provider folder for.
+//!     in one table no provider folder has to import another provider folder for.
 //!     This folder knows every provider,
-//!     so it sits in the library beside
-//!     `command_line`,
+//!     so it sits in the library beside `command_line`,
 //!     and the binary reaches it through the library crate.
 //!
 //! Files in this folder,

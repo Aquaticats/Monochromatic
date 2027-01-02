@@ -5,14 +5,16 @@
 //!     A need a provider lacks leaves it out before anything is rented;
 //!     every answer comes from the one provider table in `provider_offers.rs`.
 
-// What: `use super::provider_offers::{...}` brings the table and its lookup
-//       into this file; `offers_of` finds one row and `PROVIDERS` is the table.
-// Why:  this file reads provider offers and never branches on a provider's name.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { WHY_A_PROVIDER_LACKS_A_NEED, PROVIDERS_THAT_MEET_A_NEED } from './provider_offers.ts';
-// ```
+/// Import the provider table and its lookup.
+/// What:
+///     `PROVIDERS` is the one table of provider offers and `offers_of` finds one row by backend word.
+/// Why:
+///     This file reads provider offers and never branches on a provider's name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WHY_A_PROVIDER_LACKS_A_NEED, PROVIDERS_THAT_MEET_A_NEED } from './provider_offers.ts';
+/// ```
 use super::provider_offers::{
     PROVIDERS,
     offers_of,
@@ -101,8 +103,7 @@ fn providers_that_meet_a_need(need: &str) -> String {
     return sentence;
 }
 
-/// Refuses a job sent to one provider by name when its machines cannot meet
-/// a need the job declares,
+/// Refuses a job sent to one provider by name when its machines cannot meet a need the job declares,
 /// before anything is rented.
 ///
 /// In TS you'd write (pseudocode):

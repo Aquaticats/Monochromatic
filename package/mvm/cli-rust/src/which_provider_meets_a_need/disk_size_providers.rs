@@ -1,18 +1,20 @@
 //! What:
 //!     Which providers cannot choose a disk size,
-//!     with the one sentence each
-//!     refusal and pass-over uses.
+//!     with the one sentence each refusal and pass-over uses.
 //! Why:
 //!     A chosen `--disk-gib` leaves out providers that cannot choose one,
 //!     read from the one provider table in `provider_offers.rs`.
 
-// What: `use super::provider_offers::offers_of` brings the row lookup in.
-// Why:  this file asks the table whether a provider can choose a disk size.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { CANNOT_CHOOSE_DISK } from './provider_offers.ts';
-// ```
+/// Import the provider table lookup.
+/// What:
+///     `offers_of` finds one row of the provider table by backend word.
+/// Why:
+///     This file asks the table whether a provider can choose a disk size.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CANNOT_CHOOSE_DISK } from './provider_offers.ts';
+/// ```
 use super::provider_offers::offers_of;
 
 /// Refuses a disk size asked of one provider that cannot choose one.
@@ -45,8 +47,7 @@ pub fn refuse_disk_size_on_provider(
 }
 
 /// Those providers of a chain that cannot choose a disk size,
-/// each with its
-/// one sentence,
+/// each with its one sentence,
 /// in the order the providers came in.
 ///
 /// In TS you'd write (pseudocode):

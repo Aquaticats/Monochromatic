@@ -4,8 +4,7 @@
 //!     every need,
 //!     every rental kind and hostile words.
 //! Why:
-//!     One Node start answers the whole case list from the TypeScript files in
-//!     `package/mvm/cli/src/backend`,
+//!     One Node start answers the whole case list from the TypeScript files in `package/mvm/cli/src/backend`,
 //!     and the Rust functions must give the same answers,
 //!     refusals and order.
 
@@ -26,8 +25,7 @@ use monochromatic_mvm::which_provider_meets_a_need::{
     which_providers_meet_a_need,
 };
 
-/// Import the process builder that starts the one Node process and the JSON
-/// value type the cases travel as.
+/// Import the process builder that starts the one Node process and the JSON value type the cases travel as.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
