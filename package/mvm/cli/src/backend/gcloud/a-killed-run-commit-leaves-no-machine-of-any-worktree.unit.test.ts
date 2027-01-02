@@ -951,7 +951,10 @@ await describe({
           lockDirectory,
           name: 'foreign-left',
         },);
-        expect(lock.path,).toBe(path,);
+        expect(lock.path,).toBe(join(
+          lockDirectory,
+          'foreign-left.held',
+        ),);
       },
     },),
     it({

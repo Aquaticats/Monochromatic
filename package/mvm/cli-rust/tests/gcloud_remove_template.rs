@@ -136,7 +136,7 @@ use std::time::{
 
 /// Write the lock file a live local run of one name would hold.
 /// What:
-///     `fn write_live_lock(sandbox, name)` opens `<home>/.local/share/mvm/run-commit-locks/<name>.lock`,
+///     `fn write_live_lock(sandbox, name)` opens `<home>/.local/share/mvm/run-commit-locks/<name>.held`,
 ///     takes its kernel lock and keeps the file open for this test process.
 ///     Its sibling is today's `acquireRunCommitLock`.
 /// Why:
@@ -152,7 +152,7 @@ fn write_live_lock(
         .join("mvm")
         .join("run-commit-locks");
     fs::create_dir_all(directory.as_path()).expect("the lock folder must be creatable");
-    let path: PathBuf = directory.join(format!("{name}.lock"));
+    let path: PathBuf = directory.join(format!("{name}.held"));
     let file = OpenOptions::new()
         .read(true)
         .write(true)
@@ -482,7 +482,7 @@ fn removes_a_leftover_disk_another_data_folder_left() {
     assert!(!has_disk(&compared.rust_server, ZONE, "mvm-wt-left"));
     assert_eq!(
         lock_entries(&compared.sandbox),
-        vec!["wt-left.lock".to_owned()]
+        vec!["wt-left.held".to_owned()]
     );
     let stdout: String =
         String::from_utf8_lossy(compared.rust_output.stdout.as_slice()).into_owned();
@@ -526,7 +526,7 @@ fn refuses_a_leftover_disk_a_live_run_locks() {
     );
     assert_eq!(
         lock_entries(&compared.sandbox),
-        vec!["wt-locked.lock".to_owned()]
+        vec!["wt-locked.held".to_owned()]
     );
 }
 
@@ -591,7 +591,10 @@ fn removes_a_leftover_disk_an_old_foreign_namespace_lock_does_not_hold() {
     assert!(!has_disk(&compared.rust_server, ZONE, "mvm-wt-foreign"));
     assert_eq!(
         lock_entries(&compared.sandbox),
-        vec!["wt-foreign.lock".to_owned()]
+        vec![
+            "wt-foreign.held".to_owned(),
+            "wt-foreign.lock".to_owned()
+        ]
     );
     let stdout: String =
         String::from_utf8_lossy(compared.rust_output.stdout.as_slice()).into_owned();
@@ -656,7 +659,7 @@ fn a_killed_typescript_holder_frees_the_name_for_the_rust_program_at_once() {
     .expect("the Rust program must start");
     assert_eq!(removed.status.code(), Some(0));
     assert!(!has_disk(&server, ZONE, "mvm-wt-cross"));
-    assert_eq!(lock_entries(&sandbox), vec!["wt-cross.lock".to_owned()]);
+    assert_eq!(lock_entries(&sandbox), vec!["wt-cross.held".to_owned()]);
 }
 
 /// A living Rust holder refuses today's TypeScript lock and its release frees the name.
@@ -670,7 +673,7 @@ fn a_living_rust_holder_refuses_the_typescript_lock_until_released() {
         .join("mvm")
         .join("run-commit-locks");
     fs::create_dir_all(directory.as_path()).expect("the lock folder must be creatable");
-    let path: PathBuf = directory.join("wt-rust-holder.lock");
+    let path: PathBuf = directory.join("wt-rust-holder.held");
     let held = OpenOptions::new()
         .read(true)
         .write(true)

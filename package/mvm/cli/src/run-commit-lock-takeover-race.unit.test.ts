@@ -14,9 +14,15 @@ import {
   open,
   readdir,
   symlink,
+  utimes,
+  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import {
+  MS_PER_DAY,
+  MS_PER_MINUTE,
+} from '@monochromatic-dev/const-core/ts';
 import {
   describe,
   expect,
@@ -49,9 +55,58 @@ const LOCK_STEPS = ['beforeLock', 'afterLock',] as const satisfies readonly RunC
  */
 const DEAD_PID = 2_147_483_647;
 
+/**
+ Stale lock sweep exported by the built artifact.
+ */
+type SweepStaleLocks = (request: {
+  readonly lockDirectory: string;
+  readonly nowMs?: number;
+},) => Promise<void>;
+
 //endregion Constants
 
 //region Helpers
+
+/**
+ Reads the stale lock sweep from the built artifact, failing when it is absent.
+
+ @returns the sweep function
+ */
+async function staleLockSweep(): Promise<SweepStaleLocks> {
+  /**
+   Built artifact whose export is read.
+   */
+  const mod: { readonly sweepStaleRunCommitLocks?: SweepStaleLocks } =
+    await import('../dist/final/node/index.mjs');
+  if (mod.sweepStaleRunCommitLocks === undefined)
+    throw new Error('sweepStaleRunCommitLocks is not exported',);
+  return mod.sweepStaleRunCommitLocks;
+}
+
+/**
+ One open gate whose release a test waits for.
+
+ @returns gate resolved by its `open` function
+ */
+function openGate(): {
+  readonly open: () => void;
+  readonly opened: Promise<void>;
+} {
+  /**
+   Resolver of the gate, set when its promise is made.
+   */
+  let resolve: () => void = function noop(): void {};
+  /**
+   Promise that settles when the gate opens.
+   */
+  const opened = new Promise<void>(function capture(set,): void {
+    resolve = set;
+  },);
+  return {
+    open: function open(): void { resolve(); },
+    opened,
+  };
+}
 
 /**
  Tries to hold one name, naming a busy refusal as text.
@@ -362,6 +417,131 @@ await describe({
           `${name}.held`,
           `${name}.lock`,
         ],);
+      },
+    },),
+    it({
+      name: 'the sweep frees held lock files older than a day and keeps fresh and held ones',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         Lock folder holding the stale, fresh and held lock files.
+         */
+        const lockDirectory = join(
+          sandbox.home,
+          'locks',
+          'sweep-stale',
+        );
+        await mkdir(
+          lockDirectory,
+          { recursive: true, },
+        );
+        /**
+         Time the stale and held lock files were last changed.
+         */
+        const nowMs = Date.now();
+        /**
+         A time older than one day.
+         */
+        const old = new Date(nowMs - MS_PER_DAY - MS_PER_MINUTE,);
+        /**
+         Lock file no caller holds and whose time is older than a day.
+         */
+        const stalePath = join(lockDirectory, 'stale-name.held',);
+        await writeFile(stalePath, '',);
+        await utimes(stalePath, old, old,);
+        /**
+         Lock file no caller holds and whose time is now.
+         */
+        const freshPath = join(lockDirectory, 'fresh-name.held',);
+        await writeFile(freshPath, '',);
+        /**
+         Held lock whose file time is older than a day.
+         */
+        const held = await acquireRunCommitLock({
+          lockDirectory,
+          name: 'held-old',
+        },);
+        await utimes(held.path, old, old,);
+        /**
+         Sweep under test.
+         */
+        const sweep = await staleLockSweep();
+        await sweep({ lockDirectory, nowMs, },);
+        expect((await readdir(lockDirectory,)).toSorted(),).toEqual([
+          'fresh-name.held',
+          'held-old.held',
+        ],);
+        await held[Symbol.asyncDispose]();
+        await sweep({ lockDirectory, nowMs, },);
+        expect((await readdir(lockDirectory,)).toSorted(),).toEqual(['fresh-name.held',],);
+      },
+    },),
+    it({
+      name: 'a taker that opened a stale lock file notices the sweep unlinked it and holds the new file',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         Lock folder holding the lock file a taker opens before the sweep.
+         */
+        const lockDirectory = join(
+          sandbox.home,
+          'locks',
+          'sweep-race',
+        );
+        await mkdir(
+          lockDirectory,
+          { recursive: true, },
+        );
+        /**
+         Name whose stale lock file is opened by the taker and swept away.
+         */
+        const name = 'opened-old';
+        /**
+         Stale lock file the taker opens before it takes its lock.
+         */
+        const path = join(lockDirectory, `${name}.held`,);
+        await writeFile(path, '',);
+        /**
+         A time older than one day.
+         */
+        const old = new Date(Date.now() - MS_PER_DAY - MS_PER_MINUTE,);
+        await utimes(path, old, old,);
+        /**
+         Gate the taker pauses at before locking the file it opened.
+         */
+        const resume = openGate();
+        /**
+         Gate the test waits at until the taker reached its pause.
+         */
+        const reached = openGate();
+        /**
+         Pending taker paused after opening the stale lock file.
+         */
+        const taker = acquireRunCommitLock({
+          beforeTakingTheLock: async function pause(step,): Promise<void> {
+            if (step !== 'beforeLock')
+              return;
+            reached.open();
+            await resume.opened;
+          },
+          lockDirectory,
+          name,
+        },);
+        await reached.opened;
+        /**
+         Sweep under test.
+         */
+        const sweep = await staleLockSweep();
+        await sweep({ lockDirectory, nowMs: Date.now(), },);
+        expect(await readdir(lockDirectory,),).toEqual([],);
+        resume.open();
+        /**
+         Lock the taker holds after opening the fresh lock file.
+         */
+        const held = await taker;
+        expect(held.path,).toBe(path,);
+        expect(await tryHold({ lockDirectory, name, },),).toBe('refused',);
+        await held[Symbol.asyncDispose]();
       },
     },),
   ],

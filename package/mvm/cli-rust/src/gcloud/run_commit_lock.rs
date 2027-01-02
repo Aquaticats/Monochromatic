@@ -4,6 +4,10 @@
 //! Why:
 //!     Today's `remove-template` removes a disk a run left only while a live run of that name holds no lock,
 //!     so this program holds the same kernel lock as today's TypeScript program.
+//!     The lock is a kernel flock on `<name>.held`;
+//!     a `<name>.lock` symbolic link an older mvm left is respected while its owner lives,
+//!     and today's program never replaces it.
+//!     That look at `<name>.lock` can go when no worktree older than today is left.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -141,7 +145,16 @@ use std::path::{
 /// copied from `LOCK_DIRECTORY_NAME` in `package/mvm/cli/src/backend/run-commit/run-commit-lock.ts`.
 const LOCK_DIRECTORY_NAME: &str = "run-commit-locks";
 
-/// Attempts to open the lock file while an old lock link may be replaced.
+/// Ending of the lock file today's program holds one name with,
+/// copied from `HELD_LOCK_SUFFIX` in `package/mvm/cli/src/backend/run-commit/run-commit-lock.ts`.
+const HELD_LOCK_SUFFIX: &str = ".held";
+
+/// Ending of the symbolic-link lock an older mvm wrote for one name,
+/// copied from `OLD_LOCK_SUFFIX` in `package/mvm/cli/src/backend/run-commit/run-commit-lock.ts`.
+const OLD_LOCK_SUFFIX: &str = ".lock";
+
+/// Attempts to open and lock the held lock file,
+/// because a sweep may unlink the file between the open and the lock.
 const LOCK_OPEN_ATTEMPTS: u32 = 3;
 
 /// Number of space-separated fields in an old lock link target.
@@ -226,26 +239,6 @@ struct LockOwner {
     /// Recorded PID namespace link,
     /// when the target carries one.
     namespace: Option<String>,
-}
-
-/// Why opening the lock file refused.
-/// What:
-///     `Busy` says a living old-format link owner holds the name,
-///     and `Uncertain` says the file or folder could not be opened plainly.
-///     Its sibling is `AcquireLock`,
-/// which also carries the held lock.
-/// Why:
-///     A living old holder keeps today's refusal while an unreadable path is handed over.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type OpenFailure = 'busy' | 'uncertain';
-/// ```
-enum OpenFailure {
-    /// A living old-format link owner holds the name.
-    Busy,
-    /// The lock file or folder could not be opened plainly.
-    Uncertain,
 }
 
 /// The folder holding the lock files of the account's mvm data folder.
@@ -365,7 +358,7 @@ fn parse_owner(target: &str) -> Option<LockOwner> {
 ///     treating a check that cannot tell as alive.
 ///     Its sibling is today's `oldLockOwnerIsAlive`.
 /// Why:
-///     Only an owner proved gone lets the next caller replace its old link.
+///     Only an owner proved gone lets the next caller treat its old link as holding no name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -390,7 +383,7 @@ fn owner_lives(owner: &LockOwner) -> bool {
 ///     Its sibling is today's `foreignOwnerLockIsOver`.
 /// Why:
 ///     A sandbox killed in another namespace never removes its old link,
-///     so its provider ends the machine after one day and the next run may replace the link.
+///     so its provider ends the machine after one day and the next run need not wait for it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -452,115 +445,120 @@ fn old_link_target_may_be_taken_over(
     return foreign_owner_lock_is_over(&owner, path).unwrap_or(false);
 }
 
-/// Say whether an old lock link at one path may be replaced.
+/// Target text of an older mvm's symbolic-link lock when the path holds one.
 /// What:
-///     `fn old_link_may_be_taken_over(path)` reads the link's target text
-///     and answers the same question as `old_link_target_may_be_taken_over`.
-///     Its sibling is today's check inside `replaceOldLockLink`.
+///     `fn old_lock_link_target(path) -> Option<String>` reads the link's target text,
+///     answers nothing when the path is absent or not a symbolic link,
+///     and empty text when it cannot be read plainly.
+///     A plain file or an absent path holds no name,
+///     so it holds nobody up.
+///     Its sibling is today's `oldLockLinkTarget`.
 /// Why:
-///     The first check avoids taking the folder lock when the holder still lives.
+///     The two questions about an old link read its target once here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function oldLockLinkMayBeTakenOverPath(path: string): Promise<boolean> { ... }
+/// async function oldLockLinkTarget(path: string): Promise<string | undefined> { ... }
 /// ```
-fn old_link_may_be_taken_over(path: &Path) -> bool {
-    let Ok(target) = fs::read_link(path) else {
-        return false;
-    };
-    // What: the link target as owned text.
-    // Why:  the parse reads text that outlives the borrowed path.
-    let target_text: String = target.to_string_lossy().into_owned();
-    return old_link_target_may_be_taken_over(target_text.as_str(), path);
+fn old_lock_link_target(path: &Path) -> Option<String> {
+    let read = fs::read_link(path);
+    match read {
+        Ok(target) => {
+            // What: the link target as owned text.
+            // Why:  the parse reads text that outlives the borrowed path.
+            let target_text: String = target.to_string_lossy().into_owned();
+            return Some(target_text);
+        }
+        Err(error) if error.kind() == ErrorKind::NotFound => return None,
+        Err(error) if error.raw_os_error() == Some(libc::EINVAL) => return None,
+        Err(_) => return Some(String::new()),
+    }
 }
 
-/// Open one lock file,
-/// replacing a symbolic link an older lock left when its owner has gone.
+/// Say whether an older mvm's symbolic-link lock holds one name for a living owner.
 /// What:
-///     `fn open_lock_file(path: &Path) -> Result<File, OpenFailure>` opens the file read-write and creates it,
-///     and on `ELOOP` checks the old link's owner,
-///     removes the dead link under a kernel lock on the lock folder,
-///     and tries again.
-///     Its sibling is today's `openLockFile`.
+///     `fn old_lock_link_is_held(path) -> bool` reads the link's target text and answers
+///     whether its owner still lives,
+/// or the path cannot be read plainly.
+///     Its sibling is today's `oldLockLinkIsHeld`.
 /// Why:
-///     Every caller must lock the same plain file inode for the kernel lock to keep them apart,
-///     and a living old holder's lock is never removed.
+///     The background expiry sweep leaves alone any template disk whose old link owner lives.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function openLockFile(path: string, name: string): Promise<FileHandle> { ... }
+/// async function oldLockLinkIsHeld(path: string): Promise<boolean> { ... }
 /// ```
-fn open_lock_file(path: &Path) -> Result<File, OpenFailure> {
-    for _attempt in 0..LOCK_OPEN_ATTEMPTS {
-        let opened: std::io::Result<File> = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create(true)
-            .custom_flags(libc::O_NOFOLLOW)
-            .open(path);
-        match opened {
-            Ok(file) => {
-                // What: the open file holding the lock description.
-                // Why:  returning it keeps the lock held by this process.
-                return Ok(file);
-            }
-            Err(error) if error.raw_os_error() == Some(libc::ELOOP) => {
-                if !old_link_may_be_taken_over(path) {
-                    return Err(OpenFailure::Busy);
-                }
-                let Some(folder_path) = path.parent() else {
-                    return Err(OpenFailure::Uncertain);
-                };
-                let Ok(folder) = File::open(folder_path) else {
-                    return Err(OpenFailure::Uncertain);
-                };
-                // What: the kernel lock on the lock folder, serializing replacement of an old link.
-                // Why:  two new callers must not remove the link and create two file inodes.
-                if folder.lock().is_err() {
-                    return Err(OpenFailure::Uncertain);
-                }
-                // What: the link target read again under the folder lock.
-                // Why:  another caller may have replaced the link meanwhile.
-                let rechecked = fs::read_link(path);
-                match rechecked {
-                    Ok(target) => {
-                        // What: the rechecked target text as owned text.
-                        // Why:  the parse reads text that outlives the borrowed path.
-                        let target_text: String = target.to_string_lossy().into_owned();
-                        if !old_link_target_may_be_taken_over(target_text.as_str(), path) {
-                            return Err(OpenFailure::Busy);
-                        }
-                        // What: remove the old symbolic link left by the previous lock format.
-                        // Why:  the next open creates a plain lock file at the same path.
-                        let _ = fs::remove_file(path);
-                    }
-                    Err(read_error) if read_error.kind() == ErrorKind::NotFound => {}
-                    Err(read_error) if read_error.raw_os_error() == Some(libc::EINVAL) => {}
-                    Err(_) => return Err(OpenFailure::Uncertain),
-                }
-            }
-            Err(error) if error.kind() == ErrorKind::NotFound => {
-                // What: an absent lock folder or file cannot be created here.
-                // Why:  the caller hands over rather than guessing.
-                return Err(OpenFailure::Uncertain);
-            }
-            Err(_) => {
-                // What: any other open failure is handed to the caller.
-                // Why:  only an old link is safely replaced here.
-                return Err(OpenFailure::Uncertain);
-            }
-        }
+fn old_lock_link_is_held(path: &Path) -> bool {
+    let target: Option<String> = old_lock_link_target(path);
+    let Some(text) = target else {
+        return false;
+    };
+    if text.is_empty() {
+        return true;
     }
-    // What: reaching here means every attempt saw an old lock link it could not replace.
-    // Why:  the caller receives an uncertain answer instead of a guessed lock.
-    return Err(OpenFailure::Uncertain);
+    let Some(owner) = parse_owner(text.as_str()) else {
+        return true;
+    };
+    return owner_lives(&owner);
+}
+
+/// Say whether an older mvm's symbolic-link lock refuses a new taker of one name.
+/// What:
+///     `fn old_lock_link_refuses_new_taker(path) -> bool` reads the link's target text
+///     and answers the opposite of `old_link_target_may_be_taken_over`.
+///     Its sibling is today's `oldLockLinkRefusesNewTaker`.
+/// Why:
+///     An older mvm and today's program rent side by side only while today's program never takes a name a living old link holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function oldLockLinkRefusesNewTaker(path: string): Promise<boolean> { ... }
+/// ```
+fn old_lock_link_refuses_new_taker(path: &Path) -> bool {
+    let target: Option<String> = old_lock_link_target(path);
+    let Some(text) = target else {
+        return false;
+    };
+    if text.is_empty() {
+        return true;
+    }
+    return !old_link_target_may_be_taken_over(text.as_str(), path);
+}
+
+/// Whether the named path is still the open file the handle holds.
+/// What:
+///     `fn path_is_same_file(file, path) -> Result<bool, ()>` compares the device and inode of the open file
+///     with those the path names now,
+///     answering false when the path is gone.
+///     Its sibling is today's `pathIsSameFile`.
+/// Why:
+///     A sweep may unlink a stale lock file after this taker opened it,
+///     and the taker must notice before it holds the old file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function pathIsSameFile({ handle, path }): Promise<boolean> { ... }
+/// ```
+fn path_is_same_file(
+    file: &File,
+    path: &Path,
+) -> Result<bool, ()> {
+    let Ok(opened) = file.metadata() else {
+        return Err(());
+    };
+    let named = match fs::symlink_metadata(path) {
+        Ok(found) => found,
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(false),
+        Err(_) => return Err(()),
+    };
+    return Ok(opened.dev() == named.dev() && opened.ino() == named.ino());
 }
 
 /// Say whether a live owner holds the lock of one name.
 /// What:
-///     `pub(crate) fn lock_is_held(home: &Path, name: &str) -> bool` opens the lock file,
-///     tries the exclusive kernel lock without waiting,
-///     and answers true when another description holds it or the file cannot be read,
+///     `pub(crate) fn lock_is_held(home: &Path, name: &str) -> bool` answers true when a living old link holds the name,
+///     otherwise opens `<name>.held` and tries the exclusive kernel lock without waiting,
+///     answering true when another description holds it or the file cannot be read,
 ///     and false when the file is absent or the lock was free.
 ///     Its sibling is today's `isRunCommitLockHeld`.
 /// Why:
@@ -574,7 +572,12 @@ pub(crate) fn lock_is_held(
     home: &Path,
     name: &str,
 ) -> bool {
-    let path: PathBuf = lock_directory(home).join(format!("{name}.lock"));
+    let directory: PathBuf = lock_directory(home);
+    let old_path: PathBuf = directory.join(format!("{name}{OLD_LOCK_SUFFIX}"));
+    if old_lock_link_is_held(old_path.as_path()) {
+        return true;
+    }
+    let path: PathBuf = directory.join(format!("{name}{HELD_LOCK_SUFFIX}"));
     let opened: std::io::Result<File> = OpenOptions::new()
         .read(true)
         .write(true)
@@ -583,24 +586,13 @@ pub(crate) fn lock_is_held(
     let file: File = match opened {
         Ok(found) => found,
         Err(error) if error.kind() == ErrorKind::NotFound => return false,
-        Err(error) if error.raw_os_error() == Some(libc::ELOOP) => {
-            let Ok(target) = fs::read_link(path.as_path()) else {
-                return true;
-            };
-            // What: the old link's target as owned text.
-            // Why:  the parse reads text that outlives the borrowed path.
-            let target_text: String = target.to_string_lossy().into_owned();
-            let Some(owner) = parse_owner(target_text.as_str()) else {
-                return true;
-            };
-            return owner_lives(&owner);
-        }
         Err(_) => return true,
     };
     return match file.try_lock() {
         Ok(()) => {
             let _ = file.unlock();
-            false
+            let same = path_is_same_file(&file, path.as_path()).unwrap_or(false);
+            return !same;
         }
         Err(TryLockError::WouldBlock) => true,
         Err(TryLockError::Error(_)) => true,
@@ -610,7 +602,9 @@ pub(crate) fn lock_is_held(
 /// Acquire the local lock of one run name.
 /// What:
 ///     `pub(crate) fn acquire(home: &Path, name: &str) -> AcquireLock` creates the lock folder,
-///     opens the lock file and takes its exclusive kernel lock without waiting.
+///     refuses while a living old link holds the name,
+///     opens `<name>.held` and takes its exclusive kernel lock without waiting,
+///     retrying up to three times when a sweep unlinked the opened file.
 ///     Its sibling is today's `acquireRunCommitLock`.
 /// Why:
 ///     Today's remove-template refuses while a live run of the name holds this lock.
@@ -627,21 +621,43 @@ pub(crate) fn acquire(
     if fs::create_dir_all(directory.as_path()).is_err() {
         return AcquireLock::Uncertain;
     }
-    let path: PathBuf = directory.join(format!("{name}.lock"));
-    let file: File = match open_lock_file(path.as_path()) {
-        Ok(found) => found,
-        Err(OpenFailure::Busy) => return AcquireLock::Busy,
-        Err(OpenFailure::Uncertain) => return AcquireLock::Uncertain,
-    };
-    return match file.try_lock() {
-        Ok(()) => AcquireLock::Held {
-            lock: RunCommitLock {
-                file,
-            },
-        },
-        Err(TryLockError::WouldBlock) => AcquireLock::Busy,
-        Err(TryLockError::Error(_)) => AcquireLock::Uncertain,
-    };
+    let old_path: PathBuf = directory.join(format!("{name}{OLD_LOCK_SUFFIX}"));
+    if old_lock_link_refuses_new_taker(old_path.as_path()) {
+        return AcquireLock::Busy;
+    }
+    let path: PathBuf = directory.join(format!("{name}{HELD_LOCK_SUFFIX}"));
+    for _attempt in 0..LOCK_OPEN_ATTEMPTS {
+        let opened: std::io::Result<File> = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .custom_flags(libc::O_NOFOLLOW)
+            .open(path.as_path());
+        let file: File = match opened {
+            Ok(found) => found,
+            Err(_) => return AcquireLock::Uncertain,
+        };
+        match file.try_lock() {
+            Ok(()) => {
+                let same: bool = match path_is_same_file(&file, path.as_path()) {
+                    Ok(answer) => answer,
+                    Err(()) => return AcquireLock::Uncertain,
+                };
+                if same {
+                    return AcquireLock::Held {
+                        lock: RunCommitLock {
+                            file,
+                        },
+                    };
+                }
+            }
+            Err(TryLockError::WouldBlock) => return AcquireLock::Busy,
+            Err(TryLockError::Error(_)) => return AcquireLock::Uncertain,
+        }
+    }
+    // What: reaching here means every attempt opened a lock file a sweep unlinked meanwhile.
+    // Why:  the caller receives an uncertain answer instead of a guessed lock.
+    return AcquireLock::Uncertain;
 }
 
 /// Release one held lock.
