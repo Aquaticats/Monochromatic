@@ -80,6 +80,7 @@ export async function hyperVRunCommit({
   quietReport,
   quotaWaitSeconds,
   vcpus,
+  writeMachineName,
   words,
 }: {
   readonly asNormalUser?: boolean;
@@ -98,6 +99,7 @@ export async function hyperVRunCommit({
   readonly quietReport?: boolean;
   readonly quotaWaitSeconds?: number;
   readonly vcpus?: number;
+  readonly writeMachineName?: string;
   readonly words: readonly string[];
 },): Promise<{
   readonly exitCode: number;
@@ -134,6 +136,7 @@ export async function hyperVRunCommit({
         push,
         ...(quietReport === undefined ? {} : { quietReport, }),
         ...(vcpus === undefined ? {} : { vcpus, }),
+        ...(writeMachineName === undefined ? {} : { writeMachineName, }),
         words,
       },
       attemptsFor: function hyperVWindowsAttempts() {
@@ -173,6 +176,7 @@ export async function hyperVRunCommit({
       push,
       ...(quietReport === undefined ? {} : { quietReport, }),
       ...(vcpus === undefined ? {} : { vcpus, }),
+      ...(writeMachineName === undefined ? {} : { writeMachineName, }),
       words,
     },
     attemptsFor: function hyperVAttempts() {

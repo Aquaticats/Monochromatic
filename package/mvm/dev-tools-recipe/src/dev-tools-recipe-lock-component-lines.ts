@@ -6,6 +6,7 @@
  @module
  */
 
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import {
   DEV_TOOLS_AGE_DIR,
   DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR,
@@ -28,7 +29,6 @@ import {
   componentLinesOf,
 } from './dev-tools-recipe-component-lines.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
-import { quotedWord, } from './dev-tools-recipe-tool-lines.ts';
 
 //region Script
 
@@ -67,7 +67,7 @@ export function lockComponentLinesOf({
   return [
     ...componentLinesOf({
       body: [
-        `echo ${quotedWord(`mvm dev tools: installing node ${pins.node
+        `echo ${shellQuote(`mvm dev tools: installing node ${pins.node
           .release}`,)}`,
         `mkdir --parents ${DEV_TOOLS_NODE_DIR}`,
         `curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_DOWNLOAD_PATH} ${pins.node
@@ -178,8 +178,8 @@ export function lockComponentLinesOf({
     },),
     ...componentLinesOf({
       body: [
-        `echo ${quotedWord(`mvm dev tools: installing slint-viewer ${slintViewerRelease}`,)}`,
-        `echo ${quotedWord(`mvm dev tools: installing dylint-link ${dylintLinkRelease}`,)}`,
+        `echo ${shellQuote(`mvm dev tools: installing slint-viewer ${slintViewerRelease}`,)}`,
+        `echo ${shellQuote(`mvm dev tools: installing dylint-link ${dylintLinkRelease}`,)}`,
         `mkdir --parents ${DEV_TOOLS_SLINT_VIEWER_DIR} ${DEV_TOOLS_DYLINT_LINK_DIR} ${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}`,
         `curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_DOWNLOAD_PATH} ${pins.cargoBinstall
           .url}`,
@@ -188,9 +188,9 @@ export function lockComponentLinesOf({
         `tar --extract --gzip --file ${DEV_TOOLS_DOWNLOAD_PATH} --directory ${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR} --strip-components=0`,
         `rm --force ${DEV_TOOLS_DOWNLOAD_PATH}`,
         `chmod 0755 ${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cargo-binstall`,
-        `CARGO_HOME=${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cargo-home XDG_CACHE_HOME=${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cache ${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cargo-binstall --no-confirm --disable-strategies compile,quick-install --version ${quotedWord(pins.slintViewer
+        `CARGO_HOME=${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cargo-home XDG_CACHE_HOME=${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cache ${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cargo-binstall --no-confirm --disable-strategies compile,quick-install --version ${shellQuote(pins.slintViewer
           .release,)} --root ${DEV_TOOLS_SLINT_VIEWER_DIR} slint-viewer`,
-        `CARGO_HOME=${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cargo-home XDG_CACHE_HOME=${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cache ${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cargo-binstall --no-confirm --disable-strategies compile,quick-install --version ${quotedWord(pins.dylintLink
+        `CARGO_HOME=${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cargo-home XDG_CACHE_HOME=${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cache ${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cargo-binstall --no-confirm --disable-strategies compile,quick-install --version ${shellQuote(pins.dylintLink
           .release,)} --root ${DEV_TOOLS_DYLINT_LINK_DIR} dylint-link`,
         `rm --recursive --force ${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}`,
         `chmod 0755 ${DEV_TOOLS_SLINT_VIEWER_DIR}/bin/slint-viewer ${DEV_TOOLS_DYLINT_LINK_DIR}/bin/dylint-link`,

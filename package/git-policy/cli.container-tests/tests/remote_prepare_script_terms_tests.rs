@@ -15,6 +15,7 @@ use git_policy_cli_container_tests::container_image_containerfile::TestContainer
 use git_policy_cli_container_tests::container_image_containerfile::test_containerfile;
 use git_policy_cli_container_tests::gate_verdict_constants::RECORDED_CHECK_TASKS;
 use git_policy_cli_container_tests::remote_prepare_downloaded_release_constants::*;
+use git_policy_cli_container_tests::remote_prepare_gate_call_script::gate_call_prepare_script_of;
 use git_policy_cli_container_tests::remote_prepare_gate_prepare_script::*;
 use git_policy_cli_container_tests::remote_prepare_gate_script_words::{
     ACCOUNT_WORDS,
@@ -32,6 +33,7 @@ use git_policy_cli_container_tests::remote_prepare_machine_constants::*;
 use git_policy_cli_container_tests::remote_prepare_machine_pins::repository_rented_machine_pins;
 use git_policy_cli_container_tests::remote_prepare_prepare_script::prepare_script_of;
 use git_policy_cli_container_tests::remote_prepare_release_types::RentedMachinePins;
+use git_policy_cli_container_tests::remote_prepare_runner_prepare_script::runner_prepare_script_of;
 use git_policy_cli_container_tests::rented_options_shared_constants::GATE_END_MARK as SHARED_GATE_END;
 use serde_json::Value;
 use std::fs;
@@ -277,16 +279,11 @@ fn prepare_script_covers_the_machine_unit_terms() {
     assert!(script.contains(&format!(
         "ln --force --symbolic {RENTED_PNPM_PREFIX}/pnpm /usr/local/bin/pnpm"
     )));
-    assert!(script.contains(RENTED_OPENSSH_TARBALL_URL));
-    assert!(script.contains(&format!(
-        "--with-privsep-path={RENTED_OPENSSH_PRIVSEP_PATH}"
-    )));
-    assert!(script.contains("make install-nokeys"));
     let naming_sshd: Vec<&str> = script
         .split('\n')
         .filter(|line| return line.contains("/usr/sbin/sshd"))
         .collect();
-    assert_eq!(naming_sshd, vec!["/usr/sbin/sshd -V"]);
+    assert!(naming_sshd.is_empty());
     assert!(!script.contains("/etc/ssh"));
     assert!(!script.contains("ssh-keygen"));
     assert!(!script.contains("ssh.socket"));
@@ -348,6 +345,21 @@ fn prepare_script_covers_the_machine_unit_terms() {
             .rposition(|line| return line.trim().starts_with(started))
             .expect("started");
         assert!(last < hands_over);
+    }
+}
+
+#[test]
+fn shared_preparation_builds_no_openssh() {
+    let fixture: Value = load_fixture("scripts.json");
+    let pins: RentedMachinePins = pins_from_fixture(&fixture["fixturePins"]);
+    for script in [
+        prepare_script_of(&pins),
+        gate_call_prepare_script_of(&pins, None),
+        runner_prepare_script_of(&pins, "/home/runner/work/repo", None, "runner"),
+    ] {
+        assert!(!script.contains("building OpenSSH"));
+        assert!(!script.contains("openssh-10.6p2"));
+        assert!(!script.contains("/opt/openssh"));
     }
 }
 

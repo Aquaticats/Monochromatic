@@ -85,6 +85,8 @@ mod the_client;
 mod the_client_ends;
 /// The picker that runs on its own.
 mod the_picker_on_its_own;
+/// The shared check of the six states against the real server program.
+mod the_server_answers_in_every_state;
 /// The windows of requests.
 mod windows_of_requests;
 /// What needs no window.
