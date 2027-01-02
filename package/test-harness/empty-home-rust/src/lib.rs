@@ -77,22 +77,6 @@ use std::path::{
 /// ```
 use std::sync::OnceLock;
 
-/// Import the Unix permission bits used to make each fresh folder private.
-/// What:
-///  `PermissionsExt` adds `from_mode(0o700)` to `std::fs::Permissions` on Unix,
-///  which `std::fs::Permissions::readonly` alone cannot give on its own.
-///  Its sibling is the cross-platform `set_readonly`,
-/// which cannot express an owner-only mode.
-/// Why:
-///  Programs that keep sockets in `XDG_RUNTIME_DIR` expect a folder only its account can reach.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // fs.chmodSync(path, 0o700);
-/// ```
-#[cfg(unix)]
-use std::os::unix::fs::PermissionsExt;
-
 /// What:
 ///  The name of the variable that marks an already isolated process and holds its real home.
 ///  Its sibling would be two variables,
@@ -219,19 +203,6 @@ const REMOVAL_RETRIES: usize = 10;
 /// const REMOVAL_RETRY_DELAY_MS = 100;
 /// ```
 const REMOVAL_RETRY_DELAY: std::time::Duration = std::time::Duration::from_millis(100);
-
-/// What:
-///  The private mode of the fresh root and each of its folders:
-///  only the test account may enter them.
-///  Its siblings are `0o750` (the group may enter) and `0o755` (everyone may enter).
-/// Why:
-///  A runtime folder holding sockets and a home holding private state must not be readable by other accounts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PRIVATE_FOLDER_MODE = 0o700;
-/// ```
-const PRIVATE_FOLDER_MODE: u32 = 0o700;
 
 /// What:
 ///  The fresh folder names created inside the fresh root.
@@ -446,6 +417,29 @@ static INITIALIZE_ENVIRONMENT: extern "C" fn() = isolate_environment;
 /// import * as realGitOnTheSearchPath from './real_git_on_the_search_path.ts';
 /// ```
 mod real_git_on_the_search_path;
+
+/// What:
+///  `mod folder_only_this_account_may_enter` declares the sibling file that gives a folder its private mode.
+/// Why:
+///  The fresh folders here and the folder of the real Git are made private by the same function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as privateFolder from './folder_only_this_account_may_enter.ts';
+/// ```
+mod folder_only_this_account_may_enter;
+
+/// What:
+///  `use folder_only_this_account_may_enter::make_private` names the function here,
+///  so the sibling files reach it as `crate::make_private`.
+/// Why:
+///  Every fresh folder is made private right after it exists.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { makePrivate } from './folder_only_this_account_may_enter.ts';
+/// ```
+use folder_only_this_account_may_enter::make_private;
 
 /// What:
 ///  `mod test_process_number` declares the sibling file that records this test process's number before main.
@@ -825,50 +819,6 @@ fn fresh_parent(root_name: &str) -> PathBuf {
     // ```
     return fallback;
 }
-
-/// What:
-///  `fn make_private(path: &Path)` gives one fresh folder mode 0700 on Unix.
-/// Why:
-///  A fresh home,
-///  runtime folder and temporary folder are for this account alone.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function makePrivate(path: string): void { fs.chmodSync(path, 0o700); }
-/// ```
-#[cfg(unix)]
-pub(crate) fn make_private(path: &Path) {
-    // What: `PermissionsExt::from_mode(PRIVATE_FOLDER_MODE)` builds the owner-only permission bits.
-    // Why:  `set_permissions` writes those bits on the fresh folder.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const mode = 0o700;
-    // ```
-    let permissions: fs::Permissions = fs::Permissions::from_mode(PRIVATE_FOLDER_MODE);
-    // What: `fs::set_permissions(path, permissions)` applies the owner-only mode to the folder.
-    // Why:  the folder is private from the moment it exists,
-    //  and a failure to set a mode on our own new folder is reported nowhere because the mode follows from the process's umask.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // fs.chmodSync(path, permissions);
-    // ```
-    let _set: std::io::Result<()> = fs::set_permissions(path, permissions);
-}
-
-/// What:
-///  `fn make_private(_path: &Path)` does nothing on systems without Unix permission bits.
-/// Why:
-///  Windows and other non-Unix systems compile the same fresh-folder path,
-///  and their temporary folders are private through the account's own profile.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function makePrivate(_path: string): void {}
-/// ```
-#[cfg(not(unix))]
-pub(crate) fn make_private(_path: &Path) {}
 
 /// What:
 ///  `fn make_fresh_root(parent: &Path, root_name: &str) -> Option<PathBuf>` creates the one fresh root folder.
