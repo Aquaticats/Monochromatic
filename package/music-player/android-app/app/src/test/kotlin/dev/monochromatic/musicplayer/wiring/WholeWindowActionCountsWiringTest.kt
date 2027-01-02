@@ -7,12 +7,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -22,6 +27,7 @@ import dev.monochromatic.musicplayer.CompositionTestHook
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
+import dev.monochromatic.musicplayer.SearchHost
 import dev.monochromatic.musicplayer.SweepProgress
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.generated.support.SlintMeasurement
@@ -80,6 +86,8 @@ class WholeWindowActionCountsWiringTest {
 
     @After
     fun finish() {
+        controller.searchHost?.close()
+        controller.searchHost = null
         CompositionTestHook.stop()
         SlintMeasurement.stop()
     }
@@ -103,11 +111,11 @@ class WholeWindowActionCountsWiringTest {
         composeTestRule.waitForIdle()
     }
 
-    /** Runs [action] with every counter on and prints its counts. */
+    /** Runs [action] with every counter on, prints its counts and returns them. */
     private fun measure(
         label: String,
         action: () -> Unit,
-    ) {
+    ): Map<String, Long> {
         CompositionTestHook.reset()
         SlintMeasurement.reset()
         val began = System.nanoTime()
@@ -127,6 +135,7 @@ class WholeWindowActionCountsWiringTest {
         println("ACTION $label app: " + CompositionTestHook.snapshot().entries.sortedByDescending { it.value }.take(NAMES_PRINTED).joinToString { "${it.key} ${it.value}" })
         println("ACTION $label texts: " + SlintMeasurement.textLayouts().groupingBy { "${it.origin} '${it.text.take(WORDS_PRINTED)}'" }.eachCount().entries.sortedByDescending { it.value }.take(NAMES_PRINTED).joinToString { "${it.key} ${it.value}" })
         println("ACTION $label late writes: " + SlintMeasurement.lateWritesByPlace().entries.sortedByDescending { it.value }.take(NAMES_PRINTED).joinToString { "${it.key} ${it.value}" })
+        return generated
     }
 
     /** Presses whatever says [name]. */
@@ -138,6 +147,57 @@ class WholeWindowActionCountsWiringTest {
     /** Goes back as the system's button does. */
     private fun goBack() {
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
+    }
+
+    /** A letter typed into Search composes each text part shown, of each row the matches fill, at most once. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aLetterTypedIntoSearchComposesEachShownMatchPartAtMostOnce() {
+        controller.searchHost = SearchHost()
+        showHost()
+        // Finish indexing the invented library before the measured letter, as a listener opens Search after the scan.
+        controller.searchHost?.ask("")
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            composeTestRule.runOnIdle { controller.searchHost?.shownAnswer?.complete == true }
+        }
+        press("Search music")
+        composeTestRule.waitForIdle()
+        /** The query field of the open Search page. */
+        val field = composeTestRule.onNode(hasSetTextAction() and hasContentDescription("Search music", substring = true))
+        field.performTextInput("t")
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            composeTestRule.runOnIdle {
+                controller.searchHost?.shownAnswer?.let { answer -> answer.query == "t" && answer.complete } == true
+            }
+        }
+        composeTestRule.waitForIdle()
+        /** Counts of the letter typed on the rows the letter before already showed. */
+        val composed = measure("letter typed into Search") {
+            field.performTextInput("r")
+            composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+                composeTestRule.runOnIdle {
+                    controller.searchHost?.shownAnswer?.let { answer -> answer.query == "tr" && answer.complete } == true
+                }
+            }
+        }
+        /** Bounds of the result list on the screen. */
+        val listBounds = composeTestRule.onNodeWithTag("results", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        /** Tags of the text pieces a result line draws. */
+        val pieceTags = listOf("title-text", "title-second-text", "parent-text", "parent-second-text")
+        /** Text pieces of result rows that stand in the list viewport now. */
+        val shownParts = pieceTags.sumOf { tag ->
+            composeTestRule.onAllNodes(
+                hasTestTag(tag) and hasAnyAncestor(hasTestTag("results")),
+                useUnmergedTree = true,
+            ).fetchSemanticsNodes().count { node ->
+                node.layoutInfo.isPlaced && node.boundsInRoot.top < listBounds.bottom && node.boundsInRoot.bottom > listBounds.top
+            }
+        }
+        /** Text parts composed by the letter. */
+        val composedTexts = composed["Text"] ?: 0L
+        assertTrue(
+            "a letter typed composed $composedTexts text parts for $shownParts parts shown",
+            composedTexts <= shownParts.toLong(),
+        )
     }
 
     /** Each action of a listener, one after the other. */
