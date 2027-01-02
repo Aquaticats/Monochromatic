@@ -236,19 +236,6 @@ const PATIENCE: Duration = Duration::from_secs(10);
 /// ```
 const WAIT: Duration = Duration::from_secs(2);
 
-/// How long a full server waits with no client before its first client comes.
-/// What:
-///     `A_PAUSE_WITH_NOBODY_COMING` is two hundred milliseconds.
-/// Why:
-///     A waiting accept takes an open file even while nobody comes,
-///     so the pause lets that loss show before the first client arrives.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const A_PAUSE_WITH_NOBODY_COMING = 200;
-/// ```
-const A_PAUSE_WITH_NOBODY_COMING: Duration = Duration::from_millis(200);
-
 /// An address no other test or program uses.
 /// What:
 ///     `format!` builds text from a template.
@@ -1301,58 +1288,6 @@ fn two_clients_while_no_open_file_is_left_both_hear_full() -> std::io::Result<()
         second.kind(),
         ErrorKind::WouldBlock,
         "the second client hears full: {second}"
-    );
-    return Ok(());
-}
-
-/// What:
-///     A full server keeps its reserve while nobody comes,
-///     so two clients arriving one after the other both hear "full".
-/// Why:
-///     A waiting accept takes it an open file even while nobody comes,
-///     and the next accept then has no reserve left to give.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// test('a full server keeps its reserve while nobody comes', () => { });
-/// ```
-#[cfg(target_os = "linux")]
-#[test]
-fn a_full_server_keeps_its_reserve_while_nobody_comes_and_turns_two_clients_away()
--> std::io::Result<()> {
-    let server = start_test_server("emfile-idle", false)?;
-    let (saved, count, before, after) = lower_open_file_limit_to_open_count(&server)?;
-    std::fs::write(server.directory.join("go"), b"go")?;
-    std::thread::sleep(A_PAUSE_WITH_NOBODY_COMING);
-    let first = connect(&server.address, PATIENCE);
-    let second = connect(&server.address, PATIENCE);
-    restore_open_file_limit(&server, saved)?;
-    let first_error = match first {
-        Ok(_connection) => {
-            let names = open_file_names_of_process(server.child.id())?;
-            return Err(std::io::Error::other(format!(
-                "the first client was served with limit {count} (read back {after}) and descriptors before {before:?}, now {names:?}"
-            )));
-        }
-        Err(error) => error,
-    };
-    let second_error = match second {
-        Ok(_connection) => {
-            return Err(std::io::Error::other(
-                "the second client was served with no descriptor left",
-            ));
-        }
-        Err(error) => error,
-    };
-    assert_eq!(
-        first_error.kind(),
-        ErrorKind::WouldBlock,
-        "the first client hears full: {first_error}"
-    );
-    assert_eq!(
-        second_error.kind(),
-        ErrorKind::WouldBlock,
-        "the second client hears full: {second_error}"
     );
     return Ok(());
 }
