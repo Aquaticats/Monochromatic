@@ -295,6 +295,8 @@ class WholeWindowActionCountsWiringTest {
         assertEquals("the list of settings is composed once", 1L, generated["Scope_AppWindow_settingsPage"] ?: 0L)
         assertEquals("the page beside it is composed once", 1L, generated["Scope_AppWindow_templateEditor"] ?: 0L)
         assertEquals("no value is written after a reader saw it", 0L, SlintMeasurement.lateWrites)
+    }
+
     /**
      * Turning the tablet upright lays the window out once for its new size.
      *
