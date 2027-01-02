@@ -118,12 +118,15 @@ private fun railCellContaining(sections: List<RailSection>, folder: String?): St
         .firstOrNull { cell -> folder in cell.names }?.key.orEmpty()
 }
 
-// What:     `fun wholeWindowFolders(window, model, pickerOpen, actions)` hands the folders over and takes the choice of one.
+// What:     `fun wholeWindowFolders(window, model, pickerOpen, actions)` hands the folders over and takes the choice of
+//           one.
 // Why:      The host knows the library and which folder is open.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function wholeWindowFolders(window, model, pickerOpen, actions): void { useEffect(() => { /* write each property that differs */ }); }
+// function wholeWindowFolders(window, model, pickerOpen, actions): void {
+//   useEffect(() => { /* write each property that differs */ });
+// }
 // ```
 /** Hands the folders of [model] to [window] and sends its folder presses to the host. */
 @Composable

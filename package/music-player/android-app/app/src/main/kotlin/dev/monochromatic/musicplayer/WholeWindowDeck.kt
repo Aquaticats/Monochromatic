@@ -30,7 +30,9 @@ private const val SEEK_STOP_NAME: String = "seek-stop"
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function wholeWindowDeck(window, deck, actions): void { useEffect(() => { /* write each property that differs */ }); }
+// function wholeWindowDeck(window, deck, actions): void {
+//   useEffect(() => { /* write each property that differs */ });
+// }
 // ```
 /** Hands [deck] to [window] and sends the panel's presses to the host. */
 @Composable
@@ -82,7 +84,9 @@ internal fun wholeWindowDeck(
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function useDeckClosesOnBack(window): void { useBackGesture({ enabled: open, onProgress: pull, onDone: close, onCancel: reset }); }
+// function useDeckClosesOnBack(window): void {
+//   useBackGesture({ enabled: open, onProgress: pull, onDone: close, onCancel: reset });
+// }
 // ```
 /** Closes the open card of [window] for Back, and lets it follow the gesture. */
 @Composable
