@@ -680,3 +680,17 @@ async fn readable_within(
     // ```
     return tokio::time::timeout_at(at, connection.readable()).await;
 }
+
+/// What:
+///  The controls of this file,
+///  which are built only for testing.
+/// Why:
+///  They are kept in a file of their own beside this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // connections_waiting_for_their_first_byte.unit.test.ts
+/// ```
+#[cfg(test)]
+#[path = "connections_waiting_for_their_first_byte_tests.rs"]
+mod tests;
