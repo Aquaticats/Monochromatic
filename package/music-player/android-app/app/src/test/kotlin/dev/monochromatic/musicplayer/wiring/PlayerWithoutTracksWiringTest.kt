@@ -276,6 +276,10 @@ class PlayerWithoutTracksWiringTest {
         if (tracks.isNotEmpty()) {
             return composeTestRule.onNodeWithTag(TRACK_LIST_TAG).getUnclippedBoundsInRoot()
         }
+        val placeholder = composeTestRule.onAllNodes(hasTestTag(TRACK_LIST_PLACEHOLDER_TAG)).fetchSemanticsNodes()
+        if (placeholder.isNotEmpty()) {
+            return dpBounds(theOnePlaced(placeholder, "the message area"))
+        }
         /** A part of the message pane shared by both frames. */
         val words: SemanticsNode = composeTestRule
             .onNodeWithTag(FIRST_RUN_WORDS_TAG, useUnmergedTree = true)
@@ -283,7 +287,10 @@ class PlayerWithoutTracksWiringTest {
         var area: SemanticsNode? = words.parent
         while (area != null) {
             val tag = area.config.getOrElse(SemanticsProperties.TestTag) { "" }
-            if (area.config.contains(SemanticsProperties.IsTraversalGroup) || tag == TRACK_LIST_PLACEHOLDER_TAG) {
+            if (area.config.contains(SemanticsProperties.IsTraversalGroup)) {
+                return dpBounds(area)
+            }
+            if (tag == TRACK_LIST_PLACEHOLDER_TAG) {
                 return dpBounds(area)
             }
             area = area.parent
