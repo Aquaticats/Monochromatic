@@ -48,7 +48,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** Width in dp of the reporting phone whose turning line items the case draws. */
-private const val PHONE_WIDTH_DP: Int = 486
+private const val PHONE_WIDTH_DP: Int = 320
 
 /** Height in dp of the reporting phone. */
 private const val PHONE_HEIGHT_DP: Int = 1080
