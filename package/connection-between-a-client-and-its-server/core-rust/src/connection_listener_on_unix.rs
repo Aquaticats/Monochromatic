@@ -285,7 +285,7 @@ fn send_answer(
 /// ```ts
 /// const noClientAfterAPollFailure = (problem: Error) => { writeLine(`... ${problem}`); return false; };
 /// ```
-fn no_client_waits_after_a_failed_poll(problem: &io::Error) -> bool {
+fn no_client_waits_after_a_failed_poll(problem: io::Error) -> bool {
     write_line(&format!(
         "the listening socket could not be polled for a waiting client: {problem}"
     ));
