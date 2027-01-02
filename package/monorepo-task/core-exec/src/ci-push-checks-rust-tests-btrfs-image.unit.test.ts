@@ -1,7 +1,7 @@
 /**
- Exercises `ci-push-checks-rust-tests-btrfs-image.ts` through subprocesses, as the Rust tests job starts it, with
- stand-in `sudo` and `mountpoint` programs. The image is a real sparse file in the disposable runner's temporary
- folder; only the formatting and mounting that need root are stand-ins.
+ Exercises `ci-push-checks-rust-tests-btrfs-image.ts` through subprocesses, as the Rust tests job starts it, with a
+ stand-in `sudo`. The image is a real sparse file in the disposable runner's temporary folder; only the formatting and
+ mounting that need root are stand-ins.
 
  @module
  */
@@ -62,12 +62,8 @@ const IMAGE_BYTES = 16 * BYTES_PER_GIBIBYTE;
 const FIXTURE_NAME = 'git-policy-btrfs-fixture';
 
 /**
- The stand-in `mountpoint` that says the folder is not mounted yet, the answer of a fresh runner's folder.
- */
-const NOT_MOUNTED = 'process.exit(1);';
-
-/**
- The refusal a stand-in `sudo` prints for a formatting that fails.
+ The refusal a stand-in `sudo` prints for a formatting that fails: made-up text for this stand-in, not a real
+ program's line.
  */
 const FORMAT_REFUSAL = 'no such device';
 
@@ -115,11 +111,6 @@ await describe({
       name: 'makes a sparse 16 GiB image, mounts it and hands the folder to the other steps',
       fn: async () => {
         await using fixture = await createStepFixture();
-        await writeRecorder({
-          fixture,
-          name: 'mountpoint',
-          body: NOT_MOUNTED,
-        },);
         await writeRecorder({ fixture, name: 'sudo', },);
         const run = await runFixture({
           fixture,
@@ -138,36 +129,10 @@ await describe({
         const imageFacts = await stat(image,);
         expect(imageFacts.size,).toBe(IMAGE_BYTES,);
         expect(imageFacts.blocks * 512,).toBeLessThan(BYTES_PER_GIBIBYTE,);
-        expect(await callsOf({ fixture, name: 'mountpoint', },),).toStrictEqual([[`--quiet`, root,],],);
         expect(await callsOf({ fixture, name: 'sudo', },),).toStrictEqual([
           ['mkfs.btrfs', '--quiet', image,],
           ['mount', '--options=loop,user_subvol_rm_allowed', image, root,],
           ['chown', `${String(userInfo().uid,)}:${String(userInfo().gid,)}`, root,],
-          ['chmod', '1777', root,],
-        ],);
-      },
-    },),
-    it({
-      name: 'formats nothing over a folder that is already a mountpoint',
-      fn: async () => {
-        await using fixture = await createStepFixture();
-        await writeRecorder({ fixture, name: 'mountpoint', },);
-        await writeRecorder({ fixture, name: 'sudo', },);
-        const run = await runFixture({
-          fixture,
-          packages: CRATE,
-          shard: '1/1',
-        },);
-        const root = join(
-          fixture.runnerTemp,
-          FIXTURE_NAME,
-        );
-        expect(run.status,).toBe(0,);
-        expect(run.githubEnv,).toBe(`CLI_GIT_BTRFS_TEST_ROOT=${root}\n`,);
-        expect(await callsOf({ fixture, name: 'mountpoint', },),).toStrictEqual([[`--quiet`, root,],],);
-        expect(await callsOf({ fixture, name: 'sudo', },),).toStrictEqual([
-          ['chown', `${String(userInfo().uid,)}:${String(userInfo().gid,)}`, root,],
-          ['chmod', '1777', root,],
         ],);
       },
     },),
@@ -175,11 +140,6 @@ await describe({
       name: 'ends red with the reason when the image cannot be formatted',
       fn: async () => {
         await using fixture = await createStepFixture();
-        await writeRecorder({
-          fixture,
-          name: 'mountpoint',
-          body: NOT_MOUNTED,
-        },);
         await writeRecorder({
           fixture,
           name: 'sudo',
@@ -191,7 +151,7 @@ await describe({
           shard: '1/1',
         },);
         expect(run.status,).toBe(1,);
-        expect(run.stderr,).toContain(`mkfs.btrfs ended with exit status 1: ${FORMAT_REFUSAL}`,);
+        expect(run.stderr,).toContain(FORMAT_REFUSAL,);
         expect(run.githubEnv,).toBe('',);
       },
     },),
@@ -199,11 +159,6 @@ await describe({
       name: 'makes nothing for a leg whose crates do not include the Git wrapper',
       fn: async () => {
         await using fixture = await createStepFixture();
-        await writeRecorder({
-          fixture,
-          name: 'mountpoint',
-          body: NOT_MOUNTED,
-        },);
         await writeRecorder({ fixture, name: 'sudo', },);
         const run = await runFixture({
           fixture,
@@ -213,7 +168,6 @@ await describe({
         expect(run.status,).toBe(0,);
         expect(run.stdout,).toBe('',);
         expect(run.githubEnv,).toBe('',);
-        expect(await callsOf({ fixture, name: 'mountpoint', },),).toStrictEqual([],);
         expect(await callsOf({ fixture, name: 'sudo', },),).toStrictEqual([],);
       },
     },),
@@ -221,11 +175,6 @@ await describe({
       name: 'makes nothing in a shard that does not hold the Git wrapper\'s crate',
       fn: async () => {
         await using fixture = await createStepFixture();
-        await writeRecorder({
-          fixture,
-          name: 'mountpoint',
-          body: NOT_MOUNTED,
-        },);
         await writeRecorder({ fixture, name: 'sudo', },);
         const run = await runFixture({
           fixture,

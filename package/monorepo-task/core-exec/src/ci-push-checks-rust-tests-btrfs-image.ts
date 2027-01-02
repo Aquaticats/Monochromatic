@@ -6,9 +6,8 @@
 
  The image is a 16 GiB sparse file under the runner's temporary folder, formatted and mounted with the options a rented
  machine's preparation uses (`package/git-policy/cli.container-tests/src/remote_prepare_prepare_script.rs:279`, `:283`
- and `:285`). The mount folder is given to this account and the world-writable mode `1777` the preparation gives its own
- (`package/git-policy/cli.container-tests/src/remote_prepare_runner_prepare_script.rs:160`), so the controls that need
- Btrfs make their fixtures below it while every other control keeps the ordinary test root.
+ and `:285`), and the mount folder is given to this account so the controls that need Btrfs make their fixtures below
+ it. Every other control keeps the ordinary test root.
 
  Imports only `node:` modules and sibling files that do, because the job runs it with the runner's own Node.
 
@@ -30,12 +29,10 @@ import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
 import { rustTestsShardFoldersOf, } from './ci-push-checks-rust-tests-shards.ts';
 import {
   appendToRunnerFile,
-  failWith,
   requiredEnvironment,
-  runProgram,
+  runProgramOrEnd,
   runStep,
   say,
-  type StepExitError,
 } from './github-actions-step-support.ts';
 
 //region Constants
@@ -67,159 +64,14 @@ const MOUNT_OPTIONS = 'loop,user_subvol_rm_allowed';
  */
 const FIXTURE_NAME = 'git-policy-btrfs-fixture';
 
-/**
- The mount folder's mode, which the rented machine's preparation gives its own
- (`package/git-policy/cli.container-tests/src/remote_prepare_runner_prepare_script.rs:160`).
- */
-const FOLDER_MODE = '1777';
-
 //endregion Constants
-
-//region The image
-
-/**
- Runs one program as root with `sudo` and ends the step with the reason when it fails.
-
- @param program - The program to run
-
- @param args - Its arguments
-
- @throws {@link StepExitError} With status 1 and the program's status and message when it fails
-
- @example
- ```ts
- await runAsRoot({ program: 'mkfs.btrfs', args: ['--quiet', '/x.image'] });
- ```
- */
-async function runAsRoot({
-  program,
-  args,
-}: {
-  readonly program: string;
-  readonly args: readonly string[];
-},): Promise<void> {
-  /**
-   What `sudo` left.
-   */
-  const run = await runProgram({
-    file: 'sudo',
-    args: [
-      program,
-      ...args,
-    ],
-    cwd: process.cwd(),
-    captureStderr: true,
-  },);
-  if (run.status === 0) return;
-  /**
-   What the program printed on standard error, trimmed.
-   */
-  const said = run.stderr
-    .trim();
-  failWith({
-    message: `::error::The Btrfs fixture folder could not be prepared: ${program} ended with exit status ${String(run.status,)}${said === '' ? '' : `: ${said}`}`,
-    status: 1,
-  },);
-}
-
-/**
- Makes the image under the runner's temporary folder when the folder is not mounted yet, and gives the folder to this
- account.
-
- @param root - The mount folder
-
- @param image - The sparse image file beside the folder
-
- @throws {@link StepExitError} With status 1 and the failing program's status and message when formatting, mounting or
-   handing over the folder fails
-
- @example
- ```ts
- await mountFixture({ root: '/runner-temp/git-policy-btrfs-fixture', image: '/runner-temp/git-policy-btrfs-fixture.image' });
- ```
- */
-async function mountFixture({
-  root,
-  image,
-}: {
-  readonly root: string;
-  readonly image: string;
-},): Promise<void> {
-  await mkdir(
-    root,
-    { recursive: true, },
-  );
-  /**
-   What `mountpoint` left, which is not 0 for a folder that is not a mountpoint.
-   */
-  const mounted = await runProgram({
-    file: 'mountpoint',
-    args: [
-      '--quiet',
-      root,
-    ],
-    cwd: process.cwd(),
-    reportStartFailure: false,
-    discardStderr: true,
-  },);
-  if (mounted.status !== 0) {
-    await writeFile(
-      image,
-      '',
-    );
-    await truncate(
-      image,
-      IMAGE_BYTES,
-    );
-    await runAsRoot({
-      program: 'mkfs.btrfs',
-      args: [
-        '--quiet',
-        image,
-      ],
-    },);
-    await runAsRoot({
-      program: 'mount',
-      args: [
-        `--options=${MOUNT_OPTIONS}`,
-        image,
-        root,
-      ],
-    },);
-  }
-  /**
-   This account, which owns the fixture folders the controls make below the folder.
-   */
-  const account = userInfo();
-  /**
-   The account as `chown` takes it.
-   */
-  const owner = `${String(account.uid,)}:${String(account.gid,)}`;
-  await runAsRoot({
-    program: 'chown',
-    args: [
-      owner,
-      root,
-    ],
-  },);
-  await runAsRoot({
-    program: 'chmod',
-    args: [
-      FOLDER_MODE,
-      root,
-    ],
-  },);
-}
-
-//endregion The image
 
 //region The step
 
 /**
  Mounts the image for a leg whose crates include the Git wrapper and writes `CLI_GIT_BTRFS_TEST_ROOT` to the runner's
- environment for the later steps of the job.
-
- @throws {@link StepExitError} With status 1 when the image cannot be made or the folder cannot be handed over
+ environment for the later steps of the job. A leg without that crate mounts nothing. A program that fails ends the step
+ with its own status and message, so the job is red with the reason the image could not be made.
 
  @example
  ```ts
@@ -244,9 +96,53 @@ async function handOverBtrfsFolder(): Promise<void> {
     requiredEnvironment('RUNNER_TEMP',),
     FIXTURE_NAME,
   );
-  await mountFixture({
+  /**
+   The sparse image file mounted at that folder.
+   */
+  const image = `${root}.image`;
+  await mkdir(
     root,
-    image: `${root}.image`,
+    { recursive: true, },
+  );
+  await writeFile(
+    image,
+    '',
+  );
+  await truncate(
+    image,
+    IMAGE_BYTES,
+  );
+  await runProgramOrEnd({
+    file: 'sudo',
+    args: [
+      'mkfs.btrfs',
+      '--quiet',
+      image,
+    ],
+    cwd: process.cwd(),
+  },);
+  await runProgramOrEnd({
+    file: 'sudo',
+    args: [
+      'mount',
+      `--options=${MOUNT_OPTIONS}`,
+      image,
+      root,
+    ],
+    cwd: process.cwd(),
+  },);
+  /**
+   This account, which owns the fixture folders the controls make below the folder.
+   */
+  const account = userInfo();
+  await runProgramOrEnd({
+    file: 'sudo',
+    args: [
+      'chown',
+      `${String(account.uid,)}:${String(account.gid,)}`,
+      root,
+    ],
+    cwd: process.cwd(),
   },);
   await appendToRunnerFile({
     variable: 'GITHUB_ENV',
