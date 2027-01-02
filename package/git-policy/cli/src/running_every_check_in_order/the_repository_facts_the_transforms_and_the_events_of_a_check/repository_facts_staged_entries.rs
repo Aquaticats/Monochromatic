@@ -54,7 +54,7 @@ use std::ffi::OsString;
 /// ```ts
 /// const args = [...pre, 'ls-files', '--stage', '--full-name', '-z', '--', ':(top,literal)new.txt'];
 /// ```
-fn listing_arguments(
+pub(super) fn listing_arguments(
     global_prefix: &[OsString],
     option: &str,
     paths: &[Vec<u8>],

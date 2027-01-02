@@ -83,8 +83,9 @@ fn unresolved_paths(facts: &mut GitFacts) -> Result<Vec<Vec<u8>>, String> {
 }
 
 /// What:
-///  Whether the result Git computed for the conflict it stopped at (`AUTO_MERGE`) can be read.
-///  `Result<A, B>` is "either success `A` or failure `B`".
+///  The result Git computed for the conflict it stopped at (`AUTO_MERGE`),
+///  or nothing when no result is recorded.
+///  `Result<Option<String>, B>` is "either success naming the result or failure `B`".
 /// Why:
 ///   Every operation that stops at a conflict with the merge machinery records that result,
 ///  not only a merge:
@@ -96,24 +97,29 @@ fn unresolved_paths(facts: &mut GitFacts) -> Result<Vec<Vec<u8>>, String> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function mergeResultReadable(facts: GitFacts): Promise<boolean>;
+/// function mergeResultOid(facts: GitFacts): Promise<string | undefined>;
 /// ```
-fn merge_result_readable(facts: &mut GitFacts) -> Result<bool, String> {
+fn merge_result_oid(facts: &mut GitFacts) -> Result<Option<String>, String> {
     let mut arguments: Vec<OsString> = facts.global_prefix.to_vec();
     for token in ["rev-parse", "--verify", "--quiet", "AUTO_MERGE"] {
         arguments.push(OsString::from(token));
     }
     let output: MetadataOutput = facts.query(arguments, "the merge result")?;
-    return Ok(output.success);
+    return match output.success {
+        true => Ok(Some(
+            String::from_utf8_lossy(&output.stdout).trim().to_owned(),
+        )),
+        false => Ok(None),
+    };
 }
 
 /// What:
 ///  The worktree and index paths that differ from the result Git recorded for the conflict it stopped at,
-///  with a recorded `rerere` postimage counted as Git's own work,
+///  with a recorded `rerere` postimage and the word-level second pass's own resolution counted as Git's own work,
 ///  or nothing when no result is recorded.
 /// Why:
 ///   The abort carve-out and the conflict-side guard both judge what a person wrote over Git's own result,
-///  so both read the same two listings and the same `rerere` comparison,
+///  so both read the same two listings and the same comparisons,
 ///  and a path that still holds what Git wrote there is never called the person's work.
 ///
 /// In TS you'd write (pseudocode):
@@ -123,9 +129,9 @@ fn merge_result_readable(facts: &mut GitFacts) -> Result<bool, String> {
 pub(crate) fn work_beside_the_recorded_result(
     facts: &mut GitFacts
 ) -> Result<Option<(Vec<Vec<u8>>, Vec<Vec<u8>>)>, String> {
-    if !merge_result_readable(facts)? {
+    let Some(auto_merge) = merge_result_oid(facts)? else {
         return Ok(None);
-    }
+    };
     let queries = merge_result_queries(facts.global_prefix.as_slice());
     let first: MetadataOutput =
         facts.query(queries[0].clone(), "the paths this command would discard")?;
@@ -143,15 +149,27 @@ pub(crate) fn work_beside_the_recorded_result(
                 facts,
                 worktree_paths.as_slice(),
             );
-        let mut kept_paths: Vec<Vec<u8>> = Vec::with_capacity(worktree_paths.len());
-        for path in worktree_paths {
-            if !excused.contains(&path) {
-                kept_paths.push(path);
-            }
-        }
-        worktree_paths = kept_paths;
+        worktree_paths = worktree_paths
+            .into_iter()
+            .filter(|path| return !excused.contains(path))
+            .collect();
     }
-    return Ok(Some((worktree_paths, index_paths)));
+    let excused: Vec<Vec<u8>> =
+        crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_abort_discard_second_pass::paths_the_second_pass_resolved(
+            facts,
+            auto_merge.as_str(),
+            worktree_paths.as_slice(),
+            index_paths.as_slice(),
+        );
+    let worktree_kept: Vec<Vec<u8>> = worktree_paths
+        .into_iter()
+        .filter(|path| return !excused.contains(path))
+        .collect();
+    let index_kept: Vec<Vec<u8>> = index_paths
+        .into_iter()
+        .filter(|path| return !excused.contains(path))
+        .collect();
+    return Ok(Some((worktree_kept, index_kept)));
 }
 
 /// What:
