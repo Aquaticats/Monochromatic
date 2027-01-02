@@ -220,11 +220,14 @@ fn drawn_state(app: &AppWindow) -> DrawnState {
                 if letters.next().is_some() || !LETTERS.contains(&letter) {
                     return None;
                 }
-                let rect = box_of(&element);
-                if rect.2 <= 0.0 || rect.3 <= 0.0 {
+                let label_rect = box_of(&element);
+                if label_rect.2 <= 0.0 || label_rect.3 <= 0.0 {
                     return None;
                 }
-                return Some((letter, rect));
+                // The letter box keeps its line height for a lying fold; the cell centers around it.
+                let cell_height = label_rect.3.max(CELL_PX);
+                let top = label_rect.1 + label_rect.3 / 2.0 - cell_height / 2.0;
+                return Some((letter, (label_rect.0, top, label_rect.2, cell_height)));
             })
             .collect();
     let rail_top = rail_box.1;
