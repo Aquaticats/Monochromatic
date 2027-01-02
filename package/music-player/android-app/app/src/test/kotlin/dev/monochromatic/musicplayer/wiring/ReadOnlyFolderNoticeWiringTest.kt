@@ -57,7 +57,7 @@ import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SessionStore
 import dev.monochromatic.musicplayer.SweepProgress
-import dev.monochromatic.musicplayer.TemplateKind
+import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.ReadOnlyFolderNotice
 import dev.monochromatic.musicplayer.core.ReadOnlyFolderSituation
 import dev.monochromatic.musicplayer.core.readOnlyFolderNotice
