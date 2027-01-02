@@ -246,6 +246,7 @@ speed_test_entries.json
         'package/claude-code-plugin/claude-spawn',
         'package/claude-code-plugin/correction-reminder',
         'package/claude-code-plugin/guardrail',
+        'package/claude-code-plugin/hooks-answered-by-one-service',
         'package/claude-code-plugin/prompt-time',
         'package/claude-code-plugin/session-start-housekeeping',
         'package/claude-code-plugin/session-transcript',

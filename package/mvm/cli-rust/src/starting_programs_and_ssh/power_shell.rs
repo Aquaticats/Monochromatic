@@ -20,7 +20,7 @@
 /// ```ts
 /// // import type { HostSsh } from './host_call.ts';
 /// ```
-use super::HostSsh;
+use super::host_ssh_caller::HostSsh;
 /// Import the script encodings and the host caller.
 /// What:
 ///     `base64_encode` and `utf16le_bytes` encode the PowerShell command line,

@@ -10,8 +10,8 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { IMAGES_DIR, } from '../../config.ts';
 import { devToolsLockRoot, } from '../../dev-tools-image.ts';
-import { devToolsRecipeOf, } from '../../dev-tools-recipe.ts';
-import type { DevToolsSystem, } from '../../dev-tools-recipe-systems.ts';
+import { devToolsRecipeOf, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe.ts';
+import type { DevToolsSystem, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
 import { waitForDevToolsTemplateBake, } from '../../dev-tools-template-bake-lock.ts';
 import {
   devToolsReleaseDiffLineOf,

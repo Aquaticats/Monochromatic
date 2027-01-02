@@ -59,6 +59,8 @@ await describe({
           fn: async () => {
             expect(pnprContainerLimitArguments({
               controlGroupRoot: weightFixture.path,
+              // A machine may turn the disk weight off for everything that runs on it.
+              environment: {},
               rootful: true,
             },),).toEqual([
               `--memory=${PNPR_CONTAINER_LIMITS.memory}`,

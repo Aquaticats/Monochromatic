@@ -179,15 +179,27 @@ fn a_silent_or_partial_client_does_not_stop_a_new_client_being_served() {
     );
 }
 
-/// Clients that say nothing or stop mid-line are closed with a line after the bound.
+/// Sends one `ping` and reads the answer of a session without an event loop.
+fn answer_to_a_ping(stream: &mut UnixStream) -> String {
+    stream
+        .set_read_timeout(Some(QUICK_REPLY_LIMIT))
+        .expect("bounding the client read");
+    stream.write_all(b"ping\n").expect("sending the ping");
+    let mut answer = String::new();
+    BufReader::new(stream)
+        .read_line(&mut answer)
+        .expect("a client that speaks is answered");
+    return answer;
+}
+
+/// A client that stops mid-line is closed with a line after the bound.
+/// One that only says nothing can ask later,
+/// because somebody who types requests by hand thinks longer than any bound,
+/// and it makes room only when another client needs its place.
 #[test]
-fn clients_that_say_nothing_or_stop_mid_line_are_closed_after_the_bound() {
-    let scratch = Scratch::new("quiet-closed");
+fn a_half_said_line_is_closed_after_the_bound_and_a_silent_client_only_makes_room() {
+    let scratch = Scratch::new("quiet-makes-room");
     let path = control_thread_without_event_loop(&scratch);
-    let silent = UnixStream::connect(&path).expect("connecting the silent client");
-    silent
-        .set_read_timeout(Some(QUIET_CLIENT_REPLY_LIMIT))
-        .expect("bounding the silent client read");
     let mut partial = UnixStream::connect(&path).expect("connecting the partial client");
     partial
         .set_read_timeout(Some(QUIET_CLIENT_REPLY_LIMIT))
@@ -195,19 +207,47 @@ fn clients_that_say_nothing_or_stop_mid_line_are_closed_after_the_bound() {
     partial
         .write_all(b"pi")
         .expect("sending half a request line");
-    for (kind, stream) in [("silent", silent), ("partial", partial)] {
-        let mut reader = BufReader::new(stream);
-        let mut reply = String::new();
-        if let Err(error) = reader.read_line(&mut reply) {
-            panic!(
-                "the {kind} client was not closed with a line within {QUIET_CLIENT_REPLY_LIMIT:?}: {error}"
-            );
-        }
-        assert!(
-            reply.starts_with("err "),
-            "the {kind} client got an unexpected line: {reply:?}"
-        );
+    let mut silent: Vec<UnixStream> = Vec::new();
+    for _index in 1..MAX_CONVERSATIONS {
+        silent.push(UnixStream::connect(&path).expect("connecting a silent client"));
     }
+    let mut closing_line = String::new();
+    BufReader::new(&mut partial)
+        .read_line(&mut closing_line)
+        .expect("the partial client hears a line after the bound");
+    assert!(
+        closing_line.starts_with("err incomplete request line"),
+        "unexpected line for the partial client: {closing_line:?}"
+    );
+    // The bound is over, and every silent client still stands: the last one asks now.
+    let mut last = silent.pop().expect("a silent client");
+    assert!(
+        answer_to_a_ping(&mut last).starts_with("err compositor is shutting down"),
+        "a client was not served after a long silence"
+    );
+    // The partial client's place is taken by the first new client, and the second needs a silent one's.
+    std::thread::sleep(CLIENT_IO_BOUND);
+    let mut newcomers: Vec<UnixStream> = Vec::new();
+    for _index in 0..2 {
+        let mut newcomer = UnixStream::connect(&path).expect("connecting a new client");
+        assert!(
+            answer_to_a_ping(&mut newcomer).starts_with("err compositor is shutting down"),
+            "a new client was not served beside silent ones"
+        );
+        newcomers.push(newcomer);
+    }
+    let longest_silent = silent.first_mut().expect("the client silent longest");
+    longest_silent
+        .set_read_timeout(Some(QUICK_REPLY_LIMIT))
+        .expect("bounding the silent client read");
+    let mut farewell = String::new();
+    BufReader::new(longest_silent)
+        .read_line(&mut farewell)
+        .expect("the client that makes room hears why");
+    assert!(
+        farewell.starts_with("err session busy"),
+        "unexpected line for the client that made room: {farewell:?}"
+    );
 }
 
 /// A client above the conversation cap hears that the session is busy and is closed.

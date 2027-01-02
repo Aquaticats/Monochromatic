@@ -9,12 +9,6 @@
 //!     and every other call is handed over to today's TypeScript program;
 //!     the provider rules are shared by the binary and by comparison tests.
 //!
-//! Files in this folder,
-//! each using only files listed before it:
-//!
-//! - `who_asked_for_this_process.rs`:
-//!   Builds who asked from this process's own facts.
-//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // index-parsers.ts: the commands and options optique reads.
@@ -23,24 +17,6 @@
 /// Gives this library's test binary an empty home before main.
 #[cfg(test)]
 use monochromatic_empty_home as _;
-
-/// Builds who asked from this process's own facts.
-/// What:
-///     The file holds the one function that copies this process's words,
-///     environment,
-///     folder,
-///     home,
-///     streams and ending request into one value.
-/// Why:
-///     `main` and the compatibility paths of providers not moved yet take the process's value from here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { whoAskedForThisProcess } from './who-asked-for-this-process.ts';
-/// ```
-pub mod who_asked_for_this_process;
-/// Export the function that builds who asked from this process's facts.
-pub use who_asked_for_this_process::who_asked_for_this_process;
 
 /// Bring back the files a command left on its machine.
 /// What:

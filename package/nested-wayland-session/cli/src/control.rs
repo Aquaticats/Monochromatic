@@ -111,7 +111,8 @@ pub(crate) const ACCEPT_RETRY_PAUSE: Duration = Duration::from_millis(10);
 /// ```
 pub const MAX_CONVERSATIONS: usize = 8;
 
-/// How long a control client may stay silent between bytes.
+/// How long a control client may take for the rest of a line it has begun,
+/// and how long it keeps its place when it only says nothing and another client needs it.
 ///
 /// What:
 ///      `pub const CLIENT_IO_BOUND: Duration = Duration::from_secs(5);`.
@@ -119,7 +120,7 @@ pub const MAX_CONVERSATIONS: usize = 8;
 ///  its sibling `Instant` is a moment on a clock,
 ///  and `Duration` states the unit in the type.
 /// Why:
-///       A client that says nothing or stops mid-line must not hold a conversation for good,
+///       A client that stops mid-line must not hold a conversation for good,
 ///  and five seconds matches the other bounded control and bus waits in this crate.
 ///
 /// In TS you'd write (pseudocode):
@@ -160,8 +161,20 @@ pub const EVENT_LOOP_WAIT_BOUND: Duration = Duration::from_secs(10);
 mod execute;
 
 /// What:
+///      `mod answering_one_client;`.
+///  Declares the sibling module that holds one client's conversation and the line a refused client gets.
+/// Why:
+///       Who gets a place and what is said to one client change for different reasons.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { handleConnection } from './answering_one_client';
+/// ```
+mod answering_one_client;
+
+/// What:
 ///      `mod serving_clients;`.
-///  Declares the sibling module that accepts control clients and serves each conversation.
+///  Declares the sibling module that accepts control clients and gives each a place.
 /// Why:
 ///       Keeps accepting,
 ///  per-client bounds and refusals,

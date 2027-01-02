@@ -299,6 +299,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/nested-wayland-session/cli/BUILD',
     'package/repository-move/cli/src/guided-cutover-stages.data.ts',
     'package/search-shadow/cli/BUILD',
+    // The hooks service's container proof starts its one capped container through the podman program its helper chose.
+    'package/claude-code-plugin/hooks-answered-by-one-service/src/container-test.ts',
     // The README picture command runs one asg container for each generated SVG, bounded by containerLimitArguments.
     'package/terminal-recording/readme-images/src/asg.ts',
     // The comparison of two recordings runs one asciinema container for each, bounded by containerLimitArguments.
@@ -371,6 +373,10 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/claude-code-plugin/guardrail/bundle/node/index.mjs',
     // The service's bundle holds the shell analyzer that names both tools, and starts no container.
     'package/claude-code-plugin/hooks-answered-by-one-service/bundle/node/index.mjs',
+    // The hooks service's container proof helpers choose and run podman, and start no container themselves.
+    'package/claude-code-plugin/hooks-answered-by-one-service/src/container-test-exec-proof.ts',
+    'package/claude-code-plugin/hooks-answered-by-one-service/src/container-test-host-commands.ts',
+    'package/claude-code-plugin/hooks-answered-by-one-service/src/container-test-podman-program.ts',
     'package/pi-plugin/guardrail/src/heavy-work-programs.ts',
     'package/container-limit/core/src/argument-text-of-a-container-start.ts',
     'package/container-limit/core/src/container-start-vocabulary.ts',
@@ -441,7 +447,6 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     // The refusal of a normal user names `podman`, whose containers have no such account.
     'package/mvm/cli/src/backend/run-commit/normal-user.ts',
     'package/mvm/cli/src/backend/run-commit/run-commit-work-needs.ts',
-    'package/mvm/cli/src/backend/run-commit/toolchain-pins.ts',
     // The report of a run compares providers by key; `podman` is the key of the local containers.
     'package/mvm/cli/src/backend/run-report/run-report.ts',
     'package/mvm/cli/src/backend/run-report/run-summary-lines.ts',
@@ -762,11 +767,6 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/mvm/cli/src/backend/podman/image-of-a-name.ts',
     'package/mvm/cli/src/dev-tools-exports.ts',
     'package/mvm/cli/src/dev-tools-podman-image.unit.test.ts',
-    'package/mvm/cli/src/dev-tools-recipe-guest-lines.ts',
-    'package/mvm/cli/src/dev-tools-recipe-paths.ts',
-    'package/mvm/cli/src/dev-tools-recipe-pins.ts',
-    'package/mvm/cli/src/dev-tools-recipe-shell-lines.ts',
-    'package/mvm/cli/src/dev-tools-recipe-tool-lines.ts',
     'package/mvm/cli/src/dev-tools-template-releases.ts',
     'package/mvm/dev-tools-recipe/src/dev-tools-recipe-guest-lines.ts',
     'package/mvm/dev-tools-recipe/src/toolchain-pins.ts',
