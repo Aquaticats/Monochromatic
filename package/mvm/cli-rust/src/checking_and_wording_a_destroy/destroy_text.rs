@@ -123,33 +123,12 @@ use std::time::{
     UNIX_EPOCH,
 };
 
-/// Write one today's logger info line with the given tags and flush it.
-/// What:
-///     `fn write_info_line(tags: &str, message: String)` writes one line with the ISO moment and the tags
-///     to standard output,
-///     flushes it,
-/// and ignores a failed write or flush.
-///     Its siblings are `say_info_line` and `say_mvm_info_line`,
-/// which build the tags.
-/// Why:
-///     Today's logger writes the same shape for root-tagged and command-tagged lines.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function writeInfoLine(tags: string, message: string): void { process.stdout.write(`[info] [${new Date().toISOString()}] ${tags} ${message}\n`); }
-/// ```
-pub(crate) fn write_info_line(
-    tags: &str,
-    message: String,
-) {
-    return write_info_line_for(&WhoAsked::of_this_process(), tags, message);
-}
-
 /// Write one today's logger info line to the output of who asked and flush it.
 /// What:
 ///     `write_info_line_for` writes one line with the ISO moment and the tags to the caller's output,
 ///     and ignores a failed write or flush.
-///     Its sibling `write_info_line` keeps the process value for providers not moved yet.
+///     Its siblings are `say_info_line` and `say_mvm_info_line_for`,
+/// which build the tags.
 /// Why:
 ///     Each info line reaches the output of the caller this command serves.
 ///
@@ -180,7 +159,7 @@ pub(crate) fn write_info_line_for(
 /// What:
 ///     `pub(crate) fn say_info_line(tag: &str, message: String)` writes the line with the ISO moment,
 ///     the `mvm` tag and the caller's tag to standard output.
-///     Its sibling is `say_mvm_info_line`,
+///     Its sibling is `say_mvm_info_line_for`,
 /// for a line carrying only the root tag.
 /// Why:
 ///     Today's destroy prints each line when it becomes true,
@@ -204,26 +183,6 @@ pub(crate) fn say_info_line(
 ///     Its sibling `say_info_line` keeps the process value for providers not moved yet.
 /// Why:
 ///     Two commands in one server print their info lines to their own outputs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function sayInfoLineFor(who, tag, message) { who.output.write(`[info] [${new Date().toISOString()}] [mvm] [${tag}] ${message}\n`); }
-/// ```
-pub(crate) fn say_info_line_for(
-    who: &WhoAsked,
-    tag: &str,
-    message: String,
-) {
-    return write_info_line_for(who, format!("[mvm] [{tag}]").as_str(), message);
-}
-
-/// Write one today's logger info line with the `mvm` root tag and a caller's tag to who asked's output.
-/// What:
-///     `say_info_line_for` writes the line with the ISO moment,
-///     the `mvm` tag and the caller's tag to who asked's standard output.
-///     Its sibling `say_info_line` keeps the process value for providers not moved yet.
-/// Why:
-///     Each info line reaches the output of the caller this command serves.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

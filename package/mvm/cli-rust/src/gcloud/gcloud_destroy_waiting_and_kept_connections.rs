@@ -66,8 +66,8 @@ use crate::gcloud::gcloud_https_token::GcloudReadContext;
 
 /// Import the warning line formatter for unreadable records beside readable ones.
 /// What:
-///     `warning_line` formats today's logger warning line or nothing when warnings are suppressed.
-///     Its sibling is `say_mvm_info_line`,
+///     `warning_line_for` formats today's logger warning line or nothing when warnings are suppressed.
+///     Its sibling is `say_mvm_info_line_for`,
 /// which writes info lines.
 /// Why:
 ///     An incomplete instance listing prints its problems before its summary refusal.

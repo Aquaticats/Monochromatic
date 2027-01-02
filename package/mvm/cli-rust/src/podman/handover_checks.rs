@@ -50,7 +50,7 @@ use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the logger info line.
 /// What:
-///     `write_info_line` prints one timestamped info line to standard output.
+///     `write_info_line_for` prints one timestamped info line to the caller's output.
 ///     Its sibling is today's logger.
 /// Why:
 ///     The no-lock image choice prints today's info line before Podman starts.

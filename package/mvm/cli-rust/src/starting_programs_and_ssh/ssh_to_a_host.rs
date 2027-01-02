@@ -223,7 +223,7 @@ pub(crate) use opener::{
 
 /// Import the logger warning line watched by tests.
 /// What:
-///     `warning_line` formats one warning with today's level,
+///     `warning_line_for` formats one warning with today's level,
 ///     ISO moment and message.
 ///     Its sibling is the logger's own sink.
 /// Why:
