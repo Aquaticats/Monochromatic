@@ -228,6 +228,8 @@ export async function buildAddTestsOnRentedMachine({
         ...options.backend
           .mvmArgumentWords,
         'run-commit',
+        // The machine's name holds this run's own id, so no later run could start from a disk kept under it.
+        '--keep-no-disk',
         ...options.backend
           .againWhenTakenAwayWords,
         '--name',
