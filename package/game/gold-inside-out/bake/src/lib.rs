@@ -319,41 +319,5 @@ fn finish(px: Vec<Option<(Hit, f32)>>, (_, u, v): (Vec3, Vec3, Vec3), size: usiz
 
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    /// The way to a picture and the way back.
-    #[test]
-    fn every_picture_is_found_from_its_own_side() {
-        for m in models::all() {
-            let (c, r) = match m.views {
-                Views::Chase { cols, rows } | Views::Half { cols, rows } => (cols, rows),
-                Views::Above { n } => (n, n),
-            };
-            for (i, j) in (0..r).flat_map(|j| (0..c).map(move |i| (i, j))) {
-                let f = frame_basis(m.views, i, j).0;
-                let at = place(m.views, f) * vec2(c as f32 - 1.0, r as f32 - 1.0);
-                // The corners of a disc lie outside of it.
-                let g = vec2(i as f32 / (c - 1) as f32, j as f32 / (r - 1) as f32 * 2.0 - 1.0);
-                let out = match m.views {
-                    Views::Chase { .. } => false,
-                    Views::Half { .. } => g.length() > 1.0,
-                    Views::Above { .. } => vec2(g.x * 2.0 - 1.0, g.y).length() > 1.0,
-                };
-                assert!(out || at.distance(vec2(i as f32, j as f32)) < 0.01, "{} {i} {j}: {at}", m.name);
-            }
-        }
-    }
-
-    /// The game shows a mine from below by turning it inside out (`mirror_of` in pictures.wgsl).
-    #[test]
-    fn a_mine_is_the_same_inside_out() {
-        let m = models::all().into_iter().find(|m| m.name == "mine").unwrap();
-        for k in 0..4000 {
-            let p = vec3((k % 17) as f32 / 8.5 - 1.0, (k % 23) as f32 / 11.5 - 1.0, (k % 29) as f32 / 14.5 - 1.0) * 0.97 + 0.0031;
-            let ((a, i), (b, j)) = ((m.shape)(p), (m.shape)(-p));
-            assert!((a - b).abs() < 1e-4 && (i == j || a > 0.05), "{p}: {a} {i} and {b} {j}");
-            let (a, b) = ((m.paint)(3, p, Vec3::Z).alb, (m.paint)(3, -p, Vec3::Z).alb);
-            assert!(a.distance(b) < 1e-4 || ((p.y.atan2(p.x) * 6.0).sin() - 0.55).abs() < 1e-3, "{p}");
-        }
-    }
-}
+#[path = "lib_tests.rs"]
+mod tests;

@@ -160,6 +160,11 @@ fn the_rules_use_no_chance_and_no_maths_that_differs_between_computers() {
                 assert_eq!(f, std::path::Path::new("src/game/arms"), "a folder that this test does not know");
                 continue;
             }
+            let is_sidecar = f.file_name().is_some_and(|name| name.to_string_lossy().ends_with("_tests.rs"));
+            if is_sidecar {
+                // A sidecar file holds only tests, which may use those functions.
+                continue;
+            }
             let text = std::fs::read_to_string(&f).unwrap();
             // Its own tests may.
             for (n, line) in text.lines().take_while(|l| !l.starts_with("#[cfg(test)]")).enumerate() {

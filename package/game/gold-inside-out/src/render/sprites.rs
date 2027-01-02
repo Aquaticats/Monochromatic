@@ -611,35 +611,5 @@ pub fn send(mut sprites: ResMut<Sprites>, view: Res<View>, stage: Res<Stage>, mu
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    /// The list of pictures by name and the baked sheets must be in the same order.
-    #[test]
-    fn pictures_have_their_own_names() {
-        let last = Pic::Blade as usize;
-        assert_eq!(last + 1, pictures::PICTURES.len());
-        for (i, p) in pictures::PICTURES.iter().enumerate() {
-            let pic = ALL[i];
-            assert_eq!(pic as usize, i);
-            assert_eq!(format!("{pic:?}").to_lowercase(), p.0.replace('_', ""));
-        }
-        assert_eq!(SHEETS.len(), pictures::LAYERS as usize);
-    }
-
-    /// Loads everything once,
-    /// the way HOW says.
-    /// Prints how long it took and the most memory it held.
-    #[test]
-    #[ignore = "to measure"]
-    fn loading() {
-        let how = match std::env::var("HOW").as_deref() {
-            Ok("phone") => (false, Packing::Phone),
-            Ok("small") => (true, Packing::None),
-            _ => (false, Packing::Computer),
-        };
-        let t = std::time::Instant::now();
-        let (a, b, icons) = load_sheets(how.0, how.1);
-        let peak = std::fs::read_to_string("/proc/self/status").unwrap().lines().find(|l| l.starts_with("VmHWM")).unwrap().to_owned();
-        println!("{how:?}: {:.1} s, {peak}, pictures {} MB, {} icons", t.elapsed().as_secs_f32(), (a.data.unwrap().len() + b.data.unwrap().len()) >> 20, icons.len());
-    }
-}
+#[path = "sprites_tests.rs"]
+mod tests;
