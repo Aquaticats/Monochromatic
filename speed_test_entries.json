@@ -353,6 +353,18 @@
       "reason": "its cost is the caller's: the speed test of package/mcp/mvm runs through it."
     }
   },
+  "package/mvm/dev-tools-recipe": {
+    "covered-by": {
+      "package": "package/mvm/cli-rust",
+      "reason": "its cost is the caller's: mvm's built program bakes each recipe it generates, and the speed tests of package/mvm/cli-rust run through mvm."
+    }
+  },
+  "package/mvm/machine-traces": {
+    "covered-by": {
+      "package": "package/mvm/cli-rust",
+      "reason": "its cost is the caller's: mvm seals images with it, and the speed tests of package/mvm/cli-rust run through mvm."
+    }
+  },
   "package/named-error/core": {
     "covered-by": {
       "package": "package/css/cli",

@@ -1,6 +1,6 @@
 # Music player: current state and open work
 
-State of 2027-01-02T00:35:00-05:00.
+State of 2027-01-02T00:47:00-05:00.
 Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
@@ -120,9 +120,16 @@ on the shared branch or on branches based on it:
   Search,
   Settings and its pages,
   the order for TalkBack and the Tab key.
-  At `2b535f23ad5` (2027-01-01T23:32) 15 of 2,948 tests failed with the window on.
-  Most of those are mended since;
-  the next whole run tells how many are left.
+  At `9ecb24e303c` (2027-01-02T00:42) 13 of 2,912 tests failed with the window on:
+  seven for the missing buttons and the missing song list,
+  three of `ModeControlFirstFrameWiringTest`,
+  which the mend of those brings back,
+  one for the heading,
+  and two of the scroll count,
+  which are mended since.
+  The desktop suite is green there,
+  2,853 of 2,853,
+  and so are the Compose suites (294).
   What is left has an agent each:
   - a part that was hidden once does not come back:
     after Search the narrow window has no Search and no Settings button,
@@ -163,6 +170,15 @@ on the shared branch or on branches based on it:
   Still open there:
   one frame in each of the first two swipes after the start takes 35 to 80 ms,
   so 2.4 to 3.5 percent of the frames are late against 0.9.
+  It is the first new row of a swipe,
+  which costs about 6 ms against 2 in the old app while the processor still runs slowly
+  (`perf/compose-from-slint-a-new-song-row-costs-as-little-as-in-the-old-app`).
+  While the list scrolls,
+  both apps spend more than a third of their processor time on reading the levels of a whole folder again
+  for each row that comes into view
+  (`perf/music-player-android-app-scrolling-reads-the-levels-of-new-rows-only`).
+  Opening the song menu composes the player panel 19 times;
+  nobody has looked at that yet.
   For measuring,
   `dumpsys gfxinfo <package> framestats` names the stage that is slow,
   `debug.hwui.skia_tracing_enabled` with `atrace` lists the chip's drawing commands,

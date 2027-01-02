@@ -15,6 +15,19 @@
 //! // package/mvm/cli/src/list-command.ts, backend/beam/destroy-and-list.ts and machine-presence.ts
 //! ```
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment and home folder.
+///     Its sibling is this process's own value for commands not moved yet.
+/// Why:
+///     The listing reads the caller's records folder and prints rows at its terminal width.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import clap's parsed option values of the `list` command.
 /// What:
 ///     `ArgMatches` holds each option's value by its id.
@@ -73,7 +86,7 @@ use crate::reading_words_and_printing::command_argument_flags::{
 /// ```ts
 /// import { showRows } from './list-command.ts';
 /// ```
-use crate::reading_words_and_printing::printing_machine_listing_rows::show_rows;
+use crate::reading_words_and_printing::printing_machine_listing_rows::show_rows_for;
 
 /// Import Beam's answer reader and failure kinds.
 /// What:
@@ -109,7 +122,7 @@ use crate::reading_words_and_printing::machine_listing_record::Machine;
 /// ```ts
 /// import { createProviderRecordStore } from './backend/provider-records.ts';
 /// ```
-use crate::files_and_records_of_this_computer::reading_provider_records_for_a_listing::worktrees_for_listing;
+use crate::files_and_records_of_this_computer::reading_provider_records_for_a_listing::worktrees_for_listing_for;
 
 /// Provider word this listing's sweep belongs to,
 /// the backend kind word `beam` in `package/mvm/cli/src/background-sweeps-for-a-command.ts:117`.
@@ -143,7 +156,7 @@ fn refusal(message: String) -> SizesAnswer {
 /// Answer a `list` or `ls` call on the Beam backend,
 /// or ask for a hand-over.
 /// What:
-///     `pub(crate) fn answer(matches: &ArgMatches, raw_words: &[String]) -> SizesAnswer` reads the optional prefix,
+///     `pub(crate) fn answer(matches: &ArgMatches, raw_words: &[String], who: &WhoAsked) -> SizesAnswer` reads the optional prefix,
 ///     reads the provider records for worktrees and ended owners,
 ///     hands over before starting Beam when a sweep line waits,
 ///     a run-owned owner has ended,
@@ -160,6 +173,7 @@ fn refusal(message: String) -> SizesAnswer {
 pub(crate) fn answer(
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> SizesAnswer {
     // What: the optional prefix clap validated.
     // Why:  a listing with it names only one round's machines.
@@ -169,13 +183,13 @@ pub(crate) fn answer(
     }
     // What: the worktree words by machine name, or a hand-over when the records need today's program.
     // Why:  both listings share these record checks and differ only in the provider word.
-    let Some(worktrees) = worktrees_for_listing(BEAM_PROVIDER) else {
+    let Some(worktrees) = worktrees_for_listing_for(who, BEAM_PROVIDER) else {
         return SizesAnswer::HandOver;
     };
     // What: Beam's answer, or a hand-over when its command variable is malformed or it could not start.
     // Why:  today's program prints the precise configuration or missing-program refusal,
     // and no Beam call is repeated by today's program after a hand-over.
-    let Some(answer) = run_listing() else {
+    let Some(answer) = run_listing(who) else {
         return SizesAnswer::HandOver;
     };
     // What: the readable machines or the listing failure.
@@ -183,7 +197,13 @@ pub(crate) fn answer(
     let outcome: Result<Vec<Machine>, ListFailure> = machines_from_list_answer(&answer);
     match outcome {
         Ok(machines) => {
-            return match show_rows(machines.as_slice(), prefix.as_deref(), true, &worktrees) {
+            return match show_rows_for(
+                who,
+                machines.as_slice(),
+                prefix.as_deref(),
+                true,
+                &worktrees,
+            ) {
                 Ok((stdout, stderr)) => SizesAnswer::Answered {
                     stdout,
                     stderr,
@@ -201,11 +221,16 @@ pub(crate) fn answer(
         }) => {
             // What: the rows and side lines the incomplete listing prints before its failure.
             // Why:  today's program shows readable rows before it exits one.
-            let (stdout, rows_stderr) =
-                match show_rows(machines.as_slice(), prefix.as_deref(), false, &worktrees) {
-                    Ok(printed) => printed,
-                    Err(message) => return refusal(message),
-                };
+            let (stdout, rows_stderr) = match show_rows_for(
+                who,
+                machines.as_slice(),
+                prefix.as_deref(),
+                false,
+                &worktrees,
+            ) {
+                Ok(printed) => printed,
+                Err(message) => return refusal(message),
+            };
             // What: today's failure line after any rows side line.
             // Why:  the listing ends nonzero with the safe summary.
             let stderr: String = format!("{rows_stderr}mvm: {summary}\n");

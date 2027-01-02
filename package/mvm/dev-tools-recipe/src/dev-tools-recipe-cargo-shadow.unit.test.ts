@@ -43,7 +43,6 @@ import {
   DEV_TOOLS_DOWNLOAD_PATH,
   devToolsRecipeOf,
   readToolchainPins,
-  runCommitPreparationScriptOf,
 } from '../dist/final/node/index.mjs';
 
 /**
@@ -729,20 +728,9 @@ await describe({
       },
     },),
     it({
-      name: 'puts the shadow folder before the toolchain on the run-commit PATH and turns off host shared state',
+      name: 'installs the shadow links and builds it from main before it is used',
       fn: async () => {
         const { pins, } = await readToolchainPins({ root: REPO_ROOT, },);
-        const script = (await runCommitPreparationScriptOf({
-          needsAndroidSdk: false,
-          needsWorkspace: false,
-          pins,
-          root: REPO_ROOT,
-        },)).join('\n',);
-        expect(script,).toContain(`export PATH=${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}:`,);
-        expect(script,).toContain('unset CARGO_SHADOW_PRIVATE_CARGO_STATE',);
-        expect(script,).toContain('export CARGO_BUILD_BUILD_DIR=target',);
-        expect(script,).toContain('mvm run-commit: cargo on PATH is not cargo-shadow',);
-        expect(script,).toContain('MVM_DEV_TOOLS_PREPARATION=1 sh ',);
         expect(cargoShadowReadyLinesOf().join('\n',),).toContain('command -v cargo',);
         const recipe = await devToolsRecipeOf({ root: REPO_ROOT, },);
         expect(recipe.script,).toContain(
@@ -756,7 +744,6 @@ await describe({
         expect(recipe.script.indexOf('cargo build --release --locked',),).toBeGreaterThan(
           recipe.script.indexOf(`mvm dev tools: installing Rust ${pins.rust.release}`,),
         );
-        expect(script,).toContain('cargo-shadow from main could not be built');
       },
     },),
   ],

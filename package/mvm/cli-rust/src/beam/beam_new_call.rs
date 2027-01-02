@@ -16,8 +16,8 @@
 ///     Its sibling is the library's `AskedToEnd`,
 /// which holds the ending request alone.
 /// Why:
-///     This provider still reads this process's value until it takes the caller's,
-/// and the call it starts needs that value's ending request.
+///     The call it starts needs the caller's environment,
+/// folder and ending request.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -58,7 +58,7 @@ use crate::ending_a_started_program::running_a_program_that_ends_on_a_signal::ru
 
 /// Run one `beam vm new` call with today's words and a deadline that a signal can also end.
 /// What:
-///     `pub(crate) fn run_beam_new(executable, leading, args, deadline_ms)` starts the configured Beam command
+///     `pub(crate) fn run_beam_new(who, executable, leading, args, deadline_ms)` starts the configured Beam command
 ///     with `--no-input --json` before this call's words,
 ///     and answers its answer,
 ///     or nothing when an ending signal stopped the call.
@@ -71,6 +71,7 @@ use crate::ending_a_started_program::running_a_program_that_ends_on_a_signal::ru
 /// async function runBeamNew(executable, leading, args, deadlineMs): Promise<BeamAnswer | undefined> { ... }
 /// ```
 pub(crate) fn run_beam_new(
+    who: &WhoAsked,
     executable: &str,
     leading: &[String],
     args: &[String],
@@ -97,13 +98,8 @@ pub(crate) fn run_beam_new(
     // ```ts
     // const found = await runProgramEndingOnASignal(executable, leading, words, deadlineMs);
     // ```
-    let found = run_program_ending_on_a_signal(
-        &WhoAsked::of_this_process(),
-        executable,
-        leading,
-        words.as_slice(),
-        deadline_ms,
-    )?;
+    let found =
+        run_program_ending_on_a_signal(who, executable, leading, words.as_slice(), deadline_ms)?;
     if found.signal.is_some() {
         // What: the nothing variant of `Option`, because an ending signal stopped the call.
         // Why:  a stopped create ignores the answer and leaves cleanup to the create flow.

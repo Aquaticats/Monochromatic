@@ -108,6 +108,9 @@ digest characters when a listing omits the description.
    a second bake that meets it answers `already-running` and does nothing.
 4. The bake reads the recipe from the repository root
    (`devToolsRecipeOf({ root })`) and computes its digest.
+   When the newest fresh stored template already carries that digest,
+   the bake logs one line saying no bake is needed and ends at once,
+   making no machine.
 5. It makes one small spot machine named `mvm-bake-<digest8>-<time6>`
    (2 vCPUs,
    4 GiB,

@@ -9,6 +9,19 @@
 //! // backend/beam/beam-exec-answer.ts and backend/run-commit/machine-gone.ts
 //! ```
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment.
+///     Its sibling is this process's own value for commands not moved yet.
+/// Why:
+///     The streaming deadline comes from the caller's environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the JavaScript trim the sentences trim with.
 /// What:
 ///     `trim_javascript` removes the whitespace `String.prototype.trim` removes from both ends.
@@ -195,15 +208,18 @@ const BEAM_CLIENT_PROCESS_MANAGER_ERROR_LINE: &str =
 /// ```
 static NEXT_DELIMITER: AtomicU64 = AtomicU64::new(0);
 
-/// Read the streaming deadline from its environment override,
+/// Read the streaming deadline from who asked's environment override,
 /// or answer today's one-hour bound.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const deadline = millisecondsFromEnv({ fallback: STREAM_EXEC_TIMEOUT_MS, name: STREAM_EXEC_TIMEOUT_ENV });
 /// ```
-pub(crate) fn deadline_ms() -> u64 {
-    let raw: String = std::env::var(STREAM_EXEC_TIMEOUT_ENV).unwrap_or_default();
+pub(crate) fn deadline_ms(who: &WhoAsked) -> u64 {
+    let raw: String = who
+        .environment_text(STREAM_EXEC_TIMEOUT_ENV)
+        .unwrap_or_default()
+        .to_owned();
     let trimmed: &str = trim_javascript(raw.as_str());
     if trimmed.is_empty() {
         return STREAM_EXEC_TIMEOUT_MS;
@@ -311,10 +327,11 @@ pub(crate) struct GoneResolution {
 
 /// Ask Beam once whether the machine still runs.
 pub(crate) fn gone_resolution(
+    who: &WhoAsked,
     full_name: &str,
     command: &BeamCommand,
 ) -> GoneResolution {
-    let answer = match run_with(command, &["vm", "list"], LIST_TIMEOUT_MS) {
+    let answer = match run_with(who, command, &["vm", "list"], LIST_TIMEOUT_MS) {
         Ok(found) => found,
         Err(_cannot_start) => {
             return GoneResolution {

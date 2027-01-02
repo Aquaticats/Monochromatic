@@ -10,7 +10,7 @@
 
 /// Import the provider-record readers the sweep check uses.
 /// What:
-///     `provider_records_dir` finds the record folder,
+///     `provider_records_dir_for` finds the record folder,
 ///     `sweep_line_waits_for` spots a pending sweep line,
 ///     `records_in` reads the plain records,
 ///     `computer_mark` names this computer,

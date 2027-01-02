@@ -244,6 +244,8 @@ export async function gcloudUbuntuDevToolsDigestOf({
 
  @param project - project holding the stored images
 
+ @param runCommit - whether a run-commit command asks, which also installs the missing dev tools on its machine
+
  @returns the image the create starts and whether a bake starts beside it
 
  @example
@@ -259,6 +261,7 @@ export function gcloudBootImageOf({
   listing,
   nowMs,
   project,
+  runCommit = false,
 }: {
   readonly architecture: string;
   readonly bootDiskGb?: number;
@@ -267,6 +270,7 @@ export function gcloudBootImageOf({
   readonly listing?: GcloudStoredImageListing;
   readonly nowMs: number;
   readonly project: GcloudProject;
+  readonly runCommit?: boolean;
 },): GcloudBootImageChoice {
   if (image === GCLOUD_PLAIN_IMAGE_NAME) {
     return {
@@ -381,7 +385,9 @@ export function gcloudBootImageOf({
         nowMs,
       },)}`,
       ...((startBake)
-        ? ['it was made from another recipe than the one chromapm.lock.json makes here, so this create starts a dev-tools image bake beside itself',]
+        ? [runCommit
+          ? 'it was made from another recipe than the one chromapm.lock.json makes here, so the missing dev tools are installed on this machine, and this run starts a dev-tools image bake beside itself'
+          : 'it was made from another recipe than the one chromapm.lock.json makes here, so this create starts a dev-tools image bake beside itself',]
         : []),
     ],
     startBake,
