@@ -35,18 +35,6 @@ use sha2::Sha256;
 /// // Built in, so there is nothing to import: `Error`.
 /// ```
 use std::io;
-/// Make an abstract socket address.
-/// What:
-///     `SocketAddrExt` gives the Linux address `from_abstract_name`.
-/// Why:
-///     The server's address on Linux is such a name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // In Node an abstract name is a path that starts with a zero byte: `\0name`.
-/// ```
-#[cfg(target_os = "linux")]
-use std::os::linux::net::SocketAddrExt;
 /// The operating system's text as bytes.
 /// What:
 ///     `OsStrExt` gives the bytes of a path.
@@ -70,18 +58,6 @@ use std::os::unix::ffi::OsStrExt;
 /// ```
 #[cfg(target_os = "macos")]
 use std::os::unix::fs::DirBuilderExt;
-/// The address of a Unix socket.
-/// What:
-///     `SocketAddr` here is the address of a socket on this machine.
-/// Why:
-///     On Linux the abstract name is such an address.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: `type Address = string`.
-/// ```
-#[cfg(target_os = "linux")]
-use std::os::unix::net::SocketAddr;
 /// A borrowed path.
 /// What:
 ///     `Path` is a path someone else owns.
@@ -156,11 +132,15 @@ pub(crate) enum Bind {
     /// Linux's kernel-held abstract name.
     #[cfg(target_os = "linux")]
     Abstract(
-        /// The kernel address the socket binds to.
-        SocketAddr,
+        /// The name text the kernel holds,
+        /// without a file to hold it.
+        String,
     ),
     /// A socket file path,
     /// used on macOS and by the tests of every Unix.
+    /// On Linux's production build nothing makes one,
+    /// so the compiler is told it is used by tests.
+    #[cfg_attr(all(target_os = "linux", not(test)), allow(dead_code))]
     Path(
         /// The socket file's path in the account's private folder.
         PathBuf,
@@ -214,7 +194,7 @@ pub fn address_for(
     // What: `.as_os_str().as_bytes()` views the path as bytes before it is folded into the fingerprint.
     // Why:  A path need not be UTF-8.
     let hash = fingerprint(program_name, folder);
-    // What: On Linux the whole name goes into an abstract address; `?` returns at once when it fails.
+    // What: On Linux the whole name goes into an abstract address; `Ok(...)` wraps the success.
     // Why:  The name lives in the kernel and leaves no file.
     #[cfg(target_os = "linux")]
     {
@@ -222,11 +202,9 @@ pub fn address_for(
         // Why:  The fingerprint is appended to it.
         let mut name: String = NAME_START.to_owned();
         name.push_str(&hash);
-        // What: `SocketAddr::from_abstract_name` builds a name that is no file; `Ok(...)` wraps the success.
+        // What: `Bind::Abstract` holds the name text; the socket calls turn it into the kernel address.
         // Why:  This is the address.
-        return Ok(Address(Bind::Abstract(SocketAddr::from_abstract_name(
-            name.as_bytes(),
-        )?)));
+        return Ok(Address(Bind::Abstract(name)));
     }
     // What: On macOS the name is a file in the folder; half the fingerprint keeps the path short.
     // Why:  A socket path has a small byte limit.

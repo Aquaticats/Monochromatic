@@ -223,6 +223,18 @@ fn listener_with_a_queue_of_one(socket: &Path) -> std::io::Result<UnixListener> 
 }
 
 /// What:
+///     How long a test's connect may take before it is a failure.
+/// Why:
+///     No connect of a test waits forever,
+///     and a working server takes a connection in microseconds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PATIENCE = 10_000;
+/// ```
+const PATIENCE: Duration = Duration::from_secs(10);
+
+/// What:
 ///     A program name every test of this file builds its address from.
 /// Why:
 ///     The address is made from a program's name and the account's folder.
@@ -292,7 +304,7 @@ fn a_stopped_listener_refuses_and_frees_its_address() -> std::io::Result<()> {
             connection.finish();
         });
     });
-    let mut client = connect(&address)?;
+    let mut client = connect(&address, PATIENCE)?;
     client.set_read_limit(Duration::from_secs(10))?;
     // `Vec::new()` is an empty list the read fills; `&mut` lends it to be written.
     let mut received = Vec::new();
@@ -301,7 +313,7 @@ fn a_stopped_listener_refuses_and_frees_its_address() -> std::io::Result<()> {
 
     stop.stop_and_wait();
     // `.is_err()` is true when the connection was refused.
-    assert!(connect(&address).is_err());
+    assert!(connect(&address, PATIENCE).is_err());
     assert!(listen(&address)?.is_some());
     // `.join()` waits for the thread and answers what it returned.
     served.join().expect("the serving thread ran")?;
@@ -323,7 +335,7 @@ fn the_other_end_of_a_client_is_the_listening_process() -> std::io::Result<()> {
     let address = address_for(PROGRAM, Path::new(&unused_folder("process")))?;
     // `_listener` keeps the socket listening until the test ends; the underscore says it is not read.
     let _listener = listen(&address)?.expect("a free address");
-    let client = connect(&address)?;
+    let client = connect(&address, PATIENCE)?;
     // What:     `std::process::id()` is this process's number, a `u32`; `i32::try_from` converts it to the signed
     //           type the kernel answers in, and `Ok(...)` wraps it for the comparison.
     // Why:      Listener and client are both this test.
@@ -391,7 +403,7 @@ fn a_connection_says_when_the_other_end_has_left() -> std::io::Result<()> {
             connection.finish();
         });
     });
-    let client = connect(&address)?;
+    let client = connect(&address, PATIENCE)?;
     accepted_receiver.recv().expect("the server accepted");
     // `drop` closes the client's end, as a client that ends does.
     drop(client);
@@ -454,7 +466,7 @@ fn a_server_answers_each_client_in_turn() -> std::io::Result<()> {
         });
     });
     for round in 0..3 {
-        let mut client = connect(&address)?;
+        let mut client = connect(&address, PATIENCE)?;
         client.set_read_limit(Duration::from_secs(10))?;
         let mut received = Vec::new();
         client.read_to_end(&mut received)?;
@@ -477,7 +489,7 @@ fn a_server_answers_each_client_in_turn() -> std::io::Result<()> {
 #[test]
 fn a_client_hears_at_once_that_nobody_answers() -> std::io::Result<()> {
     let address = address_for(PROGRAM, Path::new(&unused_folder("nobody")))?;
-    assert!(connect(&address).is_err());
+    assert!(connect(&address, PATIENCE).is_err());
     return Ok(());
 }
 
@@ -552,7 +564,7 @@ fn the_server_writes_into_a_file_the_client_opened() -> std::io::Result<()> {
         .read(true)
         .write(true)
         .open(&path)?;
-    let client = connect(&address)?;
+    let client = connect(&address, PATIENCE)?;
     // `.as_fd()` borrows the open file without giving up ownership.
     client.send_open_files(&[client_file.as_fd()])?;
     written_receiver.recv().expect("the server wrote the file");
@@ -598,14 +610,18 @@ fn a_full_queue_ends_a_client_wait_within_its_bound() -> std::io::Result<()> {
     let (sender, receiver) = std::sync::mpsc::channel();
     // `.clone()` copies the address for the thread to own.
     let address_for_thread = address.clone();
+    // `Instant::now()` marks the start so the test can see the wait lasted its bound.
+    let began = std::time::Instant::now();
+    // The bound the test gives its connect.
+    let within = Duration::from_millis(200);
     // `std::thread::spawn` starts the connect so a blocking call cannot hold this test.
     std::thread::spawn(move || {
         // `connect` is the call under test; `.map` turns a connection into nothing to keep it simple.
-        let outcome = connect(&address_for_thread).map(|_connection| ());
+        let outcome = connect(&address_for_thread, within).map(|_connection| ());
         // `let _` drops a send failure when the test already ended.
         let _ = sender.send(outcome);
     });
-    // `recv_timeout` waits only two seconds, so the old unbounded wait fails the test instead of hanging.
+    // `recv_timeout` waits only two seconds, so an unbounded wait fails the test instead of hanging.
     let outcome = receiver
         .recv_timeout(Duration::from_secs(2))
         .expect("the connect did not return within its bound");
@@ -616,6 +632,12 @@ fn a_full_queue_ends_a_client_wait_within_its_bound() -> std::io::Result<()> {
         error.kind(),
         std::io::ErrorKind::TimedOut,
         "the wait ends at the bound: {error}"
+    );
+    // `began.elapsed()` is how long the connect took; it must be at least the bound.
+    assert!(
+        began.elapsed() >= within,
+        "the wait is what it was given: {:?}",
+        began.elapsed()
     );
     // The test's folder is removed; failures before this line leave it to the test harness's own cleanup.
     let _ = std::fs::remove_dir_all(&directory);
