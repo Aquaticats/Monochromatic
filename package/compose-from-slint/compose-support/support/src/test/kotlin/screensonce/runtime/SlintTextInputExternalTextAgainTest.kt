@@ -45,6 +45,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 // import { MaterialTheme } from '@compose/material3';
 // ```
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -128,6 +129,28 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+
+// What: `WrapperWithOwnText` wraps one field with a separate text value, as the generated TextInput does.
+// Why: the generated view keeps its own text property and pushes it into the field from a side effect.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function WrapperWithOwnText({ state, wrapperText, tag }) { const text = wrapperText; useEffect(() => { if (state.text !== text) state.text = text; }); return <SlintTextInput state={state} />; }
+// ```
+@Composable
+private fun WrapperWithOwnText(
+    state: SlintTextInputState,
+    wrapperText: String,
+    tag: String,
+) {
+    val text = wrapperText
+    SideEffect {
+        if (state.text != text) {
+            state.text = text
+        }
+    }
+    SlintTextInput(state, Modifier.requiredSize(320.dp, 60.dp).testTag(tag))
+}
 
 // The text the person types first, shorter than the other text, as a typed template draft is.
 // Why: writing it back from outside afterwards is the case under test.
@@ -474,25 +497,29 @@ class SlintTextInputExternalTextAgainTest {
             accessibleRole = AccessibleRole.TextInput
             accessibleLabel = "Other"
         }
-        var requested by mutableStateOf<String?>(null)
+        var outerText by mutableStateOf(trackRows)
+        var wrapperText by mutableStateOf(trackRows)
         rule.setContent {
             MaterialTheme {
                 Box(Modifier.requiredSize(420.dp, 60.dp)) {
-                    val target = requested
+                    val target = outerText
                     SideEffect {
-                        if (target != null && state.text != target) {
-                            state.text = target
-                            state.setSelectionOffsets(target.length, target.length)
+                        if (wrapperText != target) {
+                            wrapperText = target
+                            if (state.text != target) {
+                                state.text = target
+                                state.setSelectionOffsets(target.length, target.length)
+                            }
                         }
                     }
-                    SlintTextInput(state, Modifier.requiredSize(320.dp, 60.dp).testTag("field"))
+                    WrapperWithOwnText(state, wrapperText, "field")
                     SlintTextInput(otherState, Modifier.requiredSize(100.dp, 60.dp).testTag("other"))
                 }
             }
         }
         rule.waitForIdle()
         fun giveFromOutside(text: String) {
-            rule.runOnIdle { requested = text }
+            rule.runOnIdle { outerText = text }
             rule.waitForIdle()
         }
         giveFromOutside(playingTrack)
@@ -504,7 +531,7 @@ class SlintTextInputExternalTextAgainTest {
         assertShown(edited, "side-effect case after typing")
         rule.runOnIdle {
             otherState.focus()
-            requested = trackRows
+            outerText = trackRows
         }
         rule.waitForIdle()
         assertEquals("the other field took focus", true, otherState.hasFocus)
