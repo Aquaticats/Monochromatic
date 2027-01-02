@@ -1082,15 +1082,24 @@ fun playerHost(
         routeToken = PlayerRouteRules.encode(next)
     }
 
-    // What:     `fun applyTemplateChange(next: TemplateEditorState)` keeps an edited template and saves it when valid.
-    // Why:      The rows follow the typed text while it applies, and the store only ever receives a valid template.
+    // What:     `fun applyTemplateChange(opened: TemplateEditorState, next: TemplateEditorState)` keeps an edited template
+    //           and saves it when valid.
+    // Why:      The rows follow the typed text while it applies, and the store only ever receives a valid template. The
+    //           page also reports where the caret stands as it opens: taken as a change, that composed the whole host
+    //           again and saved the template each time Settings was opened.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const applyTemplateChange = (next: EditorState) => { setTemplates(next); if (next.isValid) save(next); };
+    // const applyTemplateChange = (opened: EditorState, next: EditorState) => {
+    //   if (isEqual(opened, next)) return;
+    //   setTemplates(next); if (next.isValid) save(next);
+    // };
     // ```
-    /** Keeps one edited template state and saves the open template when its text applies to every preview track. */
-    fun applyTemplateChange(next: TemplateEditorState) {
+    /** Keeps the state [next] that an edit made of [opened], and saves its template when that applies to every preview track. */
+    fun applyTemplateChange(opened: TemplateEditorState, next: TemplateEditorState) {
+        if (next == opened) {
+            return
+        }
         templates = next
         if (!next.isValid) {
             Log.i(LOG_TAG, "template draft kept unsaved kind=${next.kind.name}")
@@ -2561,10 +2570,10 @@ fun playerHost(
                     settingsSelection = kind
                     templates = editor.open(kind)
                 },
-                onEdit = { opened, edit -> applyTemplateChange(opened.withEdit(edit)) },
+                onEdit = { opened, edit -> applyTemplateChange(opened, opened.withEdit(edit)) },
                 onFocusChanged = { opened, focused -> templates = opened.withFocus(focused) },
-                onInsertField = { opened, mode -> applyTemplateChange(opened.insertField(mode)) },
-                onReset = { opened -> applyTemplateChange(opened.resetToDefault()) },
+                onInsertField = { opened, mode -> applyTemplateChange(opened, opened.insertField(mode)) },
+                onReset = { opened -> applyTemplateChange(opened, opened.resetToDefault()) },
                 onBack = { go(PlayerRoute.Settings) },
             )
             wholeWindowSettingsPages(

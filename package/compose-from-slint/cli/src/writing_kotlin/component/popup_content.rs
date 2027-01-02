@@ -211,7 +211,8 @@ impl Writer {
         let body_text = self.render_init_body(&expression, ctx);
         self.in_composable = old_in_composable;
         if !body_text.is_empty() {
-            writeln!(out, "{indent}{body_text}").expect("writing into a String cannot fail");
+            writeln!(out, "{indent}SlintInitCode.later {{ {body_text} }}")
+                .expect("writing into a String cannot fail");
         }
     }
 }

@@ -160,13 +160,14 @@ impl Writer {
             };
             // The refusal location is the element's written line.
             self.current_location = location_of_element(&field.element.borrow());
-            // Init bodies run in the state class, not during composition.
+            // Init bodies wait in the state class until the part around them has handed it its values.
             let old_in_composable = self.in_composable;
             self.in_composable = false;
             let body_text = self.render_init_body(&expression, ctx);
             self.in_composable = old_in_composable;
             if !body_text.is_empty() {
-                writeln!(out, "{indent}{body_text}").expect("writing into a String cannot fail");
+                writeln!(out, "{indent}SlintInitCode.later {{ {body_text} }}")
+                    .expect("writing into a String cannot fail");
             }
         }
     }

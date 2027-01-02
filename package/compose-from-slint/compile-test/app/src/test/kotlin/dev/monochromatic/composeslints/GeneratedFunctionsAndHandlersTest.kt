@@ -24,6 +24,8 @@ import dev.monochromatic.composeslints.screens.GlobalCallbacks
 import dev.monochromatic.composeslints.screens.GlobalCallbacksState
 import dev.monochromatic.composeslints.screens.Handlers
 import dev.monochromatic.composeslints.screens.HandlersState
+import dev.monochromatic.composeslints.screens.InitAfterValues
+import dev.monochromatic.composeslints.screens.InitAfterValuesState
 import dev.monochromatic.composeslints.screens.InitCallbacks
 import dev.monochromatic.composeslints.screens.InitCallbacksState
 
@@ -155,6 +157,32 @@ class GeneratedFunctionsAndHandlersTest {
         // The two children ran in declaration order, then the root.
         assertEquals("abr", state.order.value)
         assertEquals(1, state.count.value)
+    }
+
+    // What: `initCallbacksSeeTheValuesFromAroundThem` opens a part behind an `if` beside a fixed part and three rows.
+    // Why: Slint runs init once a part has its values and links. Run any earlier, the code saw only written defaults, and
+    //      Settings did not put the keyboard on the row a listener came back from.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('init callbacks see the values from around them', () => { ... });
+    // ```
+    @Test
+    fun initCallbacksSeeTheValuesFromAroundThem() {
+        // The generated state of the window, whose part behind the `if` is still closed.
+        val state = InitAfterValuesState()
+        composeTestRule.setContent {
+            InitAfterValues(state)
+        }
+        composeTestRule.waitForIdle()
+        assertEquals("the fixed part saw its value", 4, state.chosenInFixedPart.value)
+        assertEquals("each row told its number to the window, in order", "123", state.rowsMade.value)
+        assertEquals("the closed part ran nothing", -1, state.chosenBehindIf.value)
+        // Open the part behind the `if`, which is linked to the window in both directions.
+        composeTestRule.runOnIdle { state.open.set(true) }
+        composeTestRule.waitForIdle()
+        assertEquals("the opened part saw the linked value", 6, state.chosenBehindIf.value)
+        assertFalse("and wrote its answer back through the link", state.start.value)
     }
 
     // What: `globalCallbacksAndChildFunctionsRun` draws the global callback example.

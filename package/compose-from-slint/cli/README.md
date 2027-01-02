@@ -608,8 +608,10 @@ Function declarations become methods on the state class or global object.
 Handlers become lambdas,
 labeled when they return early.
 A callback with a result returns its type's default when no handler is set.
-`init` callbacks run after bindings,
-children before their parent.
+`init` callbacks run once the whole part is made,
+children before their parent:
+`SlintInitCode` keeps them until the part has its own bindings
+and the values and links that the part around it hands over.
 `changed` callbacks register on their prop after bindings and run from `SlintChangeQueue`
 in the next composition turn,
 at most ten passes,
@@ -622,6 +624,7 @@ and `/` is Float division that truncates toward zero when cast to `Int`.
 The examples `functions.slint`,
 `handlers.slint`,
 `init_callback.slint`,
+`init_callback_after_values.slint`,
 `global_callback.slint` and `element_reference.slint` show each shape.
 `element_reference.slint` writes the timer and its restart function as well.
 

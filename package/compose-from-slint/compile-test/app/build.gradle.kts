@@ -143,6 +143,7 @@ abstract class GenerateKotlinTask @Inject constructor(
             "functions.slint" to "*",
             "handlers.slint" to "*",
             "init_callback.slint" to "*",
+            "init_callback_after_values.slint" to "*",
             "global_callback.slint" to "*",
             "path.slint" to "*",
             "drop_shadow.slint" to "*",

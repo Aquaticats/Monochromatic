@@ -458,6 +458,66 @@ object SlintLaterParts {
     }
 }
 
+// What: `object SlintInitCode` keeps the `init =>` code of a part until the whole part is made, and runs it then.
+// Why: in Slint such code sees the values its part gets from around it. A generated part makes the parts inside it first
+//      and hands them their values and links afterwards, so code that ran at once saw only written defaults: Settings,
+//      opened by going back from Licenses, never learned that the keyboard belongs on the Licenses row.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SlintInitCode = { making: 0, waiting: [] as (() => void)[], begins() {}, ends() {}, later(code) {}, afterMaking(make) {} };
+// ```
+object SlintInitCode {
+    // How many parts are being made, one inside the other.
+    private var partsBeingMade: Int = 0
+
+    // Code of finished inner parts that waits for the outermost one, in the order Slint runs it: inner parts first.
+    private var waiting: ArrayDeque<() -> Unit> = ArrayDeque()
+
+    // Called as the first step of a state that makes other parts.
+    fun begins() {
+        partsBeingMade += 1
+    }
+
+    // Called as the last step of such a state. The outermost one runs everything that waited.
+    fun ends() {
+        partsBeingMade -= 1
+        if (partsBeingMade == 0) runWaiting()
+    }
+
+    // Takes the `init =>` code of one element. Outside of any part being made, nothing is left to wait for.
+    fun later(code: () -> Unit) {
+        waiting.addLast(code)
+        if (partsBeingMade == 0) runWaiting()
+    }
+
+    // Makes a part behind an `if`, a row of a `for` or the content of a popup. Its class extends the class of the part it
+    // shows, and Kotlin finishes that class first, so only the place that makes the part knows when it is whole.
+    fun <T> afterMaking(make: () -> T): T {
+        // The count to return to when making the part fails.
+        val before = partsBeingMade
+        begins()
+        // The finished part, with its values and links in place.
+        val made = try {
+            make()
+        } catch (failure: Throwable) {
+            partsBeingMade = before
+            if (before == 0) waiting.clear()
+            throw failure
+        }
+        ends()
+        return made
+    }
+
+    // Runs what waited. Code that makes a part of its own fills a new queue, which that part empties itself.
+    private fun runWaiting() {
+        // The code to run now.
+        val now = waiting
+        waiting = ArrayDeque()
+        for (code in now) code()
+    }
+}
+
 // What: `object SlintLateWrites` wakes generated screens when a property without its own Compose state is written.
 // Why: a property that no written code binds or changes keeps no state cell, and an unexpected later write still
 // reaches the screen that read it.
@@ -1186,9 +1246,7 @@ class Prop<T>(
         left.startWithFirstValueInALaterPart()
         // A link installed after a read wakes the readers of the left side. Those of the right side keep their value, unless
         // the right side has just taken over the left side's list or field.
-        // A part that is just being made has no readers yet: waking everybody for it composed the whole window again for
-        // each link of the Settings page.
-        if (!SlintLaterParts.isMakingOne && (left.hasBeenRead || (externalRead != null && right.hasBeenRead))) {
+        if (left.hasBeenRead || (externalRead != null && right.hasBeenRead)) {
             SlintLateWrites.bump()
         }
         // Whoever read the left side before reads the right side's value from now on.

@@ -145,7 +145,7 @@ impl Writer {
             "Float.NaN".to_string()
         };
         return format!(
-            "val {content_var} = remember({popup_path}.isOpen) {{ if ({popup_path}.isOpen) {content_state_class}({content_outer_field} = state{content_interface_arguments}) else null }}\nSlintPopupWindow(\n    state = {popup_path}.open,\n    x = if ({content_var} != null) {popup_path}.x.value else 0f,\n    y = if ({content_var} != null) {popup_path}.y.value else 0f,\n    windowWidth = LocalSlintContext.current.host.windowWidth,\n    windowHeight = LocalSlintContext.current.host.windowHeight,\n    width = {width_expression},\n    height = {height_expression},\n    closePolicy = {popup_path}.closePolicy.value,\n    insetLeft = LocalSlintContext.current.host.insetLeft,\n    insetRight = LocalSlintContext.current.host.insetRight,\n    insetTop = LocalSlintContext.current.host.insetTop,\n    insetBottom = LocalSlintContext.current.host.insetBottom,\n    foldTop = LocalSlintContext.current.host.foldTop,\n    foldBottom = LocalSlintContext.current.host.foldBottom,\n    foldLeft = LocalSlintContext.current.host.foldLeft,\n    foldRight = LocalSlintContext.current.host.foldRight,\n) {{\n    if ({content_var} != null) {{\n        {content_view_name}({content_var}, {element_path})\n    }}\n}}"
+            "val {content_var} = remember({popup_path}.isOpen) {{ if ({popup_path}.isOpen) SlintInitCode.afterMaking {{ {content_state_class}({content_outer_field} = state{content_interface_arguments}) }} else null }}\nSlintPopupWindow(\n    state = {popup_path}.open,\n    x = if ({content_var} != null) {popup_path}.x.value else 0f,\n    y = if ({content_var} != null) {popup_path}.y.value else 0f,\n    windowWidth = LocalSlintContext.current.host.windowWidth,\n    windowHeight = LocalSlintContext.current.host.windowHeight,\n    width = {width_expression},\n    height = {height_expression},\n    closePolicy = {popup_path}.closePolicy.value,\n    insetLeft = LocalSlintContext.current.host.insetLeft,\n    insetRight = LocalSlintContext.current.host.insetRight,\n    insetTop = LocalSlintContext.current.host.insetTop,\n    insetBottom = LocalSlintContext.current.host.insetBottom,\n    foldTop = LocalSlintContext.current.host.foldTop,\n    foldBottom = LocalSlintContext.current.host.foldBottom,\n    foldLeft = LocalSlintContext.current.host.foldLeft,\n    foldRight = LocalSlintContext.current.host.foldRight,\n) {{\n    if ({content_var} != null) {{\n        {content_view_name}({content_var}, {element_path})\n    }}\n}}"
         );
     }
 
@@ -223,7 +223,7 @@ impl Writer {
             None => String::new(),
         };
         return format!(
-            "SlintTooltip(\n    hasHover = LocalSlintContext.current.host.hasHover,\n    windowWidth = LocalSlintContext.current.host.windowWidth,\n    windowHeight = LocalSlintContext.current.host.windowHeight,\n{enabled_line}    tooltip = {{\n        val {state_var} = remember {{ {state_class}({outer_field} = state{interface_arguments}) }}\n        {view_name}({state_var}, {tooltip_path})\n    }},\n) {{\n{call}\n}}"
+            "SlintTooltip(\n    hasHover = LocalSlintContext.current.host.hasHover,\n    windowWidth = LocalSlintContext.current.host.windowWidth,\n    windowHeight = LocalSlintContext.current.host.windowHeight,\n{enabled_line}    tooltip = {{\n        val {state_var} = remember {{ SlintInitCode.afterMaking {{ {state_class}({outer_field} = state{interface_arguments}) }} }}\n        {view_name}({state_var}, {tooltip_path})\n    }},\n) {{\n{call}\n}}"
         );
     }
 }

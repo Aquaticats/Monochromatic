@@ -1,0 +1,52 @@
+// Shows that `init =>` sees the values a part gets from around it: as a fixed part, behind an `if` and as a row of a `for`.
+component StartsSomewhere inherits Rectangle {
+    in-out property <bool> start-on-last;
+    in property <int> last;
+    in-out property <int> chosen: -1;
+    width: 10px;
+    height: 10px;
+    init => {
+        if (root.start-on-last) {
+            root.chosen = root.last;
+            root.start-on-last = false;
+        }
+    }
+}
+
+component NumberedRow inherits Rectangle {
+    in property <int> number;
+    callback made(int);
+    width: 10px;
+    height: 10px;
+    init => {
+        root.made(root.number);
+    }
+}
+
+export component InitAfterValues inherits Window {
+    width: 120px;
+    height: 80px;
+    in-out property <bool> open;
+    in-out property <bool> start: true;
+    in-out property <int> chosen-behind-if: -1;
+    out property <int> chosen-in-fixed-part: fixed-part.chosen;
+    in-out property <string> rows-made;
+
+    fixed-part := StartsSomewhere {
+        start-on-last: true;
+        last: 4;
+    }
+
+    if root.open : StartsSomewhere {
+        start-on-last <=> root.start;
+        last: 6;
+        chosen <=> root.chosen-behind-if;
+    }
+
+    for place in 3 : NumberedRow {
+        number: place + 1;
+        made(number) => {
+            root.rows-made = root.rows-made + number;
+        }
+    }
+}

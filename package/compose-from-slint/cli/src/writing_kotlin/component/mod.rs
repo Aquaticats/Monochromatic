@@ -452,6 +452,8 @@ impl Writer {
             "@Stable\nopen class {state_class}{constructor_params} : {super_call} {{"
         )
         .expect("writing into a String cannot fail");
+        // The init code of the children waits until this state has handed them their values.
+        out.push_str("    init {\n        SlintInitCode.begins()\n    }\n");
         // Declare the component's own written properties and callbacks.
         self.emit_declared_fields(&component.root_element.borrow(), &mut *out, "    ", true);
         // Declare the cell list supplied from a slot layout when the slot is inside a layout.
@@ -485,7 +487,7 @@ impl Writer {
         self.emit_change_callbacks_for_scope(&ctx, 0, out, "        ");
         self.emit_init_callbacks_for_scope(&ctx, 0, out, "        ");
         self.emit_absolute_position_readers(&ctx, 0, out, "        ");
-        out.push_str("    }\n");
+        out.push_str("        SlintInitCode.ends()\n    }\n");
         // Close the state class.
         out.push_str("}\n\n");
         // Write the composable, with a content parameter when the component takes supplied children.
