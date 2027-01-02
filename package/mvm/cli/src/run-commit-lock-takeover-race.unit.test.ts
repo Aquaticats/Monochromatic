@@ -12,6 +12,7 @@ import {
   mkdir,
   open,
   readdir,
+  symlink,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
@@ -41,6 +42,11 @@ const GATE_WAIT_MS = 10_000;
  Steps a taker can be stopped and killed at, in the order they run.
  */
 const LOCK_STEPS = ['beforeLock', 'afterLock',] as const satisfies readonly RunCommitLockStep[];
+
+/**
+ Process number no live process holds.
+ */
+const DEAD_PID = 2_147_483_647;
 
 //endregion Constants
 
@@ -226,7 +232,7 @@ await describe({
         },);
         expect(held,).toHaveLength(1,);
         expect(await readdir(lockDirectory,),).toEqual([`${name}.lock`,],);
-        const winner = held[0];
+        const [winner,] = held;
         if (winner === undefined)
           throw new Error('no taker held the lock',);
         expect(await isRunCommitLockHeld({ lockDirectory, name, },),).toBe(true,);
@@ -257,18 +263,66 @@ await describe({
           { recursive: true, },
         );
         const name = 'stale-file';
-        await open(
+        /**
+         Empty stale lock file left behind without a holder.
+         */
+        await using stale = await open(
           join(lockDirectory, `${name}.lock`,),
           'w',
-        ).then(async function closeOpened(handle,): Promise<void> {
-          await handle.close();
-        },);
+        );
         expect(await isRunCommitLockHeld({ lockDirectory, name, },),).toBe(false,);
         /**
          Next taker that must get the name at once.
          */
         const next = await acquireRunCommitLock({ lockDirectory, name, },);
         await next[Symbol.asyncDispose]();
+      },
+    },),
+    it({
+      name: 'an old symbolic lock of a living owner refuses the next taker and counts as held',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const lockDirectory = join(
+          sandbox.home,
+          'locks',
+          'old-live',
+        );
+        await mkdir(
+          lockDirectory,
+          { recursive: true, },
+        );
+        const name = 'old-live';
+        await symlink(
+          `mvm-run-commit-lock pid=${String(process.pid)} start= token=live`,
+          join(lockDirectory, `${name}.lock`,),
+        );
+        expect(await isRunCommitLockHeld({ lockDirectory, name, },),).toBe(true,);
+        expect(await tryHold({ lockDirectory, name, },),).toBe('refused',);
+      },
+    },),
+    it({
+      name: 'an old symbolic lock of a dead owner is replaced and the next taker holds it',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const lockDirectory = join(
+          sandbox.home,
+          'locks',
+          'old-dead',
+        );
+        await mkdir(
+          lockDirectory,
+          { recursive: true, },
+        );
+        const name = 'old-dead';
+        await symlink(
+          `mvm-run-commit-lock pid=${String(DEAD_PID)} start= token=dead`,
+          join(lockDirectory, `${name}.lock`,),
+        );
+        expect(await isRunCommitLockHeld({ lockDirectory, name, },),).toBe(false,);
+        const next = await acquireRunCommitLock({ lockDirectory, name, },);
+        expect(await isRunCommitLockHeld({ lockDirectory, name, },),).toBe(true,);
+        await next[Symbol.asyncDispose]();
+        expect(await readdir(lockDirectory,),).toEqual([`${name}.lock`,],);
       },
     },),
   ],

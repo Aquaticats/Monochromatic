@@ -29,6 +29,9 @@ mod file_sink_off;
 #[allow(dead_code)]
 mod gcloud_remove_template_support;
 
+/// Import the checkout path of today's TypeScript program,
+/// to name its lock module.
+use gcloud_remove_template_support::cli_path_text;
 /// Import the shared helpers.
 use gcloud_remove_template_support::{
     BIN,
@@ -49,6 +52,7 @@ use gcloud_remove_template_support::{
     labelled_instance,
     listings_overlapped,
     make_sandbox,
+    node_on_path,
     program_command,
     start_server,
     template_disk,
@@ -79,6 +83,11 @@ use std::ffi::CString;
 /// ```
 use std::fs;
 use std::fs::OpenOptions;
+/// Import the buffered reader that waits for a holder's ready line.
+use std::io::{
+    BufRead,
+    BufReader,
+};
 /// Import the Unix extension that lends a path's raw bytes.
 /// What:
 ///     `OsStrExt::as_bytes` answers the bytes of a path without copying them;
@@ -98,6 +107,16 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// Import the process types that hold and probe today's TypeScript lock.
+use std::process::{
+    Child,
+    Command,
+    Stdio,
+};
+/// Import the channel that catches a holder's ready line under a deadline.
+use std::sync::mpsc;
+/// Import the thread that reads a holder's output beside the test.
+use std::thread;
 /// Import the clock and span types used to age a lock link.
 /// What:
 ///     `SystemTime` is a moment on the wall clock and `Duration` is a span;
@@ -111,13 +130,19 @@ use std::path::{
 /// ```
 use std::time::{
     Duration,
+    Instant,
     SystemTime,
     UNIX_EPOCH,
 };
 
-/// Write the lock link a live local run of one name would hold.
+/// Write the lock file a live local run of one name would hold.
 /// What:
-///     `fn write_live_lock(
+///     `fn write_live_lock(sandbox, name)` opens `<home>/.local/share/mvm/run-commit-locks/<name>.lock`,
+///     takes its kernel lock and keeps the file open for this test process.
+///     Its sibling is today's `acquireRunCommitLock`.
+/// Why:
+///     Both programs must refuse to remove a leftover disk while a live run holds its lock.
+fn write_live_lock(
     sandbox: &Sandbox,
     name: &str,
 ) {
@@ -247,6 +272,146 @@ fn lock_entries(sandbox: &Sandbox) -> Vec<String> {
     return names;
 }
 
+/// The node script that holds or probes one name's TypeScript lock.
+/// What:
+///     `TS_LOCK_SCRIPT` imports the lock module named by `LOCK_MODULE_URL` and tries `LOCK_NAME`
+///     in the folder `LOCK_DIRECTORY`,
+///     printing `locked` and staying alive when `HOLD` is `1`,
+///     or printing `held` after releasing it,
+///     or `refused:<error name>` when the name is busy.
+/// Why:
+///     The Rust test drives the real TypeScript lock implementation across the two programs.
+const TS_LOCK_SCRIPT: &str = r#"
+const mod = await import(process.env.LOCK_MODULE_URL);
+try {
+  const lock = await mod.acquireRunCommitLock({ lockDirectory: process.env.LOCK_DIRECTORY, name: process.env.LOCK_NAME });
+  if (process.env.HOLD === '1') {
+    process.stdout.write('locked\n');
+    await new Promise(() => {});
+  }
+  await lock[Symbol.asyncDispose]();
+  process.stdout.write('held\n');
+} catch (error) {
+  process.stdout.write(`refused:${error.name}\n`);
+}
+"#;
+
+/// Build the command running a node script against today's TypeScript lock.
+/// What:
+///     `fn ts_lock_command(sandbox, name, hold)` names the checkout's lock module,
+///     the sandbox lock folder and one name,
+///     and clears the environment except `HOME` and those settings.
+/// Why:
+///     A trap `node` on the sandbox `PATH` must not answer this real lock case.
+fn ts_lock_command(
+    sandbox: &Sandbox,
+    name: &str,
+    hold: bool,
+) -> Command {
+    let cli: PathBuf = PathBuf::from(cli_path_text());
+    let module: PathBuf = cli
+        .parent()
+        .expect("today's program path must have a folder")
+        .join("backend")
+        .join("run-commit")
+        .join("run-commit-lock.ts");
+    let module_url: String = format!("file://{}", module.display());
+    let lock_directory: PathBuf = sandbox
+        .home
+        .join(".local")
+        .join("share")
+        .join("mvm")
+        .join("run-commit-locks");
+    let mut command = Command::new(node_on_path());
+    command.args(["--input-type=module", "--eval", TS_LOCK_SCRIPT]);
+    command.env_clear();
+    command.env("HOME", sandbox.home.as_os_str());
+    command.env("LOCK_MODULE_URL", module_url);
+    command.env("LOCK_DIRECTORY", lock_directory.as_os_str());
+    command.env("LOCK_NAME", name);
+    command.env("HOLD", if hold { "1" } else { "0" });
+    return command;
+}
+
+/// Start a node process that holds one name's TypeScript lock and wait for its ready line.
+/// What:
+///     `fn start_ts_lock_holder(sandbox, name)` spawns the holder script
+///     and waits up to ten seconds for `locked` on its standard output.
+/// Why:
+///     The test knows the lock is held before it probes it from the Rust program.
+fn start_ts_lock_holder(
+    sandbox: &Sandbox,
+    name: &str,
+) -> Child {
+    let mut child: Child = ts_lock_command(sandbox, name, true)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("the TypeScript lock holder must start");
+    let stdout = child
+        .stdout
+        .take()
+        .expect("the holder's standard output must be piped");
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || {
+        let mut reader = BufReader::new(stdout);
+        let mut line = String::new();
+        let read = reader.read_line(&mut line);
+        let _ = sender.send((read, line));
+    });
+    let (read, line) = receiver
+        .recv_timeout(Duration::from_secs(10))
+        .expect("the TypeScript lock holder must report its lock within ten seconds");
+    read.expect("the holder's ready line must be readable");
+    assert_eq!(
+        line.trim(),
+        "locked",
+        "the TypeScript lock holder must take the name"
+    );
+    return child;
+}
+
+/// Try one name's TypeScript lock once and answer what the script printed.
+/// What:
+///     `fn try_ts_lock_once(sandbox, name) -> String` runs the probe script
+///     and returns its first output line.
+/// Why:
+///     The test reads `held` or `refused:RunCommitMachineBusyError` from the real TypeScript lock.
+fn try_ts_lock_once(
+    sandbox: &Sandbox,
+    name: &str,
+) -> String {
+    let output = ts_lock_command(sandbox, name, false)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .output()
+        .expect("the TypeScript lock probe must start");
+    return String::from_utf8_lossy(output.stdout.as_slice())
+        .trim()
+        .to_owned();
+}
+
+/// Wait until the stand-in recorded one DELETE of a disk,
+/// under a ten second bound.
+/// What:
+///     `fn wait_for_one_delete(server)` polls the recorded request count every ten milliseconds.
+/// Why:
+///     A Rust holder has taken the lock by the time it deletes,
+/// so the test probes after that.
+fn wait_for_one_delete(server: &TestServer) {
+    let started: Instant = Instant::now();
+    loop {
+        if count_requests(server, "DELETE", "/disks/") >= 1 {
+            return;
+        }
+        assert!(
+            started.elapsed() < Duration::from_secs(10),
+            "the Rust holder never sent its DELETE"
+        );
+        thread::sleep(Duration::from_millis(10));
+    }
+}
+
 /// One kept template disk is removed and today's line is printed.
 #[test]
 fn removes_the_kept_template_disk_and_says_what_it_removed() {
@@ -335,7 +500,10 @@ fn removes_a_leftover_disk_another_data_folder_left() {
     );
     assert_eq!(compared.rust_output.status.code(), Some(0));
     assert!(!has_disk(&compared.rust_server, ZONE, "mvm-wt-left"));
-    assert_eq!(lock_entries(&compared.sandbox), vec!["wt-left.lock".to_owned()]);
+    assert_eq!(
+        lock_entries(&compared.sandbox),
+        vec!["wt-left.lock".to_owned()]
+    );
     let stdout: String =
         String::from_utf8_lossy(compared.rust_output.stdout.as_slice()).into_owned();
     assert!(
@@ -393,7 +561,7 @@ fn refuses_a_leftover_disk_a_fresh_foreign_namespace_lock_holds() {
         .push(("mvm-run-host".to_owned(), "ffffffffffffffff".to_owned()));
     seed.disks.push(disk);
     let compared = check_both_prepared(
-        "an old lock link without a holder",
+        "a fresh foreign namespace lock",
         &["remove-template", "wt-foreign"],
         &seed,
         ZONE,
@@ -402,8 +570,16 @@ fn refuses_a_leftover_disk_a_fresh_foreign_namespace_lock_holds() {
             write_foreign_namespace_lock(sandbox, "wt-foreign", None);
         },
     );
-    assert_eq!(compared.rust_output.status.code(), Some(0));
-    assert!(!has_disk(&compared.rust_server, ZONE, "mvm-wt-foreign"));
+    assert_eq!(compared.rust_output.status.code(), Some(1));
+    assert!(
+        String::from_utf8_lossy(compared.rust_output.stderr.as_slice())
+            .contains("mvm run-commit: machine wt-foreign is already running another command")
+    );
+    assert!(has_disk(&compared.rust_server, ZONE, "mvm-wt-foreign"));
+    assert_eq!(
+        count_requests(&compared.rust_server, "DELETE", "/disks/"),
+        0
+    );
     assert_eq!(
         lock_entries(&compared.sandbox),
         vec!["wt-foreign.lock".to_owned()]
@@ -445,6 +621,118 @@ fn removes_a_leftover_disk_an_old_foreign_namespace_lock_does_not_hold() {
         ),
         "{stdout:?}"
     );
+}
+
+/// One name held by today's TypeScript program refuses the Rust program,
+/// and killing that holder frees it at once.
+#[test]
+fn a_killed_typescript_holder_frees_the_name_for_the_rust_program_at_once() {
+    let mut seed: WorldSeed = empty_seed();
+    let mut disk = labelled_disk("mvm-wt-cross", ZONE);
+    disk.labels
+        .push(("mvm-run-commit".to_owned(), "wt-cross".to_owned()));
+    disk.labels
+        .push(("mvm-run-host".to_owned(), "ffffffffffffffff".to_owned()));
+    seed.disks.push(disk);
+    let server: TestServer = start_server(&seed);
+    let sandbox: Sandbox = make_sandbox("mvm-lock-ts-holder-");
+    let mut holder: Child = start_ts_lock_holder(&sandbox, "wt-cross");
+    let refused = program_command(
+        Path::new(BIN),
+        &[],
+        &["remove-template", "wt-cross"],
+        &sandbox,
+        server.api_url.as_str(),
+        ZONE,
+        &[],
+    )
+    .output()
+    .expect("the Rust program must start");
+    assert_eq!(refused.status.code(), Some(1));
+    assert!(
+        String::from_utf8_lossy(refused.stderr.as_slice())
+            .contains("mvm run-commit: machine wt-cross is already running another command"),
+        "{:?}",
+        String::from_utf8_lossy(refused.stderr.as_slice())
+    );
+    assert!(has_disk(&server, ZONE, "mvm-wt-cross"));
+    assert_eq!(count_requests(&server, "DELETE", "/disks/"), 0);
+    holder
+        .kill()
+        .expect("the TypeScript holder must be killable");
+    holder
+        .wait()
+        .expect("the killed TypeScript holder must end");
+    let removed = program_command(
+        Path::new(BIN),
+        &[],
+        &["remove-template", "wt-cross"],
+        &sandbox,
+        server.api_url.as_str(),
+        ZONE,
+        &[],
+    )
+    .output()
+    .expect("the Rust program must start");
+    assert_eq!(removed.status.code(), Some(0));
+    assert!(!has_disk(&server, ZONE, "mvm-wt-cross"));
+    assert_eq!(lock_entries(&sandbox), vec!["wt-cross.lock".to_owned()]);
+}
+
+/// A living Rust holder refuses both another Rust caller and today's TypeScript lock,
+/// and killing it frees the name at once.
+#[test]
+fn a_living_rust_holder_refuses_the_other_program_and_a_killed_one_frees_the_name() {
+    let mut seed: WorldSeed = empty_seed();
+    seed.wait_polls = 3;
+    let mut disk = labelled_disk("mvm-wt-rust-holder", ZONE);
+    disk.labels
+        .push(("mvm-run-commit".to_owned(), "wt-rust-holder".to_owned()));
+    disk.labels
+        .push(("mvm-run-host".to_owned(), "ffffffffffffffff".to_owned()));
+    seed.disks.push(disk);
+    let server: TestServer = start_server(&seed);
+    let sandbox: Sandbox = make_sandbox("mvm-lock-rust-holder-");
+    let extra_env: &[(&str, &str)] = &[("MVM_GCLOUD_DESTROY_POLL_MS", "1500")];
+    let mut holder: Child = program_command(
+        Path::new(BIN),
+        &[],
+        &["remove-template", "wt-rust-holder"],
+        &sandbox,
+        server.api_url.as_str(),
+        ZONE,
+        extra_env,
+    )
+    .stdout(Stdio::null())
+    .stderr(Stdio::null())
+    .spawn()
+    .expect("the Rust holder must start");
+    wait_for_one_delete(&server);
+    assert_eq!(
+        try_ts_lock_once(&sandbox, "wt-rust-holder"),
+        "refused:RunCommitMachineBusyError"
+    );
+    let second = program_command(
+        Path::new(BIN),
+        &[],
+        &["remove-template", "wt-rust-holder"],
+        &sandbox,
+        server.api_url.as_str(),
+        ZONE,
+        &[],
+    )
+    .output()
+    .expect("the second Rust caller must start");
+    assert_eq!(second.status.code(), Some(1));
+    assert!(
+        String::from_utf8_lossy(second.stderr.as_slice())
+            .contains("mvm run-commit: machine wt-rust-holder is already running another command"),
+        "{:?}",
+        String::from_utf8_lossy(second.stderr.as_slice())
+    );
+    holder.kill().expect("the Rust holder must be killable");
+    holder.wait().expect("the killed Rust holder must end");
+    assert_eq!(try_ts_lock_once(&sandbox, "wt-rust-holder"), "held");
 }
 
 /// Two zones holding the template name are both removed.
