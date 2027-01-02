@@ -10,19 +10,19 @@
 //! // package/mvm/cli/src/backend/gcloud/gcloud-configuration.ts and gcloud-command-config.ts
 //! ```
 
-/// Import the environment readers.
+/// Import who asked for a command.
 /// What:
-///     `std::env::var` reads one UTF-8 variable and `vars_os` walks every variable's name and value.
-///     Their sibling `args` reads the command line,
-/// which holds no setting.
+///     `WhoAsked` holds the caller's environment and home folder.
+///     Its sibling is this process's own value for providers not moved yet.
 /// Why:
-///     The project and auth-setting variables come from the environment today's program reads.
+///     The project,
+/// account and auth setting come from the caller's environment and home.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.env.
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::env;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the filesystem reader for gcloud's configuration files.
 /// What:
@@ -147,10 +147,10 @@ pub(crate) struct GcloudCoreConfiguration {
 /// ```ts
 /// const gcloudCommandIsStandIn = () => (process.env.MVM_GCLOUD_COMMAND ?? '') !== '';
 /// ```
-pub(crate) fn gcloud_command_is_stand_in() -> bool {
+pub(crate) fn gcloud_command_is_stand_in(who: &WhoAsked) -> bool {
     // What: the variable's value, empty when unset.
     // Why:  an empty value keeps today's HTTPS path.
-    let value: String = env::var(GCLOUD_COMMAND_ENV).unwrap_or_default();
+    let value: &str = who.environment_text(GCLOUD_COMMAND_ENV).unwrap_or_default();
     return !value.is_empty();
 }
 
@@ -165,8 +165,8 @@ pub(crate) fn gcloud_command_is_stand_in() -> bool {
 /// ```ts
 /// const gcloudProjectOverride = () => (process.env.MVM_GCLOUD_PROJECT ?? '').trim();
 /// ```
-pub(crate) fn gcloud_project_override() -> String {
-    let raw: String = env::var(GCLOUD_PROJECT_ENV).unwrap_or_default();
+pub(crate) fn gcloud_project_override(who: &WhoAsked) -> String {
+    let raw: &str = who.environment_text(GCLOUD_PROJECT_ENV).unwrap_or_default();
     return raw.trim().to_owned();
 }
 
@@ -223,8 +223,8 @@ pub(crate) fn looks_like_project_id(value: &str) -> bool {
 /// ```ts
 /// function projectId(): string | undefined { ... }
 /// ```
-pub(crate) fn project_id() -> Option<String> {
-    let override_text: String = gcloud_project_override();
+pub(crate) fn project_id(who: &WhoAsked) -> Option<String> {
+    let override_text: String = gcloud_project_override(who);
     if !override_text.is_empty() {
         if looks_like_project_id(override_text.as_str()) {
             // What: the valid override text as an owned id.
@@ -243,7 +243,7 @@ pub(crate) fn project_id() -> Option<String> {
     }
     // What: the active configuration's values, or nothing when a file is unreadable.
     // Why:  a read this program cannot make is handed over to today's program.
-    let configuration: GcloudCoreConfiguration = read_gcloud_core_configuration()?;
+    let configuration: GcloudCoreConfiguration = read_gcloud_core_configuration(who)?;
     if looks_like_project_id(configuration.project.as_str()) {
         // What: the configured project as an owned id.
         // Why:  the kept file's name is its digest.
@@ -276,13 +276,13 @@ pub(crate) fn project_id() -> Option<String> {
 /// ```ts
 /// async function readGcloudCoreConfiguration(): Promise<GcloudCoreProperties> { ... }
 /// ```
-pub(crate) fn read_gcloud_core_configuration() -> Option<GcloudCoreConfiguration> {
+pub(crate) fn read_gcloud_core_configuration(who: &WhoAsked) -> Option<GcloudCoreConfiguration> {
     // What: the folder gcloud keeps its configuration in, or nothing when HOME is unset.
     // Why:  every path below is joined onto it.
-    let folder: PathBuf = gcloud_configuration_folder()?;
+    let folder: PathBuf = gcloud_configuration_folder(who)?;
     // What: the active configuration name, from its variable, `active_config` file or `default`.
     // Why:  the named configuration's file holds the project and account.
-    let name: String = active_configuration_name(folder.as_path())?;
+    let name: String = active_configuration_name(folder.as_path(), who)?;
     // What: the configuration values collected so far.
     // Why:  the file's values are overridden by the environment below.
     //
@@ -313,7 +313,8 @@ pub(crate) fn read_gcloud_core_configuration() -> Option<GcloudCoreConfiguration
     }
     // What: the project environment override, trimmed.
     // Why:  it wins over the file's value.
-    let project_env: String = env::var(GCLOUD_CORE_PROJECT_ENV)
+    let project_env: String = who
+        .environment_text(GCLOUD_CORE_PROJECT_ENV)
         .unwrap_or_default()
         .trim()
         .to_owned();
@@ -322,7 +323,8 @@ pub(crate) fn read_gcloud_core_configuration() -> Option<GcloudCoreConfiguration
     }
     // What: the account environment override, trimmed.
     // Why:  it wins over the file's value.
-    let account_env: String = env::var(GCLOUD_CORE_ACCOUNT_ENV)
+    let account_env: String = who
+        .environment_text(GCLOUD_CORE_ACCOUNT_ENV)
         .unwrap_or_default()
         .trim()
         .to_owned();
@@ -332,7 +334,7 @@ pub(crate) fn read_gcloud_core_configuration() -> Option<GcloudCoreConfiguration
     // What: the first non-empty `CLOUDSDK_AUTH_*` variable's name, or empty.
     // Why:  such a variable changes who asks and makes today's program use gcloud instead of HTTPS.
     let mut auth_env: String = String::new();
-    for (variable_name, variable_value) in env::vars_os() {
+    for (variable_name, variable_value) in who.environment_entries() {
         let Some(key) = variable_name.to_str() else {
             continue;
         };
@@ -364,8 +366,8 @@ pub(crate) fn read_gcloud_core_configuration() -> Option<GcloudCoreConfiguration
 /// ```ts
 /// function gcloudConfigurationFolder(): string { const configured = process.env.CLOUDSDK_CONFIG; if (configured) return configured; return join(homedir(), '.config', 'gcloud'); }
 /// ```
-pub(crate) fn gcloud_configuration_folder() -> Option<PathBuf> {
-    let configured: String = env::var(GCLOUD_CONFIG_ENV).unwrap_or_default();
+pub(crate) fn gcloud_configuration_folder(who: &WhoAsked) -> Option<PathBuf> {
+    let configured: &str = who.environment_text(GCLOUD_CONFIG_ENV).unwrap_or_default();
     if !configured.is_empty() {
         // What: the configured folder as an owned path.
         // Why:  gcloud's files are read under it.
@@ -376,7 +378,7 @@ pub(crate) fn gcloud_configuration_folder() -> Option<PathBuf> {
     }
     // What: the home folder, or nothing when HOME is unset.
     // Why:  the default configuration folder stands under it.
-    let home: String = env::var("HOME").ok()?;
+    let home: String = who.home()?.to_str()?.to_owned();
     // What: the default configuration folder as an owned path.
     // Why:  the caller joins configuration file names onto it.
     //
@@ -400,8 +402,12 @@ pub(crate) fn gcloud_configuration_folder() -> Option<PathBuf> {
 /// ```ts
 /// async function activeConfigurationName(folder: string): Promise<string> { ... }
 /// ```
-fn active_configuration_name(folder: &Path) -> Option<String> {
-    let from_environment: String = env::var(GCLOUD_ACTIVE_CONFIG_ENV)
+fn active_configuration_name(
+    folder: &Path,
+    who: &WhoAsked,
+) -> Option<String> {
+    let from_environment: String = who
+        .environment_text(GCLOUD_ACTIVE_CONFIG_ENV)
         .unwrap_or_default()
         .trim()
         .to_owned();

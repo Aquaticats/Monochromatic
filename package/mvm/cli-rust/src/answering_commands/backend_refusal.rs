@@ -11,6 +11,19 @@
 //! // import { resolveBackendKind } from './backend/registry.ts';
 //! ```
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     A call with no flag word reads its backend word from the caller's environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Every backend name today's registry accepts,
 /// in the order the refusals list them.
 /// What:
@@ -55,7 +68,7 @@ const RETIRED_BACKEND: &str = "local-beam-gcloud";
 
 /// Build today's backend refusal for the backend word this call resolved.
 /// What:
-///     `fn backend_refusal(backend_value: &str) -> Option<String>` answers the missing,
+///     `fn backend_refusal(who: &WhoAsked, backend_value: &str) -> Option<String>` answers the missing,
 ///     retired or unknown backend sentence,
 ///     or nothing when a backend is named and known.
 ///     Its sibling is `resolveBackendKind` in the TypeScript program,
@@ -67,7 +80,10 @@ const RETIRED_BACKEND: &str = "local-beam-gcloud";
 /// ```ts
 /// function backendRefusal(backendValue: string): string | undefined { ... }
 /// ```
-pub(crate) fn backend_refusal(backend_value: &str) -> Option<String> {
+pub(crate) fn backend_refusal(
+    who: &WhoAsked,
+    backend_value: &str,
+) -> Option<String> {
     // Both refusals below list every backend.
     let every_backend: String = BACKEND_KINDS.join(", ");
     // What: the candidate comes from the flag when it is non-empty, otherwise from MVM_BACKEND.
@@ -78,7 +94,7 @@ pub(crate) fn backend_refusal(backend_value: &str) -> Option<String> {
     // const candidate = backendValue === '' ? process.env.MVM_BACKEND : backendValue;
     // ```
     let candidate: String = if backend_value.is_empty() {
-        match std::env::var_os("MVM_BACKEND") {
+        match who.environment_variable("MVM_BACKEND") {
             // What: `value.to_str()?` borrows the variable as text,
             // or returns `None` for the whole function when it is not UTF-8.
             // Why:  a non-UTF-8 backend word names no known backend, so the call is handed over.

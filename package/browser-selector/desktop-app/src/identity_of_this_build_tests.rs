@@ -23,11 +23,14 @@ const MANIFEST: &str = include_str!("../Cargo.toml");
 /// as text.
 const BUILD_SCRIPT: &str = include_str!("../build.rs");
 
-/// The library the client alone uses,
-/// to start the server.
-/// The server does not link it,
-/// so a change in it gives the server nothing to restart for.
-const USED_BY_THE_CLIENT_ALONE: &str = "../../starting-and-watching-programs/core-rust";
+/// The libraries the client alone uses,
+/// to start the server and replace its own process with the picker.
+/// The server does not link them,
+/// so a change in one gives the server nothing to restart for.
+const USED_BY_THE_CLIENT_ALONE: &[&str] = &[
+    "../../starting-and-watching-programs/core-rust",
+    "../../server-life/core-rust",
+];
 
 /// What:
 ///     The folders of the libraries under `[dependencies]` that are named by their path.
@@ -89,12 +92,14 @@ fn folders_of_path_dependencies() -> Vec<&'static str> {
 fn every_library_the_server_links_from_this_repository_is_part_of_the_identity() {
     let folders = folders_of_path_dependencies();
     // `.contains(&x)` asks whether the list holds the value; the `&` lends it.
-    assert!(
-        folders.contains(&USED_BY_THE_CLIENT_ALONE),
-        "the manifest was read wrongly, or the client starts the server another way: {folders:?}"
-    );
+    for alone in USED_BY_THE_CLIENT_ALONE {
+        assert!(
+            folders.contains(alone),
+            "the manifest was read wrongly, or the client starts the server another way: {folders:?}"
+        );
+    }
     for folder in folders {
-        if folder == USED_BY_THE_CLIENT_ALONE {
+        if USED_BY_THE_CLIENT_ALONE.contains(&folder) {
             continue;
         }
         for place in ["src", "Cargo.toml"] {

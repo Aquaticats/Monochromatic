@@ -9,6 +9,22 @@
 //! // package/mvm/cli/src/backend/beam/runner.ts with an abort signal.
 //! ```
 
+/// Import who asked for this command and its ending request.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+/// working folder and ending request.
+///     Its sibling is the library's `AskedToEnd`,
+/// which holds the ending request alone.
+/// Why:
+///     This provider still reads this process's value until it takes the caller's,
+/// and the call it starts needs that value's ending request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import one program call's streams,
 /// status and deadline flag.
 /// What:
@@ -81,7 +97,13 @@ pub(crate) fn run_beam_new(
     // ```ts
     // const found = await runProgramEndingOnASignal(executable, leading, words, deadlineMs);
     // ```
-    let found = run_program_ending_on_a_signal(executable, leading, words.as_slice(), deadline_ms)?;
+    let found = run_program_ending_on_a_signal(
+        &WhoAsked::of_this_process(),
+        executable,
+        leading,
+        words.as_slice(),
+        deadline_ms,
+    )?;
     if found.signal.is_some() {
         // What: the nothing variant of `Option`, because an ending signal stopped the call.
         // Why:  a stopped create ignores the answer and leaves cleanup to the create flow.

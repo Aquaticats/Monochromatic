@@ -1,0 +1,30 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/claude-code-plugin-hooks-answered-by-one-service",
+  "description": "Standing local HTTP service that answers Claude Code's guardrail and Bash output filter hooks with the same bytes as their command programs.",
+  "type": "module",
+  "bin": {
+    "claude-code-plugin-hooks-answered-by-one-service": "./bundle/node/index.mjs"
+  },
+  "version": "0.0.1",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/claude-code-plugin/hooks-answered-by-one-service"
+  },
+  "private": true,
+  "sideEffects": true,
+  "dependencies": {
+    "@monochromatic-dev/claude-code-plugin-source": "workspace:*",
+    "@monochromatic-dev/logger-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@monochromatic-dev/config-rolldown": "workspace:*",
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@types/node": "catalog:",
+    "@monochromatic-dev/claude-code-plugin-hook-type": "workspace:*",
+    "@monochromatic-dev/test-harness-core-expect": "workspace:*"
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/claude-code-plugin/hooks-answered-by-one-service"
+}

@@ -17,6 +17,25 @@
 /// Import clap's parsed option values of the `list` command.
 use clap::ArgMatches;
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+/// working folder,
+/// home,
+/// streams and ending request.
+///     Its sibling is this process's own value,
+/// which a server builds once for each caller.
+/// Why:
+///     The listing reads its sign-in files,
+/// records,
+/// address and output width from who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the answer type shared with the command line dispatcher.
 use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 
@@ -27,7 +46,7 @@ use crate::reading_words_and_printing::command_argument_flags::{
 };
 
 /// Import the shared provider-record read and worktree lookup.
-use crate::files_and_records_of_this_computer::reading_provider_records_for_a_listing::worktrees_for_listing;
+use crate::files_and_records_of_this_computer::reading_provider_records_for_a_listing::worktrees_for_listing_for;
 
 /// Import the Amazon profile and cached role-credential readers.
 use crate::aws::aws_requests::aws_credentials::{
@@ -59,7 +78,7 @@ use crate::reading_words_and_printing::machine_listing_record::{
 };
 /// Import the shared row printer.
 /// What:
-///     `show_rows` formats today's listing rows and side lines.
+///     `show_rows_for` formats today's listing rows and side lines for who asked.
 ///     Its sibling is the record the shared printer reads.
 /// Why:
 ///     Amazon's rows use the same printer as every other provider.
@@ -68,7 +87,7 @@ use crate::reading_words_and_printing::machine_listing_record::{
 /// ```ts
 /// import { showRows } from './list-command.ts';
 /// ```
-use crate::reading_words_and_printing::printing_machine_listing_rows::show_rows;
+use crate::reading_words_and_printing::printing_machine_listing_rows::show_rows_for;
 /// Import the map of local records by machine name.
 use std::collections::HashMap;
 
@@ -136,42 +155,49 @@ fn row_of(
 pub(crate) fn answer(
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> SizesAnswer {
     let prefix: Option<String> = matches.get_one::<String>("prefix").cloned();
     if names_verbose(raw_words) || names_host(raw_words) {
         return SizesAnswer::HandOver;
     }
-    if aws_command_is_stand_in() {
+    if aws_command_is_stand_in(who) {
         return SizesAnswer::HandOver;
     }
-    let Some(worktrees) = worktrees_for_listing(AWS_PROVIDER) else {
+    let Some(worktrees) = worktrees_for_listing_for(who, AWS_PROVIDER) else {
         return SizesAnswer::HandOver;
     };
-    let profile: String = aws_profile();
-    let Some(credentials) = read_cached_credentials(profile.as_str()) else {
+    let profile: String = aws_profile(who);
+    let Some(credentials) = read_cached_credentials(who, profile.as_str()) else {
         return SizesAnswer::HandOver;
     };
-    let Some(context): Option<AwsHttpContext> = build_context(credentials, profile.clone()) else {
+    let Some(context): Option<AwsHttpContext> = build_context(who, credentials, profile.clone())
+    else {
         return SizesAnswer::HandOver;
     };
-    let Some(records) = read_machine_records() else {
+    let Some(records) = read_machine_records(who) else {
         return SizesAnswer::HandOver;
     };
-    let regions: Vec<String> = match read_regions(&context, profile.as_str()) {
+    let regions: Vec<String> = match read_regions(who, &context, profile.as_str()) {
         Ok(found) => found,
         Err(message) => return refusal(message),
     };
-    let (found, unread) = search_regions(&context, profile.as_str(), regions.as_slice(), None);
+    let (found, unread) = search_regions(who, &context, profile.as_str(), regions.as_slice(), None);
     let mut rows: Vec<Machine> = Vec::with_capacity(found.len());
     for machine in found.iter() {
         rows.push(row_of(machine, &records));
     }
     let complete: bool = unread.is_empty();
-    let (stdout, rows_stderr) =
-        match show_rows(rows.as_slice(), prefix.as_deref(), complete, &worktrees) {
-            Ok(printed) => printed,
-            Err(message) => return refusal(message),
-        };
+    let (stdout, rows_stderr) = match show_rows_for(
+        who,
+        rows.as_slice(),
+        prefix.as_deref(),
+        complete,
+        &worktrees,
+    ) {
+        Ok(printed) => printed,
+        Err(message) => return refusal(message),
+    };
     if !complete {
         let unread_regions: Vec<String> = unread
             .iter()

@@ -17,18 +17,18 @@
 //! // package/mvm/cli/src/libvirt-tools.ts, virsh.ts and session-daemon-question.ts
 //! ```
 
-/// Import the environment reader for the daemon question's deadline.
+/// Import who asked for a command.
 /// What:
-///     `std::env::var` reads one variable's text value.
-///     Its sibling `var_os` reads a value that need not be UTF-8 text.
+///     `WhoAsked` holds the caller's environment.
+///     Its sibling is this process's own value for other providers not moved yet.
 /// Why:
-///     Today's daemon question deadline can be raised from the environment.
+///     Each virsh call reads its deadlines and starts virsh with who asked's environment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.env.
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::env;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import JavaScript's own whitespace trim.
 /// What:
@@ -90,9 +90,21 @@ use crate::libvirt::libvirt_tool::VirshTool;
 /// ```ts
 /// import { spawn } from './spawn.ts';
 /// ```
+/// Import the shared program runner for who asked and its answer type.
+/// What:
+///     `run_program_for` starts one program with who asked's environment and folder,
+///     and `ProgramAnswer` holds its status and streams.
+///     Their sibling is `run_program` for this process's own value.
+/// Why:
+///     virsh must start with the caller's environment rather than the server's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from './spawn.ts';
+/// ```
 use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{
     ProgramAnswer,
-    run_program,
+    run_program_for,
 };
 
 /// Connection URI for this user's libvirt session daemon,
@@ -147,8 +159,8 @@ const VIRSH_TIMEOUT_ENV: &str = "MVM_VIRSH_TIMEOUT_MS";
 /// ```ts
 /// function virshDeadlineMs(): number { const configured = Math.trunc(Number(process.env.MVM_VIRSH_TIMEOUT_MS ?? '')); return Number.isFinite(configured) && configured > 0 ? configured : 120_000; }
 /// ```
-fn virsh_deadline_ms() -> u64 {
-    return crate::reading_words_and_printing::positive_milliseconds_from_the_environment::positive_milliseconds(VIRSH_TIMEOUT_ENV, VIRSH_DEADLINE_MS);
+fn virsh_deadline_ms(who: &WhoAsked) -> u64 {
+    return crate::reading_words_and_printing::positive_milliseconds_from_the_environment::positive_milliseconds_for(who, VIRSH_TIMEOUT_ENV, VIRSH_DEADLINE_MS);
 }
 
 /// Milliseconds one daemon question may take,
@@ -304,13 +316,15 @@ pub(crate) fn invoked_words(
 /// const configured = Math.trunc(Number(process.env.MVM_SESSION_DAEMON_START_TIMEOUT_MS ?? ''));
 /// return Number.isFinite(configured) && configured > 60_000 ? configured : 60_000;
 /// ```
-fn probe_deadline_ms() -> u64 {
+fn probe_deadline_ms(who: &WhoAsked) -> u64 {
     // What: the variable's text value, empty when unset.
     // Why:  an empty value parses to zero and keeps the default.
-    let raw: String = env::var(SESSION_DAEMON_ANSWER_DEADLINE_ENV).unwrap_or_default();
+    let raw: &str = who
+        .environment_text(SESSION_DAEMON_ANSWER_DEADLINE_ENV)
+        .unwrap_or_default();
     // What: the value with JavaScript's whitespace trimmed.
     // Why:  Number ignores that same whitespace around a number.
-    let trimmed: &str = trim_javascript(raw.as_str());
+    let trimmed: &str = trim_javascript(raw);
     // What: the parsed number, or NaN when the text is not one.
     // Why:  a non-number keeps the 60-second bound.
     let Ok(number) = trimmed.parse::<f64>() else {
@@ -341,13 +355,15 @@ fn probe_deadline_ms() -> u64 {
 /// const startVirsh = (tool, words, deadlineMs) => spawn({ command: [tool.executable, ...words], env: libvirtEnv(), timeout: deadlineMs });
 /// ```
 fn start_virsh(
+    who: &WhoAsked,
     tool: &VirshTool,
     words: &[String],
     deadline_ms: u64,
 ) -> std::io::Result<ProgramAnswer> {
     let borrowed: Vec<&str> = words.iter().map(String::as_str).collect();
     let env_entries: [(&str, &str); 2] = [("LC_ALL", "C"), ("LIBVIRT_AUTOSTART", "0")];
-    return run_program(
+    return run_program_for(
+        who,
         tool.executable.as_str(),
         &[],
         borrowed.as_slice(),
@@ -371,12 +387,15 @@ fn start_virsh(
 /// ```ts
 /// async function daemonAnswers({ deadlineMs, virsh }) { ... }
 /// ```
-pub(crate) fn probe_daemon(tool: &VirshTool) -> ProbeOutcome {
+pub(crate) fn probe_daemon(
+    who: &WhoAsked,
+    tool: &VirshTool,
+) -> ProbeOutcome {
     // What: the daemon question's own words.
     // Why:  today's question asks for the whole listing table with autostart off.
     let args: [&str; 2] = ["list", "--all"];
     let words: Vec<String> = invoked_words(tool, args.as_slice());
-    let answer = start_virsh(tool, words.as_slice(), probe_deadline_ms());
+    let answer = start_virsh(who, tool, words.as_slice(), probe_deadline_ms(who));
     let finished = match answer {
         Ok(found) => found,
         Err(_cannot_start) => return ProbeOutcome::CannotStart,
@@ -433,8 +452,11 @@ pub(crate) enum DaemonAnswer {
 /// ```ts
 /// const askDaemon = (tool) => probeDaemon(tool);
 /// ```
-pub(crate) fn ask_daemon(tool: &VirshTool) -> DaemonAnswer {
-    return match probe_daemon(tool) {
+pub(crate) fn ask_daemon(
+    who: &WhoAsked,
+    tool: &VirshTool,
+) -> DaemonAnswer {
+    return match probe_daemon(who, tool) {
         ProbeOutcome::Answered => DaemonAnswer::Answered,
         ProbeOutcome::Absent | ProbeOutcome::CannotStart => DaemonAnswer::HandOver,
         ProbeOutcome::Failed {
@@ -461,10 +483,11 @@ pub(crate) fn ask_daemon(tool: &VirshTool) -> DaemonAnswer {
 /// async function virshAnswer({ args, deadlineMs = VIRSH_DEADLINE_MS }) { ... }
 /// ```
 pub(crate) fn run_virsh(
+    who: &WhoAsked,
     tool: &VirshTool,
     args: &[&str],
 ) -> CallOutcome {
-    return run_virsh_with_deadline(tool, args, virsh_deadline_ms());
+    return run_virsh_with_deadline(who, tool, args, virsh_deadline_ms(who));
 }
 
 /// Run one virsh call with a deadline of its own.
@@ -482,6 +505,7 @@ pub(crate) fn run_virsh(
 /// async function virshAnswer({ args, deadlineMs = VIRSH_DEADLINE_MS }) { ... }
 /// ```
 pub(crate) fn run_virsh_with_deadline(
+    who: &WhoAsked,
     tool: &VirshTool,
     args: &[&str],
     deadline_ms: u64,
@@ -489,7 +513,7 @@ pub(crate) fn run_virsh_with_deadline(
     // What: every word after the executable, the connect pair included.
     // Why:  the started call and the command line in a failure name the same words.
     let tool_args: Vec<String> = invoked_words(tool, args);
-    let answer = start_virsh(tool, tool_args.as_slice(), deadline_ms);
+    let answer = start_virsh(who, tool, tool_args.as_slice(), deadline_ms);
     let finished = match answer {
         Ok(found) => found,
         Err(_cannot_start) => return CallOutcome::CannotStart,

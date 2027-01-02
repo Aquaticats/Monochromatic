@@ -10,7 +10,10 @@ use crate::rented_commit_git_query::{
     GitQueries,
     GitQueryOutcome,
 };
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// The source file whose changed enum value left its test behind on 2026-12-29.
 const PHASE_SOURCE: &str = "package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/phase_markers_for_crash_tests.rs";
@@ -47,14 +50,25 @@ impl GitQueries for FixedGit {
                 status: self.diff.status,
                 stdout: self.diff.stdout.clone(),
             },
-            Some(first) if *first == "cat-file" => {
-                let spec: &str = args.get(2).copied().unwrap_or_default();
-                let relative: &str = spec
-                    .split_once(':')
-                    .map(|(_commit, path)| return path)
-                    .unwrap_or_default();
-                let exists: bool = Path::new(root).join(relative).is_file();
-                return outcome_of(if exists { 0 } else { 1 }, "");
+            Some(first) if *first == "ls-tree" => {
+                let mut stdout: String = String::new();
+                for changed in self.diff.stdout.split('\0') {
+                    let Some(mut folder) = Path::new(changed).parent() else {
+                        continue;
+                    };
+                    while !folder.as_os_str().is_empty() {
+                        let manifest: PathBuf = folder.join("Cargo.toml");
+                        if Path::new(root).join(manifest.as_path()).is_file() {
+                            stdout.push_str(manifest.to_string_lossy().as_ref());
+                            stdout.push('\0');
+                        }
+                        let Some(parent) = folder.parent() else {
+                            break;
+                        };
+                        folder = parent;
+                    }
+                }
+                return outcome_of(0, stdout.as_str());
             }
             other => panic!("unexpected Git question: {other:?}"),
         };
@@ -77,7 +91,7 @@ fn git_with_changed_paths(paths: &[&str]) -> FixedGit {
     let mut stdout: String = String::new();
     for path in paths {
         stdout.push_str(*path);
-        stdout.push('\n');
+        stdout.push('\0');
     }
     return FixedGit {
         merge_base: outcome_of(0, "a-base-commit\n"),

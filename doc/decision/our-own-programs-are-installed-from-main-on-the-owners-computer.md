@@ -81,10 +81,16 @@ This part is Claude's choice.
 1.  A program built from `main` anywhere is handed in as a file:
     `pants --no-pantsd run //package/mvm/cli-rust:install -- --program <file> --commit <hash>`.
     The target asks it for `--version` and `--help` first,
-    copies it to `~/.local/share/mvm/program/<hash>/mvm`
+    keeps a copy at `~/.local/share/mvm/program/<hash>/mvm`
     (the data folder of `package/mvm/cli/src/config.ts`),
-    and switches `~/.local/share/mvm/program/current` to that folder by one rename of a link.
-    Older programs but the last two go.
+    of which the last two stay,
+    and puts the program that runs at `~/.local/share/mvm/program/current/mvm` by one rename.
+    That is a file and not a link,
+    so the path of the running program is the same for every build.
+    With a link it was another one each time:
+    OpenSnitch asked about the build of 2027-01-01 23:19 -05:00 as about a new program,
+    nobody answered,
+    and its listings at Google ended after a minute each until it was taken back at 23:34.
 2.  `.cache/mvm-bin/mvm` in the checkout links to `~/.local/share/mvm/program/current/mvm`,
     and `.cache/mvm-bin` stands in `chromapm.plan.jsonc` under `environment.folders` before `node_modules/.bin`.
     Where nothing is installed the folder is absent and the TypeScript shim runs as today.

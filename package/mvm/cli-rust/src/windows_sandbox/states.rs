@@ -39,7 +39,7 @@ use crate::starting_programs_and_ssh::notes_on_a_host::{
     HostOs,
     NoteState,
     StateAnswer,
-    host_root_folder,
+    host_root_folder_for,
     read_host_text,
 };
 
@@ -143,7 +143,7 @@ pub(super) fn ask_sandbox_states(
     alias: &str,
     notes: &[HostNote],
 ) -> Result<Vec<StateAnswer>, String> {
-    let root: String = host_root_folder(HostOs::Windows);
+    let root: String = host_root_folder_for(&host.who, HostOs::Windows);
     let winapp: String = winapp_path(root.as_str());
     let task_name: String = state_task_name();
     let open: Vec<String> = list_open_sandboxes(

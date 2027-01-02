@@ -666,6 +666,28 @@ The check that decides whether something lands runs on a fresh machine.
   never afterwards,
   and say in the file's first line or its README what was left out.
 
+## Before the final report of a branch that is to land
+
+- Commit,
+  merge `origin/main` into the branch,
+  and run this once:
+
+  ```sh
+  # from the top of the worktree; it chooses the checks by the files the branch touches and takes one to two minutes
+  node package/monorepo-task/core-exec/src/quick-checks-before-main.ts
+  ```
+
+  A landing runs the same program and refuses a branch it finds red.
+- A new package has to be entered in several lists
+  (the package server's configuration,
+  speed tests,
+  files that name a container program,
+  and others).
+  The program names each list a branch forgot and how to write it.
+- Repair what your branch makes red.
+  What is red on `main` as well stays as it is;
+  name it in the report.
+
 ## The final report
 
 - Give each change,

@@ -344,6 +344,9 @@
   "package/music-player/theme-roles": {
     "nothing-takes-time": "each derivation converts one root accent and a fixed table of roles, so its work is bounded and grows with no input."
   },
+  "package/mvm/command-and-machine-rust": {
+    "nothing-takes-time": "it compares status numbers and formats one sentence from its arguments in one pass, so its work is bounded by the sentence it writes and grows with no other input."
+  },
   "package/mvm/guest-name": {
     "covered-by": {
       "package": "package/mcp/mvm",
@@ -366,6 +369,12 @@
     "covered-by": {
       "package": "package/pi-plugin/statusline",
       "reason": "its cost is the caller's: the speed test of package/pi-plugin/statusline runs through it."
+    }
+  },
+  "package/no-shadow-starts-a-shadow/core-rust": {
+    "covered-by": {
+      "package": "package/cargo-shadow/cli",
+      "reason": "its cost is the caller's: the speed test of package/cargo-shadow/cli runs through it."
     }
   },
   "package/numeric-format/core": {
@@ -482,6 +491,9 @@
   "package/search-fetch/dsh-plugin": {
     "nothing-takes-time": "it is a configuration-only DeepSeek Harness bundle that runs no code of its own."
   },
+  "package/server-life/core-rust": {
+    "test-still-to-be-written": "it is being written on the branch test/server-life-how-much-the-start-of-a-server-costs: what one start of a server starts, opens and waits for."
+  },
   "package/shell-argument/core": {
     "covered-by": {
       "package": "package/kwin/key-helper",
@@ -568,5 +580,11 @@
   },
   "package/github-actions-step/test-fixture": {
     "covered-by": { "package": "package/monorepo-task/core-exec", "reason": "its cost is the caller's: the speed tests of package/monorepo-task/core-exec stand beside the step tests that run through it." }
+  },
+  "package/who-asked-for-a-command/core-rust": {
+    "covered-by": {
+      "package": "package/mvm/cli-rust",
+      "reason": "its cost is the caller's: how_fast_podman_list_is times the built mvm whose dispatcher makes and reads WhoAsked over the Podman listing."
+    }
   }
 }

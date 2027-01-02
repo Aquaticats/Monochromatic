@@ -210,11 +210,14 @@ pub(crate) fn template_named(
 /// ```ts
 /// async function listVms() { const output = await virsh({ args: ['list', '--all', '--name'] }); return output.split('\n').filter((line) => line.startsWith('mvm-')).map((line) => line.slice(4)); }
 /// ```
-pub(crate) fn list_vm_names(tool: &VirshTool) -> Result<Vec<String>, ListingFailure> {
+pub(crate) fn list_vm_names(
+    who: &monochromatic_who_asked_for_a_command::WhoAsked,
+    tool: &VirshTool,
+) -> Result<Vec<String>, ListingFailure> {
     // What: the listing call's own virsh words.
     // Why:  today's `listVms` asks for bare names of all domains.
     let args: [&str; 3] = ["list", "--all", "--name"];
-    match run_virsh(tool, args.as_slice()) {
+    match run_virsh(who, tool, args.as_slice()) {
         CallOutcome::Success {
             output,
             ..

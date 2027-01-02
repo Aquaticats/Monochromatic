@@ -12,19 +12,24 @@
 //! // package/mvm/cli/src/backend/aws/aws-credentials.ts and installed awscli botocore credentials.py
 //! ```
 
-/// Import the environment readers.
+/// Import who asked for a command.
 /// What:
-///     `std::env::var` reads one UTF-8 variable.
-///     Its sibling `var_os` reads a value that need not be UTF-8 text.
+///     `WhoAsked` holds the caller's environment,
+/// working folder,
+/// home,
+/// streams and ending request.
+///     Its sibling is this process's own value,
+/// which a server builds once for each caller.
 /// Why:
 ///     The profile,
-/// command stand-in and AWS folder path come from the environment today's program reads.
+/// command stand-in,
+/// AWS folder path and sign-in files come from who asked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.env.
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::env;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the filesystem calls that read the configuration and the cached credentials.
 /// What:
@@ -50,7 +55,10 @@ use std::fs;
 /// ```ts
 /// import { join } from 'node:path';
 /// ```
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Import the sorted map that holds each configuration section's keys.
 /// What:
@@ -217,8 +225,8 @@ struct AwsConfiguration {
 /// ```ts
 /// function awsProfile(): string { const named = (process.env.MVM_AWS_PROFILE ?? '').trim(); return named === '' ? 'mvm' : named; }
 /// ```
-pub(crate) fn aws_profile() -> String {
-    let raw: String = env::var(AWS_PROFILE_ENV).unwrap_or_default();
+pub(crate) fn aws_profile(who: &WhoAsked) -> String {
+    let raw: &str = who.environment_text(AWS_PROFILE_ENV).unwrap_or_default();
     let named: String = raw.trim().to_owned();
     if named.is_empty() {
         return String::from(AWS_OWN_PROFILE);
@@ -232,8 +240,8 @@ pub(crate) fn aws_profile() -> String {
 /// ```ts
 /// const awsCommandIsStandIn = () => (process.env.MVM_AWS_COMMAND ?? '') !== '';
 /// ```
-pub(crate) fn aws_command_is_stand_in() -> bool {
-    let value: String = env::var(AWS_COMMAND_ENV).unwrap_or_default();
+pub(crate) fn aws_command_is_stand_in(who: &WhoAsked) -> bool {
+    let value: &str = who.environment_text(AWS_COMMAND_ENV).unwrap_or_default();
     return !value.is_empty();
 }
 
@@ -379,23 +387,33 @@ fn credentials_of_cache(
 /// ```ts
 /// function cachedCredentials(profile: string): AwsCredentials | undefined { ... }
 /// ```
-pub(crate) fn read_cached_credentials(profile: &str) -> Option<AwsCredentials> {
+pub(crate) fn read_cached_credentials(
+    who: &WhoAsked,
+    profile: &str,
+) -> Option<AwsCredentials> {
     for variable in CREDENTIAL_VARIABLES {
-        if !env::var(variable).unwrap_or_default().is_empty() {
+        if !who
+            .environment_text(variable)
+            .unwrap_or_default()
+            .is_empty()
+        {
             return None;
         }
     }
-    let home: String = env::var("HOME").ok()?;
+    let home_path: &Path = who.home()?;
+    let home: &str = home_path.to_str()?;
     if home.is_empty() {
         return None;
     }
-    let config_env: String = env::var(AWS_CONFIG_FILE_ENV).unwrap_or_default();
+    let config_env: &str = who
+        .environment_text(AWS_CONFIG_FILE_ENV)
+        .unwrap_or_default();
     let config_path: PathBuf = if config_env.trim().is_empty() {
-        PathBuf::from(home.as_str()).join(".aws").join("config")
+        PathBuf::from(home).join(".aws").join("config")
     } else {
         let trimmed: &str = config_env.trim();
         if let Some(rest) = trimmed.strip_prefix("~/") {
-            PathBuf::from(home.as_str()).join(rest)
+            PathBuf::from(home).join(rest)
         } else {
             PathBuf::from(trimmed)
         }
@@ -486,7 +504,7 @@ pub(crate) fn read_cached_credentials(profile: &str) -> Option<AwsCredentials> {
     for byte in digest {
         hash_hex.push_str(format!("{byte:02x}").as_str());
     }
-    let cache_path: PathBuf = PathBuf::from(home.as_str())
+    let cache_path: PathBuf = PathBuf::from(home)
         .join(".aws")
         .join("cli")
         .join("cache")

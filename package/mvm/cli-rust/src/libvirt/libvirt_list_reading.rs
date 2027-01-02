@@ -39,18 +39,18 @@ use monochromatic_javascript_text::trim_javascript;
 /// ```
 use serde_json::Value;
 
-/// Import the environment reader for this user's home folder.
+/// Import who asked for a command.
 /// What:
-///     `std::env::var` reads one variable's text value.
-///     Its sibling `var_os` reads a value that need not be UTF-8 text.
+///     `WhoAsked` holds the caller's home folder.
+///     Its sibling is this process's own value for other providers not moved yet.
 /// Why:
-///     Today's machine records live under the home folder's `.local/share/mvm/vms`.
+///     Each listing reads machine metadata under the home of who asked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: os.homedir().
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::env;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the filesystem reader for one machine's metadata file.
 /// What:
@@ -229,14 +229,17 @@ fn is_valid_vm_meta(object: &serde_json::Map<String, Value>) -> bool {
 /// ```ts
 /// async function sizesOfMachine(name) { try { const meta = await readVmMeta(join(VMS_DIR, name)); return { vcpus: meta.vcpus, memoryGiB: meta.memoryGiB }; } catch { return {}; } }
 /// ```
-fn sizes_of_machine(machine_name: &str) -> (Option<f64>, Option<f64>) {
-    let Some(home) = env::var("HOME").ok() else {
+fn sizes_of_machine(
+    who: &WhoAsked,
+    machine_name: &str,
+) -> (Option<f64>, Option<f64>) {
+    let Some(home) = who.home().and_then(Path::to_str) else {
         return (None, None);
     };
     if home.is_empty() {
         return (None, None);
     }
-    let meta_path = Path::new(home.as_str())
+    let meta_path = Path::new(home)
         .join(".local")
         .join("share")
         .join("mvm")
@@ -273,7 +276,10 @@ fn sizes_of_machine(machine_name: &str) -> (Option<f64>, Option<f64>) {
 /// ```ts
 /// function libvirtList(table) { const lines = table.trim().split('\n'); return lines.flatMap((line) => { const row = parseVirshRow(line); if (!row || !row.name.startsWith('mvm-')) return []; return [{ name: row.name.slice(4), state: row.state.trim(), ...sizesOfMachine(row.name.slice(4)) }]; }); }
 /// ```
-pub(crate) fn libvirt_list(table: &str) -> Vec<Machine> {
+pub(crate) fn libvirt_list(
+    who: &WhoAsked,
+    table: &str,
+) -> Vec<Machine> {
     let trimmed: String = trim_javascript(table).to_owned();
     let mut machines: Vec<Machine> = Vec::new();
     for line in trimmed.lines() {
@@ -283,7 +289,7 @@ pub(crate) fn libvirt_list(table: &str) -> Vec<Machine> {
         let Some(display_name) = full_name.strip_prefix(VM_PREFIX) else {
             continue;
         };
-        let (vcpus, memory_gib) = sizes_of_machine(display_name);
+        let (vcpus, memory_gib) = sizes_of_machine(who, display_name);
         machines.push(Machine {
             full_name,
             status: trim_javascript(state.as_str()).to_owned(),
