@@ -216,14 +216,12 @@ use crate::beam::beam_streamed_stderr::{
 };
 
 /// Import the deadline,
-/// wrapper script and gone or broke sentences of one exec.
+/// wrapper script and gone-word reader of one exec.
 /// What:
 ///     `deadline_ms` reads the streaming deadline,
 ///     `beam_script_with_end_marker` wraps the guest script,
 ///     `beam_client_ends_with_gone_words` spots Beam's gone line,
-///     `gone_machine_sentence`,
-///     `connection_broke_while_running_sentence` and `connection_broke_unanswered_sentence` word the three failures,
-///     and the two `RUN_COMMIT_` constants carry their exit statuses.
+///     and `beam_gone_reason_of` maps Beam's reason words to the shared reason.
 ///     Their sibling is the listing this answer asks after a client end.
 /// Why:
 ///     Every printed byte and status of a gone or broke exec comes from here.
@@ -233,14 +231,30 @@ use crate::beam::beam_streamed_stderr::{
 /// import { runCommitMachineGoneSentence } from './backend/run-commit/machine-gone.ts';
 /// ```
 use crate::beam::beam_exec_words::{
+    beam_client_ends_with_gone_words,
+    beam_gone_reason_of,
+    beam_script_with_end_marker,
+    deadline_ms,
+};
+
+/// Import the shared fate statuses and sentences.
+/// What:
+///     `run_commit_machine_gone_sentence`,
+///     `connection_broke_while_running_sentence` and `connection_broke_unanswered_sentence` word the three failures,
+///     and the two `RUN_COMMIT_` constants carry their exit statuses.
+/// Why:
+///     `mvm/cli-rust` and `mvm/run-commit-rust` say these words and statuses the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runCommitMachineGoneSentence } from './backend/run-commit/machine-gone.ts';
+/// ```
+use monochromatic_mvm_command_and_machine::sentences_and_exit_statuses::{
     RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
     RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
-    beam_client_ends_with_gone_words,
-    beam_script_with_end_marker,
     connection_broke_unanswered_sentence,
     connection_broke_while_running_sentence,
-    deadline_ms,
-    gone_machine_sentence,
+    run_commit_machine_gone_sentence,
 };
 
 /// Ask Beam once whether the machine still runs and answer today's status and sentence.
@@ -258,7 +272,10 @@ fn gone_answer(
         Err(_cannot_start) => {
             return SizesAnswer::Answered {
                 stdout: String::new(),
-                stderr: format!("{}\n", connection_broke_unanswered_sentence(full_name)),
+                stderr: format!(
+                    "{}\n",
+                    connection_broke_unanswered_sentence(full_name, "Beam")
+                ),
                 status: RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
             };
         }
@@ -273,7 +290,10 @@ fn gone_answer(
         }) => {
             return SizesAnswer::Answered {
                 stdout: String::new(),
-                stderr: format!("{}\n", connection_broke_unanswered_sentence(full_name)),
+                stderr: format!(
+                    "{}\n",
+                    connection_broke_unanswered_sentence(full_name, "Beam")
+                ),
                 status: RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
             };
         }
@@ -294,10 +314,12 @@ fn gone_answer(
             status: RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
         };
     }
-    let sentence: String = match listed {
-        Some(machine) => gone_machine_sentence(full_name, machine.reason.as_deref()),
-        None => gone_machine_sentence(full_name, None),
+    let reason = match listed {
+        Some(machine) => beam_gone_reason_of(machine.reason.as_deref()),
+        None => Option::None,
     };
+    let sentence: String =
+        run_commit_machine_gone_sentence(full_name, "beam", "Beam", reason.as_ref());
     return SizesAnswer::Answered {
         stdout: String::new(),
         stderr: format!("{sentence}\n"),

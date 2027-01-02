@@ -64,6 +64,22 @@
       },
     },
   },
+  // What became of a command and its machine follows both layout rules from the start
+  // (AGENTS.md rules LYD, LYL and LYF).
+  {
+    "name": "layout-mvm-command-and-machine-rust",
+    "files": [
+      "package/mvm/command-and-machine-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
   // The server life library's folder tree follows both layout rules from the start
   // (AGENTS.md rules LYD, LYL and LYF). Its name does not begin with `layout-`: the Git
   // wrapper's tests read every block of that name over a `core-rust` folder as a package

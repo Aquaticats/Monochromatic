@@ -446,6 +446,7 @@ dependencies = [
  "monochromatic-javascript-text",
  "monochromatic-jsonc-edit",
  "monochromatic-machine-traces-in-text",
+ "monochromatic-mvm-command-and-machine",
  "monochromatic-quoting-a-word-for-every-shell",
  "monochromatic-speed-comparison-in-turns",
  "monochromatic-starting-and-watching-programs",
@@ -463,6 +464,10 @@ dependencies = [
  "tokio",
  "ureq",
 ]
+
+[[package]]
+name = "monochromatic-mvm-command-and-machine"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-parallel-work-within-a-budget"
