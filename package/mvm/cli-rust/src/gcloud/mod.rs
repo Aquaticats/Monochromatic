@@ -82,6 +82,19 @@
 //!   Answers mvm --backend gcloud list and its ls alias from Compute Engine's HTTPS reads,
 //! - `gcloud_destroy_answer.rs`:
 //!   Answers mvm --backend gcloud destroy <name> over Compute Engine's HTTPS API
+//! - `run_commit_lock.rs`:
+//!   Holds and reads the local run-commit lock that guards a leftover disk.
+//! - `gcloud_remove_template_finding.rs`:
+//!   Finds,
+//!   in one disks listing,
+//!   the disks that belong to the typed name.
+//! - `gcloud_remove_template_refusals.rs`:
+//!   Builds today's refusals of a template removal when no disk of the name stands.
+//! - `gcloud_remove_template_removing.rs`:
+//!   Removes every matched disk,
+//!   waiting until Google's listing omits each one.
+//! - `gcloud_remove_template_answer.rs`:
+//!   Answers `mvm --backend gcloud remove-template <name>` from Compute Engine's HTTPS writes.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -161,3 +174,16 @@ pub(crate) mod gcloud_zone_selection;
 /// Reads the kept Google Cloud zone list and selects zones from it.
 /// A fresh kept zone list answers a...
 pub(crate) mod kept_zones_file;
+/// Answers `mvm --backend gcloud remove-template <name>` from Compute Engine's HTTPS writes.
+pub(crate) mod gcloud_remove_template_answer;
+/// Finds,
+/// in one disks listing,
+/// the disks that belong to the typed name.
+pub(crate) mod gcloud_remove_template_finding;
+/// Builds today's refusals of a template removal when no disk of the name stands.
+pub(crate) mod gcloud_remove_template_refusals;
+/// Removes every matched disk,
+/// waiting until Google's listing omits each one.
+pub(crate) mod gcloud_remove_template_removing;
+/// Holds and reads the local run-commit lock that guards a leftover disk.
+pub(crate) mod run_commit_lock;

@@ -268,7 +268,7 @@ use crate::gcloud::gcloud_destroy_answer::answer as gcloud_destroy_answer;
 /// ```ts
 /// import { gcloudRemoveCommitTemplate } from './backend/gcloud/remove-template.ts';
 /// ```
-use crate::gcloud_remove_template_answer::answer as gcloud_remove_template_answer;
+use crate::gcloud::gcloud_remove_template_answer::answer as gcloud_remove_template_answer;
 
 /// Import the aws list answer.
 use crate::aws::aws_list_answer::answer as aws_list_answer;
