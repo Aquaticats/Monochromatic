@@ -72,8 +72,8 @@ fn function_record(checksum: u64) -> Function {
 #[test]
 fn build_and_open_give_back_the_commit_and_accept_no_functions() {
     let commit = b"commit-opaque-text";
-    let index = build_index(&[], commit);
-    let opened = open_index(index.as_slice());
+    let bytes = build_index(&[], commit);
+    let opened = open_index(bytes.as_slice());
     assert!(opened.is_ok());
     let index = match opened {
         Ok(value) => value,

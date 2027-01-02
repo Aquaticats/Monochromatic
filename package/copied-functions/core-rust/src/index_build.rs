@@ -159,10 +159,11 @@ fn serialize_index(
             .expect("index length fits in u64");
     }
     place_sources.sort_by(|left, right| {
-        left.body_checksum
+        return left
+            .body_checksum
             .cmp(&right.body_checksum)
-            .then_with(|| left.path.cmp(right.path))
-            .then_with(|| left.first_line.cmp(&right.first_line))
+            .then_with(|| return left.path.cmp(right.path))
+            .then_with(|| return left.first_line.cmp(&right.first_line));
     });
     place_sources.dedup_by(|left, right| {
         return left.body_checksum == right.body_checksum

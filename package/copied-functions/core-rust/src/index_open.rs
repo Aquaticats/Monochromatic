@@ -266,8 +266,8 @@ impl<R: IndexBytes> Index<R> {
         let length = u64::from_le_bytes(length_bytes);
         let Some(record_end) = offset
             .checked_add(8)
-            .and_then(|value| value.checked_add(length))
-            .and_then(|value| value.checked_add(8))
+            .and_then(|value| return value.checked_add(length))
+            .and_then(|value| return value.checked_add(8))
         else {
             return Err(IndexUnreadable);
         };

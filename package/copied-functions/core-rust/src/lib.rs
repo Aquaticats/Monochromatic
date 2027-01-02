@@ -122,6 +122,16 @@ mod index_build;
 /// ```
 mod index_error;
 /// What:
+///     Asking which committed functions stand elsewhere in the index or the same batch.
+/// Why:
+///     A commit looks up only the functions it brings by sorted checksum.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import * as indexFind from './index-find.ts';
+/// ```
+mod index_find;
+/// What:
 ///     The fixed byte layout and checksums of an index.
 /// Why:
 ///     Writers and readers share one definition of every field.
@@ -192,6 +202,27 @@ pub use index_error::IndexUnreadable;
 /// import { UNREADABLE_INDEX_MESSAGE } from './index-error.ts';
 /// ```
 pub use index_error::UNREADABLE_INDEX_MESSAGE;
+/// What:
+///     One incoming function that stands elsewhere with all its other places.
+/// Why:
+///     The caller reports the incoming function beside every other place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { FunctionCopy } from './index-find.ts';
+/// ```
+pub use index_find::FunctionCopy;
+/// What:
+///     One other place where an incoming function's body stands.
+/// Why:
+///     The caller names its path,
+///     first line and checksum in a commit message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { FunctionPlace } from './index-find.ts';
+/// ```
+pub use index_find::FunctionPlace;
 /// What:
 ///     The open index type over a caller's reader.
 /// Why:
