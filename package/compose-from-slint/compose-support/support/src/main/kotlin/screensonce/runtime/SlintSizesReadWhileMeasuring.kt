@@ -222,6 +222,7 @@ internal inline fun <R> readSizesThenMeasure(
     // Measures the children at these places.
     measure: (SlintSolvedCells) -> R,
 ): R {
+    SlintMeasurement.recordLayoutMeasured()
     // Number of the snapshot the sizes are read in.
     val before = Snapshot.current.snapshotId
     val madeBefore = SlintLayoutReads.statesMade
@@ -230,8 +231,10 @@ internal inline fun <R> readSizesThenMeasure(
     val madeOne = SlintLayoutReads.statesMade != madeBefore
     val result = measure(solved)
     val mayMissAChange = madeOne || Snapshot.current.snapshotId != before
-    if (mayMissAChange && SlintLayoutReads.whileReading(read) != solved) {
-        measureAgain()
+    if (mayMissAChange) {
+        val differs = SlintLayoutReads.whileReading(read) != solved
+        SlintMeasurement.recordSizesReadAgain(differs)
+        if (differs) measureAgain()
     }
     return result
 }

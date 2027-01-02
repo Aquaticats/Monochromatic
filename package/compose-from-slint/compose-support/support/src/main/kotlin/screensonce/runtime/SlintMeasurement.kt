@@ -80,6 +80,24 @@ object SlintMeasurement {
     // ```
     var lateWrites: Long = 0
 
+    // What: `lateWritePlaces` counts late writes by the line of code that made them.
+    // Why: one late write wakes every reader of every property, so a test that finds one has to name where it comes from.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lateWritePlaces = new Map<string, number>();
+    // ```
+    private val lateWritePlaces: MutableMap<String, Long> = LinkedHashMap()
+
+    // How many times a generated layout measured its children.
+    var layoutsMeasured: Long = 0
+
+    // How many times a layout read the sizes of its cells again after measuring.
+    var sizesReadAgain: Long = 0
+
+    // How many times such a second reading differed and asked for another measurement.
+    var measuredAgain: Long = 0
+
     // What: `val compositions: MutableMap<String, Long>` counts compositions of each generated component while enabled.
     // Why: a scroll step must compose no part whose inputs stayed still, and a test reads the count by component name.
     //
@@ -111,6 +129,10 @@ object SlintMeasurement {
         stateReads = 0
         compositionLocals = 0
         lateWrites = 0
+        lateWritePlaces.clear()
+        layoutsMeasured = 0
+        sizesReadAgain = 0
+        measuredAgain = 0
         compositions.clear()
         compositionsInsideMeasuring = 0L
         textLayoutRecords.clear()
@@ -180,7 +202,30 @@ object SlintMeasurement {
     // function recordLateWrite() { if (enabled) lateWrites += 1; }
     // ```
     fun recordLateWrite() {
-        if (enabled) lateWrites += 1
+        if (!enabled) return
+        lateWrites += 1
+        // The first line that is not the property's own code.
+        val place = Throwable().stackTrace.firstOrNull { line ->
+            val name = line.className.substringAfterLast('.')
+            !name.startsWith("Prop") && !name.startsWith("SlintLateWrites") && !name.startsWith("SlintMeasurement")
+        }
+        val named = if (place == null) "unknown" else "${place.className.substringAfterLast('.')}.${place.methodName}:${place.lineNumber}"
+        lateWritePlaces[named] = (lateWritePlaces[named] ?: 0L) + 1L
+    }
+
+    // Answers where the late writes came from, with the count of each place.
+    fun lateWritesByPlace(): Map<String, Long> = lateWritePlaces.toMap()
+
+    // Counts one measurement of a generated layout.
+    fun recordLayoutMeasured() {
+        if (enabled) layoutsMeasured += 1
+    }
+
+    // Counts one second reading of the sizes, and whether it asked for another measurement.
+    fun recordSizesReadAgain(differed: Boolean) {
+        if (!enabled) return
+        sizesReadAgain += 1
+        if (differed) measuredAgain += 1
     }
 
     // What: `fun recordComposition(state)` adds one composition body run for the component whose state this is.
