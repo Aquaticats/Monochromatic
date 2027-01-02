@@ -47,6 +47,17 @@ use std::sync::Arc;
 use std::os::fd::IntoRawFd;
 
 /// What:
+/// Whether a future has its answer already.
+/// Why:
+/// A full service looks once whether a client is in line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Poll<T> = { ready: T } | 'pending';
+/// ```
+use std::task::Poll;
+
+/// What:
 /// A length of time.
 /// Why:
 /// A failed accept waits this long before it asks again,
@@ -346,6 +357,27 @@ async fn restore_the_reserve(
 }
 
 /// What:
+/// Asks a future once and does not wait for it.
+/// Why:
+/// A bound of no time still waits for the next tick of the clock,
+/// and the reserved file is given up for as long as that.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A promise cannot be asked whether it is settled.
+/// ```
+async fn look_once<Found>(looking: impl Future<Output = Found>) -> Option<Found> {
+    let mut pinned = std::pin::pin!(looking);
+    return std::future::poll_fn(|context| {
+        return Poll::Ready(match pinned.as_mut().poll(context) {
+            Poll::Ready(found) => Some(found),
+            Poll::Pending => None,
+        });
+    })
+    .await;
+}
+
+/// What:
 /// Accepts one waiting client at a full table,
 /// with the reserved file given up for it.
 /// Why:
@@ -381,14 +413,14 @@ where
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const connection = acceptNowOrNot();
+        // const connection = lookOnce(accept());
         // ```
-        match tokio::time::timeout(Duration::ZERO, accept()).await {
-            Ok(Ok(connection)) => return Some(connection),
+        match look_once(accept()).await {
+            Some(Ok(connection)) => return Some(connection),
             // Another opening took the freed number first, so the reserve is won back and given up once more.
-            Ok(Err(again)) if no_open_file_is_left(&again) => continue,
-            Ok(Err(again)) => remark(&format!("a connection has to wait: {again}")),
-            Err(_) => {}
+            Some(Err(again)) if no_open_file_is_left(&again) => continue,
+            Some(Err(again)) => remark(&format!("a connection has to wait: {again}")),
+            None => {}
         }
         restore_the_reserve(held, reserve).await;
         return None;
