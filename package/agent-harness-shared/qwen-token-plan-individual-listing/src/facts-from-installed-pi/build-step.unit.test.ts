@@ -19,6 +19,7 @@ import {
   mkdtempDisposable,
   readdir,
   readFile,
+  stat,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -630,6 +631,44 @@ await describe({
       },
     },),
     it({
+      name: 'leaves the file untouched when the rendered text is already there, so a second generation beside it writes nothing',
+      fn: async () => {
+        await using directory = await scratch('generated-facts-unchanged',);
+        /**
+         The file the two writes fill.
+         */
+        const targetFile = pathToFileURL(join(directory.path, 'facts.generated.ts',),);
+        /**
+         The facts both writes take.
+         */
+        const facts = standInPi({
+          catalogRows: standInCatalog({ maxTokensOf: () => 1_000, },),
+        },) as never;
+        /**
+         What the first write left.
+         */
+        const firstWrite = await writePiOwnedFactsFile({
+          targetFile,
+          facts,
+        },);
+        expect(firstWrite.changed,).toBe(true,);
+        /**
+         The file's identity after the first write: a rename over it would give it a new one.
+         */
+        const before = await stat(targetFile,);
+        /**
+         What the second write left.
+         */
+        const secondWrite = await writePiOwnedFactsFile({
+          targetFile,
+          facts,
+        },);
+        expect(secondWrite.changed,).toBe(false,);
+        expect(secondWrite.rowIds,).toEqual(firstWrite.rowIds,);
+        expect((await stat(targetFile,)).ino,).toBe(before.ino,);
+      },
+    },),
+    it({
       name: 'stages through a temporary directory and leaves no temporary file in the target folder',
       fn: async () => {
         await using directory = await scratch('generated-facts-staged',);
@@ -702,6 +741,7 @@ await describe({
             rowIds: ['a', 'b',],
             ignoredIds: ['a-left-out-id',],
             installedPiVersion: '1.7.0',
+            changed: true,
           },
           targetFile: pathToFileURL('/package/src/generated/facts.generated.ts',),
           fromDirectory: pathToFileURL('/package/',),
@@ -718,10 +758,28 @@ await describe({
             rowIds: ['a',],
             ignoredIds: [],
             installedPiVersion: '1.7.0',
+            changed: true,
           },
           targetFile: pathToFileURL('/package/src/generated/facts.generated.ts',),
           fromDirectory: pathToFileURL('/package/',),
         },),).not.toContain('left out',);
+      },
+    },),
+    it({
+      name: 'says the file was left unchanged when the write changed nothing',
+      fn: async () => {
+        expect(writtenLine({
+          write: {
+            rowIds: ['a',],
+            ignoredIds: [],
+            installedPiVersion: '1.7.0',
+            changed: false,
+          },
+          targetFile: pathToFileURL('/package/src/generated/facts.generated.ts',),
+          fromDirectory: pathToFileURL('/package/',),
+        },),).toBe(
+          'left src/generated/facts.generated.ts unchanged with 1 rows from @earendil-works/pi-ai 1.7.0',
+        );
       },
     },),
   ],
