@@ -111,8 +111,7 @@ const CONNECT_RETRY_PAUSE: Duration = Duration::from_millis(10);
 /// retrying while the compositor starts.
 ///
 /// What:
-///  `UnixStream::connect` returns `ConnectionRefused` or `NotFound` until the
-///  compositor binds its control socket;
+///  `UnixStream::connect` returns `ConnectionRefused` or `NotFound` until the compositor binds its control socket;
 ///  the loop retries until `deadline` and returns the last error.
 /// Why:
 ///  The shared check starts the program and calls the setup immediately,
@@ -201,8 +200,7 @@ fn the_control_socket_takes_a_new_client_in_each_of_the_six_states() {
     let end_socket = scratch.socket();
     let work_directory = scratch.directory.clone();
     let start = move || -> Command {
-        let mut command =
-            Command::new(env!("CARGO_BIN_EXE_monochromatic-nested-wayland-session"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_monochromatic-nested-wayland-session"));
         command
             .args([
                 "--headless",
