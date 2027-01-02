@@ -2,9 +2,10 @@
 
 **Unapproved and non-final**,
 written by Claude on 2027-01-02,
-restructured by Claude on 2027-01-02 from the code and the trial records below.
+restructured by Claude on 2027-01-02,
+and extended by Claude on 2027-01-02 with the one setup script and its trial.
 Who decided and checked what:
-Claude wrote the scripts and ran the trials on one fresh virtual Mac;
+Claude wrote the scripts and ran the trials on one fresh virtual Mac each;
 no setting of the real Mac was changed,
 no user was created there and no `sudo` was used there.
 The decision is
@@ -75,6 +76,57 @@ A marker is only complete when both the base folder and the internal folder stan
 Unit tests over these paths:
 `package/mvm/cli/src/backend/hosts/create-macos-job-user.unit.test.ts`.
 What rests on the trial machine rather than on those tests is in the last section.
+
+## How the one setup script works
+
+`package/mvm/cli/src/backend/hosts/set-up-macos-job-user.ts` runs once as root,
+`sudo <node> set-up-macos-job-user.ts <name>`,
+with the files it imports from its folder beside it.
+It stages the Node it was started with,
+the scripts that remove the user,
+and one command under `/var/db/macos-job-users/.tools` with root ownership and modes `700` and `600`,
+replaces an earlier attempt's tools and command only after the user passes the checks,
+and puts the earlier files back when a step fails.
+It calls `createMacosJobUser`,
+then checks the user,
+group,
+folders and their modes,
+profile,
+key and authorized keys,
+and marker,
+logs one `ok:` or `missing:` line for each,
+and exits nonzero when any is missing.
+A failed check or install takes back the user,
+group,
+folders,
+marker,
+tools and staging it made.
+
+The installed command `/var/db/macos-job-users/remove-the-job-user` runs
+`/var/db/macos-job-users/.tools/node` with
+`/var/db/macos-job-users/.tools/remove-the-job-user.ts`,
+which calls `removeMacosJobUser`,
+removes the tools,
+the command,
+the marker folder when empty and the job users' root folder when empty,
+then checks that the user,
+group,
+folders,
+marker,
+tools,
+command and both folders are gone.
+It prints `left: <part>` for anything remaining and exits nonzero,
+or prints `nothing is left` after checking all of them.
+
+The unit tests beside the fake Mac in
+`package/mvm/cli/src/backend/hosts/create-macos-job-user.unit.test.ts`
+cover the start through a link,
+the takeover of tools of an earlier attempt,
+a create that fails in the middle,
+a failed create that restores the earlier tools,
+a check that finds a missing user,
+the remove command,
+and its report of what is left.
 
 ## How a job is locked in
 
@@ -762,6 +814,320 @@ A first point 4 removal (run 53252356494) also removed everything and a second c
 but its process count used a broken awk expression;
 the point 4 above repeated the measurement and printed `uid502-process-count 0`.
 
+### Trial of the one setup script and its remove command, 2027-01-02T06:35:41Z
+
+**Unapproved and non-final**,
+run by Claude on 2027-01-02.
+The trial used one fresh virtual Mac,
+macOS 27.3.1 build 26C91 on arm64,
+4 vCPUs and 4 GiB,
+named with the `macuser-once-` prefix and made and destroyed with
+`mvm --backend utm --host m1`.
+No setting of the real Mac was changed,
+no user was created there and no `sudo` was used there.
+The guest's Node was Node v26.15.1 for darwin-arm64:
+`node-v26.15.1-darwin-arm64.tar.gz` had SHA-256
+`61736b6519adcc3142aba5a7cffe0763cd750f96b58a27ea4c95f109d9fe6515`
+and its `bin/node` had SHA-256
+`7bc30ef77e903a8c55b5a37593066215598f18069d0f054d4b90db5011749470`.
+This was measured in the guest:
+
+```text
+7bc30ef77e903a8c55b5a37593066215598f18069d0f054d4b90db5011749470  node-v26.15.1-darwin-arm64/bin/node
+61736b6519adcc3142aba5a7cffe0763cd750f96b58a27ea4c95f109d9fe6515  node-v26.15.1-darwin-arm64.tar.gz
+```
+
+#### 1. `/Volumes/MacData` with ownership ignored
+
+Inside the guest as root:
+
+```text
+hdiutil create -volname MacData -size 8g -fs APFS -type SPARSE /var/tmp/macuser-once-macdata
+hdiutil attach -owners off -mountpoint /Volumes/MacData /var/tmp/macuser-once-macdata.sparseimage
+chmod 777 /Volumes/MacData
+diskutil info /Volumes/MacData | grep -E "File System Personality:|Owners:"
+```
+
+The output was:
+
+```text
+created: /var/tmp/macuser-once-macdata.sparseimage
+/dev/disk4          	GUID_partition_scheme          	
+/dev/disk4s1        	EFI                            	
+/dev/disk4s2        	Apple_APFS                     	
+/dev/disk5          	EF57347C-0000-11AA-AA11-0030654	
+/dev/disk5s1        	41504653-0000-11AA-AA11-0030654	/Volumes/MacData
+   File System Personality:   APFS
+   Owners:                    Disabled
+hdiutil: WARNING: 'hdiutil create -volname -size ...' is deprecated. Please use 'diskutil image create from/blank --volumeName -size ...' instead.
+hdiutil: WARNING: 'hdiutil attach -owners -mountpoint ...' is deprecated. Please use 'diskutil image attach --mountOptions owners --mountPoint ...' instead.
+```
+
+#### 2. The state of the real Mac made by hand
+
+Inside the guest as root,
+the ten scripts of the earlier state were the files from the previous branch state,
+with the removal scripts `remove-macos-job-user.ts` and `end-macos-job-user-processes.ts`
+having the same SHA-256 as the tried commit `762ec84069d23d947249d261da48d8b631ee1069`.
+The state was made and looked at with:
+
+```text
+mkdir -p /var/db/macos-job-users/.tools
+chown 0:0 /var/db/macos-job-users /var/db/macos-job-users/.tools
+chmod 711 /var/db/macos-job-users
+cp /Volumes/MacData/mvm/node-v26.15.1-darwin-arm64/bin/node /var/db/macos-job-users/.tools/node
+chmod 755 /var/db/macos-job-users/.tools/node
+tar -xzf /Volumes/MacData/mvm/old-scripts.tar.gz -C /var/db/macos-job-users/.tools
+chown -R 0:0 /var/db/macos-job-users/.tools
+chmod 644 /var/db/macos-job-users/.tools/*.ts
+printf '#!/bin/sh\nexec /var/db/macos-job-users/.tools/node /var/db/macos-job-users/.tools/remove-macos-job-user.ts jobuser\n' > /var/db/macos-job-users/remove-the-job-user
+chown 0:0 /var/db/macos-job-users/remove-the-job-user
+chmod 755 /var/db/macos-job-users/remove-the-job-user
+
+stat -f "%Sp %u:%g %N" /var/db/macos-job-users /var/db/macos-job-users/.tools /var/db/macos-job-users/remove-the-job-user
+echo tools:
+ls -1 /var/db/macos-job-users/.tools
+shasum -a 256 /var/db/macos-job-users/.tools/node
+dscl /Local/Default -read /Users/jobuser >/dev/null 2>&1; echo user-read=$?
+dscl /Local/Default -read /Groups/jobuser >/dev/null 2>&1; echo group-read=$?
+test -e /var/db/macos-job-users/jobuser.json && echo marker=yes || echo marker=no
+test -e /Volumes/MacData/job-users && echo job-users=yes || echo job-users=no
+```
+
+The output of the look was:
+
+```text
+drwx--x--x 0:0 /var/db/macos-job-users
+drwxr-xr-x 0:0 /var/db/macos-job-users/.tools
+-rwxr-xr-x 0:0 /var/db/macos-job-users/remove-the-job-user
+tools:
+create-macos-job-user.ts
+delete-macos-job-user-account.ts
+end-macos-job-user-processes.ts
+macos-job-user-directory-record.ts
+macos-job-user-marker.ts
+macos-job-user-sandbox-profile.ts
+make-macos-job-user-account.ts
+make-macos-job-user-folders.ts
+node
+remove-macos-job-user.ts
+run-a-macos-job-user-command.ts
+7bc30ef77e903a8c55b5a37593066215598f18069d0f054d4b90db5011749470  /var/db/macos-job-users/.tools/node
+user-read=56
+group-read=56
+marker=no
+job-users=no
+```
+
+#### 3. The one setup script
+
+The new scripts from commit `762ec84069d23d947249d261da48d8b631ee1069` were copied into the
+existing `.tools` folder,
+then the script was run with the Node standing there.
+The archive held the fifteen changed and new files;
+the two other removal scripts already stood in `.tools` and were byte-identical to the commit
+(`remove-macos-job-user.ts` SHA-256 `5bf5317b46449b53ad4bc4b257a7f7aeb1737cd942d3f7c035e50141341d69b4`,
+`end-macos-job-user-processes.ts` SHA-256 `5b3f05b07e4af15f9fcb85918d50c448c01802b2f875a176c1eff10d38383028`):
+
+```text
+# in the guest, as root
+tar -xzf /Volumes/MacData/mvm/new-scripts-final.tar.gz -C /var/db/macos-job-users/.tools
+chown -R 0:0 /var/db/macos-job-users/.tools
+chmod 644 /var/db/macos-job-users/.tools/*.ts
+/var/db/macos-job-users/.tools/node /var/db/macos-job-users/.tools/set-up-macos-job-user.ts jobuser
+```
+
+The output was:
+
+```text
+step: create group jobuser with GID 600
+step: create user jobuser with home /Volumes/MacData/job-users/jobuser/home and work folder /Volumes/MacData/job-users/jobuser/work
+step: ensure jobuser is not in staff
+step: create home, work, key and profile folders under /Volumes/MacData/job-users/jobuser and /var/db/macos-job-users/jobuser
+step: generate SSH key /var/db/macos-job-users/jobuser/ssh/id_ed25519
+step: install SSH public key in /Volumes/MacData/job-users/jobuser/home/.ssh/authorized_keys
+step: write sandbox profile /var/db/macos-job-users/jobuser/job-user.sb
+step: allow SSH sign-in through com.apple.access_ssh for jobuser
+step: write creation marker /var/db/macos-job-users/jobuser.json
+ok: user jobuser
+ok: group jobuser
+ok: folders /Volumes/MacData/job-users/jobuser and /var/db/macos-job-users/jobuser
+ok: profile /var/db/macos-job-users/jobuser/job-user.sb
+ok: key /var/db/macos-job-users/jobuser/ssh/id_ed25519
+ok: marker /var/db/macos-job-users/jobuser.json
+```
+
+#### 4. The job user signs in and runs under the profile
+
+The job user signed in over SSH with its private key:
+
+```text
+# in the guest
+ssh -i /var/db/macos-job-users/jobuser/ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR jobuser@localhost 'id -u; id -G'
+```
+
+The output was:
+
+```text
+502
+600 12 61 399 100 701
+```
+
+A small job file was placed at
+`/Volumes/MacData/job-users/jobuser/work/job-in-profile.sh`:
+
+```sh
+#!/bin/sh
+id -u
+id -G
+mkdir -p job-one
+cd job-one
+printf 'job-ok\n' > job.txt
+cat job.txt
+mkdir -p payload
+printf 'payload\n' > payload/file.txt
+hdiutil create -volname Trial -srcfolder payload -ov -format UDZO trial.dmg
+ls -l trial.dmg
+cat /Volumes/MacData/other-folder/secret.txt
+echo other-read-exit=$?
+```
+
+The job user ran it under the sandbox profile:
+
+```text
+# in the guest
+ssh -i /var/db/macos-job-users/jobuser/ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR jobuser@localhost 'cd /Volumes/MacData/job-users/jobuser/work && /usr/bin/sandbox-exec -f /var/db/macos-job-users/jobuser/job-user.sb /bin/sh /Volumes/MacData/job-users/jobuser/work/job-in-profile.sh'
+```
+
+The output was:
+
+```text
+502
+600 12 61 399 100 701
+job-ok
+created: /Volumes/MacData/job-users/jobuser/work/job-one/trial.dmg
+-rw-r--r--@ 1 jobuser  jobuser  16861 Jan  1 22:38 trial.dmg
+other-read-exit=1
+hdiutil: WARNING: 'hdiutil create -volname -format ...' is deprecated. Please use 'diskutil image create from/blank --volumeName --format ...' instead.
+cat: /Volumes/MacData/other-folder/secret.txt: Operation not permitted
+```
+
+Beside it,
+the same file `/Volumes/MacData/other-folder/secret.txt` was readable by the guest's own account,
+so the refusal came from the profile:
+
+```text
+# in the guest
+cat /Volumes/MacData/other-folder/secret.txt
+```
+
+```text
+secret-on-big-disk
+```
+
+#### 5. The remove command and the look afterwards
+
+The installed command ran as root:
+
+```text
+# in the guest, as root
+/var/db/macos-job-users/remove-the-job-user
+```
+
+The output was:
+
+```text
+step: remove jobuser from com.apple.access_ssh
+step: delete user jobuser
+step: group jobuser is already absent
+step: remove folder /Volumes/MacData/job-users/jobuser
+step: remove folder /var/db/macos-job-users/jobuser
+step: remove creation marker /var/db/macos-job-users/jobuser.json
+nothing is left
+```
+
+The look afterwards printed:
+
+```text
+# in the guest
+test -e /var/db/macos-job-users && echo marker-dir=present || echo marker-dir=absent
+test -e /Volumes/MacData/job-users && echo job-users=present || echo job-users=absent
+dscl /Local/Default -read /Users/jobuser >/dev/null 2>&1; echo user-read=$?
+dscl /Local/Default -read /Groups/jobuser >/dev/null 2>&1; echo group-read=$?
+ps -axo uid= | awk '$1 == 502 { n++ } END { print "uid-502-processes=" (n + 0) }'
+cat /Volumes/MacData/other-folder/secret.txt
+```
+
+```text
+marker-dir=absent
+job-users=absent
+user-read=56
+group-read=56
+uid-502-processes=0
+secret-on-big-disk
+```
+
+#### 6. The script again on a clean Mac
+
+With the tools,
+marker and user gone,
+the Node and the scripts of commit `762ec84069d23d947249d261da48d8b631ee1069` were placed in a
+staging folder on the big disk,
+and the script ran there:
+
+```text
+# in the guest
+mkdir -p /Volumes/MacData/mvm/job-user-setup-762ec84069d
+cp /Volumes/MacData/mvm/node-v26.15.1-darwin-arm64/bin/node /Volumes/MacData/mvm/job-user-setup-762ec84069d/node
+chmod 755 /Volumes/MacData/mvm/job-user-setup-762ec84069d/node
+tar -xzf /Volumes/MacData/mvm/new-scripts-final.tar.gz -C /Volumes/MacData/mvm/job-user-setup-762ec84069d
+
+# on this computer, copying the other two removal scripts of the commit into the staging folder
+mvm --backend utm --host m1 push macuser-once-0103 package/mvm/cli/src/backend/hosts/remove-macos-job-user.ts /Volumes/MacData/mvm/job-user-setup-762ec84069d/remove-macos-job-user.ts
+mvm --backend utm --host m1 push macuser-once-0103 package/mvm/cli/src/backend/hosts/end-macos-job-user-processes.ts /Volumes/MacData/mvm/job-user-setup-762ec84069d/end-macos-job-user-processes.ts
+
+# in the guest, as root
+/Volumes/MacData/mvm/job-user-setup-762ec84069d/node /Volumes/MacData/mvm/job-user-setup-762ec84069d/set-up-macos-job-user.ts jobuser
+```
+
+The output was:
+
+```text
+step: create group jobuser with GID 600
+step: create user jobuser with home /Volumes/MacData/job-users/jobuser/home and work folder /Volumes/MacData/job-users/jobuser/work
+step: ensure jobuser is not in staff
+step: create home, work, key and profile folders under /Volumes/MacData/job-users/jobuser and /var/db/macos-job-users/jobuser
+step: generate SSH key /var/db/macos-job-users/jobuser/ssh/id_ed25519
+step: install SSH public key in /Volumes/MacData/job-users/jobuser/home/.ssh/authorized_keys
+step: write sandbox profile /var/db/macos-job-users/jobuser/job-user.sb
+step: allow SSH sign-in through com.apple.access_ssh for jobuser
+step: write creation marker /var/db/macos-job-users/jobuser.json
+ok: user jobuser
+ok: group jobuser
+ok: folders /Volumes/MacData/job-users/jobuser and /var/db/macos-job-users/jobuser
+ok: profile /var/db/macos-job-users/jobuser/job-user.sb
+ok: key /var/db/macos-job-users/jobuser/ssh/id_ed25519
+ok: marker /var/db/macos-job-users/jobuser.json
+```
+
+#### 7. Destroying the guest
+
+On this computer:
+
+```text
+mvm --backend utm --host m1 destroy macuser-once-0103
+mvm --backend utm --host m1 list
+mvm --backend utm --host m1 list --prefix macuser-once-
+```
+
+The first command exited 0,
+and the two listings printed:
+
+```text
+no VMs found
+no VM begins this round's prefix
+```
+
 ### What was not tried
 
 The earlier trials did not run a full runner job under the profile,
@@ -777,3 +1143,53 @@ A longer detached process left for the runner's own cleanup to end was not measu
   only the guest's shipped home mode was measured.
 - A real-Mac run with `sudo` was deliberately not done,
   and the real Mac was not touched.
+- The one setup script's trial ran on a fresh virtual Mac,
+  not on the real Mac's existing `.tools`;
+  the real Mac's `/Volumes/MacData` with its existing files was not touched.
+
+## The command line for the real Mac
+
+**Unapproved and non-final**,
+written by Claude on 2027-01-02.
+The code tried in the trial is commit
+`762ec84069d23d947249d261da48d8b631ee1069`.
+
+Copy the seventeen files from
+`package/mvm/cli/src/backend/hosts/` of that commit into `/var/db/macos-job-users/.tools`:
+`set-up-macos-job-user.ts`,
+`create-macos-job-user.ts`,
+`delete-macos-job-user-account.ts`,
+`install-staged-macos-job-user-tools.ts`,
+`macos-job-user-directory-record.ts`,
+`macos-job-user-marker.ts`,
+`macos-job-user-tools.ts`,
+`make-macos-job-user-account.ts`,
+`make-macos-job-user-folders.ts`,
+`macos-job-user-sandbox-profile.ts`,
+`posix-quote.ts`,
+`remove-the-job-user.ts`,
+`remove-macos-job-user.ts`,
+`end-macos-job-user-processes.ts`,
+`run-a-macos-job-user-command.ts`,
+`stage-macos-job-user-tools.ts`,
+`verify-macos-job-user.ts`.
+Make them root-owned with mode `644` inside the root-owned `.tools` folder.
+The Node standing at `/var/db/macos-job-users/.tools/node` must be Node v26.15.1 for
+darwin-arm64,
+whose `bin/node` has SHA-256
+`7bc30ef77e903a8c55b5a37593066215598f18069d0f054d4b90db5011749470`
+(the official `node-v26.15.1-darwin-arm64.tar.gz` has SHA-256
+`61736b6519adcc3142aba5a7cffe0763cd750f96b58a27ea4c95f109d9fe6515`),
+root-owned and mode `755`.
+Then run once as root:
+
+```text
+sudo /var/db/macos-job-users/.tools/node /var/db/macos-job-users/.tools/set-up-macos-job-user.ts jobuser
+```
+
+After it succeeds,
+the remove command is:
+
+```text
+sudo /var/db/macos-job-users/remove-the-job-user
+```
