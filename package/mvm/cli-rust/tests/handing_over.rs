@@ -1516,3 +1516,49 @@ fn hands_a_run_commit_no_machine_status_over() {
         String::from_utf8_lossy(output.stderr.as_slice())
     );
 }
+
+/// The hand-over runs the TypeScript program of the checkout the caller stands in,
+/// not the one that built the executable.
+///
+/// In TS you'd write (pseudocode):
+/// 
+#[test]
+fn hands_over_to_the_typescript_program_of_the_callers_checkout() {
+    let built: FakeCheckout = fake_checkout("hand-over-built-checkout-");
+    let caller_root: TempDir = Builder::new()
+        .prefix("hand-over-caller-checkout-")
+        .tempdir_in(env!("CARGO_TARGET_TMPDIR"))
+        .expect("the caller checkout folder must be creatable");
+    fs::write(
+        caller_root.path().join("package/mvm/cli-rust/Cargo.toml"),
+        "[package]\nname = \"stand-in\"\n",
+    )
+    .expect("the fake crate manifest must be writable");
+    let script_folder: PathBuf = caller_root.path().join("package/mvm/cli/src");
+    fs::create_dir_all(script_folder.as_path()).expect("the fake script folder must be creatable");
+    fs::write(
+        script_folder.join("cli.ts"),
+        "process.stdout.write('caller-checkout\\n');\n",
+    )
+    .expect("the caller stand-in must be writable");
+    let node: PathBuf = node_on_path();
+    let binary_folder: PathBuf = node_bin_folder(node.as_path(), built.root.path());
+    let output: Output = Command::new(built.mvm.as_path())
+        .args(["--backend", "libvirt", "list"])
+        .current_dir(caller_root.path())
+        .env_clear()
+        .env("PATH", binary_folder.as_os_str())
+        .output()
+        .expect("the copied mvm must start and finish");
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "stderr={:?}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    assert_eq!(
+        String::from_utf8_lossy(output.stdout.as_slice()).trim(),
+        "caller-checkout",
+        "the caller checkout's program must run"
+    );
+}
