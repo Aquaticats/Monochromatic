@@ -57,6 +57,7 @@ fn the_listing_names_the_options_each_rule_reads() {
         ("markdown/lfs-image-url", vec!["exclude", "max-image-bytes"]),
         ("rust/folder-uses-links", vec!["allow"]),
         ("rust/file-order-in-folder", vec!["allow"]),
+        ("rust/only-the-library-takes-connections", vec!["allow"]),
     ] {
         let row = lines
             .iter()
@@ -89,12 +90,13 @@ const UNFIXABLE_MARKDOWN: [&str; 5] = [
 ///  which rustc's own `expect` attribute controls,
 ///  and the two crate-wide layout checks,
 ///  whose findings belong to a folder or a loop of files rather than to one source line.
-const UNSUPPRESSIBLE_RUST: [&str; 5] = [
+const UNSUPPRESSIBLE_RUST: [&str; 6] = [
     "rust/max-lines",
     "rust/require-rustdoc",
     "rust/avoidable-closure",
     "rust/folder-uses-links",
     "rust/file-order-in-folder",
+    "rust/only-the-library-takes-connections",
 ];
 
 /// The listing has one JSON object per registered rule,
