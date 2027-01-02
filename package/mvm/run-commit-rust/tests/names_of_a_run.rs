@@ -35,11 +35,8 @@ use monochromatic_mvm_run_commit::names_of_a_run::{
     words_of,
     worktree_digest_of,
 };
-/// Import the JSON builder and reader for the Node answers.
-use serde_json::{
-    Value,
-    json,
-};
+/// Import the JSON value type the Node answers carry.
+use serde_json::Value;
 /// Import the pipe writer that sends the JSON request to Node.
 use std::io::Write as _;
 /// Import the path types for fixture folders.
@@ -52,6 +49,62 @@ use std::process::{
     Command,
     Stdio,
 };
+
+/// One comparison case,
+/// written to Node as JSON and read back here as fields.
+#[derive(Clone, Default, serde::Serialize)]
+struct Case {
+    kind: String,
+    text: Option<String>,
+    key: Option<String>,
+    root: Option<String>,
+    prefix: Option<String>,
+    digest: Option<String>,
+    budget: Option<u64>,
+}
+
+/// One text case,
+/// naming a place and a digest when it has them.
+fn make_case(
+    kind: &str,
+    text: Option<&str>,
+    key: Option<&str>,
+    digest: Option<&str>,
+) -> Case {
+    return Case {
+        kind: kind.into(),
+        text: text.map(String::from),
+        key: key.map(String::from),
+        digest: digest.map(String::from),
+        ..Default::default()
+    };
+}
+
+/// One case reading a fixture root,
+/// and its prefix when it names one.
+fn root_case(
+    kind: &str,
+    root: &str,
+    prefix: Option<&str>,
+) -> Case {
+    let mut case = Case {
+        kind: kind.into(),
+        root: Some(root.into()),
+        ..Default::default()
+    };
+    case.prefix = prefix.map(String::from);
+    return case;
+}
+
+/// One answer,
+/// in the shape the Node script writes.
+#[derive(Clone, Debug, PartialEq, serde::Deserialize)]
+struct Answer {
+    ok: bool,
+    #[serde(default)]
+    value: Value,
+    error: Option<String>,
+}
 
 /// The limits one case names,
 /// copied from today's provider sides.
@@ -192,18 +245,18 @@ fn prepare(
         .expect("the fixture top must resolve")
         .to_string_lossy()
         .into_owned();
-    let package_folders = package_folders_of(top);
+    let found_folders = package_folders_of(top);
     return Prepared {
         root: work.to_string_lossy().into_owned(),
         top_stdout: Some(top_stdout),
         branch_stdout,
         canonical: Some(canonical),
-        package_folders,
+        package_folders: found_folders,
     };
 }
 
 /// Build every fixture and the cases that read it.
-fn fixture_inputs(scratch: &Path) -> (Vec<Prepared>, Vec<Value>) {
+fn fixture_inputs(scratch: &Path) -> (Vec<Prepared>, Vec<Case>) {
     let long_folder = "a".repeat(100);
     let long_branch = format!("fix/{}", "b".repeat(100));
     let fixtures = vec![
@@ -259,39 +312,47 @@ fn fixture_inputs(scratch: &Path) -> (Vec<Prepared>, Vec<Value>) {
         prepare(scratch, "detached-folder", "fix/detached-thing", true, &[]),
         prepare(scratch, "unicode-branch", "fix/日本語", false, &[]),
     ];
-    let non_git = scratch.join("not-a-repo");
-    std::fs::create_dir_all(non_git.as_path()).expect("the non-repository folder must be made");
-    std::fs::write(non_git.join(".git"), "gitdir: /nonexistent\n")
+    let non_git_folder = scratch.join("not-a-repo");
+    std::fs::create_dir_all(non_git_folder.as_path())
+        .expect("the non-repository folder must be made");
+    std::fs::write(non_git_folder.join(".git"), "gitdir: /nonexistent\n")
         .expect("the broken Git link must stop Git finding the repository above");
     let non_git = Prepared {
-        root: non_git.to_string_lossy().into_owned(),
+        root: non_git_folder.to_string_lossy().into_owned(),
         top_stdout: None,
         branch_stdout: None,
         canonical: None,
         package_folders: Vec::new(),
     };
-    let mut cases: Vec<Value> = Vec::new();
+    let mut cases: Vec<Case> = Vec::new();
     for fixture in &fixtures {
-        cases.push(json!({ "kind": "runWords", "root": fixture.root, "prefix": Value::Null }));
+        cases.push(root_case("runWords", fixture.root.as_str(), None));
     }
-    cases.push(json!({ "kind": "runWords", "root": fixtures[0].root, "prefix": "the-check-lint" }));
-    cases.push(json!({ "kind": "runWords", "root": fixtures[0].root, "prefix": "!!" }));
-    cases.push(json!({ "kind": "runWords", "root": non_git.root, "prefix": Value::Null }));
+    cases.push(root_case(
+        "runWords",
+        fixtures[0].root.as_str(),
+        Some("the-check-lint"),
+    ));
+    cases.push(root_case("runWords", fixtures[0].root.as_str(), Some("!!")));
+    cases.push(root_case("runWords", non_git.root.as_str(), None));
     for index in [0, 1, 13, 14] {
-        cases.push(json!({ "kind": "digest", "root": fixtures[index].root }));
-        cases
-            .push(json!({ "kind": "legacy", "root": fixtures[index].root, "prefix": Value::Null }));
-        cases.push(json!({ "kind": "legacy", "root": fixtures[index].root, "prefix": "qd" }));
+        cases.push(root_case("digest", fixtures[index].root.as_str(), None));
+        cases.push(root_case("legacy", fixtures[index].root.as_str(), None));
+        cases.push(root_case(
+            "legacy",
+            fixtures[index].root.as_str(),
+            Some("qd"),
+        ));
     }
-    cases.push(json!({ "kind": "legacy", "root": fixtures[0].root, "prefix": "!!" }));
+    cases.push(root_case("legacy", fixtures[0].root.as_str(), Some("!!")));
     let mut prepared = fixtures;
     prepared.push(non_git);
     return (prepared, cases);
 }
 
 /// Build every pure comparison case.
-fn pure_cases() -> Vec<Value> {
-    let mut cases: Vec<Value> = Vec::new();
+fn pure_cases() -> Vec<Case> {
+    let mut cases: Vec<Case> = Vec::new();
     let long_a = "a".repeat(400);
     let texts = [
         "",
@@ -318,8 +379,8 @@ fn pure_cases() -> Vec<Value> {
         long_a.as_str(),
     ];
     for text in texts {
-        cases.push(json!({ "kind": "words", "text": text }));
-        cases.push(json!({ "kind": "prefix", "text": text }));
+        cases.push(make_case("words", Some(text), None, None));
+        cases.push(make_case("prefix", Some(text), None, None));
     }
     let place_words = [
         "",
@@ -332,14 +393,29 @@ fn pure_cases() -> Vec<Value> {
     let long_word = "a".repeat(80);
     for key in ["beam", "gcloud", "aws", "libvirt", "custom"] {
         for words in place_words {
-            cases.push(json!({ "kind": "head", "key": key, "text": words }));
-            cases.push(json!({ "kind": "machine", "key": key, "text": words }));
-            cases.push(json!({ "kind": "template", "key": key, "text": words, "digest": "0123456789abcdef0123" }));
+            cases.push(make_case("head", Some(words), Some(key), None));
+            cases.push(make_case("machine", Some(words), Some(key), None));
+            cases.push(make_case(
+                "template",
+                Some(words),
+                Some(key),
+                Some("0123456789abcdef0123"),
+            ));
         }
-        cases.push(json!({ "kind": "head", "key": key, "text": long_word }));
-        cases.push(json!({ "kind": "machine", "key": key, "text": long_word }));
-        cases.push(json!({ "kind": "template", "key": key, "text": long_word, "digest": "ab" }));
-        cases.push(json!({ "kind": "template", "key": key, "text": "x", "digest": "" }));
+        cases.push(make_case("head", Some(long_word.as_str()), Some(key), None));
+        cases.push(make_case(
+            "machine",
+            Some(long_word.as_str()),
+            Some(key),
+            None,
+        ));
+        cases.push(make_case(
+            "template",
+            Some(long_word.as_str()),
+            Some(key),
+            Some("ab"),
+        ));
+        cases.push(make_case("template", Some("x"), Some(key), Some("")));
     }
     for key in ["beam", "gcloud", "custom"] {
         for name in [
@@ -352,11 +428,15 @@ fn pure_cases() -> Vec<Value> {
             "ééééééééééééééééééééab",
             "héllo-wörld-this-is-a-very-long-name indeed",
         ] {
-            cases.push(json!({ "kind": "named", "key": key, "text": name }));
+            cases.push(make_case("named", Some(name), Some(key), None));
         }
     }
     for limit in [24, 10, 63] {
-        cases.push(json!({ "kind": "limitSentence", "budget": limit }));
+        cases.push(Case {
+            kind: "limitSentence".into(),
+            budget: Some(limit),
+            ..Default::default()
+        });
     }
     for name in [
         "",
@@ -371,15 +451,25 @@ fn pure_cases() -> Vec<Value> {
         "with space",
         "éclair",
     ] {
-        cases.push(json!({ "kind": "validateBeam", "text": name }));
-        cases.push(json!({ "kind": "validateBeamTemplate", "text": name }));
-        cases.push(json!({ "kind": "validateGcloud", "text": name }));
+        cases.push(make_case("validateBeam", Some(name.as_str()), None, None));
+        cases.push(make_case(
+            "validateBeamTemplate",
+            Some(name.as_str()),
+            None,
+            None,
+        ));
+        cases.push(make_case("validateGcloud", Some(name.as_str()), None, None));
     }
     for length in [20, 21, 24, 25, 59, 60] {
         let name = "a".repeat(length);
-        cases.push(json!({ "kind": "validateBeam", "text": name }));
-        cases.push(json!({ "kind": "validateBeamTemplate", "text": name }));
-        cases.push(json!({ "kind": "validateGcloud", "text": name }));
+        cases.push(make_case("validateBeam", Some(name.as_str()), None, None));
+        cases.push(make_case(
+            "validateBeamTemplate",
+            Some(name.as_str()),
+            None,
+            None,
+        ));
+        cases.push(make_case("validateGcloud", Some(name.as_str()), None, None));
     }
     return cases;
 }
@@ -387,9 +477,9 @@ fn pure_cases() -> Vec<Value> {
 /// Start Node once,
 /// send every case as JSON and parse its answers.
 fn typescript_answers(
-    cases: &[Value],
+    cases: &[Case],
     scratch: &Path,
-) -> Vec<Value> {
+) -> Vec<Answer> {
     let crate_folder = Path::new(env!("CARGO_MANIFEST_DIR"));
     let repository_root = crate_folder
         .join("..")
@@ -469,8 +559,12 @@ fn typescript_answers(
         .stdin
         .take()
         .expect("Node's standard input must be piped");
+    let request_text = format!(
+        "{{\"cases\":{}}}",
+        serde_json::to_string(cases).expect("the cases serialize")
+    );
     stdin
-        .write_all(json!({ "cases": cases }).to_string().as_bytes())
+        .write_all(request_text.as_bytes())
         .expect("the JSON input must be written");
     drop(stdin);
     let output = child.wait_with_output().expect("Node must finish");
@@ -480,80 +574,100 @@ fn typescript_answers(
         String::from_utf8_lossy(output.stderr.as_slice())
     );
     let stdout = String::from_utf8(output.stdout).expect("Node writes UTF-8");
-    let parsed: Value = serde_json::from_str(stdout.as_str()).expect("Node answers JSON");
-    return parsed.as_array().expect("Node answers an array").clone();
+    let parsed: Vec<Answer> = serde_json::from_str(stdout.as_str()).expect("Node answers JSON");
+    return parsed;
+}
+
+/// A successful answer carrying one text value.
+fn ok_answer(value: String) -> Answer {
+    return Answer {
+        ok: true,
+        value: Value::String(value),
+        error: None,
+    };
 }
 
 /// Answer one result with this crate,
 /// in the Node script's result shape.
-fn rust_result(value: Result<String, String>) -> Value {
+fn rust_result(value: Result<String, String>) -> Answer {
     return match value {
-        Ok(text) => json!({ "ok": true, "value": text }),
-        Err(error) => json!({ "ok": false, "error": error }),
+        Ok(text) => ok_answer(text),
+        Err(error) => Answer {
+            ok: false,
+            value: Value::Null,
+            error: Some(error),
+        },
     };
 }
 
 /// Answer one unit check with this crate,
 /// in the Node script's result shape.
-fn rust_unit(value: Result<(), String>) -> Value {
+fn rust_unit(value: Result<(), String>) -> Answer {
     return match value {
-        Ok(()) => json!({ "ok": true, "value": null }),
-        Err(error) => json!({ "ok": false, "error": error }),
+        Ok(()) => Answer {
+            ok: true,
+            value: Value::Null,
+            error: None,
+        },
+        Err(error) => Answer {
+            ok: false,
+            value: Value::Null,
+            error: Some(error),
+        },
     };
 }
 
 /// Run every case this crate answers directly and keep the ones of one kind.
 fn rust_answers(
-    cases: &[Value],
+    cases: &[Case],
     fixtures: &[Prepared],
-) -> Vec<(String, Value)> {
-    let mut out: Vec<(String, Value)> = Vec::new();
+) -> Vec<(String, Answer)> {
+    let mut out: Vec<(String, Answer)> = Vec::new();
     for case in cases {
-        let kind = case["kind"].as_str().expect("a case has a kind");
-        let text = case["text"].as_str().unwrap_or("");
+        let kind = case.kind.as_str();
+        let text = case.text.as_deref().unwrap_or("");
         let answer = match kind {
-            "words" => json!({ "ok": true, "value": words_of(text) }),
+            "words" => ok_answer(words_of(text)),
             "prefix" => rust_result(normalise_run_commit_prefix(text)),
             "head" => {
-                let limits = limits_for(case["key"].as_str().expect("a place key"));
-                json!({ "ok": true, "value": machine_name_head_for(&limits, text) })
+                let limits = limits_for(case.key.as_ref().expect("a place key"));
+                ok_answer(machine_name_head_for(&limits, text))
             }
             "template" => {
-                let limits = limits_for(case["key"].as_str().expect("a place key"));
-                let digest = case["digest"].as_str().expect("a digest");
-                json!({ "ok": true, "value": template_name_for(&limits, text, digest) })
+                let limits = limits_for(case.key.as_ref().expect("a place key"));
+                let digest = case.digest.as_ref().expect("a digest");
+                ok_answer(template_name_for(&limits, text, digest))
             }
             "named" => {
-                let limits = limits_for(case["key"].as_str().expect("a place key"));
-                json!({ "ok": true, "value": named_template_name_for(&limits, text) })
+                let limits = limits_for(case.key.as_ref().expect("a place key"));
+                ok_answer(named_template_name_for(&limits, text))
             }
             "runWords" => {
-                let root = case["root"].as_str().expect("a root");
+                let root = case.root.as_deref().expect("a root");
                 let fixture = fixtures
                     .iter()
                     .find(|fixture| return fixture.root == root)
                     .expect("every root is one fixture");
-                let prefix = case["prefix"].as_str();
                 let input = WorktreeWordsInput {
                     root,
                     top_stdout: fixture.top_stdout.as_deref(),
                     branch_stdout: fixture.branch_stdout.as_deref(),
                     package_folders: fixture.package_folders.as_slice(),
-                    prefix,
+                    prefix: case.prefix.as_deref(),
                 };
                 rust_result(run_commit_words_of(&input))
             }
             "digest" => {
-                let root = case["root"].as_str().expect("a root");
+                let root = case.root.as_deref().expect("a root");
                 let fixture = fixtures
                     .iter()
                     .find(|fixture| return fixture.root == root)
                     .expect("every root is one fixture");
                 let canonical = fixture.canonical.as_deref().expect("a repository root");
-                json!({ "ok": true, "value": worktree_digest_of(canonical) })
+                ok_answer(worktree_digest_of(canonical))
             }
             "legacy" => {
-                let root = case["root"].as_str().expect("a root");
+                let root = case.root.as_deref().expect("a root");
                 let fixture = fixtures
                     .iter()
                     .find(|fixture| return fixture.root == root)
@@ -561,12 +675,12 @@ fn rust_answers(
                 let canonical = fixture.canonical.as_deref().expect("a repository root");
                 rust_result(legacy_worktree_machine_name_of(
                     canonical,
-                    case["prefix"].as_str(),
+                    case.prefix.as_deref(),
                 ))
             }
             "limitSentence" => {
-                let limit = case["budget"].as_u64().expect("a limit") as usize;
-                json!({ "ok": true, "value": name_limit_sentence(limit, "Beam", "mvm-") })
+                let limit = case.budget.expect("a limit") as usize;
+                ok_answer(name_limit_sentence(limit, "Beam", "mvm-"))
             }
             "validateBeam" => rust_unit(validate_rfc1123_machine_name(text, 24, "Beam", "mvm-")),
             "validateBeamTemplate" => rust_unit(validate_rfc1123_template_name(text, 24, "Beam")),
@@ -576,7 +690,11 @@ fn rust_answers(
                 "Google Compute Engine",
                 "mvm-",
             )),
-            "machine" => json!({ "ok": true, "value": Value::Null }),
+            "machine" => Answer {
+                ok: true,
+                value: Value::Null,
+                error: None,
+            },
             _ => panic!("unknown case kind {kind}"),
         };
         out.push((String::from(kind), answer));
@@ -608,18 +726,18 @@ fn names_match_typescript() {
     cases.extend(fixture_cases);
     let from_typescript = typescript_answers(cases.as_slice(), scratch.as_path());
     let from_rust = rust_answers(cases.as_slice(), fixtures.as_slice());
-    let pick = |kind: &str| -> (Vec<Value>, Vec<Value>) {
-        let mut wanted_cases: Vec<Value> = Vec::new();
-        let mut wanted_answers: Vec<Value> = Vec::new();
+    let pick = |kind: &str| -> (Vec<Case>, Vec<Answer>) {
+        let mut wanted_cases: Vec<Case> = Vec::new();
+        let mut wanted_answers: Vec<Answer> = Vec::new();
         for (index, case) in cases.iter().enumerate() {
-            if case["kind"].as_str() == Some(kind) {
+            if case.kind == kind {
                 wanted_cases.push(case.clone());
                 wanted_answers.push(from_typescript[index].clone());
             }
         }
         return (wanted_cases, wanted_answers);
     };
-    let rust_for = |kind: &str| -> Vec<Value> {
+    let rust_for = |kind: &str| -> Vec<Answer> {
         return from_rust
             .iter()
             .filter(|(tag, _)| return tag == kind)
@@ -687,21 +805,18 @@ fn names_match_typescript() {
         "validate_lowercase_machine_name differs"
     );
     let (machine_cases, machine_ts) = pick("machine");
-    let machine_rust: Vec<Value> = machine_cases
+    let machine_rust: Vec<Answer> = machine_cases
         .iter()
         .zip(machine_ts.iter())
         .map(|(case, answer)| {
-            let limits = limits_for(case["key"].as_str().expect("a place key"));
-            let name = answer["value"].as_str().expect("a machine name");
+            let limits = limits_for(case.key.as_ref().expect("a place key"));
+            let name = answer.value.as_str().expect("a machine name");
             let digits = limits.machine_random_hex_digits;
             let at = name.len() - digits - 2;
             assert_eq!(&name[at..at + 2], "-e", "a machine name carries the marker");
             let bytes = bytes_of_hex(&name[at + 2..]);
-            let text = case["text"].as_str().expect("words");
-            return json!({
-                "ok": true,
-                "value": machine_name_for(&limits, text, bytes.as_slice()),
-            });
+            let text = case.text.as_ref().expect("words");
+            return ok_answer(machine_name_for(&limits, text, bytes.as_slice()));
         })
         .collect();
     assert_eq!(machine_rust, machine_ts, "machine_name_for differs");
