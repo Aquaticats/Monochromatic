@@ -25,8 +25,13 @@
  and the same unit name starting again afterwards,
  because a collected scope is gone once it is inactive (2027-01-01,
  scratch `keep/probe1.log` and `keep/probe3.log` of this run).
- No claim about the Google Cloud guest rests on that measurement;
- the real guest trials are recorded in the report of this run.
+ The scope is made with `--collect` so a stopped or failed scope unloads
+ and the next command can start the same name;
+ the first real Google Cloud guest trial failed with
+ `Unit mvm-kept-command.scope was already loaded or has a fragment file`
+ without it (2027-01-02).
+ No other claim about the Google Cloud guest rests on the user-manager
+ measurement.
 
  @module
  */
@@ -185,7 +190,7 @@ export function keptCommandScriptOf({
     `  ${KEPT_SCOPE_NOT_ENDED_LINE}`,
     `  exit ${String(KEPT_SCOPE_NOT_ENDED_EXIT_STATUS,)}`,
     'fi',
-    'systemd-run --scope --expand-environment=no \\',
+    'systemd-run --scope --collect --expand-environment=no \\',
     `  --unit="$mvm_kept_unit" --slice=${RUN_COMMIT_SCOPE_SLICE} \\`,
     `  --property=IOWeight=${String(RUN_COMMIT_DISK_WEIGHT,)} \\`,
     `  --property=TimeoutStopSec=${String(KEPT_SCOPE_STOP_TIMEOUT_SECONDS,)}s -- \\`,

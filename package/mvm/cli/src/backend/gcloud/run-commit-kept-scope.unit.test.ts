@@ -303,7 +303,7 @@ await describe({
          The script words after `sh -c`.
          */
         const script = answer.words.at(-1,);
-        expect(script,).toContain('systemd-run --scope --expand-environment=no');
+        expect(script,).toContain('systemd-run --scope --collect --expand-environment=no');
         expect(script,).toContain('--slice=workload.slice');
         expect(script,).toContain(`--property=IOWeight=${String(RUN_COMMIT_DISK_WEIGHT,)}`);
         expect(script,).toContain(`--property=TimeoutStopSec=5s`);
