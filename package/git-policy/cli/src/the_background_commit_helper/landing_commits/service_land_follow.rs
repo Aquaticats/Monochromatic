@@ -26,12 +26,6 @@
 //! await resetEntriesAwaiting(git, repository, index, newCommit, paths); await removeConclusionState(git, repository, cleanup);
 //! ```
 
-/// The stat data learned before the lock was taken,
-///  and what tells a rewrite of an index.
-use crate::the_background_commit_helper::landing_commits::index_stat_refreshed_before_the_lock::{
-    StatRefreshedBeforeTheLock,
-    refresh_before_the_lock,
-};
 /// The times of each part of an index update.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::IndexSplit;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::conclusion_cleanup::reproduce_conclusion_cleanup;
@@ -193,16 +187,8 @@ pub fn update_index_within(
 /// so Git's own `reset` cannot take it;
 /// the new index is made in another file and then moved into place by the lock's release,
 /// which is how Git installs an index.
-///  The stat data is refreshed for the index installed here and nowhere else:
-/// a preparation never writes the real index
-/// (`commit_index_stat_refresh.rs`),
-/// and the commit after this one copies the index this landing installs.
-///  The refresh itself,
-/// which asks the file system about every tracked file,
-/// is made before the lock is taken
-/// (`index_stat_refreshed_before_the_lock.rs`);
-/// this function makes it itself only for the settlements of a batch an earlier service left,
-/// which hold the lock already.
+///  The copy carries the live index's records for every path the commit does not change,
+///  so the landing looks only at the files the landed commits change.
 ///  The copy keeps the live index's times through every write of it,
 /// so Git's own question about the stat data of an entry it has not read keeps the answer the live index gave
 ///  (`PrivateCopy::keep_the_live_times`).
@@ -210,7 +196,7 @@ pub fn update_index_within(
 ///  without the landing opening,
 ///  reading and hashing the file
 ///  (`index_reset_worktree_stat_carried.rs`),
-///  and every other path keeps the proof.
+///  and every other changed path keeps the proof.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -225,13 +211,6 @@ pub fn build_index(
     seq: u64,
     staging: Option<&Path>,
 ) -> Result<PrivateCopy, FailureCode> {
-    let refreshed: StatRefreshedBeforeTheLock = refresh_before_the_lock(
-        git,
-        repository,
-        lock.index(),
-        named_paths(paths).as_slice(),
-        seq,
-    );
     return build_index_with(
         git,
         repository,
@@ -240,13 +219,12 @@ pub fn build_index(
         lock,
         seq,
         staging,
-        &refreshed,
         &mut IndexSplit::default(),
     );
 }
 
 /// What:
-///  `build_index` for a landing that refreshed the stat data before it took the lock,
+///  `build_index`,
 ///  noting in `split` what each part took.
 /// Why:
 ///  Everything here runs while every other commit of the worktree waits,
@@ -254,7 +232,7 @@ pub fn build_index(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const built = await buildIndexWith(git, repository, newCommit, paths, lock, seq, staging, refreshed, split)
+/// const built = await buildIndexWith(git, repository, newCommit, paths, lock, seq, staging, split)
 /// ```
 ///
 /// # Errors
@@ -268,7 +246,6 @@ pub(crate) fn build_index_with(
     lock: &IndexLock,
     seq: u64,
     staging: Option<&Path>,
-    refreshed: &StatRefreshedBeforeTheLock,
     split: &mut IndexSplit,
 ) -> Result<PrivateCopy, FailureCode> {
     // What: `Instant::now()` is a reading of the clock that only moves forward.
@@ -285,69 +262,17 @@ pub(crate) fn build_index_with(
     let built: std::path::PathBuf = copy.path().to_path_buf();
     let empty: bool = matches!(paths, IndexPaths::Listed(listed) if listed.is_empty())
         || matches!(paths, IndexPaths::Named(named) if named.is_empty());
-    let mut written: Vec<Vec<u8>> = Vec::new();
-    // Whether the refreshed stat data is already in the copy.
-    let mut applied: bool = false;
-    // A commit that changes no path resets none, and still has the refreshed stat data to write: the in-process update
-    //  writes it, so Git is asked for nothing under the lock where this process can write the index.
-    if !empty || !refreshed.is_empty() {
-        match reset_in_process(
-            git,
-            repository,
-            new,
-            paths,
-            (lock, &copy),
-            staging,
-            refreshed,
-        ) {
-            Some(names) => {
-                written = names;
-                applied = true;
-            }
-            // Git's `reset` with no path would reset the whole index, so it is not asked for an empty list.
-            None if empty => {}
-            None => {
-                reset_once(git, repository, new, paths, Some(built.as_path()))?;
-                written = named_paths(paths);
-            }
-        }
+    // A commit that changes no path resets nothing, so Git is asked for nothing where this process can write the index.
+    if !empty
+        && reset_in_process(git, repository, new, paths, (lock, &copy), staging).is_none()
+    {
+        reset_once(git, repository, new, paths, Some(built.as_path()))?;
     }
     split.reset += began.elapsed();
     began = std::time::Instant::now();
-    if !applied && !refreshed.is_empty() {
-        refreshed.refresh_with_git(git, repository, written.as_slice(), &copy);
-    }
     put_the_live_times_back(&copy);
     split.stat += began.elapsed();
     return Ok(copy);
-}
-
-/// What:
-///  The paths a list or a name list resets,
-/// with nothing for a list derived from the branch.
-/// Why:
-///  Git's own `reset` runs when the in-process update declined,
-/// and a list or a name list is its own pathspecs;
-/// a derived list is Git's to work out,
-/// and the copy is then asked about as a whole.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const names = paths.listed ?? paths.named ?? []
-/// ```
-fn named_paths(paths: IndexPaths<'_>) -> Vec<Vec<u8>> {
-    let listed: &[String] = match paths {
-        IndexPaths::Listed(listed) => listed,
-        IndexPaths::Named(named) => return named.to_vec(),
-        IndexPaths::Derived {
-            ..
-        } => return Vec::new(),
-    };
-    let mut names: Vec<Vec<u8>> = Vec::with_capacity(listed.len());
-    for name in listed {
-        names.push(name.as_bytes().to_vec());
-    }
-    return names;
 }
 
 /// The names the private copy (made from the live index while `lock` is held) was reset at without starting Git,
@@ -360,10 +285,9 @@ fn reset_in_process(
     paths: IndexPaths<'_>,
     (lock, copy): (&IndexLock, &PrivateCopy),
     staging: Option<&Path>,
-    refreshed: &StatRefreshedBeforeTheLock,
 ) -> Option<Vec<Vec<u8>>> {
     return crate::the_background_commit_helper::landing_commits::index_reset_file::reset_index_file(
-        git, repository, new, paths, lock, copy, staging, refreshed,
+        git, repository, new, paths, lock, copy, staging,
     );
 }
 
@@ -377,7 +301,6 @@ fn reset_in_process(
     _paths: IndexPaths<'_>,
     _landing: (&IndexLock, &PrivateCopy),
     _staging: Option<&Path>,
-    _refreshed: &StatRefreshedBeforeTheLock,
 ) -> Option<Vec<Vec<u8>>> {
     return None;
 }

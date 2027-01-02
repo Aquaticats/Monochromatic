@@ -1,8 +1,8 @@
 //! Controls for the stat data of the index a landing installs:
-//! a stale entry the batch does not change is refreshed there,
-//! a refresh that fails or is interrupted costs the landing its time and never its result,
-//! a refresh never hides an unstaged change,
-//! and an index that already describes the worktree costs no Git at all.
+//! an unchanged entry is carried over from the live index,
+//! the landing starts no stat refresh,
+//! an unstaged change stays visible,
+//! and the installed copy keeps the live index's times.
 
 use super::tests::{
     World,
@@ -28,11 +28,6 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 /// The file a control makes stale before it lands:
 /// a committed path no request of the batch names.
 const STALE_FILE: &str = "stale.txt";
-
-/// The ceiling a control gives every step of its landing:
-/// short enough that a Git which never returns is ended in a moment,
-/// and long enough for the steps of a fixture this size.
-const STEP_CEILING: std::time::Duration = std::time::Duration::from_secs(3);
 
 /// Commits `name` with `content` to the world's branch,
 /// through Git alone.
@@ -76,7 +71,7 @@ fn inode_of(
 /// with `STALE_FILE` as the path no request names.
 fn make_the_index_stale(world: &World) {
     // The file is made old before it is committed: a landing records nothing for a file written in the very second its
-    //  refresh began, and a fixture runs within that second.
+    //  copy was written, and a fixture runs within that second.
     std::fs::write(world.repo.join(STALE_FILE), "stale\n").expect("write");
     age(world.repo.join(STALE_FILE).as_path());
     git(world.repo.as_path(), &["add", "--", STALE_FILE]);
@@ -131,15 +126,14 @@ fn with_a_git_script(
     };
 }
 
-/// The stat data of an entry the batch does not change is refreshed in the index the landing installs,
-/// so the commit after this one copies an index that already describes the worktree:
-///  the landing holds the real index lock anyway,
-/// so this is the one place a batch may pay for the refresh.
+/// The stat data of an entry the batch does not change is carried over from the live index:
+/// the landing reads no unchanged file,
+/// and `git status` still sees the same bytes as unchanged.
 #[test]
-fn a_landing_keeps_the_stat_data_of_a_stale_entry_it_does_not_change() {
+fn a_landing_carries_the_unchanged_entrys_record_over_from_the_live_index() {
     let world: World = world("service-land-index-stat-kept");
     make_the_index_stale(&world);
-    let inode: u64 = inode_of(&world, STALE_FILE);
+    let before: String = recording(&world, STALE_FILE);
     let outcomes = land_batch(
         &world.context,
         1,
@@ -150,115 +144,60 @@ fn a_landing_keeps_the_stat_data_of_a_stale_entry_it_does_not_change() {
         matches!(outcomes[0], Outcome::Landed { .. }),
         "{outcomes:?}"
     );
-    let after: String = recording(&world, STALE_FILE);
-    assert!(
-        after.contains(format!("ino: {inode}").as_str()),
-        "the installed index must record the inode the file has now, {inode}: {after}"
+    assert_eq!(
+        recording(&world, STALE_FILE),
+        before,
+        "the unchanged entry keeps the record the live index held"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["status", "--short"]),
+        "",
+        "a stale record of unchanged content is no change"
     );
     remove(world.root.as_path());
 }
 
-/// A refresh Git refuses is a refresh that was not kept:
-/// the landing installs the index it built anyway,
-/// and the commit lands.
+/// An unchanged entry whose record matches its file is carried over unchanged,
+/// so `git status` after the landing has no reason to read its contents.
 #[test]
-fn a_landing_whose_refresh_fails_still_installs_its_index() {
-    let world: World = world("service-land-index-stat-refused");
-    make_the_index_stale(&world);
-    let shimmed: World = with_a_shimmed_git(world, "exit 128");
+fn a_landing_carries_a_fresh_entry_over_and_leaves_status_clean() {
+    let world: World = world("service-land-index-stat-fresh-carried");
+    commit_into(&world, STALE_FILE, "stale\n");
+    let stamped: String = recording(&world, STALE_FILE);
     let outcomes = land_batch(
-        &shimmed.context,
+        &world.context,
         1,
-        &[request(&shimmed, "one", "one.txt", "one\n")],
+        &[request(&world, "one", "one.txt", "one\n")],
     )
-    .expect("a refresh Git refused must not fail the landing");
+    .expect("landed");
     assert!(
         matches!(outcomes[0], Outcome::Landed { .. }),
         "{outcomes:?}"
     );
     assert_eq!(
-        git_text(shimmed.repo.as_path(), &["status", "--short"]),
-        "",
-        "the index shows the landing"
-    );
-    remove(shimmed.root.as_path());
-}
-
-/// A refresh whose Git was killed is the same outcome reached the other way:
-/// the landing installs its index and the commit lands.
-#[test]
-fn a_landing_whose_refresh_is_killed_still_installs_its_index() {
-    let world: World = world("service-land-index-stat-killed");
-    make_the_index_stale(&world);
-    let shimmed: World = with_a_shimmed_git(world, "kill -9 $$");
-    let outcomes = land_batch(
-        &shimmed.context,
-        1,
-        &[request(&shimmed, "one", "one.txt", "one\n")],
-    )
-    .expect("a refresh that was killed must not fail the landing");
-    assert!(
-        matches!(outcomes[0], Outcome::Landed { .. }),
-        "{outcomes:?}"
+        recording(&world, STALE_FILE),
+        stamped,
+        "the unchanged entry keeps the record the live index held"
     );
     assert_eq!(
-        git_text(shimmed.repo.as_path(), &["status", "--short"]),
+        git_text(world.repo.as_path(), &["status", "--short"]),
         "",
-        "the index shows the landing"
+        "the index shows the landing and no change to the unchanged file"
     );
-    remove(shimmed.root.as_path());
+    remove(world.root.as_path());
 }
 
-/// A refresh the step's ceiling ends is a refresh that was not kept:
-/// the landing installs the index it built and the commit lands.
-///  The completion is the assertion:
-/// the Git the shim starts sleeps for longer than the whole run may show no progress,
-/// so a landing that waited for it instead of ending it at the ceiling could not finish.
+/// A landing starts no stat refresh at all:
+/// the Git of the world records every `update-index --refresh` or `add --refresh` it is asked for,
+/// and a landing asks for none.
 #[test]
-fn a_landing_whose_refresh_is_ended_at_its_ceiling_still_installs_its_index() {
-    let world: World = world("service-land-index-stat-ceiling");
-    make_the_index_stale(&world);
-    let shimmed: World = with_a_shimmed_git(world, "sleep 600");
-    crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::how_long_a_git_step_is_waited_for::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
-        cell.set(Some(STEP_CEILING));
-    });
-    let answered = land_batch(
-        &shimmed.context,
-        1,
-        &[request(&shimmed, "one", "one.txt", "one\n")],
-    );
-    crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::how_long_a_git_step_is_waited_for::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
-        cell.set(None);
-    });
-    let outcomes = answered.expect("a refresh the ceiling ended must not fail the landing");
-    assert!(
-        matches!(outcomes[0], Outcome::Landed { .. }),
-        "{outcomes:?}"
-    );
-    assert_eq!(
-        git_text(shimmed.repo.as_path(), &["status", "--short"]),
-        "",
-        "the index shows the landing"
-    );
-    remove(shimmed.root.as_path());
-}
-
-/// What Git reads while it refreshes is never waited for under the index lock:
-/// the Git of the world records whether the lock stands when it is asked for a refresh.
-///  A read that is slow there delays the commit that asked for it,
-///  and not the commits queued behind it.
-#[test]
-fn a_landing_asks_for_no_refresh_while_it_holds_the_index_lock() {
+fn a_landing_starts_no_stat_refresh() {
     let world: World = world("service-land-index-stat-before-the-lock");
     make_the_index_stale(&world);
     let asked: PathBuf = world.root.join("refresh-asked");
-    let held: PathBuf = world.root.join("refresh-asked-under-the-lock");
-    let lock: PathBuf = world.repo.join(".git/index.lock");
     let script: String = format!(
-        "#!/bin/sh\ncase \" $* \" in\n  *\" update-index --refresh \"*|*\" add --refresh \"*)\n    : > '{}'\n    if [ -e '{}' ]; then : > '{}'; fi ;;\nesac\nexec '{REAL_GIT}' \"$@\"\n",
-        asked.display(),
-        lock.display(),
-        held.display()
+        "#!/bin/sh\ncase \" $* \" in\n  *\" update-index --refresh \"*|*\" add --refresh \"*)\n    : > '{}' ;;\nesac\nexec '{REAL_GIT}' \"$@\"\n",
+        asked.display()
     );
     let shimmed: World = with_a_git_script(world, script.as_str());
     let outcomes = land_batch(
@@ -271,19 +210,23 @@ fn a_landing_asks_for_no_refresh_while_it_holds_the_index_lock() {
         matches!(outcomes[0], Outcome::Landed { .. }),
         "{outcomes:?}"
     );
-    assert!(asked.exists(), "the stale entry is refreshed by Git");
     assert!(
-        !held.exists(),
-        "Git was asked to refresh while the landing held the index lock"
+        !asked.exists(),
+        "the landing asks no Git for a stat refresh"
+    );
+    assert_eq!(
+        git_text(shimmed.repo.as_path(), &["status", "--short"]),
+        "",
+        "the index shows the landing"
     );
     remove(shimmed.root.as_path());
 }
 
-/// A refresh never records stat data for a path whose bytes the commit does not hold:
+/// A landing never records stat data for a path whose bytes the commit does not hold:
 /// the person's unstaged change is still a change after the landing,
 /// in `git status` and in `git diff`.
 #[test]
-fn a_landing_whose_refresh_meets_an_unstaged_change_keeps_it_visible() {
+fn a_landing_keeps_an_unstaged_change_visible() {
     let world: World = world("service-land-index-stat-unstaged");
     make_the_index_stale(&world);
     std::fs::write(world.repo.join(STALE_FILE), "edited but not staged\n")
@@ -351,7 +294,7 @@ fn index_time(world: &World) -> std::time::SystemTime {
 }
 
 /// A landing installs its copy with the times the live index had,
-/// even when its own refresh rewrote that copy,
+/// even when it wrote that copy,
 /// so the entries whose recorded stat data is as new as the file are still entries Git reads again:
 ///  a stat check compares the fields it reads only to the second,
 /// so an edit made in the same second as the stat the live index records differs from it in nothing Git compares,
@@ -364,6 +307,7 @@ fn a_landing_installs_its_copy_with_the_live_index_times() {
     let world: World = world("service-land-index-stat-times");
     make_the_index_stale(&world);
     let stamped: String = recording(&world, STALE_FILE);
+    let bytes_before: Vec<u8> = std::fs::read(world.repo.join(".git/index")).expect("the live index");
     let before: std::time::SystemTime = index_time(&world);
     let outcomes = land_batch(
         &world.context,
@@ -375,10 +319,12 @@ fn a_landing_installs_its_copy_with_the_live_index_times() {
         matches!(outcomes[0], Outcome::Landed { .. }),
         "{outcomes:?}"
     );
-    assert_ne!(
+    let bytes_after: Vec<u8> = std::fs::read(world.repo.join(".git/index")).expect("the live index");
+    assert_ne!(bytes_after, bytes_before, "the landing writes the copy");
+    assert_eq!(
         recording(&world, STALE_FILE),
         stamped,
-        "the fixture must make the landing's refresh write the copy"
+        "the unchanged entry keeps the record the live index held"
     );
     assert_eq!(
         index_time(&world),

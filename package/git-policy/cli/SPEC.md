@@ -18904,8 +18904,6 @@ and `a_claim_of_another_namespace_whose_time_is_ahead_is_refused_and_named_and_n
   and which the client's timing record states under the same name.
   `index` holds the milliseconds of each part of the index update,
   in the order they run:
-  `beforeLock` (the stat refresh,
-  which no commit waits for),
   `cleanup`,
   `copy`,
   `reset`,
@@ -31346,8 +31344,6 @@ its parts `index_cleanup_ms`,
 `index_stat_ms`,
 `index_carry_ms`,
 `index_install_ms` and `index_owed_ms`,
-`index_before_lock_ms` (the stat refresh made before the lock was taken,
-which is a phase of the landing and no part of `index_update_ms`),
 `lock_hold_ms` (how long the landing held the index,
 not a phase),
 `queued_behind` (how many requests were still waiting for their answer when the landing finished,

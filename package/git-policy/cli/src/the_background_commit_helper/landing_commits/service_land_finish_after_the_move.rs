@@ -21,11 +21,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     IndexLock,
     Record,
 };
-use crate::the_background_commit_helper::landing_commits::service_land_follow::{
-    build_index,
-    build_index_with,
-};
-use crate::the_background_commit_helper::landing_commits::index_stat_refreshed_before_the_lock::StatRefreshedBeforeTheLock;
+use crate::the_background_commit_helper::landing_commits::service_land_follow::build_index_with;
 use crate::the_background_commit_helper::landing_commits::service_land_copy::{
     PrivateCopy,
     put_the_live_times_back,
@@ -104,17 +100,13 @@ pub fn follow_up(
         intent,
         lock,
         journal,
-        None,
         &mut IndexSplit::default(),
     );
 }
 
 /// What:
-///  `follow_up` with the stat data a landing learned before it took the lock,
+///  `follow_up`,
 ///  noting in `split` what each part took.
-///  `None` is a settlement of a batch an earlier service left,
-///  whose caller holds the lock already,
-///  so the refresh is made here.
 /// Why:
 ///  A slow index update says which part it was,
 ///  and a client waiting on this landing is told that the index is being updated,
@@ -122,7 +114,7 @@ pub fn follow_up(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const done = followUpWith(git, repository, intent, lock, journal, refreshed, split)
+/// const done = followUpWith(git, repository, intent, lock, journal, split)
 /// ```
 fn follow_up_with(
     git: &GitContext,
@@ -130,7 +122,6 @@ fn follow_up_with(
     intent: &Intent,
     lock: IndexLock,
     journal: &Path,
-    refreshed: Option<&StatRefreshedBeforeTheLock>,
     split: &mut IndexSplit,
 ) -> bool {
     // What: `enter` writes down what the landing is inside, and the record goes when `_step` is dropped.
@@ -161,28 +152,16 @@ fn follow_up_with(
         return false;
     }
     // The new index is built beside the real one and installed by the release of the lock the landing holds.
-    let made: Result<PrivateCopy, FailureCode> = match refreshed {
-        Some(known) => build_index_with(
-            git,
-            repository,
-            intent.new.as_str(),
-            intent_paths(intent, clears_unmerged),
-            &lock,
-            intent.seq,
-            intent.staging_index.as_deref(),
-            known,
-            split,
-        ),
-        None => build_index(
-            git,
-            repository,
-            intent.new.as_str(),
-            intent_paths(intent, clears_unmerged),
-            &lock,
-            intent.seq,
-            intent.staging_index.as_deref(),
-        ),
-    };
+    let made: Result<PrivateCopy, FailureCode> = build_index_with(
+        git,
+        repository,
+        intent.new.as_str(),
+        intent_paths(intent, clears_unmerged),
+        &lock,
+        intent.seq,
+        intent.staging_index.as_deref(),
+        split,
+    );
     let Ok(built) = made else {
         return false;
     };
@@ -254,7 +233,6 @@ pub(crate) fn finish_after_move(
     lock: IndexLock,
     journal: &Path,
     follows_move: Result<bool, FailureCode>,
-    refreshed: &StatRefreshedBeforeTheLock,
     split: &mut IndexSplit,
 ) -> bool {
     let repository: &Path = intent.repository.as_path();
@@ -266,15 +244,7 @@ pub(crate) fn finish_after_move(
                 git, repository, intent, journal,
             )
         }
-        Ok(_) => follow_up_with(
-            git,
-            repository,
-            intent,
-            lock,
-            journal,
-            Some(refreshed),
-            split,
-        ),
+        Ok(_) => follow_up_with(git, repository, intent, lock, journal, split),
         Err(code) => {
             drop(lock);
             error(format!(

@@ -112,7 +112,6 @@ pub(crate) fn landing_reset_copy(
             &held,
             &copy,
             staging,
-            &Default::default(),
         )
         .is_some();
     if done {
