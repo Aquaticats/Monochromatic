@@ -8758,6 +8758,28 @@ and every place an old index names is checked in the committer's tree before it 
 Two copies in one commit are still named without an index,
 because the commit's changed files are compared with each other too.
 
+The look costs a commit little.
+Measured on a rented machine on 2027-01-02 with commits that each copy indexed functions,
+in turns without and with the index
+(`the_copied_functions_index_cost_measurement` in `binary_copied_function_notes_tests.rs`):
+a commit of one file used 31.3 to 33.4 milliseconds of processor time,
+a commit of ten files 36.8 to 39.6 milliseconds,
+and a commit of two hundred files 71.5 to 83.8 milliseconds.
+With the index those times were 0.94 to 1.07 times the time without it.
+A one-file commit's time with the index was no larger than without it;
+a ten-file commit's was larger by 0.7 to 2.4 milliseconds,
+and a two-hundred-file commit's by 1.3 to 5.7 milliseconds,
+far below the five-second floor of the commit bound.
+A commit that names one file opens the index once and the one indexed file it names once,
+and starts no more Git processes because of this.
+Bringing the index up to date on this repository's own tree read 33,536 source files and 329,346,921 bytes,
+built a 6,497,600-byte index in 19.7 seconds,
+and took 4 milliseconds when `main` had not moved
+(`the_copied_functions_index_update_cost_measurement` in `service_work_functions_index_tests.rs`).
+The index is refused above `MAX_FIXED_BYTES` (67,108,864 bytes),
+and this repository's index uses 9.7 percent of that bound,
+leaving 60,611,264 bytes below it.
+
 Policy events of a wrapped command are JSON lines on standard error,
 one object per line,
 with `schemaVersion` 1.
