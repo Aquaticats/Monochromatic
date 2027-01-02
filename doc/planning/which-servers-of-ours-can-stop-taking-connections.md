@@ -149,7 +149,7 @@ active (`package/secret-store/cli/README.md:1-6`).
   one accepting task takes all three doors
   (`src/being_the_service/taking_connections_at_each_door.rs:277-357`)
   and keeps one descriptor in reserve for the whole service
-  (`:166-235`).
+  (`:166-240`).
   On `EMFILE` or `ENFILE` it closes the reserve,
   accepts one client
   (`:297-313`,
@@ -160,7 +160,7 @@ active (`package/secret-store/cli/README.md:1-6`).
   HTTP `503 Service Unavailable`,
   SSH `SSH_AGENT_FAILURE`) and opens the reserve again
   (`src/being_the_service/answering_the_command.rs:277-295`,
-  `src/being_the_service/taking_connections_at_each_door.rs:385-435`).
+  `src/being_the_service/taking_connections_at_each_door.rs:385-430`).
   One descriptor is enough because only one accept can use the freed slot at a time;
   one per door would spend two more descriptors and gain nothing.
   Other accept errors log a line and sleep 100 ms before asking again
