@@ -330,7 +330,7 @@ class UnfoldedReadingOrderWiringTest {
         val regions = stops.map(regionOf)
         /** Stops and their regions, for a failure to name what a listener met. */
         val readout: List<String> = stops.mapIndexed { index, stop ->
-            "$index:${stop.label}@${stop.bounds.left.toInt()},${stop.bounds.top.toInt()}=$regions[index]"
+            "$index:${stop.label}@${stop.bounds.left.toInt()},${stop.bounds.top.toInt()}=${regions[index]}"
         }
         /** Index of each region number that must appear. */
         val expected = regions.toSet().sorted()

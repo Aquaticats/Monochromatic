@@ -19,14 +19,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 
 // What:     `fun wholeWindowReadingOrder(window)` turns off the panes the Search page covers.
-// Why:      The desktop leaves those panes in its tree; the hand-drawn player shows none of them, so turning them
-//           off here keeps a TalkBack listener from being led behind the Search page (D213).
+// Why:      The desktop leaves those panes in its tree and says only "Dismiss"; the hand-drawn player shows none
+//           of the covered panes and names the kind each dismiss closes, so both switches keep a listener's
+//           stops and words (D213).
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // function wholeWindowReadingOrder(window): void { useEffect(() => { window.state.coveredPaneStaysAccessible = false; }); }
 // ```
-/** Tells [window] that a pane another page covers is not a stop for a listener. */
+/**
+ * Tells [window] that a pane another page covers is not a stop for a listener, and that the message overlay names
+ * the kind each dismiss control closes, as the hand-drawn overlay does.
+ */
 @Composable
 internal fun wholeWindowReadingOrder(
     // The generated window.
@@ -34,5 +38,6 @@ internal fun wholeWindowReadingOrder(
 ) {
     SideEffect {
         window.state.coveredPaneStaysAccessible.setIfChanged(false)
+        window.state.nameDismissByKind.setIfChanged(true)
     }
 }

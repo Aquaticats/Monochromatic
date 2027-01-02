@@ -173,6 +173,9 @@ export component AppWindow inherits Window {
     // True on the desktop, where the panes under the Search page stay in the tree. The Android host sets it false:
     // its hand-drawn player shows no pane the Search page covers, so a listener must not be led behind it (D213).
     in property <bool> covered-pane-stays-accessible: true;
+    // False on the desktop, where a message's dismiss control says only "Dismiss". The Android host sets it true:
+    // its hand-drawn overlay names the kind it closes, and a listener must not lose those words (D213).
+    in property <bool> name-dismiss-by-kind: false;
 
     // Folder picker and library view models.
     in property <string> folder-title: "";
@@ -1375,6 +1378,7 @@ export component AppWindow inherits Window {
     FeedbackOverlay {
         accessible-role: groupbox;
         accessible-item-index: 3;
+        name-dismiss-by-kind: root.name-dismiss-by-kind;
         band-top: Fold.band-top(root.width, root.height);
         band-bottom: Fold.band-bottom(root.width, root.height);
         // The messages stay over the track pane when wide and over the whole window when folded, inside the side inset.
