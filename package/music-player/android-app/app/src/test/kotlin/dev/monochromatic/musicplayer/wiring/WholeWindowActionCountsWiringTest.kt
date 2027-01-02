@@ -151,12 +151,20 @@ class WholeWindowActionCountsWiringTest {
 
     /** Waits for the settled page whose measures fill [settled] tracks, so later composition is the action's alone. */
     private fun waitForMeasures(settled: Int) {
-        composeTestRule.waitUntil(ACTION_READ_SETTLE_MS) {
-            /** What the measure reads have logged so far. */
-            val lines: List<String> = ShadowLog.getLogsForTag(MEASURE_TAG).map { entry -> entry.msg }
-            lines.any { line -> line.startsWith("page measures are complete") } &&
-                lines.any { line -> line == "scroll read ahead done" } &&
-                controller.uiState.measures.size == settled
+        try {
+            composeTestRule.waitUntil(ACTION_READ_SETTLE_MS) {
+                /** What the measure reads have logged so far. */
+                val lines: List<String> = ShadowLog.getLogsForTag(MEASURE_TAG).map { entry -> entry.msg }
+                lines.any { line -> line.startsWith("page measures are complete") } &&
+                    lines.any { line -> line == "scroll read ahead done" } &&
+                    controller.uiState.measures.size == settled
+            }
+        } catch (error: Throwable) {
+            println(
+                "WAIT $settled failed: measures=${controller.uiState.measures.size}, selected=${controller.uiState.selectedPage}, " +
+                    "labels=${controller.uiState.pageLabels}, logs=${ShadowLog.getLogsForTag(MEASURE_TAG).map { entry -> entry.msg }}",
+            )
+            throw error
         }
         composeTestRule.waitForIdle()
     }
