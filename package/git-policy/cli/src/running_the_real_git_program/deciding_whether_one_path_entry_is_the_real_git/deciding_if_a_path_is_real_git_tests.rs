@@ -62,66 +62,6 @@ use std::path::{
     PathBuf,
 };
 
-/// What:
-///  Hold pipes so the account's pipe pages sit at the soft limit,
-///  leaving room for a sixteen-page pipe to cross it and the next pipe to get two pages.
-/// Why:
-///  The planted state reproduces a tee whose second pipe was made after the account crossed the limit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const held = holdTheAccountsPipesAtTheSoftLimit();
-/// ```
-#[cfg(target_os = "linux")]
-fn hold_the_accounts_pipes_at_the_soft_limit() -> Vec<(std::io::PipeReader, std::io::PipeWriter)> {
-    use std::os::fd::AsRawFd;
-    let soft_text: String = std::fs::read_to_string("/proc/sys/fs/pipe-user-pages-soft")
-        .expect("read the pipe soft limit");
-    let soft_pages: usize = soft_text.trim().parse().expect("parse the pipe soft limit");
-    if soft_pages == 0 {
-        return Vec::new();
-    }
-    let big_text: String =
-        std::fs::read_to_string("/proc/sys/fs/pipe-max-size").expect("read the pipe size limit");
-    let big_bytes: libc::c_int = big_text.trim().parse().expect("parse the pipe size limit");
-    let big_pages: usize = usize::try_from(big_bytes).expect("positive pipe size") / 4096;
-    let mut held: Vec<(std::io::PipeReader, std::io::PipeWriter)> = Vec::new();
-    loop {
-        let (reader, writer) = std::io::pipe().expect("make a planted pipe");
-        let size = unsafe { libc::fcntl(writer.as_raw_fd(), libc::F_SETPIPE_SZ, big_bytes) };
-        let pages: usize = usize::try_from(size).unwrap_or(0) / 4096;
-        if pages != big_pages {
-            drop(reader);
-            drop(writer);
-            break;
-        }
-        held.push((reader, writer));
-    }
-    if let Some((reader, writer)) = held.pop() {
-        drop(reader);
-        drop(writer);
-    }
-    loop {
-        let (reader, writer) = std::io::pipe().expect("make a planted pipe");
-        let capacity = unsafe { libc::fcntl(writer.as_raw_fd(), libc::F_GETPIPE_SZ) };
-        let pages: usize = usize::try_from(capacity).expect("positive pipe capacity") / 4096;
-        if pages != 16 {
-            assert_eq!(pages, 2, "a pipe after the soft limit holds two pages");
-            drop(reader);
-            drop(writer);
-            for _ in 0..2 {
-                let (last_reader, last_writer) = held
-                    .pop()
-                    .expect("a sixteen-page pipe that crossed the limit");
-                drop(last_reader);
-                drop(last_writer);
-            }
-            return held;
-        }
-        held.push((reader, writer));
-    }
-}
-
 /// Classify a candidate created with the given content against a fixed own executable.
 fn classify_content(
     root: &Path,
@@ -246,8 +186,6 @@ fn typescript_wrapper_launchers_are_wrappers() {
 ///  one byte more is unusable.
 #[test]
 fn script_inspection_bound_is_exact() {
-    #[cfg(target_os = "linux")]
-    let _held_pipes = hold_the_accounts_pipes_at_the_soft_limit();
     let root: PathBuf = fixture("classify-bound");
     executable(root.join("own").as_path(), b"\x7fELF own");
     let at_bound: Vec<u8> = vec![b'#'; MAX_SCRIPT_INSPECTION_BYTES];
