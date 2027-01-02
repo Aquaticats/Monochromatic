@@ -107,32 +107,6 @@ const CONNECTION_POLL_INTERVAL: Duration = Duration::from_millis(25);
 /// ```
 const OUTBOUND_QUEUE_CAPACITY: usize = 64;
 
-/// Tells the compositor a registered connection ended,
-///  when the connection thread reaches any exit after its `Connected` event.
-///
-/// What:
-///      `fn tell_closed_if_registered(events, connection, registered)`.
-/// Why:
-///      A refused or closed handshake after `Connected` must remove its entry from the compositor map.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const tellClosedIfRegistered = (events, connection, registered) => {
-///   if (registered.get()) events.send({ kind: "closed", connection });
-/// };
-/// ```
-fn tell_closed_if_registered(
-    events: &CalloopSender<AtDriverEvent>,
-    connection: u64,
-    registered: &AtomicBool,
-) {
-    if registered.load(Ordering::Acquire) {
-        let _ = events.send(AtDriverEvent::Closed {
-            connection,
-        });
-    }
-}
-
 /// What the opening handshake does when a request passes the path and origin guard.
 ///
 /// What:
@@ -155,8 +129,6 @@ enum OpeningDecision {
         connection: u64,
         /// Queue to the connection's writer thread.
         outbound: SyncSender<Outbound>,
-        /// Flag set once the compositor has taken the connection.
-        registered: Arc<AtomicBool>,
         /// Channel carrying the connection event to the compositor.
         events: CalloopSender<AtDriverEvent>,
     },
@@ -219,7 +191,6 @@ impl Callback for Opening {
             OpeningDecision::Serve {
                 connection,
                 outbound,
-                registered,
                 events,
             } => {
                 let (acknowledged_sender, acknowledged_receiver) = sync_channel::<()>(1);
@@ -236,7 +207,6 @@ impl Callback for Opening {
                         "the AT Driver compositor is shutting down",
                     ));
                 }
-                registered.store(true, Ordering::Release);
                 match acknowledged_receiver.recv_timeout(EVENT_LOOP_WAIT_BOUND) {
                     Ok(()) => return Ok(response),
                     Err(RecvTimeoutError::Timeout) => {
@@ -386,10 +356,10 @@ pub(super) fn refuse_connection(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function serveConnection(stream, secret, connection, events, ending) {
-///   const websocket = openingHandshake(stream, secret, ending, { kind: "serve", connection, events, outbound, registered }, false);
-///   if (!websocket) { tellClosedIfRegistered(events, connection, registered); return; }
+///   const websocket = openingHandshake(stream, secret, ending, { kind: "serve", connection, events, outbound }, false);
+///   if (!websocket) { events.send({ kind: "closed", connection }); return; }
 ///   connectionLoop(websocket, outboundReceiver, events, connection);
-///   tellClosedIfRegistered(events, connection, registered);
+///   events.send({ kind: "closed", connection });
 /// }
 /// ```
 pub(super) fn serve_connection(
@@ -401,7 +371,6 @@ pub(super) fn serve_connection(
 ) {
     let (outbound_sender, outbound_receiver): (SyncSender<Outbound>, Receiver<Outbound>) =
         sync_channel(OUTBOUND_QUEUE_CAPACITY);
-    let registered = Arc::new(AtomicBool::new(false));
     let opened = opening_handshake(
         &stream,
         &secret,
@@ -409,13 +378,14 @@ pub(super) fn serve_connection(
         OpeningDecision::Serve {
             connection,
             outbound: outbound_sender,
-            registered: Arc::clone(&registered),
             events: events.clone(),
         },
         false,
     );
     let Some(mut websocket) = opened else {
-        tell_closed_if_registered(&events, connection, &registered);
+        let _ = events.send(AtDriverEvent::Closed {
+            connection,
+        });
         return;
     };
     if let Err(error) = websocket
@@ -423,12 +393,16 @@ pub(super) fn serve_connection(
         .set_read_timeout(Some(CONNECTION_POLL_INTERVAL))
     {
         warn!("failed to set the AT Driver poll timeout: {error}");
-        tell_closed_if_registered(&events, connection, &registered);
+        let _ = events.send(AtDriverEvent::Closed {
+            connection,
+        });
         return;
     }
     let _ = websocket.get_mut().take_received_bytes();
     connection_loop(&mut websocket, &outbound_receiver, &events, connection);
-    tell_closed_if_registered(&events, connection, &registered);
+    let _ = events.send(AtDriverEvent::Closed {
+        connection,
+    });
 }
 
 /// Unit tests for the tungstenite-backed connection.
