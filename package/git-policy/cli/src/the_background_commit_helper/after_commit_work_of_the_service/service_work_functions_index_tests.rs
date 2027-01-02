@@ -8,6 +8,7 @@
 use super::*;
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::switch_off;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_maintenance::maintenance;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::what_counts_as_a_copied_function::FEWEST_CODE_LINES;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::FAULT_VARIABLE;
@@ -31,7 +32,7 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
-use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::fixture_repository_makers::repository;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     take_bytes_read,
@@ -157,15 +158,7 @@ fn commit_all(
     message: &str,
 ) {
     git(repo, &["add", "--all"]);
-    git(
-        repo,
-        &[
-            "commit",
-            "--quiet",
-            "--message",
-            message,
-        ],
-    );
+    git(repo, &["commit", "--quiet", "--message", message]);
 }
 
 /// What:
@@ -322,11 +315,8 @@ fn the_child_that_updates_the_index_until_a_fault_kills_it() {
     };
     let repo: PathBuf = PathBuf::from(repo_text);
     let context: GitContext = git_context();
-    let _result = update_the_functions_index_of_main(
-        &context,
-        repo.as_path(),
-        repo.join(".git").as_path(),
-    );
+    let _result =
+        update_the_functions_index_of_main(&context, repo.as_path(), repo.join(".git").as_path());
     panic!("the fault did not kill the child before the index write");
 }
 
@@ -363,10 +353,7 @@ fn a_later_landing_reads_only_the_changed_file_and_counts_its_work() {
     let repo: PathBuf = repository(root.as_path(), "repo");
     let mut baseline_bytes: Vec<u8> = Vec::new();
     for index in 0..BASELINE_SOURCE_FILES {
-        let text: String = rust_body(
-            format!("baseline_{index}").as_str(),
-            index + 1,
-        );
+        let text: String = rust_body(format!("baseline_{index}").as_str(), index + 1);
         baseline_bytes.extend_from_slice(text.as_bytes());
         write_source(
             repo.as_path(),
@@ -410,7 +397,10 @@ fn a_later_landing_reads_only_the_changed_file_and_counts_its_work() {
     let second: FunctionsIndexUpdate =
         update_the_functions_index_of_main(&context, repo.as_path(), git_dir.as_path())
             .expect("the later landing is brought forward");
-    assert!(!second.rebuilt, "the later landing brought the index forward");
+    assert!(
+        !second.rebuilt,
+        "the later landing brought the index forward"
+    );
     assert_eq!(
         second.files_read, CHANGED_SOURCE_FILES,
         "only the changed source file was read"
@@ -444,8 +434,12 @@ fn a_later_landing_reads_only_the_changed_file_and_counts_its_work() {
         "the changed function is indexed at its path"
     );
     assert!(
-        indexed_paths_of(new_index.as_slice(), changed_before.as_str(), Language::Rust)
-            .is_empty(),
+        indexed_paths_of(
+            new_index.as_slice(),
+            changed_before.as_str(),
+            Language::Rust
+        )
+        .is_empty(),
         "the old body left no place behind"
     );
     remove(root.as_path());
@@ -477,8 +471,12 @@ fn a_broken_index_file_is_built_anew() {
     assert!(rebuilt.rebuilt, "a broken header is built anew");
     let after_broken: Vec<u8> = std::fs::read(index_path.as_path()).expect("the rebuilt index");
     assert!(
-        indexed_paths_of(after_broken.as_slice(), second_body.as_str(), Language::Rust)
-            .contains(&String::from("src/second.rs")),
+        indexed_paths_of(
+            after_broken.as_slice(),
+            second_body.as_str(),
+            Language::Rust
+        )
+        .contains(&String::from("src/second.rs")),
         "the rebuilt index holds the new source"
     );
     let mut damaged_interior: Vec<u8> = valid.clone();
@@ -496,7 +494,10 @@ fn a_broken_index_file_is_built_anew() {
     let rebuilt_again: FunctionsIndexUpdate =
         update_the_functions_index_of_main(&context, repo.as_path(), git_dir.as_path())
             .expect("the damaged interior is rebuilt");
-    assert!(rebuilt_again.rebuilt, "an unreadable place record is built anew");
+    assert!(
+        rebuilt_again.rebuilt,
+        "an unreadable place record is built anew"
+    );
     let after_interior: Vec<u8> = std::fs::read(index_path.as_path()).expect("the index");
     assert_eq!(
         open_index(after_interior.as_slice())
@@ -528,10 +529,7 @@ fn a_killed_build_leaves_nothing_half() {
     let exact: String = child_test_name("the_child_that_updates_the_index_until_a_fault_kills_it");
     let environment: [(&str, &OsStr); 2] = [
         (CHILD_REPOSITORY_VARIABLE, repo.as_os_str()),
-        (
-            FAULT_VARIABLE,
-            OsStr::new("functions-index-built"),
-        ),
+        (FAULT_VARIABLE, OsStr::new("functions-index-built")),
     ];
     let child = started(ChildTest {
         exact_test: exact.as_str(),
@@ -630,7 +628,10 @@ fn a_later_landing_removes_deleted_and_renamed_paths() {
         update_the_functions_index_of_main(&context, repo.as_path(), git_dir.as_path())
             .expect("the later landing updates");
     assert!(!second.rebuilt);
-    assert_eq!(second.files_read, CHANGED_SOURCE_FILES, "only the new path is read");
+    assert_eq!(
+        second.files_read, CHANGED_SOURCE_FILES,
+        "only the new path is read"
+    );
     assert_eq!(
         second.source_bytes_read,
         renamed.len() as u64,

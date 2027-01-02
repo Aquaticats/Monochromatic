@@ -64,10 +64,7 @@ use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_requ
 /// Owned operating-system text for the `-C` option's value.
 use std::ffi::OsString;
 /// Borrowed and owned filesystem paths.
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::Path;
 /// The shared byte list the object reader hands back.
 use std::rc::Rc;
 
@@ -160,10 +157,7 @@ pub(super) fn rooted_at(
     repository: &Path,
 ) -> GitContext {
     let mut rooted: GitContext = context.clone();
-    rooted.global_prefix = vec![
-        OsString::from("-C"),
-        repository.as_os_str().to_os_string(),
-    ];
+    rooted.global_prefix = vec![OsString::from("-C"), repository.as_os_str().to_os_string()];
     return rooted;
 }
 
@@ -226,12 +220,7 @@ pub(super) fn commit_is_known(
     let spec: String = format!("{}^{{commit}}", commit.as_str());
     let request: GitRequest = GitRequest::new(
         repository,
-        &[
-            "rev-parse",
-            "--verify",
-            "--quiet",
-            spec.as_str(),
-        ],
+        &["rev-parse", "--verify", "--quiet", spec.as_str()],
     );
     let output: GitOutput = match run_git(context, &request) {
         Ok(output) => output,

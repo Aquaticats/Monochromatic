@@ -111,7 +111,9 @@ fn unchanged() -> FunctionsIndexUpdate {
 /// const indexFile = (commonDir) => join(commonDir, 'monochromatic-git-policy-cli', 'functions-index');
 /// ```
 pub(crate) fn index_file_path(common_dir: &Path) -> PathBuf {
-    return common_dir.join(DATA_FOLDER.current).join(FUNCTIONS_INDEX_FILE);
+    return common_dir
+        .join(DATA_FOLDER.current)
+        .join(FUNCTIONS_INDEX_FILE);
 }
 
 /// What:
@@ -135,10 +137,11 @@ pub(crate) fn update_the_functions_index_of_main(
     let Some(main) = main_commit(&rooted, repository)? else {
         return Ok(unchanged());
     };
-    let existing: Option<Vec<u8>> = match read_plain_file(index_path.as_path(), MAX_FIXED_BYTES as u64) {
-        Ok(bytes) => Some(bytes),
-        Err(_unreadable) => None,
-    };
+    let existing: Option<Vec<u8>> =
+        match read_plain_file(index_path.as_path(), MAX_FIXED_BYTES as u64) {
+            Ok(bytes) => Some(bytes),
+            Err(_unreadable) => None,
+        };
     let mut store: CandidateStore = CandidateStore::new(
         rooted.real_git.as_path(),
         rooted.global_prefix.as_slice(),
@@ -154,8 +157,7 @@ pub(crate) fn update_the_functions_index_of_main(
         if let Some(old_commit) = parse_object_id(old_bytes.as_slice())
             && commit_is_known(&rooted, repository, &old_commit)?
         {
-            let records: Vec<CandidateRecord> =
-                changed_records(&mut store, &old_commit, &main)?;
+            let records: Vec<CandidateRecord> = changed_records(&mut store, &old_commit, &main)?;
             let mut removed_paths: Vec<Vec<u8>> = Vec::new();
             let mut to_read: Vec<CandidateRecord> = Vec::new();
             for record in records {
@@ -169,8 +171,7 @@ pub(crate) fn update_the_functions_index_of_main(
                 }
             }
             let changed_files: usize = to_read.len() + removed_paths.len();
-            let (files, files_read, source_bytes_read) =
-                read_functions_files(&mut store, to_read)?;
+            let (files, files_read, source_bytes_read) = read_functions_files(&mut store, to_read)?;
             if let Ok(new_bytes) = index.bring_forward(
                 files.as_slice(),
                 removed_paths.as_slice(),
@@ -209,15 +210,11 @@ pub(crate) fn update_the_functions_index_of_main(
 /// const updateInAJob = ([context, repository, gitDir]) => { using quiet = LoweredIoPriority.lower(); return updateTheFunctionsIndexOfMain(context, repository, gitDir); };
 /// ```
 pub(crate) fn update_the_functions_index_in_a_job(
-    folders: (GitContext, PathBuf, PathBuf),
+    folders: (GitContext, PathBuf, PathBuf)
 ) -> Result<FunctionsIndexUpdate, String> {
     let _quiet: LoweredIoPriority = LoweredIoPriority::lower();
     let (context, repository, git_dir) = folders;
-    return update_the_functions_index_of_main(
-        &context,
-        repository.as_path(),
-        git_dir.as_path(),
-    );
+    return update_the_functions_index_of_main(&context, repository.as_path(), git_dir.as_path());
 }
 
 /// Controls of the functions index of main stay out of the release executable.
