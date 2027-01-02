@@ -18,8 +18,6 @@ package dev.monochromatic.musicplayer.wiring
 // ```
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -101,9 +99,22 @@ class EmptyFolderAreasWiringTest {
     // ```ts
     // const inPicker = (matcher) => screen.queryAll((n) => (isPicker(n) || insidePicker(n)) && matcher(n)).length;
     // ```
+    /** Test tags of the folder picker row in the hand-written and generated windows. */
+    private val pickerTags: List<String> = listOf(FOLDER_PICKER_TAG, "folder-picker-folded", "folder-picker-unfolded")
+
+    /** Whether [node] or one of its ancestors is the folder picker row. */
+    private fun insidePicker(node: androidx.compose.ui.semantics.SemanticsNode): Boolean {
+        var current: androidx.compose.ui.semantics.SemanticsNode? = node
+        while (current != null) {
+            if (current.config.getOrNull(SemanticsProperties.TestTag) in pickerTags) return true
+            current = current.parent
+        }
+        return false
+    }
+
     /** Counts the nodes of the folder picker that satisfy [matcher]. */
     private fun inPicker(matcher: SemanticsMatcher) = composeTestRule.onAllNodes(
-        (hasTestTag(FOLDER_PICKER_TAG) or hasAnyAncestor(hasTestTag(FOLDER_PICKER_TAG))) and matcher,
+        SemanticsMatcher("inside folder picker") { node -> insidePicker(node) } and matcher,
         useUnmergedTree = true,
     )
 

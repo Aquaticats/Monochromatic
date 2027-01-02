@@ -286,6 +286,11 @@ internal class GeneratedFolderNamesApp(
         val scroll: FolderNamesScroll = host.scroll ?: return
         /** Rail cells read here so a new library recomposes this app-drawn list. */
         val cells: List<RailCell> = host.cells
+        // An empty library draws no list to stop on, as the hand-written picker draws an empty box.
+        if (cells.isEmpty()) {
+            Box(modifier)
+            return
+        }
         /** Current folder read here so a changed selection recomposes this app-drawn list. */
         val currentFolder: String? = host.currentFolder
         /** Current cell key read here so the list opens at the right letter when it changes. */

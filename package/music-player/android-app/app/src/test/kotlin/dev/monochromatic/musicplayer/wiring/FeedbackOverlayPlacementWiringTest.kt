@@ -365,6 +365,16 @@ class FeedbackOverlayPlacementWiringTest {
     private fun boundsOf(tag: String): DpRect =
         composeTestRule.onNode(hasTestTag(tag), useUnmergedTree = true).getUnclippedBoundsInRoot()
 
+    /** Bounds of the folder browser row, which the hand-written window tags and the generated window draws as a picker. */
+    private fun folderBrowserBounds(): DpRect {
+        for (tag in listOf(FOLDER_PICKER_TAG, "folder-picker-folded", "folder-picker-unfolded")) {
+            if (composeTestRule.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
+                return boundsOf(tag)
+            }
+        }
+        error("no folder browser row found")
+    }
+
     // What:     `private fun assertBoundsEqual(what, before, after)` compares one node's box before and after a show.
     // Why:      D83 forbids a message from resizing the list, the folder browser or the deck, so every edge must stay
     //           where it was within the rounding slack.
@@ -515,15 +525,15 @@ class FeedbackOverlayPlacementWiringTest {
         ).performClick()
         composeTestRule.waitForIdle()
         /** The folder browser's bounds before any message is shown. */
-        val pickerBefore: DpRect = boundsOf(FOLDER_PICKER_TAG)
+        val pickerBefore: DpRect = folderBrowserBounds()
         showTrashUndo()
-        assertBoundsEqual("folder browser while a message shows", pickerBefore, boundsOf(FOLDER_PICKER_TAG))
+        assertBoundsEqual("folder browser while a message shows", pickerBefore, folderBrowserBounds())
         composeTestRule.onNodeWithContentDescription(
             feedbackDismissDescription(FeedbackKind.UNDO),
             useUnmergedTree = true,
         ).performClick()
         composeTestRule.waitForIdle()
-        assertBoundsEqual("folder browser after the message left", pickerBefore, boundsOf(FOLDER_PICKER_TAG))
+        assertBoundsEqual("folder browser after the message left", pickerBefore, folderBrowserBounds())
     }
 
     /** Crease width the Fold reports for its inner display, in physical pixels. */

@@ -738,7 +738,7 @@ export component AppWindow inherits Window {
             primary => { root.first-run-primary(); }
             bottom-inset: root.under-button;
         }
-        if root.first-run-state == 0 && root.picker-open : FolderPickerPane {
+        if root.first-run-state == 0 && root.picker-open : folder-picker-folded := FolderPickerPane {
             vertical-stretch: 1;
             bottom-inset: root.under-button;
             band-top: Fold.band-top(root.width, root.height);
@@ -848,7 +848,7 @@ export component AppWindow inherits Window {
             band-bottom: Fold.band-bottom(root.width, root.height);
             open => { root.open-files(); }
         }
-        FolderPickerPane {
+        folder-picker-unfolded := FolderPickerPane {
             layout-order: 1;
             // The folder pane spans the left pane between the window's start edge and the split.
             width: root.pane-split-x;
@@ -889,6 +889,7 @@ export component AppWindow inherits Window {
             // height so the track pane starts at its bottom.
             preferred-height: root.top-row-height;
             folder-title: root.folder-title;
+            show-title: root.folder-title != "";
             show-search: root.library-available;
             start-inset: root.pane-clearance;
             band-top: Fold.band-top(root.width, root.height);

@@ -832,8 +832,7 @@ export component FolderPickerPane inherits Rectangle {
     }
 
     // The rail's one Tab stop on Android; the desktop moves its ring through the window key scope instead.
-    rail-stop := PlayerStop {
-        visible: root.rail-stop-enabled && root.active && root.cells.length > 0;
+    if root.rail-stop-enabled && root.active && root.cells.length > 0 : rail-stop := PlayerStop {
         x: root.rail-x;
         y: 0px;
         width: root.rail-width;
