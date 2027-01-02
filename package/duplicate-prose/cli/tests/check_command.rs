@@ -2415,6 +2415,15 @@ const STREAM_ADDEND: u64 = 1_442_695_040_888_963_407;
 const STREAM_SEED: u64 = 0x2545_f491_4f6c_dd1d;
 
 /// What:
+///     How long the maintenance control waits for the detached maintenance to appear,
+///     and how often it looks.
+/// Why:
+///     A bounded wait makes the failure certain before the service is stopped
+///     without being a repair of the fixture.
+const MAINTENANCE_START_WAIT: Duration = Duration::from_secs(2);
+const MAINTENANCE_START_POLL: Duration = Duration::from_millis(10);
+
+/// What:
 ///     Checks the automatic maintenance a fixture's commit starts is gone once the fixture is.
 /// Why:
 ///     A landing hands Git's automatic maintenance to the service;
@@ -2426,6 +2435,14 @@ const STREAM_SEED: u64 = 0x2545_f491_4f6c_dd1d;
 fn a_fixture_ends_the_automatic_maintenance_its_commit_started() {
     let text: String = passage_text("maintenance");
     let fixture: Fixture = fixture_on_main("maintenance", &[("a.md", text.as_str())]);
+    let version: Output = fixture
+        .git_command(&["--version"])
+        .output()
+        .expect("ask git for its version");
+    // Plain Git lands a commit itself, so no commit service starts the maintenance.
+    if !version.stderr.starts_with(GIT_WRAPPER.as_bytes()) {
+        return;
+    }
     fixture.git(&["config", "gc.auto", "1"]);
     fixture.git(&["config", "maintenance.geometric-repack.auto", "1"]);
     let mut names: Vec<String> = Vec::with_capacity(MAINTENANCE_FILLER_FILES);
@@ -2442,12 +2459,15 @@ fn a_fixture_ends_the_automatic_maintenance_its_commit_started() {
         names.push(name);
     }
     let paths: Vec<&str> = names.iter().map(String::as_str).collect();
-    fixture.commit_all("maintenance", paths.as_slice());
     let runtime: PathBuf = fixture.runtime.clone();
-    let _version = fixture
-        .git_command(&["--version"])
-        .output()
-        .expect("ask git for its version");
+    let before_the_commit: usize = processes_with_runtime_folder(runtime.as_path()).len();
+    fixture.commit_all("maintenance", paths.as_slice());
+    let began: std::time::Instant = std::time::Instant::now();
+    while processes_with_runtime_folder(runtime.as_path()).len() <= before_the_commit
+        && began.elapsed() < MAINTENANCE_START_WAIT
+    {
+        thread::sleep(MAINTENANCE_START_POLL);
+    }
     drop(fixture);
     assert_eq!(
         processes_with_runtime_folder(runtime.as_path()),
