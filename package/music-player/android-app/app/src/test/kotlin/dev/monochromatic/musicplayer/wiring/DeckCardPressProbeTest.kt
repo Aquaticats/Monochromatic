@@ -44,8 +44,8 @@ class DeckCardPressProbeTest {
         }
         rule.waitForIdle()
         val all = rule.onAllNodes(hasContentDescription("Playback controls", substring = true), useUnmergedTree = true)
-        val button = all.fetchSemanticsNodes().first { node -> node.layoutInfo.isPlaced }
-        all[all.fetchSemanticsNodes().indexOf(button)].performClick()
+        val placedIndex = all.fetchSemanticsNodes().indexOfFirst { node -> node.layoutInfo.isPlaced }
+        all[placedIndex].performClick()
         rule.mainClock.advanceTimeBy(1_000)
         rule.waitForIdle()
         val info = StringBuilder()
