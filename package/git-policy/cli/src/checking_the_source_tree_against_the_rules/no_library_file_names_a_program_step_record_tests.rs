@@ -130,9 +130,9 @@ const THE_FILES_THE_PLAN_PLACES_IN_THE_LIBRARY: &[&str] = &[
 /// const THE_FILES_LATER_ROUNDS_ADDED: readonly string[] = ['.../server_start_as_a_process_of_its_own.rs', '.../server_start_through_the_service_manager.rs', '.../server_start_that_waits_until_the_server_answers.rs'];
 /// ```
 const THE_FILES_LATER_ROUNDS_ADDED: &[&str] = &[
-    "../../../starting-and-watching-programs/core-rust/src/starting_a_background_server_apart_from_the_command_that_needs_it/server_start_as_a_process_of_its_own.rs",
-    "../../../starting-and-watching-programs/core-rust/src/starting_a_background_server_apart_from_the_command_that_needs_it/server_start_through_the_service_manager.rs",
-    "../../../starting-and-watching-programs/core-rust/src/starting_a_background_server_apart_from_the_command_that_needs_it/server_start_that_waits_until_the_server_answers.rs",
+    "../../../server-life/core-rust/src/starting_a_background_server_apart_from_the_command_that_needs_it/server_start_as_a_process_of_its_own.rs",
+    "../../../server-life/core-rust/src/starting_a_background_server_apart_from_the_command_that_needs_it/server_start_through_the_service_manager.rs",
+    "../../../server-life/core-rust/src/starting_a_background_server_apart_from_the_command_that_needs_it/server_start_that_waits_until_the_server_answers.rs",
 ];
 
 /// What:

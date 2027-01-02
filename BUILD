@@ -2524,6 +2524,7 @@ files(
         "package/ownership-marker/foreign-borrowed/**",
         "package/parallel-work-within-a-budget/core-rust/**",
         "package/quoting-a-word-for-every-shell/core-rust/**",
+        "package/server-life/core-rust/**",
         "package/shell-argument/core/**",
         "package/starting-and-watching-programs/core-rust/**",
         "package/test-container/core/**",
@@ -2574,6 +2575,7 @@ files(
         "package/ownership-marker/foreign-borrowed/**",
         "package/parallel-work-within-a-budget/core-rust/**",
         "package/quoting-a-word-for-every-shell/core-rust/**",
+        "package/server-life/core-rust/**",
         "package/shell-argument/core/**",
         "package/starting-and-watching-programs/core-rust/**",
         "package/test-harness/core-diagnostic/**",
@@ -4834,6 +4836,15 @@ files(
         "package/old-leftover-removal/core-rust/**",
         "package/parallel-work-within-a-budget/core-rust/**",
         "package/speed-comparison-in-turns/core-rust/**",
+        "package/starting-and-watching-programs/core-rust/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_server-life_core-rust",
+    sources=[
+        "package/disposable-test-folders/core-rust/**",
+        "package/parallel-work-within-a-budget/core-rust/**",
         "package/starting-and-watching-programs/core-rust/**",
     ],
 )
@@ -7262,6 +7273,7 @@ adhoc_tool(
         "//package/rewrite-template/core-rust:build",
         "//package/speed-comparison-in-turns/core-rust:build",
         "//package/ssg/aquati.cat:build",
+        "//package/server-life/core-rust:build",
         "//package/starting-and-watching-programs/core-rust:build",
         "//package/syllable-break-demo/app:build",
         "//package/system-monitor/app:build",
@@ -7862,6 +7874,7 @@ adhoc_tool(
         "//package/search-shadow/cli:test",
         "//package/rewrite-template/core-rust:test",
         "//package/speed-comparison-in-turns/core-rust:test",
+        "//package/server-life/core-rust:test",
         "//package/starting-and-watching-programs/core-rust:test",
         "//package/system-monitor/app:test",
         "//package/terminal-recording/bash-command-colors:test",
@@ -8538,6 +8551,7 @@ adhoc_tool(
         "//package/rewrite-template/core-rust:lint",
         "//package/speed-comparison-in-turns/core-rust:lint",
         "//package/ssg/aquati.cat:lint",
+        "//package/server-life/core-rust:lint",
         "//package/starting-and-watching-programs/core-rust:lint",
         "//package/syllable-break-demo/app:lint",
         "//package/system-monitor/app:lint",

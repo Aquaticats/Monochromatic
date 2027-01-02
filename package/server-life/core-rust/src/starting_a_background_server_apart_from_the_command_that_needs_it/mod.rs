@@ -6,7 +6,7 @@
 //!  where the computer has a service manager that can be asked,
 //!  as something that manager looks after.
 //! Why:
-//!  One folder of the program watch library,
+//!  One folder of the server life library,
 //!  holding the files that answer one thing a caller asks it,
 //!  so a reader finds a file by the question it answers.
 //!  A server started here is apart from the command that asks for it:

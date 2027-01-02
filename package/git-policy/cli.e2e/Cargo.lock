@@ -1512,6 +1512,7 @@ dependencies = [
  "monochromatic-lint",
  "monochromatic-parallel-work-within-a-budget",
  "monochromatic-quoting-a-word-for-every-shell",
+ "monochromatic-server-life",
  "monochromatic-starting-and-watching-programs",
  "monochromatic-waits-logs-and-checksums",
  "monochromatic-zfs-request-to-openzfs-kernel-device",
@@ -1588,6 +1589,14 @@ dependencies = [
 [[package]]
 name = "monochromatic-quoting-a-word-for-every-shell"
 version = "0.1.0-alpha.1"
+
+[[package]]
+name = "monochromatic-server-life"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "libc",
+ "monochromatic-starting-and-watching-programs",
+]
 
 [[package]]
 name = "monochromatic-starting-and-watching-programs"
