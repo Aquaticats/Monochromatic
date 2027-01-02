@@ -8,6 +8,33 @@
 //! buildRunSummaryLine({ cost, created, provider, usage }); buildRunSizeAdviceLine({ size, usage }); formatCost(cost);
 //! ```
 
+/// Import JavaScript's plain number spelling.
+/// What:
+///     `javascript_number_text` writes a number as `String(value)` does.
+///     Its sibling `format!` writes large numbers without JavaScript's exponent.
+/// Why:
+///     The summary names virtual CPU counts with `String`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// String(value);
+/// ```
+use crate::numbers_as_javascript_writes_them::javascript_number_text;
+/// Import JavaScript's fixed-decimal number formatting.
+/// What:
+///     `javascript_to_fixed` writes a number as `toFixed` does.
+///     Its sibling `format!` rounds exact ties to even,
+/// where JavaScript rounds them away from zero.
+/// Why:
+///     Every time,
+/// processor count,
+/// memory amount and cost in the summary prints with fixed decimals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// value.toFixed(decimals);
+/// ```
+use crate::numbers_as_javascript_writes_them::javascript_to_fixed;
 /// Import the machine facts the create answered.
 /// What:
 ///     `CreatedMachineFacts` and `HourlyPrice` hold the kind,
@@ -29,33 +56,6 @@ use crate::what_a_run_used_and_cost::machine_facts::{
     HourlyPrice,
     RunMachineSize,
 };
-/// Import JavaScript's fixed-decimal number formatting.
-/// What:
-///     `javascript_to_fixed` writes a number as `toFixed` does.
-///     Its sibling `format!` rounds exact ties to even,
-/// where JavaScript rounds them away from zero.
-/// Why:
-///     Every time,
-/// processor count,
-/// memory amount and cost in the summary prints with fixed decimals.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// value.toFixed(decimals);
-/// ```
-use crate::what_a_run_used_and_cost::numbers::javascript_to_fixed;
-/// Import JavaScript's plain number spelling.
-/// What:
-///     `javascript_to_string` writes a number as `String(value)` does.
-///     Its sibling `format!` writes large numbers without JavaScript's exponent.
-/// Why:
-///     The summary names virtual CPU counts with `String`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// String(value);
-/// ```
-use crate::what_a_run_used_and_cost::numbers::javascript_to_string;
 /// Import the measured usage.
 /// What:
 ///     `RunUsage` holds the spans,
@@ -293,7 +293,7 @@ pub(crate) fn build_run_summary_line(
     // Size words, naming every number the create knew.
     let mut size_parts: Vec<String> = Vec::new();
     if let Some(vcpus) = size.vcpus {
-        size_parts.push(format!("{} vCPUs", javascript_to_string(vcpus)));
+        size_parts.push(format!("{} vCPUs", javascript_number_text(vcpus)));
     }
     if let Some(memory) = size.memory_gib {
         size_parts.push(format!(
@@ -308,7 +308,7 @@ pub(crate) fn build_run_summary_line(
     let size_words = size_parts.join(", ");
     // Processors clause, naming the rented count when known.
     let rented_words = match size.vcpus {
-        Some(vcpus) => format!(" of {}", javascript_to_string(vcpus)),
+        Some(vcpus) => format!(" of {}", javascript_number_text(vcpus)),
         None => String::new(),
     };
     // Memory peak in gibibytes.
@@ -386,8 +386,8 @@ pub(crate) fn build_run_size_advice_line(
         let larger = vcpus * 2.0;
         return Some(format!(
             "mvm: try a larger size next time (about {} vCPUs): the command kept nearly all {} rented vCPUs busy for most of its time, so a larger size would likely cost no more; one run at one size is no proof",
-            javascript_to_string(larger),
-            javascript_to_string(vcpus),
+            javascript_number_text(larger),
+            javascript_number_text(vcpus),
         ));
     }
     if usage.highest_processors <= vcpus * SMALLER_SIZE_HIGHEST_SHARE && vcpus > 1.0 {
@@ -395,8 +395,8 @@ pub(crate) fn build_run_size_advice_line(
         let smaller = 1.0_f64.max((vcpus / 2.0).floor());
         return Some(format!(
             "mvm: try a smaller size next time (about {} vCPUs): at most half of the {} rented vCPUs were ever busy, so a smaller size would cost less; one run at one size is no proof",
-            javascript_to_string(smaller),
-            javascript_to_string(vcpus),
+            javascript_number_text(smaller),
+            javascript_number_text(vcpus),
         ));
     }
     return None;

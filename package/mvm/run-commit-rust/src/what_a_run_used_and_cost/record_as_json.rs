@@ -11,6 +11,19 @@
 //! JSON.stringify(value, null, 2);
 //! ```
 
+/// Import JavaScript number spelling for the file's JSON.
+/// What:
+///     `javascript_number_text` writes numbers as JavaScript's `JSON.stringify` does.
+///     Its sibling is `serde_json`'s number writer,
+/// which writes `1.0` where JavaScript writes `1`.
+/// Why:
+///     The record file is written by `JSON.stringify(file, null, 2)` today.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify(value, null, 2);
+/// ```
+use crate::numbers_as_javascript_writes_them::javascript_number_text;
 /// Import the job identity the stored file carries.
 /// What:
 ///     `RunJob` holds the repository,
@@ -25,19 +38,6 @@
 /// import type { RunJob } from './job.ts';
 /// ```
 use crate::what_a_run_used_and_cost::job::RunJob;
-/// Import JavaScript number spelling for the file's JSON.
-/// What:
-///     `javascript_to_string` writes numbers as JavaScript's `JSON.stringify` does.
-///     Its sibling is `serde_json`'s number writer,
-/// which writes `1.0` where JavaScript writes `1`.
-/// Why:
-///     The record file is written by `JSON.stringify(file, null, 2)` today.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.stringify(value, null, 2);
-/// ```
-use crate::what_a_run_used_and_cost::numbers::javascript_to_string;
 /// Import the JSON serialization trait.
 /// What:
 ///     `Serialize` is what a record or file object implements so the JSON
@@ -335,7 +335,7 @@ impl Formatter for JavascriptNumberFormatter {
         if !value.is_finite() {
             return writer.write_all(b"null");
         }
-        return writer.write_all(javascript_to_string(value).as_bytes());
+        return writer.write_all(javascript_number_text(value).as_bytes());
     }
 }
 

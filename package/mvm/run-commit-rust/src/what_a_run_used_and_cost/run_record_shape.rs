@@ -228,6 +228,5 @@ fn lax_usage<'de, D>(deserializer: D) -> Result<RunUsage, D::Error>
 where
     D: serde::de::Deserializer<'de>,
 {
-    let value = serde_json::Value::deserialize(deserializer)?;
-    return Ok(serde_json::from_value(value).unwrap_or_default());
+    return Ok(as_optional_value(deserializer)?.unwrap_or_default());
 }

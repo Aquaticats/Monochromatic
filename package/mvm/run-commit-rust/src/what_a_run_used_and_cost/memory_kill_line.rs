@@ -10,7 +10,7 @@
 
 /// Import JavaScript number formatting.
 /// What:
-///     `javascript_to_string` writes a number as JavaScript's `String` does.
+///     `javascript_number_text` writes a number as JavaScript's `String` does.
 ///     Its sibling `format!` writes Rust's spelling,
 /// which differs on large numbers.
 /// Why:
@@ -20,7 +20,7 @@
 /// ```ts
 /// String(memoryGiB);
 /// ```
-use crate::what_a_run_used_and_cost::numbers::javascript_to_string;
+use crate::numbers_as_javascript_writes_them::javascript_number_text;
 
 /// What:
 ///     Build the line telling the caller the machine ran out of memory,
@@ -41,7 +41,7 @@ pub fn memory_kill_line_if_any(
     }
     // How much memory the machine had, in words.
     let had = match memory_gib {
-        Some(memory) => format!("{} GiB of memory", javascript_to_string(memory)),
+        Some(memory) => format!("{} GiB of memory", javascript_number_text(memory)),
         None => String::from("the memory it was made with"),
     };
     return Some(format!(

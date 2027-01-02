@@ -1417,10 +1417,7 @@ fn jobs_are_named_as_the_typescript_names_them() {
         ),
         ("emptyWords", String::from("{\"words\":[]}")),
         ("loneDash", format!("{{\"words\":{}}}", json_texts(&["-"]))),
-        (
-            "newlineInWord",
-            format!("{{\"words\":{}}}", format!("[\"one\\ntwo\"]")),
-        ),
+        ("newlineInWord", String::from("{\"words\":[\"one\\ntwo\"]}")),
     ];
     // The normalised-command inputs become whole-job cases: the command
     // field is the normalised command, with the fixture checkout and a
@@ -1430,7 +1427,7 @@ fn jobs_are_named_as_the_typescript_names_them() {
         cases.push(Case {
             kind: "jobOfRun",
             json: format!(
-                "{{\"cwd\":{},\"checkoutTop\":{},\"knownRemoteUrl\":{},{}
+                "{{\"cwd\":{},\"checkoutTop\":{},\"knownRemoteUrl\":{},{}",
                 json_text(nested.as_str()),
                 json_text(top.as_str()),
                 json_text("https://example.invalid/owner/repo.git"),
@@ -1477,10 +1474,10 @@ fn jobs_are_named_as_the_typescript_names_them() {
     // The repository word arrives finished from the caller:
     // the anonymous remote URL when one was resolved, else the
     // checkout folder's basename. Both stand here as direct checks.
-    let (top, nested) = checkout_fixture();
+    let (direct_top, direct_nested) = checkout_fixture();
     let from_remote = job_of_run(
-        nested.as_str(),
-        top.as_str(),
+        direct_nested.as_str(),
+        direct_top.as_str(),
         &["true"],
         None,
         &[],
@@ -1488,8 +1485,15 @@ fn jobs_are_named_as_the_typescript_names_them() {
     );
     assert_eq!(from_remote.repository, "https://known.invalid/r.git");
     assert_eq!(from_remote.package_folder, "package/mvm/cli");
-    let basename = top.rsplit('/').next().unwrap_or_default();
-    let from_basename = job_of_run(top.as_str(), top.as_str(), &["true"], None, &[], basename);
+    let basename = direct_top.rsplit('/').next().unwrap_or_default();
+    let from_basename = job_of_run(
+        direct_top.as_str(),
+        direct_top.as_str(),
+        &["true"],
+        None,
+        &[],
+        basename,
+    );
     assert_eq!(from_basename.repository, basename);
     assert_eq!(from_basename.package_folder, ".");
 }
@@ -1509,14 +1513,15 @@ fn reports_and_records_match_the_typescript_reports_and_records() {
         "{\"command\":\"true\",\"packageFolder\":\".\",\"repository\":\"https://example.invalid/owner/repo.git\"}",
     );
     let usage = usage_fragment(&[("afterCommandSeconds", Some(String::from("0.2")))]);
-    let mut cases: Vec<Case> = Vec::new();
     // Built from usage, with a price, a rental and no kind of its own.
-    cases.push(case(
+    let mut cases: Vec<Case> = vec![case(
         "buildFromUsage",
         &[
             (
                 "created",
-                String::from("{\"rental\":\"spot\",\"size\":{\"hourlyPrice\":{\"amount\":0.036,\"currency\":\"USD\"},\"memoryGiB\":8,\"name\":\"spot\",\"vcpus\":4}}"),
+                String::from(
+                    "{\"rental\":\"spot\",\"size\":{\"hourlyPrice\":{\"amount\":0.036,\"currency\":\"USD\"},\"memoryGiB\":8,\"name\":\"spot\",\"vcpus\":4}}",
+                ),
             ),
             ("date", json_text(date)),
             ("job", job_json.clone()),
@@ -1525,7 +1530,7 @@ fn reports_and_records_match_the_typescript_reports_and_records() {
             ("usage", usage.clone()),
             ("containerProviders", containers.clone()),
         ],
-    ));
+    )];
     // Built from usage, with no size at all and no price.
     cases.push(case(
         "buildFromUsage",
@@ -1643,18 +1648,17 @@ fn reports_and_records_match_the_typescript_reports_and_records() {
             older.date = String::from("2025-12-31T00:00:00.000Z");
             older
         })
-        .to_string()
     );
     let existing_foreign = format!(
         "{{\"version\":1,\"job\":{{\"command\":\"other\",\"packageFolder\":\".\",\"repository\":\"https://example.invalid/owner/repo.git\"}},\"records\":[{}]}}\n",
-        record_value(&record).to_string()
+        record_value(&record)
     );
     let mixed_records = format!(
         "{{\"version\":1,\"records\":[{recordless},{},{},42,{same}]}}\n",
-        record_value(&record).to_string(),
-        format!("{{\"command\":1,\"packageFolder\":\".\",\"repository\":\"x\"}}"),
+        record_value(&record),
+        "{\"command\":1,\"packageFolder\":\".\",\"repository\":\"x\"}",
         recordless = "{\"commandSeconds\":9,\"date\":\"d\"}",
-        same = record_value(&record).to_string(),
+        same = record_value(&record),
     );
     let mut twenty = String::from("{\"version\":1,\"job\":");
     twenty.push_str(job_json.as_str());

@@ -16,7 +16,7 @@
 //! each using only files listed before it:
 //!
 //! - `numbers.rs`:
-//!   JavaScript number spelling and fixed decimals for the lines and the record text.
+//!   lenient readers of stored JSON numbers and texts.
 //! - `machine_facts.rs`:
 //!   the price,
 //!   size and machine facts a create already knows.
@@ -53,6 +53,9 @@
 //!   and the whole updated file text.
 //! - `run_report.rs`:
 //!   building the report lines and record from measured text or usage.
+//!
+//! The JavaScript number writers come from the crate's `numbers_as_javascript_writes_them` folder,
+//! and the SHA-256 hexadecimal text from the crate's `sha256_text` folder.
 
 /// Removing commit hashes and temporary machine names from a command line.
 pub mod command_normalising;
@@ -72,7 +75,7 @@ pub mod machine_facts;
 pub mod memory_kill_counts;
 /// The plain line printed when a process died for memory.
 pub mod memory_kill_line;
-/// JavaScript number spelling for the lines and the record text.
+/// Lenient readers of stored JSON numbers and texts.
 pub mod numbers;
 /// Writing a record as the JSON object a record file stores.
 pub mod record_as_json;

@@ -12,6 +12,7 @@
 //! each using only folders listed before it:
 //!
 //! - `sha256_text/`
+//! - `numbers_as_javascript_writes_them/`
 //! - `sentences_and_exit_statuses/`
 //! - `names_of_a_run/`
 //! - `what_a_command_needs/`
@@ -33,6 +34,9 @@ use monochromatic_empty_home as _;
 
 /// Declare the folder described in its own top comment.
 pub(crate) mod sha256_text;
+
+/// Declare the folder described in its own top comment.
+pub(crate) mod numbers_as_javascript_writes_them;
 
 /// Declare the folder described in its own top comment.
 pub mod sentences_and_exit_statuses;

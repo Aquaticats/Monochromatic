@@ -23,8 +23,9 @@ description = "What one run-commit of mvm decides, sends and says, without knowi
 # Trim and read numbers exactly as JavaScript's String.prototype.trim and Number(text) do.
 monochromatic-javascript-text = { path = "../../javascript-text/core-rust", version = "=0.1.0-alpha.1" }
 # Read and write the record file's JSON, which today's program reads too; preserve_order keeps other scripts' key order.
+# Parses the lock text and the record text as JavaScript's JSON.parse does; float_roundtrip keeps the exact nearest f64.
 # Parses the lock text the caller hands in; the TypeScript reader used JSON.parse.
-serde_json = { workspace = true, features = ["preserve_order"] }
+serde_json = { workspace = true, features = ["preserve_order", "float_roundtrip"] }
 # Derive the record types' JSON fields and read stored records back.
 serde = { workspace = true, features = ["derive"] }
 # Derive the job key as today's createHash('sha256') does; the template digests too.

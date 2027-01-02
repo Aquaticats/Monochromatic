@@ -1,15 +1,12 @@
 //! What:
-//!     Writing numbers as JavaScript does:
-//!     `String(value)` and `value.toFixed(decimals)`,
-//!     and reading stored JSON numbers and texts leniently.
+//!     Reading stored JSON numbers and texts leniently.
 //! Why:
-//!     The summary lines and the record JSON today come from JavaScript number formatting,
-//!     and a stored record with a missing or mistyped field reads as zero or empty text,
+//!     A stored record with a missing or mistyped field reads as zero or empty text,
 //!     as today's reader answers it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! String(value); value.toFixed(decimals);
+//! typeof value === 'number' ? value : 0;
 //! ```
 
 /// Import the deserializer traits the lenient readers pull a JSON value through.
@@ -30,162 +27,6 @@ use serde::{
     Deserialize as _,
     Deserializer,
 };
-
-/// What:
-///     Write a number as JavaScript's `String(value)` does.
-/// Why:
-///     The summary names virtual CPU counts with `String`,
-///     the memory-kill line names the machine's memory with it,
-///     and the record file's numbers take this spelling.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// String(value);
-/// ```
-pub(crate) fn javascript_to_string(value: f64) -> String {
-    if value.is_nan() {
-        return String::from("NaN");
-    }
-    if value.is_infinite() {
-        return if value < 0.0 {
-            String::from("-Infinity")
-        } else {
-            String::from("Infinity")
-        };
-    }
-    if value == 0.0 {
-        return String::from("0");
-    }
-    // JavaScript writes no exponent from one millionth up to (not including) 10^21;
-    // Rust's plain spelling writes the same shortest digits there without an exponent.
-    let magnitude = value.abs();
-    if (1e-6..1e21).contains(&magnitude) {
-        return format!("{value}");
-    }
-    // Outside that range JavaScript writes an exponent with a sign;
-    // Rust's exponent spelling lacks the plus, so add it.
-    let scientific = format!("{value:e}");
-    if scientific.contains("e-") {
-        return scientific;
-    }
-    return scientific.replace('e', "e+");
-}
-
-/// What:
-///     Whether an exact halfway value rounds down to an even last digit
-///     under Rust formatting,
-///     where JavaScript rounds it up.
-/// Why:
-///     Both formatters pick the closest decimal;
-///     they differ only at an exact tie,
-///     and only when the even choice is the lower one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // value * 2 ** (decimals + 1) is an odd integer congruent to 1 modulo 4
-/// ```
-pub(crate) fn tie_rounds_down_to_even(
-    magnitude: f64,
-    decimals: usize,
-) -> bool {
-    if !magnitude.is_finite() || magnitude == 0.0 {
-        return false;
-    }
-    let bits = magnitude.to_bits();
-    let exponent_bits = ((bits >> 52) & 0x7ff) as i32;
-    let fraction = bits & 0x000f_ffff_ffff_ffff;
-    let (significand, exponent) = if exponent_bits == 0 {
-        (fraction, -1074)
-    } else {
-        (fraction | 0x0010_0000_0000_0000, exponent_bits - 1023 - 52)
-    };
-    if significand == 0 {
-        return false;
-    }
-    // The decimal scaling counts two for each decimal and five as an odd factor;
-    // the scaled value is an odd half exactly when its power of two is -1.
-    let trailing = significand.trailing_zeros() as i32;
-    if trailing + exponent + decimals as i32 != -1 {
-        return false;
-    }
-    // The odd if the mantissa after its twos times five to the decimals.
-    let mut five_power: u128 = 1;
-    for _ in 0..decimals {
-        five_power *= 5;
-    }
-    let odd_scaled = u128::from(significand >> trailing) * five_power;
-    // The scorer just below the tie: even means Rust formats the lower choice.
-    return ((odd_scaled - 1) / 2) % 2 == 0;
-}
-
-/// What:
-///     Add one unit of the last place to a plain decimal spelling.
-/// Why:
-///     The tie correction steps the even lower choice up to the choice
-///     JavaScript picks,
-///     carrying through a run of nines if one stands.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // increment the digit string before the decimal point is reinserted
-/// ```
-fn add_one_unit(formatted: &str) -> String {
-    // The spelling as bytes to step through from the last digit.
-    let mut bytes: Vec<u8> = Vec::from(formatted.as_bytes());
-    for index in (0..bytes.len()).rev() {
-        match bytes[index] {
-            b'.' => continue,
-            b'9' => bytes[index] = b'0',
-            _digit => {
-                bytes[index] += 1;
-                return String::from_utf8(bytes).expect("digits stay UTF-8");
-            }
-        }
-    }
-    bytes.insert(0, b'1');
-    return String::from_utf8(bytes).expect("digits stay UTF-8");
-}
-
-/// What:
-///     Write a number as JavaScript's `value.toFixed(decimals)` does.
-/// Why:
-///     The summary prints every time,
-///     processor count,
-///     memory amount and cost to fixed decimals.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// value.toFixed(decimals);
-/// ```
-pub(crate) fn javascript_to_fixed(
-    value: f64,
-    decimals: usize,
-) -> String {
-    if value.is_nan() {
-        return String::from("NaN");
-    }
-    if value.is_infinite() {
-        return if value < 0.0 {
-            String::from("-Infinity")
-        } else {
-            String::from("Infinity")
-        };
-    }
-    if value.abs() >= 1e21 {
-        return javascript_to_string(value);
-    }
-    let magnitude = value.abs();
-    let formatted = format!("{magnitude:.decimals$}");
-    let digits = if tie_rounds_down_to_even(magnitude, decimals) {
-        add_one_unit(formatted.as_str())
-    } else {
-        formatted
-    };
-    if value < 0.0 {
-        return format!("-{digits}");
-    }
-    return digits;
-}
 
 /// What:
 ///     Read one stored number field,
