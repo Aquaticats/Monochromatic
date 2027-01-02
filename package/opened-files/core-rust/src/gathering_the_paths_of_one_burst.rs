@@ -1,7 +1,10 @@
-//! The paths one burst of later starts sent and when they are due for delivery.
-//!
-//! Explorer starts one process for each selected song;
-//! a short quiet window combines their paths into one list.
+//! What:
+//!     The paths one burst of later starts sent and when they are due for delivery.
+//! Why:
+//!     Explorer starts one process for each selected song;
+//!     a short quiet window combines their paths into one list.
+//!     The quiet window is plain Rust so its controls run on Linux,
+//!     while only the Windows server calls it outside tests.
 
 /// Imports the owned path type.
 /// What:
@@ -15,6 +18,19 @@
 /// type PathBuf = string;
 /// ```
 use std::path::PathBuf;
+/// Imports the shared owner of the wake a worker signals.
+/// What:
+///     `Arc` counts owners of one wake across the listener and every worker;
+///     its siblings `Box` and `Rc` own alone or share on one thread only.
+/// Why:
+///     Every worker signals the one wake the listener waits on,
+///     and a worker may outlive the listener briefly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: every object is shared by reference.
+/// ```
+use std::sync::Arc;
 /// Imports the time types and the quiet windows.
 /// What:
 ///     `Duration` is a length of time;
@@ -29,22 +45,6 @@ use std::path::PathBuf;
 use std::time::{
     Duration,
     Instant,
-};
-
-/// Imports the request shape and the path sorter.
-/// What:
-///     `Request` holds the paths and start-playing flag of one burst;
-///     `sort_paths` orders them by case-folded UTF-16 units.
-/// Why:
-///     The gather returns one request and the server delivers it as one open.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Request, sortPaths } from './wire';
-/// ```
-use super::wire::{
-    Request,
-    sort_paths,
 };
 
 /// What:
@@ -72,6 +72,31 @@ const GATHER_QUIET: Duration = Duration::from_millis(100);
 const GATHER_LONGEST: Duration = Duration::from_millis(2000);
 
 /// What:
+///     `ListenerWake` is the signal a worker gives after it adds paths to the gather,
+///     so a listener that waits for the next later start looks at the gather again.
+/// Why:
+///     The Windows listener waits on an event beside the pipe connect and the stop event,
+///     while a Linux control waits on a condition variable,
+///     so the gather asks for the wake without naming the platform's primitive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface ListenerWake { wake(): void }
+/// ```
+pub(crate) trait ListenerWake: Send + Sync {
+    /// What:
+    ///     `wake` tells the listener that paths were added.
+    /// Why:
+    ///     The listener's wait ends at once instead of at the next connection.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// wake(): void;
+    /// ```
+    fn wake(&self);
+}
+
+/// What:
 ///     `Gather` holds paths received in one burst and decides when to deliver them.
 /// Why:
 ///     Explorer starts one process per selected song;
@@ -79,7 +104,7 @@ const GATHER_LONGEST: Duration = Duration::from_millis(2000);
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class Gather { paths: string[]; hasPending: boolean; first: Instant; last: Instant; }
+/// class Gather { paths: string[]; hasPending: boolean; first: Instant; last: Instant; wake: ListenerWake; }
 /// ```
 pub(crate) struct Gather {
     /// The paths received since the last delivery.
@@ -93,6 +118,9 @@ pub(crate) struct Gather {
     first: Instant,
     /// When the most recent request of this burst arrived.
     last: Instant,
+    /// The listener's wake,
+    /// signalled after every added request.
+    wake: Arc<dyn ListenerWake>,
 }
 
 /// Methods of `Gather`.
@@ -104,11 +132,12 @@ impl Gather {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// static new(initial: string[], startPlaying: boolean): Gather
+    /// static new(initial: string[], startPlaying: boolean, wake: ListenerWake): Gather
     /// ```
     pub(crate) fn new(
         initial: Vec<PathBuf>,
         start_playing: bool,
+        wake: Arc<dyn ListenerWake>,
     ) -> Gather {
         // What:     `now` is the single arrival time for an initial nonempty path list.
         // Why:      Initial paths start the same quiet window as a client request.
@@ -139,6 +168,7 @@ impl Gather {
             start_playing: start_playing && has_initial,
             first: now,
             last: now,
+            wake,
         };
     }
 
@@ -212,6 +242,15 @@ impl Gather {
         // this.last = now;
         // ```
         self.last = now;
+        // What:     `self.wake.wake()` tells the listener that paths were added.
+        // Why:      A listener that already looked at the gather waits for its own events,
+        //           and only this wake makes it look again before any later start connects.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.wake.wake();
+        // ```
+        self.wake.wake();
     }
 
     /// What:
@@ -275,15 +314,15 @@ impl Gather {
     }
 
     /// What:
-    ///     `take_if_due` takes and sorts the pending paths and start-playing flag when their deadline has passed.
+    ///     `take_if_due` takes the pending paths and start-playing flag when their deadline has passed.
     /// Why:
-    ///     The server loop turns a due burst into one opened value.
+    ///     The server loop turns a due burst into one opened value and sorts its paths.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// takeIfDue(): Request | undefined
+    /// takeIfDue(): [paths: string[], startPlaying: boolean] | undefined
     /// ```
-    pub(crate) fn take_if_due(&mut self) -> Option<Request> {
+    pub(crate) fn take_if_due(&mut self) -> Option<(Vec<PathBuf>, bool)> {
         // What:     `deadline` is the burst's due time, or nothing.
         // Why:      The check below compares now with it.
         //
@@ -322,9 +361,9 @@ impl Gather {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const paths = this.paths; this.paths = []; this.hasPending = false;
+        // const paths = this.paths; this.paths = [];
         // ```
-        let mut paths: Vec<PathBuf> = std::mem::take(&mut self.paths);
+        let paths: Vec<PathBuf> = std::mem::take(&mut self.paths);
         // What:     `start_playing` is true when any request in the burst asked to play.
         // Why:      The flag travels without songs too, and one visit carries the wish of any request in the burst.
         //
@@ -342,25 +381,26 @@ impl Gather {
         // ```
         self.has_pending = false;
         self.start_playing = false;
-        // What:     Sorts the paths into the stable case-insensitive order.
-        // Why:      Explorer's process start order does not decide the list order.
+        // What:     Returns the paths and start-playing flag.
+        // Why:      The server sorts the paths and delivers them as one open.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // paths.sort(comparePaths);
+        // return [paths, startPlaying];
         // ```
-        sort_paths(&mut paths);
-        // What:     Returns the sorted paths and start-playing flag.
-        // Why:      The server delivers them as one open.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { paths, startPlaying };
-        // ```
-        return Some(Request {
-            paths,
-            start_playing,
-            complete: false,
-        });
+        return Some((paths, start_playing));
     }
 }
+
+/// What:
+///     `mod tests` declares the controls for the quiet window.
+/// Why:
+///     The quiet-time decision is plain Rust tested on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `gathering_the_paths_of_one_burst_tests.rs` beside this file.
+/// ```
+#[cfg(test)]
+#[path = "gathering_the_paths_of_one_burst_tests.rs"]
+mod tests;
