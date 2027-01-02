@@ -17,6 +17,7 @@
 
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_message::read_resolved_by_pass;
 use crate::names_kept_from_the_earlier_release::the_provider_that_asks_real_git_for_a_repository_fact::repository_facts_git_provider::GitFacts;
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_abort_discard_rerere::paths_a_recorded_rerere_resolution_put_there;
 /// The interface whose `location` names the Git directory of this invocation.
 /// What:
 ///     `RepositoryFacts` answers the repository location every fact asks for.
@@ -81,6 +82,34 @@ fn diff_arguments(
     literal.push(native.as_os_str());
     arguments.push(literal);
     return Some(arguments);
+}
+
+/// What:
+///  The worktree and index paths kept when a recorded rerere postimage
+///  or the word pass's own staged resolution is Git's own work.
+/// Why:
+///  The abort carve-out reads both lists once and asks these comparisons in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [worktree, index] = withoutGitsOwnResolutions(facts, autoMerge, worktreePaths, indexPaths);
+/// ```
+pub(super) fn without_gits_own_resolutions(
+    facts: &mut GitFacts,
+    auto_merge: &str,
+    worktree_paths: Vec<Vec<u8>>,
+    index_paths: Vec<Vec<u8>>,
+) -> (Vec<Vec<u8>>, Vec<Vec<u8>>) {
+    let rerere = paths_a_recorded_rerere_resolution_put_there(facts, worktree_paths.as_slice());
+    let worktree: Vec<Vec<u8>> = worktree_paths
+        .into_iter()
+        .filter(|path| return !rerere.contains(path))
+        .collect();
+    let excused = paths_the_second_pass_resolved(facts, auto_merge, worktree.as_slice(), index_paths.as_slice());
+    return (
+        worktree.into_iter().filter(|path| return !excused.contains(path)).collect(),
+        index_paths.into_iter().filter(|path| return !excused.contains(path)).collect(),
+    );
 }
 
 /// What:

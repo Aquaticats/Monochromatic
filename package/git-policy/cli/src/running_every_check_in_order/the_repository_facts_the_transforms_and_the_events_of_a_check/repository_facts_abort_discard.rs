@@ -139,37 +139,16 @@ pub(crate) fn work_beside_the_recorded_result(
         queries[1].clone(),
         "the staged paths this command would discard",
     )?;
-    let mut worktree_paths: Vec<Vec<u8>> = listed_paths(&first)?;
+    let worktree_paths: Vec<Vec<u8>> = listed_paths(&first)?;
     let index_paths: Vec<Vec<u8>> = listed_paths(&second)?;
-    // A path whose file is exactly the postimage a recorded rerere resolution put there is Git's own work,
-    //  not the person's: anything else, or anything that cannot be compared, stays counted as theirs.
-    if !worktree_paths.is_empty() {
-        let excused: Vec<Vec<u8>> =
-            crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_abort_discard_rerere::paths_a_recorded_rerere_resolution_put_there(
-                facts,
-                worktree_paths.as_slice(),
-            );
-        worktree_paths = worktree_paths
-            .into_iter()
-            .filter(|path| return !excused.contains(path))
-            .collect();
-    }
-    let excused: Vec<Vec<u8>> =
-        crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_abort_discard_second_pass::paths_the_second_pass_resolved(
+    return Ok(Some(
+        crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_abort_discard_second_pass::without_gits_own_resolutions(
             facts,
             auto_merge.as_str(),
-            worktree_paths.as_slice(),
-            index_paths.as_slice(),
-        );
-    let worktree_kept: Vec<Vec<u8>> = worktree_paths
-        .into_iter()
-        .filter(|path| return !excused.contains(path))
-        .collect();
-    let index_kept: Vec<Vec<u8>> = index_paths
-        .into_iter()
-        .filter(|path| return !excused.contains(path))
-        .collect();
-    return Ok(Some((worktree_kept, index_kept)));
+            worktree_paths,
+            index_paths,
+        ),
+    ));
 }
 
 /// What:
