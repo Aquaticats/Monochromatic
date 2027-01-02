@@ -183,11 +183,19 @@ use super::pictures;
 pub use names_of_the_pictures_in_the_baked_sheets::{ALL, Fired, Pic};
 /// What:
 ///     `packing_the_sheets_the_way_the_graphics_card_reads_them` holds the block packing of the sheets,
-///     the mip helpers `halve` and `array_image` and the array picture builder.
+///     and `array_image` builds one picture with several layers from it.
 /// Why:
-///     `cutting_small_pictures_of_planes_out_of_the_sheets_for_the_instruments` and `closeups.rs` need the packing,
-///     the halving and the array picture builder.
-pub(crate) use packing_the_sheets_the_way_the_graphics_card_reads_them::{array_image, halve};
+///     The small pictures of the instruments,
+///     the start of the renderer and `closeups.rs` build their pictures with it.
+pub(crate) use packing_the_sheets_the_way_the_graphics_card_reads_them::array_image;
+/// What:
+///     `halve` makes the next smaller copy of a picture.
+/// Why:
+///     Only the close-up pictures need it outside that file,
+///     and they are left out on Android,
+///     where this line would bring in a name nobody uses.
+#[cfg(not(target_os = "android"))]
+pub(crate) use packing_the_sheets_the_way_the_graphics_card_reads_them::halve;
 /// What:
 ///     `Packing` is the choice between computer blocks,
 ///     phone blocks and no packing.
