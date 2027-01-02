@@ -1,7 +1,5 @@
 //! Reading complete log pages and waiting for a detached script's status line.
 
-/// Import the guest backend record that spells the log commands.
-use crate::guest_options_backend::GuestBackend;
 /// Import the host command bound each page read and log pull runs under.
 use crate::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
 /// Import the guest facts record naming the guest that a log follower watches.
@@ -13,12 +11,6 @@ use crate::guest_script_machine_gone::{
     machine_command_no_machine_words,
     machine_gone_sentence,
 };
-/// Import the `DONE=` status reader and the ended-line predicate that decide whether a page ended the script.
-use crate::guest_script_script_text::{
-    DoneStatus,
-    done_status_of,
-    ended_line_holds,
-};
 /// Import the rented machine refusal type the follower answers when a log cannot be read.
 use crate::remote_machine_error::RentedMachineError;
 /// Import the helper that reads the last line of a page's text.
@@ -26,13 +18,21 @@ use crate::remote_machine_log_pages::{
     FOLLOW_PAGE_BYTES,
     tail_line_of,
 };
-/// Import the injectable program runner trait the log commands run through.
-use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
 /// Import the not-run marker and its line sorter that the follower keeps out of summary lines.
 use crate::rented_options_not_run_controls::{
     CONTROL_NOT_RUN_MARK,
     not_run_control_lines_from_lines_of,
 };
+/// Import the guest backend record that spells the log commands.
+use git_policy_rented_try::guest_options_backend::GuestBackend;
+/// Import the `DONE=` status reader and the ended-line predicate that decide whether a page ended the script.
+use git_policy_rented_try::guest_script_script_text::{
+    DoneStatus,
+    done_status_of,
+    ended_line_holds,
+};
+/// Import the injectable program runner trait the log commands run through.
+use git_policy_rented_try::remote_machine_program_runner::RemoteMachineProgramRunner;
 /// Import the clock pieces:
 /// the follower compares the current time against the epoch to bound its wait.
 use std::time::{

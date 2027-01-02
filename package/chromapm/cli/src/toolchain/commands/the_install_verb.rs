@@ -23,6 +23,11 @@
 
 /// Imports the `clap` type for reading a parsed command line.
 use clap::ArgMatches;
+/// Imports the borrowed path type the two failed-tool options name files by.
+use std::path::Path;
+
+/// Imports the two steps that write the failed tools and put back their old lock rows.
+use super::super::a_failed_tool_keeps_its_old_row::write_the_failed_tools_and_hold_back_their_rows;
 
 /// Imports `is_ci` from `super::super::ci_detect`.
 use super::super::ci_detect::is_ci;
@@ -176,6 +181,17 @@ pub(super) fn install_verb(
     let lockfile_only: bool = matches.get_flag("lockfile-only");
     let offline: bool = matches.get_flag("offline");
     let background: bool = matches.get_flag("background");
+    // What: the two paths of the options that hold back only the tools that failed, when both were given.
+    // Why: clap requires each option beside the other, and no other run writes the failed-tools file or moves a row back.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const oldLock = matches.getOne('failed-tools-keep-their-rows-of');
+    // const failedFile = matches.getOne('write-failed-tools');
+    // ```
+    let old_lock_for_failed: Option<&String> =
+        matches.get_one::<String>("failed-tools-keep-their-rows-of");
+    let failed_tools_file: Option<&String> = matches.get_one::<String>("write-failed-tools");
     if background && !frozen_flag {
         return report(&super::super::error::ToolchainError::config(
             "--background requires --frozen-lockfile",
@@ -320,6 +336,29 @@ pub(super) fn install_verb(
                 shown_in_a_sentence(&scope.exposure_dir)
             ));
             crate::notices::report(&format_sync_report(&sync_report));
+            // What: the failed tools' JSON file, and the old lock rows put back for them.
+            // Why: with both options, one tool that cannot be installed leaves every other moved row new and ends the command as a success.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const heldBack = oldLock && failedFile
+            //   ? writeTheFailedToolsAndHoldBackTheirRows(scope, syncReport.failed, oldLock, failedFile)
+            //   : false;
+            // ```
+            let failed_tools_held_back: bool = match (old_lock_for_failed, failed_tools_file) {
+                (Some(old_lock), Some(failed_file)) => {
+                    match write_the_failed_tools_and_hold_back_their_rows(
+                        scope,
+                        &sync_report.failed,
+                        Path::new(old_lock.as_str()),
+                        Path::new(failed_file.as_str()),
+                    ) {
+                        Ok(held_back) => held_back,
+                        Err(error) => return report(&error),
+                    }
+                }
+                _ => false,
+            };
             let relink: bool = background
                 && the_folder_needs_relinking(scope.root.as_path(), scope.home.as_path(), env);
             if !missing.is_empty() || relink {
@@ -378,7 +417,10 @@ pub(super) fn install_verb(
             if let Err(error) = leave_the_marker(scope) {
                 return report(&error);
             }
-            i32::from(!sync_report.failed.is_empty())
+            if failed_tools_held_back {
+                return 0;
+            }
+            return i32::from(!sync_report.failed.is_empty());
         }
         Err(error) => report(&error),
     };

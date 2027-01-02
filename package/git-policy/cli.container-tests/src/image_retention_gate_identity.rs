@@ -24,7 +24,7 @@
 /// ```ts
 /// import { basename } from 'node:path';
 /// ```
-use crate::guest_script_host_paths::basename_posix;
+use git_policy_rented_try::guest_script_host_paths::basename_posix;
 
 /// Label every container of one gate run carries.
 ///

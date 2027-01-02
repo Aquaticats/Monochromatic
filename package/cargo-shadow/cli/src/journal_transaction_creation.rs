@@ -90,6 +90,20 @@ use std::sync::atomic::{
     AtomicU64,
     Ordering,
 };
+/// What:
+/// `use std::time::{Duration, Instant};` imports a length of time and a clock reading.
+/// Why:
+/// A command waiting for another run's workspace lock stops at a deadline,
+/// so it never waits forever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const deadline = Date.now() + duration;
+/// ```
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// What:
 /// `use rustix::fs::{FlockOperation, flock};` imports the lock call and its operation.
@@ -409,6 +423,46 @@ pub fn take_workspace(root: &Path) -> io::Result<Result<File, String>> {
             holder
         }
     )));
+}
+
+/// How long a command that must change lockfiles waits for another run's workspace lock.
+/// Delegated pick under the owner's "nothing should ever wait forever or indefinitely":
+/// the longest bound one cargo call already has (`CARGO_CALL_SECONDS`),
+/// whose measurement and delegated pick stand beside it in `cargo_run.rs`.
+pub(crate) const WORKSPACE_LOCK_WAIT: Duration =
+    Duration::from_secs(crate::cargo_run::CARGO_CALL_SECONDS);
+
+/// What:
+/// `pub(crate) fn take_workspace_waiting(root: &Path) -> io::Result<Result<File, String>>` takes the workspace lock,
+/// retrying until `WORKSPACE_LOCK_WAIT` passes,
+/// and answers the last holder's message when the deadline ends.
+/// Why:
+/// Two cargo commands started together for different crates or the same crate each need the workspace lock;
+/// refusing one at once made it fall back to an unchecked run that put its renewed lockfile back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeWorkspaceWaiting(root: string): File | string
+/// ```
+pub(crate) fn take_workspace_waiting(root: &Path) -> io::Result<Result<File, String>> {
+    // The moment after which this call stops asking for the lock.
+    let deadline: Instant = Instant::now() + WORKSPACE_LOCK_WAIT;
+    loop {
+        // Borrow `root`: lends the value without copying or giving it away.
+        match take_workspace(root)? {
+            // `Ok(...)`: the lock was taken.
+            Ok(held) => return Ok(Ok(held)),
+            // `Err(...)`: another run holds it; wait while the deadline allows and try again.
+            Err(message) => {
+                let now: Instant = Instant::now();
+                if now >= deadline {
+                    return Ok(Err(message));
+                }
+                // Sleep only for what is left, so the wait ends at its deadline.
+                std::thread::sleep(crate::bounded_run::POLL_INTERVAL.min(deadline - now));
+            }
+        }
+    }
 }
 
 #[cfg(test)]

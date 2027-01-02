@@ -395,7 +395,7 @@ The 13 crossed import edges that bring the 24,567 unopened lines in are:
 ## Shape in Rust: folders in layers
 
 Since 2027-01-01 the layers that only calculate stand in a crate of their own,
-`package/mvm/run-commit-rust`,
+`package/run-commit/core-rust`,
 which depends on nothing that knows a provider,
 so the compiler refuses what would mix one in.
 Its folders are the layers named here:
