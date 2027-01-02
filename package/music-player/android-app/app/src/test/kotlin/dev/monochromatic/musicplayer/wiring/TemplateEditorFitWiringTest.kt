@@ -275,6 +275,19 @@ class TemplateEditorFitWiringTest {
         }
     }
 
+    /** PROBE temporary: prints row bounds. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun probeRows() {
+        /** The focused state whose caret sits inside tf(. */
+        val state = stateWith(HELP_TEMPLATE, HELP_CARET, focused = true)
+        showScene(state, NARROW_PANE_WIDTH_DP, ORDINARY_TEXT_SCALE)
+        for (tag in listOf("field-fold", "support-area", "help-block", "fields-heading-fold")) {
+            /** Nodes with that tag. */
+            val nodes = composeTestRule.onAllNodesWithTag(tag, useUnmergedTree = true)
+            println("PROBE tag $tag " + if (nodes.fetchSemanticsNodes().isEmpty()) "none" else "${nodes[0].getUnclippedBoundsInRoot()}")
+        }
+    }
+
     /** A three-line template keeps all three lines inside the field box. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aThreeLineTemplateFitsInsideTheFieldBox() {
