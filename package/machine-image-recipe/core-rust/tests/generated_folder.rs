@@ -72,7 +72,8 @@ fn link_package(
 /// What:
 ///     Makes a generator folder whose bare imports find the repository's workspace packages.
 /// Why:
-///     The test runs the real generator from a clean checkout without installing packages.
+///     The test runs the real generator from a clean checkout without installing packages,
+///     and Node strips types only outside a `node_modules` path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -84,21 +85,28 @@ fn generator_script(
 ) -> PathBuf {
     let generator = workspace.join("generator");
     let dev_folder = generator.join("node_modules").join("@monochromatic-dev");
+    let generator_src = generator.join("src");
     fs::create_dir_all(dev_folder.as_path()).expect("make the generator module folder");
+    fs::create_dir_all(generator_src.as_path()).expect("make the generator source folder");
     fs::write(
         generator.join("package.json").as_path(),
         b"{\"type\": \"module\"}\n",
     )
     .expect("write the generator package type");
-    symlink(
-        repository
-            .join("package")
-            .join("mvm")
-            .join("dev-tools-recipe")
-            .join("src"),
-        generator.join("src"),
-    )
-    .expect("link the generator source");
+    let source = repository
+        .join("package")
+        .join("mvm")
+        .join("dev-tools-recipe")
+        .join("src");
+    let entries = fs::read_dir(source.as_path()).expect("list the generator source");
+    for entry_result in entries {
+        let entry = entry_result.expect("read a generator source entry");
+        let file_type = entry.file_type().expect("read a generator source type");
+        if file_type.is_file() {
+            fs::copy(entry.path(), generator_src.join(entry.file_name()))
+                .expect("copy one generator source file");
+        }
+    }
     link_package(
         dev_folder.as_path(),
         "shell-argument-core",
@@ -126,7 +134,7 @@ fn generator_script(
             .join("core")
             .as_path(),
     );
-    return generator.join("src").join("write-recipe.ts");
+    return generator_src.join("write-recipe.ts");
 }
 
 /// What:
@@ -137,7 +145,7 @@ fn generator_script(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function generateInto(script: string, repository: string, out: string) { spawnSync('node', ['--preserve-symlinks', script, '--root', repository, '--out', out]); }
+/// function generateInto(script: string, repository: string, out: string) { spawnSync('node', [script, '--root', repository, '--out', out]); }
 /// ```
 fn generate_into(
     script: &Path,
@@ -145,8 +153,6 @@ fn generate_into(
     out: &Path,
 ) {
     let output = Command::new("node")
-        .arg("--preserve-symlinks")
-        .arg("--preserve-symlinks-main")
         .arg(script.as_os_str())
         .arg("--root")
         .arg(repository.as_os_str())
