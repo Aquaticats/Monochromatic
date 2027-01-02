@@ -37,6 +37,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -353,9 +354,9 @@ class GeneratedPlayerHeadersWiringTest {
             }
         }
         composeTestRule.waitForIdle()
-        /** Bounds of both pane titles, as drawn. */
+        /** Bounds of both pane titles, which speak the whole folder name (D226). */
         fun titleTops(): List<Float> = composeTestRule
-            .onAllNodes(hasText(FOLDER_NAME), useUnmergedTree = true)
+            .onAllNodes(hasContentDescription(FOLDER_NAME), useUnmergedTree = true)
             .fetchSemanticsNodes()
             .map { node -> node.boundsInRoot.top }
         /** Title tops before the band arrives, which must touch the band for the control to mean anything. */
@@ -556,7 +557,7 @@ class GeneratedPlayerHeadersWiringTest {
         composeTestRule.waitForIdle()
         /** Height in dp of the pane title at the default size. */
         val defaultHeight: Float = composeTestRule
-            .onNode(hasText(FOLDER_NAME), useUnmergedTree = true)
+            .onNode(hasContentDescription(FOLDER_NAME), useUnmergedTree = true)
             .getUnclippedBoundsInRoot().height.value
         composeTestRule.runOnIdle {
             sizes.value = TextSizes.Default.with(TextSizeElement.PANE_TITLE, MAXIMUM_SP)
@@ -564,7 +565,7 @@ class GeneratedPlayerHeadersWiringTest {
         composeTestRule.waitForIdle()
         /** Height in dp of the pane title at the larger saved size. */
         val largerHeight: Float = composeTestRule
-            .onNode(hasText(FOLDER_NAME), useUnmergedTree = true)
+            .onNode(hasContentDescription(FOLDER_NAME), useUnmergedTree = true)
             .getUnclippedBoundsInRoot().height.value
         assertTrue(
             "the pane title height $largerHeight dp at $MAXIMUM_SP sp is not larger than $defaultHeight dp " +
