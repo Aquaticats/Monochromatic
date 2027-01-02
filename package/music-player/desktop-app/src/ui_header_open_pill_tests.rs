@@ -27,6 +27,7 @@ use i_slint_backend_testing::{
 use slint::ComponentHandle;
 
 use crate::AppWindow;
+use crate::ui_render_support::Rendered;
 use crate::ui_test_support::{
     fresh_window_at,
     load_library,
@@ -563,6 +564,127 @@ fn a_long_open_header_title_is_cut_in_the_middle_at_a_narrow_width() {
         .filter(|element| return element.accessible_role() == Some(AccessibleRole::Button))
         .count();
     assert_eq!(heard, 1, "the trigger speaks the whole folder name once");
+}
+
+/// What:
+/// `ink_in` counts the pixels inside `rect` that differ clearly from the rect's corner pixel.
+/// Why:
+/// a drawn word is ink on the pill's flat colour,
+/// so its pixel count rises and falls with the words actually drawn.
+fn ink_in(
+    frame: &crate::ui_render_support::Frame,
+    rect: (f32, f32, f32, f32),
+) -> usize {
+    // What:
+    // `background` is the pixel at the box's top-left corner, inside the pill but off the glyphs.
+    // Why:
+    // ink is whatever differs from the flat pill colour around the word.
+    let background = frame.at(rect.0 as usize, rect.1 as usize);
+    let mut ink = 0;
+    for y in rect.1 as usize..(rect.1 + rect.3) as usize {
+        for x in rect.0 as usize..(rect.0 + rect.2) as usize {
+            let pixel = frame.at(x, y);
+            if pixel
+                .iter()
+                .zip(background.iter())
+                .any(|(ink_byte, flat_byte)| return ink_byte.abs_diff(*flat_byte) > 60)
+            {
+                ink += 1;
+            }
+        }
+    }
+    return ink;
+}
+
+/// D226:
+/// the three Open forms draw their words,
+/// and a long title's tail ink reaches the end of its room.
+/// When `MUSIC_PLAYER_HEADER_PICTURES` names a folder,
+/// each form's header band is also saved there as a picture.
+#[test]
+fn the_open_header_picture_shows_the_three_forms_and_the_middle_cut() {
+    // What:
+    // `forms` pairs each folder with the picture its header band saves as.
+    // Why:
+    // one folder per form keeps every picture's reason readable.
+    let forms: [(&str, &str); 3] = [
+        (FITTING_FOLDER, "open-folder.png"),
+        (MIDDLE_FOLDER, "open-short.png"),
+        (STAYS_CUT_FOLDER, "open-picture.png"),
+    ];
+    // What:
+    // `label_inks` is the drawn word's ink count in each form, in `forms` order.
+    // Why:
+    // `Open` must ink less than `Open folder`, and the picture alone none at all.
+    let mut label_inks: Vec<usize> = Vec::new();
+    for (folder, picture) in forms {
+        let rendered = Rendered::new(360, 900);
+        rendered.app.set_folded_title(folder.into());
+        let frame = rendered.frame_image_after(16);
+        // What:
+        // `label_ink` is the ink inside the drawn label's box, or zero when no label is drawn.
+        // Why:
+        // the glyph-only form draws no word beside its picture.
+        let label_ink = if label_count(&rendered.app, "CoverTopRow") == 1 {
+            ink_in(
+                &frame,
+                box_of(&pill_part(&rendered.app, "CoverTopRow", "OpenPill::open-label")),
+            )
+        } else {
+            0
+        };
+        label_inks.push(label_ink);
+        if folder == STAYS_CUT_FOLDER {
+            // What:
+            // `title_box` is the cut title's drawn box.
+            // Why:
+            // the name's own end must ink the box's last columns, not vanish at an end cut.
+            let mut title_boxes = collapsed(&rendered.app, "CoverTopRow::title");
+            assert_eq!(title_boxes.len(), 1, "exactly one folded title");
+            let title_box = title_boxes.remove(0);
+            let tail = (
+                title_box.0 + title_box.2 - 24.0,
+                title_box.1,
+                24.0,
+                title_box.3,
+            );
+            assert!(
+                ink_in(&frame, tail) > 10,
+                "the cut title's tail letters are drawn at its right end"
+            );
+        }
+        // What:
+        // `pictures` is the folder the run's environment names for the header pictures.
+        // Why:
+        // a reader of the report looks at the drawn forms,
+        // which no assertion can show them.
+        if let Ok(folder_path) = std::env::var("MUSIC_PLAYER_HEADER_PICTURES") {
+            std::fs::create_dir_all(&folder_path).expect("the picture folder is made");
+            // What:
+            // `band` holds the header band's pixels, eighty rows from the window's top.
+            // Why:
+            // the forms stand in the band,
+            // and the rest of the window would only bury them.
+            let mut band: Vec<u8> = Vec::with_capacity(360 * 80 * 3);
+            for y in 0..80_usize {
+                for x in 0..360_usize {
+                    band.extend_from_slice(&frame.at(x, y));
+                }
+            }
+            let image: image::ImageBuffer<image::Rgb<u8>, Vec<u8>> =
+                image::ImageBuffer::from_raw(360, 80, band).expect("the band is 360 by 80");
+            image
+                .save_with_format(
+                    std::path::Path::new(&folder_path).join(picture),
+                    image::ImageFormat::Png,
+                )
+                .expect("the header picture is written");
+        }
+    }
+    assert!(
+        label_inks[0] > label_inks[1] && label_inks[1] > 10 && label_inks[2] == 0,
+        "the drawn words ink down from full to short to none: {label_inks:?}"
+    );
 }
 
 /// D139:

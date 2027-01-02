@@ -61,6 +61,12 @@ private const val FOLDER: String = "Aster Vale"
 /** Invented folder name that is cut beside the Open action at the narrow width. */
 private const val LONG_FOLDER: String = "Aster Vale Studio and the long way home"
 
+/** Cover width where the middle folder fits beside the short Open word alone (D226). */
+private const val SHORT_FORM_DP: Int = 420
+
+/** Invented folder name that fits beside the short Open word at the short width. */
+private const val SHORT_FORM_FOLDER: String = "Aster Vale Records"
+
 /** App theme window qualifiers wide enough for every stage, light. */
 private const val LIGHT_WINDOW: String = "w1200dp-h400dp-mdpi"
 
@@ -236,6 +242,30 @@ class HeaderShotsTest {
         val folder = outputFolder()
         drawCover(NARROW_DP, title = LONG_FOLDER)
         shoot(folder, "cover-narrow-light-100-long-title")
+    }
+
+    @Test
+    fun coverOpenFolderForm() {
+        /** Output folder of the run. */
+        val folder = outputFolder()
+        drawCover(WIDE_DP, title = SHORT_FORM_FOLDER)
+        shoot(folder, "cover-open-folder-form")
+    }
+
+    @Test
+    fun coverOpenShortForm() {
+        /** Output folder of the run. */
+        val folder = outputFolder()
+        drawCover(SHORT_FORM_DP, title = SHORT_FORM_FOLDER)
+        shoot(folder, "cover-open-short-form")
+    }
+
+    @Test
+    fun coverOpenPictureForm() {
+        /** Output folder of the run. */
+        val folder = outputFolder()
+        drawCover(NARROW_DP, title = LONG_FOLDER)
+        shoot(folder, "cover-open-picture-form")
     }
 
     @Test
