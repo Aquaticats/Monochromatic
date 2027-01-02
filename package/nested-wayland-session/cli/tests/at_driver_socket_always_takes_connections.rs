@@ -787,9 +787,9 @@ fn a_silent_client_stays_connected_and_a_partial_request_hears_an_answer() {
 ///  so the test names the one free number below the limit it sets.
 fn open_descriptor_numbers(pid: u32) -> BTreeSet<u64> {
     let mut open: BTreeSet<u64> = BTreeSet::new();
-    for entry in fs::read_dir(format!("/proc/{pid}/fd")).expect("reading the server's descriptors")
+    for listed in fs::read_dir(format!("/proc/{pid}/fd")).expect("reading the server's descriptors")
     {
-        let entry = entry.expect("reading one server descriptor entry");
+        let entry = listed.expect("reading one server descriptor entry");
         if let Some(number) = entry
             .file_name()
             .to_str()

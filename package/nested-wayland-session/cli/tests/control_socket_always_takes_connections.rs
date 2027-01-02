@@ -315,9 +315,9 @@ fn the_control_socket_takes_a_new_client_in_each_of_the_six_states() {
 ///  so the test names the one free number below the limit it sets.
 fn open_descriptor_numbers(pid: u32) -> BTreeSet<u64> {
     let mut open: BTreeSet<u64> = BTreeSet::new();
-    for entry in fs::read_dir(format!("/proc/{pid}/fd")).expect("reading the server's descriptors")
+    for listed in fs::read_dir(format!("/proc/{pid}/fd")).expect("reading the server's descriptors")
     {
-        let entry = entry.expect("reading one server descriptor entry");
+        let entry = listed.expect("reading one server descriptor entry");
         if let Some(number) = entry
             .file_name()
             .to_str()
@@ -401,20 +401,7 @@ fn descriptors_below_limit(
     pid: u32,
     limit: u64,
 ) -> usize {
-    let mut count: usize = 0;
-    for entry in fs::read_dir(format!("/proc/{pid}/fd")).expect("reading the server's descriptors")
-    {
-        let entry = entry.expect("reading one server descriptor entry");
-        if let Some(number) = entry
-            .file_name()
-            .to_str()
-            .and_then(|text| return text.parse::<u64>().ok())
-            && number < limit
-        {
-            count += 1;
-        }
-    }
-    return count;
+    return open_descriptor_numbers(pid).range(..limit).count();
 }
 
 /// A started session killed with its process group when the test ends.
