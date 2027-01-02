@@ -58,13 +58,11 @@ use monochromatic_mvm_run_commit::sentences_and_exit_statuses::{
 
 /// Import the shared Beam runner and its remedy sentence.
 /// What:
-///     `BeamCommand` and `BEAM_REMEDY` name the configured client and its
-///     missing-program advice,
+///     `BeamCommand` and `BEAM_REMEDY` name the configured client and its missing-program advice,
 ///     and `run_with` makes one `--json` call with a deadline.
 ///     Their sibling is this module's streaming call.
 /// Why:
-///     The streaming sending and the short status question start the same
-///     configured client.
+///     The streaming sending and the short status question start the same configured client.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -78,11 +76,9 @@ use crate::beam::beam_list_command::{
 
 /// Import the end-marker wrapper,
 /// gone-words check,
-/// deadline words and
-/// gone listing resolution shared with `beam exec`.
+/// deadline words and gone listing resolution shared with `beam exec`.
 /// What:
-///     `beam_script_with_end_marker` wraps the script so its end stands in
-///     standard error,
+///     `beam_script_with_end_marker` wraps the script so its end stands in standard error,
 ///     `beam_client_ends_with_gone_words` spots Beam's own gone line,
 ///     `deadline_message` words a deadline,
 ///     and `gone_resolution` asks the listing once after gone words.
@@ -90,8 +86,7 @@ use crate::beam::beam_list_command::{
 ///     which words the same resolution for its callers.
 /// Why:
 ///     Both streaming calls strip the marker,
-/// spot the same gone words and
-///     ask the same listing,
+/// spot the same gone words and ask the same listing,
 /// so the pieces stand in one place.
 ///
 /// In TS you'd write (pseudocode):
@@ -107,12 +102,10 @@ use crate::beam::beam_exec_words::{
     gone_resolution,
 };
 
-/// Import the configured Beam client reader and the machine name prefix.
+/// Import the configured Beam client reader.
 /// What:
-///     `parse_beam_command` reads the client executable and its leading words
-///     from the environment,
-///     and `VM_PREFIX` is the prefix Beam knows every machine by.
-///     Their sibling is `run_with`,
+///     `parse_beam_command` reads the client executable and its leading words from the environment.
+///     Its sibling is `run_with`,
 ///     which runs one captured Beam call.
 /// Why:
 ///     One sending takes only a machine name and a script,
@@ -121,20 +114,32 @@ use crate::beam::beam_exec_words::{
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { beamCommand } from './config.ts';
-/// import { fullBeamNameOf } from '../run-commit/commit-source.ts';
 /// ```
 use crate::beam::beam_list_command::parse_beam_command;
+
+/// Import the machine name prefix.
+/// What:
+///     `VM_PREFIX` is the prefix Beam knows every machine by.
+///     Its sibling is the full name builder on run-commit's side,
+///     which adds the same prefix.
+/// Why:
+///     The listing names the machine with this prefix before the plain name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { fullBeamNameOf } from '../run-commit/commit-source.ts';
+/// ```
 use crate::reading_words_and_printing::machine_listing_record::VM_PREFIX;
 
 /// Import the end-marker stderr reader and the output-size check.
 /// What:
-///     `stream_stderr` forwards standard error without the end marker and
-///     keeps the client's own lines apart,
+///     `stream_stderr_forwarding_client_lines` forwards standard error without
+///     the end marker and keeps every other line,
 ///     and `is_beam_output_too_large` recognises Beam's message ceiling refusal.
 ///     Their sibling is the shared streaming runner,
 ///     which forwards standard output without reading it here.
 /// Why:
-///     The client's own lines must leave the guest's output,
+///     Today's run-commit sending passes the client's own lines on,
 ///     and its refusal must be told from the command's own words.
 ///
 /// In TS you'd write (pseudocode):
@@ -143,14 +148,13 @@ use crate::reading_words_and_printing::machine_listing_record::VM_PREFIX;
 /// ```
 use crate::beam::beam_streamed_stderr::{
     is_beam_output_too_large,
-    stream_stderr,
+    stream_stderr_forwarding_client_lines,
 };
 
 /// Import the streaming runner that hears a first output.
 /// What:
 ///     `run_streaming_with_first_output` starts one program,
-/// forwards both
-///     pipes as bytes arrive and calls the place once when output first comes.
+/// forwards both pipes as bytes arrive and calls the place once when output first comes.
 ///     Its sibling is `run_streaming`,
 ///     which answers the same without a first-output place.
 /// Why:
@@ -166,16 +170,13 @@ use crate::starting_programs_and_ssh::running_a_program_with_streamed_output::ru
 /// What:
 ///     `StreamingAnswer` carries the status,
 /// the deadline flag,
-/// the marker
-///     fields and both tails,
-///     and `standard_output_write_message` words a failed write of the
-///     caller's output.
+/// the marker fields and both tails,
+///     and `standard_output_write_message` words a failed write of the caller's output.
 ///     Their sibling is the shared pump's fuller answer.
 /// Why:
 ///     Every field below decides an exit,
 /// a deadline,
-/// a gone machine or an
-///     output refusal.
+/// a gone machine or an output refusal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -191,8 +192,7 @@ use crate::starting_programs_and_ssh::streaming_a_programs_output::{
 ///     `Value` is one parsed JSON tree.
 ///     Its sibling is the text the `run_with` call captured.
 /// Why:
-///     The status question answers JSON whose stdout field holds the guest
-///     status file's text.
+///     The status question answers JSON whose stdout field holds the guest status file's text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -224,8 +224,7 @@ use std::io::Write;
 const RUN_COMMIT_COMMAND_STATUS_PATH: &str = "/root/.mvm/command-status";
 
 /// Sentence for a refused long output whose guest left no status file,
-/// copied from `BEAM_COMMAND_STATUS_LOST_MESSAGE` in
-/// `package/mvm/cli/src/backend/beam/stream-beam-command.ts:49`.
+/// copied from `BEAM_COMMAND_STATUS_LOST_MESSAGE` in `package/mvm/cli/src/backend/beam/stream-beam-command.ts:49`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -234,8 +233,7 @@ const RUN_COMMIT_COMMAND_STATUS_PATH: &str = "/root/.mvm/command-status";
 const BEAM_COMMAND_STATUS_LOST_MESSAGE: &str = "the command at Beam printed output larger than Beam passes on, and the machine left no exit status file, so its exit status was lost; write its output to a file in the guest and bring that back with `--pull` of `mvm run-commit`";
 
 /// Longest one short question to the machine may take,
-/// copied from `MACHINE_QUESTION_TIMEOUT_MS` in
-/// `package/mvm/cli/src/backend/beam/beam-machine-question.ts:32`.
+/// copied from `MACHINE_QUESTION_TIMEOUT_MS` in `package/mvm/cli/src/backend/beam/beam-machine-question.ts:32`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -244,8 +242,7 @@ const BEAM_COMMAND_STATUS_LOST_MESSAGE: &str = "the command at Beam printed outp
 const MACHINE_QUESTION_TIMEOUT_MS: u64 = 15_000;
 
 /// Environment variable overriding the machine question bound,
-/// copied from `MACHINE_QUESTION_TIMEOUT_ENV` in
-/// `package/mvm/cli/src/backend/beam/beam-machine-question.ts:38`.
+/// copied from `MACHINE_QUESTION_TIMEOUT_ENV` in `package/mvm/cli/src/backend/beam/beam-machine-question.ts:38`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -306,10 +303,8 @@ fn status_from_text(text: &str) -> Option<i32> {
 
 /// Ask the guest for the status file one refused long output left.
 /// What:
-///     `fn status_after_refusal` runs one short `--json` exec reading the
-///     status path and answers its status,
-/// or nothing when no readable
-///     status stood.
+///     `fn status_after_refusal` runs one short `--json` exec reading the status path and answers its status,
+/// or nothing when no readable status stood.
 ///     Its sibling is `send_script_once_to_beam` below,
 ///     which asks only after Beam's refusal words.
 /// Why:
@@ -382,25 +377,20 @@ fn outcome_of_code(code: i32) -> GuestCommandOutcome {
 
 /// Send one guest script once to a Beam machine and answer what came of it.
 /// What:
-///     `pub(crate) fn send_script_once_to_beam` wraps `script` with the end
-///     marker,
+///     `pub(crate) fn send_script_once_to_beam` wraps `script` with the end marker,
 /// streams one `beam vm exec` call to its deadline,
-/// forwards
-///     standard output unchanged and standard error without the marker,
+/// forwards standard output unchanged and standard error without the marker,
 ///     calls `on_first_output` once when output first comes,
-///     asks the listing once when the client's own lines end with gone
-///     words and prints that sentence,
+///     asks the listing once when the client's own lines end with gone words and prints that sentence,
 ///     asks the guest for its status file when Beam refused the output,
 ///     and answers one provider-neutral outcome.
 ///     Its sibling is `exec`'s answer in `beam_exec_answer.rs`,
 ///     which words the same streaming for a plain exec caller.
 /// Why:
 ///     A caller deciding whether a command started,
-/// ended or was lost
-///     needs those three answers apart,
+/// ended or was lost needs those three answers apart,
 /// from one sending,
-/// before any
-///     watching or sending again happens around it.
+/// before any watching or sending again happens around it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -448,7 +438,7 @@ pub(crate) fn send_script_once_to_beam(
         BEAM_REMEDY,
         args.as_slice(),
         deadline_ms(),
-        stream_stderr,
+        stream_stderr_forwarding_client_lines,
         Some(on_first_output),
     ) {
         Ok(found) => found,

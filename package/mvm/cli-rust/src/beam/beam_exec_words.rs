@@ -36,18 +36,73 @@ use monochromatic_javascript_text::trim_javascript;
 /// ```
 use crate::reading_words_and_printing::masking_addresses_and_identifiers::mask_beam_text;
 
-/// Import the shared listing call and machine record.
+/// Import the shared listing call and its command record.
+/// What:
+///     `BeamCommand` holds the configured Beam executable and leading words,
+///     `LIST_TIMEOUT_MS` is today's bound of one listing,
+///     and `run_with` runs one captured Beam call with a chosen deadline.
+///     Their siblings are the streaming call and the machine record reader.
+/// Why:
+///     The gone-word question asks the same listing call and uses its own bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runBeam } from './backend/beam-command-runner.ts';
+/// import { LIST_TIMEOUT_MS } from './backend/beam/machine-presence.ts';
+/// ```
 use crate::beam::beam_list_command::{
     BeamCommand,
     LIST_TIMEOUT_MS,
     run_with,
 };
+
+/// Import the Beam listing reader and its failure kinds.
+/// What:
+///     `machines_from_list_answer` reads Beam's machines from one listing,
+///     and `ListFailure` names a failed or incomplete listing.
+///     Their sibling is today's `listBeamMachines`,
+///     which throws instead of answering the failure.
+/// Why:
+///     The gone-word question asks the listing once and words its two failures
+///     as the unanswered connection sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { listBeamMachines } from './backend/beam/machine-presence.ts';
+/// ```
 use crate::beam::beam_list_reading::{
     ListFailure,
     machines_from_list_answer,
 };
+
+/// Import the machine record type.
+/// What:
+///     `Machine` is one listed machine with its name,
+///     status and optional end reason.
+///     Its sibling is the listing row that carries more provider fields.
+/// Why:
+///     The gone-word question reads the machine's status and reason.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { BeamMachine } from './backend/beam/records.ts';
+/// ```
 use crate::reading_words_and_printing::machine_listing_record::Machine;
+
 /// Import the provider-neutral gone reason.
+/// What:
+///     `RunCommitMachineGoneReason` says whether Beam took a spot machine back,
+///     gave its own words,
+///     or gave no reason.
+///     Its sibling is the provider-owned reason wording of the TypeScript backend.
+/// Why:
+///     The provider-neutral outcome carries this reason,
+///     so no provider name belongs in it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { RunCommitMachineGoneReason } from '../run-commit/machine-gone.ts';
+/// ```
 use monochromatic_mvm_run_commit::sentences_and_exit_statuses::RunCommitMachineGoneReason;
 
 /// Import the end marker the wrapper prints.
@@ -361,7 +416,12 @@ pub(crate) fn gone_resolution(
             reason: Option::None,
         };
     }
-    let machine_reason: Option<&str> = listed.and_then(|machine| machine.reason.as_deref());
+    // What: Beam's own reason for the listed machine's end, when one stands.
+    // Why:  a named machine may carry a reason, while an absent one carries none.
+    let machine_reason: Option<&str> = match listed {
+        Some(machine) => machine.reason.as_deref(),
+        None => Option::None,
+    };
     let reason: RunCommitMachineGoneReason = match machine_reason.map(trim_javascript) {
         Some(words) if words == "preempted" => RunCommitMachineGoneReason::SpotTakenBack,
         Some(words) if !words.is_empty() => RunCommitMachineGoneReason::Because {

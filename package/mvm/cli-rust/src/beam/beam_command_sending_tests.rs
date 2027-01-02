@@ -1,15 +1,11 @@
 //! What:
-//!     Controls for `send_script_once_to_beam` over a hand-written Beam CLI
-//!     stand-in,
-//!     comparing this crate's sending with today's
-//!     `streamBeamCommand` on the same input.
+//!     Controls for `send_script_once_to_beam` over a hand-written Beam CLI stand-in,
+//!     comparing this crate's sending with today's `streamBeamCommand` on the same input.
 //! Why:
 //!     The one sending must stream lines as they come,
-//!     keep byte-exact
-//!     output and status,
+//!     keep byte-exact output and status,
 //!     tell a gone machine from a running one,
-//!     stop at
-//!     its deadline and treat a killed client as a lost connection.
+//!     stop at its deadline and treat a killed client as a lost connection.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -54,10 +50,8 @@ use tempfile::{
 
 /// The hand-written stand-in for the `beam` CLI used by these controls only.
 /// It reaches no provider and makes no claim about real Beam replies;
-/// each
-/// mode is chosen by `MVM_STANDIN_MODE`,
-/// and `execute` runs the wrapped guest
-/// shell script locally so pauses,
+/// each mode is chosen by `MVM_STANDIN_MODE`,
+/// and `execute` runs the wrapped guest shell script locally so pauses,
 /// bytes and statuses arrive as they would.
 const STAND_IN_SCRIPT: &str = r#"import { spawn } from 'node:child_process';
 const args = process.argv.slice(2);
@@ -100,9 +94,8 @@ if (mode === 'kill') {
 "#;
 
 /// The line the child test prints before it calls the sending,
-/// so the parent
-/// separates the harness's own words from the forwarded streams.
-const CHILD_SENTINEL: &str = "MVM_OUTPUT_BEGIN";
+/// so the parent separates the harness's own words from the forwarded streams.
+const CHILD_SENTINEL: &str = "MVM_OUTPUT_BEGIN\n";
 
 /// The child test name the parent runs with `--exact`.
 const CHILD_TEST_NAME: &str = "beam::beam_command_sending::tests::child_sends_one_script_entry";
@@ -269,7 +262,7 @@ fn child_sends_one_script() {
     // What: the line separating the harness header from forwarded output.
     // Why:  the parent reads only bytes after this line as the sending's output.
     let mut stdout = std::io::stdout().lock();
-    let _ = stdout.write_all(format!("{CHILD_SENTINEL}\n").as_bytes());
+    let _ = stdout.write_all(CHILD_SENTINEL.as_bytes());
     let _ = stdout.flush();
     drop(stdout);
     let outcome: GuestCommandOutcome =

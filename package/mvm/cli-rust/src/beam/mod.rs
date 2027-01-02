@@ -76,8 +76,7 @@
 pub(crate) mod answer_the_commands_it_names;
 /// Sends one guest script once to a Beam machine and answers what came of it.
 /// Nothing calls it yet:
-/// the start watch and resend that call it are the
-/// second half of this work,
+/// the start watch and resend that call it are the second half of this work,
 /// and its tests call it until then.
 #[allow(dead_code)]
 pub(crate) mod beam_command_sending;
