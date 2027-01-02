@@ -88,8 +88,7 @@ class GeneratedTemplateEditorProbeTest {
         depF.isAccessible = true
         val deps = depF.get(rec) ?: error("no dependencies")
         // Print the keys array of the object-to-int map.
-        val keysF = deps.javaClass.declaredFields.first { it.name == "keys" }
-        keysF.isAccessible = true
+        val keysF = deps.javaClass.getField("keys")
         val keys = keysF.get(deps) as Array<*>
         println("DEPS $name = " + keys.filterNotNull().joinToString { "${it.javaClass.simpleName}@${System.identityHashCode(it)}" })
     }
