@@ -144,6 +144,35 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// The atomic flag and counter the telling work uses from two threads.
+/// What:
+///     `AtomicBool` is a true or false a thread can change while another reads it,
+///     `AtomicUsize` is a count threads add to without a lock,
+///     and `Ordering` says what other threads see together with each change.
+/// Why:
+///     The server's watcher reads the running flag while the control flips it,
+///     and counts its looks so the control knows the watcher has begun to wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Atomics on a SharedArrayBuffer.
+/// ```
+use std::sync::atomic::{
+    AtomicBool,
+    AtomicUsize,
+    Ordering,
+};
+/// A value one thread at a time may change.
+/// What:
+///     `Mutex` guards a value and hands a guard to one holder at a time.
+/// Why:
+///     The server thread stores the notice while the control reads it to call `tell`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No 1:1 equivalent: JavaScript runs one thread at a time.
+/// ```
+use std::sync::Mutex;
 /// A span of time and one moment.
 /// What:
 ///     `Duration` is a length of time and `Instant` a moment on the monotonic clock.
@@ -207,6 +236,95 @@ impl WorkInFlight for WorkWhileAFileStands {
     /// Says work runs while the file stands.
     fn is_running(&self) -> bool {
         return self.running.exists();
+    }
+}
+
+/// The idle time of the server whose work tells it when the work stops.
+/// Why:
+///     A short idle time makes a watcher that sleeps past its deadline fail the control quickly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TELL_IDLE = 200; // milliseconds
+/// ```
+const TELL_IDLE: Duration = Duration::from_millis(200);
+/// How long the control waits past the idle time before expecting the server still running.
+/// Why:
+///     Twice the idle time leaves room for a slow watcher start and still crosses its deadline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TELL_WAIT_WITHOUT_NOTICE = 400; // milliseconds
+/// ```
+const TELL_WAIT_WITHOUT_NOTICE: Duration = Duration::from_millis(400);
+/// How long the control waits between asking whether the watcher looked at the work.
+/// Why:
+///     The watcher starts on another thread and must have looked once before the work stops.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TELL_LOOK_PAUSE = 5; // milliseconds
+/// ```
+const TELL_LOOK_PAUSE: Duration = Duration::from_millis(5);
+
+/// What:
+///     Work that reports itself running while its flag stands,
+///     keeps the notice its server handed over,
+///     and tells the server when the work stops.
+/// Why:
+///     A work that can tell lets the server sleep until a change,
+///     so only its own notice can wake a watcher that sleeps without a timeout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class WorkThatTells { running = true; looks = 0; notice; isRunning() {...} tellWhenRunningChanges(notice) {...} endTheWork() {...} }
+/// ```
+struct WorkThatTells {
+    /// Whether work still runs.
+    running: AtomicBool,
+    /// How many times the watcher asked whether work runs.
+    looks: AtomicUsize,
+    /// The notice the server handed over,
+    /// kept so the work can wake the watcher.
+    notice: Mutex<Option<WorkNotice>>,
+}
+
+impl WorkThatTells {
+    /// What:
+    ///     Stops the work and tells the server through the notice it keeps.
+    /// Why:
+    ///     The watcher must wake at once instead of sleeping to its idle deadline.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// work.endTheWork();
+    /// ```
+    fn end_the_work(&self) {
+        self.running.store(false, Ordering::SeqCst);
+        let held = self.notice.lock().expect("the work notice lock");
+        // What: `let Some(notice) = ... else` takes the notice out or leaves when the server handed none.
+        // Why:  a work that was never handed a notice has nothing to wake.
+        let Some(notice) = held.as_ref() else {
+            return;
+        };
+        notice.tell();
+    }
+}
+
+impl WorkInFlight for WorkThatTells {
+    /// Says work runs while the flag stands and counts the look.
+    fn is_running(&self) -> bool {
+        self.looks.fetch_add(1, Ordering::SeqCst);
+        return self.running.load(Ordering::SeqCst);
+    }
+
+    /// Keeps the notice and says this work will call it when the flag changes.
+    fn tell_when_running_changes(
+        &self,
+        notice: WorkNotice,
+    ) -> bool {
+        *self.notice.lock().expect("the work notice lock") = Some(notice);
+        return true;
     }
 }
 
@@ -691,6 +809,81 @@ fn a_client_that_sends_nothing_or_half_a_message_holds_up_neither_another_nor_th
     wait_for_a_file(&folder.join("handled"));
     let ended = wait_for_the_end_within(child, &folder, Duration::from_secs(8))?;
     assert_eq!(ended, "idle");
+    return Ok(());
+}
+
+/// What:
+///     A run whose work stops and calls its notice wakes the watcher and ends the server idle.
+/// Why:
+///     A work that tells lets the server sleep until a change,
+///     so the notice must be what wakes the watcher.
+#[test]
+fn a_work_that_stops_and_tells_wakes_the_watcher() -> std::io::Result<()> {
+    let folder = fixture("sl-end-tell");
+    let address = address_for(SERVER_PROGRAM_NAME, folder.as_path())?;
+    // What: `let Some(listener) = ... else` takes the bound listener out or fails when another server holds the address.
+    // Why:  the control binds the address itself since no client connects in this run.
+    let Some(listener) = listen(&address)? else {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::AlreadyExists,
+            "another server holds the test's address",
+        ));
+    };
+    let work = WorkThatTells {
+        running: AtomicBool::new(true),
+        looks: AtomicUsize::new(0),
+        notice: Mutex::new(None),
+    };
+    let settings = ServerSettings {
+        idle: TELL_IDLE,
+        handshake_limit: Duration::from_secs(5),
+        most_connections: 1,
+        build: Build {
+            protocol: 7,
+            identity: b"build-one".to_vec(),
+        },
+    };
+    let stop = listener.stop_handle();
+    let outcome = std::thread::scope(|scope| -> std::io::Result<ServerEnd> {
+        let work_reference: &WorkThatTells = &work;
+        let running = scope.spawn(move || {
+            return serve_until_end(listener, settings, work_reference, |_connection, _server| {});
+        });
+        let deadline: Instant = Instant::now() + WAIT_LIMIT;
+        let mut looked: bool = false;
+        while Instant::now() < deadline {
+            if work.looks.load(Ordering::SeqCst) > 0 {
+                looked = true;
+                break;
+            }
+            std::thread::sleep(TELL_LOOK_PAUSE);
+        }
+        if !looked {
+            stop.stop_and_wait();
+            let _ended = running.join();
+            panic!("the watcher did not look at the work");
+        }
+        // What: `work.running.store(false, ...)` stops the work without telling the watcher.
+        // Why:  a watcher that sleeps until a change must not notice the end without a notice.
+        work.running.store(false, Ordering::SeqCst);
+        std::thread::sleep(TELL_WAIT_WITHOUT_NOTICE);
+        assert!(
+            !running.is_finished(),
+            "the watcher noticed the work stopped without the notice"
+        );
+        work.end_the_work();
+        let wake_deadline: Instant = Instant::now() + WAIT_LIMIT;
+        while !running.is_finished() {
+            if Instant::now() >= wake_deadline {
+                stop.stop_and_wait();
+                let _ended = running.join();
+                panic!("the watcher did not wake when the work told it");
+            }
+            std::thread::sleep(TELL_LOOK_PAUSE);
+        }
+        return running.join().expect("the server thread");
+    });
+    assert_eq!(outcome?, ServerEnd::Idle);
     return Ok(());
 }
 
