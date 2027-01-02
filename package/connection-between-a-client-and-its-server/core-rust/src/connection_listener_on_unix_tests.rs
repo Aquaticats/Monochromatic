@@ -552,8 +552,8 @@ fn a_client_beyond_the_handler_limit_hears_full_while_a_handler_is_stuck() -> st
     release.open();
     stop.stop_and_wait();
     served.join().expect("the serving thread ran")?;
-    // `.expect_err` demands that the second client was turned away.
-    let full = second.expect_err("a full server turns the next client away");
+    // `.err()` takes out any failure and `.expect` demands that the second client was turned away.
+    let full = second.err().expect("a full server turns the next client away");
     // `ErrorKind::WouldBlock` is the kind `connect` gives a full server.
     assert_eq!(full.kind(), ErrorKind::WouldBlock, "the next client hears full: {full}");
     return Ok(());
@@ -594,7 +594,7 @@ fn a_silent_client_holds_its_place_and_the_next_client_hears_full() -> std::io::
     drop(first);
     stop.stop_and_wait();
     served.join().expect("the serving thread ran")?;
-    let full = second.expect_err("a silent client's place is not free");
+    let full = second.err().expect("a silent client's place is not free");
     assert_eq!(full.kind(), ErrorKind::WouldBlock, "the next client hears full: {full}");
     return Ok(());
 }
@@ -638,7 +638,7 @@ fn a_client_that_stops_mid_message_holds_its_place_and_the_next_client_hears_ful
     drop(first);
     stop.stop_and_wait();
     served.join().expect("the serving thread ran")?;
-    let full = second.expect_err("a half message's place is not free");
+    let full = second.err().expect("a half message's place is not free");
     assert_eq!(full.kind(), ErrorKind::WouldBlock, "the next client hears full: {full}");
     return Ok(());
 }
@@ -871,7 +871,7 @@ fn no_thread_left_turns_away_the_next_client_and_keeps_serving() -> std::io::Res
         let outcome = served.join().expect("the serving thread ran");
         outcome?;
         assert_eq!(answer, b"answer");
-        let full = first.expect_err("a server with no thread left turns the next client away");
+        let full = first.err().expect("a server with no thread left turns the next client away");
         assert_eq!(full.kind(), ErrorKind::WouldBlock, "the next client hears full: {full}");
         return Ok(());
     });
@@ -927,7 +927,7 @@ fn a_stopping_server_closes_its_door_before_it_waits_for_its_work() -> std::io::
     release.open();
     stopping.join().expect("the stopping thread ran");
     served.join().expect("the serving thread ran")?;
-    let refused = late.expect_err("a late client is refused at once");
+    let refused = late.err().expect("a late client is refused at once");
     assert_eq!(refused.kind(), ErrorKind::ConnectionRefused, "the late client hears the end: {refused}");
     return Ok(());
 }
