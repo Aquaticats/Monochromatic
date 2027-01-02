@@ -310,7 +310,7 @@ fn all_cases() -> (Vec<NeedsCase>, Vec<String>) {
     lock_fixture.write_file("package/linter/kotlin/gradlew", "#!/bin/sh\n");
     lock_fixture.write_file(
         "package/music-player/android-app/BUILD",
-        "extra_env_vars=[\"ANDROID_HOME\", \"ANDROID_NDK_HOME\"]\n",
+        "extra_env_vars=[\"ANDROID_HOME\"]\n",
     );
     lock_fixture.write_file(
         "package/gradle-marked/build.gradle.kts",
