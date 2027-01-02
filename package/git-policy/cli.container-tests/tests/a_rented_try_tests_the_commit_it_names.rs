@@ -354,7 +354,11 @@ impl TryFixture {
             "compile",
         ]);
         let stdout: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
-        assert!(stdout.contains("provider: beam"), "{stdout}");
+        let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+        assert!(
+            stdout.contains("provider: beam"),
+            "stdout: {stdout}\nstderr: {stderr}"
+        );
         let text: String = fs::read_to_string(self.scratch.path().join("programs.txt"))
             .expect("the program log reads");
         let lines: Vec<&str> = text.lines().collect();
