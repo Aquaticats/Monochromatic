@@ -73,8 +73,7 @@ use std::path::{
 /// const held = holdTheAccountsPipesAtTheSoftLimit();
 /// ```
 #[cfg(target_os = "linux")]
-fn hold_the_accounts_pipes_at_the_soft_limit(
-) -> Vec<(std::io::PipeReader, std::io::PipeWriter)> {
+fn hold_the_accounts_pipes_at_the_soft_limit() -> Vec<(std::io::PipeReader, std::io::PipeWriter)> {
     use std::os::fd::AsRawFd;
     let soft_text: String = std::fs::read_to_string("/proc/sys/fs/pipe-user-pages-soft")
         .expect("read the pipe soft limit");
@@ -82,8 +81,8 @@ fn hold_the_accounts_pipes_at_the_soft_limit(
     if soft_pages == 0 {
         return Vec::new();
     }
-    let big_text: String = std::fs::read_to_string("/proc/sys/fs/pipe-max-size")
-        .expect("read the pipe size limit");
+    let big_text: String =
+        std::fs::read_to_string("/proc/sys/fs/pipe-max-size").expect("read the pipe size limit");
     let big_bytes: libc::c_int = big_text.trim().parse().expect("parse the pipe size limit");
     let big_pages: usize = usize::try_from(big_bytes).expect("positive pipe size") / 4096;
     let mut held: Vec<(std::io::PipeReader, std::io::PipeWriter)> = Vec::new();
@@ -98,10 +97,6 @@ fn hold_the_accounts_pipes_at_the_soft_limit(
         }
         held.push((reader, writer));
     }
-    if let Some((reader, writer)) = held.pop() {
-        drop(reader);
-        drop(writer);
-    }
     loop {
         let (reader, writer) = std::io::pipe().expect("make a planted pipe");
         let capacity = unsafe { libc::fcntl(writer.as_raw_fd(), libc::F_GETPIPE_SZ) };
@@ -110,12 +105,9 @@ fn hold_the_accounts_pipes_at_the_soft_limit(
             assert_eq!(pages, 2, "a pipe after the soft limit holds two pages");
             drop(reader);
             drop(writer);
-            for _ in 0..2 {
-                let (last_reader, last_writer) =
-                    held.pop().expect("a sixteen-page pipe that crossed the limit");
-                drop(last_reader);
-                drop(last_writer);
-            }
+            let (last_reader, last_writer) = held.pop().expect("the pipe that crossed the limit");
+            drop(last_reader);
+            drop(last_writer);
             return held;
         }
         held.push((reader, writer));
