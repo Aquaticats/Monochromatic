@@ -570,8 +570,12 @@ class SearchPageInTheAppWiringTest {
     @Config(qualifiers = INNER_PANEL)
     fun resultsTypedLetterByLetterLookLikeResultsTypedAtOnce() {
         controller.searchHost = SearchHost()
-        /** Invented songs of which each further letter of the query leaves other ones over. */
-        val names = listOf("010 Jasmine Lantern", "020 Jubilee March", "070 Juniper River", "090 Juniper Tide")
+        /**
+         * Invented songs of which each further letter of the query leaves other ones over.
+         *
+         * Search puts short titles first, so the ones that drop out are the shorter ones: they fill the screen at first.
+         */
+        val names = listOf("010 Jade Ash", "020 Jubilee", "070 Juniper River", "090 Juniper Tide")
         /** The songs, each in several invented folders, so more rows match than one. */
         val songs = listOf("Amber Umbrella", "Birch Tide", "Copper Snowfall", "Dune River").flatMap { folder ->
             names.map { name -> Track(uri = "content://invented/$folder/$name", displayPath = "$folder/$name.mp3") }
@@ -580,9 +584,9 @@ class SearchPageInTheAppWiringTest {
         showHost()
         openSearch()
         typeQuery("j")
-        awaitResultRow("Jasmine")
+        awaitResultRow("Jade")
         typeQuery("u")
-        awaitNoResultRow("Jasmine")
+        awaitNoResultRow("Jade")
         typeQuery("n")
         awaitNoResultRow("Jubilee")
         awaitResultRow("Juniper")
