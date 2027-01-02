@@ -6,6 +6,11 @@ Of four ways offered,
 the owner chose "Split it,
 and run only tests that can notice".
 
+Since 2027-01-02 the second half is done by Pants and for whole packages:
+[the later decision](pants-decides-which-checks-run-and-remembers-what-passed.md).
+The split goes on.
+Step 4 below describes the programs that go when Pants takes over.
+
 ## What was found
 
 The package was named for a task runner that Pants replaced.
