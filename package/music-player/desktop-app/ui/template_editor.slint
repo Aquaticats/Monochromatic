@@ -160,10 +160,16 @@ export component TemplateEditor inherits Rectangle {
     // already matches the host's copy, so the comparison leaves the caret alone while the user types.
     changed text => {
         if (field-input.text != root.text) {
-            field-input.text = root.text;
-            if (root.selection-anchor-byte >= 0 && root.selection-cursor-byte >= 0) {
-                field-input.set-selection-offsets(root.selection-anchor-byte, root.selection-cursor-byte);
-            }
+            root.take-text();
+        }
+    }
+
+    // Puts the host's text into the field, with the selection the host keeps beside it. A host that keeps none (-1) leaves
+    // the caret to the field.
+    function take-text() {
+        field-input.text = root.text;
+        if (root.selection-anchor-byte >= 0 && root.selection-cursor-byte >= 0) {
+            field-input.set-selection-offsets(root.selection-anchor-byte, root.selection-cursor-byte);
         }
     }
 
@@ -591,7 +597,7 @@ export component TemplateEditor inherits Rectangle {
                                     }
                                 }
                                 init => {
-                                    self.text = root.text;
+                                    root.take-text();
                                     Focus.stops-made += 1;
                                     self.number = Focus.stops-made;
                                 }
