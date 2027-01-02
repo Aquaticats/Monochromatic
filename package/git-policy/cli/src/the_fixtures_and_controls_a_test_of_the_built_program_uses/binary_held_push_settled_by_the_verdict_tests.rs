@@ -229,10 +229,10 @@ fn settled_push_record(
     let prefix: String = format!("push-{commit}-");
     for entry in listing.flatten() {
         let name: String = entry.file_name().to_string_lossy().into_owned();
-        if name.starts_with(prefix.as_str()) {
-            if let Ok(text) = std::fs::read_to_string(entry.path()) {
-                return text;
-            }
+        if name.starts_with(prefix.as_str())
+            && let Ok(text) = std::fs::read_to_string(entry.path())
+        {
+            return text;
         }
     }
     return String::new();
