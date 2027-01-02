@@ -122,6 +122,11 @@ class DeckHeadingWiringTest {
                     uri = "content://invented/heading/$songSerial",
                     displayPath = "$folder/$title.mp3",
                 ),
+                // A second top-level folder keeps the library's common root empty, so $folder stays the page label.
+                Track(
+                    uri = "content://invented/heading/elsewhere/$songSerial",
+                    displayPath = "Elsewhere/Dummy.mp3",
+                ),
             ),
         )
         controller.playIndex(0)
