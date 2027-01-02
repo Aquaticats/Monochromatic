@@ -4033,9 +4033,9 @@ const REFUSAL_BOUND_SECONDS: &str = "20";
 /// What:
 ///  How many ceilings the commit with a given-up warm request may spend waiting for the silent service.
 /// Why two:
-///  the first ceiling is the connect's whole wait,
-///  and the second is what the command does instead of the request:
-///  it compiles the rules itself and publishes them (`cache_access`).
+///  one ceiling is the wait's own bound,
+///  and the second is slack for a host that wakes the waiting thread late;
+///  a program that waits a third time spends three ceilings and fails.
 const GIVE_UP_SLACK_CEILINGS: u32 = 2;
 
 /// What:
@@ -4253,7 +4253,9 @@ fn refusing_commit_with(
         command.env(name, value);
     }
     let observed: Observed = observe(&mut command, b"");
-    return Refusal { observed };
+    return Refusal {
+        observed,
+    };
 }
 
 /// The path a control holds the request's look at the processes at,
@@ -4346,7 +4348,7 @@ fn beside(
 ///  which for a stopped one is never (`wait_ceilings.rs`,
 ///  `WARM_REQUEST_CONNECT_CEILING`).
 ///  The request is a help,
-/// so the commit's own time must not grow by more than that ceiling.
+/// so the connect wait the commit records stays within that ceiling.
 #[test]
 fn a_commit_whose_rules_are_cold_answers_at_its_usual_time_when_the_service_takes_no_connection() {
     let fixture: Fixture = fixture("warm-request-full-queue");
@@ -4387,10 +4389,8 @@ fn a_commit_whose_rules_are_cold_answers_at_its_usual_time_when_the_service_take
         0,
         "the cold cache of the blocked commit holds nothing yet"
     );
-    // What: The two commits are measured back to back after every setup and wait, so the control is measured under the
-    //       same machine conditions as the cold commit and never before an unrelated wait.
-    // Why:  a control measured earlier on a quiet machine against a commit measured later on a busy one says nothing about
-    //       the ceiling the cold commit's warm request is given; the two must share their minute and their conditions.
+    // What: The blocked commit runs after every setup and wait, and the served commit follows it.
+    // Why:  the blocked commit's record is the control's subject, so no setup wait stands between its start and its record.
     let blocked: Refusal = refusing_commit(
         &fixture,
         blocked_repo.as_path(),
@@ -4519,11 +4519,11 @@ fn a_commit_whose_look_at_the_processes_does_not_answer_gives_the_request_up_and
         String::from_utf8_lossy(refusal.observed.stderr.as_slice())
     );
     // The look is held for a minute, so the record states the ceiling and not the minute it was held for.
-    let record: serde_json::Value = latest_record(repo.as_path())
-        .expect("the held-look commit wrote a record");
+    let record: serde_json::Value =
+        latest_record(repo.as_path()).expect("the held-look commit wrote a record");
     let (waited_ms, runs): (u64, u64) = recorded_wait(&record, WARM_REQUEST_LOOK_WAIT);
-    let ceiling_ms: u64 = u64::try_from(WARM_SCAN_CEILING.as_millis())
-        .expect("the look ceiling in milliseconds");
+    let ceiling_ms: u64 =
+        u64::try_from(WARM_SCAN_CEILING.as_millis()).expect("the look ceiling in milliseconds");
     let allowed_waited: u64 = ceiling_ms * u64::from(GIVE_UP_SLACK_CEILINGS);
     assert!(
         runs >= 1 && waited_ms + ROUNDING_MS >= ceiling_ms,
