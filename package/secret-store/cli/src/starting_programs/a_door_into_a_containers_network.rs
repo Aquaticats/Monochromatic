@@ -134,6 +134,7 @@ use rustix::process::{
 /// import { LONGEST_INNER_MESSAGE, LONGEST_STARTUP_ANSWER, LONGEST_STATE, WAITING_LIMIT } from './limits_of_the_door.ts';
 /// ```
 use crate::starting_programs::limits_of_the_door::{
+    FREE_PLACE_LIMIT,
     LONGEST_INNER_MESSAGE,
     LONGEST_STARTUP_ANSWER,
     LONGEST_STATE,
@@ -706,7 +707,8 @@ fn be_the_helper(
     // ```ts
     // const served = await serveDoor(port, listener, pidfd, outside);
     // ```
-    let served: io::Result<()> = serve_the_door(port, listener, pidfd, outer_side);
+    let served: io::Result<()> =
+        serve_the_door(port, listener, pidfd, outer_side, FREE_PLACE_LIMIT);
     // What:
     // Stops the helper inside the container.
     // Why:

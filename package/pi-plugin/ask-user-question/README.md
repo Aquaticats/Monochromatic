@@ -143,8 +143,12 @@ the extension logs a warning but retains the pending question and its workspace.
 If a terminal never opens,
 inspect the desktop or cancel the tool in Pi;
 the model does not continue merely because startup was slow.
-Connected candidates have a separate bounded authentication wait,
-which cannot expire the question.
+Connected candidates authenticate concurrently,
+each with its own five-second wait,
+and at most 16 wait at once;
+the oldest is closed when a new one arrives.
+A wrong token receives no bytes,
+and one candidate's rejection or timeout cannot expire the question.
 Aborting the tool or shutting down the session closes every owned socket and removes the answer workspace.
 An active helper then stops its editor without an unhandled shutdown error.
 
