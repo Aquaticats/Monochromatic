@@ -81,6 +81,7 @@ const relativeCrossPackageImportExceptions = new Set([
   'package/monorepo-task/core-exec/src/github-actions-step-fixture.ts',
   'package/monorepo-task/core-exec/src/github-actions-step-support.ts',
   'package/monorepo-task/core-exec/src/load-download-retry.ts',
+  'package/monorepo-task/core-exec/src/orca-release-of-the-dev-tools-recipe.ts',
   'package/monorepo-task/core-exec/src/pants-task-invocation.ts',
   'package/monorepo-task/core-exec/src/recording-stand-in-programs-fixture.ts',
 ],);
