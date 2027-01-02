@@ -632,6 +632,9 @@ with six families of packages at once on 32 processors.
 Twelve at once took 22.1 minutes,
 on a slower kind of machine of the same size,
 so that number says only that more at once is not needed.
+The prices of rented runs on this page are what `mvm` printed for the machine.
+Until 2027-01-01 each run at Google also paid for what its machine fetched
+([what that came to](a-rented-machine-that-stays-for-a-task-is-not-a-spot-machine.md#what-it-costs)).
 The check chooser decides it
 (`ci-push-checks-rents-the-rust-tests.ts`)
 for a run started by hand for a branch,

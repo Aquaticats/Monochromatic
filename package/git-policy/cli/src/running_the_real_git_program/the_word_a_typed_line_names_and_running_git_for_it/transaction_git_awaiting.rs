@@ -244,7 +244,8 @@ async fn run_git_once_with_awaiting<Terms: WatchTermsSource + Sync>(
                 && may_be_rerun(request)
                 && !monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::is_ceiling(&error) =>
         {
-            step_is_run_again(request);
+            let mut notices = crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::push_deadline_advice::notices_writer();
+            step_is_run_again(request, notices.as_mut());
             run_git_watched_awaiting(context, request, terms.terms()).await
         }
         other => other,

@@ -52,7 +52,7 @@ const PAUSE_BETWEEN_TRIES: Duration = match RELEASE_WAIT {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheCommandThatWaits = 'removal' | 'add' | 'own-service';
+/// type TheCommandThatWaits = 'removal' | 'add' | 'own-service' | 'chromapm-worker';
 /// ```
 #[derive(Clone, Copy)]
 enum TheCommandThatWaits {
@@ -65,6 +65,9 @@ enum TheCommandThatWaits {
     /// A removal waiting for the wrapper's own commit service to finish its work,
     /// which refuses once the while is over.
     OwnService,
+    /// A removal waiting for the worker chromapm started for the folder,
+    /// which refuses once the while is over.
+    ChromapmWorker,
     /// A typed removal waiting for another removal of the same slot to end,
     /// which refuses once the while is over.
     ClaimHolder,
@@ -124,6 +127,29 @@ impl TheWaitForAHolderToLeave {
     ) -> TheWaitForAHolderToLeave {
         return TheWaitForAHolderToLeave {
             command: TheCommandThatWaits::OwnService,
+            span,
+            pause,
+            notice_after,
+            ends: Cell::new(None),
+            began: Cell::new(None),
+            announced: Cell::new(false),
+            #[cfg(test)]
+            on_first_wait: Cell::new(None),
+        };
+    }
+
+    /// A removal's wait for the worker chromapm started for the folder,
+    /// whose line saying what is waited for is said only after `notice_after`.
+    /// Why:
+    ///  The worker is detached outside the wrapper's commit service,
+    ///  and a wait that outlasts the usual notice time says what it waits for.
+    pub(crate) fn for_chromapm_worker(
+        span: Duration,
+        pause: Duration,
+        notice_after: Duration,
+    ) -> TheWaitForAHolderToLeave {
+        return TheWaitForAHolderToLeave {
+            command: TheCommandThatWaits::ChromapmWorker,
             span,
             pause,
             notice_after,
@@ -282,6 +308,13 @@ impl TheWaitForAHolderToLeave {
                     "worktreeRemovalWaits",
                     format!(
                         "the removal of `{slot}` is still waiting for the wrapper's own commit service, which is {blocked_by}, and looks again every moment for up to {} s; after that it refuses and says the same command can be typed again",
+                        self.span.as_secs()
+                    ),
+                ),
+                TheCommandThatWaits::ChromapmWorker => (
+                    "worktreeRemovalWaits",
+                    format!(
+                        "the removal of `{slot}` is still waiting for chromapm's worker in that folder, which is {blocked_by}, and looks again every moment for up to {} s; after that it refuses and says the same command can be typed again",
                         self.span.as_secs()
                     ),
                 ),

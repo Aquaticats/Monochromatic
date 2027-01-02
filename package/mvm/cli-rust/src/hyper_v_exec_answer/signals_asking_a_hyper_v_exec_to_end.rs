@@ -23,7 +23,7 @@
 /// let askedToEnd = false;
 /// ```
 use std::sync::atomic::{
-    AtomicBool,
+    AtomicI32,
     Ordering,
 };
 
@@ -39,7 +39,7 @@ use std::sync::atomic::{
 /// ```ts
 /// const heard = { any: false };
 /// ```
-static ASKED_TO_END: AtomicBool = AtomicBool::new(false);
+static ENDING_SIGNAL: AtomicI32 = AtomicI32::new(0);
 
 /// Remember that an ending signal arrived.
 /// What:
@@ -54,7 +54,7 @@ static ASKED_TO_END: AtomicBool = AtomicBool::new(false);
 /// ```ts
 /// function onSignal() { heard.any = true; }
 /// ```
-extern "C" fn note_ending_signal(_signal: libc::c_int) {
+extern "C" fn note_ending_signal(signal: libc::c_int) {
     // What: store true where every wait loop reads the first ending signal.
     // Why:  later signals leave the one question answered.
     //
@@ -62,7 +62,7 @@ extern "C" fn note_ending_signal(_signal: libc::c_int) {
     // ```ts
     // heard.any = true;
     // ```
-    ASKED_TO_END.store(true, Ordering::SeqCst);
+    let _ = ENDING_SIGNAL.compare_exchange(0, signal, Ordering::SeqCst, Ordering::SeqCst);
 }
 
 /// Install the handler for the signals that end a Hyper-V exec.
@@ -163,5 +163,26 @@ pub(crate) fn watch_ending_signals() -> Result<(), String> {
 /// const stop = abort.signal.aborted;
 /// ```
 pub(crate) fn asked_to_end() -> bool {
-    return ASKED_TO_END.load(Ordering::SeqCst);
+    return ENDING_SIGNAL.load(Ordering::SeqCst) != 0;
+}
+
+/// The first ending signal's number,
+/// when one arrived.
+/// What:
+///     `pub(crate) fn ending_signal` answers the recorded signal number or nothing.
+///     Its sibling is `asked_to_end`,
+/// which only tells whether one arrived.
+/// Why:
+///     A stopped command raises the same signal again so its caller sees the same ending.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const signal = heard.signal;
+/// ```
+pub(crate) fn ending_signal() -> Option<i32> {
+    let signal: i32 = ENDING_SIGNAL.load(Ordering::SeqCst);
+    if signal == 0 {
+        return Option::None;
+    }
+    return Some(signal);
 }

@@ -54,6 +54,7 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
 /// ```
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_own_service_work::{
     WorktreeProcessLook,
+    chromapm_worker_refusal_sentence,
     own_service_refusal_sentence,
     processes_in_the_worktree_for_a_removal,
 };
@@ -279,6 +280,9 @@ pub(crate) fn why_the_worktree_stays(
             why.push('.');
             why.push_str(own_service_refusal_sentence(work).as_str());
             return Some(why);
+        }
+        Ok(WorktreeProcessLook::ChromapmWorkerStillThere) => {
+            return Some(chromapm_worker_refusal_sentence());
         }
         Ok(WorktreeProcessLook::None) => {}
         Err(reason) => {

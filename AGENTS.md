@@ -395,6 +395,18 @@ and rent again when work is ready:
 idle time is billed,
 and a spot machine's reclaim risk rises with time.
 
+OMT:
+A task that builds or tests again and again,
+minutes each time from nothing,
+gets one rented machine for all its runs.
+That machine counts as idle only when the task ends.
+
+NSP:
+Rent a machine that stays for a whole task with `mvm --no-spot`:
+a spot machine can be taken back with all that was built on it.
+A single run names no rental:
+`mvm` chooses.
+
 CPF:
 Rent the size at which the whole job costs least:
 price times time,
@@ -1199,6 +1211,16 @@ and commit the output as it is.
 
 ### Simplification
 
+NDF:
+Before moving,
+porting,
+splitting or testing code that exists,
+say what a user loses without it.
+Nothing:
+delete it.
+A tool we already have does it:
+use that.
+
 IMM:
 Prefer immutable patterns.
 
@@ -1919,7 +1941,9 @@ Link the subject directly.
 Use reference-style links for repeated URLs and relative links for internal docs.
 
 MD5:
-Use headings or lists in place of HTML tables.
+Use headings or lists in place of tables,
+HTML or pipe,
+in documents and in replies.
 
 MD6:
 Headings are ATX (`#`),

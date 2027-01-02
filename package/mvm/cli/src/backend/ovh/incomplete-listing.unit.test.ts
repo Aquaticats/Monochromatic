@@ -710,7 +710,7 @@ await describe({
          Result of the built command.
          */
         const result = await runCli({
-          args: ['destroy', '--all',],
+          args: ['destroy', '--all', '--no-enforce-one-round',],
           backendWords: ['--backend', 'ovh',],
           env: {
             ...fakeVirshEnv(sandbox,),

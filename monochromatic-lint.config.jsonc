@@ -64,6 +64,22 @@
       },
     },
   },
+  // The part of mvm that knows no provider: both layout rules from the start
+  // (AGENTS.md rules LYD, LYL and LYF).
+  {
+    "name": "layout-mvm-run-commit-rust",
+    "files": [
+      "package/mvm/run-commit-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
   // async-prompt's folder tree follows both layout rules from the start, as before-enter's does
   // (AGENTS.md rules LYD, LYL and LYF).
   {

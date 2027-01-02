@@ -1,13 +1,14 @@
 //! What:
 //!  The removal's look at the programs working in the worktree when every one of them is the
 //!  wrapper's own commit service or a process in that service's unit,
-//!  the bounded wait for that work to leave,
-//!  and the words a refusal after the wait adds.
+//!  the bounded waits for that work and for the worker chromapm started for the folder to leave,
+//!  and the words a refusal after each wait adds.
 //! Why:
 //!  An add hands the relink of the new worktree's package state to the commit service and returns,
-//!  so a removal typed right after it meets the service's own child working in the worktree.
-//!  The service's own work is not a foreign program the person must stop:
-//!  the removal waits a moment for the relink to end and goes on,
+//!  and chromapm's background worker links packages from a detached process outside that service,
+//!  so a removal typed right after an add meets either working in the worktree.
+//!  Their work is not a foreign program the person must stop:
+//!  the removal waits a moment for it to end and goes on,
 //!  while another program still refuses at once and is named alone.
 //!
 //! In TS you'd write (pseudocode):
@@ -30,12 +31,30 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::processes_work
     WorkingProcesses,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave;
+use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory;
 use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::{
     OWN_SERVICE_RELINK_WAIT,
+    PLUMBING_STEP_CEILING,
     waiting_notice_after,
 };
-use std::path::Path;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::install::find_chromapm_for_folder;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::process::{
+    Command,
+    Stdio,
+};
 use std::time::Duration;
+
+/// The line chromapm's `fetch status` prints while its worker still holds the record.
+/// Why:
+/// Producer's wording:
+/// `package/chromapm/cli/src/toolchain/commands/the_fetch_verb.rs`,
+/// which states the worker's hold apart from a failed or killed record that outlives its worker.
+const CHROMAPM_RUNNING_WORKER_LINE: &str = "chromapm fetch: worker is running";
 
 /// The pause between two looks for the own service's work to leave.
 pub(crate) const OWN_SERVICE_LOOK_PAUSE: Duration = Duration::from_millis(50);
@@ -54,6 +73,8 @@ pub(crate) enum WorktreeProcessLook {
         /// Which of the service's jobs the queue names for this worktree.
         work: OwnServiceWork,
     },
+    /// The worker chromapm started for the folder still runs after the wait.
+    ChromapmWorkerStillThere,
 }
 
 /// Look for programs working in the worktree and wait a bounded moment when only the own service's are there.
@@ -63,12 +84,96 @@ pub(crate) fn processes_in_the_worktree_for_a_removal(
     admin: &Path,
     proc_root: &Path,
 ) -> Result<WorktreeProcessLook, String> {
+    if waits_for_the_chromapm_worker(target) {
+        return Ok(WorktreeProcessLook::ChromapmWorkerStillThere);
+    }
     let wait: TheWaitForAHolderToLeave = TheWaitForAHolderToLeave::for_the_own_service(
         OWN_SERVICE_RELINK_WAIT,
         OWN_SERVICE_LOOK_PAUSE,
         waiting_notice_after(),
     );
     return processes_in_the_worktree_with_wait(common_dir, target, admin, proc_root, wait);
+}
+
+/// What:
+///  Wait a bounded moment for the worker chromapm started for `folder` to end.
+/// Why:
+///  Chromapm is the only program that knows its worker,
+///  so the wrapper asks it until the answer names no running worker or the bound is reached.
+///  A missing old or failing chromapm leaves no worker to wait for and gives no line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitsForTheChromapmWorker(folder: string): boolean
+/// ```
+pub(crate) fn waits_for_the_chromapm_worker(folder: &Path) -> bool {
+    let wait: TheWaitForAHolderToLeave = TheWaitForAHolderToLeave::for_chromapm_worker(
+        OWN_SERVICE_RELINK_WAIT,
+        OWN_SERVICE_LOOK_PAUSE,
+        waiting_notice_after(),
+    );
+    let slot: String = folder.to_string_lossy().into_owned();
+    loop {
+        if chromapm_worker_runs(folder) != Some(true) {
+            return false;
+        }
+        if !wait.another_try(slot.as_str(), "running") {
+            return true;
+        }
+    }
+}
+
+/// What:
+///  Ask `chromapm fetch status --folder <folder>` whether its worker still holds the record,
+///  or nothing when chromapm is missing or old or cannot answer.
+/// Why:
+///  The line naming a running worker is the answer the wait reads;
+///  an old chromapm without that line and a missing or failing one leave the removal as today.
+fn chromapm_worker_runs(folder: &Path) -> Option<bool> {
+    let start_directory: Result<PathBuf, String> =
+        StartDirectory::read_from_the_process().into_outcome();
+    let search_path: Option<std::ffi::OsString> = std::env::var_os("PATH");
+    let program: PathBuf =
+        find_chromapm_for_folder(folder, search_path.as_deref(), &start_directory)?;
+    let mut command: Command = Command::new(program.as_path());
+    command
+        .arg("fetch")
+        .arg("status")
+        .arg("--folder")
+        .arg(folder)
+        .stdin(Stdio::null());
+    if let Ok(directory) = start_directory.as_ref() {
+        command.current_dir(directory.as_path());
+    }
+    let output: std::process::Output =
+        output_of_within_bound(&mut command, PLUMBING_STEP_CEILING).ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let text: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
+    return Some(text.lines().any(is_running_worker_line));
+}
+
+/// Whether one line of chromapm's status names its running worker.
+fn is_running_worker_line(line: &str) -> bool {
+    return line == CHROMAPM_RUNNING_WORKER_LINE;
+}
+
+/// The sentence a refusal after the wait adds when chromapm's worker is still running.
+pub(crate) fn chromapm_worker_refusal_sentence() -> String {
+    return format!(
+        "The worker chromapm started for this folder is still running after waiting {} s. The same command can be typed again when it is done.",
+        OWN_SERVICE_RELINK_WAIT.as_secs()
+    );
+}
+
+/// The report of a typed unforced removal refused after waiting for chromapm's worker.
+pub(crate) fn chromapm_worker_refusal_report(target: &Path) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: refusing to remove the worktree {}: the worker chromapm started for this folder is still running after waiting {} s. Nothing was removed. The same command can be typed again when it is done. A removal that must take the folder anyway passes `--force`, which deletes the worktree whatever it holds, exactly as real Git does.",
+        target.display(),
+        OWN_SERVICE_RELINK_WAIT.as_secs()
+    );
 }
 
 /// The same look and wait with the caller's wait,

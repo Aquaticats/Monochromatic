@@ -303,6 +303,27 @@ export type GcloudWorld = {
    the pretend guest answers it, once, as Google taking it back before a pull.
    */
   readonly guestVanishesAfterCommand?: boolean;
+  /**
+   Operations the stand-in answers for `compute operations list`, in its own shape.
+   */
+  readonly operations?: readonly {
+    readonly operationType: string;
+    readonly targetLink: string;
+    readonly status?: string;
+    readonly zone?: string;
+  }[];
+  /**
+   Failure words the stand-in answers for `compute operations list`, absent when it answers.
+   */
+  readonly operationsFails?: string;
+  /**
+   How many operation listings answer empty before the world's operations appear.
+   */
+  readonly operationListingsBeforeGoneOperation?: number;
+  /**
+   Which operation a vanished machine leaves: preempted by Google, delete by somebody, or none.
+   */
+  readonly vanishOperationType?: 'preempted' | 'delete' | 'none';
 };
 
 /**

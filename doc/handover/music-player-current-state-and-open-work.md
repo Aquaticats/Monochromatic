@@ -1,6 +1,6 @@
 # Music player: current state and open work
 
-State of 2027-01-01T14:48:00-05:00.
+State of 2027-01-01T19:23:36-05:00.
 Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
@@ -83,81 +83,78 @@ that one was mended before the landing.
 What is still missing for the alpha,
 on the shared branch or on branches based on it:
 
-- **The other Android screens** ([plan](../planning/compose-screens-from-slint-files.md)).
-  All nineteen are drawn beside Slint's own by `package/compose-from-slint/cli.conformance`
-  ([record](../audit/compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01.md)).
-  Going into the app now,
-  each on a branch `feat/music-player-android-app-…`:
-  Memory (gives way to another row while a number is typed),
-  the first start (the old drawing goes),
-  the messages (six of their tests were red),
-  Settings (in the app,
-  13 of its 70 tests red),
-  the template page (in the app,
-  3 of 22 red),
-  the song menu (its tests are written,
-  the popup still shows the old drawing),
-  Search,
-  the folder list,
-  the player panel,
-  the headers and the round button.
-  Each of them then gets an agent for its pictures,
-  the time it needs to open and its record.
-  The whole window comes last.
-  The Tab key must get out of a generated area that stands beside hand-written ones
-  (`fix/compose-from-slint-the-tab-key-leaves-a-generated-area`).
-- **Faults seen in the pictures of all nineteen screens** on 2027-01-01:
-  at 200 percent text only the letters grow,
-  not the rows,
-  so words are cut
-  (`fix/compose-from-slint-the-generated-screens-hold-double-sized-text`;
-  the four pages on `main` have the same cause and hardly show it),
-  and the words of the song menu stand too low in their rows
-  (`fix/compose-from-slint-the-song-menus-words-stand-in-the-middle-of-their-rows`).
-- **The song list with the desktop's rows** in Android's own list.
-  The test tablet showed two faults on 2027-01-01,
-  rows too low for their two lines and a slow swipe that opened the song menu.
-  Both are mended and have tests;
-  the whole generated window still fails with a size that is not a number
-  (`fix/music-player-android-app-the-mended-song-rows-draw-the-whole-window`).
-  When that is done,
-  this session looks at the list on the tablet again,
-  the profile for compiling ahead is recorded on the tablet
-  (`node bin/record-baseline-profile.ts --keep-app-data`),
-  and the list goes in when it scrolls as smoothly as today's.
-- **What the generated screens cost** on the shared branch,
-  not on `main`:
-  a swipe through Settings takes 135 ms instead of 499
-  and the whole window's first drawing 1.5 s instead of 17,
-  measured in turns on a rented machine.
-  The Licenses page opens on the tablet with a longest frame of about 60 ms before and after that;
-  the hand-written page had 25.
-  The time goes into what Compose records about each property.
-  `perf/compose-from-slint-opening-a-generated-page-does-less-bookkeeping` creates 257 state cells for that page instead of 10,955;
-  all 76 pictures are the same with and without it.
-  It waits for two mends:
-  a value without a state cell can change unnoticed when it is linked in both directions,
-  and when it is assigned after its expression was read.
-  At the end the generated classes go into the profile for compiling ahead.
-- Done on the shared branch,
-  not on `main`:
-  opacity dims an element as one group,
-  a paused desktop player lets its sound output rest,
-  a press that becomes a scroll is cancelled as in Slint,
-  and a size that is kept follows every later change
-  (the speed work had broken that;
-  `GeneratedPlayerPropsPerformanceTest` now compares kept sizes with sizes worked out anew).
-- A question on the desktop bus stayed without an answer:
-  in a full run of `main` a test of `package/media-controls/core-rust` waited 240 seconds for the player's state.
-  If the crate is at fault,
-  a listener meets it as dead media keys
-  (`fix/media-controls-core-rust-a-question-on-the-bus-is-always-answered`).
-- The folder links `uses/` that the generator's crate needs are missing.
+- **The whole Android window from the desktop's files** ([plan](../planning/compose-screens-from-slint-files.md)).
+  Every page is drawn from the desktop's `.slint` files,
+  Settings too,
+  each in a hand-written frame,
+  and the old drawings are deleted.
+  The newest joined state is the branch `feat/music-player-android-app-the-screens-joined-and-under-test`:
+  the shared branch gets it once the desktop compiles there.
+  Its whole Android suite ran at 19:17 without the two classes that never ended
+  (`LicensesWiringTest`,
+  `SettingsPaneTabWiringTest`):
+  60 of 2,908 tests failed.
+  The window itself,
+  `AppWindow` of `app_window.slint`,
+  stands behind a switch that is off (`wholeWindowFromSlintIsOn` in `WholeWindow.kt`):
+  `PlayerHost.kt` stays the only host and hands its state over in one file for each part (`WholeWindow…kt`).
+  The whole suite runs with the window on by `./gradlew :app:testDebugUnitTest -PwholeWindow=true`.
+  What the window does not do yet has an agent each since 17:42,
+  on branches named `feat/music-player-android-app-the-generated-window-…`
+  and `…-talkback-and-tab-walk-the-generated-window-as-today`:
+  room for the system's bars,
+  the camera and the keyboard;
+  Search;
+  the template page;
+  Text size,
+  Memory,
+  Permissions and Licenses;
+  the song list;
+  the song menu and File details;
+  the folder list;
+  the player panel and the round button;
+  the order for TalkBack and the Tab key;
+  the first start,
+  the messages and the notification question.
+  When the suite is green with the window on,
+  the switch and the hand-written frames go
+  (`PlayerContent.kt`,
+  the bars,
+  `DeckButtonStage.kt` and the pages' own hosts).
+- Each of the 60 red tests has an agent since 19:20 at the latest:
+  the player panel and the round button,
+  which is half of them;
+  a loading circle that is there before the wait is over;
+  a player without songs whose buttons leave the list area at the largest text;
+  the template page's heading under its help line;
+  rows that the tests look for by their old texts;
+  the focus after Search;
+  Search's rows at 200 percent text.
+- **The last row of Settings cannot be scrolled into view beside an open page**,
+  so those two classes never end
+  (`fix/compose-from-slint-the-last-row-of-a-scrolled-page-can-be-reached`).
+- The desktop's letter strip,
+  Search and text sizes have 11 red tests on the shared screens
+  (`fix/music-player-desktop-app-the-letter-strip-search-and-text-sizes-pass-on-the-shared-screens`).
+- The folder title at the top is cut in the middle and its button shortens in steps,
+  in both apps (D226 on the joined branch;
+  `feat/music-player-the-folder-title-is-cut-in-the-middle-and-its-button-shortens-in-steps`).
+- **Measuring on the tablet** once the shared branch is green:
+  the time each page needs to open
+  (the first message took 271 ms against 48 in a test before the mends),
+  how the song list scrolls,
+  and the profile for compiling ahead
+  (`node bin/record-baseline-profile.ts --keep-app-data`).
+- The folder links `uses/` that the generator's crate needs are missing;
+  they wait until the open branches of that crate are merged,
+  because they move code between folders.
 
 Questions for the owner,
-to be asked with pictures when the screens are ready:
-the line height of Android or the desktop's;
+to be asked on one page with pictures:
+the letter strip's lines between alphabets across the whole strip and light,
+or short and darker;
 the card of File details tinted as Android had it or plain with an outline as on the desktop;
+whether a tap on a message's words reaches the song under it;
 whether `monochromatic-nested-wayland-session` gets a release,
 which the keyboard checks at GitHub need to be green.
 
@@ -531,8 +528,7 @@ with the version number of the alpha.
 ## The owner's tablet for tests
 
 A Samsung Galaxy Tab S4 with a Snapdragon 835 and Android 17,
-given on 2026-12-31 with
-"feel free to do whatever you want with it".
+given on 2026-12-31 with "feel free to do whatever you want with it".
 Nobody switches its screen off,
 and every volume stands at 0.
 It holds the reviewed player and the library of invented songs
@@ -547,16 +543,14 @@ and the song list while it scrolls
 ## To look at once
 
 - The nightly run of 2026-12-31
-  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/52962732618))
-  was red for the player:
+  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/52962732618)) was red for the player:
   `ANDROID_APP_RUST_INPUTS` missed the test sounds,
   a name was shadowed in `licenses_tests.rs`,
   and `decode.rs` held avoidable closures.
   All of it was green again in the push checks of the shared play queue
   ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/53076699148)).
   The nightly run of 2027-01-01
-  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/53140193602))
-  is red for the player in one job,
+  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/53140193602)) is red for the player in one job,
   the keyboard checks of the running desktop program:
   keys no longer reach the open song menu.
   Since Slint 1.20 the menu is a window of its own on Wayland,

@@ -44,6 +44,7 @@ fn entry_rooted_at(worktree: &Path) -> RelinkEntry {
         search_path: SearchPathOfTheAdd::Unset,
         tools: vec![RelinkTool::Pnpm, RelinkTool::Toolchain],
         proof: RelinkProof::LinkedWorktree,
+        same_allowance_as: None,
     };
 }
 
@@ -194,6 +195,7 @@ fn a_relink_record_names_the_tools_it_asked_for() {
         search_path: SearchPathOfTheAdd::Unset,
         tools: vec![RelinkTool::Pnpm],
         proof: RelinkProof::LinkedWorktree,
+        same_allowance_as: None,
     };
     let item: WorkItem = item_of(
         root.as_path(),

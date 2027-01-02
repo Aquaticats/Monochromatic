@@ -68,6 +68,11 @@ and `HiddenKwin::click` moves the pointer to an absolute logical position and cl
 KWin 6.8.4's fake input backend accepts `authenticate` from any unsandboxed client on the session display
 with no permission dialog,
 and the keys pass KWin's input method keyboard grab.
+An older KWin,
+such as the 6.6.7 of Ubuntu 26.04,
+offers the service only to permitted programs,
+so the session starts KWin with `KWIN_WAYLAND_NO_PERMISSION_CHECKS=1`
+([why](../../../doc/troubleshooting/kwin-before-6-8-hides-fake-input-from-a-test-program.md)).
 
 `ime_probe::build` compiles a small Qt 6 program that speaks `text-input-v3`.
 It writes its preedit and committed text and `QInputMethod::cursorRectangle()` to a file;
@@ -121,6 +126,11 @@ as the program that opens a link does.
   `press_keysym`,
   `press_keysym_chord` and `click`:
   keys and pointer clicks sent into the session through KWin's fake input protocol.
+- `clipboard_text` and `kwin_clipboard::read_text`:
+  the text on the session's clipboard,
+  read as a Wayland client of `ext_data_control_manager_v1` over the session's socket.
+  An empty clipboard answers nothing;
+  a read that does not answer within `STEP_LIMIT` stops the test with a message naming the socket.
 
 KWin answers a frame callback after it drew the frame into its output,
 before the screen's next refresh
@@ -158,7 +168,7 @@ and refuses permissions while another window has the keyboard.
 ```sh
 # The reading of captured lines and of this process's own counts.
 pants --no-pantsd export-codegen //package/hidden-kwin-session/starting-a-program-in-a-test-rust:test
-# A hidden KWin starts, serves its programs and grants permissions.
+# A hidden KWin starts, serves its programs, grants permissions and reads its clipboard.
 pants --no-pantsd export-codegen //package/hidden-kwin-session/starting-a-program-in-a-test-rust:test.kwin
 ```
 

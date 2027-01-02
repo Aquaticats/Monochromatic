@@ -1275,6 +1275,21 @@ pub fn notice_after_from(
 ///  because the line is optional beside the command's own result.
 pub const WARNING_WRITE_CEILING: Duration = Duration::from_millis(250);
 
+/// The longest a commit whose process is about to end by a signal waits for its diagnostic lines to reach the stream.
+///  Why this value:
+/// the stop line is the whole of what the person gets when a signal ends a commit,
+/// so this wait is longer than `WARNING_WRITE_CEILING`;
+/// the control that holds standard error unread keeps it unread for two ceilings before draining it,
+/// and this wait outlasts that hold.
+/// Two seconds is eight ceilings,
+/// four times that hold,
+/// and still below the five seconds a commit may add over native Git (`native:perf`,
+/// "commits vs native git should not take 5s longer"),
+/// leaving three seconds of that slack.
+/// The owner's rule is "nothing should ever wait forever or indefinitely":
+/// a reader that never drains costs this wait once and never keeps the signal from ending the process.
+pub const SIGNAL_END_WRITE_CEILING: Duration = Duration::from_secs(2);
+
 /// The longest a read of the health report's own file system facts may take:
 /// the hook directories it scans,
 /// the shim files it compares,

@@ -139,7 +139,7 @@ use std::time::{
 /// ```ts
 /// function writeInfoLine(tags: string, message: string): void { process.stdout.write(`[info] [${new Date().toISOString()}] ${tags} ${message}\n`); }
 /// ```
-fn write_info_line(
+pub(crate) fn write_info_line(
     tags: &str,
     message: String,
 ) {

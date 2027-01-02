@@ -103,10 +103,14 @@ fn leftovers(index: &Path) -> Vec<String> {
 }
 
 /// Waits until the marker made ahead is on its way to being ready:
-/// its file exists.
+/// its file stands and holds its text.
 fn until_staged(index: &Path) {
     let began: Instant = Instant::now();
-    while leftovers(index).is_empty() {
+    // A name stands a moment before its text does, so the wait is for a file that holds something.
+    while !leftovers(index).iter().any(|name| {
+        return std::fs::metadata(index.with_file_name(name))
+            .is_ok_and(|found| return found.len() > 0);
+    }) {
         assert!(
             began.elapsed() < Duration::from_secs(10),
             "no marker was made ahead"

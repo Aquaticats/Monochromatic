@@ -31,6 +31,30 @@ use monochromatic_empty_home as _;
 mod command_line_answer;
 
 /// What:
+///     Reads the `--no-spot` and `--rental` words and refuses asking for both kinds.
+/// Why:
+///     The shared reading keeps every command that answers a rental from drifting apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as rentalOptions from './rental-options.ts';
+/// ```
+#[cfg(unix)]
+mod rental_options;
+
+/// What:
+///     Finds the module that answers one command for one backend.
+/// Why:
+///     The file that reads the command line stays the same when another command moves here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { answerOfTheBackend } from './which-backend-answers-a-command.ts';
+/// ```
+#[cfg(unix)]
+mod which_backend_answers_a_command;
+
+/// What:
 ///     Hands a command line to today's TypeScript program.
 /// Why:
 ///     A command this program does not answer runs there unchanged.
@@ -105,7 +129,160 @@ mod scan_a_branch_answer;
 mod spot_machine_log;
 
 /// What:
-///     Answers `mvm --backend beam sizes` from the kept Beam price list.
+///     Watches the signals that stop a Beam create and runs one create call.
+/// Why:
+///     A stopped create removes what Beam made and ends with that signal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { watchingBeamCreateSignals } from './backend/beam/create-interruption.ts';
+/// ```
+#[cfg(unix)]
+mod beam_create_signals;
+
+/// What:
+///     Builds the lines,
+///     failure sentences,
+///     template choices and answer readers a Beam create uses.
+/// Why:
+///     Every printed byte and every failure words match today's TypeScript program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamCreate } from './backend/beam/create.ts';
+/// ```
+#[cfg(unix)]
+mod beam_create_text;
+
+/// What:
+///     Reads a Beam create's kept price list,
+///     idle limit and recipe lock,
+///     and builds its arguments and size and ready lines.
+/// Why:
+///     The same files,
+///     numbers and lines decide today's machine and cost.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readBeamPriceList } from './backend/price-lists/beam-price-list.ts';
+/// ```
+#[cfg(unix)]
+mod beam_create_setup;
+
+/// What:
+///     Builds the words and processor counts of a Beam quota wait.
+/// Why:
+///     The waiting,
+///     accepted and refusal lines match today's words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { handleAccountQuotaRefusal } from './backend/beam/quota-wait.ts';
+/// ```
+#[cfg(unix)]
+mod beam_create_quota;
+
+/// What:
+///     Answers `mvm --backend beam create` itself.
+/// Why:
+///     The plain create makes the same machine and lines without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamCreate } from './backend/beam/create.ts';
+/// ```
+#[cfg(unix)]
+mod beam_create_answer;
+
+/// What:
+///     Checks one Beam create call and prepares its allocation,
+///     price list and template.
+/// Why:
+///     Every form outside the plain case is handed over before anything is asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamCreate } from './backend/beam/create.ts';
+/// ```
+#[cfg(unix)]
+mod beam_create_plan;
+
+/// What:
+///     Tries Beam's tiers for one create,
+///     waits for quota room and removes what failed attempts left.
+/// Why:
+///     The tier order,
+///     fallbacks and cleanup match today's program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamCreate } from './backend/beam/create.ts';
+/// ```
+#[cfg(unix)]
+mod beam_create_attempts;
+
+/// What:
+///     Lists Beam's machines for cleanup and removes what a failed create left.
+/// Why:
+///     A failed or stopped create leaves no machine behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { discardFailedCreate } from './backend/beam/create-failure.ts';
+/// ```
+#[cfg(unix)]
+mod beam_create_cleanup;
+
+/// What:
+///     Waits for room under Beam's account processor quota and retries the same tier.
+/// Why:
+///     A quota refusal waits with today's lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { handleAccountQuotaRefusal } from './backend/beam/quota-wait.ts';
+/// ```
+#[cfg(unix)]
+mod beam_create_quota_wait;
+
+/// What:
+///     Counts the running processors Beam's listing holds for a quota wait.
+/// Why:
+///     The waiting line names both counts or why they could not be read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamQuotaWaitHolders } from './backend/beam/quota-wait.ts';
+/// ```
+#[cfg(unix)]
+mod beam_create_quota_holders;
+
+/// What:
+///     Reads Beam's stored template listing into rows and stored template views.
+/// Why:
+///     A create sweeps expired dev-tools templates and may boot a fresh one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readBeamTemplatesAt } from './backend/beam/stored-image-store.ts';
+/// ```
+#[cfg(unix)]
+mod beam_create_template_reading;
+
+/// What:
+///     Splits stored templates into fresh and expired and sweeps the expired ones.
+/// Why:
+///     A create with no recipe lock chooses the newest fresh template and removes expired ones.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { storedImagesAt } from './backend/stored-cloud-images/stored-image-lifetime.ts';
+/// ```
+#[cfg(unix)]
+mod beam_create_template_choice;
+
+/// What:
+///     Answers `mvm --backend beam sizes` from the kept price list.
 /// Why:
 ///     The listing prints today's lines without starting Node while its kept price list is young.
 ///
@@ -178,6 +355,32 @@ mod beam_list_display;
 /// ```
 #[cfg(unix)]
 mod beam_list_answer;
+
+/// What:
+///     Answers `mvm --backend beam leftovers` from Beam's machine and template listings and this host's folders.
+/// Why:
+///     The listing prints today's lines without starting Node and removes nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamLeftovers } from './backend/beam/destroy-and-list.ts';
+/// ```
+#[cfg(unix)]
+mod beam_leftovers_answer;
+/// What:
+///     Answers `mvm --backend beam remove-template <name>` from Beam's template
+///     and machine listings,
+///     removal call and confirming listing.
+/// Why:
+///     The command removes one kept Beam template without starting Node,
+///     and every other form is refused in today's words or handed over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamRemoveCommitTemplate } from './backend/beam/remove-template.ts';
+/// ```
+#[cfg(unix)]
+mod beam_remove_template_answer;
 
 /// What:
 ///     Answers `mvm --backend beam destroy <name>` from Beam's listing,
@@ -326,6 +529,30 @@ mod beam_exec_answer;
 mod podman_command;
 
 /// What:
+///     Answers a plain create at the Podman backend for the plain image and sizes.
+/// Why:
+///     The plain create makes today's machine without Node and cleans up when it fails or stops.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { podmanCreate } from './backend/podman/create.ts';
+/// ```
+#[cfg(unix)]
+mod podman_create_answer;
+
+/// What:
+///     Reads whether the cgroup hierarchy can carry the shared Podman disk-weight options.
+/// Why:
+///     Both programs must pass the container engine the same create words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { diskWeightArguments } from '@monochromatic-dev/container-limit-core/ts';
+/// ```
+#[cfg(unix)]
+mod podman_create_disk_weight;
+
+/// What:
 ///     Answers `mvm --backend podman destroy <name>` from Podman's delete,
 ///     confirmation reads and provider-record removal.
 /// Why:
@@ -338,6 +565,13 @@ mod podman_command;
 /// ```
 #[cfg(unix)]
 mod podman_destroy_answer;
+
+/// What:
+///     Answers `mvm --backend auto exec` through the exec answer of the recorded provider.
+/// Why:
+///     A ready record names one provider whose exec answer this program already answers.
+#[cfg(unix)]
+mod auto_exec_answer;
 
 /// What:
 ///     Answers `mvm --backend podman exec <name> -- <command…>` from one streaming `podman exec` call,
@@ -520,6 +754,45 @@ mod hyper_v_exec_answer;
 mod utm_list_answer;
 
 /// What:
+///     Answers `mvm --backend utm exec <name> -- <command…>` for a Linux guest of a Mac.
+/// Why:
+///     The ordinary exec runs the guest command over SSH without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { utmBackend } from './backend/utm/operations.ts';
+/// ```
+#[cfg(unix)]
+mod utm_exec_answer;
+
+/// What:
+///     Holds the Mac calls,
+///     settings and clean-up steps the UTM answers share.
+/// Why:
+///     Listing,
+///     exec and destroy ask the Mac the same questions and end its machines the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { utmList, utmIpAddress } from './backend/utm/utm-list.ts';
+/// ```
+#[cfg(unix)]
+mod utm_on_a_mac;
+
+/// What:
+///     Answers `mvm --backend utm destroy <name>` from the Mac's notes and today's machine-ending calls.
+/// Why:
+///     One named Linux UTM machine ends without starting Node,
+///     and every other case is handed over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { destroy } from './backend/utm/utm-destroy-operations.ts';
+/// ```
+#[cfg(unix)]
+mod utm_destroy_answer;
+
+/// What:
 ///     Answers a host backend's `list` and its `ls` alias from the hosts file and the printed rows.
 /// Why:
 ///     Hyper-V and Windows Sandbox share the same listing flow.
@@ -580,6 +853,31 @@ mod hyper_v_deadline_task_script;
 /// ```
 #[cfg(unix)]
 mod windows_sandbox_list_answer;
+
+/// What:
+///     Answers `mvm --backend windows-sandbox destroy <name>` from the host's note and today's sandbox tasks.
+/// Why:
+///     One named sandbox ends without starting Node,
+///     and every other case is handed over before a changing command goes out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { destroyWindowsSandbox } from './backend/windows-sandbox/destroy-sandbox.ts';
+/// ```
+#[cfg(unix)]
+mod windows_sandbox_destroy_answer;
+
+/// What:
+///     Runs the opening guards both host destroys share before they ask a host.
+/// Why:
+///     Hyper-V and Windows Sandbox destroy refuse and hand over the same cases in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // the opening of destroyHyperVMachine and destroyWindowsSandbox
+/// ```
+#[cfg(unix)]
+mod host_destroy_preflight;
 
 /// What:
 ///     Answers `mvm --backend libvirt destroy <name>` and `rm` from today's virsh steps.
@@ -799,6 +1097,17 @@ mod gcloud_zone_selection;
 mod gcloud_kept_types_choice;
 
 /// What:
+///     Reads one project-wide aggregated instances listing and keeps the selected zones' records in zone order.
+/// Why:
+///     A default listing asks every zone's instances in one request on the shared connection pool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readAggregatedInstances } from './backend/gcloud/gcloud-https-listings.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_instances_aggregated;
+/// What:
 ///     Reads the zones,
 ///     instances and machine types of a Google Cloud listing over HTTPS.
 /// Why:
@@ -948,6 +1257,32 @@ mod gcloud_destroy_waiting_and_kept_connections;
 /// ```
 #[cfg(unix)]
 mod gcloud_destroy_answer;
+
+/// What:
+///     Runs the ssh and gcloud connection calls a Google Cloud exec makes.
+/// Why:
+///     The exec answer shares today's key,
+///     route,
+///     kept socket and message handling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runOnGcloudMachine } from './backend/gcloud/kept-ssh-connection.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_exec_ssh;
+
+/// What:
+///     Answers `mvm --backend gcloud exec <name> -- <command…>` over today's listing and ssh call.
+/// Why:
+///     The plain exec runs the command in a Google machine without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gcloudExec } from './backend/gcloud/ssh.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_exec_answer;
 
 /// What:
 ///     Answers `mvm --backend aws list` from Amazon EC2's signed HTTPS reads.

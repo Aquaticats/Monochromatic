@@ -1,8 +1,8 @@
 //! What:
-//!  Runs the one task a conflicting merge rebuilds built files with,
-//!  under bounds on its time,
-//!  its process tree's memory and its process count,
-//!  and answers why a task that did not end cleanly was stopped.
+//!  Runs the commands a conflicting merge starts under bounds on their time,
+//!  their process tree's memory and their process count:
+//!  the one task that rebuilds built files and the package-links call that fills its build folder,
+//!  and answers why a command that did not end cleanly was stopped.
 //! Why:
 //!  A merge runs code from the branch on this machine.
 //!  The owner's answer of 2026-12-16 makes the merge run that task;
@@ -59,6 +59,7 @@ use std::path::Path;
 use std::process::{
     Command,
     ExitStatus,
+    Output,
 };
 /// The process-group field is on this Unix extension trait.
 #[cfg(unix)]
@@ -237,12 +238,9 @@ fn over_bound(
 /// with its captured standard error's tail.
 fn task_failure_text(
     status: ExitStatus,
-    capture: &Capture,
+    stderr_bytes: &[u8],
 ) -> String {
-    let captured = capture.snapshot(TASK_OUTPUT_LIMIT);
-    let stderr: String = String::from_utf8_lossy(captured.stderr.as_slice())
-        .trim()
-        .to_owned();
+    let stderr: String = String::from_utf8_lossy(stderr_bytes).trim().to_owned();
     if stderr.is_empty() {
         return format!("the task ended with {status}");
     }
@@ -268,20 +266,21 @@ pub(crate) fn task_command(
 /// What:
 ///  Run one command under `bounds`,
 ///  stopping and reaping its whole tree at the first bound passed,
-///  or at its exit.
+///  or at its exit,
+///  and answer its captured result when it ended on its own.
 /// Why:
-///  The task is branch code this merge runs;
-///  the watchdog reaches no process by a number taken from outside the child it owns,
-///  and a bound passed is reported with the task's captured error output.
+///  The rebuilt-file task and the `chromapm package-links` call share these bounds,
+///  and a caller that reads the command's own exit status chooses how to word its failure,
+///  while a bound passed is an error naming the bound and what it read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function run_task(command, bounds): Promise<void> { const child = adopt(await start(command)); while (true) { ... } }
+/// async function run_command(command, bounds): Promise<{ status, stdout, stderr }>
 /// ```
-pub(crate) async fn run_task_under_bounds(
+pub(crate) async fn run_command_under_bounds(
     command: &mut Command,
     bounds: TaskBounds,
-) -> Result<(), String> {
+) -> Result<Output, String> {
     let capture: Capture = match Capture::new() {
         Ok(found) => found,
         Err(error) => return Err(format!("its output could not be captured: {error}")),
@@ -300,10 +299,12 @@ pub(crate) async fn run_task_under_bounds(
     loop {
         match tokio::time::timeout(TASK_BOUND_POLL, owned.wait()).await {
             Ok(Ok(status)) => {
-                if status.success() {
-                    return Ok(());
-                }
-                return Err(task_failure_text(status, &capture));
+                let captured = capture.snapshot(TASK_OUTPUT_LIMIT);
+                return Ok(Output {
+                    status,
+                    stdout: captured.stdout,
+                    stderr: captured.stderr,
+                });
             }
             Ok(Err(error)) => {
                 return Err(format!("waiting for it failed: {error}"));
@@ -336,6 +337,30 @@ pub(crate) async fn run_task_under_bounds(
             }
         }
     }
+}
+
+/// What:
+///  Run one task under `bounds`,
+///  stopping and reaping its whole tree at the first bound passed,
+///  or at its exit.
+/// Why:
+///  The task is branch code this merge runs;
+///  the watchdog reaches no process by a number taken from outside the child it owns,
+///  and a bound passed is reported with the task's captured error output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function run_task(command, bounds): Promise<void> { const output = await runCommandUnderBounds(command, bounds); if (!output.status.success()) throw taskFailureText(output.status, output.stderr); }
+/// ```
+pub(crate) async fn run_task_under_bounds(
+    command: &mut Command,
+    bounds: TaskBounds,
+) -> Result<(), String> {
+    let output: Output = run_command_under_bounds(command, bounds).await?;
+    if output.status.success() {
+        return Ok(());
+    }
+    return Err(task_failure_text(output.status, output.stderr.as_slice()));
 }
 
 /// Controls of the task bounds stay out of the release executable.

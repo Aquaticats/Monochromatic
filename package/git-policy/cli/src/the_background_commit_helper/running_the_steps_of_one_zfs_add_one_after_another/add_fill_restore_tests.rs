@@ -40,6 +40,7 @@ use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_af
     clone_questions,
     leave_out_the_clone,
 };
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_fill_restore_clone_changes::clone_changed_since_questions;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::Stops;
 use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
@@ -128,6 +129,8 @@ fn a_clone_two_commits_apart(root: &Path) -> ACloneTwoCommitsApart {
     );
     tracked(repo.as_path(), "plain.txt", b"old\n");
     tracked(repo.as_path(), "notes.txt", b"one\ntwo\n");
+    tracked(repo.as_path(), "package/pack/x.txt", b"old\n");
+    tracked(repo.as_path(), "package/pack-old/y.txt", b"old\n");
     commit_all(repo.as_path(), "first");
     let source_head: String = text_of(
         git(repo.as_path(), &["rev-parse", "HEAD"])
@@ -173,8 +176,17 @@ fn a_clone_two_commits_apart(root: &Path) -> ACloneTwoCommitsApart {
     std::fs::create_dir_all(slot.join(".git")).expect("the copied administration directory");
     std::fs::write(slot.join(".git").join("index"), index_bytes.as_slice())
         .expect("the copied index");
-    for name in [".gitattributes", "plain.txt", "notes.txt"] {
-        std::fs::copy(repo.join(name), slot.join(name)).expect("a copied source file");
+    for name in [
+        ".gitattributes",
+        "plain.txt",
+        "notes.txt",
+        "package/pack/x.txt",
+        "package/pack-old/y.txt",
+    ] {
+        let target: PathBuf = slot.join(name);
+        std::fs::create_dir_all(target.parent().expect("the file's folder"))
+            .expect("the copied file's folder");
+        std::fs::copy(repo.join(name), target).expect("a copied source file");
     }
     let nonce: RequestNonce =
         RequestNonce::parse("0123456789abcdef0123456789abcdef").expect("the nonce");
@@ -1188,6 +1200,79 @@ fn a_tracked_file_deleted_after_the_questions_is_written_again() {
     assert_eq!(
         std::fs::read(f.slot.join("plain.txt")).expect("the tracked file stands again"),
         TARGET_PLAIN
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A tracked folder whose name also begins a sibling sorts before the paths below it,
+///  and the restore still asks Git only once for the clone's questions.
+/// Why:
+///  `package/pack-old/y.txt` sorts between `package/pack` and `package/pack/x.txt`,
+///  so a lookup for `package/pack` alone finds the sibling;
+///  the move of `package/.cache` changes `package`'s time and asks whether `package/pack` is known.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const questions = cloneQuestions(input);
+/// leaveOutTheClone(input, questions);
+/// expect(cloneChangedSinceQuestions(input, questions)).toBe(false);
+/// expect(counts(log).status).toBe(1);
+/// expect(counts(log).lsFilesOthers).toBe(2);
+/// ```
+#[test]
+fn clone_questions_with_a_prefixed_sibling_are_reused() {
+    let root: PathBuf = fixture("fill-restore-prefixed-sibling");
+    let f: ACloneTwoCommitsApart = a_clone_two_commits_apart(root.as_path());
+    let repo: PathBuf = root.join("repo");
+    let mut exclude: Vec<u8> =
+        std::fs::read(repo.join(".git/info/exclude")).expect("the exclude file");
+    exclude.extend_from_slice(b".cache/\n");
+    std::fs::write(repo.join(".git/info/exclude"), exclude.as_slice()).expect("the cache rule");
+    std::fs::create_dir_all(f.slot.join("package/.cache")).expect("the ignored cache");
+    std::fs::write(f.slot.join("package/.cache/state"), b"cache\n").expect("the cache file");
+    let log: PathBuf = root.join("git-calls.log");
+    let script: PathBuf = a_git_script(
+        root.as_path(),
+        "git-logging-the-prefixed-sibling",
+        format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{log}'\nexec {REAL_GIT} \"$@\"\n",
+            log = log.display()
+        )
+        .as_str(),
+    );
+    let context: GitContext = a_context_running(script.as_path());
+    let stops: Stops = Stops::none();
+    let input: FillInput<'_> = input_of(&f, &context, script.as_path(), &stops);
+    let questions: StageQuestions = clone_questions(&input).expect("the clone's questions");
+    let left_out: Option<TrashManifest> =
+        leave_out_the_clone(&input, Arc::new(PackageLeaveOuts::none()), Some(&questions))
+            .expect("the leave-out");
+    let changed: bool = clone_changed_since_questions(&input, &questions).expect("the look");
+    assert!(!changed, "the questions still hold after the leave-out");
+    let restored = restore_the_clone(&input, false, left_out, Some(questions));
+    assert!(restored.is_ok(), "{restored:?}");
+    let said: String = std::fs::read_to_string(log.as_path()).expect("the log");
+    let lines: Vec<&str> = said.lines().collect();
+    let counts = |subcommand: &str, word: Option<&str>| -> usize {
+        return lines
+            .iter()
+            .filter(|line| {
+                let words: Vec<&str> = line.split(' ').collect();
+                return words.contains(&subcommand)
+                    && word.is_none_or(|wanted| return words.contains(&wanted));
+            })
+            .count();
+    };
+    assert_eq!(
+        counts("status", Some("--porcelain=v2")),
+        1,
+        "only the clone's one status run asks the tracked and ignored questions: {said}"
+    );
+    assert_eq!(
+        counts("ls-files", Some("--others")),
+        2,
+        "the clone's untracked listing and the proof list untracked paths once each: {said}"
     );
     remove(root.as_path());
 }

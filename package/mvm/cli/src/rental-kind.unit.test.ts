@@ -16,6 +16,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { formatMessage, } from '@optique/core/message';
 import { parseSync, } from '@optique/core/parser';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
@@ -65,6 +66,19 @@ function parsed(words: readonly string[],): unknown {
 }
 
 /**
+ The refusal message the parser answers for some words.
+ */
+function refusalOf(words: readonly string[],): string {
+  try {
+    const result = parseSync(parser, words,);
+    return result.success ? 'accepted' : formatMessage(result.error,);
+  }
+  catch (error) {
+    return caughtValueText(error,);
+  }
+}
+
+/**
  The message a refusal threw, or `'none'` when nothing was thrown.
  */
 function refusal(run: () => void,): string {
@@ -108,6 +122,40 @@ await describe({
           fn: async () => {
             expect(parsed(['create', '--rental', 'preemptible', 'dev-01',],),).toBe('refused',);
             expect(parsed(['sizes', '--rental', 'yes',],),).toBe('refused',);
+          },
+        },),
+        it({
+          name: 'reads --no-spot on create, run, run-commit and sizes as on-demand',
+          fn: async () => {
+            expect(parsed(['create', 'dev-01', '--no-spot',],),).toMatchObject({ cmd: 'create', name: 'dev-01', rental: 'on-demand', },);
+            expect(parsed(['run', '--no-spot', '--', 'true',],),).toMatchObject({ cmd: 'run', rental: 'on-demand', words: ['true',], },);
+            expect(parsed(['run-commit', '--no-spot', '--', 'true',],),).toMatchObject({ cmd: 'runCommit', rental: 'on-demand', words: ['true',], },);
+            expect(parsed(['sizes', '--no-spot',],),).toMatchObject({ cmd: 'sizes', rental: 'on-demand', },);
+          },
+        },),
+        it({
+          name: 'accepts --no-spot beside --rental on-demand on every command that takes --rental',
+          fn: async () => {
+            expect(parsed(['create', '--rental', 'on-demand', '--no-spot', 'dev-01',],),).toMatchObject({ cmd: 'create', rental: 'on-demand', },);
+            expect(parsed(['run', '--rental', 'on-demand', '--no-spot', '--', 'true',],),).toMatchObject({ cmd: 'run', rental: 'on-demand', },);
+            expect(parsed(['run-commit', '--rental', 'on-demand', '--no-spot', '--', 'true',],),).toMatchObject({ cmd: 'runCommit', rental: 'on-demand', },);
+            expect(parsed(['sizes', '--rental', 'on-demand', '--no-spot',],),).toMatchObject({ cmd: 'sizes', rental: 'on-demand', },);
+          },
+        },),
+        it({
+          name: 'refuses --no-spot beside --rental spot in one sentence naming both words',
+          fn: async () => {
+            for (const words of [
+              ['create', '--rental', 'spot', '--no-spot', 'dev-01',],
+              ['run', '--rental', 'spot', '--no-spot', '--', 'true',],
+              ['run-commit', '--rental', 'spot', '--no-spot', '--', 'true',],
+              ['sizes', '--rental', 'spot', '--no-spot',],
+            ]) {
+              const message = refusalOf(words,);
+              expect(message,).toContain('--no-spot',);
+              expect(message,).toContain('--rental spot',);
+              expect(message,).not.toContain('\n',);
+            }
           },
         },),
       ],

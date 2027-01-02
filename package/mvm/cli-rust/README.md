@@ -6,6 +6,8 @@ EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 
 Unapproved and non-final.
 **Written by Claude** on 2026-12-31.
+The `gcloud exec` kept-connection answer was written by Claude on 2027-01-01;
+no owner acceptance is quoted.
 This is part of step 2 of [`doc/planning/mvm-in-rust.md`](../../../doc/planning/mvm-in-rust.md):
 the program defines every command of `mvm` with `clap`
 and answers `mvm --help` and `mvm <command> --help` from those declarations without starting Node.
@@ -61,6 +63,39 @@ a disk size,
 named server type or location is refused in today's words without Node.
 No request to Beam is written here.
 
+### `beam create`
+
+`--backend beam create <name>` is answered here for the plain case:
+no `--image` other than the plain one (absent,
+`ubuntu` or `ubuntu-plain`),
+no `--from`,
+`--screen`,
+`--needs-vm`,
+`--end-with-process`,
+`--network`,
+`--location` or `--server-type`,
+no `chromapm.lock.json` found for the dev-tools recipe (a kept template or bake is today's work),
+a valid Beam name,
+a fresh kept Beam price list,
+plain logging and no sweep line or ended run-owned record waiting.
+The program asks Beam for the template listing,
+sweeps expired dev-tools templates and may boot a fresh one when no recipe lock is found,
+then asks `beam vm new` on Beam's spot,
+shared and performance tiers with today's words and deadlines,
+waits for room on the account processor quota,
+and removes any machine a failed or interrupted create left before ending with the signal that stopped it.
+`--disk-gib` and `--delete-after` are refused in today's words before Beam is asked.
+In this repository a plain create is always handed whole to today's TypeScript program,
+because a `chromapm.lock.json` stands at the repository root and the search climbs from wherever you type the command.
+
+A missing or stale price list (whose refresh talks to Beam's website),
+an image other than the plain one,
+a graphics card or other need,
+a clone,
+a process-owned record,
+a host alias or named size,
+an invalid name and another logger level or destination are handed over whole before anything is asked.
+
 ### `beam list`
 
 `--backend beam list` and its `ls` alias are answered here from one `beam vm list` call with the same words,
@@ -77,6 +112,39 @@ when the provider-record folder or one record is not the plain case,
 when the call is verbose,
 when the call named a host alias,
 or when the configured Beam command variable is malformed.
+
+### `beam leftovers`
+
+`--backend beam leftovers` is answered here from one `beam vm list` call,
+the host's `vms` folders and one `beam vm template list` call:
+today's machine-folder,
+stored dev-tools template and run-commit template lines,
+ages,
+expiry note,
+failure words and exit status print without Node,
+and nothing is removed.
+It is handed over before Beam starts for `--verbose`,
+`--host`,
+a malformed Beam command variable,
+or when the provider records need today's sweep.
+
+### `beam remove-template`
+
+`--backend beam remove-template <name>` is answered here for a valid template name whose name is not refused as an mvm dev-tools template,
+whose listing checks find a kept template,
+a machine using the template or standing under the typed name,
+and whose removal answers within today's five-minute deadline and leaves the template unlisted.
+The program asks Beam for its machine and template listings,
+removes with `beam vm template rm`,
+asks again that the template went,
+and prints today's info lines,
+refusal words and exit status,
+and an invalid template name is refused in today's words before Beam is asked.
+Before Beam is asked,
+the call is handed over for `--verbose`,
+`--host`,
+another logger level or destination,
+or a malformed Beam command variable.
 
 ### `beam destroy`
 
@@ -153,6 +221,35 @@ a Podman listing answer that is not JSON,
 on `list` or during a destroy's gone confirmation,
 prints `mvm: podman ps printed no JSON: <excerpt>` instead of Node's `JSON.parse` message.
 
+### `podman create`
+
+`--backend podman create <name>` is answered here for the plain image and `--vcpus`/`--memory` when no `chromapm.lock.json` stands above the lock root (or `--image ubuntu-plain`):
+the same `podman ps`,
+`podman create` with the shared disk-weight options,
+and `podman start` calls,
+no files left,
+the same note on standard error,
+and removal of the container when start fails or a signal stops the create.
+Images other than the plain one,
+a lock file's dev-tools choice,
+`--from`,
+`--server-type`,
+`--delete-after`,
+`--end-with-process`,
+`--location`,
+`--needs-vm`,
+`--network`,
+`--quota-wait-seconds`,
+`--rental`,
+`--screen`,
+`--disk-gib`,
+`--verbose`,
+`--host`,
+other logging,
+a malformed command variable or a sweep's records are handed over whole before Podman runs.
+The questions,
+lines and cleanup order are in [`doc/what-podman-create-asks-and-leaves.md`](doc/what-podman-create-asks-and-leaves.md).
+
 ### `podman destroy`
 
 `--backend podman destroy <name>` and its hidden `rm` alias are answered here for the plain case:
@@ -226,6 +323,35 @@ Today's logger warning line for a discarded result is not printed;
 the failure sentence under it is today's.
 A session daemon that leaves between the launch and a status request prints today's session-unavailable sentence here,
 where today's program restarts the daemon and repeats the request once.
+
+### `gcloud exec`
+
+`--backend gcloud exec <name> -- <command…>` is answered here when a kept SSH connection to the machine already stands:
+the socket's path is named from what stands on this computer,
+exactly as today's program names it,
+the connection is asked to run `true`,
+and the command then travels the same socket with today's kept-only OpenSSH words,
+this crate's quoting,
+captured streams,
+exit status and one-hour deadline sentence.
+No Google request is made and no program other than `ssh` is started.
+When no kept connection stands,
+when the probe finds it dead,
+when it refuses another session,
+or for `--stdin`,
+`--verbose`,
+`--host`,
+`MONOCHROMATIC_VERBOSE`,
+an invalid name,
+an empty command,
+a malformed ssh command variable,
+a malformed `MVM_GCLOUD_NETWORK` route or an unusable socket folder,
+the whole call is handed over to today's program,
+which opens the connection and answers.
+Starting the connection,
+replacing a dead one,
+its waiting and retries through the tunnel,
+and its fallback through `gcloud compute ssh` stay today's program's.
 
 ### `libvirt destroy`
 
@@ -343,6 +469,32 @@ unusable socket folder or a hosts file damaged in a way this reader does not wor
 When a matched note names another backend or another computer,
 the call is handed over before any command that changes anything goes out.
 
+### `windows-sandbox destroy`
+
+`--backend windows-sandbox destroy <name>` and its hidden `rm` alias are answered here for one named machine:
+the hosts file must offer the backend on exactly one host,
+that host's notes are read over the kept SSH connection as the listing reads them,
+a note matches only its exact name and the `windows-sandbox` backend,
+and the sandbox is ended through the listing's own scheduled task code:
+its maker task ends,
+every task in its attempt folder ends,
+the sandbox is stopped when it is open and listed again,
+the attempt folder is removed,
+and the note is removed only after the host printed `FOLDER_GONE`,
+with today's failure sentences,
+exit status and the same calls in the same order as today's program,
+printing nothing on success.
+Today's destroy ignores `--host` and reaches no host when several offer the backend.
+
+Before any host is asked the call is handed over whole for `--all`,
+`--verbose`,
+`--by id` or another reading than `name`,
+another logger level or destination,
+a malformed SSH setting,
+unusable socket folder or a hosts file damaged in a way this reader does not word.
+When a matched note names another computer,
+the call is handed over before any command that changes anything goes out.
+
 ### `windows-sandbox list`
 
 `--backend windows-sandbox list` and its `ls` alias are answered here from the hosts file's entries,
@@ -381,12 +533,64 @@ several hosts offer the backend,
 an SSH or `utmctl` setting is malformed,
 or the socket folder is unusable.
 
+### `utm destroy`
+
+`--backend utm destroy <name>` and its hidden `rm` alias are answered here for one named Linux machine:
+the hosts file's entries for the backend are read,
+the one Mac's notes are read over the kept SSH connection as the listing reads them,
+a note matches only its exact name,
+the machine is ended by the note's identifier and attempt folder,
+stopped only when UTM lists it under a status other than `stopped`,
+deleted through `utmctl`,
+its attempt folder and launch agents removed,
+proved gone by UTM's list and the folder question,
+its local key folder removed only then,
+and its note removed only after that,
+with today's failure sentences,
+exit status and the same calls in the same order as today's program.
+The base a machine was copied from is not touched.
+
+Before any host is asked the call is handed over whole for `--all`,
+`--verbose`,
+`--by id` or `--by run-name`,
+several hosts offering the backend,
+a malformed SSH or `utmctl` setting,
+an unusable socket folder,
+or a hosts file damaged in a way this reader does not word.
+When the matched note names a macOS or Windows starter machine,
+the call is handed over after the notes read and before any changing command goes out.
+
+### `utm exec`
+
+`--backend utm exec <name> -- <command…>` is answered here for a Linux guest of the one Mac offering the backend:
+the hosts file's host is chosen,
+the Mac's note naming the machine is read,
+UTM's `ip-address` question names the guest address,
+and one `ssh` call through the Mac's alias with the machine's key runs the words as today's line,
+its captured standard output,
+standard error and exit status printed apart and unchanged,
+with today's failure words when no note matches the name,
+the note has no identifier,
+or the Mac's kept connection breaks.
+The call is handed over whole before the host is asked for `--stdin`,
+an empty command,
+`--verbose`,
+another logger level or destination,
+a malformed `MVM_HOST_SSH_COMMAND`,
+`MVM_UTMCTL_COMMAND` or `MVM_UTM_SSH_COMMAND`,
+several hosts offering the backend,
+or an unusable socket folder;
+and before the guest is asked for a macOS or Windows starter note,
+or a guest UTM reports no address for.
+`--host` is ignored on exec as today's program ignores it.
+
 ### `gcloud list`
 
 `--backend gcloud list` and its `ls` alias are answered here from Compute Engine's HTTPS API,
 with the sign-in read from gcloud's configuration files and token command,
 the ordered zones,
-the paginated instances per zone and the machine types the rows name:
+when no zones are named one aggregated instances request for every project zone (two calls and one kept connection instead of one call per zone) and otherwise the paginated instances per zone,
+and the machine types the rows name:
 the same rows,
 sizes,
 gone times,
@@ -511,6 +715,22 @@ gcloud's auth setting,
 an unreadable configuration or project,
 and a project id or sign-in this program cannot read.
 
+### auto exec
+
+`--backend auto exec <name> -- <command…>` is answered here when this computer's record of the name is a plain `ready` record whose provider has an exec answer here:
+the call goes to that provider's own answer,
+after setting a Google Cloud record's project and zone as today's chain does.
+A record naming a host is handed over,
+as are no record,
+a `creating` or `refused` record,
+a provider whose exec stays in today's program,
+or any other form.
+A create that makes a machine on a host computer writes a record naming that host,
+so such a Hyper-V or UTM machine is handed over;
+a record naming no host,
+like one today's program writes when it adopts a listed machine,
+is answered here for those two as well.
+
 ### Every other call
 
 Every other call is handed over to today's TypeScript program unchanged.
@@ -615,15 +835,21 @@ which the branch scan's own parser refuses),
 `mvm --backend gcloud sizes`,
 `mvm --backend beam sizes`,
 `mvm --backend beam list`,
+`mvm --backend beam leftovers`,
 `mvm --backend beam destroy` over the Beam stand-in,
+`mvm --backend beam remove-template` over the Beam stand-in,
 `mvm --backend beam exec` over the Beam stand-in,
 and `mvm --backend podman list`,
 `mvm --backend libvirt list`,
 `mvm --backend libvirt destroy`,
 `mvm --backend libvirt exec`,
 `mvm --backend hyper-v list`,
-`mvm --backend hyper-v exec`
+`mvm --backend hyper-v exec`,
+`mvm --backend utm list`,
+`mvm --backend utm destroy`,
+`mvm --backend utm exec`
 and `mvm --backend aws list`
-and `mvm --backend aws destroy` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
+and `mvm --backend aws destroy`
+and `mvm --backend auto exec` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
 and hold the program to at most `1.25` times the direct program's time.

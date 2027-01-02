@@ -134,11 +134,12 @@ pub(crate) async fn take_the_mark_awaiting_wait(
         }
         let wait_dir: std::path::PathBuf = git_dir.to_path_buf();
         let waited: Result<GuardWait, String> = run_blocking_job(move || {
+            let mut notices = crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::push_deadline_advice::notices_writer();
             let found: Result<GuardWait, RecoveryError> = wait_within(
                 wait_dir.as_path(),
                 remaining,
                 Cadence::standard(),
-                &mut std::io::stderr(),
+                notices.as_mut(),
             );
             return match found {
                 Ok(value) => Ok(value),

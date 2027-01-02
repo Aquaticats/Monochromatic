@@ -334,7 +334,7 @@ pub fn require_programs(names: &[&str]) {
     assert!(
         missing.is_empty(),
         "a hidden KWin session cannot run here: not found in PATH: {}. Install KWin (the package kwin-wayland on \
-         Ubuntu, kwin on Arch), dbus-daemon (dbus), fontconfig (fc-cache) and wl-clipboard (wl-paste).",
+         Ubuntu, kwin on Arch), dbus-daemon (dbus) and fontconfig (fc-cache).",
         missing.join(", ")
     );
 }
@@ -539,7 +539,10 @@ impl HiddenKwin {
         // What:     `session_command` describes a program in this session; `.env_remove` takes the display out,
         //           because KWin makes it; `.args([...])` adds arguments; `.stdout` and `.stderr` write into the
         //           log; `.spawn()` starts it.
-        // Why:      KWin draws into memory, asks for no screen lock and grabs no keys.
+        // Why:      KWin draws into memory, asks for no screen lock and grabs no keys. A KWin before 6.8 shows the
+        //           fake input service only to programs whose desktop file asks for it; a test has none, and this
+        //           variable is KWin's own switch for that
+        //           (doc/troubleshooting/kwin-before-6-8-hides-fake-input-from-a-test-program.md).
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -550,6 +553,7 @@ impl HiddenKwin {
             .env_remove("WAYLAND_DISPLAY")
             .env("QT_FORCE_STDERR_LOGGING", "1")
             .env("QT_LOGGING_RULES", "default.debug=true")
+            .env("KWIN_WAYLAND_NO_PERMISSION_CHECKS", "1")
             .args([
                 "--virtual",
                 "--no-lockscreen",
@@ -668,6 +672,21 @@ impl HiddenKwin {
     /// The `XDG_RUNTIME_DIR` of the session.
     pub fn runtime(&self) -> &Path {
         return self.folder.runtime();
+    }
+
+    /// What:
+    ///     The Wayland socket of the session's display,
+    ///     under the session's runtime folder.
+    /// Why:
+    ///     A client that speaks the display's protocol connects to this file.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// displaySocket(): string
+    /// ```
+    pub fn display_socket(&self) -> PathBuf {
+        // `.join(DISPLAY)` appends the display name to the runtime folder.
+        return self.runtime().join(DISPLAY);
     }
 
     /// The number of KWin's process,

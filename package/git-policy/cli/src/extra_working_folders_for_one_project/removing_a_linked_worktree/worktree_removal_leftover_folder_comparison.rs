@@ -211,6 +211,13 @@ pub(crate) fn look_at_leftover_folder(
         Ok(found) => Some(found.as_str().to_owned()),
         Err(_missing) => None,
     };
+    if crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_own_service_work::waits_for_the_chromapm_worker(target) {
+        return kept(
+            main_text,
+            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_own_service_work::chromapm_worker_refusal_sentence(),
+            None,
+        );
+    }
     // What: whether any process works inside the folder.
     // Why: a process's working folder or open file in the tree must keep it,
     // and a process table that cannot be read keeps it until a later pass.

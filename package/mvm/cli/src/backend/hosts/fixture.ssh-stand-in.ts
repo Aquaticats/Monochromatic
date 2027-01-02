@@ -169,6 +169,63 @@ const OPTIONS_WITH_VALUE: ReadonlySet<string> = new Set([
 //region Argument parsing
 
 /**
+ What OpenSSH says to an option whose value it cannot read as a number, taken
+ from OpenSSH 10.6 with `ssh -G -o <option> <host>`. On 2027-01-01 the Rust
+ program sent `ControlPersist=ControlPersist=60`, this stand-in took it, and no
+ test saw that the real program refuses it.
+ */
+const NUMBER_OPTION_REFUSALS: ReadonlyMap<string, string> = new Map([
+  [
+    'ConnectTimeout',
+    'command-line line 0: invalid time value.',
+  ],
+  [
+    'ControlPersist',
+    'command-line line 0: Bad ControlPersist argument.',
+  ],
+  [
+    'ServerAliveCountMax',
+    'command-line line 0: integer value invalid.',
+  ],
+  [
+    'ServerAliveInterval',
+    'command-line line 0: invalid time value.',
+  ],
+],);
+
+/**
+ Finds the option OpenSSH would refuse because its value is no number.
+
+ @param options - the `name=value` words of the `-o` options
+
+ @returns what OpenSSH says to it, or empty text when it takes every option
+
+ @example
+ ```ts
+ refusedNumberIn(['ConnectTimeout=ten',]); // 'command-line line 0: invalid time value.'
+ ```
+ */
+function refusedNumberIn(options: readonly string[],): string {
+  for (const option of options) {
+    /**
+     Name before the first equals sign.
+     */
+    const [name = '',] = option.split('=',);
+    /**
+     What OpenSSH says when this option's value is no number.
+     */
+    const refusal = NUMBER_OPTION_REFUSALS.get(name,) ?? '';
+    /**
+     Value behind the first equals sign.
+     */
+    const value = option.slice(name.length + 1,);
+    if ((refusal !== '') && ((value === '') || Number.isNaN(Number(value,),)))
+      return refusal;
+  }
+  return '';
+}
+
+/**
  What one ssh invocation asked for.
  */
 type ParsedArgs = {
@@ -360,6 +417,8 @@ type AliasWorld = {
     readonly state?: string
   }[];
   readonly startFails?: string;
+  readonly makerEndFails?: boolean;
+  readonly sandboxStaysAfterStop?: boolean;
   readonly stopTaskFails?: boolean;
   readonly tasksLeftOnCutOff?: boolean;
   readonly taskChildren?: readonly StandInTaskChild[];
@@ -632,6 +691,8 @@ async function readWorld({
       ...(vms === undefined ? {} : { vms, }),
       ...(neighbors === undefined ? {} : { neighbors, }),
       ...((typeof parsed.startFails) === 'string' ? { startFails: parsed.startFails, } : {}),
+      ...(parsed.makerEndFails === true ? { makerEndFails: true, } : {}),
+      ...(parsed.sandboxStaysAfterStop === true ? { sandboxStaysAfterStop: true, } : {}),
       ...(parsed.stopTaskFails === true ? { stopTaskFails: true, } : {}),
       ...(parsed.tasksLeftOnCutOff === true ? { tasksLeftOnCutOff: true, } : {}),
       ...(taskChildren === undefined ? {} : { taskChildren, }),
@@ -1729,17 +1790,19 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
     },);
   }
   if (kind === 'stop') {
-    await changeSandboxes({
-      change: function removeStoppedSandbox(current,) {
-        return [
-          current.filter(function keep(id,) {
-            return id !== sandboxId;
-          },),
-          undefined,
-        ] as const;
-      },
-      stateFile: sandboxesFile,
-    },);
+    if (world.sandboxStaysAfterStop !== true) {
+      await changeSandboxes({
+        change: function removeStoppedSandbox(current,) {
+          return [
+            current.filter(function keep(id,) {
+              return id !== sandboxId;
+            },),
+            undefined,
+          ] as const;
+        },
+        stateFile: sandboxesFile,
+      },);
+    }
     await removeTask({
       taskName,
       tasksFile,
@@ -5632,6 +5695,26 @@ async function runPowerShellScript({
   }
   if (script.includes('# mvm-sandbox-end-maker ',)) {
     /**
+     Alias of the host whose maker is to end.
+     */
+    const makerEndAlias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    /**
+     World of this alias.
+     */
+    const makerWorld = await readWorld({
+      alias: makerEndAlias,
+      root: state,
+    },);
+    if (makerWorld.makerEndFails === true) {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'MAKER_LEFT\n',
+      };
+    }
+    /**
      Request payload line.
      */
     const payload = linePayload({
@@ -5685,9 +5768,7 @@ async function runPowerShellScript({
     /**
      Alias of the host whose maker stopped.
      */
-    const makerAlias = process.env
-      .MVM_FAKE_HOST_ALIAS
-      ?? '';
+    const makerAlias = makerEndAlias;
     await recordSandboxEvent({
       alias: makerAlias,
       event: {
@@ -7188,6 +7269,15 @@ async function main(): Promise<number> {
    Parsed arguments.
    */
   const parsed = parseArguments();
+  /**
+   What OpenSSH says to an option it refuses.
+   */
+  const refusal = refusedNumberIn(parsed.options,);
+  if (refusal !== '') {
+    process.stderr
+      .write(`${refusal}\n`,);
+    return 255;
+  }
   if (parsed.operation !== '') {
     if (parsed.operation === 'check') {
       if ((parsed.controlPath !== '') && (await pathStands(parsed.controlPath,)))

@@ -2775,10 +2775,6 @@ The check fails while any selected package is red;
 its error lines name every red package,
 including those this push did not touch.
 
-The known-red list that used to leave packages out of the failure list was removed from this check.
-`src/known-red-oxlint-packages.ts` is an empty list that no check and no report reads;
-`ci-push-checks-testing.ts` still re-exports it.
-
 `ci-push-checks-oxlint-changed.ts` reads the plan's values and hands them to `ci-push-checks-oxlint-packages.ts`.
 A changed path under a package maps through `folderOfPath` to its package folder;
 a changed root source path maps to the root mark `.`.

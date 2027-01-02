@@ -43,6 +43,35 @@ fn runs_in_service() -> bool {
 }
 
 /// What:
+///  The stream a notice goes to:
+///  this process's standard error when a person typed the command,
+///  and a writer to the same descriptor that never waits when this process is the commit service.
+/// Why:
+///  In the service standard error is the journal,
+/// a pipe or a FIFO,
+/// and a reader that stops draining would hold the work that says its line;
+/// in a command a person typed the line is said as it always was.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const noticesWriter = () => inService() ? nonBlockingStderr() : process.stderr;
+/// ```
+pub(crate) fn notices_writer() -> Box<dyn std::io::Write + Send> {
+    // What:     The service's writer writes only when the stream shows room, and a typed command's writes as before.
+    // Why:      A notice must not hold the work that says it for a reader that stopped draining the service's log.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (inService()) return nonBlockingStderr();
+    // return process.stderr;
+    // ```
+    if runs_in_service() {
+        return Box::new(monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_stream_writer::StreamWriter::stderr());
+    }
+    return Box::new(std::io::stderr());
+}
+
+/// What:
 ///  The clause that says how to allow a push more time,
 /// for the given program.
 /// Why:

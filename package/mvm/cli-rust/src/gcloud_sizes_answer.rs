@@ -288,9 +288,9 @@ pub(crate) fn answer(matches: &ArgMatches) -> SizesAnswer {
         // Without the option the job declared no need.
         None => Vec::new(),
     };
-    let rental: String = match matches.get_one::<String>("rental") {
-        // The caller named the rental kind.
-        Some(word) => word.clone(),
+    let rental: String = match crate::rental_options::rental_of_options(matches) {
+        // The caller named the rental kind or --no-spot.
+        Some(word) => word,
         // Omitted keeps today's default of a spot machine.
         None => String::from("spot"),
     };

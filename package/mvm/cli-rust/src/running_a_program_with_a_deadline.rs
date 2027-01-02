@@ -39,14 +39,32 @@ use serde_json::Value;
 /// ```
 use std::env;
 
+/// Import the file type that gives one program standard input from a file.
+/// What:
+///     `std::fs::File` is an open handle to one file,
+/// borrowed from the kernel by descriptor number.
+///     Its sibling `std::io::Stdin` is this process's own standard input,
+/// which a child cannot open through `/dev/fd/0` after it is replaced.
+/// Why:
+///     The SSH call's message file is that file,
+/// opened and then unlinked so no name stays on disk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FileHandle } from 'node:fs/promises';
+/// ```
+use std::fs::File;
+
 /// Import the standard-input kind.
 /// What:
 ///     `Stdio::null` gives a child an empty standard input,
-///     and `Stdio::piped` opens a pipe for caller text.
+///     `Stdio::piped` opens a pipe for caller text,
+///     and `Stdio::from(File)` names an already open file.
 ///     Their sibling `Stdio::inherit` shares this process's input.
 /// Why:
 ///     A tool without input gets an empty one,
-/// and an SSH call writes its script to a pipe.
+/// an SSH call writes its script to a pipe,
+/// and the SSH message file is an already open file its child opens as `/dev/fd/0`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -309,7 +327,9 @@ fn answer_from_output(
 ///     writes optional standard input,
 ///     waits with the deadline when one is given and ends the whole process tree at it,
 ///     and answers its streams and status or the operating system's start error.
-///     Its sibling is today's `spawn`,
+///     Its siblings are `run_program_that_ends_when_asked`,
+/// which also stops when a signal handler asks,
+/// and today's `spawn`,
 ///which also trims its standard output and raises typed errors.
 /// Why:
 ///     Every listing and host call needs one complete answer or a hand-over before the program starts,
@@ -327,16 +347,138 @@ pub(crate) fn run_program(
     input: Option<&str>,
     deadline_ms: Option<u64>,
 ) -> Result<ProgramAnswer, std::io::Error> {
+    return run_program_with_stop(
+        executable,
+        leading,
+        args,
+        env_entries,
+        input,
+        Option::None,
+        deadline_ms,
+        Option::None,
+    )
+    .map(without_stopped_flag);
+}
+
+/// Drop the stopped flag from one run answer.
+/// What:
+///     `without_stopped_flag` keeps the program answer of a pair.
+///     Its sibling is the run that produces the pair.
+/// Why:
+///     The plain runner never asks to stop and returns only the answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const withoutStoppedFlag = ([answer]) => answer;
+/// ```
+fn without_stopped_flag(pair: (ProgramAnswer, bool)) -> ProgramAnswer {
+    let (answer, _stopped) = pair;
+    return answer;
+}
+
+/// Run one program whose standard input is an already open file.
+/// What:
+///     `pub(crate) fn run_program_with_stdin_file` starts `executable` with `leading` and `args`,
+///     giving it `stdin_file` as standard input and no text written from this process,
+///     and answers its streams and status or the operating system's start error.
+///     Its sibling is `run_program`,
+///which writes optional text to a pipe and gives no input otherwise.
+/// Why:
+///     One SSH call opens its message file,
+///     unlinks it,
+///     and lets the child write there through `/dev/fd/0` while its own standard input reads nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runProgramWithStdinFile(executable, leading, args, env, stdinFile, deadlineMs) { ... }
+/// ```
+pub(crate) fn run_program_with_stdin_file(
+    executable: &str,
+    leading: &[String],
+    args: &[&str],
+    env_entries: &[(&str, &str)],
+    stdin_file: File,
+    deadline_ms: Option<u64>,
+) -> Result<ProgramAnswer, std::io::Error> {
+    return run_program_with_stop(
+        executable,
+        leading,
+        args,
+        env_entries,
+        None,
+        Some(stdin_file),
+        deadline_ms,
+        None,
+    )
+    .map(without_stopped_flag);
+}
+
+/// Run one program and end its whole process tree when a signal asks it to stop.
+/// What:
+///     `pub(crate) fn run_program_that_ends_when_asked` runs the same call as `run_program`
+///     and answers whether `stop` had asked it to end before it finished by itself.
+///     Its sibling is `run_program`,
+/// which never asks.
+/// Why:
+///     A stopped create must kill Podman's running call and clean up what it made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runProgramThatEndsWhenAsked(executable, leading, args, stop, deadlineMs) { ... }
+/// ```
+pub(crate) fn run_program_that_ends_when_asked(
+    executable: &str,
+    leading: &[String],
+    args: &[&str],
+    stop: fn() -> bool,
+    deadline_ms: Option<u64>,
+) -> Result<(ProgramAnswer, bool), std::io::Error> {
+    return run_program_with_stop(
+        executable,
+        leading,
+        args,
+        &[],
+        Option::None,
+        Option::None,
+        deadline_ms,
+        Some(stop),
+    );
+}
+
+/// Run one program with the internal optional stop check shared by both entry points.
+/// What:
+///     `fn run_program_with_stop` carries the process start,
+///     deadline and stop selection and answers the program's streams and whether `stop` ended it.
+/// Why:
+///     Both entry points share one process-tree kill and one answer shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runProgramWithStop(...) { ... }
+/// ```
+fn run_program_with_stop(
+    executable: &str,
+    leading: &[String],
+    args: &[&str],
+    env_entries: &[(&str, &str)],
+    input: Option<&str>,
+    stdin_file: Option<File>,
+    deadline_ms: Option<u64>,
+    stop: Option<fn() -> bool>,
+) -> Result<(ProgramAnswer, bool), std::io::Error> {
     // What: the complete command builder with the executable and leading words.
     // Why:  the caller's own words and environment entries follow it.
     let mut command: Command = Command::new(executable);
     command.args(leading);
     command.args(args);
-    if input.is_some() {
-        command.stdin(Stdio::piped());
-    } else {
-        command.stdin(Stdio::null());
-    }
+    // What: the standard input the program gets, an open file, a pipe for text to write, or nothing.
+    // Why:  only a call with text needs a pipe written from this process.
+    let stdin: Stdio = match stdin_file {
+        Some(file) => Stdio::from(file),
+        None if input.is_some() => Stdio::piped(),
+        None => Stdio::null(),
+    };
+    command.stdin(stdin);
     command.stdout(Stdio::piped());
     command.stderr(Stdio::piped());
     for (name, value) in env_entries {
@@ -370,21 +512,60 @@ pub(crate) fn run_program(
             return child.wait_with_output().await;
         };
         tokio::pin!(waited);
-        // What: the finished run, or none when the deadline came first.
+        // What: the future that completes when a signal handler asks this program to end.
+        // Why:  neither a deadline nor a finished child can see the signal flag.
+        let stop_requested = async move {
+            match stop {
+                Some(check) => loop {
+                    if check() {
+                        return;
+                    }
+                    tokio::time::sleep(Duration::from_millis(10)).await;
+                },
+                None => std::future::pending::<()>().await,
+            }
+        };
+        tokio::pin!(stop_requested);
+        // What: the finished run, unless the deadline or a stop request came first.
         // Why:  the tree is read before the child is killed.
-        let ended: Option<std::io::Result<Output>> = match deadline_ms {
-            Some(limit_ms) => tokio::select! {
+        let mut stopped: bool = false;
+        let ended: Option<std::io::Result<Output>> = match (deadline_ms, stop.is_some()) {
+            (Some(limit_ms), _) => tokio::select! {
                 result = &mut waited => Some(result),
                 _ = tokio::time::sleep(Duration::from_millis(limit_ms)) => None,
+                _ = &mut stop_requested => {
+                    stopped = true;
+                    None
+                }
             },
-            None => Some(waited.await),
+            (None, true) => tokio::select! {
+                result = &mut waited => Some(result),
+                _ = &mut stop_requested => {
+                    stopped = true;
+                    None
+                }
+            },
+            (None, false) => Some(waited.await),
         };
         return match ended {
             // The program ended by itself or by a signal; its streams are decoded like Node's collector.
-            Some(Ok(output)) => Ok(answer_from_output(output, false)),
+            Some(Ok(output)) => Ok((answer_from_output(output, false), false)),
             // The program could not start; the caller reads the error's kind.
-            Some(Err(cannot_start)) => Err(cannot_start),
-            // The deadline ended the program and everything it started.
+            // What: A program that was started and whose answer could not be read is answered, and is no error.
+            // Why:  An error says that nothing ran, and callers then hand the whole call to the TypeScript program, which
+            //       would run the command a second time.
+            Some(Err(cannot_read)) => Ok((
+                ProgramAnswer {
+                    status: None,
+                    stdout: String::new(),
+                    stderr: format!(
+                        "{executable} was started, and its answer could not be read: {cannot_read}\n"
+                    ),
+                    timed_out: false,
+                },
+                false,
+            )),
+            // The deadline or a stop request ended the program and everything it started.
             None => {
                 if let Some(number) = child_number
                     && let Ok(raw) = i32::try_from(number)
@@ -397,12 +578,15 @@ pub(crate) fn run_program(
                     }
                     let _ = kill_members(below.as_deref().unwrap_or_default());
                 }
-                Ok(ProgramAnswer {
-                    status: None,
-                    stdout: String::new(),
-                    stderr: String::new(),
-                    timed_out: true,
-                })
+                Ok((
+                    ProgramAnswer {
+                        status: None,
+                        stdout: String::new(),
+                        stderr: String::new(),
+                        timed_out: !stopped,
+                    },
+                    stopped,
+                ))
             }
         };
     });

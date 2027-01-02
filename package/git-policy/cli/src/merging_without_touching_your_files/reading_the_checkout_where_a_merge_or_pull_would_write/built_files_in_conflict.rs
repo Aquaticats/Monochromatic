@@ -120,10 +120,17 @@ fn say_line(message: &str) {
 }
 
 /// Report a failed rebuild on standard error and return the failed outcome.
-fn failed(reason: String) -> BuiltFilesOutcome {
-    say_line(format!("git merge: rebuilding built files failed: {reason}").as_str());
+fn failed(
+    reason: String,
+    package_links_failure: Option<&str>,
+) -> BuiltFilesOutcome {
+    let said: String = match package_links_failure {
+        Some(note) => format!("{reason}; {note}"),
+        None => reason,
+    };
+    say_line(format!("git merge: rebuilding built files failed: {said}").as_str());
     return BuiltFilesOutcome::Failed {
-        reason,
+        reason: said,
     };
 }
 
@@ -176,10 +183,13 @@ pub(crate) async fn resolve_built_file_conflicts(
         object_directory: None,
         environment: Vec::new(),
     };
-    let mut folder = match materialize_build_folder(environment, tree, &runner, root).await {
-        Ok(found) => found,
-        Err(error) => return failed(format!("its build folder could not be made: {error}")),
-    };
+    let (mut folder, package_links_failure) =
+        match materialize_build_folder(environment, tree, &runner, root).await {
+            Ok(found) => found,
+            Err(error) => {
+                return failed(format!("its build folder could not be made: {error}"), None);
+            }
+        };
     let mut produced: BTreeSet<String> = BTreeSet::new();
     // Every conflicted path, named on the line that says what is being built and why.
     let mut conflicted_names: Vec<String> = Vec::with_capacity(conflicts.len());
@@ -197,10 +207,16 @@ pub(crate) async fn resolve_built_file_conflicts(
     {
         Ok(Ok(found)) => found,
         Ok(Err(error)) => {
-            return failed(format!("the build folder could not be checked: {error}"));
+            return failed(
+                format!("the build folder could not be checked: {error}"),
+                package_links_failure.as_deref(),
+            );
         }
         Err(refusal) => {
-            return failed(format!("the build folder could not be checked: {refusal}"));
+            return failed(
+                format!("the build folder could not be checked: {refusal}"),
+                package_links_failure.as_deref(),
+            );
         }
     };
     for (entry, matcher) in &matched {
@@ -220,11 +236,19 @@ pub(crate) async fn resolve_built_file_conflicts(
         );
         let mut command = match task_command(entry.task.as_str(), folder.root.as_path()) {
             Ok(found) => found,
-            Err(error) => return failed(format!("task {} could not run: {error}", entry.task)),
+            Err(error) => {
+                return failed(
+                    format!("task {} could not run: {error}", entry.task),
+                    package_links_failure.as_deref(),
+                );
+            }
         };
         let task_began: Instant = Instant::now();
         if let Err(error) = run_task_under_bounds(&mut command, BUILT_FILE_TASK_BOUNDS).await {
-            return failed(format!("task {} failed: {error}", entry.task));
+            return failed(
+                format!("task {} failed: {error}", entry.task),
+                package_links_failure.as_deref(),
+            );
         }
         let task_seconds: f64 = task_began.elapsed().as_secs_f64();
         let after_root: PathBuf = folder.root.clone();
@@ -235,13 +259,16 @@ pub(crate) async fn resolve_built_file_conflicts(
         {
             Ok(Ok(found)) => found,
             Ok(Err(error)) => {
-                return failed(format!("task {} could not be checked: {error}", entry.task));
+                return failed(
+                    format!("task {} could not be checked: {error}", entry.task),
+                    package_links_failure.as_deref(),
+                );
             }
             Err(refusal) => {
-                return failed(format!(
-                    "task {} could not be checked: {refusal}",
-                    entry.task
-                ));
+                return failed(
+                    format!("task {} could not be checked: {refusal}", entry.task),
+                    package_links_failure.as_deref(),
+                );
             }
         };
         let changes = changes_between(&before, &after);
@@ -263,7 +290,7 @@ pub(crate) async fn resolve_built_file_conflicts(
                     produced.insert(path);
                 }
             }
-            Err(error) => return failed(error),
+            Err(error) => return failed(error, package_links_failure.as_deref()),
         }
         before = after;
     }
@@ -272,9 +299,10 @@ pub(crate) async fn resolve_built_file_conflicts(
             return BuiltFilesOutcome::NotBuiltFilesOnly;
         };
         if !produced.contains(path.as_str()) {
-            return failed(format!(
-                "no configured task wrote the conflicted built file {path}"
-            ));
+            return failed(
+                format!("no configured task wrote the conflicted built file {path}"),
+                package_links_failure.as_deref(),
+            );
         }
     }
     let root_for_read: PathBuf = folder.root.clone();
@@ -292,8 +320,18 @@ pub(crate) async fn resolve_built_file_conflicts(
     .await
     {
         Ok(Ok(found)) => found,
-        Ok(Err(error)) => return failed(format!("the built files could not be read: {error}")),
-        Err(refusal) => return failed(format!("the built files could not be read: {refusal}")),
+        Ok(Err(error)) => {
+            return failed(
+                format!("the built files could not be read: {error}"),
+                package_links_failure.as_deref(),
+            );
+        }
+        Err(refusal) => {
+            return failed(
+                format!("the built files could not be read: {refusal}"),
+                package_links_failure.as_deref(),
+            );
+        }
     };
     let mut written: Vec<(String, u32, String)> =
         Vec::<(String, u32, String)>::with_capacity(files.len());
@@ -301,7 +339,10 @@ pub(crate) async fn resolve_built_file_conflicts(
         match write_blob(&runner, bytes.as_slice()).await {
             Ok(oid) => written.push((path.clone(), *mode, oid)),
             Err(error) => {
-                return failed(format!("the built file {path} could not be saved: {error}"));
+                return failed(
+                    format!("the built file {path} could not be saved: {error}"),
+                    package_links_failure.as_deref(),
+                );
             }
         }
     }
@@ -323,7 +364,12 @@ pub(crate) async fn resolve_built_file_conflicts(
                 tree: resolved,
             };
         }
-        Err(error) => return failed(format!("the rebuilt tree could not be written: {error}")),
+        Err(error) => {
+            return failed(
+                format!("the rebuilt tree could not be written: {error}"),
+                package_links_failure.as_deref(),
+            );
+        }
     }
 }
 
