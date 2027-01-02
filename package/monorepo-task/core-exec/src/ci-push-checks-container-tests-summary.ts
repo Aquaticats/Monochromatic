@@ -8,7 +8,7 @@
 
 import {
   failingLinesOf,
-} from './ci-push-checks-package-tests-task.ts';
+} from './ci-push-checks-package-tests-judge.ts';
 import { crateFailingLinesOf, } from './ci-push-checks-rust-tests-task.ts';
 
 //region What became of one task

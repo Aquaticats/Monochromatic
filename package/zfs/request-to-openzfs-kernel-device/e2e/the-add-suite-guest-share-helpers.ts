@@ -1,6 +1,10 @@
 // Assigning one guest's tests, forming its failure result and destroying it after a failed attempt.
 
 import {
+  hostCapture,
+  machinesListedIn,
+} from './host-commands.ts';
+import {
   destroyTheGuestAsAProgram,
 } from './running-the-recipe-create-and-destroy-steps.ts';
 import {
@@ -163,6 +167,116 @@ export function failureResultOf({
 }
 
 /**
+ Whether the backend still lists this guest after its destroy failed, reading the listing once.
+
+ A guest the provider took back has no machine under its name, so failing to end it ends nothing: the guest is gone.
+
+ @param guestOptions - options for the guest whose destroy failed
+
+ @returns whether the machine stands, with the listing failure's words when the listing could not be read
+
+ @example
+ ```ts
+ await machineStillListedAfterDestroy({ guestOptions, });
+ ```
+ */
+export async function machineStillListedAfterDestroy({
+  guestOptions,
+}: {
+  readonly guestOptions: Options;
+},): Promise<{
+  readonly stands: boolean;
+  readonly unreadableWords: string;
+}> {
+  try {
+    /**
+     The machines the backend listed.
+     */
+    const listed = machinesListedIn(
+      await hostCapture({
+        options: guestOptions,
+        command: 'mvm',
+        args: [
+          ...guestOptions.backend
+            .mvmArgumentWords,
+          'list',
+        ],
+        log: 'mvm-list-after-failed-destroy.log',
+      },),
+    );
+    return {
+      stands: listed.some(function sameName(machine: { readonly name: string }): boolean {
+        return machine.name === guestOptions.name;
+      },),
+      unreadableWords: '',
+    };
+  }
+  catch (listingFailure) {
+    return {
+      stands: true,
+      unreadableWords: String(listingFailure,),
+    };
+  }
+}
+
+/**
+ Destroy the guest on the success path, naming a machine that remains standing.
+
+ @param guestOptions - options for the guest whose share ended, naming it
+
+ @param standingMachines - machines whose destroys left them standing, appended to
+
+ @param destroyFailure - what this guest's destroy failed with
+
+ @returns whether a machine that stands was left, reading the backing list once
+
+ @example
+ ```ts
+ machineStandsAfterEndedShare({ guestOptions, standingMachines, destroyFailure, });
+ ```
+ */
+export async function machineStandsAfterEndedShare({
+  guestOptions,
+  standingMachines,
+  destroyFailure,
+}: {
+  readonly guestOptions: Options;
+  readonly standingMachines: StandingMachine[];
+  readonly destroyFailure: unknown;
+},): Promise<boolean> {
+  /**
+   What this guest's destroy failed with, after its tests were done and its log was here.
+   */
+  const destroyWords = String(destroyFailure,);
+  /**
+   Whether the backend still lists this guest, reading the listing once.
+   */
+  const {
+    stands,
+    unreadableWords,
+  } = await machineStillListedAfterDestroy({ guestOptions, },);
+  if (!stands) {
+    return false;
+  }
+  /**
+   The backend kind the standing machine was made on.
+   */
+  const { kind: backendKind, } = guestOptions.backend;
+  standingMachines.push({
+    name: guestOptions.name,
+    backendKind,
+  },);
+  /**
+   The words telling an unreadable listing apart from a machine that stood.
+   */
+  const listingWords = (unreadableWords === '')
+    ? ''
+    : `; its backend listing could not be read, so the machine counts as standing: ${unreadableWords}`;
+  console.error(`zfs add suite: destroying '${guestOptions.name}' after its share ended did not confirm it gone: ${destroyWords}${listingWords}`,);
+  return true;
+}
+
+/**
  Destroy the guest after a failed attempt, naming a machine that remains standing.
 
  @param guestOptions - options for the failed attempt's guest step
@@ -203,6 +317,17 @@ export async function destroyAfterFailedAttempt({
      */
     const words = String(destroyFailure,);
     /**
+     Whether the backend still lists this guest, reading the listing once.
+     */
+    const {
+      stands,
+      unreadableWords,
+    } = await machineStillListedAfterDestroy({ guestOptions, },);
+    if (!stands) {
+      timings.push(`${share.name} destroy after failure: the backend lists no machine of that name`,);
+      return '';
+    }
+    /**
      The backend kind the standing machine was made on.
      */
     const { kind: backendKind, } = guestOptions.backend;
@@ -210,8 +335,14 @@ export async function destroyAfterFailedAttempt({
       name: share.name,
       backendKind,
     },);
-    console.error(`zfs add suite: destroying '${share.name}' after a failed attempt also failed: ${words}`,);
-    return words;
+    /**
+     The words telling an unreadable listing apart from a machine that stood.
+     */
+    const listingWords = (unreadableWords === '')
+      ? ''
+      : `; its backend listing could not be read, so the machine counts as standing: ${unreadableWords}`;
+    console.error(`zfs add suite: destroying '${share.name}' after a failed attempt also failed: ${words}${listingWords}`,);
+    return `${words}${listingWords}`;
   }
 }
 
