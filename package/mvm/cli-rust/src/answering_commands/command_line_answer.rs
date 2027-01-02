@@ -461,25 +461,14 @@ pub(crate) fn answer_with_server(
             // if (matches.subcommandName === 'shutdown') { const refusal = shutdownRefusal(rawWords, prefixBoundary); if (refusal) return { kind: 'backend', sentence: refusal }; return answered(shutdownAnswer(who)); }
             // ```
             if matches.subcommand_name() == Some("shutdown") {
-                if let Some(sentence) =
-                    shutdown_refusal(issued.raw_words.as_slice(), prefix_boundary)
-                {
-                    return Answer::Backend {
-                        sentence,
-                    };
+                if let Some(sentence) = shutdown_refusal(issued.raw_words.as_slice(), prefix_boundary) {
+                    return Answer::Backend { sentence };
                 }
-                return match shutdown_answer(who) {
-                    SizesAnswer::HandOver => Answer::HandOver,
-                    SizesAnswer::Answered {
-                        stdout,
-                        stderr,
-                        status,
-                    } => Answer::Answered {
-                        stdout,
-                        stderr,
-                        status,
-                    },
+                let answer = shutdown_answer(who);
+                let SizesAnswer::Answered { stdout, stderr, status } = answer else {
+                    return Answer::HandOver;
                 };
+                return Answer::Answered { stdout, stderr, status };
             }
             // What: `rental_conflict_sentence` answers the refusal when both rental words were asked.
             // Why:  `--no-spot` beside `--rental spot` contradicts itself and stops before Node.

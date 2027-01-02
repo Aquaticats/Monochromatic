@@ -33,12 +33,12 @@
 //! - `server_client_answer.rs`:
 //!   Finds or starts the account's server and passes one request's words,
 //!   environment and folder,
+//! - `shutdown_answer.rs`:
+//!   Answers mvm shutdown by asking the account's server to end and refusing words without meaning for it,
 //! - `command_line_answer.rs`:
 //!   Reads one issued command line into text words and the stripped infrastructure flags,
 //! - `server_answer.rs`:
 //!   Serves the account's server and answers each client's request through the command dispatcher,
-//! - `shutdown_answer.rs`:
-//!   Answers mvm shutdown by asking the account's server to end and refusing words without meaning for it,
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
