@@ -44,6 +44,7 @@ import androidx.core.net.toUri
 import dev.monochromatic.musicplayer.core.MEASURE_PAGE_FIT_CODE
 import dev.monochromatic.musicplayer.core.MEASURE_REPLY_LENGTH
 import dev.monochromatic.musicplayer.core.MeasurePeakReading
+import dev.monochromatic.musicplayer.core.PageTracks
 import dev.monochromatic.musicplayer.core.TrackMeasure
 import dev.monochromatic.musicplayer.core.measurePeakFromPageReply
 import dev.monochromatic.musicplayer.core.readAheadUnitFor
@@ -169,7 +170,18 @@ object TrackMeasures {
         screenStart: Int,
         screenCount: Int,
     ): Map<String, TrackMeasure> = withContext(Dispatchers.IO) {
-        tracks.packedRows()?.runRead()
+        // What:     `tracks.packedRows()` is the packed list behind a run; a page over it answers through its addresses.
+        // Why:      the whole-page run is a `PageTracks`, which is not a `PackedBacked` view of the rows.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const counted = tracks.packedRows() ?? ((tracks as PageTracks)?.uris as PackedUris)?.packed;
+        // counted?.runRead();
+        // ```
+        /** The packed list behind this run, when the run stands on one. */
+        val counted: PackedTracks? =
+            tracks.packedRows() ?: ((tracks as? PageTracks)?.uris as? PackedUris)?.packed
+        counted?.runRead()
         Log.i(MEASURE_TAG, "track measures read count=${tracks.size} screenStart=$screenStart screenCount=$screenCount")
         // A folder that holds its own levels answers for its rows without the private cache.
         readFolderMeasures(context, tracks, screenStart, screenCount)
