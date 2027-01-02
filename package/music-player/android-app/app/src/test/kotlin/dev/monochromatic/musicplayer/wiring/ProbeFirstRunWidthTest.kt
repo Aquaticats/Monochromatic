@@ -7,13 +7,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
+import dev.monochromatic.musicplayer.deckLabelAnswers
 import dev.monochromatic.musicplayer.generated.AppWindow
 import dev.monochromatic.musicplayer.generated.AppWindowState
-import dev.monochromatic.musicplayer.generated.DeckLabels
 import dev.monochromatic.musicplayer.generated.FirstRunPaneState
 import dev.monochromatic.musicplayer.generated.FolderNamesApp
+import dev.monochromatic.musicplayer.generated.FolderNamesState
 import dev.monochromatic.musicplayer.generated.TrackListPaneApp
-import dev.monochromatic.musicplayer.deckLabelAnswers
+import dev.monochromatic.musicplayer.generated.TrackListPaneState
 import dev.monochromatic.musicplayer.generatedScreenHost
 import java.io.File
 import org.junit.Rule
@@ -22,6 +23,24 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+
+private class EmptyFolderNames : FolderNamesApp {
+    @Composable
+    override fun FolderNames(state: FolderNamesState, modifier: Modifier) = Unit
+
+    override fun focusList(state: FolderNamesState) = Unit
+
+    override fun requestScroll(state: FolderNamesState, key: String) = Unit
+
+    override fun revealCurrent(state: FolderNamesState) = Unit
+
+    override fun revealRing(state: FolderNamesState) = Unit
+}
+
+private class EmptyTrackList : TrackListPaneApp {
+    @Composable
+    override fun TrackListPane(state: TrackListPaneState, modifier: Modifier) = Unit
+}
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -63,47 +82,41 @@ class ProbeFirstRunWidthTest {
         out.appendLine("  foldButtons infoH min=${fbut.min} pref=${fbut.preferred} max=${fbut.max}")
     }
 
+    private var window: AppWindowState? = null
+
+    @Composable
+    private fun TmpWindow(state: AppWindowState) {
+        AppWindow(state)
+    }
+
     @Test
     fun probe() {
-        lateinit var window: AppWindowState
         composeTestRule.setContent {
             generatedScreenHost {
                 deckLabelAnswers(widthBeforeLayout = 360f)
-                window = AppWindowState(
-                    folderNamesApp = object : FolderNamesApp {
-                        override fun FolderNames(state: dev.monochromatic.musicplayer.generated.FolderNamesState, modifier: Modifier) {
-                        }
-                        override fun focusList(state: dev.monochromatic.musicplayer.generated.FolderNamesState) = Unit
-                        override fun requestScroll(state: dev.monochromatic.musicplayer.generated.FolderNamesState, key: String) = Unit
-                        override fun revealCurrent(state: dev.monochromatic.musicplayer.generated.FolderNamesState) = Unit
-                        override fun revealRing(state: dev.monochromatic.musicplayer.generated.FolderNamesState) = Unit
-                    },
-                    trackListPaneApp = object : TrackListPaneApp {
-                        override fun TrackListPane(state: dev.monochromatic.musicplayer.generated.TrackListPaneState, modifier: Modifier) {
-                        }
-                    },
-                )
-                window.firstRunState.value = 1
-                window.firstRunTitle.value = "The device music library can't be read"
-                window.firstRunBody.value =
+                val state = AppWindowState(EmptyFolderNames(), EmptyTrackList())
+                window = state
+                state.firstRunState.value = 1
+                state.firstRunTitle.value = "The device music library can't be read"
+                state.firstRunBody.value =
                     "It is open as your library, but access to music on this device was not granted. Allow access, or open a folder instead."
-                window.firstRunSpokenLabel.value = "The device music library can't be read\nIt is open as your library."
-                window.firstRunPrimaryLabel.value = "Allow access"
-                window.firstRunSecondaryLabel.value = "Open a folder"
-                window.firstRunLeftInset.value = 16f
-                window.firstRunRightInset.value = 16f
-                window.firstRunWordsTop.value = 8f
-                window.folderTriggerEnabled.value = false
-                window.libraryAvailable.value = true
-                window.width.value = 360f
-                window.height.value = 300f
+                state.firstRunSpokenLabel.value = "The device music library can't be read\nIt is open as your library."
+                state.firstRunPrimaryLabel.value = "Allow access"
+                state.firstRunSecondaryLabel.value = "Open a folder"
+                state.firstRunLeftInset.value = 16f
+                state.firstRunRightInset.value = 16f
+                state.firstRunWordsTop.value = 8f
+                state.folderTriggerEnabled.value = false
+                state.libraryAvailable.value = true
+                state.width.value = 360f
+                state.height.value = 300f
                 Box(Modifier.requiredSize(360.dp, 300.dp)) {
-                    AppWindow(window.state)
+                    TmpWindow(state)
                 }
             }
         }
         composeTestRule.waitForIdle()
-        val pane = window.scope_AppWindow_firstRunPaneState
+        val pane = window?.scope_AppWindow_firstRunPaneState
         out.appendLine("pane=${pane != null}")
         if (pane != null) {
             info(pane, "pane")
