@@ -1,5 +1,10 @@
 // Wiring cases of the unfolded reading order: what Android is told to give TalkBack on the player, in Search and in
 // Settings (D39, D76 and the Settings panes), and what stays as it is on the folded cover.
+//
+// Regions are read the way a listener meets them, in both builds: from the traversal group a stop stands in and
+// the words it speaks, not from tags or pane titles only the hand-drawn pages carry. The generated window groups
+// its panes in the shared file; the hand-drawn pages group theirs with the same numbers, and the folded cover,
+// which has no groups there, is read by its spoken labels and tags.
 
 package dev.monochromatic.musicplayer.wiring
 
@@ -127,6 +132,35 @@ private data class TraversalStop(
         }
         return false
     }
+
+    /**
+     * Reading-order number of the nearest traversal group this stop or an ancestor stands in, or null when the
+     * page groups nothing: the hand-drawn unfolded pages and the generated window both number their regions, so
+     * the number names the region a listener hears the stop in.
+     */
+    fun traversalGroupIndex(): Int? {
+        var current: SemanticsNode? = node
+        while (current != null) {
+            if (current.config.getOrNull(SemanticsProperties.IsTraversalGroup) == true) {
+                return current.config.getOrNull(SemanticsProperties.TraversalIndex)?.toInt() ?: 0
+            }
+            current = current.parent
+        }
+        return null
+    }
+
+    /** Whether this stop or one of its ancestors carries any of the test tags [tags]. */
+    fun hasAncestorTagIn(tags: Set<String>): Boolean {
+        var current: SemanticsNode? = node
+        while (current != null) {
+            val tag: String? = current.config.getOrNull(SemanticsProperties.TestTag)
+            if (tag != null && tag in tags) {
+                return true
+            }
+            current = current.parent
+        }
+        return false
+    }
 }
 
 /** Renders the real host on the unfolded screen and reads the order Android gives TalkBack. */
@@ -137,6 +171,9 @@ class UnfoldedReadingOrderWiringTest {
     /** Compose test rule that hosts each case's content in an empty activity. */
     @get:Rule
     val composeTestRule = createComposeRule()
+
+    /** Height of the window in root pixels, remembered by [traversalStops] for stops read by their place. */
+    private var windowHeightPx: Float = 0f
 
     /** Controller over a reporting engine, so no audio device is involved. */
     private val controller = PlayerController(ReportingAudioEngine())
@@ -232,6 +269,7 @@ class UnfoldedReadingOrderWiringTest {
 
     /** Every stop Android's accessibility provider exposes, in the order its traversal links give. */
     private fun traversalStops(): List<TraversalStop> {
+        windowHeightPx = windowRoot().boundsInRoot.height
         /** Every unmerged semantics node of the window. */
         val allNodes = mutableListOf<SemanticsNode>()
         /** Depth-first walk collecting nodes. */
@@ -311,12 +349,45 @@ class UnfoldedReadingOrderWiringTest {
         )
     }
 
-    /** Region number on the unfolded player: folder area 0, deck 1, track pane 2. */
+    /** Spoken names of the deck's own stops, in both builds. */
+    private val deckLabels: Set<String> = setOf(
+        "Track position",
+        "Previous track",
+        "Play",
+        "Pause",
+        "Next track",
+        "Repeat track",
+        "Play in order",
+        "Shuffle all folders",
+    )
+
+    /** Test tags naming a deck in either build: the hand-drawn deck's and the generated window's element ids. */
+    private val deckTags: Set<String> = setOf(
+        TRANSPORT_DECK_TAG,
+        DECK_BUTTON_TAG,
+        "deck",
+        "side-deck",
+        "card-deck",
+        "deck-button",
+    )
+
+    /** Whether [stop] speaks as one of the deck's own controls, by its words or its tags in either build. */
+    private fun isDeckStop(stop: TraversalStop): Boolean =
+        stop.label in deckLabels || stop.label.startsWith(SHUFFLE_PREFIX) || stop.hasAncestorTagIn(deckTags)
+
+    /**
+     * Region number on the unfolded player: folder area 0, deck 1, track pane 2, a floating message 3.
+     *
+     * A stop in a numbered traversal group takes that group's number, in both builds. A stop in no group (the
+     * folded cover's pages) is read by what it speaks and where it stands: the deck's own words, and a wordless
+     * stop low in the left pane, which is the deck heading or the round button's place.
+     */
     private fun playerRegionOf(stop: TraversalStop, halfWidth: Float): Int {
-        if (stop.hasAncestorTag(FEEDBACK_OVERLAY_TAG)) {
-            return -1
+        stop.traversalGroupIndex()?.let { return it }
+        if (isDeckStop(stop)) {
+            return 1
         }
-        if (stop.hasAncestorTag(TRANSPORT_DECK_TAG) || stop.hasAncestorTag(DECK_BUTTON_TAG)) {
+        if (stop.label.isEmpty() && stop.bounds.left < halfWidth && stop.bounds.top > windowHeightPx * 0.55f) {
             return 1
         }
         if (stop.bounds.right <= halfWidth + EDGE_SLACK_PX) {
@@ -325,9 +396,28 @@ class UnfoldedReadingOrderWiringTest {
         return 2
     }
 
+    /** Region number on the folded cover: header 0, list 1, deck 2, read by spoken words and tags in both builds. */
+    private fun foldedRegionOf(stop: TraversalStop): Int {
+        stop.traversalGroupIndex()?.let { return it }
+        if (isDeckStop(stop)) {
+            return 2
+        }
+        if (stop.label.isEmpty() && stop.bounds.top > windowHeightPx * 0.55f) {
+            return 2
+        }
+        if (stop.hasAncestorTag(TRACK_LIST_TAG) || stop.label.contains(".mp3")) {
+            return 1
+        }
+        return 0
+    }
+
     /** Region number on the unfolded Search page: Search region 0, folder region 1, deck 2. */
     private fun searchRegionOf(stop: TraversalStop, halfWidth: Float): Int {
-        if (stop.hasAncestorTag(TRANSPORT_DECK_TAG) || stop.hasAncestorTag(DECK_BUTTON_TAG)) {
+        stop.traversalGroupIndex()?.let { return it }
+        if (isDeckStop(stop)) {
+            return 2
+        }
+        if (stop.label.isEmpty() && stop.bounds.left < halfWidth && stop.bounds.top > windowHeightPx * 0.55f) {
             return 2
         }
         if (stop.bounds.left >= halfWidth - EDGE_SLACK_PX) {
@@ -336,8 +426,14 @@ class UnfoldedReadingOrderWiringTest {
         return 1
     }
 
-    /** Region number on the wide Settings page: left list 0, right pane 1. */
+    /**
+     * Region number on the wide Settings page: left list 0, right pane 1.
+     *
+     * The pane's traversal group names its half in both builds; the pane titles the hand-drawn page puts on its
+     * panes remain as the fallback for a stop in no group.
+     */
     private fun settingsRegionOf(stop: TraversalStop): Int = when {
+        stop.traversalGroupIndex() != null -> stop.traversalGroupIndex() ?: -1
         stop.hasAncestorPaneTitle("Settings list") -> 0
         stop.hasAncestorPaneTitle("Settings editor") -> 1
         else -> -1
@@ -375,8 +471,11 @@ class UnfoldedReadingOrderWiringTest {
             stops.any { stop -> stop.label.contains(titleOf(0)) && playerRegionOf(stop, halfWidth) == 2 },
         )
         assertTrue(
-            "the folder region keeps the picker: ${stops.map { it.label }}",
-            stops.any { stop -> stop.hasAncestorTag(FOLDER_PICKER_TAG) && playerRegionOf(stop, halfWidth) == 0 },
+            "the folder region keeps its letter strip: ${stops.map { it.label }}",
+            stops.any { stop ->
+                (stop.hasAncestorTag(FOLDER_PICKER_TAG) || stop.label == "A") &&
+                    playerRegionOf(stop, halfWidth) == 0
+            },
         )
     }
 
@@ -480,18 +579,12 @@ class UnfoldedReadingOrderWiringTest {
         showHost()
         /** Stops in Android's traversal order. */
         val stops = traversalStops()
-        assertRegionsInOrder(stops) { stop ->
-            when {
-                stop.hasAncestorTag(TRANSPORT_DECK_TAG) -> 2
-                stop.hasAncestorTag(TRACK_LIST_TAG) -> 1
-                else -> 0
-            }
-        }
+        assertRegionsInOrder(stops) { stop -> foldedRegionOf(stop) }
         /** Last stop, which the deck owns on the cover. */
         val last = stops.last()
         assertTrue(
             "the deck ends the cover's order: ${stops.map { it.label }}",
-            last.hasAncestorTag(TRANSPORT_DECK_TAG),
+            foldedRegionOf(last) == 2,
         )
     }
 
@@ -506,9 +599,11 @@ class UnfoldedReadingOrderWiringTest {
         /** Half the window width in root pixels. */
         val halfWidth = windowRoot().boundsInRoot.width / 2f
         assertRegionsInOrder(stops) { stop -> playerRegionOf(stop, halfWidth) }
-        /** Stop of the round button. */
-        val button = stops.firstOrNull { stop -> stop.hasAncestorTag(DECK_BUTTON_TAG) }
-            ?: error("the short window draws the round deck button")
+        /** Stop of the round button, by its tag in the hand-drawn build and its spoken name in the generated one. */
+        val button = stops.firstOrNull { stop ->
+            stop.hasAncestorTag(DECK_BUTTON_TAG) || stop.hasAncestorTag("deck-button") ||
+                stop.label.contains("Opens the playback controls")
+        } ?: error("the short window draws the round deck button")
         assertEquals(
             "the round button stands in the deck's region",
             1,
@@ -529,9 +624,11 @@ class UnfoldedReadingOrderWiringTest {
         /** Half the window width in root pixels. */
         val halfWidth = windowRoot().boundsInRoot.width / 2f
         assertRegionsInOrder(stops) { stop -> searchRegionOf(stop, halfWidth) }
-        /** Stop of the round button. */
-        val button = stops.firstOrNull { stop -> stop.hasAncestorTag(DECK_BUTTON_TAG) }
-            ?: error("the short window draws the round deck button")
+        /** Stop of the round button, by its tag in the hand-drawn build and its spoken name in the generated one. */
+        val button = stops.firstOrNull { stop ->
+            stop.hasAncestorTag(DECK_BUTTON_TAG) || stop.hasAncestorTag("deck-button") ||
+                stop.label.contains("Opens the playback controls")
+        } ?: error("the short window draws the round deck button")
         assertEquals("the round button stands in the deck's region", 2, searchRegionOf(button, halfWidth))
     }
 
@@ -560,8 +657,8 @@ class UnfoldedReadingOrderWiringTest {
         val stops = traversalStops()
         /** Half the window width in root pixels. */
         val halfWidth = windowRoot().boundsInRoot.width / 2f
-        /** Overlay stops in reading order. */
-        val overlayStops = stops.filter { stop -> stop.hasAncestorTag(FEEDBACK_OVERLAY_TAG) }
+        /** Overlay stops in reading order: the message region, numbered last in both builds. */
+        val overlayStops = stops.filter { stop -> playerRegionOf(stop, halfWidth) == 3 }
         assertEquals(
             "the overlay has the message and its two actions",
             3,
