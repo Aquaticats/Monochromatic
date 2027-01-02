@@ -228,8 +228,10 @@ cd package/compose-from-slint/compose-support
 Output while Compose 1.13.1 is in use:
 
 ```text
-# output of the Gradle test task (run on 2027-01-02, filled from the run log)
-TEST_OUTPUT_PLACEHOLDER
+# output of the Gradle test task on 2027-01-02
+ComposeLayoutReadsDerivedStateWhileMeasuringTest > aLayoutGetsItsLaterWidthWhenNothingIsWrittenWhileItMeasures PASSED
+ComposeLayoutReadsDerivedStateWhileMeasuringTest > aLayoutKeepsItsOldWidthWhenAChildWritesWhileItMeasures PASSED
+BUILD SUCCESSFUL in 14s
 ```
 
 The first case passes while the fault is there.
