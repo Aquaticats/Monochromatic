@@ -9,7 +9,12 @@ package dev.monochromatic.composeslints
 // ```ts
 // import { MaterialTheme } from '@compose/material3';
 // ```
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 
 // What: `createComposeRule` and `onNodeWithTag` draw a screen and read a drawn row.
 // Why: the checks read what a listener meets, the last row's drawn top edge.
@@ -57,6 +62,8 @@ import dev.monochromatic.composeslints.screens.MiddleChildGrowsInTrackedRowState
 import dev.monochromatic.composeslints.screens.MiddleChildGrowsState
 import dev.monochromatic.composeslints.screens.MiddleLayoutGrows
 import dev.monochromatic.composeslints.screens.MiddleLayoutGrowsState
+import dev.monochromatic.composeslints.screens.PageShapeBody
+import dev.monochromatic.composeslints.screens.PageShapeBodyState
 import dev.monochromatic.composeslints.screens.PageShapeGrows
 import dev.monochromatic.composeslints.screens.PageShapeGrowsState
 
@@ -136,6 +143,18 @@ class GeneratedMiddleChildGrowsTest {
         /** State of the generated page-shaped screen. */
         val state = PageShapeGrowsState()
         assertLastRowMovesDown("page shape", { PageShapeGrows(state) }) { state.grown.set(true) }
+    }
+
+    /** The last row moves down when the page-shaped body is the drawn root given its size by the test. */
+    @Test
+    fun theLastRowMovesDownWhenThePageShapedBodyIsDrawnDirectly() {
+        /** State of the generated page-shaped body. */
+        val state = PageShapeBodyState()
+        assertLastRowMovesDown("direct page body", {
+            Box(Modifier.requiredSize(360.dp, 400.dp)) {
+                PageShapeBody(state, Modifier.fillMaxSize())
+            }
+        }) { state.grown.set(true) }
     }
 
     /** The last row moves down when the growing column sits in a Flickable. */
