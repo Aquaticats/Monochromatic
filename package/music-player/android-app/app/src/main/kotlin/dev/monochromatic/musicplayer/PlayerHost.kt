@@ -1114,7 +1114,7 @@ fun playerHost(
             measuresByIndex = previewMeasures,
         )
     }
-    /** Lines each template yields for the Settings list, kept with their editor so an unrelated composition skips it. */
+    /** Lines each template yields for the Settings list, kept with their editor so another composition skips it. */
     val settingsLines: Map<TemplateKind, String> = remember(editor) { editor.settingsLines }
 
     // What:     `fun go(next: PlayerRoute)` moves the host to one destination and saves its token.
