@@ -833,31 +833,6 @@ fn the_what_to_do_part_of_a_compiled_program_whose_loader_may_be_missing(
 }
 
 /// What:
-/// `fn the_what_to_do_part_of_a_missing_working_folder(cwd: &Path) -> String` is the repair for a start whose working
-/// folder is not there.
-/// Why:
-/// The kernel answers the same `No such file or directory` for a missing working folder as for a missing program,
-/// so the sentence has to name the folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const theWhatToDoPartOfAMissingWorkingFolder = (cwd: string): string => `the working folder ${cwd} is not there, so the kernel could not start the program from it: run the command again from a folder that exists`;
-/// ```
-fn the_what_to_do_part_of_a_missing_working_folder(cwd: &Path) -> String {
-    // What:     `format!` puts the missing folder's path into the sentence.
-    // Why:      The missing folder is the one path a person has to restore or leave.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return `the working folder ${cwd} is not there, so the kernel could not start the program from it: run the command again from a folder that exists`;
-    // ```
-    return format!(
-        "the working folder {} is not there, so the kernel could not start the program from it: run the command again from a folder that exists",
-        cwd.display()
-    );
-}
-
-/// What:
 /// `fn the_what_to_do_part_of_a_start_whose_things_all_stand(program: &Path, cwd: &Path) -> String` is the repair for a
 /// start whose program,
 /// interpreter and working folder all stand.
@@ -1046,8 +1021,7 @@ fn a_start_from_a_working_folder_that_is_not_there_names_that_folder() {
     // const heard = theSameTestInAChild(180_000, []);
     // ```
     let heard: String = the_same_test_in_a_child(Duration::from_secs(180), &[]);
-    // What:     `the_what_to_do_part_of_a_missing_working_folder` is the sentence for this state,
-    //           built from the folder the child removed.
+    // What:     The sentence for this state names the folder the child removed.
     // Why:      The child's standard error has to carry that sentence with the folder's own name in it,
     //           or the state was answered as another state's.
     //
