@@ -23,7 +23,7 @@ use monochromatic_empty_home as _;
 /// Import the crate's lists,
 /// systems,
 /// paths and lines under test.
-use monochromatic_mvm_run_commit::lines_that_install_the_dev_tools::{
+use monochromatic_run_commit::lines_that_install_the_dev_tools::{
     DEV_TOOLS_AGE_DIR,
     DEV_TOOLS_ARCHITECTURES,
     DEV_TOOLS_BIN_DIR,

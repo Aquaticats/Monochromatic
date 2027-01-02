@@ -327,7 +327,7 @@ cut here.
   `package/mvm/cli/src/index-parsers-run-commit.ts`,
   `run-commit-command.ts`.
 
-### `package/mvm/run-commit-rust/src/`
+### `package/run-commit/core-rust/src/`
 
 - program:
   `names_of_a_run/words.rs`,
@@ -532,7 +532,7 @@ it is the first piece of this part in section 5.
   and `:86` calls `mvm destroy --by run-name`;
   `git-wrapper-zfs-worktree-tests-on-rented-machines.yml:113` runs the ZFS suite,
   reaching `package/zfs/request-to-openzfs-kernel-device/e2e/building-the-add-tests-on-a-rented-machine.ts:230`.
-- `native.rented.try` builds its words at `package/git-policy/cli.container-tests/src/remote_try_providers.rs:106`,
+- `native.rented.try` builds its words at `package/git-policy/rented-try/src/remote_try_providers.rs:106`,
   with `PROVIDERS` at `:35`;
   target `package/git-policy/cli/BUILD:11229`.
 - Guardrail and briefs:

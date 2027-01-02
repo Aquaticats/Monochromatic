@@ -140,6 +140,9 @@ mod caret_keys;
 ///  and caret-following scroll.
 #[cfg(test)]
 mod caret_tests;
+/// The path in the header,
+///  cut so that the file's name stays visible.
+mod file_label;
 /// In-file find bar,
 ///  worker polling,
 ///  and selection-based match navigation.

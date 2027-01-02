@@ -3,7 +3,7 @@
 
  This module is the one owner of every release an image made from the recipe
  names. The rented machine recipe in
- `package/git-policy/cli.container-tests/src/remote_prepare_machine_constants.rs`
+ `package/git-policy/rented-try/src/remote_prepare_machine_constants.rs`
  and `remote_prepare_downloaded_release_constants.rs` keeps its own copies, and
  a unit test checks that the releases the two share agree with this file.
 
@@ -56,14 +56,14 @@ export const GIT_RELEASE = '2.56.1';
 
 /**
  Git source tarball address, recorded from
- `package/git-policy/cli.container-tests/src/remote_prepare_downloaded_release_constants.rs`.
+ `package/git-policy/rented-try/src/remote_prepare_downloaded_release_constants.rs`.
  */
 export const GIT_TARBALL_URL: string =
   `https://www.kernel.org/pub/software/scm/git/git-${GIT_RELEASE}.tar.xz`;
 
 /**
  Git source tarball sha256, recorded from
- `package/git-policy/cli.container-tests/src/remote_prepare_downloaded_release_constants.rs`.
+ `package/git-policy/rented-try/src/remote_prepare_downloaded_release_constants.rs`.
  */
 export const GIT_TARBALL_SHA256 = 'f0b0bf89264b9bd2e1c640363e7529643989da76281600473c50745cd34a607f';
 

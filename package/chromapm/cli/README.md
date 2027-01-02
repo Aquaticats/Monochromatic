@@ -1000,6 +1000,7 @@ or a Java major line such as `21`).
   `cargo-clippy`,
   `cargo-fmt`,
   `clippy-driver`,
+  `rust-analyzer`,
   `rust-gdb`,
   `rust-gdbgui`,
   `rust-lldb`,
@@ -1014,13 +1015,16 @@ or a Java major line such as `21`).
   `rust-gdb`,
   `rust-gdbgui` and `rust-lldb` from `rustc`,
   `cargo-clippy` and `clippy-driver` from `clippy`,
-  and `cargo-fmt` and `rustfmt` from `rustfmt`.
+  `cargo-fmt` and `rustfmt` from `rustfmt`,
+  and `rust-analyzer`,
+  which the IDE starts for Rust files,
+  from `rust-analyzer`.
   The `cargo` and `rustc` components are not in `rustComponents`:
   they are what rustup's profile installs before any declared component,
   which on a machine set to the `minimal` profile
   (the setting this repository's measurements were taken under) is `rustc`,
   `cargo` and `rust-std`,
-  so six of those ten programs arrive that way
+  so only those of the `cargo` and `rustc` components arrive that way
   and no formatter does;
   this repository's own tasks run both
   (`cargo fmt`,
@@ -1720,14 +1724,27 @@ llama-cpu-cli \
   one for each file or folder a copy may leave out,
   and nothing when there is none.
   It reads only and uses no network.
-  It names package-manager and build-tool state:
-  the stores and caches `.pnpm-store`,
+  It reads only the folders where its tracked paths say output may stand:
+  beside a tracked package or configuration file,
+  which names output through `package.json`,
+  `Cargo.toml`,
+  `Cargo.lock`,
+  `tsconfig*.json`,
+  Gradle,
+  Zig or pnpm files,
+  it names the stores and caches `.pnpm-store`,
   `.gradle`,
   `.kotlin`,
-  `.zig-cache` and every nested `.cache`,
-  `incremental` and `zig-global-cache` below a `target` folder,
-  and the Cargo profile `incremental` folders,
-  local package build folders and lock-dropped package and unit folders.
+  `.zig-cache` and `.cache`,
+  the module folder `node_modules`,
+  the Cargo `target` folder and the Gradle `build` folder,
+  and inside them the caches,
+  `incremental` and `zig-global-cache` below a `target`,
+  the Cargo profile folders,
+  local package build folders and lock-dropped package and unit folders;
+  a tracked `.cargo/config.toml` also names its `target-dir` and `build-dir` folders.
+  A cache or build folder no tracked package or configuration file names is copied along,
+  so the copy is slower and loses nothing.
   A Cargo `target` folder stays in the copy and only the parts named inside it are left out,
   unless `--whole-build-folders` asks for each Cargo build folder itself
   (still never one holding a tracked file):
@@ -1736,7 +1753,7 @@ llama-cpu-cli \
   so no new worktree receives a Cargo build folder.
   It leaves the root `.cache`,
   other checkouts and every tracked path and its folders alone;
-  a cache inside a run record still matches the cache rule,
+  a cache below a named folder still matches the cache rule,
   while run records themselves stay the wrapper's own leave-out;
   the wrapper leaves its own stage and trash out itself,
   whatever this command answers;

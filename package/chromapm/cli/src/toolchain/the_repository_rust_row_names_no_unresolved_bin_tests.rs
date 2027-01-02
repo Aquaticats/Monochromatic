@@ -163,7 +163,7 @@ const CRATE_DIRECTORIES_BELOW_THE_ROOT: usize = 3;
 const THE_FIXTURE_HOST_TRIPLE: &str = "x86_64-unknown-linux-gnu";
 
 // What:
-// `const THE_TOOLCHAIN_PROGRAMS: [&str; 10]` is the set of programs the toolchain
+// `const THE_TOOLCHAIN_PROGRAMS: [&str; 11]` is the set of programs the toolchain
 // `nightly-2026-11-16-x86_64-unknown-linux-gnu` holds on this machine:
 // `cargo`,
 // `cargo-clippy`,
@@ -174,7 +174,7 @@ const THE_FIXTURE_HOST_TRIPLE: &str = "x86_64-unknown-linux-gnu";
 // `rustfmt`,
 // `rust-gdb`,
 // `rust-gdbgui` and `rust-lldb`.
-// `[&str; 10]` is a fixed-size array of borrowed strings;
+// `[&str; 11]` is a fixed-size array of borrowed strings;
 // its siblings are `Vec<&str>` (growable,
 // allocated) and `&[&str]` (a borrowed view).
 // Why:
@@ -183,7 +183,9 @@ const THE_FIXTURE_HOST_TRIPLE: &str = "x86_64-unknown-linux-gnu";
 // and not a shape invented here:
 // it is the output of
 // `ls --almost-all ~/.rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu/bin`,
-// run on 2026-11-27T17:12:19-05:00.
+// run on 2026-11-27T17:12:19-05:00,
+// and of `rust-analyzer`,
+// whose component the repository's row declares since 2027-01-02.
 // It is a fixed-size array because the list is written here and never grows
 // (not `Vec`,
 // which would allocate for nothing).
@@ -198,11 +200,12 @@ const THE_FIXTURE_HOST_TRIPLE: &str = "x86_64-unknown-linux-gnu";
 // ```ts
 // const theToolchainPrograms = ['cargo', 'cargo-clippy', 'cargo-fmt', 'clippy-driver', 'rustc', 'rustdoc', 'rustfmt', 'rust-gdb', 'rust-gdbgui', 'rust-lldb'];
 // ```
-const THE_TOOLCHAIN_PROGRAMS: [&str; 10] = [
+const THE_TOOLCHAIN_PROGRAMS: [&str; 11] = [
     "cargo",
     "cargo-clippy",
     "cargo-fmt",
     "clippy-driver",
+    "rust-analyzer",
     "rust-gdb",
     "rust-gdbgui",
     "rust-lldb",

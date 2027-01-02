@@ -31,12 +31,8 @@ use ide_app::{
     file_open::OpenedFile,
     source_style::SourceStyles,
 };
-/// File context remains a display-only native-path label;
-///  `ComponentHandle` reaches the window's display scale.
-use slint::{
-    ComponentHandle,
-    SharedString,
-};
+/// `ComponentHandle` reaches the window's display scale.
+use slint::ComponentHandle;
 /// Shared source state never crosses the background-reader thread.
 use std::{
     cell::RefCell,
@@ -213,7 +209,7 @@ pub(super) fn apply(
         navigation.recent.opened(path.clone());
         navigation.reveal = Some(path.clone());
     }
-    window.set_file_label(SharedString::from(path.display().to_string()));
+    crate::native::file_label::show(window, &path.display().to_string());
     window.set_file_outside_project(outside);
     window.set_source_available(true);
     if changed {
