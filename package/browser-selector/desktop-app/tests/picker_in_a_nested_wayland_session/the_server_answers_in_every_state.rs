@@ -251,7 +251,7 @@ use std::time::{
 /// ```ts
 /// const CONVERSATIONS_AT_ONCE = (NOFILE_LIMIT - 64) / 2;
 /// ```
-const CONVERSATIONS_AT_ONCE: usize = 4;
+const CONVERSATIONS_AT_ONCE: usize = 8;
 /// What:
 ///     The soft open-file limit the test gives the server:
 ///     its own 64 descriptors and two for each of the four conversations.
