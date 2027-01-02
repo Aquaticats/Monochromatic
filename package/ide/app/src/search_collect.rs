@@ -192,3 +192,53 @@ async fn collect_contents<R: AsyncBufRead + Unpin>(
         }
     }
 }
+
+/// Protocol-order inputs prove content rows do not depend on ripgrep's emission order.
+#[cfg(test)]
+mod tests {
+    use super::{
+        Stream,
+        collect,
+    };
+    use std::path::Path;
+
+    /// One ripgrep JSON match record for a file under `/project`.
+    fn content_record(name: &str) -> Vec<u8> {
+        return serde_json::to_vec(&serde_json::json!({
+            "type": "match",
+            "data": {
+                "path": {"text": format!("/project/{name}")},
+                "lines": {"text": "needle line\n"},
+                "line_number": 1
+            }
+        }))
+        .expect("serialize content record");
+    }
+
+    /// Content results are sorted by project path even when records arrive in reverse.
+    #[tokio::test]
+    async fn content_results_are_ordered_by_project_path() {
+        let mut stream = Vec::new();
+        for name in ["z.txt", "m.txt", "a.txt"] {
+            stream.extend(content_record(name));
+            stream.push(b'\n');
+        }
+        let collected = collect(
+            &stream[..],
+            Path::new("/project"),
+            "needle",
+            Stream::Contents,
+        )
+        .await
+        .expect("collect content records");
+        let names: Vec<String> = collected
+            .hits
+            .iter()
+            .map(|hit| hit.path.to_string_lossy().to_string())
+            .collect();
+        assert_eq!(
+            names,
+            ["/project/a.txt", "/project/m.txt", "/project/z.txt"]
+        );
+    }
+}
