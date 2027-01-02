@@ -764,12 +764,12 @@ export component FolderPickerPane inherits Rectangle {
                         hovered: cell-touch.has-hover;
                         pressed: cell-touch.pressed;
                     }
-                    // The drawn letter sits centered in the target; the touch area is the named radio button, so the
-                    // drawn letter adds no accessible text.
+                    // The drawn letter sits centered in the target and carries the cell's radio-button semantics,
+                    // so TalkBack and a desktop screen reader hear its letter once and activate the whole cell.
                     HorizontalLayout {
                         alignment: stretch;
                         cross-axis-alignment: center;
-                        Text {
+                        cell-label := Text {
                             font-variations: Theme.variations(self.font-size, cell.key == root.shown-cell ? 150 : 0);
                             // The letter takes the cell's width so its glyph is centered exactly as before, and its own line
                             // height so a lying fold moves the cell clear of the drawn letter.

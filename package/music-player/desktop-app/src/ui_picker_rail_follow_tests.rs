@@ -14,7 +14,23 @@
 
 use std::collections::BTreeMap;
 
-use i_slint_backend_testing::ElementHandle;
+use i_slint_backend_testing::{
+    AccessibleRole,
+    ElementHandle,
+    ElementQuery,
+};
+
+/// Every element with this accessible role,
+/// in tree order.
+fn with_role(
+    app: &AppWindow,
+    role: AccessibleRole,
+) -> Vec<ElementHandle> {
+    return ElementQuery::from_root(app)
+        .match_descendants()
+        .match_accessible_role(role)
+        .find_all();
+}
 use music_player::command::Update;
 use slint::ComponentHandle;
 use slint::LogicalPosition;
@@ -196,7 +212,7 @@ fn drawn_state(app: &AppWindow) -> DrawnState {
         })
         .collect();
     let cells: BTreeMap<char, (f32, f32, f32, f32)> =
-        ElementHandle::find_by_element_id(app, "FolderPickerPane::cell-touch")
+        ElementHandle::find_by_element_id(app, "FolderPickerPane::cell-label")
             .filter_map(|element| {
                 let label = element.accessible_label()?;
                 let mut letters = label.chars();
@@ -204,11 +220,14 @@ fn drawn_state(app: &AppWindow) -> DrawnState {
                 if letters.next().is_some() || !LETTERS.contains(&letter) {
                     return None;
                 }
-                let rect = box_of(&element);
-                if rect.2 <= 0.0 || rect.3 <= 0.0 {
+                let label_rect = box_of(&element);
+                if label_rect.2 <= 0.0 || label_rect.3 <= 0.0 {
                     return None;
                 }
-                return Some((letter, rect));
+                // The letter box keeps its line height for a lying fold; the cell centers around it.
+                let cell_height = label_rect.3.max(CELL_PX);
+                let top = label_rect.1 + label_rect.3 / 2.0 - cell_height / 2.0;
+                return Some((letter, (label_rect.0, top, label_rect.2, cell_height)));
             })
             .collect();
     let rail_top = rail_box.1;
@@ -427,7 +446,7 @@ fn a_tall_window_follows_the_names_down_and_up() {
 #[test]
 fn the_rail_waits_while_pressed_and_catches_up_after_release() {
     let app = window_with_letters(TALL_HEIGHT);
-    let cell = ElementHandle::find_by_element_id(&app, "FolderPickerPane::cell-touch")
+    let cell = ElementHandle::find_by_element_id(&app, "FolderPickerPane::cell-label")
         .find(|cell| return cell.accessible_label().as_deref() == Some("A"))
         .expect("the rail cell A");
     let (left, top, width, height) = box_of(&cell);
@@ -503,7 +522,7 @@ fn opens_with_the_current_folders_letter_on_the_rail() {
 #[test]
 fn a_rail_tap_moves_the_rail_to_the_tapped_letter() {
     let app = window_with_letters(SHORT_HEIGHT);
-    let cell = ElementHandle::find_by_element_id(&app, "FolderPickerPane::cell-touch")
+    let cell = ElementHandle::find_by_element_id(&app, "FolderPickerPane::cell-label")
         .find(|cell| return cell.accessible_label().as_deref() == Some("C"))
         .expect("the rail cell C");
     let (left, top, width, height) = box_of(&cell);
@@ -544,7 +563,7 @@ fn a_screen_reader_moves_the_names_to_a_letter_it_chooses() {
         .find(|letter| return !before.letters_in_view.contains(letter))
         .expect("a letter on the rail whose folders are out of view");
     let chosen_label = chosen.to_string();
-    ElementHandle::find_by_element_id(&app, "FolderPickerPane::cell-touch")
+    ElementHandle::find_by_element_id(&app, "FolderPickerPane::cell-label")
         .find(|cell| return cell.accessible_label().as_deref() == Some(chosen_label.as_str()))
         .expect("the rail cell of the chosen letter")
         .invoke_accessible_default_action();
@@ -580,5 +599,113 @@ fn scrolling_the_rail_by_hand_works_and_leaves_the_names_alone() {
         app.global::<FolderLayout>().get_scroll_y(),
         before_names,
         "scrolling the rail left the names where they were"
+    );
+}
+
+/// The element a listener meets for a rail letter sits centered in its whole 48 px cell,
+/// and its default action still scrolls the names there.
+#[test]
+fn a_listener_meets_the_letter_centered_in_its_whole_cell() {
+    let app = window_with_letters(SHORT_HEIGHT);
+    let before = drawn_state(&app);
+    let chosen = before
+        .cells
+        .keys()
+        .copied()
+        .find(|letter| return !before.letters_in_view.contains(letter))
+        .expect("a letter on the rail whose folders are out of view");
+    let chosen_label = chosen.to_string();
+    let cell = ElementHandle::find_by_element_id(&app, "FolderPickerPane::cell-label")
+        .find(|element| {
+            return element.accessible_label().as_deref() == Some(chosen_label.as_str());
+        })
+        .expect("the drawn letter of the chosen cell");
+    assert_eq!(
+        cell.accessible_role(),
+        Some(AccessibleRole::RadioButton),
+        "the letter a screen reader lands on for {chosen} is a radio button"
+    );
+    let cell_rect = before.cells[&chosen];
+    let letter_rect = box_of(&cell);
+    let letter_centre_y = letter_rect.1 + letter_rect.3 / 2.0;
+    let cell_centre_y = cell_rect.1 + cell_rect.3 / 2.0;
+    assert!(
+        (letter_centre_y - cell_centre_y).abs() <= TOLERANCE_PX
+            && letter_rect.2 >= CELL_PX - TOLERANCE_PX,
+        "the letter for {chosen} sits centered across its whole cell, got letter {letter_rect:?} in cell {cell_rect:?}"
+    );
+    let touch = ElementHandle::find_by_element_id(&app, "FolderPickerPane::cell-touch")
+        .map(|element| return box_of(&element))
+        .find(|rect| {
+            return (rect.1 + rect.3 / 2.0 - cell_centre_y).abs() <= TOLERANCE_PX;
+        })
+        .expect("the touch target of the chosen cell");
+    assert!(
+        touch.2 >= CELL_PX - TOLERANCE_PX && touch.3 >= CELL_PX - TOLERANCE_PX,
+        "the whole cell for {chosen} still takes a press, got {touch:?}"
+    );
+    assert_eq!(
+        cell.accessible_checked(),
+        Some(app.get_current_cell() == chosen.to_string()),
+        "the cell says whether it is shown"
+    );
+    cell.invoke_accessible_default_action();
+    settle();
+    advance(400);
+    let names_box = box_of(&on_screen(&app, "FolderPickerPane::names-flick"));
+    let heading_seen: bool =
+        ElementHandle::find_by_element_id(&app, "FolderPickerPane::heading-label").any(|element| {
+            return element.accessible_label().as_deref() == Some(chosen_label.as_str())
+                && overlaps_vertically(box_of(&element), names_box);
+        });
+    assert!(
+        heading_seen,
+        "the default action lands on {chosen}, its heading in view"
+    );
+}
+
+/// The element a listener meets for a folder name is its row,
+/// the whole drawn name with its place,
+/// count and selected state.
+#[test]
+fn the_folder_name_a_listener_meets_is_the_row_it_draws() {
+    let app = window_with_letters(SHORT_HEIGHT);
+    let label = folder_name('A');
+    let spoken: Vec<(String, (f32, f32, f32, f32))> = with_role(&app, AccessibleRole::ListItem)
+        .iter()
+        .map(|element| {
+            return (
+                element.accessible_label().unwrap_or_default().to_string(),
+                box_of(element),
+            );
+        })
+        .collect();
+    let (_found, rect) = spoken
+        .iter()
+        .find(|(name, _rect)| return name == &label)
+        .unwrap_or_else(|| panic!("no list item named {label} in {spoken:?}"));
+    assert!(
+        rect.2 > 0.0 && rect.3 > 0.0,
+        "the row a screen reader lands on for {label} is drawn, got {rect:?}"
+    );
+    let row = with_role(&app, AccessibleRole::ListItem)
+        .into_iter()
+        .find(|element| return element.accessible_label().as_deref() == Some(label.as_str()))
+        .expect("the list item of the folder name");
+    assert_eq!(
+        row.accessible_item_index(),
+        Some(0),
+        "the first name of the library is at place zero"
+    );
+    assert_eq!(
+        row.accessible_item_count(),
+        Some(26),
+        "the count is every folder of the library"
+    );
+    assert!(
+        row.accessible_description()
+            .unwrap_or_default()
+            .contains("Current folder"),
+        "the playing folder says it is the current folder"
     );
 }

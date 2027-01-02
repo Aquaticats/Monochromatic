@@ -24,7 +24,10 @@ use std::time::{
     Instant,
 };
 
-use i_slint_backend_testing::ElementHandle;
+use i_slint_backend_testing::{
+    AccessibleRole,
+    ElementHandle,
+};
 use music_player::command::Update;
 use music_player::keymap::ShortcutAction;
 use music_player::search_service::SearchAnswer;
@@ -752,4 +755,37 @@ fn a_song_change_costs_the_same_allocations_in_a_longer_result_list() {
         few.allocations,
         many.allocations
     );
+}
+
+/// What:
+/// `the_search_results_reach_the_deck_s_next_with_a_click_a_listener_can_also_use` checks the deck beside Search.
+/// Why:
+/// the visible deck is the one a listener and a pointer meet;
+/// a covered deck in the same place must not answer the click.
+#[test]
+fn the_search_results_reach_the_deck_s_next_with_a_click_a_listener_can_also_use() {
+    let names: Vec<String> = song_names(30);
+    let (rendered, inbox): (Rendered, Arc<Mutex<Vec<SearchAnswer>>>) =
+        search_window(1200, &names, Some(0));
+    open_search_with_query(&rendered, &inbox, QUERY, 30);
+    let next_presses: Rc<Cell<u32>> = Rc::new(Cell::new(0));
+    let report_next: Rc<Cell<u32>> = Rc::clone(&next_presses);
+    rendered.app.on_next(move || {
+        report_next.set(report_next.get() + 1);
+    });
+    let next: ElementHandle =
+        ElementHandle::find_by_element_id(&rendered.app, "TransportButton::button-touch")
+            .filter(|element| return box_of(element).2 > 0.0)
+            .max_by(|left, right| return box_of(left).0.total_cmp(&box_of(right).0))
+            .expect("the deck draws its Next target");
+    // A listener finds one Next button for the deck shown beside Search.
+    assert_eq!(
+        ElementHandle::find_by_accessible_label(&rendered.app, "Next track")
+            .filter(|button| return button.accessible_role() == Some(AccessibleRole::Button))
+            .count(),
+        1,
+        "one Next button for a listener"
+    );
+    click_center(&rendered.app, &next);
+    assert_eq!(next_presses.get(), 1, "a click on Next reaches the deck");
 }

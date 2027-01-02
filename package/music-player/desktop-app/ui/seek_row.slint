@@ -5,7 +5,7 @@
 // deck gave it.
 import { Theme } from "theme.slint";
 import { DeckLabels } from "deck_labels.slint";
-import { PlayerStop, FocusRing, KeyBadge, Keys } from "focus.slint";
+import { Focus, PlayerStop, FocusRing, KeyBadge, Keys } from "focus.slint";
 import { Tip } from "tip.slint";
 
 // The seek row: elapsed clock, slider bar, total clock. Its root is a horizontal layout so the deck's vertical stack
@@ -356,7 +356,8 @@ export component SeekRow inherits HorizontalLayout {
         // Keyboard seek bar: a focus stop over the track. Left and Right move 5 seconds, Home and End jump to the ends. The
         // ring around the 48 px tall pill shows the focus; the bar itself does not change.
         seek-stop := PlayerStop {
-            enabled: root.enabled;
+            // The bar takes pointer input wherever the deck shows it usable; its keyboard stop stays with the player page.
+            enabled: root.enabled && Focus.player-active;
             label: "seek";
             spoken-name: "Track position";
             accessible-role: slider;

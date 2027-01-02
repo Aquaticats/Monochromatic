@@ -421,7 +421,7 @@ fn a_screen_reader_hears_the_same_at_every_width_and_text_size() {
             for element in ElementHandle::find_by_element_id(&app, "FolderPickerPane::name-touch")
                 .chain(ElementHandle::find_by_element_id(
                     &app,
-                    "FolderPickerPane::cell-touch",
+                    "FolderPickerPane::cell-label",
                 ))
                 .chain(ElementHandle::find_by_element_id(
                     &app,

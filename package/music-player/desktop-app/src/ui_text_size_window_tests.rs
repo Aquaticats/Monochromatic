@@ -2086,12 +2086,13 @@ fn the_five_text_sites_read_the_global_and_hold_no_literal_size() {
     );
     assert_eq!(
         count(&folders, "font-size: Sp.of(TextSize.group-heading / 1px);"),
-        1
+        2,
+        "the shared heading row Android draws and the heading row the desktop draws, both read the global"
     );
     assert_eq!(
         count(&folders, "font-size: Sp.of(TextSize.folder-name / 1px);"),
-        2,
-        "the visible name and its invisible copy, which tells a cut name from a whole one for the tooltip; the Rust side measures the name at the same size (ui_picker/widths.rs)"
+        4,
+        "the visible name and its invisible copy in the shared target Android draws and in the desktop row, each copy telling a cut name from a whole one for the tooltip; the Rust side measures the name at the same size (ui_picker/widths.rs)"
     );
     assert_eq!(
         count(

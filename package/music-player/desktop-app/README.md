@@ -3256,12 +3256,17 @@ Drawn text inside a row or control adds no accessible name of its own:
 a track row's title and second line,
 a Settings row's title and line,
 the Open folder label,
-the folder pane's names and letters,
+the folder pane's names,
 the menu labels,
 shortcuts and inline values,
 and the deck's clocks add none,
 so a screen reader walking the window piece by piece meets them once,
 in the element that says them.
+A rail cell's letter is the radio button itself,
+centered in the cell's 48 px target,
+so a screen reader hears the letter once with whether it is the shown cell,
+chooses it with the default action,
+and a pointer still presses the whole cell.
 The titles of the two panes,
 the name and the number of songs of a subfolder,
 the line under the song's title and the lines of the license notices keep their own words,
