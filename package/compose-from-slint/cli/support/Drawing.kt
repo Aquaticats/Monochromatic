@@ -806,6 +806,8 @@ fun Text(
     // Extra semantics, such as the heading role, applied inside the text's semantics node.
     extraSemantics: (SemanticsPropertyReceiver.() -> Unit)? = null,
 ) {
+    // Count this text's composition while a test measures a step, as the component roots do.
+    SlintMeasurement.recordComposition(state)
     // A hidden text draws nothing.
     if (!state.visible.value) {
         return

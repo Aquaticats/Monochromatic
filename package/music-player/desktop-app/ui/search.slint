@@ -453,7 +453,7 @@ export component SearchPage inherits Rectangle {
                                     FocusRing {
                                         inside: true;
                                         radius: root.row-radius;
-                                        active: row.index == root.ring && Focus.ring-visible;
+                                        active: i == root.ring && Focus.ring-visible;
                                     }
                                     // Tapping the shape opens the result.
                                     row-touch := TouchArea {
