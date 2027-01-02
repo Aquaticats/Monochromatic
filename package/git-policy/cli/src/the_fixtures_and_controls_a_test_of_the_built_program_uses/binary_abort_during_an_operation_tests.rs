@@ -36,11 +36,10 @@ use super::support::bounded_for;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ADJACENT, BOTH_APPEND, STOPS, Stop, arguments_of, corpus, expected_after, prepared, tracked, unmerged } from './binary_word_merge_tests';
+/// import { ADJACENT, STOPS, Stop, arguments_of, corpus, expected_after, prepared, tracked, unmerged } from './binary_word_merge_tests';
 /// ```
 use super::word_merge::{
     ADJACENT,
-    BOTH_APPEND,
     STOPS,
     Stop,
     arguments_of,
@@ -3007,6 +3006,68 @@ fn a_merge_abort_refuses_a_person_resolution_with_no_record() {
     remove(&fixture);
 }
 
+/// The path Git leaves conflicted beside the word-resolved file,
+///  in every operation's repository the abort controls build.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LEFT = 'left.txt';
+/// ```
+const LEFT: &str = "left.txt";
+
+/// A repository prepared for `stop` with one file the word pass resolves and one it leaves.
+/// Why:
+///  A rebase and a revert need different commit histories,
+///  and every operation must leave a conflict open beside the pass's own resolution
+///  so the abort is asked while the operation still waits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const repo = preparedWithLeftConflict(fixture, stop); // ADJACENT resolves, left.txt stays unmerged
+/// ```
+fn prepared_with_a_left_conflict(
+    fixture: &Fixture,
+    stop: Stop,
+) -> PathBuf {
+    let repo: PathBuf = repository(fixture, OsStr::new("repo"));
+    let write = |extension: &str, left: &[u8]| {
+        std::fs::write(repo.join(tracked(ADJACENT)), corpus(ADJACENT, extension))
+            .expect("the word-resolved input");
+        std::fs::write(repo.join(LEFT), left).expect("the left-conflict input");
+    };
+    let commit_all = |message: &str| {
+        git(fixture, repo.as_path(), &["add", "--all"]);
+        git(
+            fixture,
+            repo.as_path(),
+            &["commit", "--quiet", format!("--message={message}").as_str()],
+        );
+    };
+    write("base", b"base-only\n");
+    commit_all("base");
+    if matches!(stop, Stop::Revert) {
+        write("ours", b"ours-only\n");
+        commit_all("the edit that is reverted");
+        write("word.out", b"later-only\n");
+        commit_all("the later state");
+        return repo;
+    }
+    git(
+        fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "topic"],
+    );
+    write("theirs", b"theirs-only\n");
+    commit_all("theirs");
+    git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    write("ours", b"ours-only\n");
+    commit_all("ours");
+    if matches!(stop, Stop::Rebase) {
+        git(fixture, repo.as_path(), &["switch", "--quiet", "topic"]);
+    }
+    return repo;
+}
+
 /// What:
 ///  The commit a linked worktree of a word-merge repository starts at for `stop`.
 /// Why:
@@ -3035,14 +3096,13 @@ fn word_merge_start(stop: Stop) -> &'static str {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const work = linkedWorktree(prepared(fixture, stop, names), start(stop));
+/// const work = linkedWorktree(preparedWithLeftConflict(fixture, stop), start(stop));
 /// ```
 fn word_merge_worktree(
     fixture: &Fixture,
     stop: Stop,
-    names: &[&str],
 ) -> PathBuf {
-    let repo: PathBuf = prepared(fixture, stop, names);
+    let repo: PathBuf = prepared_with_a_left_conflict(fixture, stop);
     let work: PathBuf = fixture.root.join("work");
     git(
         fixture,
@@ -3147,14 +3207,14 @@ fn a_merge_abort_runs_when_only_the_second_pass_resolved_the_file() {
 #[test]
 fn an_abort_runs_after_the_second_pass_resolved_a_file_for_every_operation() {
     for &stop in STOPS {
-        let fixture: Fixture =
-            fixture(format!("abort-word-pass-{stop:?}").to_lowercase().as_str());
-        let work: PathBuf = word_merge_worktree(&fixture, stop, &[ADJACENT, BOTH_APPEND]);
-        let started: Observed = run_wrapped(&fixture, work.as_path(), arguments_of(stop).as_slice());
+        let fixture: Fixture = fixture(format!("abort-word-pass-{stop:?}").to_lowercase().as_str());
+        let work: PathBuf = word_merge_worktree(&fixture, stop);
+        let started: Observed =
+            run_wrapped(&fixture, work.as_path(), arguments_of(stop).as_slice());
         let started_said: String = stderr_of(&started);
         assert_eq!(
             unmerged(&fixture, work.as_path()),
-            vec![tracked(BOTH_APPEND)],
+            vec![String::from(LEFT)],
             "{stop:?}: {started_said}"
         );
         assert_eq!(
@@ -3188,13 +3248,17 @@ fn an_abort_runs_after_the_second_pass_resolved_a_file_for_every_operation() {
 #[test]
 fn an_abort_refuses_a_second_pass_resolution_edited_by_a_byte() {
     for &stop in STOPS {
-        let fixture: Fixture =
-            fixture(format!("abort-word-pass-edited-{stop:?}").to_lowercase().as_str());
-        let work: PathBuf = word_merge_worktree(&fixture, stop, &[ADJACENT, BOTH_APPEND]);
-        let started: Observed = run_wrapped(&fixture, work.as_path(), arguments_of(stop).as_slice());
+        let fixture: Fixture = fixture(
+            format!("abort-word-pass-edited-{stop:?}")
+                .to_lowercase()
+                .as_str(),
+        );
+        let work: PathBuf = word_merge_worktree(&fixture, stop);
+        let started: Observed =
+            run_wrapped(&fixture, work.as_path(), arguments_of(stop).as_slice());
         assert_eq!(
             unmerged(&fixture, work.as_path()),
-            vec![tracked(BOTH_APPEND)],
+            vec![String::from(LEFT)],
             "{stop:?}: {}",
             stderr_of(&started)
         );
@@ -3230,32 +3294,31 @@ fn an_abort_refuses_a_second_pass_resolution_edited_by_a_byte() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await wrapped(argumentsOf(stop)); writeFile(BOTH_APPEND, 'hand\n'); git add BOTH_APPEND; expect(await wrapped(abortWords(stop))).toBeRefusedNamingOnly(BOTH_APPEND);
+/// await wrapped(argumentsOf(stop)); writeFile(LEFT, 'hand\n'); git add LEFT; expect(await wrapped(abortWords(stop))).toBeRefusedNamingOnly(LEFT);
 /// ```
 #[test]
 fn an_abort_refuses_another_file_resolved_by_hand_beside_a_second_pass_file() {
     for &stop in STOPS {
-        let fixture: Fixture =
-            fixture(format!("abort-word-pass-by-hand-{stop:?}").to_lowercase().as_str());
-        let work: PathBuf = word_merge_worktree(&fixture, stop, &[ADJACENT, BOTH_APPEND]);
-        let started: Observed = run_wrapped(&fixture, work.as_path(), arguments_of(stop).as_slice());
+        let fixture: Fixture = fixture(
+            format!("abort-word-pass-by-hand-{stop:?}")
+                .to_lowercase()
+                .as_str(),
+        );
+        let work: PathBuf = word_merge_worktree(&fixture, stop);
+        let started: Observed =
+            run_wrapped(&fixture, work.as_path(), arguments_of(stop).as_slice());
         assert_eq!(
             unmerged(&fixture, work.as_path()),
-            vec![tracked(BOTH_APPEND)],
+            vec![String::from(LEFT)],
             "{stop:?}: {}",
             stderr_of(&started)
         );
-        std::fs::write(work.join(tracked(BOTH_APPEND)), b"resolved by hand\n")
-            .expect("the hand resolution");
-        git(
-            &fixture,
-            work.as_path(),
-            &["add", "--", tracked(BOTH_APPEND).as_str()],
-        );
+        std::fs::write(work.join(LEFT), b"resolved by hand\n").expect("the hand resolution");
+        git(&fixture, work.as_path(), &["add", "--", LEFT]);
         let before: String = state_after(
             &fixture,
             work.as_path(),
-            &[tracked(ADJACENT).as_str(), tracked(BOTH_APPEND).as_str()],
+            &[tracked(ADJACENT).as_str(), LEFT],
         );
         let aborted: Observed = run_wrapped(&fixture, work.as_path(), abort_words(stop).as_slice());
         let said: String = stderr_of(&aborted);
@@ -3264,7 +3327,7 @@ fn an_abort_refuses_another_file_resolved_by_hand_beside_a_second_pass_file() {
             "{stop:?}: the hand resolution is refused: {said}"
         );
         assert!(
-            said.contains(format!("{} (a resolution", tracked(BOTH_APPEND)).as_str()),
+            said.contains(format!("{LEFT} (a resolution").as_str()),
             "{stop:?}: the refusal names the hand resolution: {said}"
         );
         assert!(
@@ -3275,7 +3338,7 @@ fn an_abort_refuses_another_file_resolved_by_hand_beside_a_second_pass_file() {
             state_after(
                 &fixture,
                 work.as_path(),
-                &[tracked(ADJACENT).as_str(), tracked(BOTH_APPEND).as_str()],
+                &[tracked(ADJACENT).as_str(), LEFT],
             ),
             before,
             "{stop:?}: nothing was changed: {said}"
