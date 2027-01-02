@@ -43,6 +43,11 @@ use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_wo
 /// What the pass merged,
 /// which the block lists.
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_verdicts::Merged;
+/// The shared byte questions the record parser asks of its separators.
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::{
+    is_line_feed_byte,
+    is_nul_byte,
+};
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 
@@ -399,16 +404,22 @@ pub(crate) fn record_resolved_by_pass(
         record.extend_from_slice(file.path.as_slice());
         record.push(0);
     }
-    return write_plain_file(
+    let written = write_plain_file(
         git_dir.join(RESOLVED_RECORD_FILE).as_path(),
         record.as_slice(),
-    )
-    .map_err(|error| {
-        return format!(
+    );
+    if let Err(error) = written {
+        return Err(format!(
             "the record of the files the second pass resolved could not be written at {} ({error})",
             git_dir.join(RESOLVED_RECORD_FILE).display()
-        );
-    });
+        ));
+    }
+    return Ok(());
+}
+
+/// Whether one byte is the tab that ends a recorded entry's blob name.
+fn is_tab(byte: &u8) -> bool {
+    return *byte == b'\t';
 }
 
 /// What:
@@ -434,16 +445,16 @@ pub(crate) fn read_resolved_by_pass(
         SMALL_FILE_LIMIT,
     )
     .ok()?;
-    let newline: usize = bytes.iter().position(|byte| return *byte == b'\n')?;
+    let newline: usize = bytes.iter().position(is_line_feed_byte)?;
     if &bytes[..newline] != auto_merge.as_bytes() {
         return None;
     }
     let mut entries: Vec<(Vec<u8>, String)> = Vec::new();
-    for record in bytes[newline + 1..].split(|byte| return *byte == 0) {
+    for record in bytes[newline + 1..].split(is_nul_byte) {
         if record.is_empty() {
             continue;
         }
-        let tab: usize = record.iter().position(|byte| return *byte == b'\t')?;
+        let tab: usize = record.iter().position(is_tab)?;
         let oid: String = String::from_utf8(record[..tab].to_vec()).ok()?;
         entries.push((record[tab + 1..].to_vec(), oid));
     }
