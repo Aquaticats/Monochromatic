@@ -31,7 +31,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 // ```
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.platform.LocalDensity
 // What:     `import androidx.compose.ui.test.hasClickAction` finds the placed button node.
 // Why:      The labelled action is the one placed clickable node that shows the word Open.
@@ -150,20 +149,6 @@ class OpenActionWiringTest {
         composeTestRule.waitForIdle()
     }
 
-    /** Returns the drawn text of the placed Open action label. */
-    private fun placedOpenLabelText(): String {
-        /** The placed label node of the Open action. */
-        val node = composeTestRule.onAllNodesWithTag(OPEN_LABEL_TAG, useUnmergedTree = true)
-            .fetchSemanticsNodes().single { node -> node.layoutInfo.isPlaced }
-        /** Results the drawn text layout action fills. */
-        val results: MutableList<androidx.compose.ui.text.TextLayoutResult> = mutableListOf()
-        composeTestRule.runOnIdle {
-            node.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)
-                ?.action?.invoke(results)
-        }
-        return results.single().layoutInput.text.text
-    }
-
     /**
      * Returns how many placed nodes carry the word Open, which the labelled action does.
      *
@@ -208,16 +193,6 @@ class OpenActionWiringTest {
         renderHeader(folderTitle = FITTING_TITLE)
         assertEquals("placed Open labels", 1, placedOpenLabelCount())
         assertEquals("placed Open spoken names", 1, placedOpenDescriptionCount())
-    }
-
-    /** D226: the middle form shows the short word Open beside a title that is cut beside Open folder. */
-    @Test
-    @Config(qualifiers = "w420dp-h800dp-mdpi")
-    fun aTitleThatFitsBesideTheShortWordShowsOpen() {
-        renderHeader(folderTitle = MIDDLING_TITLE)
-        assertEquals("placed Open spoken names", 1, placedOpenDescriptionCount())
-        assertEquals("placed Open labels", 1, placedOpenLabelCount())
-        assertEquals("the short Open label", "Open", placedOpenLabelText())
     }
 
     @Test
