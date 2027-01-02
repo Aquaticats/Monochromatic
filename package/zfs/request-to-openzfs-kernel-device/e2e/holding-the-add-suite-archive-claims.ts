@@ -256,6 +256,81 @@ export async function holdTheAddSuiteArchiveClaims({
       && statusThreeRun.calls
         .includes(`--backend gcloud destroy ${statusThreeMachine}`,),
   },);
+  /**
+   The world of a suite whose archive machine is taken away and started again under a suffixed name.
+   */
+  const takenWorld = join(
+    folder,
+    'taken-archive',
+  );
+  await mkdir(
+    takenWorld,
+    { recursive: true, },
+  );
+  /**
+   The stand-in world that takes the first archive machine away, refuses a guest asked for before the restarted
+   archive machine stands, and keeps that machine standing while the archive build sleeps.
+   */
+  const takenSetup = await makeWorld({
+    world: takenWorld,
+    controls: {
+      'archive-name': 'taken-archive-e0123abcd',
+      'create-records-machine': 'yes',
+      'create-state': 'active',
+      'exec-stdout': '6.8.0-147-generic',
+      'require-archive-listed': 'yes',
+      'run-commit-pull': 'yes',
+      'run-commit-sleep-ms': '9000',
+      'run-commit-taken-away-once': 'yes',
+    },
+  },);
+  /**
+   The logs the taken-away archive suite writes.
+   */
+  const takenLogs = join(
+    takenWorld,
+    'logs',
+  );
+  /**
+   The taken-away archive suite's run.
+   */
+  const takenRun = await runRecipeChild({
+    env: takenSetup.env,
+    state: takenSetup.state,
+    args: [
+      'zfs-add-suite',
+      '--backend',
+      'gcloud',
+      '--name',
+      'taken',
+      '--log-dir',
+      takenLogs,
+    ],
+  },);
+  /**
+   The combined log the taken-away archive suite wrote after its tests ran.
+   */
+  const takenCombinedLog = await readFile(
+    join(
+      takenLogs,
+      'step10-suite.log',
+    ),
+    'utf8',
+  );
+  hold({
+    claim: 'when the provider takes the archive machine away, the suite passes --again-when-taken-away, waits on the restarted suffixed machine, makes no guest before it stands, and the tests pass',
+    holds: takenRun.calls
+      .some(function carriesTheOption(call: string,): boolean {
+        return call.includes(' run-commit ')
+          && call.includes('--again-when-taken-away',);
+      },)
+      && (!takenRun.calls
+        .some(function askedEarly(call: string,): boolean {
+          return call.includes('guest-asked-for-before-the-archive-machine',);
+        },))
+      && takenCombinedLog.includes('1 passed',)
+      && (!takenCombinedLog.includes('no test ran',)),
+  },);
 }
 
 //endregion The archive claims
