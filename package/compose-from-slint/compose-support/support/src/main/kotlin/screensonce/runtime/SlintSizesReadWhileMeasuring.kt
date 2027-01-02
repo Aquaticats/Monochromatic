@@ -75,14 +75,20 @@ internal data class SlintSolvedCells(
 // What: `internal fun measureAgain()` makes a value, reads it for the layout that is measuring now, and changes it.
 // Why: Compose measures a layout again when a value it read has changed, and a layout cannot measure its children twice in
 // one go. The value is made on the spot, because hardly any measurement needs it.
+// Gotcha: Compose reports no change of a value made in the same snapshot, as nobody else can have seen the old one.
+// `Snapshot.notifyObjectsInitialized()` says that the value is finished, and what comes after it counts as a change.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function measureAgain(): void { const asked = mutableStateOf(false); if (!asked.value) asked.value = true; }
+// function measureAgain(): void {
+//   const asked = mutableStateOf(false);
+//   if (!asked.value) { Snapshot.notifyObjectsInitialized(); asked.value = true; }
+// }
 // ```
 internal fun measureAgain() {
     val asked = mutableStateOf(false)
     if (!asked.value) {
+        Snapshot.notifyObjectsInitialized()
         asked.value = true
     }
 }
