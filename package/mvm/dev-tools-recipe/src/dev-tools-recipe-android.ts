@@ -14,6 +14,8 @@ import {
   DEV_TOOLS_DOWNLOAD_PATH,
   DEV_TOOLS_NODE_DIR,
   DEV_TOOLS_ROOT,
+  DEV_TOOLS_RUSTUP_CARGO_HOME,
+  DEV_TOOLS_RUSTUP_HOME,
 } from './dev-tools-recipe-paths.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
 import type { DevToolsRecipeNeed, } from './dev-tools-recipe-systems.ts';
@@ -384,6 +386,7 @@ export function devToolsAndroidLinesOf({
       NDK_VERSION_HEREDOC_END,
       ')',
       `yes | ANDROID_HOME=${shellQuote(androidHome,)} ANDROID_SDK_ROOT=${shellQuote(androidRoot,)} ${shellQuote(`${destination}/bin/android`,)} sdk install "ndk/$ndk_version"`,
+      `RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME} CARGO_HOME=${DEV_TOOLS_RUSTUP_CARGO_HOME} ${DEV_TOOLS_RUSTUP_CARGO_HOME}/bin/rustup target add aarch64-linux-android x86_64-linux-android`,
     ],
     entries: { 'android-ndk': 'highest-on-github', },
     remove: [`${androidHome}/ndk`,],

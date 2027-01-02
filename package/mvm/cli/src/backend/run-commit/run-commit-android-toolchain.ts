@@ -20,6 +20,7 @@ import { gradleMirrorLinesOf, } from './run-commit-gradle-mirror.ts';
  Gradle switch of library sites.
 
  @param needs - recipe need groups the image was asked for
+
  @param pins - Java and Android pins from the lock
 
  @returns the shell lines, in order
@@ -36,6 +37,9 @@ export async function androidToolchainLinesOf({
   readonly needs: readonly DevToolsRecipeNeed[];
   readonly pins: DevToolsAndroidPins;
 },): Promise<readonly string[]> {
+  /**
+   Environment export lines for the JDK and Android SDK the recipe installed.
+   */
   const environment = androidEnvironmentLinesOf({
     needs,
     pins,

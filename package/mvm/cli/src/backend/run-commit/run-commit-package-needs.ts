@@ -101,6 +101,7 @@ export async function pathExists(path: string,): Promise<boolean> {
  Whether one package-root file mentions any marker of a list.
 
  @param markers - texts that make the file count
+
  @param path - file to read
 
  @returns whether its text names a marker, or false when the file is absent
@@ -137,7 +138,9 @@ async function fileMentionsMarker({
  Whether any root file of one package folder names a marker.
 
  @param markers - texts that make a root file count
+
  @param packagePath - repository-relative package folder
+
  @param root - worktree root
 
  @returns whether a root file mentions one
@@ -151,6 +154,9 @@ async function packageFilesMention({
   readonly packagePath: string;
   readonly root: string;
 },): Promise<boolean> {
+  /**
+   Whether each package-root file names a marker.
+   */
   const mentions = await Promise.all(ANDROID_PACKAGE_FILE_NAMES.map(async function readPackageFile(
     fileName: string,
   ): Promise<boolean> {

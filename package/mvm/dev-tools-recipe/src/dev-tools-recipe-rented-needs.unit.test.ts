@@ -131,9 +131,11 @@ await describe({
         expect(recipe.script,).toContain('--disable-strategies compile,quick-install',);
         expect(recipe.script,).toContain('--root /opt/mvm-dev-tools/cargo-ndk cargo-ndk',);
         expect(recipe.script,).toContain('link_tool /opt/mvm-dev-tools/cargo-ndk/bin/cargo-ndk /usr/local/bin/cargo-ndk',);
+        expect(recipe.script,).toContain('rustup target add aarch64-linux-android x86_64-linux-android',);
         const withoutNdk = await devToolsRecipeOf({ needs: ['android',], root: REPO_ROOT, },);
         expect(withoutNdk.script,).not.toContain('actions/runner-images',);
         expect(withoutNdk.script,).not.toContain('/opt/mvm-dev-tools/cargo-ndk',);
+        expect(withoutNdk.script,).not.toContain('rustup target add aarch64-linux-android x86_64-linux-android',);
       },
     },),
     it({

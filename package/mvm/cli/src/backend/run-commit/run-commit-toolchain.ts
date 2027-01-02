@@ -136,6 +136,9 @@ export async function runCommitPreparationScriptOf({
   readonly root: string;
   readonly home?: string;
 },): Promise<readonly string[]> {
+  /**
+   Large tool groups the recipe is asked to install for this command.
+   */
   const recipeNeeds: DevToolsRecipeNeed[] = [
     ...((needsAndroidSdk) ? ['android',] as const : []),
     ...((needsAndroidNdk) ? ['android-ndk',] as const : []),

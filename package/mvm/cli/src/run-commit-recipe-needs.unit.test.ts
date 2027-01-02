@@ -136,7 +136,9 @@ await describe({
         expect(ndkScript,).toContain('actions/runner-images/releases?per_page=50',);
         expect(ndkScript,).toContain('sdk install "ndk/$ndk_version"',);
         expect(ndkScript,).toContain('--root /opt/mvm-dev-tools/cargo-ndk cargo-ndk',);
+        expect(ndkScript,).toContain('rustup target add aarch64-linux-android x86_64-linux-android',);
         expect(androidScript,).not.toContain('/opt/mvm-dev-tools/cargo-ndk',);
+        expect(androidScript,).not.toContain('rustup target add aarch64-linux-android x86_64-linux-android',);
       },
     },),
     it({
