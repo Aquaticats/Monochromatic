@@ -61,6 +61,7 @@ class GeneratedTemplateEditorProbeTest {
             println("PROBE after kept: compositions=${SlintMeasurement.compositionCounts()} derived=${SlintMeasurement.derivedStates} reads=${SlintMeasurement.stateReads} late=${SlintMeasurement.lateWrites}")
             println("PROBE after kept: supportHeight read=${state.supportingHeight.value} body infoV(360)=${state.body.intrinsicInfoV(360f).preferred} flick contentHeight=${state.flick.contentHeight.value}")
             println("PROBE after kept: help bounds=${composeTestRule.onNodeWithTag("help-description", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot} heading bounds=${composeTestRule.onNodeWithText("Fields", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot}")
+            println("PROBE after kept: support-area=${composeTestRule.onNodeWithTag("support-area", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot} field-fold=${composeTestRule.onNodeWithTag("field-fold", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot} body=${composeTestRule.onNodeWithTag("body", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot} help-block=${composeTestRule.onNodeWithTag("help-block", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot}")
             SlintMeasurement.stop()
         }
         composeTestRule.runOnIdle {
