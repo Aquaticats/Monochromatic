@@ -40,6 +40,12 @@ A fresh user or group record is awaited for 30 s at most,
 read every 500 ms (`macos-job-user-directory-record.ts`).
 A fresh user's membership of `staff` is checked up to 10 times,
 1 s apart.
+A create refuses a folder `<root>/<name>` that already stands without a creation marker before it makes anything,
+and names the folder (`create-macos-job-user.ts`).
+When the 30 s wait for a fresh record runs out,
+the error names the user or group and the bound,
+the account's take-back deletes the user and group it made,
+and a repeat create can then make the account.
 A second create changes nothing and prints `already exists` for each thing it found.
 A failed step takes back the marker,
 the SSH group membership,
@@ -107,13 +113,24 @@ the folder holding the job folders.
 Then:
 
 - when another job stands,
-  the job's process numbers are sent `kill -TERM` and the job's folder is removed,
+  the job's process numbers are sent `kill -TERM`,
+  the process table is read until none of them stands or `PROCESS_END_TIMEOUT_MS` (10 s) passes,
+  each one still standing is sent `kill -KILL`,
+  the process table is read again for up to the same bound,
+  a process still standing fails the step naming its process numbers,
+  and only then is the job's folder removed,
   so the sibling job keeps running;
 - when no other job stands,
   `endMacosJobUserProcesses` in
   `package/mvm/cli/src/backend/hosts/end-macos-job-user-processes.ts` runs `pkill -U <uid>`,
-  which also ends a process that left its working folder and every detached process of the user,
-  and then the job's folder is removed.
+  which also reaches daemons and processes that left their session,
+  reads the process table for up to `PROCESS_END_TIMEOUT_MS` (10 s) until none of the user's processes stands,
+  runs `pkill -KILL -U <uid>` when one does,
+  reads again for up to the same bound,
+  fails naming any process still standing,
+  and only then is the job's folder removed.
+The wait reads the process table every `PROCESS_END_POLL_MS` (200 ms);
+both bounds are arguments of both functions with those defaults.
 
 Only the unit tests have checked this;
 the trial machine did not run this code with two jobs.
@@ -132,7 +149,8 @@ It refuses a name with no creation marker,
 and a marker whose name or user id does not match the user record.
 When it does remove the user it:
 
-- ends every process of the job user with `pkill -U <uid>` before touching the user record;
+- ends every process of the job user with the bounded ask,
+  wait and forced kill above before touching the user record;
 - removes the user from `com.apple.access_ssh` when it is a member;
 - deletes the user record with `sysadminctl -deleteUser`,
   the group record with `dseditgroup -o delete` when that record still stands,
@@ -246,8 +264,10 @@ LaunchServices and port 22 were added after this trial and are proven by unit te
 - The two-job end and removal with the current code were not run in a virtual Mac,
   because the run reached its wall clock time;
   only unit tests cover them.
-- The killed-create race where a fresh account answers no `dscl` record for several seconds still needs a longer settle or a retry inside the script;
-  only the error path was observed.
+- The killed-create race where a fresh account answers no `dscl` record for several seconds
+  is covered by unit tests over the 30 s wait,
+  its take-back on a shorter bound and a repeat create;
+  a real Mac was not tried with the wait in place.
 - The first user's home being closed relies on its group and mode on the real Mac;
   only the guest's shipped home mode was measured.
 - A real-Mac run with `sudo` was deliberately not done,

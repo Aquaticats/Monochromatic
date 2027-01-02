@@ -111,13 +111,17 @@ async function pathStands(path: string,): Promise<boolean> {
 function fakeMac({
   failCommand = '',
   groupAnswersAfter = 0,
+  groupAnswersAfterByCreate,
   simulatedProcesses = [],
   userAnswersAfter = 0,
+  userAnswersAfterByCreate,
 }: {
   readonly failCommand?: string;
   readonly groupAnswersAfter?: number;
+  readonly groupAnswersAfterByCreate?: readonly number[];
   readonly simulatedProcesses?: readonly SimulatedProcess[];
   readonly userAnswersAfter?: number;
+  readonly userAnswersAfterByCreate?: readonly number[];
 } = {}) {
   const calls: { command: string; args: readonly string[]; input?: string }[] = [];
   const users = new Map<string, number>();
@@ -127,8 +131,10 @@ function fakeMac({
   );
   const processesAliveAtDelete: number[] = [];
   const state = {
+    groupCreates: 0,
     pendingGroupAnswers: 0,
     pendingUserAnswers: 0,
+    userCreates: 0,
   };
   const runner: CommandRunner = async (request,) => {
     const {
@@ -233,7 +239,8 @@ function fakeMac({
       if (verb === 'create') {
         const gidAt = args.indexOf('-i',);
         groups.set(args.at(-1,) ?? '', Number(args[gidAt + 1],),);
-        state.pendingGroupAnswers = groupAnswersAfter;
+        state.pendingGroupAnswers = groupAnswersAfterByCreate?.[state.groupCreates] ?? groupAnswersAfter;
+        state.groupCreates += 1;
         return {
           code: 0,
           stderr: '',
@@ -277,7 +284,8 @@ function fakeMac({
       const gid = Number(args[gidAt + 1],);
       users.set(name, 600 + users.size,);
       groups.set(name, gid,);
-      state.pendingUserAnswers = userAnswersAfter;
+      state.pendingUserAnswers = userAnswersAfterByCreate?.[state.userCreates] ?? userAnswersAfter;
+      state.userCreates += 1;
       return {
         code: 0,
         stderr: '',
@@ -351,7 +359,8 @@ function fakeMac({
           code = 1;
           continue;
         }
-        if (process.survivesKill || ((!forced) && process.ignoresTerm))
+        if ((process.survivesKill === true)
+          || ((!forced) && (process.ignoresTerm === true)))
           continue;
         processes.delete(pid,);
       }
@@ -370,7 +379,8 @@ function fakeMac({
         if (process.uid !== uid)
           continue;
         matched += 1;
-        if (process.survivesKill || ((!forced) && process.ignoresTerm))
+        if ((process.survivesKill === true)
+          || ((!forced) && (process.ignoresTerm === true)))
           continue;
         processes.delete(pid,);
       }
@@ -597,9 +607,10 @@ await describe({
           uid,
         },);
         expect(mac.processes.has(stubborn,),).toBe(false,);
-        expect(mac.calls
+        const pkillCalls = mac.calls
           .filter((call,) => call.command === 'pkill',)
-          .map((call,) => call.args.join(' ',),),).toEqual([
+          .map((call,) => call.args.join(' ',),);
+        expect(pkillCalls,).toEqual([
           '-U 502',
           '-KILL -U 502',
         ],);
@@ -900,6 +911,118 @@ await describe({
       timeout: 30_000,
     },),
     it({
+      name: 'a create that times out on the user record takes back the user and group and a repeat create works',
+      fn: async () => {
+        await using folder = await newJobUserTestFolder();
+        const dir = folder.path;
+        const mac = fakeMac({ userAnswersAfterByCreate: [10_000, 0,], },);
+        const caught = await failureOf(async function createLateUser() {
+          await createMacosJobUser({
+            log: () => {},
+            markerDir: join(
+              dir,
+              'markers',
+            ),
+            name: 'jobuser',
+            recordWait: {
+              pollMs: 2,
+              timeoutMs: 20,
+            },
+            root: join(
+              dir,
+              'users',
+            ),
+            run: mac.runner,
+          },);
+        },);
+        expect(caught.message,).toContain('user jobuser has no UniqueID',);
+        expect(mac.users.has('jobuser',),).toBe(false,);
+        expect(mac.groups.has('jobuser',),).toBe(false,);
+        await createMacosJobUser({
+          log: () => {},
+          markerDir: join(
+            dir,
+            'markers',
+          ),
+          name: 'jobuser',
+          recordWait: {
+            pollMs: 2,
+            timeoutMs: 1_000,
+          },
+          root: join(
+            dir,
+            'users',
+          ),
+          run: mac.runner,
+        },);
+        expect(mac.users.has('jobuser',),).toBe(true,);
+        expect(mac.groups.has('jobuser',),).toBe(true,);
+        const repeatedUserFolder = join(
+          dir,
+          'users',
+          'jobuser',
+        );
+        const repeatedMarker = join(
+          dir,
+          'markers',
+          'jobuser.json',
+        );
+        expect(await pathStands(repeatedUserFolder,),).toBe(true,);
+        expect(await pathStands(repeatedMarker,),).toBe(true,);
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'a create that times out on the group record takes back the group and a repeat create works',
+      fn: async () => {
+        await using folder = await newJobUserTestFolder();
+        const dir = folder.path;
+        const mac = fakeMac({ groupAnswersAfterByCreate: [10_000, 0,], },);
+        const caught = await failureOf(async function createLateGroup() {
+          await createMacosJobUser({
+            log: () => {},
+            markerDir: join(
+              dir,
+              'markers',
+            ),
+            name: 'jobuser',
+            recordWait: {
+              pollMs: 2,
+              timeoutMs: 20,
+            },
+            root: join(
+              dir,
+              'users',
+            ),
+            run: mac.runner,
+          },);
+        },);
+        expect(caught.message,).toContain('group jobuser has no PrimaryGroupID',);
+        expect(mac.users.has('jobuser',),).toBe(false,);
+        expect(mac.groups.has('jobuser',),).toBe(false,);
+        await createMacosJobUser({
+          log: () => {},
+          markerDir: join(
+            dir,
+            'markers',
+          ),
+          name: 'jobuser',
+          recordWait: {
+            pollMs: 2,
+            timeoutMs: 1_000,
+          },
+          root: join(
+            dir,
+            'users',
+          ),
+          run: mac.runner,
+        },);
+        expect(mac.users.has('jobuser',),).toBe(true,);
+        expect(mac.groups.has('jobuser',),).toBe(true,);
+      },
+      timeout: 30_000,
+    },),
+    it({
       name: 'the runner command puts sandbox-exec around run.sh in the runner folder',
       fn: async () => {
         const line = macosJobUserRunnerCommand({
@@ -1168,9 +1291,10 @@ await describe({
         },);
         expect(mac.processes.has(stubborn,),).toBe(false,);
         expect(mac.processes.has(siblingRunner,),).toBe(true,);
-        expect(mac.calls
+        const killCalls = mac.calls
           .filter((call,) => call.command === 'kill',)
-          .map((call,) => call.args.join(' ',),),).toEqual([
+          .map((call,) => call.args.join(' ',),);
+        expect(killCalls,).toEqual([
           `-TERM ${String(stubborn,)}`,
           `-KILL ${String(stubborn,)}`,
         ],);

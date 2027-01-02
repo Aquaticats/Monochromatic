@@ -80,7 +80,12 @@ async function standingProcesses({
    Process numbers of the user that still stand.
    */
   const pids: number[] = [];
-  for (const line of answer.stdout.split('\n',)) {
+  /**
+   Lines of the `ps` answer.
+   */
+  const lines = answer.stdout
+    .split('\n',);
+  for (const line of lines) {
     /**
      Non-empty fields of one `ps` row.
      */
