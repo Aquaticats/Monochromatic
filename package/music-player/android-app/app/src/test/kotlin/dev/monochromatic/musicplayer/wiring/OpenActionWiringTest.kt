@@ -29,6 +29,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 // ```ts
 // import type { Rect } from "compose/ui/geometry";
 // ```
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.platform.LocalDensity
@@ -41,7 +42,6 @@ import androidx.compose.ui.platform.LocalDensity
 // ```
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 // What:     `import androidx.compose.ui.test.onAllNodesWithTag` finds the tagged glyph and word in the unmerged tree.
