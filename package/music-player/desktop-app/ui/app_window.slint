@@ -263,6 +263,8 @@ export component AppWindow inherits Window {
     in property <string> first-run-title: "";
     in property <string> first-run-body: "";
     in property <string> first-run-primary-label: "";
+    // Label of the outlined button; an empty string draws no second button.
+    in property <string> first-run-secondary-label: "";
 
     // True while there is no sound output; the line under the track title and the controls' description say so (D150).
     in property <bool> sound-output-missing: false;
@@ -492,6 +494,7 @@ export component AppWindow inherits Window {
     callback search-clear();
     callback open-settings();
     callback first-run-primary();
+    callback first-run-secondary();
     callback feedback-dismiss(string);
     callback feedback-action(string);
     // Fired with the message id and whether the user is on the Undo and notice pill; the Rust side stops the pill's
@@ -722,7 +725,9 @@ export component AppWindow inherits Window {
             title: root.first-run-title;
             body: root.first-run-body;
             primary-label: root.first-run-primary-label;
+            secondary-label: root.first-run-secondary-label;
             primary => { root.first-run-primary(); }
+            secondary => { root.first-run-secondary(); }
             bottom-inset: root.under-button;
         }
         if root.first-run-state == 0 && root.picker-open : FolderPickerPane {
@@ -879,7 +884,9 @@ export component AppWindow inherits Window {
             title: root.first-run-title;
             body: root.first-run-body;
             primary-label: root.first-run-primary-label;
+            secondary-label: root.first-run-secondary-label;
             primary => { root.first-run-primary(); }
+            secondary => { root.first-run-secondary(); }
             bottom-inset: root.safe-bottom;
             left-inset: max(16px, root.pane-clearance);
             right-inset: 16px + root.safe-right;

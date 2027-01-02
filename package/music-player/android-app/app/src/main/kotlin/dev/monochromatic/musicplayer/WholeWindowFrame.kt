@@ -1,4 +1,4 @@
-// What:     `package dev.monochromatic.musicplayer` places the window's open page and its first start beside the host that calls it.
+// What:     `package dev.monochromatic.musicplayer` places the window's open page beside the host that calls it.
 // Why:      The host decides which page is open; the window draws it and asks for another.
 //
 // In TS you'd write (pseudocode):
@@ -87,31 +87,5 @@ internal fun wholeWindowFrame(
         window.state.openSettings.f = { actions.onSettings() }
         window.state.settingsBack.f = { onGo(PlayerRoute.Player) }
         window.state.openSearch.f = { actions.onSearch?.invoke() }
-    }
-}
-
-// What:     `fun wholeWindowFirstStart(window, message)` hands over what stands in place of the songs while there are none.
-// Why:      Without tracks the window shows one message with its button.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function wholeWindowFirstStart(window, message): void { useEffect(() => { /* write each property that differs */ }); }
-// ```
-/** Hands the message of a player without tracks to [window], or takes it away when [message] is null. */
-@Composable
-internal fun wholeWindowFirstStart(
-    // The generated window.
-    window: WholeWindow,
-    // What the host says while it has no track, or null.
-    message: TrackListMessage?,
-) {
-    SideEffect {
-        window.state.firstRunState.setIfChanged(if (message == null) 0 else 1)
-        if (message != null) {
-            window.state.firstRunTitle.setIfChanged(message.copy.title)
-            window.state.firstRunBody.setIfChanged(message.copy.body)
-            window.state.firstRunPrimaryLabel.setIfChanged(message.copy.primaryAction)
-        }
-        window.state.firstRunPrimary.f = { message?.onPrimary?.invoke() }
     }
 }
