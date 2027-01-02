@@ -300,7 +300,7 @@ the scope composes again and its assertions fail with the message:
 
 ```text
 # assertion message in ComposePlainAndDerivedStateScopeTest.kt
-when this fails, Compose has mended the lost change, and the way round it in Drawing.kt can go
+when this fails, Compose has mended the lost change, and the way round it in KeptDerivedState.kt can go
 ```
 
 ### Patterns that fail
@@ -360,29 +360,20 @@ so a layout must read inside `SlintLayoutReads.whileReading`;
 one that forgets this is measured more often than needed,
 and nothing is lost.
 
-### Isolate the plain state in a scope of its own
+### Read the derived state in a scope of its own
 
-`package/compose-from-slint/cli/support/Drawing.kt:463-485` reads only `state.visible.value` in `SlintComponent`
-and hands the boolean to `SlintComponentShownOrHidden`.
-The second case in the test shows a derived-only scope composing again after the change.
-
-```kotlin
-// package/compose-from-slint/cli/support/Drawing.kt:477-485
-@Composable
-fun SlintComponent(
-    state: ItemState,
-    modifier: Modifier = Modifier,
-    // The written children, or null for a component that has none and only draws itself.
-    content: (@Composable () -> Unit)? = null,
-) {
-    SlintComponentShownOrHidden(state = state, shown = state.visible.value, modifier = modifier, content = content)
-}
-```
+A composable that reads only the derived state and hands its value on as a parameter has no second reason that could be lost.
+The second case in the test shows such a scope composing again after the change.
+`SlintComponent` in `package/compose-from-slint/cli/support/Drawing.kt` read `visible` that way
+from `b4b7c0577ed` to `085c611a97c`,
+and the song list came back after Search.
 
 Tradeoffs:
-the component gains a composable function and a boolean parameter,
+each component gains a composable function and a boolean parameter,
 and only the split scope is protected;
 any other scope that reads a plain state beside a derived state remains exposed to the same downgrade.
+That is what happened,
+so the split was taken out again when `KeptValue` covered every kept value.
 
 ## What does not work
 

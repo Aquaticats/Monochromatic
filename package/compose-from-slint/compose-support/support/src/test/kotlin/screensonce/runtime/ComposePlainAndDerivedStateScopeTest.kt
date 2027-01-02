@@ -222,7 +222,7 @@ private fun DerivedOnlyReader(answers: DerivedOnlyAnswers) {
 
 // What: `ComposePlainAndDerivedStateScopeTest` shows what Compose 1.13.1 loses for a scope reading plain and derived
 // states together, and that a scope reading only the changed derived state composes.
-// Why: the music player's way round the fault in `Drawing.kt` can go only once Compose stops losing the change.
+// Why: the music player's way round the fault in `KeptDerivedState.kt` can go only once Compose stops losing the change.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -238,7 +238,7 @@ class ComposePlainAndDerivedStateScopeTest {
     // state fed by that plain state whose value stays equal, and a derived state fed by another plain state that
     // changes.
     // Why: when this passes Compose 1.13.1 lost the change; when this fails, Compose has mended it, and the way round
-    // it in `Drawing.kt` can go.
+    // it in `KeptDerivedState.kt` can go.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -281,23 +281,23 @@ class ComposePlainAndDerivedStateScopeTest {
         rule.runOnIdle { trigger.value = true }
         rule.waitForIdle()
         // What: `compositions` stays one while Compose 1.13.1 loses the change.
-        // Why: when this fails, Compose has mended it, and the way round it in `Drawing.kt` can go.
+        // Why: when this fails, Compose has mended it, and the way round it in `KeptDerivedState.kt` can go.
         assertEquals(
-            "when this fails, Compose has mended the lost change, and the way round it in Drawing.kt can go",
+            "when this fails, Compose has mended the lost change, and the way round it in KeptDerivedState.kt can go",
             1,
             answers.compositions,
         )
         // What: `seenChanges` stays "hidden" while the fault is there.
-        // Why: when this fails, Compose has mended it, and the way round it in `Drawing.kt` can go.
+        // Why: when this fails, Compose has mended it, and the way round it in `KeptDerivedState.kt` can go.
         assertEquals(
-            "when this fails, Compose has mended the lost change, and the way round it in Drawing.kt can go",
+            "when this fails, Compose has mended the lost change, and the way round it in KeptDerivedState.kt can go",
             "hidden",
             answers.seenChanges,
         )
         // What: `seenPlain` stays false while the fault is there.
-        // Why: when this fails, Compose has mended it, and the way round it in `Drawing.kt` can go.
+        // Why: when this fails, Compose has mended it, and the way round it in `KeptDerivedState.kt` can go.
         assertEquals(
-            "when this fails, Compose has mended the lost change, and the way round it in Drawing.kt can go",
+            "when this fails, Compose has mended the lost change, and the way round it in KeptDerivedState.kt can go",
             false,
             answers.seenPlain,
         )
@@ -337,7 +337,7 @@ class ComposePlainAndDerivedStateScopeTest {
         rule.runOnIdle { trigger.value = true }
         rule.waitForIdle()
         // What: `compositions` reaches two because the changed derived state invalidates the split scope.
-        // Why: this is the way round that `Drawing.kt` uses.
+        // Why: reading nothing beside it is one way round; `KeptDerivedState.kt` takes another.
         assertEquals("the split scope composes once for the change", 2, answers.compositions)
         // What: `seenChanges` is the changed text.
         // Why: this is the text a listener reads after the change.
