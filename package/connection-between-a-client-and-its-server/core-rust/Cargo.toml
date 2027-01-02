@@ -14,6 +14,8 @@ path = "src/lib.rs"
 # The kernel's error numbers for accept and the process limits the tests ask about, which the standard library
 # does not name all of.
 libc = { workspace = true }
+# Keeps one open file in reserve so a full file table still answers a client and takes its number as the next reserve.
+monochromatic-open-file-kept-in-reserve = { path = "../../open-file-kept-in-reserve/core-rust", version = "=0.1.0-alpha.1" }
 rustix = { workspace = true, features = ["fs", "net", "process"] }
 sha2 = { workspace = true }
 

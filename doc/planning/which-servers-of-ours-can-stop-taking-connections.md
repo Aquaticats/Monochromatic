@@ -77,11 +77,27 @@ and the listeners inside test files themselves.
 
 The shared library the decision names,
 `package/connection-between-a-client-and-its-server`,
-does not hold these states today.
-Its accept loop leaves on the first error (`core-rust/src/connection_listener_on_unix.rs:389-392`),
-sends nothing when it accepts (`core-rust/src/connection_listener_on_unix.rs:389-397`),
-and runs the handler in the accepting thread (`core-rust/src/connection_listener_on_unix.rs:397`).
-Its README says Windows has nothing yet (`core-rust/README.md:15-16`).
+holds part of these states today.
+It answers each accepted client before any read,
+`served`,
+`full` at its handler limit,
+or `ending` from a stopping server,
+and runs each handler on a thread of its own
+(`core-rust/src/connection_listener_on_unix.rs:535-699`).
+With no open file left it keeps one open file in reserve through `package/open-file-kept-in-reserve/core-rust`
+(`core-rust/src/connection_listener_on_unix.rs:467-499`):
+on `EMFILE` or `ENFILE` it gives the reserved file up,
+accepts one client,
+answers it `full` and turns its own number into the next reserve
+(`:579-613`).
+When another open took the freed number before that accept,
+it asks again after 50 ms,
+and the next accept that succeeds refuses that waiting client in words and keeps its number as the reserve
+(`:559-573`,
+`:581-592`).
+Any other accept error still ends the loop with its error (`:614-617`).
+A client that says nothing is given no bound by the library,
+and its README says Windows has nothing yet (`core-rust/README.md:24-25`).
 So "move onto the shared library" below is one change once the library's loop and its check hold these states;
 for the Windows listeners a Windows side of the library is needed first.
 
@@ -112,12 +128,12 @@ active (`package/secret-store/cli/README.md:1-6`).
 
 - All work stuck:
   the doors are served by one task of the multi-thread runtime
-  (`src/being_the_service/from_start_to_end.rs:382-386`,
-  `:428-440`);
+  (`src/being_the_service/from_start_to_end.rs:394-401`,
+  `:439-455`);
   with its workers stuck nothing accepts,
   so clients wait in the systemd-held sockets and hear nothing,
-  and no code of ours sends a greeting (`src/being_the_service/answering_the_command.rs:200-210`).
-  A question whose disk work is held waits in `spawn_blocking` (`src/being_the_service/answering_the_command.rs:202-203`)
+  and no code of ours sends a greeting (`src/being_the_service/answering_the_command.rs:189-226`).
+  A question whose disk work is held waits in `spawn_blocking` (`src/being_the_service/answering_the_command.rs:275`)
   with nothing written until the answer exists.
 - Silent or partial clients:
   every door now waits for a request at most `WAITING_LIMIT` (10 s,
@@ -148,24 +164,36 @@ active (`package/secret-store/cli/README.md:1-6`).
   (`src/signing_in_with_ssh/keys_for_ssh.rs:187-190`).
 - No open file left:
   one accepting task takes all three doors
-  (`src/being_the_service/taking_connections_at_each_door.rs:277-357`)
-  and keeps one descriptor in reserve for the whole service
-  (`:166-240`).
-  On `EMFILE` or `ENFILE` it closes the reserve,
-  accepts one client
-  (`:297-313`,
-  `:319-333`,
-  `:339-353`),
+  (`src/being_the_service/taking_connections_at_each_door.rs:215-263`)
+  and keeps one open file in reserve through `package/open-file-kept-in-reserve/core-rust`
+  (`src/being_the_service/from_start_to_end.rs:412`).
+  On `EMFILE` or `ENFILE` it gives the reserve up,
+  accepts one client,
+  reads a program's request for at most `REFUSED_REQUEST_LIMIT` before writing its refusal
+  (`src/passing_requests_on/the_go_between.rs:342-394`),
   writes one refusal in that door's words
   (JSON `Refused`,
   HTTP `503 Service Unavailable`,
-  SSH `SSH_AGENT_FAILURE`) and opens the reserve again
-  (`src/being_the_service/answering_the_command.rs:277-295`,
-  `src/being_the_service/taking_connections_at_each_door.rs:385-430`).
-  One descriptor is enough because only one accept can use the freed slot at a time;
-  one per door would spend two more descriptors and gain nothing.
+  SSH `SSH_AGENT_FAILURE`),
+  and turns the accepted connection's own number into the next reserve with `dup2` of the file that always stands open,
+  so the number never stands free for another thread's open
+  (`src/being_the_service/taking_connections_at_each_door.rs:327-448`,
+  `package/open-file-kept-in-reserve/core-rust/src/lib.rs:256-344`).
+  When another open took the freed number before the accept,
+  the service wins the reserve back by ending the connection that has not sent a byte longest
+  and telling it why,
+  waiting for its file to close and never waiting for a client to leave
+  (`src/passing_requests_on/connections_waiting_for_their_first_byte.rs:411-468`,
+  `src/being_the_service/taking_connections_at_each_door.rs:280-323`,
+  `src/passing_requests_on/how_busy_it_is.rs:196-224`).
   Other accept errors log a line and sleep 100 ms before asking again
-  (`:442-445`).
+  (`src/being_the_service/taking_connections_at_each_door.rs:527-530`).
+  The control that makes the race happen on purpose is `package/open-file-kept-in-reserve/core-rust/src/lib_tests.rs`
+  (`a_new_client_is_answered_and_the_reserve_survives_when_another_open_takes_the_freed_number`),
+  red with the close,
+  accept,
+  close,
+  open-again sequence and green with the kept number.
 - No further thread:
   the runtime build returns its refusal,
   so the service ends before taking a door
@@ -493,7 +521,7 @@ binary `monochromatic-browser-selector-server`
 (`Cargo.toml:20-22`).
 It listens through the shared connection library on an abstract Unix socket on Linux
 (`src/picker_server.rs:479-480`;
-`package/connection-between-a-client-and-its-server/core-rust/src/connection_listener_on_unix.rs`).
+`package/connection-between-a-client-and-its-server/core-rust/src/connection_listener_on_unix.rs:467-499`).
 Users:
 `monochromatic-browser-selector`,
 the desktop's link handler
