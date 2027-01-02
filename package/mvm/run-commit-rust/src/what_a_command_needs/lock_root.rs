@@ -37,18 +37,17 @@ use super::what_the_disk_answered::joined_path;
 use super::what_the_disk_answered::WhatTheDiskAnswered;
 
 /// What:
-///     The lock file that marks a repository this preparation serves.
-///     The sibling would be a lock behind a provider's folder;
-///     the lock belongs to the repository.
+///     Bring in the name of the lock file that marks a repository this preparation serves.
+///     Its sibling would be the same text written here once more.
 /// Why:
-///     The caller probes each ancestor for this file name,
-///     and this folder builds the same names.
+///     The folder that reads the lock owns its name,
+///     and the caller probes each ancestor for it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const TOOLCHAIN_LOCK_FILE_NAME = 'chromapm.lock.json';
+/// import { TOOLCHAIN_LOCK_FILE_NAME } from './toolchain-lock-read.ts';
 /// ```
-pub const TOOLCHAIN_LOCK_FILE_NAME: &str = "chromapm.lock.json";
+use crate::tool_releases_from_the_lock::TOOLCHAIN_LOCK_FILE_NAME;
 
 /// What:
 ///     The root folder and every ancestor above it,

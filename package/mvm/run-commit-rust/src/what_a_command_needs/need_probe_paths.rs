@@ -33,7 +33,7 @@
 use super::what_the_disk_answered::joined_path;
 
 /// What:
-///     Bring in the lock file name and the list of ancestor folders.
+///     Bring in the list of ancestor folders.
 ///     Its sibling would be repeating the lock walk here,
 ///     which could drift from the lock search.
 /// Why:
@@ -44,10 +44,19 @@ use super::what_the_disk_answered::joined_path;
 /// ```ts
 /// // for (let folder = root; ; folder = dirname(folder)) join(folder, 'chromapm.lock.json');
 /// ```
-use super::lock_root::{
-    TOOLCHAIN_LOCK_FILE_NAME,
-    folders_at_and_above,
-};
+use super::lock_root::folders_at_and_above;
+
+/// What:
+///     Bring in the lock file's name from the folder that reads it.
+///     Its sibling would be the same text written here once more.
+/// Why:
+///     The lock search asks for that file at every folder it walks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TOOLCHAIN_LOCK_FILE_NAME } from './toolchain-lock-read.ts';
+/// ```
+use crate::tool_releases_from_the_lock::TOOLCHAIN_LOCK_FILE_NAME;
 
 /// What:
 ///     Bring in the Android package file names.

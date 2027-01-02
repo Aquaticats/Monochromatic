@@ -201,18 +201,15 @@ pub use need_reasons::{
 };
 
 /// What:
-///     The worktree root holding the toolchain lock and its lock file name.
+///     The worktree root holding the toolchain lock.
 /// Why:
-///     The caller probes for that file at each ancestor.
+///     The caller runs everything below that folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // lockRootOf and TOOLCHAIN_LOCK_FILE_NAME
+/// // lockRootOf
 /// ```
-pub use lock_root::{
-    TOOLCHAIN_LOCK_FILE_NAME,
-    lock_root_of,
-};
+pub use lock_root::lock_root_of;
 
 /// What:
 ///     The lock paths the lock search asks about,
