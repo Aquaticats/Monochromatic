@@ -242,8 +242,12 @@ class ChosenTextSizesFollowSystemScaleWiringTest {
     fun folderListNamesKeepTheirChosenSizeTimesTheSystemScale() {
         clearStoredSizes()
         controller.openLibrary(
-            listOf(Track(uri = "content://invented/aster/0", displayPath = "Aster Vale/${titleOf(0)}.mp3")),
+            listOf(
+                Track(uri = "content://invented/aster/0", displayPath = "Aster Vale/${titleOf(0)}.mp3"),
+                Track(uri = "content://invented/other/1", displayPath = "Another folder/${titleOf(1)}.mp3"),
+            ),
         )
+        controller.selectPage(controller.uiState.pageLabels.indexOf("Aster Vale"))
         // System text scale the standing folder list follows.
         val scale = mutableStateOf(CHOSEN_TEXT_SCALES.first())
         // Density at the current scale, replaced while the list stands.
