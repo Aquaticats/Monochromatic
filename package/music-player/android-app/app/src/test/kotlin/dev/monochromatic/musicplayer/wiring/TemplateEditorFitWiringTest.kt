@@ -491,6 +491,27 @@ class TemplateEditorFitWiringTest {
         assertTrue("the field box is $boxHeight dp for $textDp dp of text", boxHeight >= textDp + FIT_SLACK_DP)
     }
 
+    /** The label in the outline ends above the text, at ordinary and at large text. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = PHONE_QUALIFIER)
+    fun theLabelInTheOutlineStaysClearOfTheText() {
+        /** Text scale shown by this case. */
+        val scale = mutableStateOf(ORDINARY_TEXT_SCALE)
+        showEditor(templateText = TemplateKind.TRACK_ROWS.defaultTemplate, fontScale = scale)
+        for (shown in scales()) {
+            composeTestRule.runOnIdle { scale.value = shown }
+            composeTestRule.waitForIdle()
+            /** Bounds of the word "Template" on the outline. */
+            val label = boundsOf(hasTestTag("template-label"))
+            /** Bounds of the text field inside the outline. */
+            val field = composeTestRule.onNode(hasSetTextAction()).getUnclippedBoundsInRoot()
+            assertTrue(
+                "at text scale $shown the label ends at ${label.bottom} and the text begins at ${field.top}",
+                label.bottom.value <= field.top.value + FIT_SLACK_DP,
+            )
+        }
+    }
+
     /** The help sentence lines use Android's body-small line height, not the font's natural one. */
     @Test(timeout = CASE_LIMIT_MS)
     @Config(qualifiers = PHONE_QUALIFIER)

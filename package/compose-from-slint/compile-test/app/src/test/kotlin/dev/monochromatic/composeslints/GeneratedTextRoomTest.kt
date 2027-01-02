@@ -96,6 +96,7 @@ import dev.monochromatic.composeslints.screens.TextRoomState
 // import { SlintVerticalLayout, StyledText, rememberSlintTextMetrics, Text as SlintText, BoxAlignment } from './screens/support';
 // ```
 import dev.monochromatic.composeslints.screens.support.BoxAlignment
+import dev.monochromatic.composeslints.screens.support.SlintMeasurement
 import dev.monochromatic.composeslints.screens.support.SlintVerticalLayout
 import dev.monochromatic.composeslints.screens.support.StyledText
 import dev.monochromatic.composeslints.screens.support.Text as SlintText
@@ -428,6 +429,8 @@ class GeneratedTextRoomTest {
         val infoV = IntArray(3)
         // How many times each text content node was measured.
         val measures = IntArray(3)
+        // Note each text layout that is really worked out from here on.
+        SlintMeasurement.reset()
         // Draw one column with the three generated text kinds.
         composeTestRule.setContent {
             MaterialTheme {
@@ -484,8 +487,22 @@ class GeneratedTextRoomTest {
                 measures.contentToString(),
             ),
         )
-        if (infoV.any { it != 1 }) {
-            throw AssertionError("each text's infoV must be asked once per frame; counts were ${infoV.contentToString()}")
+        SlintMeasurement.stop()
+        // A layout asks once to place its cells, and once more when Compose moved on meanwhile
+        // (`readSizesThenMeasure`). The second question is answered from the kept size.
+        if (infoV.any { it !in 1..2 }) {
+            throw AssertionError("each text's infoV must be asked once or twice; counts were ${infoV.contentToString()}")
+        }
+        // What: `repeated` holds the text layouts that were worked out more than once for the same words, width and use.
+        // Why: asking twice is cheap, working a text out twice is not.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const repeated = [...countBy(textLayouts())].filter(([, count]) => count > 1);
+        // ```
+        val repeated = SlintMeasurement.textLayouts().groupingBy { it }.eachCount().filterValues { it > 1 }
+        if (repeated.isNotEmpty()) {
+            throw AssertionError("no text may be laid out twice for the same width; repeated: $repeated")
         }
         if (measures.any { it > 1 }) {
             throw AssertionError("no text may be measured more than once; counts were ${measures.contentToString()}")

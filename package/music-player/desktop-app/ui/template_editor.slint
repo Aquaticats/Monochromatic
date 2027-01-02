@@ -186,7 +186,8 @@ export component TemplateEditor inherits Rectangle {
         }
     }
 
-    // Gap above the field outline, at least half the floating label's height so the label never covers what is above.
+    // Gap above the field outline, at least half the floating label's height so the label never covers what is above. The
+    // text inside the outline keeps the same distance from it, so the label's lower half stays clear of the text.
     property <length> field-top: max(8px, Theme.body-small-line / 2);
     // Height of the text drawn under the template field: the mistake lines when present, else the help, else nothing.
     property <length> supporting-text-height: root.mistake-lines.length > 0
@@ -502,8 +503,8 @@ export component TemplateEditor inherits Rectangle {
                     // nothing here: the outline keeps its width and color, and the ring below shows the focus (D117).
                     // The outline starts at the page's text inset, so a fold's clearance moves box and text together (E2).
                     field-box := Rectangle {
-                        // The outline is at least 56 px tall and grows with its text and 8 px padding.
-                        height: max(56px, max(field-inner.preferred-height, Theme.body-large-line + 16px));
+                        // The outline is at least 56 px tall and grows with its text and the padding of the layout inside.
+                        height: max(56px, max(field-inner.preferred-height, Theme.body-large-line + 2 * root.field-top));
                         border-radius: 4px;
                         border-width: root.mistake-lines.length > 0 ? 2px : 1px;
                         border-color: root.mistake-lines.length > 0 ? Theme.error : Theme.outline;
@@ -553,7 +554,8 @@ export component TemplateEditor inherits Rectangle {
 
                         // The template text, which takes the window's own font and wraps onto more lines when it is long.
                         // Host text is copied in here and the caret and selection are reported back to the host. The inner
-                        // layout fills the outline so its 8 px padding gives the text box today's room.
+                        // layout fills the outline, and its padding gives the text box its room: 8 px, and more at large text,
+                        // because the lower half of the label stands inside the outline and would touch the text.
                         field-inner := HorizontalLayout {
                             x: 0px;
                             y: 0px;
@@ -561,8 +563,8 @@ export component TemplateEditor inherits Rectangle {
                             height: parent.height;
                             padding-left: 16px;
                             padding-right: 16px;
-                            padding-top: 8px;
-                            padding-bottom: 8px;
+                            padding-top: root.field-top;
+                            padding-bottom: root.field-top;
                             alignment: stretch;
                             cross-axis-alignment: stretch;
                             field-input := TextInput {
