@@ -26,8 +26,8 @@ import {
 import {
   failingLinesOf,
   redReasonOf,
-  type PackageTestRun,
-} from './ci-push-checks-package-tests-task.ts';
+} from './ci-push-checks-package-tests-judge.ts';
+import type { PackageTestRun, } from './ci-push-checks-package-tests-task.ts';
 import {
   judgedRunsOf,
   type JudgedRun,

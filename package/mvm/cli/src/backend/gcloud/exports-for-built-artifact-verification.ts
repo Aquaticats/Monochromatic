@@ -311,6 +311,12 @@ export {
   gcloudGuestCommandWords,
   RUN_COMMIT_DISK_WEIGHT,
 } from './run-commit-disk-weight.ts';
+export {
+  gcloudKeptCommandWords,
+  KEPT_SCOPE_END_BOUND_MS,
+  KEPT_SCOPE_NOT_ENDED_EXIT_STATUS,
+  KEPT_SCOPE_UNIT,
+} from './run-commit-kept-scope.ts';
 export { GcloudRunCommitFailureError, } from './run-commit-failure.ts';
 export {
   createGcloudRunCommitPort,
