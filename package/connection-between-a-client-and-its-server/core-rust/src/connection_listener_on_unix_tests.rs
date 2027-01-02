@@ -781,6 +781,26 @@ fn open_file_count_of_process(pid: u32) -> std::io::Result<usize> {
 }
 
 /// What:
+///     The numbers of the descriptors another process holds now,
+///     sorted as text.
+/// Why:
+///     A failing open-file control shows which descriptor numbers were free.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const openFileNamesOfProcess = (pid: number) => readdirSync(`/proc/${pid}/fd`).sort();
+/// ```
+#[cfg(target_os = "linux")]
+fn open_file_names_of_process(pid: u32) -> std::io::Result<Vec<String>> {
+    let mut names: Vec<String> = Vec::new();
+    for entry in std::fs::read_dir(format!("/proc/{pid}/fd"))? {
+        names.push(entry?.file_name().to_string_lossy().into_owned());
+    }
+    names.sort();
+    return Ok(names);
+}
+
+/// What:
 ///     The open-file limit another process holds now.
 /// Why:
 ///     A test puts the old limit back after lowering it.
@@ -1157,9 +1177,15 @@ fn no_open_file_left_turns_away_the_next_client_and_keeps_serving() -> std::io::
     let mut answer = Vec::new();
     next.read_to_end(&mut answer)?;
     assert_eq!(answer, b"answer");
-    let full = turned_away
-        .err()
-        .expect("a server with no open file left turns the next client away");
+    let full = match turned_away {
+        Ok(_connection) => {
+            let names = open_file_names_of_process(server.child.id())?;
+            return Err(std::io::Error::other(format!(
+                "the first client was served with limit {count} and descriptors {names:?}"
+            )));
+        }
+        Err(error) => error,
+    };
     assert_eq!(full.kind(), ErrorKind::WouldBlock, "the next client hears full: {full}");
     return Ok(());
 }
@@ -1187,7 +1213,12 @@ fn two_clients_while_no_open_file_is_left_both_hear_full() -> std::io::Result<()
     let second = second.join().expect("the second connecting thread ran");
     restore_open_file_limit(&server, saved)?;
     let first = match first {
-        Ok(_connection) => return Err(std::io::Error::other("the first client was served with no descriptor left")),
+        Ok(_connection) => {
+            let names = open_file_names_of_process(server.child.id())?;
+            return Err(std::io::Error::other(format!(
+                "the first client was served with no descriptor left; descriptors: {names:?}"
+            )));
+        }
         Err(error) => error,
     };
     let second = match second {
