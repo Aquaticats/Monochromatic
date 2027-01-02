@@ -63,6 +63,9 @@ export component ReshownComponent inherits Window {
     in-out property <bool> show-actions: true;
     in-out property <int> presses: 0;
     in-out property <int> tick: 0;
+    changed show-actions => {
+        root.tick = root.tick;
+    }
     // One animated property, as the player window has, so its placed children use the deferred place.
     property <float> fade: 1;
     animate fade {
