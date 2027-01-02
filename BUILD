@@ -870,6 +870,9 @@ files(
         "package/type-guard/core/**",
         "package/claude-code-plugin/bash-output-filter/**",
         "package/claude-code-plugin/guardrail/**",
+        # Their builds write these.
+        "!package/claude-code-plugin/bash-output-filter/bundle/**",
+        "!package/claude-code-plugin/guardrail/bundle/**",
     ],
 )
 
