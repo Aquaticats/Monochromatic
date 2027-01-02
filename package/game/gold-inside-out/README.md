@@ -414,14 +414,14 @@ a win counts however many it took.
   A and D.
   Gamepad:
   left stick.
-- **Faster,
-  slower:**
+- Faster,
+  slower:
   W and S.
   Hold S at a standstill and you fly tail first.
   Gamepad:
   right and left trigger.
-- **Climb,
-  dive:**
+- Climb,
+  dive:
   Space and Shift.
   Gamepad:
   left stick up and down.
@@ -441,8 +441,8 @@ a win counts however many it took.
   Tab.
   Gamepad:
   Y.
-- **Computer flies,
-  on and off:**
+- Computer flies,
+  on and off:
   C.
   Gamepad:
   Select.
@@ -456,9 +456,9 @@ a win counts however many it took.
 On a phone,
 held sideways:
 
-- **Steer,
+- Steer,
   climb,
-  dive:**
+  dive:
   the stick under your left thumb.
 - Speed:
   the lever under your right thumb.
@@ -474,9 +474,9 @@ held sideways:
   and nothing fires by itself.
 - Bombs:
   the red button.
-- **Swap plane,
+- Swap plane,
   Computer,
-  Pause:**
+  Pause:
   the buttons at the top.
   The phone's back gesture pauses too.
 - On pages:
