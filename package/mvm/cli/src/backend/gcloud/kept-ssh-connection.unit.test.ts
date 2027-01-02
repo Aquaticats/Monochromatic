@@ -721,7 +721,7 @@ await describe({
           },
         );
         const ended = thrown(finishedInTime({ running: call, },),);
-        expect(await until(async () => (await box.lines('guest-ran.jsonl',)).includes("'sleep' '5'",),),).toBe(true,);
+        expect(await until(async () => (await box.ran("'sleep' '5'",)) > 0,),).toBe(true,);
         const child = await call.nodeChildProcess;
         child.kill('SIGINT',);
         expect(await ended,).toContain('SIGINT',);
