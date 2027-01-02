@@ -1029,10 +1029,10 @@ export component AppWindow inherits Window {
             band-top: Fold.band-top(root.width, root.height);
             band-bottom: Fold.band-bottom(root.width, root.height);
         }
-        if root.first-run-state != 0 : FirstRunPane {
+        // The condition says when the pane is hidden: with `visible` on it Slint placed it in the left column.
+        if root.first-run-state != 0 && (root.route == 0 || root.covered-pane-stays-accessible) : FirstRunPane {
             accessible-role: groupbox;
             accessible-item-index: 2;
-            visible: root.route == 0 || root.covered-pane-stays-accessible;
             layout-order: 4;
             // The first-run pane spans the right pane, from the split to the window's end edge.
             width: root.width - root.pane-split-x;
