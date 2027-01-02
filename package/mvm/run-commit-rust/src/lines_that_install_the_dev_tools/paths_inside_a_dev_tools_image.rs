@@ -10,6 +10,13 @@
 //! // dev-tools-recipe-paths.ts
 //! ```
 
+/// Import the architecture type of the folder's earlier file,
+/// because the podman archive folder is chosen by architecture.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { DevToolsArchitecture } from './dev-tools-recipe-systems.ts';
+/// ```
 use super::systems_the_recipe_prepares::DevToolsArchitecture;
 
 /// What:

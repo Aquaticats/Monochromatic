@@ -41,6 +41,8 @@ pub enum PacmanKeyringMaker {
     ImageBuild,
 }
 
+/// The word of each maker,
+/// decided in the one place a caller's texts read it.
 impl PacmanKeyringMaker {
     /// What:
     ///     The lower-case word the TypeScript program uses for this

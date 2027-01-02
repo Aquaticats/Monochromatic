@@ -11,6 +11,13 @@
 //! // dev-tools-recipe-systems.ts (the install and cleaning lines)
 //! ```
 
+/// Import the systems and package lists of the folder's earlier file,
+/// because the install lines choose one list by system.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { devToolsPackagesOf, type DevToolsSystem } from './dev-tools-recipe-systems.ts';
+/// ```
 use super::systems_the_recipe_prepares::{
     DevToolsSystem,
     dev_tools_packages_of,
@@ -106,7 +113,7 @@ fn ubuntu_install_lines_of(packages: &[&str]) -> Vec<String> {
 ///     runs in the same transaction as `--refresh` and the missing packages:
 ///     the Arch Wiki's system maintenance page says "Partial upgrades are
 ///     unsupported"
-///     (https://wiki.archlinux.org/title/System_maintenance#Partial_upgrades_are_unsupported),
+///     (<https://wiki.archlinux.org/title/System_maintenance#Partial_upgrades_are_unsupported>),
 ///     and `pacman(8)` says `--sysupgrade` upgrades every out-of-date package
 ///     before installing the named packages.
 ///     `--disable-sandbox` keeps pacman's hook sandbox working in a rootless

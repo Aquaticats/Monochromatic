@@ -52,6 +52,8 @@ pub enum ShellHistoryShell {
     /// The Z shell.
     Zsh,
 }
+/// The word of each shell,
+/// decided in the one place a caller's texts read it.
 impl ShellHistoryShell {
     /// What:
     ///     The lower-case word the TypeScript program uses for this shell.

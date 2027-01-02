@@ -10,6 +10,13 @@
 //! // dev-tools-recipe-systems.ts (the shapes and package choice)
 //! ```
 
+/// Import the package lists of the folder's first file,
+/// because this file chooses one list by system.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DEV_TOOLS_PACKAGES, DEV_TOOLS_CACHYOS_PACKAGES } from './dev-tools-recipe-packages.ts';
+/// ```
 use super::package_lists::{
     DEV_TOOLS_CACHYOS_PACKAGES,
     DEV_TOOLS_CACHYOS_VIRTUALIZATION_PACKAGES,
@@ -92,6 +99,8 @@ pub const DEV_TOOLS_ARCHITECTURES: &[DevToolsArchitecture] =
 /// ```
 pub const DEV_TOOLS_SYSTEMS: &[DevToolsSystem] = &[DevToolsSystem::Ubuntu, DevToolsSystem::Cachyos];
 
+/// The word of each system,
+/// decided in the one place the recipe's texts read it.
 impl DevToolsSystem {
     /// What:
     ///     The lower-case word the TypeScript program uses for this system,
@@ -114,6 +123,8 @@ impl DevToolsSystem {
     }
 }
 
+/// The word of each architecture,
+/// decided in the one place the recipe's texts read it.
 impl DevToolsArchitecture {
     /// What:
     ///     The lower-case word the TypeScript program uses for this
