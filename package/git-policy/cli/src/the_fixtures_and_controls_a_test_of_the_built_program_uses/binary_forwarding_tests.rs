@@ -43,6 +43,9 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+/// Wait for a state for as long as the run keeps moving,
+/// never on a fixed clock.
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until;
 use std::ffi::{
     OsStr,
     OsString,
@@ -594,21 +597,29 @@ fn stand_in_that_waits_before_writing_the_index(
 /// waitForFile(pidFile) // parseInt(readFileSync(pidFile, 'utf8'))
 /// ```
 fn stand_in_number(pid_file: &Path) -> i32 {
-    for _attempt in 0..2_000 {
+    // What: the process number the file names,
+    //       kept beside the wait that only reports whether the state arrived.
+    // Why:  the wait ends on the file naming a live process's number,
+    //       not on a count of looks at it.
+    let number: std::cell::Cell<i32> = std::cell::Cell::new(0);
+    let written: bool = wait_until(&|| {
         if let Ok(text) = std::fs::read_to_string(pid_file) {
-            let number: String = text.trim().to_owned();
-            if let Ok(pid) = number.parse::<i32>()
+            let number_text: String = text.trim().to_owned();
+            if let Ok(pid) = number_text.parse::<i32>()
                 && pid > 1
             {
-                return pid;
+                number.set(pid);
+                return true;
             }
         }
-        std::thread::sleep(std::time::Duration::from_millis(5));
-    }
-    panic!(
+        return false;
+    });
+    assert!(
+        written,
         "the stand-in never recorded its process number at {}",
         pid_file.display()
     );
+    return number.get();
 }
 
 /// What:
@@ -884,17 +895,15 @@ fn the_control_never_signals_a_number_that_is_not_the_wrappers_child() {
 
 /// Wait until the process with this ID is real Git,
 ///  proving the wrapper replaced itself.
+///  The wait ends on that state,
+///  however slowly the host lets the wrapper reach it.
 fn wait_until_git(child: &Child) {
     let link: PathBuf = PathBuf::from(format!("/proc/{}/exe", child.id()));
-    for _attempt in 0..2_000 {
-        if let Ok(target) = std::fs::read_link(&link)
-            && target == Path::new(REAL_GIT)
-        {
-            return;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(5));
-    }
-    panic!("process {} never became {REAL_GIT}", child.id());
+    let became_git: bool = wait_until(&|| {
+        return std::fs::read_link(&link)
+            .is_ok_and(|target| return target == Path::new(REAL_GIT));
+    });
+    assert!(became_git, "process {} never became {REAL_GIT}", child.id());
 }
 
 /// A signal sent to the wrapper's process ID ends Git itself,
