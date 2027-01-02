@@ -17,6 +17,17 @@
 
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_message::read_resolved_by_pass;
 use crate::names_kept_from_the_earlier_release::the_provider_that_asks_real_git_for_a_repository_fact::repository_facts_git_provider::GitFacts;
+/// The interface whose `location` names the Git directory of this invocation.
+/// What:
+///     `RepositoryFacts` answers the repository location every fact asks for.
+/// Why:
+///     The record of the pass lives in the invocation's Git directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const location = facts.location();
+/// ```
+use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_staged_entries::listing_arguments;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::git_directory;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_metadata::path_from_git_bytes;
