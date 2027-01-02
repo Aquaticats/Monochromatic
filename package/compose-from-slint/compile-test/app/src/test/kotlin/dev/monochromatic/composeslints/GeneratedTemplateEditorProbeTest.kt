@@ -189,5 +189,15 @@ class GeneratedTemplateEditorProbeTest {
             println("PROBE after fresh: body infoV(360)=${state.body.intrinsicInfoV(360f).preferred} flick contentHeight=${state.flick.contentHeight.value} helpBlock infoV(328)=${state.helpBlock.intrinsicInfoV(328f).preferred}")
             SlintPropEvaluations.keepsLayoutInfo = true
         }
+        composeTestRule.runOnIdle { state.hasHelp.set(false) }
+        composeTestRule.waitForIdle()
+        composeTestRule.runOnIdle {
+            println("PROBE after false: assigned body=${state.body.assignedHeight} row2=${state.rowClearOfLyingFold2.assignedHeight} flick=${state.flick.contentHeight.value}")
+            state.fieldTop.set(40f)
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.runOnIdle {
+            println("PROBE after fieldTop: assigned body=${state.body.assignedHeight} row2=${state.rowClearOfLyingFold2.assignedHeight} fieldFold=${state.fieldFold.assignedHeight} flick=${state.flick.contentHeight.value}")
+        }
     }
 }
