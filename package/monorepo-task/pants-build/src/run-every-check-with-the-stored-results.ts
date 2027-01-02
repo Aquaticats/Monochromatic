@@ -153,10 +153,14 @@ async function tar(args: readonly string[],): Promise<void> {
   const status = await run({
     file: 'tar',
     args: [
-      ...args,
-      '--zstd',
-      `--file=${PACKED}`,
+      // First, because `tar` takes each path from the folder named before it.
       `--directory=${RESULTS}`,
+      '--zstd',
+      `--file=${join(
+        process.cwd(),
+        PACKED,
+      )}`,
+      ...args,
     ],
   },);
   if (status !== 0)
@@ -206,7 +210,8 @@ const status = await run({
 // Also after a red check, so the green ones do not run again.
 await tar([
   '--create',
-  `--after-date=${KEPT_SINCE}`,
+  // By the time a result was written. `--after-date` would also count the time it was unpacked here, which is always new.
+  `--newer-mtime=${KEPT_SINCE}`,
   '.',
 ],);
 process.exitCode = status;
