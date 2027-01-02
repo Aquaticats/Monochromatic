@@ -11343,12 +11343,17 @@ Users of real Cargo with a shared `build-dir` keyed by path and no `cargo-shadow
 The toolchain launchers copied into `.cache/chromapm-launchers` name the lock the source holds
 (`chromapm.lock.json`).
 After every rung has filled a new worktree and the ignored files are in place,
-the wrapper starts each such tool's own offline repair in the new worktree,
-or writes the record that has the commit service run it there after this command returns,
-with no lock around it (the repairs touch only the new worktree and read the source,
-so another add never waits for them),
+the add writes one `relink` record naming the new worktree and the source folder whose allowance it may borrow,
+and wakes the commit service;
+the service calls
+`chromapm install --frozen-lockfile --folder <worktree> --same-allowance-as <source> --background`
+once there,
+with no lock around it (the repair touches only the new worktree and reads the source),
 for exactly the destination whose registration the binding confirmed,
 and never edits the tool's files itself.
+A missing,
+old or failing chromapm leaves the worktree made and writes one notice in it naming the wrapper's chromapm command and the folder command,
+and the record settles once without a retry.
 The owner allowed this on 2026-11-03:
 "The wrapper may launch pnpm itself for worktree copying",
 widened to "all pkg managers".
@@ -11369,18 +11374,11 @@ and a repair of that worktree runs as for any other checkout
 (`package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_request.rs`,
 `RepairSwitch::from_arguments`).
 
-The repository's common Git directory is asked only where the repair reads it
-(`src/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/the_git_facts_a_package_repair_is_given.rs`):
-a `--no-checkout` add's repair answers before it reads it,
-so that add starts no Git process for it.
-The common directory travels as `CommonDirectoryAskedAtMostOnce`,
-which the repair asks the first time one of its readers uses the directory and answers every later reader from that
-one ask,
-so an ordinary add whose repair reads it starts one Git process
-(`RepairRequest::common_directory`).
+The repository's common Git directory comes from the add's own route,
+so neither a checked-out add nor a `--no-checkout` add starts Git for it.
 
 The repairs,
-which rewrite link layouts in place and are the service's work whenever a service answers:
+which rewrite link layouts in place and are chromapm's work through the commit service:
 
 - pnpm,
   when the worktree holds `pnpm-lock.yaml` and a copied `node_modules`:
@@ -11404,32 +11402,16 @@ which rewrite link layouts in place and are the service's work whenever a servic
   its text is captured and shown only inside a failure.
   Scripts are not suppressed:
   the repository's own `allowBuilds` decides.
-  The add writes this tool in the `relink` record it hands to the commit service,
-  which runs it after the add returns,
-  and runs it here when no service took the record,
+  The add writes one `relink` record naming the worktree,
+  the source folder whose allowance it may borrow and the add's search path,
+  and the commit service calls `chromapm install --frozen-lockfile --folder <worktree> --same-allowance-as <source> --background` once there;
+  chromapm's background worker runs pnpm's frozen offline install when the copied links leave the folder,
   because a worktree whose copied links were never relinked resolves the source's packages without an error.
-  A hand-over no service took,
-  or whose service read the wake and did not claim the record within `HAND_OVER_GREETING_WAIT`,
-  is the add's own work:
-  the add claims the record first,
-  by the queue's own rename out of `pending`,
-  keeps that claim fresh while the tools run with the service's own renewal,
-  and settles it `done` after them,
-  so a service cannot claim the same record and run a second installer beside the add.
-  A record another party already claimed is that party's work and the add starts nothing.
+  The add runs no relink itself.
+  A record written by the previous release names its tools,
+  and the service runs them with this release's library job with the retries and claim below.
   A claim a killed add left is requeued by its lease,
   and a service relinks the worktree then.
-  Before the tools run,
-  one line on standard error says the add is relinking the worktree itself unless `--quiet` is given,
-  because that wait can last a minute.
-  A wake line the service took no byte of,
-  one the service refused,
-  or one whose connection ended in a failed read is no take:
-  `wake` answers what became of the line (`Woken`),
-  and only a line the service read holds the work.
-  A service that reads the line must also claim the record to hold it;
-  a service that read the line and ended without claiming leaves the record pending,
-  and the add claims and relinks it here.
 - Cargo build folders:
   the copy leaves each Cargo build folder out whole unless a tracked file stands below it,
   and `cargo-shadow` fills a package's build folder from the main checkout at the package's first build,
@@ -11530,8 +11512,8 @@ which rewrite link layouts in place and are the service's work whenever a servic
   the diagnostic log names the file and what refused it,
   the next pass asks the record again,
   and the person sees no line of this repair unless another record asks for work.
-  The add writes this tool in the same `relink` record,
-  so the install is the service's work when a service answers and the add's own when none does.
+  The add writes the same one `relink` record for the worktree,
+  and the service's one chromapm install repairs the toolchain links too.
   A failed install,
   a timeout or a missing program never fails the add:
   the line names the reason and names the task the worktree's own layout has,
@@ -11561,9 +11543,8 @@ which rewrite link layouts in place and are the service's work whenever a servic
   A search path whose absolute spelling cannot be written back as one search path
   (a colon separates the entries of a search path and cannot be escaped in one,
   so an entry of a directory whose absolute name holds a colon has no such spelling) names no record:
-  the add relinks the worktree itself,
-  exactly as it does when no service answers,
-  and the line the add prints is that relink's own.
+  the add prints the one line that its package state was not handed to chromapm,
+  names the reason and the command to run.
   The program a repair starts is the file its own lookup found,
   named by its absolute path,
   so a relative entry of the add's own path starts the add's own file and never the worktree's.
@@ -11751,29 +11732,17 @@ finding 5 of the after-alpha.9 audit).
 The quiet window itself is the owner's number and is left as it was.
 A repair never fails the add:
 the exit status stays Git's.
-A single line on standard error names the worktree,
-each completed or queued step and its time,
-unless `--quiet` was given.
-When a tool handed work over,
-`has work queued` replaces the completion claim for the whole line.
-The queued time measures the hand-over.
-It says nothing about the duration or success of the later tool.
-A build is free to compile any missing dependency itself.
-The detail of work the add handed over names where its progress shows:
+A single line on standard error names the worktree and says its package-manager state has work queued,
+unless `--quiet` was given,
+and names the record that was written and where its progress shows:
 the queue's own states,
 `<git-common-dir>/monochromatic-git-policy-cli/work/{pending,claimed,done,failed}`,
-and the commit service's journal,
-so a person who reads that a relink happens after the add returns is told where to look for what became of it.
-The detail of a relink's hand-over a service took also names the record that hand-over wrote,
-which is the name the queue files under those states,
-so one look there answers whether the relinking has finished.
-An inline repair that failed,
-including a missing tool,
-prints one line per failure,
-also under `--quiet`,
-that names the reason
-and the command to run,
-for example `pnpm --dir <worktree> install --offline --frozen-lockfile`.
+so a person who reads that chromapm runs after the add returns is told where to look for what became of it.
+When a record could not be handed to chromapm,
+the add prints one line that names the worktree,
+the reason and the command to run,
+for example `pants --no-pantsd run //:chromapm.install`,
+also under `--quiet`.
 
 The two repairs are waits of one task of the runtime,
 and the read of the launcher records runs in a job of the process's blocking pool,
@@ -17452,9 +17421,9 @@ in `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_wait
   a removed worktree's subvolume,
   a push record,
   the work after a landing),
-  and the longest the relink hand-over waits for a service that read its wake to claim the record:
+  and the longest a relink hand-over waits for a service that read its wake to claim the record:
   a service that has not claimed it within this wait is treated as not having taken it,
-  so the add claims the record and relinks the worktree itself.
+  so the add's own run relinks the worktree itself for a record of the previous release's tools.
   The record is durable,
   a running service looks at it by itself every `LOOK_AGAIN_AFTER` (five seconds),
   and the next commit of the repository wakes the same service,
