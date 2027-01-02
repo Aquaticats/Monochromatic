@@ -13,7 +13,6 @@ import {
   folderOf,
   hostFolderChildPath,
   hostRootFolder,
-  posixQuote,
   powerShellQuote,
   scriptWords,
 } from './host-files.ts';
@@ -21,6 +20,7 @@ import {
   hostCommandFailureDetail,
   hostFileReadFailureDetail,
 } from './host-command-failure-detail.ts';
+import { posixQuote, } from './posix-quote.ts';
 import { runOnHost, } from './ssh-command-run.ts';
 
 //region Paths
