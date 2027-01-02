@@ -771,6 +771,18 @@ pub mod server;
 pub mod server_connection;
 
 /// What:
+///  `reading_one_request_line_from_a_client` reads one request line while the server runs,
+///  and leaves once the server has asked to end.
+/// Why:
+///  Keeping that read loop out of `server_connection` keeps both files under the code line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // private module: readRequestLine(reader, shared)
+/// ```
+mod reading_one_request_line_from_a_client;
+
+/// What:
 ///  `conflict_markers` finds unresolved Git conflict marker blocks in file text.
 /// Why:
 ///  `watch` must not copy merge markers into generated files while a source is unsettled.

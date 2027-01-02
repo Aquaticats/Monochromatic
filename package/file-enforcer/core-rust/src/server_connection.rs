@@ -28,6 +28,11 @@ use crate::event::{
 use crate::json_build::object;
 /// Imports `OutputScope` from `crate::output_scope`.
 use crate::output_scope::OutputScope;
+/// Imports the request line reader and its read check interval.
+use crate::reading_one_request_line_from_a_client::{
+    READ_CHECK_INTERVAL,
+    read_request_line,
+};
 /// Imports  from `crate::rpc_protocol`.
 use crate::rpc_protocol::{
     ERROR_FAILED,
@@ -55,11 +60,8 @@ use crate::watch::watch_connection;
 use connection_between_a_client_and_its_server::connection::Connection as SharedConnection;
 /// Imports `Value` from `serde_json`.
 use serde_json::Value;
-/// Imports `BufRead`,
-/// `BufReader`,
-/// `Write` from `std::io`.
+/// Imports `BufReader` and `Write` from `std::io`.
 use std::io::{
-    BufRead,
     BufReader,
     Write,
 };
@@ -67,21 +69,6 @@ use std::io::{
 use std::path::PathBuf;
 /// Imports `Ordering` from `std::sync::atomic`.
 use std::sync::atomic::Ordering;
-/// Imports `Duration` from `std::time`.
-use std::time::Duration;
-
-/// What:
-///  How long a handler waits for the next bytes of a request before it asks whether the server is ending.
-/// Why:
-///  A client that says nothing may speak later,
-///  so the timeout does not close its connection;
-///  it lets the handler leave when the server ends instead of holding the shared listener's join.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const READ_CHECK_INTERVAL = 100;
-/// ```
-const READ_CHECK_INTERVAL: Duration = Duration::from_millis(100);
 
 /// What:
 ///  An event sink that sends each event to the client as an `event` notification.
@@ -263,69 +250,6 @@ fn run_request_of(
         mode,
         outputs,
     });
-}
-
-/// What:
-///  Reads one request line while the server runs,
-///  and answers nothing once the server has asked to end.
-/// Why:
-///  A timeout only checks the shutdown flag and keeps the partial line,
-///  so a silent client still keeps its connection until the server ends.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function readRequestLine(reader: BufReader<Connection>, shutdown: AtomicBool): string | undefined;
-/// ```
-fn read_request_line(
-    reader: &mut BufReader<SharedConnection>,
-    shared: &Shared,
-) -> Option<String> {
-    let mut line: Vec<u8> = Vec::new();
-    loop {
-        let available = match reader.fill_buf() {
-            Ok(available) => available,
-            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
-            Err(error)
-                if error.kind() == std::io::ErrorKind::WouldBlock
-                    || error.kind() == std::io::ErrorKind::TimedOut =>
-            {
-                if shared.shutdown.load(Ordering::SeqCst) {
-                    return None;
-                }
-                continue;
-            }
-            Err(_) => return None,
-        };
-        if available.is_empty() {
-            return if line.is_empty() {
-                None
-            } else {
-                while line
-                    .last()
-                    .is_some_and(|byte| *byte == b'\n' || *byte == b'\r')
-                {
-                    line.pop();
-                }
-                String::from_utf8(line).ok()
-            };
-        }
-        let newline = available.iter().position(|byte| *byte == b'\n');
-        let take = match newline {
-            Some(index) => index + 1,
-            None => available.len(),
-        };
-        line.extend_from_slice(&available[..take]);
-        reader.consume(take);
-        if newline.is_some() {
-            while line
-                .last()
-                .is_some_and(|byte| *byte == b'\n' || *byte == b'\r')
-            {
-                line.pop();
-            }
-            return String::from_utf8(line).ok();
-        }
-    }
 }
 
 /// What:
