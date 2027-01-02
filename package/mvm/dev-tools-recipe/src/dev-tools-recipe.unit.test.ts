@@ -841,7 +841,15 @@ await describe({
          Recipe script whose links are made.
          */
         const { script, } = await devToolsRecipeOf({ root: REPO_ROOT, },);
-        expect(script,).toMatch(/if test -d \/etc\/apt; then link_tool \S+\/bin\/node \/usr\/bin\/node; fi/u,);
+        /**
+         Lines that link something into the system's own folder of programs.
+         */
+        const systemLinks = script.split('\n',).filter(function intoTheSystemFolder(line,) {
+          return line.includes(' /usr/bin/node',);
+        },);
+        expect(systemLinks,).toHaveLength(1,);
+        expect(systemLinks.join('',),).toContain('if test -d /etc/apt; then link_tool ',);
+        expect(systemLinks.join('',),).toContain('/bin/node /usr/bin/node; fi',);
       },
     },),
     it({
