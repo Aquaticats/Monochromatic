@@ -335,6 +335,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "connection-between-a-client-and-its-server"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "rustix",
+ "sha2",
+]
+
+[[package]]
 name = "const-oid"
 version = "0.10.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -658,6 +667,7 @@ name = "git-policy-cli-container-tests"
 version = "0.0.0"
 dependencies = [
  "clap",
+ "git-policy-rented-try",
  "monochromatic-fs-path",
  "monochromatic-git-policy-cli",
  "monochromatic-javascript-text",
@@ -690,6 +700,18 @@ dependencies = [
  "tokio",
  "toml",
  "tracing",
+]
+
+[[package]]
+name = "git-policy-rented-try"
+version = "0.0.0"
+dependencies = [
+ "clap",
+ "monochromatic-fs-path",
+ "monochromatic-javascript-text",
+ "monochromatic-mutation-test-cli-cargo-mutants",
+ "monochromatic-starting-and-watching-programs",
+ "serde_json",
 ]
 
 [[package]]
@@ -1590,6 +1612,7 @@ version = "0.1.0-alpha.1"
 name = "monochromatic-server-life"
 version = "0.1.0-alpha.1"
 dependencies = [
+ "connection-between-a-client-and-its-server",
  "libc",
  "monochromatic-starting-and-watching-programs",
 ]
