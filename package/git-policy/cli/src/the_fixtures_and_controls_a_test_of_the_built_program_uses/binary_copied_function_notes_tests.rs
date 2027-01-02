@@ -222,14 +222,23 @@ fn repository_with_base(
     return repo;
 }
 
-/// The copy sentences a run printed,
-/// one per line.
+/// The message text of each copy warning line a run printed.
+/// Why:
+///  The built program prints warnings as JSON events,
+///  so a control reads the message a person sees from the event's own field.
 fn copy_lines(stderr: &str) -> Vec<String> {
-    return stderr
-        .lines()
-        .filter(|line| return line.contains(COPY_PHRASE))
-        .map(String::from)
-        .collect();
+    let mut messages: Vec<String> = Vec::new();
+    for line in stderr.lines() {
+        if !line.contains(COPY_PHRASE) {
+            continue;
+        }
+        let event: serde_json::Value = serde_json::from_str(line).expect("a copy warning is JSON");
+        let message: &str = event["message"]
+            .as_str()
+            .expect("a copy warning holds its message");
+        messages.push(String::from(message));
+    }
+    return messages;
 }
 
 /// Run a commit of one newly written path and answer what the caller saw.
