@@ -149,7 +149,8 @@ export async function runCommitPreparationScriptOf({
       .trimEnd()
       .split('\n',),
     RECIPE_HEREDOC_END,
-    `sh ${recipeScriptPath}`,
+    // A preparation without an image installs the released cargo-shadow and compiles none from main.
+    `MVM_DEV_TOOLS_PREPARATION=1 sh ${recipeScriptPath}`,
     `rm --force ${recipeScriptPath}`,
     ...cargoShadowReadyLinesOf(),
     ...(needsAndroidSdk
