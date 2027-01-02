@@ -192,6 +192,7 @@ pub fn descriptor_is_file_with(
 /// ```ts
 /// const mount = statx(path, { mask: STATX_MNT_ID }).stx_mnt_id ?? 0;
 /// ```
+#[cfg(target_os = "linux")]
 pub fn mount_of(path: &Path) -> u64 {
     let Ok(found) = rustix::fs::statx(
         rustix::fs::CWD,

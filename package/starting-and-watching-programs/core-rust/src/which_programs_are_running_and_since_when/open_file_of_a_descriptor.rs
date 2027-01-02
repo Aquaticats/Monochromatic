@@ -42,10 +42,10 @@ use crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets
 /// `OsStr` is a borrowed file name.
 use std::ffi::OsStr;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::Path;
+/// The owned path the Linux-only read joins its pieces into.
+#[cfg(target_os = "linux")]
+use std::path::PathBuf;
 
 /// The file systems whose attributes a `statx` answers from the memory of the kernel:
 /// disks and memory of this machine,

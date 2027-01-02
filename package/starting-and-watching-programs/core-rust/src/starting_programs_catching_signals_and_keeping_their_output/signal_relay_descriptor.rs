@@ -18,8 +18,10 @@
 //! ```
 
 /// The error the calls here answer with.
+#[cfg(target_os = "linux")]
 use std::io;
 /// The number `c_int` names in `dup3`.
+#[cfg(target_os = "linux")]
 use std::os::raw::c_int;
 
 /// What:

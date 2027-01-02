@@ -22,17 +22,22 @@
 /// The answers a signal comes to,
 /// the descriptor that names one process for good,
 /// and a record proven against that descriptor.
+use crate::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::Delivered;
+/// The pin of a process,
+/// on the systems that have a descriptor to name one with.
+#[cfg(target_os = "linux")]
 use crate::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::{
-    Delivered,
     Pinned,
     PinnedMember,
 };
+/// One member of the tree a stop walks.
+use crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::TreeMember;
 /// The record read of one process,
 /// the processes below it,
 /// and the reading of both.
+#[cfg(target_os = "linux")]
 use crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::{
     MemberRead,
-    TreeMember,
     descendants_of,
     member_read,
 };

@@ -107,7 +107,91 @@ pub fn adopt_with(
     };
 }
 
-/// The pidfd of `child` registered with the reactor,
+/// What:
+///  The descriptor that turns readable when `child` ends:
+///  a pidfd on Linux,
+///  a `kqueue` watching `NOTE_EXIT` on macOS.
+/// Why:
+///   Either one lets the runtime await the child without a thread or a signal handler.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const watch = openWatchDescriptor(child); // a descriptor readable when the child exits
+/// ```
+#[cfg(target_os = "linux")]
+fn open_watch_descriptor(child: &Child) -> Option<OwnedFd> {
+    let pid: rustix::process::Pid =
+        rustix::process::Pid::from_raw(i32::try_from(child.id()).ok()?)?;
+    return rustix::process::pidfd_open(pid, rustix::process::PidfdFlags::empty()).ok();
+}
+
+/// What:
+///  A `kqueue` that reports the child's `NOTE_EXIT`,
+///  which is macOS's own way to await a process.
+/// Why:
+///   macOS has no pidfd,
+///  and a queue registered on the child's number answers when that process ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const queue = kqueue(); kevent(queue, [{ ident: child.pid, filter: EVFILT_PROC, fflags: NOTE_EXIT }]); return queue;
+/// ```
+#[cfg(target_os = "macos")]
+fn open_watch_descriptor(child: &Child) -> Option<OwnedFd> {
+    use std::os::fd::AsRawFd as _;
+    use std::os::fd::FromRawFd as _;
+    // The queue this watch waits on.
+    // SAFETY: `kqueue` takes no arguments and only returns a new descriptor or an error.
+    let queue: libc::c_int = unsafe { libc::kqueue() };
+    if queue < 0 {
+        return None;
+    }
+    // SAFETY: the number is the fresh queue `kqueue` just returned, and no other owner holds it.
+    let descriptor: OwnedFd = unsafe { OwnedFd::from_raw_fd(queue) };
+    let pid: libc::pid_t = libc::pid_t::try_from(child.id()).ok()?;
+    // The one change registered on the queue: the child's exit.
+    let change: libc::kevent = libc::kevent {
+        ident: pid as libc::uintptr_t,
+        filter: libc::EVFILT_PROC,
+        flags: libc::EV_ADD | libc::EV_ONESHOT,
+        fflags: libc::NOTE_EXIT,
+        data: 0,
+        udata: std::ptr::null_mut(),
+    };
+    // SAFETY: `descriptor` is this watch's own queue and `change` is one live entry.
+    let added: libc::c_int = unsafe {
+        libc::kevent(
+            descriptor.as_raw_fd(),
+            &raw const change,
+            1,
+            std::ptr::null_mut(),
+            0,
+            std::ptr::null(),
+        )
+    };
+    if added < 0 {
+        return None;
+    }
+    return Some(descriptor);
+}
+
+/// What:
+///  Nothing,
+///  on a system with no descriptor that reports a process's end.
+/// Why:
+///   The wait falls back to its timer,
+///  which is documented on `wait`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// return undefined; // the timer drives the wait
+/// ```
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+fn open_watch_descriptor(_child: &Child) -> Option<OwnedFd> {
+    return None;
+}
+
+/// The descriptor of `child` registered with the reactor,
 /// or nothing when either step fails (or `injected` says it does).
 fn open_watch(
     child: &Child,
@@ -116,10 +200,7 @@ fn open_watch(
     if injected == InjectedFailure::PidfdOpen {
         return None;
     }
-    let pid: rustix::process::Pid =
-        rustix::process::Pid::from_raw(i32::try_from(child.id()).ok()?)?;
-    let descriptor: OwnedFd =
-        rustix::process::pidfd_open(pid, rustix::process::PidfdFlags::empty()).ok()?;
+    let descriptor: OwnedFd = open_watch_descriptor(child)?;
     if injected == InjectedFailure::Registration {
         return None;
     }

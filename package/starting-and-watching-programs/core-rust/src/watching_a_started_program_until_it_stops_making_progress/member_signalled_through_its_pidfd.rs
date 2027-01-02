@@ -26,6 +26,7 @@
 use crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::TreeMember;
 /// The member's record,
 /// read so that a record that could not be read is not mistaken for a gone process.
+#[cfg(target_os = "linux")]
 use crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::{
     MemberRead,
     member_read,
@@ -218,6 +219,14 @@ pub fn pidfd_of(pid: i32) -> Option<std::os::fd::OwnedFd> {
     return rustix::process::pidfd_open(process, rustix::process::PidfdFlags::empty()).ok();
 }
 
+/// No pidfd on a system that has none:
+/// the child is named by its number alone,
+/// and nothing about it is proven.
+#[cfg(all(unix, not(target_os = "linux")))]
+pub fn pidfd_of(_pid: i32) -> Option<std::os::fd::OwnedFd> {
+    return None;
+}
+
 /// Controls stay out of the release executable.
 #[cfg(test)]
 #[path = "member_signalled_through_its_pidfd_tests.rs"]
@@ -365,6 +374,7 @@ pub fn signal_through(
 /// ```ts
 /// const aRefusalMeans = (errno) => errno === 'ESRCH' ? 'gone' : 'unproven';
 /// ```
+#[cfg(target_os = "linux")]
 fn a_refusal_means(errno: Option<i32>) -> Delivered {
     return if errno == Some(libc::ESRCH) {
         Delivered::Gone

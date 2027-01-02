@@ -22,6 +22,7 @@ use crate::starting_programs_catching_signals_and_keeping_their_output::child_aw
     Ceilings,
     WhatTheCeilingIsTold,
 };
+#[cfg(target_os = "linux")]
 use crate::starting_programs_catching_signals_and_keeping_their_output::signal_relay_descriptor::{
     RELAY_FD,
     ensure_relay_descriptor,

@@ -26,6 +26,7 @@ use crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets
 };
 /// The parsing of a `stat` line and the state letters that count as work.
 use crate::watching_a_started_program_until_it_stops_making_progress::push_progress_meter::SAMPLE_INTERVAL;
+#[cfg(target_os = "linux")]
 use crate::watching_a_started_program_until_it_stops_making_progress::push_progress_meter::{
     is_working,
     parse_activity,

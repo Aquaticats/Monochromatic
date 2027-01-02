@@ -393,6 +393,98 @@ pub fn own_group_of_number(number: u32) {
 }
 
 /// What:
+///  End `child` when `parent` ends,
+///  or end the watcher when `child` ends first,
+///  and never return.
+/// Why:
+///  macOS has no parent-death signal:
+///  a watcher forked in the child registers `NOTE_EXIT` on both processes with
+///  `kqueue`,
+///  sends `SIGKILL` to the child when the parent goes away,
+///  and exits when the child goes first so the pipes it
+///  inherited close.
+///  The watcher stands in the child's process group,
+///  so the group kill at the thread's end ends it too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function watchUntilParentOrChildEnds(parent: number, child: number): never;
+/// ```
+#[cfg(target_os = "macos")]
+fn watch_until_parent_or_child_ends(parent: libc::pid_t, child: libc::pid_t) -> ! {
+    // The queue the watcher waits on.
+    // SAFETY: `kqueue` takes no arguments and only returns a new descriptor or an error.
+    let queue: libc::c_int = unsafe { libc::kqueue() };
+    if queue < 0 {
+        // Without a queue the child would outlive a parent that goes away, so it is ended here instead.
+        // SAFETY: `kill` takes a process number and a signal and touches no memory.
+        let _sent: libc::c_int = unsafe { libc::kill(child, libc::SIGKILL) };
+        // SAFETY: `_exit` ends this watcher at once and returns nothing.
+        unsafe { libc::_exit(1) }
+    }
+    // What: register one process's end with the queue.
+    // Why:  each process is asked separately so a refusal names which one was already gone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const number of [parent, child]) await watchExit(queue, number);
+    // ```
+    for number in [parent, child] {
+        let change: libc::kevent = libc::kevent {
+            ident: number as libc::uintptr_t,
+            filter: libc::EVFILT_PROC,
+            flags: libc::EV_ADD | libc::EV_ONESHOT,
+            fflags: libc::NOTE_EXIT,
+            data: 0,
+            udata: std::ptr::null_mut(),
+        };
+        // SAFETY: the queue is this watcher's own and `change` is one live entry.
+        let added: libc::c_int = unsafe {
+            libc::kevent(
+                queue,
+                &raw const change,
+                1,
+                std::ptr::null_mut(),
+                0,
+                std::ptr::null(),
+            )
+        };
+        if added < 0 {
+            if number == parent {
+                // The parent ended before the watcher was ready, so the child is ended here.
+                // SAFETY: `kill` takes a process number and a signal and touches no memory.
+                let _sent2: libc::c_int = unsafe { libc::kill(child, libc::SIGKILL) };
+            }
+            // The child already ended, or the parent did and the child is ended above.
+            // SAFETY: `_exit` ends this watcher at once and returns nothing.
+            unsafe { libc::_exit(0) }
+        }
+    }
+    // The process whose end the queue reported.
+    // SAFETY: `kevent` is a plain record of numbers and pointers whose zero value is valid.
+    let mut arrived: libc::kevent = unsafe { std::mem::zeroed() };
+    // SAFETY: `arrived` is one live entry and no timeout waits until one of the two processes ends.
+    let received: libc::c_int = unsafe {
+        libc::kevent(
+            queue,
+            std::ptr::null(),
+            0,
+            &raw mut arrived,
+            1,
+            std::ptr::null(),
+        )
+    };
+    let ended: Option<libc::pid_t> = libc::pid_t::try_from(arrived.ident).ok();
+    if received > 0 && ended == Some(parent) {
+        // The parent went away while the child still ran, so the child is ended.
+        // SAFETY: `kill` takes a process number and a signal and touches no memory.
+        let _sent: libc::c_int = unsafe { libc::kill(child, libc::SIGKILL) };
+    }
+    // SAFETY: `_exit` ends this watcher at once and returns nothing.
+    unsafe { libc::_exit(0) }
+}
+
+/// What:
 ///  Start a helper process that dies with the test thread that started it,
 ///  whether the test passes,
 ///  fails,
@@ -448,10 +540,43 @@ pub fn spawn_owned(command: &mut Command) -> std::io::Result<Child> {
     // ```ts
     // command.preExec = () => { prctl(PR_SET_PDEATHSIG, 9); };
     // ```
+    #[cfg(target_os = "linux")]
     // SAFETY: between `fork` and `exec` only `prctl`, an async-signal-safe call, runs, and it touches no memory of this process.
     unsafe {
         command.pre_exec(|| {
             libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
+            return Ok(());
+        });
+    }
+    #[cfg(target_os = "macos")]
+    // SAFETY: between `fork` and `exec` only `fork`, `getpid`, `getppid` and the watcher's system calls run; none allocates
+    //  or touches memory this process shares with another thread.
+    unsafe {
+        command.pre_exec(|| {
+            // What: the process the kernel started, and the process that started the test.
+            // Why:  the watcher ends the child when the test process goes away and ends itself when the child goes.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const child = getpid();
+            // const parent = getppid();
+            // ```
+            let child: libc::pid_t = libc::getpid();
+            let parent: libc::pid_t = libc::getppid();
+            // What: `fork` makes a watcher in the child's process group, which the group kill at the thread's end ends too.
+            // Why:  macOS has no parent-death signal, so a separate process watches the parent with `kqueue`.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const watcher = fork();
+            // ```
+            let watcher: libc::pid_t = libc::fork();
+            if watcher < 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+            if watcher == 0 {
+                watch_until_parent_or_child_ends(parent, child);
+            }
             return Ok(());
         });
     }

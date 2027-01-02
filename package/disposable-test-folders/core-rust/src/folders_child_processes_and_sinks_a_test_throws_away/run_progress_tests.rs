@@ -1153,12 +1153,20 @@ fn two_watchers_do_not_keep_each_other_alive() {
 /// ```ts
 /// setThreadName('g') // prctl(PR_SET_NAME), 15 bytes at most
 /// ```
+#[cfg(target_os = "linux")]
 fn rename_this_thread(name: &[u8]) -> bool {
     // SAFETY: `prctl` copies at most the 16 bytes of the NUL-terminated name it is given into this
     //  thread's own record.
     //  It touches no memory of ours besides reading that name.
     let renamed: libc::c_int = unsafe { libc::prctl(libc::PR_SET_NAME, name.as_ptr(), 0, 0, 0) };
     return renamed == 0;
+}
+
+/// Only Linux names a thread's own record with `prctl(PR_SET_NAME)`;
+/// elsewhere the name is not changed and the kernel is said not to have taken it.
+#[cfg(not(target_os = "linux"))]
+fn rename_this_thread(_name: &[u8]) -> bool {
+    return false;
 }
 
 /// The variable that makes a run of the own-stat-line control its helper,

@@ -107,8 +107,29 @@ pub fn read_in_a_child_with(
     let name: CString = link_name(process, fd)?;
     // The child allocates nothing, so every name and buffer it needs is made here first.
     let mut ends: [libc::c_int; 2] = [0; 2];
+    #[cfg(target_os = "linux")]
     // SAFETY: `ends` holds two descriptors of room, and a refused call leaves it untouched.
-    if unsafe { libc::pipe2(ends.as_mut_ptr(), libc::O_CLOEXEC) } < 0 {
+    let made: libc::c_int = unsafe { libc::pipe2(ends.as_mut_ptr(), libc::O_CLOEXEC) };
+    // What: macOS has no `pipe2`, so the pipe is made and each end given `FD_CLOEXEC` beside it.
+    // Why:  the descriptors must not leak into a program the child runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (pipe(ends) === 0) for (const end of ends) fcntl(end, F_SETFD, FD_CLOEXEC);
+    // ```
+    #[cfg(not(target_os = "linux"))]
+    // SAFETY: `ends` holds two descriptors of room, and a refused call leaves it untouched.
+    let made: libc::c_int = unsafe {
+        let made: libc::c_int = libc::pipe(ends.as_mut_ptr());
+        if made == 0 {
+            for end in ends {
+                // SAFETY: `end` is one of the two descriptors the pipe call just opened.
+                let _set: libc::c_int = unsafe { libc::fcntl(end, libc::F_SETFD, libc::FD_CLOEXEC) };
+            }
+        }
+        made
+    };
+    if made < 0 {
         return Err(std::io::Error::last_os_error());
     }
     let read_end: libc::c_int = ends[0];
@@ -179,6 +200,7 @@ pub fn read_in_a_child_with(
 /// ```ts
 /// statx({ path: name, flags: AT_STATX_DONT_SYNC, mask: STATX_BASIC_STATS });
 /// ```
+#[cfg(target_os = "linux")]
 fn attributes_through_the_link(name: &CStr) -> std::io::Result<OpenedFile> {
     let mut found: libc::statx = unsafe { std::mem::zeroed() };
     // SAFETY: the name outlives the call, `found` is a live `statx`, and the flag only says what may be answered from what
@@ -198,6 +220,31 @@ fn attributes_through_the_link(name: &CStr) -> std::io::Result<OpenedFile> {
     return Ok(OpenedFile {
         device: libc::makedev(found.stx_dev_major, found.stx_dev_minor),
         inode: found.stx_ino,
+    });
+}
+
+/// What:
+///  The same attributes on a system without `statx`,
+///  whose `stat` answers the two numbers.
+/// Why:
+///   macOS has no `statx`;
+///  `stat` reads the device and inode of the file the link leads to in one call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// stat({ path: name }); // { st_dev, st_ino }
+/// ```
+#[cfg(not(target_os = "linux"))]
+fn attributes_through_the_link(name: &CStr) -> std::io::Result<OpenedFile> {
+    let mut found: libc::stat = unsafe { std::mem::zeroed() };
+    // SAFETY: the name outlives the call and `found` is a live `stat` the call fills.
+    let answer: libc::c_int = unsafe { libc::stat(name.as_ptr(), &mut found) };
+    if answer < 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    return Ok(OpenedFile {
+        device: u64::from(found.st_dev as u32),
+        inode: found.st_ino,
     });
 }
 
