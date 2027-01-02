@@ -29,7 +29,8 @@ fn config_for(path: &str) -> String {
     );
 }
 
-/// A listener already in the fixture, so the entry is not dead when read.
+/// A listener already in the fixture,
+/// so the entry is not dead when read.
 const LISTENER: &str = "fn f() { let _ = std::net::TcpListener::bind(\"127.0.0.1:0\"); }\n";
 
 /// A run over one file,
@@ -94,7 +95,8 @@ fn a_run_that_read_every_rust_file_below_an_entry_reports_a_dead_entry() {
     );
 }
 
-/// An entry whose path does not exist at all is reported in every run, even a partial one.
+/// An entry whose path does not exist at all is reported in every run,
+/// even a partial one.
 #[test]
 fn an_allow_entry_whose_path_does_not_exist_is_reported_in_a_partial_run() {
     let fixture: Fixture = Fixture::new();
