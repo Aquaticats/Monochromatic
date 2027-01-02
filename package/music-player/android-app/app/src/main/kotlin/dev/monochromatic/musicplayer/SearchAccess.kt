@@ -48,6 +48,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.AnnotatedString
@@ -58,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.core.CreaseState
@@ -224,6 +226,7 @@ private fun buildSearchRows(
     cache: MutableMap<SearchWrapKey, WrappedSearchLine>,
     titleLineHeight: Float,
     folderLineHeight: Float,
+    rightToLeft: Boolean,
 ): Pair<List<S_SearchRow>, List<Float>> {
     /** Rows the generated page draws. */
     val rows: MutableList<S_SearchRow> = ArrayList(results.size)
@@ -261,14 +264,17 @@ private fun buildSearchRows(
         } else {
             WrappedSearchLine(first = emptyList(), second = emptyList(), cut = false)
         }
+        // In right-to-left reading the generated row mirrors its pieces as one row, while the pieces of one line
+        // keep their reading order and only the line stands on the start edge (D214). So the pieces go over in
+        // mirrored order there and the row layout puts the first piece back at the reading start.
         /** First line pieces of the title. */
-        val titleFirst: List<S_SearchSegment> = segmentsOf(title.first)
+        val titleFirst: List<S_SearchSegment> = segmentsOf(if (rightToLeft) title.first.reversed() else title.first)
         /** Second line pieces of the title. */
-        val titleSecond: List<S_SearchSegment> = segmentsOf(title.second)
+        val titleSecond: List<S_SearchSegment> = segmentsOf(if (rightToLeft) title.second.reversed() else title.second)
         /** First line pieces of the parent folder. */
-        val parentFirst: List<S_SearchSegment> = segmentsOf(parentWrap.first)
+        val parentFirst: List<S_SearchSegment> = segmentsOf(if (rightToLeft) parentWrap.first.reversed() else parentWrap.first)
         /** Second line pieces of the parent folder. */
-        val parentSecond: List<S_SearchSegment> = segmentsOf(parentWrap.second)
+        val parentSecond: List<S_SearchSegment> = segmentsOf(if (rightToLeft) parentWrap.second.reversed() else parentWrap.second)
         rows.add(
             S_SearchRow(
                 current = current,
@@ -360,6 +366,8 @@ internal fun searchRoute(
     val inputModes = LocalInputModeManager.current
     /** Whether activating another track's result also starts it. */
     val autoPlayOnSelect: Boolean = LocalAutoPlayOnSelect.current
+    /** Whether the device reads right to left, which mirrors the page's rows and puts the playing bar on the start edge. */
+    val rightToLeft: Boolean = LocalLayoutDirection.current == LayoutDirection.Rtl
     /** Port the host's Search shortcut presses. */
     val shortcutPort: SearchFocusPort = HostKeyLocalSearchFocus.current
     /** Callback the host reads the query field's focus from. */
@@ -425,6 +433,7 @@ internal fun searchRoute(
             titleStyle,
             folderStyle,
             measurer,
+            rightToLeft,
         ) {
             buildSearchRows(
                 results = resultItems,
@@ -438,6 +447,7 @@ internal fun searchRoute(
                 cache = wrapCache,
                 titleLineHeight = titleLineHeight,
                 folderLineHeight = folderLineHeight,
+                rightToLeft = rightToLeft,
             )
         }
         /** Rows the generated page draws. */
@@ -473,6 +483,10 @@ internal fun searchRoute(
                 compact.value = isCover
                 this.contentStartX.value = contentStartX
                 endInset.value = SEARCH_EDGE_INSET.value
+                this.titleLineHeight.value = titleLineHeight
+                this.folderLineHeight.value = folderLineHeight
+                rowVerticalPadding.value = SEARCH_RESULT_VERTICAL_PADDING_DP
+                this.rightToLeft.value = rightToLeft
                 this.statusTitle.value = statusTitle
                 this.statusDetail.value = statusDetail
                 this.rows.value = rows
@@ -490,6 +504,12 @@ internal fun searchRoute(
             if (page.compact.value != isCover) page.compact.value = isCover
             if (page.contentStartX.value != contentStartX) page.contentStartX.value = contentStartX
             if (page.endInset.value != SEARCH_EDGE_INSET.value) page.endInset.value = SEARCH_EDGE_INSET.value
+            if (page.titleLineHeight.value != titleLineHeight) page.titleLineHeight.value = titleLineHeight
+            if (page.folderLineHeight.value != folderLineHeight) page.folderLineHeight.value = folderLineHeight
+            if (page.rowVerticalPadding.value != SEARCH_RESULT_VERTICAL_PADDING_DP) {
+                page.rowVerticalPadding.value = SEARCH_RESULT_VERTICAL_PADDING_DP
+            }
+            if (page.rightToLeft.value != rightToLeft) page.rightToLeft.value = rightToLeft
             if (page.query.value != query) page.query.value = query
             if (page.statusTitle.value != statusTitle) page.statusTitle.value = statusTitle
             if (page.statusDetail.value != statusDetail) page.statusDetail.value = statusDetail

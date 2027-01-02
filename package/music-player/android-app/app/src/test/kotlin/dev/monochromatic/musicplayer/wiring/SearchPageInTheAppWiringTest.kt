@@ -597,25 +597,25 @@ class SearchPageInTheAppWiringTest {
         openSearch()
         typeQuery("Tra")
         awaitResultRow("Track 00")
-        /** Every title piece node of the first result row, in the order the page lays them out. */
+        /** Every title piece node, in the order the page lays the rows and their pieces out. */
         val pieces = composeTestRule.onAllNodesWithTag("title-text", useUnmergedTree = true)
             .fetchSemanticsNodes()
         /** Pixels per logical pixel of this window. */
         val density = composeTestRule.density.density
-        /** Left edge in dp of the highlighted piece, empty when the page draws none. */
-        val highlightedLeft = pieces.mapNotNull { node ->
-            val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString(separator = " ")
-            if (text == "Tra") node.boundsInRoot.left / density else null
-        }.minOrNull()
+        // The pieces carry no text semantics of their own, so TalkBack hears the row once (D77); the first row's
+        // title pieces are the first ones at the topmost title line, highlighted piece first in layout order.
+        /** Top edge in window pixels of the topmost title line. */
+        val firstTitleTop: Float = pieces.minOf { node -> node.boundsInRoot.top }
+        /** The first row's title pieces in layout order: the highlighted piece, then the plain piece after it. */
+        val firstTitlePieces = pieces.filter { node -> node.boundsInRoot.top == firstTitleTop }
+        assertTrue("the highlighted piece is drawn: $pieces", firstTitlePieces.size >= 2)
+        /** Left edge in dp of the highlighted piece. */
+        val highlightedLeft: Float = firstTitlePieces[0].boundsInRoot.left / density
         /** Left edge in dp of the plain piece after the highlight. */
-        val plainLeft = pieces.mapNotNull { node ->
-            val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString(separator = " ")
-            if (text == "ck 00") node.boundsInRoot.left / density else null
-        }.minOrNull()
-        assertTrue("the highlighted piece is drawn: $pieces", highlightedLeft != null && plainLeft != null)
+        val plainLeft: Float = firstTitlePieces[1].boundsInRoot.left / density
         assertTrue(
             "the highlighted piece stands before the plain piece in right-to-left reading",
-            highlightedLeft!! < plainLeft!!,
+            highlightedLeft < plainLeft,
         )
         /** The playing bar of the current track's row, empty while the page draws none. */
         val bars = composeTestRule.onAllNodesWithTag("current-bar", useUnmergedTree = true).fetchSemanticsNodes()
