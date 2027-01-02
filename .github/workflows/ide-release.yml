@@ -25,14 +25,12 @@ name: ide-release
 # - Build: the repository's own task CLI runs in the repository's podman build container, as developers build the
 #   program (doc/decision/ide-releases.md says why that is the tested flow and what it costs). The Rust toolchain is the
 #   one in the container image; the task CLI supplies node, which runs the tasks.
-# - Targets: one native build per architecture, as a two-entry matrix. The tests job has the same two legs: its x64 leg and
-#   the x64 build take a Namespace Ubuntu 24.04 machine of 16 processors and 32 GiB with the privileged container
-#   feature and no cache label; while the repository variable PUSH_CHECKS_ON_GITHUB_MACHINES is true they take GitHub's
-#   runners (ubuntu-latest and ubuntu-24.04). Both arm64 legs always take GitHub's ubuntu-24.04-arm: a Namespace machine
-#   was no faster. The build machines are all Ubuntu 24.04 and so glibc 2.39
-#   (doc/decision/ci-provider.md). The build container is the host's architecture, so the arm64 leg builds
-#   aarch64-unknown-linux-gnu with no emulation and no cross compiler. Asset names follow the music player's spelling:
-#   linux-x64 and linux-arm64. ide-v0.1.0 is x86_64 only; arm64 ships from the next version.
+# - Targets: one native build per architecture, as a two-entry matrix. The tests job has the same two legs. The x64
+#   legs take GitHub's ubuntu-latest (tests) and ubuntu-24.04 (build), and the arm64 legs take GitHub's ubuntu-24.04-arm.
+#   The build machines are all Ubuntu 24.04 and so glibc 2.39 (doc/decision/ci-provider.md). The build container is the
+#   host's architecture, so the arm64 leg builds aarch64-unknown-linux-gnu with no emulation and no cross compiler. Asset
+#   names follow the music player's spelling: linux-x64 and linux-arm64. ide-v0.1.0 is x86_64 only; arm64 ships from the
+#   next version.
 # - Gates before upload (each leg): the program prints its own version; the single executable embeds its runtime files
 #   and license texts byte for byte (inspect:bundle, the checks that need no window); no software renderer is linked
 #   for either target (inspect:no-software-renderer); Cargo.lock is unchanged by the build; the glibc floor, the
@@ -44,8 +42,8 @@ name: ide-release
 #   the asset, and the checksums job fails unless the arm64 leg printed the identical bytes.
 # - tools: the task CLI setup pins the node version; doc/runbook/release-the-music-player.md, section "The tool
 #   version pin", says how to update it, and doc/runbook/release-the-ide.md points there.
-# - Caches: none. The container image, the cargo volume and the target directory are built fresh in every run, and the
-#   Namespace machines take no cache volume or cache label because a release reads no cache a branch can write.
+# - Caches: none. The container image, the cargo volume and the target directory are built fresh in every run, because a
+#   release reads no cache a branch can write.
 
 on:
   workflow_dispatch:
@@ -128,24 +126,18 @@ jobs:
     name: tests (${{ matrix.arch }})
     needs: detect
     if: ${{ needs.detect.outputs.should_build == 'true' }}
-    # One leg per architecture the release ships. preferred is the JSON of the runner a leg takes, and runner the one it
-    # takes while the repository variable PUSH_CHECKS_ON_GITHUB_MACHINES is true, the way back of
-    # doc/decision/ci-provider.md. The Namespace machine takes no cache label: a release reads no cache a branch can write.
-    # The arm64 leg prefers GitHub's runner, as the build's does.
+    # One leg per architecture the release ships, each on GitHub's own runner.
     strategy:
       fail-fast: false
       matrix:
         include:
         - arch: x64
           runner: ubuntu-latest
-          preferred: '["nscloud-ubuntu-24.04-amd64-16x32-with-features", "namespace-features:container.privileged=true"]'
         - arch: arm64
           runner: ubuntu-24.04-arm
-          preferred: '"ubuntu-24.04-arm"'
-    runs-on: ${{ (vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true') && matrix.runner || fromJSON(matrix.preferred) }}
+    runs-on: ${{ matrix.runner }}
     # The push checks' rust-tests job has 90 minutes: a leg stops starting crates after 50, and a crate's task may hang
-    # to its own limit. This job took 33 minutes on GitHub's ubuntu-latest in trial run 51938422124 and 11 minutes on a
-    # Namespace machine in dry run 52005098646 (2026-12-26).
+    # to its own limit. This job took 33 minutes on GitHub's ubuntu-latest in trial run 51938422124.
     timeout-minutes: 90
     permissions:
       contents: read
@@ -158,12 +150,6 @@ jobs:
       with:
         fetch-depth: 1
         persist-credentials: false
-
-    - name: Prepare this Namespace machine and its containers
-      uses: ./.github/actions/namespace-machine-setup
-      with:
-        caches: 'false'
-        containers: 'true'
 
     # The container bound follows the machine this job got.
     - name: Bound the containers to this runner
@@ -195,26 +181,19 @@ jobs:
         # below. The x86_64 executable did from the first dry run. The aarch64 executable did not while it was linked in
         # the Fedora 41 build image (dry run 40877021793, ide-v0.1.3), and names ld-linux-aarch64.so.1 since it is
         # linked in the Ubuntu 24.04 release image (dry run 40883876777, which failed this check until it was added).
-        # preferred is the JSON of the runner a leg takes, and runner the one it takes while the repository variable
-        # PUSH_CHECKS_ON_GITHUB_MACHINES is true, the way back of doc/decision/ci-provider.md. The Namespace machine is
-        # Ubuntu 24.04 too, with the privileged container feature the image builds need and no cache label: a release reads
-        # no cache a branch can write. The arm64 leg prefers GitHub's runner: a Namespace machine of 16 processors took
-        # 19 min 40 s for it in dry run 52005098646 (2026-12-26) and GitHub's of four 20 min 3 s in run 51938422124,
-        # because building its images takes more than twice as long there.
+        # The x64 leg takes GitHub's ubuntu-24.04 and the arm64 leg ubuntu-24.04-arm; both are Ubuntu 24.04 and so
+        # glibc 2.39.
         - arch: x64
           runner: ubuntu-24.04
-          preferred: '["nscloud-ubuntu-24.04-amd64-16x32-with-features", "namespace-features:container.privileged=true"]'
           machine: x86_64
           needed: ld-linux-x86-64.so.2 libc.so.6 libfontconfig.so.1 libgcc_s.so.1 libm.so.6
         - arch: arm64
           runner: ubuntu-24.04-arm
-          preferred: '"ubuntu-24.04-arm"'
           machine: aarch64
           needed: ld-linux-aarch64.so.1 libc.so.6 libfontconfig.so.1 libgcc_s.so.1 libm.so.6
-    runs-on: ${{ (vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true') && matrix.runner || fromJSON(matrix.preferred) }}
+    runs-on: ${{ matrix.runner }}
     # The longest of 11 runs took 27 minutes (x64; GitHub job timings read on 2026-12-24). The first dry run took
-    # 15 min 37 s up to the renderer gate (doc/decision/ide-releases.md, "First dry run"). In dry run 52005098646
-    # (2026-12-26) the x64 leg took 8 minutes on a Namespace machine.
+    # 15 min 37 s up to the renderer gate (doc/decision/ide-releases.md, "First dry run").
     timeout-minutes: 150
     permissions:
       contents: read
@@ -249,12 +228,6 @@ jobs:
       with:
         fetch-depth: 1
         persist-credentials: false
-
-    - name: Prepare this Namespace machine and its containers
-      uses: ./.github/actions/namespace-machine-setup
-      with:
-        caches: 'false'
-        containers: 'true'
 
     # The task bodies are node scripts, and the step programs that follow need this node or a newer one than the runner
     # images may carry; node comes from the shared task CLI setup.
