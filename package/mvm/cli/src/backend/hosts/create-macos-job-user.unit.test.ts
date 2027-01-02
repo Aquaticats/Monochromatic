@@ -34,21 +34,40 @@ import {
 } from '../../../dist/final/node/index.mjs';
 
 /**
- One fake macOS machine: records every command, keeps users and groups, and
- lets a test make one command fail.
+ One process the fake Mac shows to `ps`, `lsof`, `kill` and `pkill`; the
+ `lsof -a -u <uid> -Fn` output shape is the one measured on macOS 27.3.1
+ (`p<pid>`, `fcwd`, `n<path>`, `f<fd>`, `n<path>`).
+ */
+type SimulatedProcess = {
+  readonly pid: number;
+  readonly ppid: number;
+  readonly uid: number;
+  readonly cwd: string;
+  readonly openFiles?: readonly string[];
+};
+
+/**
+ One fake macOS machine: records every command, keeps users and groups,
+ processes, and lets a test make one command fail.
  */
 function fakeMac({
   failCommand = '',
   groupAnswersAfter = 0,
+  simulatedProcesses = [],
   userAnswersAfter = 0,
 }: {
   readonly failCommand?: string;
   readonly groupAnswersAfter?: number;
+  readonly simulatedProcesses?: readonly SimulatedProcess[];
   readonly userAnswersAfter?: number;
 } = {}) {
   const calls: { command: string; args: readonly string[]; input?: string }[] = [];
   const users = new Map<string, number>();
   const groups = new Map<string, number>();
+  const processes = new Map<number, SimulatedProcess>(
+    simulatedProcesses.map((process,) => [process.pid, process,] as const,),
+  );
+  const processesAliveAtDelete: number[] = [];
   let pendingUserAnswers = 0;
   let pendingGroupAnswers = 0;
   const runner: CommandRunner = async (command, _args, input?) => {
@@ -135,8 +154,59 @@ function fakeMac({
       return { code: 0, stderr: '', stdout: '', };
     }
     if (command === 'sysadminctl' && args[0] === '-deleteUser') {
-      users.delete(args[1] ?? '',);
+      const name = args[1] ?? '';
+      const uid = users.get(name,);
+      processesAliveAtDelete.push(
+        uid === undefined
+          ? 0
+          : [...processes.values(),].filter((process,) => process.uid === uid,).length,
+      );
+      users.delete(name,);
       return { code: 0, stderr: '', stdout: '', };
+    }
+    if (command === 'ps') {
+      const rows = [...processes.values(),]
+        .map((process,) => `${String(process.pid,)} ${String(process.ppid,)} ${String(process.uid,)}`,);
+      return { code: 0, stderr: '', stdout: rows.length === 0 ? '' : `${rows.join('\n',)}\n`, };
+    }
+    if (command === 'lsof') {
+      const uidAt = args.indexOf('-u',);
+      const uid = Number(args[uidAt + 1],);
+      const lines: string[] = [];
+      for (const process of processes.values()) {
+        if (process.uid !== uid) {
+          continue;
+        }
+        lines.push(`p${String(process.pid,)}`, 'fcwd', `n${process.cwd}`,);
+        for (const file of process.openFiles ?? []) {
+          lines.push('f0', `n${file}`,);
+        }
+      }
+      return lines.length === 0
+        ? { code: 1, stderr: '', stdout: '', }
+        : { code: 0, stderr: '', stdout: `${lines.join('\n',)}\n`, };
+    }
+    if (command === 'kill') {
+      const pids = args.filter((word,) => /^\d+$/u.test(word,),).map(Number,);
+      let code = 0;
+      for (const pid of pids) {
+        if (!processes.delete(pid,)) {
+          code = 1;
+        }
+      }
+      return { code, stderr: '', stdout: '', };
+    }
+    if (command === 'pkill') {
+      const uidAt = args.indexOf('-U',);
+      const uid = Number(args[uidAt + 1],);
+      let matched = 0;
+      for (const [pid, process,] of processes) {
+        if (process.uid === uid) {
+          processes.delete(pid,);
+          matched += 1;
+        }
+      }
+      return { code: matched === 0 ? 1 : 0, stderr: '', stdout: '', };
     }
     if (command === 'ssh-keygen') {
       const at = args.indexOf('-f',);
@@ -154,6 +224,8 @@ function fakeMac({
   return {
     calls,
     groups,
+    processes,
+    processesAliveAtDelete,
     runner,
     users,
   };
@@ -415,10 +487,145 @@ await describe({
             return { code: 0, stderr: '', stdout: '', };
           };
           await endMacosJobAndRemoveFolder({ folder: jobFolder, run, uid: 502, },);
-          expect(calls,).toEqual([{ args: ['-U', '502',], command: 'pkill', },],);
+          expect(calls.some((call,) => call.command === 'pkill' && call.args.join(' ',) === '-U 502',),).toBe(true,);
           expect(folderExistedAtKill,).toBe(true,);
           await expect(lstat(jobFolder,)).rejects.toThrow();
           expect(await readFile(join(sibling, 'kept.txt',), 'utf8',),).toBe('kept',);
+        }
+        finally {
+          await rm(folder, { force: true, recursive: true, },);
+        }
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'ending one job ends its processes and its detached process without ending the other job',
+      fn: async () => {
+        const folder = await mkdtemp(join(homedir(), 'temp', 'agent', 'jobuser-test-',),);
+        try {
+          const work = join(folder, 'work',);
+          const jobFolder = join(work, 'runner-one',);
+          const siblingFolder = join(work, 'runner-two',);
+          await mkdir(jobFolder, { recursive: true, },);
+          await mkdir(siblingFolder, { recursive: true, },);
+          const uid = 502;
+          const jobRunner = 4100;
+          const jobWorker = 4101;
+          const jobStep = 4102;
+          const jobDetached = 4103;
+          const jobChangedCwd = 4104;
+          const jobOpenFile = 4105;
+          const otherRunner = 4200;
+          const otherStep = 4201;
+          const otherUserAgent = 50;
+          const mac = fakeMac({
+            simulatedProcesses: [
+              { cwd: '/', pid: otherUserAgent, ppid: 1, uid, },
+              { cwd: jobFolder, pid: jobRunner, ppid: 1, uid, },
+              { cwd: join(jobFolder, 'bin',), pid: jobWorker, ppid: jobRunner, uid, },
+              { cwd: join(jobFolder, '_work', 'repo',), pid: jobStep, ppid: jobWorker, uid, },
+              { cwd: join(jobFolder, '_work', 'repo',), pid: jobDetached, ppid: 1, uid, },
+              { cwd: '/', pid: jobChangedCwd, ppid: jobStep, uid, },
+              {
+                cwd: '/',
+                openFiles: [join(jobFolder, '_work', 'kept.log',),],
+                pid: jobOpenFile,
+                ppid: 1,
+                uid,
+              },
+              { cwd: siblingFolder, pid: otherRunner, ppid: 1, uid, },
+              { cwd: join(siblingFolder, '_work', 'repo',), pid: otherStep, ppid: otherRunner, uid, },
+            ],
+          });
+          await endMacosJobAndRemoveFolder({ folder: jobFolder, run: mac.runner, uid, },);
+          expect(mac.processes.has(jobRunner,),).toBe(false,);
+          expect(mac.processes.has(jobWorker,),).toBe(false,);
+          expect(mac.processes.has(jobStep,),).toBe(false,);
+          expect(mac.processes.has(jobDetached,),).toBe(false,);
+          expect(mac.processes.has(jobChangedCwd,),).toBe(false,);
+          expect(mac.processes.has(jobOpenFile,),).toBe(false,);
+          expect(mac.processes.has(otherRunner,),).toBe(true,);
+          expect(mac.processes.has(otherStep,),).toBe(true,);
+          expect(mac.processes.has(otherUserAgent,),).toBe(true,);
+          expect(mac.calls.some((call,) => call.command === 'pkill',),).toBe(false,);
+          await expect(lstat(jobFolder,)).rejects.toThrow();
+          expect(await lstat(siblingFolder,).then(() => true, () => false,),).toBe(true,);
+        }
+        finally {
+          await rm(folder, { force: true, recursive: true, },);
+        }
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'ending the last job of its user ends the leftover process it cannot tie to a folder',
+      fn: async () => {
+        const folder = await mkdtemp(join(homedir(), 'temp', 'agent', 'jobuser-test-',),);
+        try {
+          const jobFolder = join(folder, 'work', 'runner-one',);
+          await mkdir(jobFolder, { recursive: true, },);
+          const uid = 502;
+          const jobRunner = 4300;
+          const stray = 4301;
+          const systemAgent = 51;
+          const mac = fakeMac({
+            simulatedProcesses: [
+              { cwd: '/', pid: systemAgent, ppid: 1, uid, },
+              { cwd: jobFolder, pid: jobRunner, ppid: 1, uid, },
+              { cwd: '/', pid: stray, ppid: 1, uid, },
+            ],
+          });
+          await endMacosJobAndRemoveFolder({ folder: jobFolder, run: mac.runner, uid, },);
+          expect(mac.calls.some((call,) => call.command === 'pkill' && call.args.join(' ',) === '-U 502',),).toBe(true,);
+          expect(mac.processes.has(stray,),).toBe(false,);
+          expect(mac.processes.has(jobRunner,),).toBe(false,);
+          await expect(lstat(jobFolder,)).rejects.toThrow();
+        }
+        finally {
+          await rm(folder, { force: true, recursive: true, },);
+        }
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'remove ends the job user processes before deleting its user',
+      fn: async () => {
+        const folder = await mkdtemp(join(homedir(), 'temp', 'agent', 'jobuser-test-',),);
+        try {
+          const mac = fakeMac();
+          await createMacosJobUser({
+            log: () => {},
+            markerDir: join(folder, 'markers',),
+            name: 'jobuser',
+            root: join(folder, 'users',),
+            run: mac.runner,
+          },);
+          const uid = mac.users.get('jobuser',);
+          expect(uid,).toBeDefined();
+          const jobRunner = 4400;
+          mac.processes.set(jobRunner, {
+            cwd: join(folder, 'users', 'jobuser', 'work', 'runner-one',),
+            pid: jobRunner,
+            ppid: 1,
+            uid: uid ?? 0,
+          },);
+          await removeMacosJobUser({
+            log: () => {},
+            markerDir: join(folder, 'markers',),
+            name: 'jobuser',
+            run: mac.runner,
+          },);
+          expect(mac.processesAliveAtDelete,).toEqual([0,],);
+          expect(mac.processes.has(jobRunner,),).toBe(false,);
+          const deleteAt = mac.calls.findIndex((call,) => call.command === 'sysadminctl' && call.args[0] === '-deleteUser',);
+          const killAt = mac.calls.findIndex((call,) => call.command === 'pkill',);
+          expect(killAt,).toBeGreaterThanOrEqual(0,);
+          expect(killAt,).toBeLessThan(deleteAt,);
+          expect(mac.calls.slice(deleteAt + 1,).some((call,) => call.command === 'pkill',),).toBe(false,);
+          expect(mac.users.has('jobuser',),).toBe(false,);
+          expect(mac.groups.has('jobuser',),).toBe(false,);
+          await expect(lstat(join(folder, 'users', 'jobuser',),)).rejects.toThrow();
+          await expect(lstat(join(folder, 'markers', 'jobuser.json',),)).rejects.toThrow();
         }
         finally {
           await rm(folder, { force: true, recursive: true, },);
