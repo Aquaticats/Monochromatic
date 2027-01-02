@@ -3,16 +3,6 @@
 //! Android-only back gesture pull into the generated screen, and answers its first-character label from the app's face.
 package dev.monochromatic.musicplayer
 
-// What:     `android.icu.text.BreakIterator` finds the borders between characters as a reader sees them (Unicode
-//           "grapheme clusters", UAX #29). Its sibling `java.text.BreakIterator` follows the JDK's older rules.
-// Why:      A family emoji or a letter with combining marks must count as one first character.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
-// ```
-import android.icu.text.BreakIterator
-
 // What:     `import androidx.compose.animation.core.Animatable` is the value the back gesture pulls back and returns.
 // Why:      The pull is a fraction the host animates back to zero when the gesture is cancelled.
 //
@@ -223,51 +213,6 @@ private fun slintModeOf(mode: PlaybackMode): Int = when (mode) {
     PlaybackMode.IN_ORDER -> 1
     PlaybackMode.SHUFFLE_PAGE -> 2
     PlaybackMode.SHUFFLE_ALL -> SLINT_MODE_SHUFFLE_ALL
-}
-
-/**
- * Code points that draw nothing although they are neither spaces nor control characters.
- *
- * In TS you'd write (pseudocode):
- * ```ts
- * const INVISIBLE = new Set([0x200B, /* .. */ 0x200F, 0x2060, 0xFEFF]);
- * ```
- */
-private val INVISIBLE: Set<Int> = (0x200B..0x200F).toSet() + setOf(0x2060, 0xFEFF)
-
-/**
- * The first character of [text] that shows something, or an empty string. No case change.
- *
- * In TS you'd write (pseudocode):
- * ```ts
- * function firstShownCharacter(text: string): string
- * ```
- */
-internal fun firstShownCharacter(text: String): String {
-    /** Cursor over the character borders of the text. */
-    val borders: BreakIterator = BreakIterator.getCharacterInstance()
-    borders.setText(text)
-    /** Where the cluster being looked at begins. */
-    var start: Int = borders.first()
-    /** Where that cluster ends. */
-    var end: Int = borders.next()
-    // What:     `BreakIterator.DONE` is the value `next()` returns after the last border.
-    while (end != BreakIterator.DONE) {
-        /** One character as a reader sees it, which may be several code points. */
-        val cluster: String = text.substring(start, end)
-        // What:     `codePoints()` walks whole Unicode characters; `allMatch` is TS's `every`.
-        /** True when the cluster shows nothing. */
-        val blank: Boolean = cluster.codePoints().allMatch { point ->
-            Character.isWhitespace(point) || Character.isSpaceChar(point) ||
-                Character.isISOControl(point) || point in INVISIBLE
-        }
-        if (!blank) {
-            return cluster
-        }
-        start = end
-        end = borders.next()
-    }
-    return ""
 }
 
 /**

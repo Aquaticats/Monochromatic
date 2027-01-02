@@ -806,6 +806,8 @@ export component AppWindow inherits Window {
     // Both player layouts are hidden while Settings or its editor is open: those pages draw over them, and the wide
     // Settings fades its right pane in over the bare canvas, so no player control shows through or takes a stray click.
     VerticalLayout {
+        // The folded column spans the window, so its lists and panel take the window's width rather than their preferred width.
+        width: root.width;
         // Once Search has faded in over the whole window, nothing of the player under it can be reached or read out.
         visible: !root.unfolded && (root.route == 0 || (root.route == 1 && root.page-enter < 1));
         folded-header := CoverTopRow {

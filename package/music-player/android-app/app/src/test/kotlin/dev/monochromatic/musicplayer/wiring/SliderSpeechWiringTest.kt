@@ -2,12 +2,11 @@
 
 package dev.monochromatic.musicplayer.wiring
 
+import android.content.Context
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.ViewRootForTest
@@ -21,14 +20,21 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.swipeRight
-import dev.monochromatic.musicplayer.TransportDeckActions
-import dev.monochromatic.musicplayer.TransportDeckModel
-import dev.monochromatic.musicplayer.queue.PlaybackMode
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import dev.monochromatic.musicplayer.FeedbackHostState
+import dev.monochromatic.musicplayer.PlayerController
+import dev.monochromatic.musicplayer.ReportingAudioEngine
+import dev.monochromatic.musicplayer.SessionStore
+import dev.monochromatic.musicplayer.SweepProgress
+import dev.monochromatic.musicplayer.Track
+import dev.monochromatic.musicplayer.core.TemplateKind
+import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
-import dev.monochromatic.musicplayer.transportDeck
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -97,56 +103,74 @@ internal fun talkBackNodes(view: View): List<TalkBackNode> {
 
 /** The progress-slider nodes TalkBack can stop at among [this] accessibility nodes. */
 internal fun List<TalkBackNode>.seekBars(): List<TalkBackNode> =
-    filter { node -> node.info.className?.toString() == SEEK_BAR_CLASS }
+    filter { node -> node.info.className?.toString() == SEEK_BAR_CLASS && node.info.isVisibleToUser }
 
-/** A deck snapshot of [durationSec] seconds with its playhead at [positionSec]. */
-private fun song(
+/** One shown player window and the controller driving its panel. */
+private class ShownDeck(
+    /** Test rule hosting the window. */
+    val rule: androidx.compose.ui.test.junit4.ComposeContentTestRule,
+    /** Controller whose song the panel names and seeks. */
+    val controller: PlayerController,
+    /** Engine that reports the song's place and length. */
+    val engine: ReportingAudioEngine,
+    /** Compose view Android answers accessibility requests from. */
+    val view: View,
+) {
+    /** Moves the playhead to [seconds] and waits for the window's progress poll. */
+    fun advancePosition(seconds: Double) {
+        rule.runOnIdle { engine.positionSecValue = seconds }
+        rule.mainClock.advanceTimeBy(250L)
+        rule.waitForIdle()
+    }
+
+    /** Changes the song's length to [seconds] and waits for the window's progress poll. */
+    fun setDuration(seconds: Double) {
+        rule.runOnIdle { engine.durationSecValue = seconds }
+        rule.mainClock.advanceTimeBy(250L)
+        rule.waitForIdle()
+    }
+}
+
+/** Shows the real player host over a song of [durationSec] seconds at [positionSec], or over no library while disabled. */
+private fun showDeck(
+    rule: androidx.compose.ui.test.junit4.ComposeContentTestRule,
     durationSec: Double = SONG_SEC,
     positionSec: Double = POSITION_SEC,
     enabled: Boolean = true,
     playing: Boolean = true,
-): TransportDeckModel = TransportDeckModel(
-    title = "Title",
-    subtitle = "1 of 2",
-    positionSec = positionSec,
-    durationSec = durationSec,
-    playing = playing,
-    mode = PlaybackMode.IN_ORDER,
-    shuffleFolderLabel = "Folder",
-    folderLabel = "Folder",
-    enabled = enabled,
-)
-
-/** Deck actions that report each seek to [onSeek]. */
-private fun recordingActions(onSeek: (Double) -> Unit): TransportDeckActions = TransportDeckActions(
-    onSeek = onSeek,
-    onPrevious = {},
-    onTogglePlay = {},
-    onNext = {},
-    onSelectMode = {},
-    onRevealFolder = {},
-    onRevealPlaying = {},
-)
-
-/** Shows [model] in the app theme and returns the Compose view Android gives accessibility nodes for. */
-private fun showDeck(
-    rule: androidx.compose.ui.test.junit4.ComposeContentTestRule,
-    model: () -> TransportDeckModel,
-    onSeek: (Double) -> Unit,
-): View {
+): ShownDeck {
+    /** Engine double that reports the set place and length. */
+    val engine = ReportingAudioEngine()
+    /** Controller over that engine. */
+    val controller = PlayerController(engine)
+    if (enabled) {
+        controller.openLibrary(
+            listOf(
+                Track(uri = "content://invented/slider/title", displayPath = "Folder/Title.mp3"),
+                Track(uri = "content://invented/slider/other", displayPath = "Folder/Other.mp3"),
+            ),
+        )
+        if (playing) controller.playIndex(0) else controller.selectIndex(0)
+    }
+    engine.durationSecValue = durationSec
+    engine.positionSecValue = positionSec
     rule.setContent {
         playerTheme {
-            transportDeck(
-                model = model(),
-                actions = recordingActions(onSeek),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            Box(modifier = Modifier.requiredSize(width = 411.dp, height = 891.dp)) {
+                playerHost(
+                    controller = controller,
+                    feedback = FeedbackHostState(),
+                    onChooseFolder = { },
+                )
+            }
         }
     }
     rule.waitForIdle()
-    /** Root semantics node of the rendered screen. */
+    /** Root semantics node of the rendered window. */
     val root = rule.onRoot().fetchSemanticsNode()
-    return (root.root as ViewRootForTest).view
+    /** Compose view Android answers accessibility requests from. */
+    val view = (root.root as ViewRootForTest).view
+    return ShownDeck(rule = rule, controller = controller, engine = engine, view = view)
 }
 
 /** The wrapper test class for the position slider's Android accessibility nodes and input paths. */
@@ -154,19 +178,27 @@ private fun showDeck(
 @Config(qualifiers = COVER_LIGHT)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SliderSpeechWiringTest {
-    /** Compose test rule that hosts each case's deck. */
+    /** Compose test rule that hosts each case's window. */
     @get:Rule
     val composeTestRule = createComposeRule()
+
+    /** Puts the process's saved settings into the shape every case expects. */
+    @Before
+    fun resetProcessState() {
+        /** Application context whose saved template the host reads. */
+        val context: Context = ApplicationProvider.getApplicationContext()
+        SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(ext)\$")
+        SessionStore.saveAutoPlayOnSelect(context, enabled = false)
+        SweepProgress.reset()
+    }
 
     /** TalkBack sees one slider stop, on the slider node itself, carrying its name and the deck's times. */
     @Test(timeout = CASE_LIMIT_MS)
     fun thePositionSliderIsOneStopWithItsNameAndTime() {
-        /** Seek requests made by the deck. */
-        val sought: MutableList<Double> = mutableListOf()
-        /** Compose view Android answers accessibility requests from. */
-        val view: View = showDeck(composeTestRule, { song() }, { seconds -> sought += seconds })
+        /** The shown window and its controller. */
+        val shown: ShownDeck = showDeck(composeTestRule)
         /** All nodes Android gives TalkBack. */
-        val tree: List<TalkBackNode> = talkBackNodes(view)
+        val tree: List<TalkBackNode> = talkBackNodes(shown.view)
         /** Progress-slider nodes in the tree. */
         val sliders: List<TalkBackNode> = tree.seekBars()
         assertEquals("the screen has one slider", 1, sliders.size)
@@ -191,16 +223,16 @@ class SliderSpeechWiringTest {
     /** A switched-off position slider still reads as one stop with its name, time and disabled state. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aDisabledPositionSliderIsOneStopWithItsNameAndTime() {
-        /** Seek requests made by the deck. */
-        val sought: MutableList<Double> = mutableListOf()
-        /** Compose view Android answers accessibility requests from. */
-        val view: View = showDeck(
-            composeTestRule,
-            { song(durationSec = 0.0, positionSec = 0.0, enabled = false, playing = false) },
-            { seconds -> sought += seconds },
+        /** The shown window and its controller. */
+        val shown: ShownDeck = showDeck(
+            rule = composeTestRule,
+            durationSec = 0.0,
+            positionSec = 0.0,
+            enabled = false,
+            playing = false,
         )
         /** All nodes Android gives TalkBack. */
-        val tree: List<TalkBackNode> = talkBackNodes(view)
+        val tree: List<TalkBackNode> = talkBackNodes(shown.view)
         /** The position slider's Android node. */
         val slider: AccessibilityNodeInfo = tree.seekBars().single().info
         assertEquals(TRACK_POSITION, slider.contentDescription?.toString())
@@ -217,21 +249,18 @@ class SliderSpeechWiringTest {
     /** The screen reader's step moves the position by a useful part of both a three-minute and a one-hour song. */
     @Test(timeout = CASE_LIMIT_MS)
     fun thePositionSliderStepsThroughTheScreenReadersActionsInBothSongLengths() {
-        /** Seek requests made by the deck. */
-        val sought: MutableList<Double> = mutableListOf()
-        /** Current deck snapshot, changed between the two song lengths. */
-        val model = mutableStateOf(song(durationSec = THREE_MINUTE_SONG_SEC, positionSec = 0.0))
-        /** Compose view Android answers accessibility requests from. */
-        val view: View = showDeck(composeTestRule, { model.value }, { seconds -> sought += seconds })
+        /** The shown window and its controller. */
+        val shown: ShownDeck = showDeck(composeTestRule, durationSec = THREE_MINUTE_SONG_SEC, positionSec = 0.0)
         for (durationSec in listOf(THREE_MINUTE_SONG_SEC, ONE_HOUR_SONG_SEC)) {
-            model.value = song(durationSec = durationSec, positionSec = 0.0)
-            composeTestRule.waitForIdle()
+            shown.setDuration(durationSec)
+            shown.advancePosition(0.0)
+            shown.engine.seeks.clear()
             /** The slider's node at the start of the song. */
-            val slider: TalkBackNode = talkBackNodes(view).seekBars().single()
+            val slider: TalkBackNode = talkBackNodes(shown.view).seekBars().single()
             composeTestRule.runOnUiThread {
                 assertTrue(
                     "the screen reader moves the position forward",
-                    view.accessibilityNodeProvider.performAction(
+                    shown.view.accessibilityNodeProvider.performAction(
                         slider.id,
                         AccessibilityNodeInfo.ACTION_SCROLL_FORWARD,
                         null,
@@ -241,15 +270,14 @@ class SliderSpeechWiringTest {
             composeTestRule.waitForIdle()
             /** Expected step across this song. */
             val expectedStep: Double = durationSec / SCREEN_READER_STEPS_ACROSS_SONG
-            assertEquals("forward step in a $durationSec second song", expectedStep, sought.last(), 0.01)
-            model.value = song(durationSec = durationSec, positionSec = durationSec)
-            composeTestRule.waitForIdle()
+            assertEquals("forward step in a $durationSec second song", expectedStep, shown.engine.seeks.last(), 0.01)
+            shown.advancePosition(durationSec)
             /** The slider's node at the end of the song. */
-            val endSlider: TalkBackNode = talkBackNodes(view).seekBars().single()
+            val endSlider: TalkBackNode = talkBackNodes(shown.view).seekBars().single()
             composeTestRule.runOnUiThread {
                 assertTrue(
                     "the screen reader moves the position back",
-                    view.accessibilityNodeProvider.performAction(
+                    shown.view.accessibilityNodeProvider.performAction(
                         endSlider.id,
                         AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD,
                         null,
@@ -260,7 +288,7 @@ class SliderSpeechWiringTest {
             assertEquals(
                 "backward step in a $durationSec second song",
                 durationSec - expectedStep,
-                sought.last(),
+                shown.engine.seeks.last(),
                 0.01,
             )
         }
@@ -269,52 +297,37 @@ class SliderSpeechWiringTest {
     /** Keyboard keys and a finger still move the position slider. */
     @Test(timeout = CASE_LIMIT_MS)
     fun thePositionSliderKeepsItsKeyboardAndFingerMoves() {
-        /** Seek requests made by the deck. */
-        val sought: MutableList<Double> = mutableListOf()
-        /** Deck snapshot whose playhead follows the last seek. */
-        val model = mutableStateOf(song())
-        /** Compose view Android answers accessibility requests from. */
-        val view: View = showDeck(
-            composeTestRule,
-            { model.value },
-            { seconds ->
-                sought += seconds
-                model.value = model.value.copy(positionSec = seconds)
-            },
-        )
+        /** The shown window and its controller. */
+        val shown: ShownDeck = showDeck(composeTestRule)
+        shown.engine.seeks.clear()
         /** The position slider found through what it says. */
         val slider = composeTestRule.onNodeWithContentDescription(TRACK_POSITION)
         slider.requestFocus()
         slider.assertIsFocused()
         slider.performKeyInput { pressKey(Key.DirectionRight) }
         composeTestRule.waitForIdle()
-        assertTrue("the arrow key moved the position forward", sought.last() > POSITION_SEC)
+        assertTrue("the arrow key moved the position forward", shown.engine.seeks.last() > POSITION_SEC)
         slider.performKeyInput { pressKey(Key.MoveHome) }
         composeTestRule.waitForIdle()
-        assertEquals("Home went to the song's start", 0.0, sought.last(), 0.01)
+        assertEquals("Home went to the song's start", 0.0, shown.engine.seeks.last(), 0.01)
         slider.performTouchInput { swipeRight() }
         composeTestRule.waitForIdle()
-        assertTrue("a finger swipe moved the position", sought.last() > 0.0)
-        assertEquals("the slider stays one node", 1, talkBackNodes(view).seekBars().size)
+        assertTrue("a finger swipe moved the position", shown.engine.seeks.last() > 0.0)
+        assertEquals("the slider stays one node", 1, talkBackNodes(shown.view).seekBars().size)
     }
 
     /** Without TalkBack's focus, a playing position slider follows the song and keeps its spoken name. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aPlayingPositionSliderKeepsItsSpokenNameWhileItsTimeAdvances() {
-        /** Seek requests made by the deck. */
-        val sought: MutableList<Double> = mutableListOf()
-        /** Deck snapshot whose playhead advances between frames. */
-        val model = mutableStateOf(song(positionSec = 1.0))
-        /** Compose view Android answers accessibility requests from. */
-        val view: View = showDeck(composeTestRule, { model.value }, { seconds -> sought += seconds })
+        /** The shown window and its controller. */
+        val shown: ShownDeck = showDeck(composeTestRule, positionSec = 1.0)
         /** Slider node before the time advances. */
-        val before: AccessibilityNodeInfo = talkBackNodes(view).seekBars().single().info
+        val before: AccessibilityNodeInfo = talkBackNodes(shown.view).seekBars().single().info
         assertEquals(TRACK_POSITION, before.contentDescription?.toString())
         assertEquals("0:01 of 0:12", before.stateDescription?.toString())
-        model.value = song(positionSec = 2.0)
-        composeTestRule.waitForIdle()
+        shown.advancePosition(2.0)
         /** Slider node after the time advances. */
-        val after: AccessibilityNodeInfo = talkBackNodes(view).seekBars().single().info
+        val after: AccessibilityNodeInfo = talkBackNodes(shown.view).seekBars().single().info
         assertEquals("the name does not change with the playhead", TRACK_POSITION, after.contentDescription?.toString())
         assertEquals("0:02 of 0:12", after.stateDescription?.toString())
         /** Compose semantics of the slider, to check it is not a live region. */
