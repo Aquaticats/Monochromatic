@@ -475,6 +475,65 @@ private fun DrawScope.drawSlintBackground(state: RectangleState, density: Float)
 // ```
 val LocalSlintBoxScope = compositionLocalOf<BoxScope?> { null }
 
+// What: `fun slintRectangleShows(state)` says whether a rectangle's own fill, border, shadow or opacity can paint.
+// Why: a component whose whole drawing is one transparent rectangle composes nothing while it shows nothing, so a row's
+// hover layer costs nothing at rest and still paints while its fade runs.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function slintRectangleShows(state: RectangleState): boolean {
+//   if (state.opacity.value <= 0) return false;
+//   const background = state.background.value;
+//   if (!(background instanceof SolidColor) || background.value.alpha > 0) return true;
+//   if (state.borderWidth.value > 0) {
+//     const border = state.borderColor.value;
+//     if (!(border instanceof SolidColor) || border.value.alpha > 0) return true;
+//   }
+//   return state.dropShadowColor.value.alpha > 0;
+// }
+// ```
+fun slintRectangleShows(state: RectangleState): Boolean {
+    // A fully transparent element paints nothing at all.
+    if (state.opacity.value <= 0f) return false
+    // A gradient brush or a fill with any alpha paints.
+    val background = state.background.value
+    if (background !is SolidColor || background.value.alpha > 0f) return true
+    // A border paints only when it has a width and a visible colour.
+    if (state.borderWidth.value > 0f) {
+        val border = state.borderColor.value
+        if (border !is SolidColor || border.value.alpha > 0f) return true
+    }
+    // A drop shadow with any alpha paints behind the fill.
+    return state.dropShadowColor.value.alpha > 0f
+}
+
+// What: `@Composable fun SlintShownComponent(state, drawsItselfOnly, content)` calls a drawing-only component's view
+// only while it shows something.
+// Why: a ring without focus and a hover layer at rest draw nothing, so composing them for every row cost a composition
+// each; the reads stay in this composable scope, so a fade recomposes only this guard and the layer it shows.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// @Composable function SlintShownComponent(state: ItemState, drawsItselfOnly: boolean, content: () => void) {
+//   if (!state.visible.value) return;
+//   if (drawsItselfOnly && state instanceof RectangleState && !slintRectangleShows(state)) return;
+//   content();
+// }
+// ```
+@Composable
+fun SlintShownComponent(
+    state: ItemState,
+    // True when the component has no written child, so its own rectangle is all it draws.
+    drawsItselfOnly: Boolean,
+    content: @Composable () -> Unit,
+) {
+    // A hidden component draws nothing, takes no presses and has no screen-reader place.
+    if (!state.visible.value) return
+    // A transparent component with no children draws nothing either, while an animated fill keeps it composed until it fades out.
+    if (drawsItselfOnly && state is RectangleState && !slintRectangleShows(state)) return
+    content()
+}
+
 // What: `@Composable fun SlintComponent(state, modifier, content)` wraps a component's written children.
 // Why: it draws the root's background and border, tracks its assigned size and applies root semantics.
 //

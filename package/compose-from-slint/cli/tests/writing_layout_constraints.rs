@@ -298,3 +298,42 @@ fn a_component_inheriting_a_layout_is_placed_once() {
         "text: {text}"
     );
 }
+
+// What: `a_drawing_only_component_is_composed_only_while_it_shows` checks the guard written around a component that
+// draws only rectangles.
+// Why: a row holds a hover layer at rest and a ring without focus; both draw nothing, so composing them cost every row
+// a composition each, while a component with a child of another kind must keep being composed.
+#[test]
+fn a_drawing_only_component_is_composed_only_while_it_shows() {
+    // A disposable folder for the fixture.
+    let folder = fixture_folder();
+    // Path of the fixture file.
+    let fixture = folder.path().join("fixture.slint");
+    // One transparent leaf shade, one visibility-bound shape with a rectangle child, and one component holding text.
+    let source = "component Shade inherits Rectangle {\n    background: transparent;\n}\n\ncomponent Ring inherits Rectangle {\n    in property <bool> on: false;\n    visible: root.on;\n    background: transparent;\n    Rectangle {\n        width: 4px;\n        height: 4px;\n        background: red;\n    }\n}\n\ncomponent Label inherits Rectangle {\n    background: transparent;\n    Text {\n        text: \"x\";\n    }\n}\n\nexport component GuardWindow inherits Window {\n    width: 100px;\n    height: 100px;\n    Shade { width: 10px; height: 10px; }\n    Ring { width: 10px; height: 10px; }\n    Label { width: 10px; height: 10px; }\n}\n";
+    // Write the fixture.
+    std::fs::write(&fixture, source).expect("writing the fixture");
+    // Generate it; a refusal panics with its text.
+    let files = window_to_kotlin(&options_for(fixture)).expect("the fixture must be written");
+    // Text of the window component alone.
+    let text = files
+        .iter()
+        .find(|(path, _text)| return path.ends_with("GuardWindow.kt"))
+        .map(|(_path, text)| return text.clone())
+        .expect("the window must be written");
+    // The leaf shade checks its own transparent rectangle and the shape with a child checks only its visibility.
+    assert!(
+        text.contains("SlintShownComponent(state.shade, drawsItselfOnly = true) {"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("SlintShownComponent(state.ring, drawsItselfOnly = false) {"),
+        "text: {text}"
+    );
+    // The component holding text is still composed directly, because its text draws even over a transparent root.
+    assert!(text.contains("Label(state.label)"), "text: {text}");
+    assert!(
+        !text.contains("SlintShownComponent(state.label"),
+        "text: {text}"
+    );
+}
