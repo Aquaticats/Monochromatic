@@ -916,6 +916,7 @@ fn the_commit_service_takes_connections_in_every_state_the_shared_check_names() 
             ask_to_end: &ask_to_end,
             serves_at_once: 4,
             bound: Some(PATIENCE),
+            left_out_states: &[],
         };
         a_server_always_takes_connections(server)
     };

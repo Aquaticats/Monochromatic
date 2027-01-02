@@ -47,10 +47,7 @@ use ide_app::{
     workspace::Workspace,
 };
 /// Toolkit handles bridge owned Rust state to the window.
-use slint::{
-    ComponentHandle,
-    SharedString,
-};
+use slint::ComponentHandle;
 /// Callbacks need the same document without cross-thread Arc/Mutex overhead.
 use std::{
     cell::RefCell,
@@ -222,7 +219,7 @@ pub fn run(options: Options) -> anyhow::Result<()> {
     );
     window.set_source_available(file_path.is_some());
     let state = Rc::new(RefCell::new(State::new(&source, file_path)));
-    window.set_file_label(SharedString::from(label));
+    super::file_label::show(&window, &label);
     bind_pointer(&window, &state);
     bind_viewport(&window, &state);
     minimap::bind(&window, &state);

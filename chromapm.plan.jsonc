@@ -189,6 +189,7 @@
         "cargo-clippy",
         "cargo-fmt",
         "clippy-driver",
+        "rust-analyzer",
         "rust-gdb",
         "rust-gdbgui",
         "rust-lldb",
@@ -202,7 +203,10 @@
           "rust-src",
           "llvm-tools",
           "rustc-dev",
-          "rustfmt"
+          "rustfmt",
+          // The language server of every Rust file in the IDE (package/ide/app). Without it rustup's own
+          // `rust-analyzer` stands on PATH and only says "Unknown binary".
+          "rust-analyzer"
         ],
         "rustTargets": [
           "aarch64-linux-android",
@@ -571,6 +575,14 @@
         "asset": "tombi-cli-*"
       }
     },
+    // The language server of Python files in the IDE (package/ide/app): hover, definition and type errors.
+    "ty": {
+      "request": "github:astral-sh/ty@latest",
+      "route": "bin-sourced",
+      "bins": [
+        "ty"
+      ]
+    },
     // Linux only: the release's `marksman-macos` asset names no CPU, so it is not recorded as a macOS arm64 row.
     "marksman": {
       "request": "github:artempyanykh/marksman@latest",
@@ -603,8 +615,11 @@
         "zizmor"
       ]
     },
+    // `next` until a stable release above 2.0.0 is `latest`: 2.0.0 and 1.25.0 import `vscode-languageserver-protocol`
+    // without declaring it and exit before they answer (redhat-developer/yaml-language-server issue 1421, fixed on
+    // `next`; both tried on 2027-01-02). Go back to `@latest` then.
     "npm:yaml-language-server": {
-      "request": "npm:yaml-language-server@latest",
+      "request": "npm:yaml-language-server@next",
       "route": "pnpm",
       "bins": [
         "yaml-language-server"
