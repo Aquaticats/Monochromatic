@@ -328,7 +328,10 @@ fn hands_over_an_unanswered_command_for_every_provider() {
             UNANSWERED_COMMAND,
             "--only-what-changed",
         ];
+        // What:     start it inside the fake checkout.
+        // Why:      a call goes to the TypeScript program of the checkout its caller stands in.
         let output: Output = Command::new(checkout.mvm.as_path())
+            .current_dir(checkout.root.path())
             .args(arguments)
             .env_clear()
             .env("PATH", node_bin.as_os_str())
