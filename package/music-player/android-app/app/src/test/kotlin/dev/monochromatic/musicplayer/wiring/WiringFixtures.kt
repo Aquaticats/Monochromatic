@@ -37,7 +37,6 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.LayoutDirection
 import dev.monochromatic.musicplayer.CURRENT_TRACK_STATE_DESCRIPTION
-import dev.monochromatic.musicplayer.FOLDER_PICKER_TAG
 import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.TRANSPORT_DECK_TAG
 import dev.monochromatic.musicplayer.Track
@@ -166,8 +165,8 @@ internal fun rowNameHolds(text: String): SemanticsMatcher = SemanticsMatcher("ro
     names.any { name -> name.contains(text) }
 } and inTrackList()
 
-/** Names the folder names area carries: the app's own picker, and the picker of each form of the generated window. */
-internal val FOLDER_PICKER_TAGS: List<String> = listOf(FOLDER_PICKER_TAG, "folder-picker-folded", "folder-picker-unfolded")
+/** Names the folder names area carries: the picker of each form of the generated window. */
+internal val FOLDER_PICKER_TAGS: List<String> = listOf("folder-picker-folded", "folder-picker-unfolded")
 
 /** Names the player panel carries: the app's own, and each place where the generated window stands it. */
 internal val DECK_TAGS: List<String> = listOf(TRANSPORT_DECK_TAG, "deck", "side-deck", "card-deck")

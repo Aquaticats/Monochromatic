@@ -3,7 +3,7 @@
 // the pane, and the keyboard ring lies inside that box with its gap to the text.
 
 // What:     `package ...wiring` groups the Robolectric Compose tests, which share the fixtures of this package.
-// Why:      The cases reach `trackListPane`, `unfoldedTrackHeader` and the composition locals of the app module.
+// Why:      The cases reach `trackListPane`, the generated unfolded track header and the composition locals of the app module.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -11,12 +11,17 @@
 // ```
 package dev.monochromatic.musicplayer.wiring
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
@@ -27,7 +32,9 @@ import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -44,16 +51,21 @@ import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.LayoutDirection
+import dev.monochromatic.musicplayer.LocalPaneStartClearance
 import dev.monochromatic.musicplayer.LocalPlayingIndex
 import dev.monochromatic.musicplayer.LocalThemePalette
+import dev.monochromatic.musicplayer.generated.UnfoldedTrackHeader
+import dev.monochromatic.musicplayer.generated.UnfoldedTrackHeaderState
+import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow
 import dev.monochromatic.musicplayer.core.PaneClearance
 import dev.monochromatic.musicplayer.core.TrackListEntry
 import dev.monochromatic.musicplayer.core.TrackRowModel
 import dev.monochromatic.musicplayer.core.leftPaneClearance
 import dev.monochromatic.musicplayer.core.rightPaneClearance
+import dev.monochromatic.musicplayer.deckLabelAnswers
+import dev.monochromatic.musicplayer.generatedScreenHost
 import dev.monochromatic.musicplayer.paneClearanceProvider
 import dev.monochromatic.musicplayer.trackListPane
-import dev.monochromatic.musicplayer.unfoldedTrackHeader
 import dev.monochromatic.musicplayer.theme.RoleSet
 import dev.monochromatic.musicplayer.theme.Srgb8
 import dev.monochromatic.musicplayer.theme.fromRgbInt
@@ -186,6 +198,37 @@ class RowAlignmentWiringTest {
         row(3, titleOf(3)),
     )
 
+    /** Draws the generated unfolded track header with [folderTitle] under the pane's clearance. */
+    @Composable
+    private fun paneHeader(folderTitle: String) {
+        /** Room the pane title keeps from the pane's start edge beside a crease. */
+        val startInsetDp: Float = LocalPaneStartClearance.current.value
+        /** The generated right pane header's state, kept across redraws. */
+        val state: UnfoldedTrackHeaderState = remember {
+            UnfoldedTrackHeaderState().apply {
+                this.folderTitle.value = folderTitle
+                this.showTitle.value = folderTitle.isNotEmpty()
+                this.showSearch.value = true
+                this.startInset.value = startInsetDp
+            }
+        }
+        /** Height of the header row, including any system inset and lying-fold strip. */
+        val totalHeightDp: Float = state.height.value
+        SideEffect {
+            if (state.folderTitle.value != folderTitle) state.folderTitle.value = folderTitle
+            if (state.showTitle.value != folderTitle.isNotEmpty()) state.showTitle.value = folderTitle.isNotEmpty()
+            if (state.startInset.value != startInsetDp) state.startInset.value = startInsetDp
+        }
+        generatedScreenHost(fold = flatCrease()) {
+            deckLabelAnswers(widthBeforeLayout = LocalWindowInfo.current.containerDpSize.width.value)
+            CompositionLocalProvider(LocalSlintFocusWholeWindow provides false) {
+                Box(modifier = Modifier.fillMaxWidth().height(totalHeightDp.dp)) {
+                    UnfoldedTrackHeader(state, Modifier.fillMaxWidth().height(totalHeightDp.dp))
+                }
+            }
+        }
+    }
+
     /**
      * Shows the pane under [clearance] with [shownEntries] and the header, at [fontScale] and in [direction], and waits
      * for its first frames.
@@ -208,7 +251,7 @@ class RowAlignmentWiringTest {
                     seenFontScale = LocalDensity.current.fontScale
                     paneClearanceProvider(clearance = clearance) {
                         Column(modifier = Modifier.fillMaxSize()) {
-                            unfoldedTrackHeader(folderTitle = PANE_TITLE, onSettings = { }, onSearch = { })
+                            paneHeader(folderTitle = PANE_TITLE)
                             trackListPane(
                                 entries = shownEntries,
                                 onPlay = { },

@@ -275,7 +275,6 @@ import dev.monochromatic.musicplayer.FEEDBACK_MESSAGE_TAG
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
-import dev.monochromatic.musicplayer.feedbackDismissDescription
 import dev.monochromatic.musicplayer.feedbackFolderOpenFailed
 import dev.monochromatic.musicplayer.feedbackPartTag
 import dev.monochromatic.musicplayer.playerHost
@@ -476,16 +475,17 @@ class FeedbackOverlayWiringTest {
         composeTestRule.waitForIdle()
     }
 
-    // What:     `private fun hasFocusedDismiss(kind)` asks whether the dismiss control for [kind] holds focus.
+    // What:     `private fun hasFocusedDismiss(description)` asks whether the dismiss control with that spoken name
+    //           holds focus.
     // Why:      The Tab walk ends on the control a person reaches and activates.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const hasFocusedDismiss = (kind) => document.activeElement === getByLabelText(dismissText(kind));
+    // const hasFocusedDismiss = (description) => document.activeElement === getByLabelText(description);
     // ```
-    /** True when the dismiss control whose spoken description names [kind] holds keyboard focus. */
-    private fun hasFocusedDismiss(kind: FeedbackKind): Boolean = composeTestRule
-        .onAllNodes(isFocused() and hasContentDescription(feedbackDismissDescription(kind)))
+    /** True when the dismiss control whose spoken description is [description] holds keyboard focus. */
+    private fun hasFocusedDismiss(description: String): Boolean = composeTestRule
+        .onAllNodes(isFocused() and hasContentDescription(description))
         .fetchSemanticsNodes()
         .isNotEmpty()
 
@@ -626,11 +626,11 @@ class FeedbackOverlayWiringTest {
             .size
         /** Tab presses made so far. */
         var presses = 0
-        while (presses < targets && !hasFocusedDismiss(FeedbackKind.ERROR)) {
+        while (presses < targets && !hasFocusedDismiss("Dismiss message")) {
             pressTab()
             presses += 1
         }
-        assertTrue("Tab reaches the error's dismiss control", hasFocusedDismiss(FeedbackKind.ERROR))
+        assertTrue("Tab reaches the error's dismiss control", hasFocusedDismiss("Dismiss message"))
         assertNull(
             "an error card whose dismiss control holds the keyboard schedules no expiry",
             feedback.queue.nextExpiryMs(),
@@ -703,8 +703,9 @@ class FeedbackOverlayWiringTest {
             LiveRegionMode.Polite,
             textNode(error.id).config[SemanticsProperties.LiveRegion],
         )
+        // The window speaks these names from `overlays.slint`'s name-dismiss-by-kind expression.
         composeTestRule
-            .onNodeWithContentDescription(feedbackDismissDescription(FeedbackKind.ERROR), useUnmergedTree = true)
+            .onNodeWithContentDescription("Dismiss message", useUnmergedTree = true)
             .performClick()
         composeTestRule.waitForIdle()
         assertTrue(
@@ -741,7 +742,7 @@ class FeedbackOverlayWiringTest {
             .assertWidthIsAtLeast(TOUCH_TARGET_DP.dp)
             .assertHeightIsAtLeast(TOUCH_TARGET_DP.dp)
         composeTestRule.onNodeWithContentDescription(
-            feedbackDismissDescription(FeedbackKind.ERROR),
+            "Dismiss message",
             useUnmergedTree = true,
         )
             .assertWidthIsAtLeast(TOUCH_TARGET_DP.dp)
@@ -759,7 +760,7 @@ class FeedbackOverlayWiringTest {
                 .fetchSemanticsNodes().isEmpty(),
         )
         composeTestRule.onNodeWithContentDescription(
-            feedbackDismissDescription(FeedbackKind.UNDO),
+            "Dismiss Undo message",
             useUnmergedTree = true,
         ).performClick()
         composeTestRule.waitForIdle()
@@ -846,7 +847,7 @@ class FeedbackOverlayWiringTest {
             .fetchSemanticsNode().boundsInRoot
         /** Placed box of the dismiss control in right-to-left reading. */
         val dismiss = composeTestRule
-            .onNodeWithContentDescription(feedbackDismissDescription(FeedbackKind.UNDO), useUnmergedTree = true)
+            .onNodeWithContentDescription("Dismiss Undo message", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
         /** Root window bounds in root pixels. */
         val window = composeTestRule.onRoot().fetchSemanticsNode().boundsInRoot
@@ -1280,15 +1281,15 @@ class FeedbackOverlayWiringTest {
         showMessage(undo)
         showMessage(error)
         composeTestRule.onNodeWithContentDescription(
-            feedbackDismissDescription(FeedbackKind.UNDO),
+            "Dismiss Undo message",
             useUnmergedTree = true,
         ).assertExists()
         composeTestRule.onNodeWithContentDescription(
-            feedbackDismissDescription(FeedbackKind.NOTICE),
+            "Dismiss notice",
             useUnmergedTree = true,
         ).assertExists()
         composeTestRule.onNodeWithContentDescription(
-            feedbackDismissDescription(FeedbackKind.ERROR),
+            "Dismiss message",
             useUnmergedTree = true,
         ).assertExists()
     }

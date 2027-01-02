@@ -2,7 +2,7 @@
 // list, in the folder list and in the pane title, at 100, 130 and 200 percent text.
 
 // What:     `package ...wiring` places this Robolectric Compose test beside the other rendered app tests.
-// Why:      the song list, folder list and pane titles are the app's own Compose screens.
+// Why:      the song list, folder list and pane titles are drawn by the app's real window from the shared Slint files.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -30,24 +30,6 @@ import android.content.res.Configuration
 // ```
 import androidx.activity.ComponentActivity
 
-// What:     `import androidx.compose.foundation.layout.fillMaxSize` fills the test surface.
-// Why:      the folder picker and pane title fill the window they are given.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { fillMaxSize } from '@compose/foundation/layout';
-// ```
-import androidx.compose.foundation.layout.fillMaxSize
-
-// What:     `import androidx.compose.material3.Surface` paints the test window behind a screen.
-// Why:      the folder picker is drawn on a plain Material surface.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { Surface } from '@compose/material3';
-// ```
-import androidx.compose.material3.Surface
-
 // What:     `import androidx.compose.runtime.CompositionLocalProvider` supplies the test density.
 // Why:      a system text-size change arrives as a new density around the standing screen.
 //
@@ -59,15 +41,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-
-// What:     `import androidx.compose.ui.Modifier` sets the surface's fill.
-// Why:      the test windows need a measured parent.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { Modifier } from '@compose/ui';
-// ```
-import androidx.compose.ui.Modifier
 
 // What:     `import androidx.compose.ui.platform.LocalDensity` carries the density the screens draw in.
 // Why:      the same density the app sees drives each screen's drawn sp sizes.
@@ -89,10 +62,11 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 
 // What:     `import androidx.compose.ui.unit.Density` and `sp` build the test density and base sizes.
@@ -114,22 +88,21 @@ import androidx.compose.ui.unit.sp
 // ```
 import androidx.test.core.app.ApplicationProvider
 
-// What:     the app's real screens and players.
+// What:     the app's real host and window.
 // Why:      the checks read what a listener sees on the real screens.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { folderPickerPane, playerHost, playerTheme, FeedbackHostState, PlayerController, ReportingAudioEngine } from '../index';
+// import { Track, playerHost, playerTheme, FeedbackHostState, PlayerController, ReportingAudioEngine } from '../index';
 // ```
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
+import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.core.libraryDisplayName
-import dev.monochromatic.musicplayer.core.railFor
-import dev.monochromatic.musicplayer.folderPickerPane
+import dev.monochromatic.musicplayer.folderTriggerContentDescription
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
-import dev.monochromatic.musicplayer.unfoldedFoldersHeader
 
 // What: JUnit and Robolectric draw the screens on the host JVM.
 // Why: the checks read real drawn text sizes under Android's text curve.
@@ -166,7 +139,7 @@ private const val KEY_GROUP_HEADING: String = "text_size_group_heading_px"
 private const val KEY_FOLDER_NAME: String = "text_size_folder_name_px"
 private const val KEY_TRACK_TITLE: String = "text_size_track_title_px"
 
-/** Draws the app's handwritten screens at three system text scales and checks their chosen sizes. */
+/** Draws the app's real window at three system text scales and checks its chosen sizes. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = COVER_LIGHT)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -268,6 +241,13 @@ class ChosenTextSizesFollowSystemScaleWiringTest {
     @Test
     fun folderListNamesKeepTheirChosenSizeTimesTheSystemScale() {
         clearStoredSizes()
+        controller.openLibrary(
+            listOf(
+                Track(uri = "content://invented/aster/0", displayPath = "Aster Vale/${titleOf(0)}.mp3"),
+                Track(uri = "content://invented/other/1", displayPath = "Another folder/${titleOf(1)}.mp3"),
+            ),
+        )
+        controller.selectPage(controller.uiState.pageLabels.indexOf("Aster Vale"))
         // System text scale the standing folder list follows.
         val scale = mutableStateOf(CHOSEN_TEXT_SCALES.first())
         // Density at the current scale, replaced while the list stands.
@@ -275,17 +255,18 @@ class ChosenTextSizesFollowSystemScaleWiringTest {
         composeTestRule.setContent {
             CompositionLocalProvider(LocalDensity provides density.value) {
                 playerTheme {
-                    Surface(modifier = Modifier.fillMaxSize()) {
-                        folderPickerPane(
-                            sections = railFor(listOf("Aster Vale")),
-                            currentFolder = "Aster Vale",
-                            onSelectFolder = { },
-                        )
-                    }
+                    playerHost(controller = controller, feedback = FeedbackHostState(), onChooseFolder = { })
                 }
             }
         }
         composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription(
+            folderTriggerContentDescription("Aster Vale"),
+            useUnmergedTree = true,
+        ).performClick()
+        composeTestRule.waitForIdle()
+        /** The invented folder's name in the folder picker, not the title trigger above it. */
+        val folderName = hasText("Aster Vale") and hasAnyAncestor(hasOneTagOf(FOLDER_PICKER_TAGS))
         // Failures gathered over the three scales.
         val failures = mutableListOf<String>()
         for (nextScale in CHOSEN_TEXT_SCALES) {
@@ -297,7 +278,7 @@ class ChosenTextSizesFollowSystemScaleWiringTest {
             // Expected logical size of the chosen folder-name size at this scale.
             val expected = scaled(densityAt(nextScale), LIST_NAME_BASE_SP)
             // Drawn logical size of the invented folder's name.
-            val drawn = drawnSizeOf(androidx.compose.ui.test.hasText("Aster Vale"))
+            val drawn = drawnSizeOf(folderName)
             if (abs(drawn - expected) > TOLERANCE_DP) {
                 failures.add("folder name at $nextScale: expected $expected dp, drew $drawn dp")
             }
@@ -307,6 +288,7 @@ class ChosenTextSizesFollowSystemScaleWiringTest {
 
     /** The pane title keeps its chosen size times the system's scale. */
     @Test
+    @Config(qualifiers = INNER_PANEL)
     fun paneTitleKeepsItsChosenSizeTimesTheSystemScale() {
         clearStoredSizes()
         // System text scale the standing title follows.
@@ -316,9 +298,7 @@ class ChosenTextSizesFollowSystemScaleWiringTest {
         composeTestRule.setContent {
             CompositionLocalProvider(LocalDensity provides density.value) {
                 playerTheme {
-                    Surface(modifier = Modifier.fillMaxSize()) {
-                        unfoldedFoldersHeader(title = libraryDisplayName(null), onOpen = { })
-                    }
+                    playerHost(controller = controller, feedback = FeedbackHostState(), onChooseFolder = { })
                 }
             }
         }

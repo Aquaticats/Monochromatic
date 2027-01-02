@@ -192,14 +192,12 @@ import dev.monochromatic.musicplayer.SessionStore
 import dev.monochromatic.musicplayer.SweepProgress
 import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.Track
-import dev.monochromatic.musicplayer.core.FeedbackKind
 import dev.monochromatic.musicplayer.core.PaneClearance
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.TrashRecord
 import dev.monochromatic.musicplayer.core.TrashRoute
 import dev.monochromatic.musicplayer.core.rightPaneClearance
 import dev.monochromatic.musicplayer.core.trashUndoMessage
-import dev.monochromatic.musicplayer.feedbackDismissDescription
 import dev.monochromatic.musicplayer.feedbackFolderOpenFailed
 import dev.monochromatic.musicplayer.folderTriggerContentDescription
 import dev.monochromatic.musicplayer.playerHost
@@ -484,8 +482,9 @@ class FeedbackOverlayPlacementWiringTest {
         showTrashUndo()
         assertBoundsEqual("deck while a message shows", deckBefore, deckBounds())
         assertBoundsEqual("track list while a message shows", listBefore, boundsOf(TRACK_LIST_TAG))
+        // The window speaks this name from `overlays.slint`'s name-dismiss-by-kind expression.
         composeTestRule.onNodeWithContentDescription(
-            feedbackDismissDescription(FeedbackKind.UNDO),
+            "Dismiss Undo message",
             useUnmergedTree = true,
         ).performClick()
         composeTestRule.waitForIdle()
@@ -533,7 +532,7 @@ class FeedbackOverlayPlacementWiringTest {
         showTrashUndo()
         assertBoundsEqual("folder browser while a message shows", pickerBefore, folderPickerBounds())
         composeTestRule.onNodeWithContentDescription(
-            feedbackDismissDescription(FeedbackKind.UNDO),
+            "Dismiss Undo message",
             useUnmergedTree = true,
         ).performClick()
         composeTestRule.waitForIdle()
@@ -563,7 +562,7 @@ class FeedbackOverlayPlacementWiringTest {
         composeTestRule.waitForIdle()
         assertEquals("no song was chosen", null, controller.uiState.currentIndex)
         composeTestRule.onNodeWithContentDescription(
-            feedbackDismissDescription(FeedbackKind.UNDO),
+            "Dismiss Undo message",
             useUnmergedTree = true,
         ).performClick()
         composeTestRule.waitForIdle()

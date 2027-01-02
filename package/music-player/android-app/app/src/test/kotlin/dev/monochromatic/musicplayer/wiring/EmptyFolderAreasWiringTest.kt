@@ -48,14 +48,13 @@ import androidx.compose.ui.semantics.getOrNull
 // ```
 import androidx.compose.material3.MaterialTheme
 
-// What:     `import dev.monochromatic.musicplayer.*` brings in the host, the controller, a track and the picker's tag.
+// What:     `import dev.monochromatic.musicplayer.*` brings in the host, the controller and a track.
 // Why:      The case drives the production host, so it names its own declarations.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { playerHost, PlayerController, ReportingAudioEngine, FOLDER_PICKER_TAG } from "dev.monochromatic.musicplayer";
+// import { playerHost, PlayerController, ReportingAudioEngine } from "dev.monochromatic.musicplayer";
 // ```
-import dev.monochromatic.musicplayer.FOLDER_PICKER_TAG
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
@@ -99,14 +98,11 @@ class EmptyFolderAreasWiringTest {
     // ```ts
     // const inPicker = (matcher) => screen.queryAll((n) => (isPicker(n) || insidePicker(n)) && matcher(n)).length;
     // ```
-    /** Test tags of the folder picker row in the hand-written and generated windows. */
-    private val pickerTags: List<String> = listOf(FOLDER_PICKER_TAG, "folder-picker-folded", "folder-picker-unfolded")
-
     /** Whether [node] or one of its ancestors is the folder picker row. */
     private fun insidePicker(node: androidx.compose.ui.semantics.SemanticsNode): Boolean {
         var current: androidx.compose.ui.semantics.SemanticsNode? = node
         while (current != null) {
-            if (current.config.getOrNull(SemanticsProperties.TestTag) in pickerTags) return true
+            if (current.config.getOrNull(SemanticsProperties.TestTag) in FOLDER_PICKER_TAGS) return true
             current = current.parent
         }
         return false
