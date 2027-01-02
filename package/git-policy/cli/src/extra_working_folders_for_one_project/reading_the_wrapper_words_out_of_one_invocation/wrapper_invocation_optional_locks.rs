@@ -33,14 +33,17 @@ use crate::running_the_real_git_program::reading_one_git_setting_the_way_git_rea
 ///  Measured on a disposable fixture with its index stat-dirty,
 ///  under `strace --follow-forks` and real Git 2.56.1,
 ///  each word below opened no path ending in `.lock`,
-///  where `git status --short` and `git add` opened `.git/index.lock`
+///  where `git status --short`,
+///  `git diff` and `git add` opened `.git/index.lock`
 ///  and `git commit` also opened `.git/HEAD.lock` and `.git/refs/heads/main.lock`
 ///  (`doc/which-forwarded-commands-take-no-lock.md`,
 ///  which names each word's own source).
 ///  Each of Git 2.56.0's own files for these words holds no occurrence of the word `lock` at all
 ///  (`repos/git/git@v2.56.0`:
+///  `builtin/blame.c`,
 ///  `builtin/cat-file.c`,
 ///  `builtin/for-each-ref.c`,
+///  `builtin/grep.c`,
 ///  `builtin/log.c`,
 ///  `builtin/ls-tree.c`,
 ///  `builtin/merge-base.c`,
@@ -55,13 +58,17 @@ use crate::running_the_real_git_program::reading_one_git_setting_the_way_git_rea
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const SUBCOMMANDS_THAT_TAKE_NO_LOCK = ['cat-file', 'for-each-ref', 'log', 'ls-tree', 'merge-base', 'rev-list', 'rev-parse', 'show', 'version'];
+/// const SUBCOMMANDS_THAT_TAKE_NO_LOCK = ['blame', 'cat-file', 'for-each-ref', 'grep', 'log', 'ls-tree', 'merge-base', 'rev-list', 'rev-parse', 'show', 'version'];
 /// ```
-pub(super) const SUBCOMMANDS_THAT_TAKE_NO_LOCK: [&[u8]; 9] = [
+pub(super) const SUBCOMMANDS_THAT_TAKE_NO_LOCK: [&[u8]; 11] = [
+    // `git blame`: reads one file's history and lines, and writes no file of the repository.
+    b"blame",
     // `git cat-file`: reads one object or one object's type, and writes the object store never.
     b"cat-file",
     // `git for-each-ref`: lists references, and takes no reference lock to do it.
     b"for-each-ref",
+    // `git grep`: searches tracked files or objects, and takes no lock of the repository.
+    b"grep",
     // `git log`: walks commits, and writes no file of the repository.
     b"log",
     // `git ls-tree`: prints one tree's entries, and writes nothing.
