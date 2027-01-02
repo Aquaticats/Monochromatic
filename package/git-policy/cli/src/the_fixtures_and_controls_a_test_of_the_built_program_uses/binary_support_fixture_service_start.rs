@@ -59,7 +59,7 @@ pub(crate) fn journal_of_a_worktree(
             git_dir,
         );
     let wrapper_state: PathBuf = fixture.root.join("state").join(
-        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT
+        monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT
             .current,
     );
     return git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_journal_folder_of_an_instance::journal_of(

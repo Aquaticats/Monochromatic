@@ -66,7 +66,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     promote_snapshot,
     snapshot_claimed_push_runs,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::{
+use monochromatic_waits_logs_and_checksums::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::{
     CLAIMANTS,
     claimant_tag_of_generation,
 };

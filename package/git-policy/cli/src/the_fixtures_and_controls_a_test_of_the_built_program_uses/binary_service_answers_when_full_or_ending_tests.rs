@@ -116,7 +116,7 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::th
 /// ```ts
 /// import { ALLOWED_MODES, ClientMessage, CommitRequest, FailureCode, ServiceMessage } from './service_protocol_messages_and_name_checks.ts';
 /// ```
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     ALLOWED_MODES,
     Change,
     ClientMessage,
@@ -135,7 +135,7 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_
 /// ```ts
 /// import { RefName } from './ref_name.ts';
 /// ```
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName;
+use monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName;
 /// Import the socket path helper.
 /// What:
 ///  `socket_for` builds the socket path of one worktree's service instance.
@@ -702,7 +702,7 @@ fn shared_check_service_command(
             crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG,
         )
         .env(
-            git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+            monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
             crate::support_fixture_service_start::journal_nobody_listens_at(),
         )
         .stdin(Stdio::null())

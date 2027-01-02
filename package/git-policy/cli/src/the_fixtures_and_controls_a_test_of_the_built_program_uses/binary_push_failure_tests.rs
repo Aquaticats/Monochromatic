@@ -1730,7 +1730,7 @@ fn a_held_service_push_passes_the_next_command_and_the_sweep_and_leaves_nothing_
     //  so both ages are set here, on the fixture's own files,
     //  as `binary_service_finished_record_retention_tests.rs` ages the records it plants.
     let aged_to: std::time::SystemTime = std::time::SystemTime::now()
-        - git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::A_FINISHED_RECORD_IS_READ
+        - monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::A_FINISHED_RECORD_IS_READ
         - Duration::from_secs(1);
     // A boot that is not this boot's, as the retention controls plant.
     let an_earlier_boot: &str = "0000000000000000000000000000000b";
@@ -1738,7 +1738,7 @@ fn a_held_service_push_passes_the_next_command_and_the_sweep_and_leaves_nothing_
         git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime::read()
             .in_boot(an_earlier_boot)
             .rewound(
-                git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::A_FINISHED_RECORD_IS_READ
+                monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::A_FINISHED_RECORD_IS_READ
                     + Duration::from_secs(60),
             );
     for entry in std::fs::read_dir(journal.as_path())
