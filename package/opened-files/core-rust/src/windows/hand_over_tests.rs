@@ -883,7 +883,8 @@ fn a_client_that_closes_at_once_does_not_shut_out_the_next_start() {
         _ => panic!("the early client connects"),
     }
     let event = super::pipe_io::create_event().expect("the wait event is made");
-    let stop = super::pipe_io::create_stop_event().expect("the stop event is made");
+    let stop =
+        std::sync::Arc::new(super::pipe_io::create_stop_event().expect("the stop event is made"));
     let delivery = std::sync::Arc::new(crate::delivery::DeliveryState::new());
     let (sender, receiver) = mpsc::channel::<Opened>();
     let shared_sender = Mutex::new(sender);
@@ -893,14 +894,14 @@ fn a_client_that_closes_at_once_does_not_shut_out_the_next_start() {
             .expect("the test receiver lock is healthy");
         let _ = locked_sender.send(opened);
     });
-    // What:     `stop_raw` carries the stop handle's value to the server thread.
-    // Why:      The stop event stays owned here while the thread waits on its handle.
+    // What:     `thread_stop` is the server thread's shared owner of the stop event.
+    // Why:      The test still signals the stop event outside the thread.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const stopRaw = stop.value;
+    // const threadStop = stop;
     // ```
-    let stop_raw: usize = stop.raw().0 as usize;
+    let thread_stop = std::sync::Arc::clone(&stop);
     let server_delivery = std::sync::Arc::clone(&delivery);
     let server_thread = thread::spawn(move || {
         super::server::serve(
@@ -910,7 +911,8 @@ fn a_client_that_closes_at_once_does_not_shut_out_the_next_start() {
             false,
             server_delivery,
             STEP_BOUND,
-            windows::Win32::Foundation::HANDLE(stop_raw as _),
+            thread_stop,
+            address,
         );
     });
     std::thread::sleep(Duration::from_millis(100));
@@ -927,4 +929,165 @@ fn a_client_that_closes_at_once_does_not_shut_out_the_next_start() {
     assert_eq!(opened.paths, vec![song]);
     let _ = unsafe { windows::Win32::System::Threading::SetEvent(stop.raw()) };
     let _ = server_thread.join();
+}
+
+/// What:
+///     `a_stuck_later_start_does_not_hold_up_the_next_one` connects a raw later start that sends a whole request or only its flags,
+///     then checks the next later start is handed over before that stuck client's bound
+///     and the stuck connection ends after it.
+/// Why:
+///     A silent or partial later start must neither block the next start nor stay connected for good.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkStuckStart(label: string, partial: boolean): void { ... }
+/// ```
+fn a_stuck_later_start_does_not_hold_up_the_next_one(
+    label: &str,
+    partial: bool,
+) {
+    // What:     `app_id` is this test's unique application id.
+    // Why:      Its pipe belongs to this test alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const appId = testAppId(label);
+    // ```
+    let app_id: String = test_app_id(label);
+    // What:     `owner_bound` keeps the stuck worker waiting long enough to show the next start is not waiting for it.
+    // Why:      The next start's shorter bound would expire if it had to wait for the stuck one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ownerBound = 3_000;
+    // ```
+    let owner_bound: Duration = Duration::from_secs(3);
+    // What:     `owner` is the running player whose pipe serves the later starts.
+    // Why:      The test needs the real owner loop.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const owner = handOverOrServe(appId, [], false, ownerBound);
+    // ```
+    let owner: super::Holder = match hand_over_or_serve(&app_id, &[], false, owner_bound) {
+        Started::Holding(holder) => holder,
+        _ => panic!("the owner starts"),
+    };
+    // What:     `receiver` receives what the owner delivers.
+    // Why:      The next start's song must arrive while the first client stays connected.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const receiver = receiveInto(owner);
+    // ```
+    let receiver: Receiver<Opened> = receive_into(&owner);
+    // What:     `address` is the owner's pipe name and permission list.
+    // Why:      The raw stuck client connects to it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const address = addressOf(appId);
+    // ```
+    let address = super::pipe_identity::address_of(&app_id).expect("the pipe address is built");
+    // What:     `stuck` is the raw client that stops before or in the middle of its request.
+    // Why:      It occupies the first worker until its bound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stuck = tryConnect(address, deadline).handle;
+    // ```
+    let stuck = match client::try_connect(&address, Instant::now() + STEP_BOUND) {
+        super::client::ConnectOutcome::Connected(handle) => handle,
+        _ => panic!("the stuck client connects"),
+    };
+    // What:     `stuck_event` is the stuck client's overlapped wait event.
+    // Why:      A partial request and the final read use it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stuckEvent = createEvent();
+    // ```
+    let stuck_event = super::pipe_io::create_event().expect("the stuck wait event is made");
+    if partial {
+        // What:     Sends only the flags byte so the worker waits for the missing path count.
+        // Why:      A client that stops in the middle of its request must not hold another start up.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // writeAllPipe(stuck.raw(), stuckEvent.raw(), [0], deadline, null);
+        // ```
+        super::pipe_io::write_all_pipe(
+            stuck.raw(),
+            stuck_event.raw(),
+            &[0u8; 1],
+            Instant::now() + STEP_BOUND,
+            None,
+        )
+        .expect("the partial request is written");
+    }
+    // What:     `song` is the next later start's one path.
+    // Why:      It must reach the owner while the stuck client is still connected.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const song = `C:\\Music\\${label}.flac`;
+    // ```
+    let song: PathBuf = PathBuf::from(format!("C:\\Music\\{label}.flac"));
+    // What:     `answer` is what the next later start became.
+    // Why:      It must be handed over within its own shorter bound, not told alone after waiting on the stuck one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = handOverOrServe(appId, [song], false, 1_000);
+    // ```
+    let answer: Started = hand_over_or_serve(
+        &app_id,
+        std::slice::from_ref(&song),
+        false,
+        Duration::from_secs(1),
+    );
+    assert!(
+        matches!(answer, Started::HandedOver),
+        "the next start is handed over while the earlier one is stuck"
+    );
+    let opened: Opened = receiver
+        .recv_timeout(A_HANG)
+        .expect("the owner receives the next start's path");
+    assert_eq!(opened.paths, vec![song]);
+    // What:     `sink` receives whatever the stuck client reads when its worker closes the connection.
+    // Why:      The stuck connection must end after the owner's bound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const sink = new Uint8Array(8);
+    // ```
+    let mut sink: [u8; 8] = [0u8; 8];
+    // What:     Reads until the worker closes the stuck client's pipe within the test hang limit.
+    // Why:      A connection that never ends would fail here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(readPipe(stuck.raw(), stuckEvent.raw(), sink, now + A_HANG, null)).rejects;
+    // ```
+    assert!(
+        super::pipe_io::read_pipe(
+            stuck.raw(),
+            stuck_event.raw(),
+            &mut sink,
+            Instant::now() + A_HANG,
+            None,
+        )
+        .is_err(),
+        "the stuck later start ends after its bound"
+    );
+}
+
+#[test]
+fn a_silent_later_start_ends_after_the_bound_and_holds_up_no_next_start() {
+    a_stuck_later_start_does_not_hold_up_the_next_one("silent", false);
+}
+
+#[test]
+fn a_partial_later_start_ends_after_the_bound_and_holds_up_no_next_start() {
+    a_stuck_later_start_does_not_hold_up_the_next_one("partial", true);
 }

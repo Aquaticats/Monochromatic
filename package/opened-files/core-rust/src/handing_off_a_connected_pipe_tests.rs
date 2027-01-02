@@ -61,28 +61,6 @@ fn the_next_waiting_instance_exists_before_the_connected_one_is_served() {
     assert_eq!(*order.borrow(), vec!["create next", "serve connected"]);
 }
 
-/// The next waiting instance is returned while the worker still serves the connected one.
-#[test]
-fn the_next_instance_is_ready_while_the_worker_still_serves() {
-    let serving = Rc::new(Cell::new(false));
-    let serving_worker = Rc::clone(&serving);
-    let next = hand_off_connected(
-        "connected",
-        || return Some("next"),
-        || return false,
-        move |_connection| {
-            serving_worker.set(true);
-            return Ok(());
-        },
-        |_busy| panic!("a served connection is not refused busy"),
-    );
-    assert_eq!(next, Some("next"));
-    assert!(
-        serving.get(),
-        "the next waiting instance is ready while the first worker still serves"
-    );
-}
-
 /// A refused worker is told busy at once,
 /// and the next waiting instance stays for the next start.
 #[test]

@@ -33,17 +33,65 @@ pub(crate) fn hand_off_connected<T>(
     spawn_worker: impl FnOnce(T) -> Result<(), T>,
     refuse_busy: impl FnOnce(T),
 ) -> Option<T> {
-    // What:     `old_code` is a stand-in for today's order: it serves before creating the next instance.
-    // Why:      The red tests must compile and fail on the behavior they name before the fix.
+    // What:     `next` is the waiting instance that must exist before the connected one is served.
+    // Why:      Every refusal of an instance is tried again while the program still serves.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // spawnWorker(connected); return createNext(); // wrong order
+    // let next: T;
+    // while (true) { const created = createNext(); if (created) { next = created; break; } if (stopRequested()) { refuseBusy(connected); return undefined; } }
     // ```
-    let _ = stop_requested;
-    let _ = refuse_busy;
-    let _ = spawn_worker(connected);
-    return create_next();
+    let next: T = loop {
+        // What:     `if let Some(created) = create_next()` takes one created waiting instance.
+        // Why:      The loop only leaves once a waiting instance exists.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (created) break created;
+        // ```
+        if let Some(created) = create_next() {
+            break created;
+        }
+        // What:     `if stop_requested()` checks whether the running program gave its name up.
+        // Why:      Retrying must end when the holder quits.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (stopRequested()) { refuseBusy(connected); return undefined; }
+        // ```
+        if stop_requested() {
+            // What:     `refuse_busy(connected)` answers the waiting client busy before ending.
+            // Why:      No start is left waiting at a closed door.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // refuseBusy(connected); return undefined;
+            // ```
+            refuse_busy(connected);
+            return None;
+        }
+    };
+    // What:     `match spawn_worker(connected)` starts the worker or gets the connection back on refusal.
+    // Why:      A refused thread answers busy and the next waiting instance stays for the next start.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const spawned = spawnWorker(connected);
+    // if (!spawned.ok) refuseBusy(spawned.connection);
+    // return next;
+    // ```
+    match spawn_worker(connected) {
+        Ok(()) => {}
+        Err(busy) => refuse_busy(busy),
+    }
+    // What:     `Some(next)` hands the waiting instance back to the server loop.
+    // Why:      The next later start connects to it while the worker serves this one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return next;
+    // ```
+    return Some(next);
 }
 
 /// What:

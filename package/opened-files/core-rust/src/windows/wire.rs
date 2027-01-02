@@ -127,6 +127,18 @@ const MAX_PATH_CODE_UNITS: u32 = 32767;
 pub(crate) const ACCEPTED_BYTE: u8 = 1;
 
 /// What:
+///     `BUSY_BYTE` is the zero byte a running player sends when it refused a request
+///     or has no free worker to serve one.
+/// Why:
+///     The later start stops at once and goes on as its own program instead of waiting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BUSY_BYTE = 0;
+/// ```
+pub(crate) const BUSY_BYTE: u8 = 0;
+
+/// What:
 ///     `Request` is one later start's paths,
 ///     whether it asked to start playing at once,
 ///     and whether it is one complete list that must be delivered at once in its own order.

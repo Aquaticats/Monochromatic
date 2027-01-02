@@ -17,18 +17,23 @@
 /// type PathBuf = string;
 /// ```
 use std::path::PathBuf;
-/// Imports the shared owner of the delivery state.
+/// Imports the shared owner of the delivery state and the gather's lock.
 /// What:
 ///     `Arc` counts owners of one value across threads,
-///     the sibling of the single-thread `Rc`.
+///     the sibling of the single-thread `Rc`;
+///     `Mutex` gives the listener and worker threads turns at the gather.
 /// Why:
-///     The server thread and the holder share the same delivery queue.
+///     The server thread,
+/// workers and the holder share the same delivery queue and gather.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in: every object is shared by reference.
 /// ```
-use std::sync::Arc;
+use std::sync::{
+    Arc,
+    Mutex,
+};
 /// Imports the time types for the request deadline.
 /// What:
 ///     `Duration` is a length of time;
@@ -57,6 +62,17 @@ use std::time::{
 /// import { Gather } from './gather';
 /// ```
 use super::gather::Gather;
+/// Imports the lock helper that recovers a poisoned gather mutex.
+/// What:
+///     `lock_recovering` takes the guarded gather after a worker panic.
+/// Why:
+///     One panicking client must not stop every later start being gathered.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { lockRecovering } from './windows';
+/// ```
+use super::lock_recovering;
 /// Imports the pipe handle,
 /// event,
 /// failure and bounded I/O calls.
@@ -80,19 +96,21 @@ use super::pipe_io::{
     read_pipe,
     write_all_pipe,
 };
-/// Imports the request reader and accepted byte.
+/// Imports the request reader and answer bytes.
 /// What:
 ///     `read_request` reads and decodes one whole client request;
-///     `ACCEPTED_BYTE` is the one-byte yes answer.
+///     `ACCEPTED_BYTE` is the one-byte yes answer;
+///     `BUSY_BYTE` is the zero refusal answer.
 /// Why:
-///     The client waits for that yes before ending.
+///     The client waits for that answer before ending.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ACCEPTED_BYTE, read_request } from './wire';
+/// import { ACCEPTED_BYTE, BUSY_BYTE, read_request } from './wire';
 /// ```
 use super::wire::{
     ACCEPTED_BYTE,
+    BUSY_BYTE,
     read_request,
 };
 /// Imports what one opening of songs carries.
@@ -148,7 +166,7 @@ use windows::Win32::System::Pipes::DisconnectNamedPipe;
 ///     or hands a complete dropped list directly to `delivery`,
 ///     sends the one-byte answer and disconnects the client.
 ///     `pipe` and `event` are the connected pipe and its wait event;
-///     `gather` is the ordinary burst gather;
+///     `gather` is the locked ordinary burst gather;
 ///     `delivery` is the running player's delivery queue;
 ///     `bound` bounds the request read and answer;
 ///     `stop_event` ends a wait when the owner quits.
@@ -162,7 +180,7 @@ use windows::Win32::System::Pipes::DisconnectNamedPipe;
 pub(crate) fn serve_connected(
     pipe: &OwnedHandle,
     event: &OwnedEvent,
-    gather: &mut Gather,
+    gather: &Mutex<Gather>,
     delivery: &Arc<DeliveryState>,
     bound: Duration,
     stop_event: HANDLE,
@@ -232,7 +250,8 @@ pub(crate) fn serve_connected(
                 // ```ts
                 // gather.push(request.paths, request.startPlaying);
                 // ```
-                gather.push(request.paths, request.start_playing);
+                let mut locked_gather = lock_recovering(gather);
+                locked_gather.push(request.paths, request.start_playing);
             }
             // What:     `answer` holds the accepted byte.
             // Why:      The later start reads this one byte to learn the owner took its request.
@@ -282,15 +301,15 @@ pub(crate) fn serve_connected(
             // console.warn(reason);
             // ```
             tracing::warn!(%reason, "a later start sent a request this player refused");
-            // What:     Sends the zero byte refusal before the deadline.
+            // What:     Sends the zero busy byte before the deadline.
             // Why:      The later start ends alone rather than waiting for its full bound.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const refused = new Uint8Array([0]);
+            // const refused = new Uint8Array([BUSY_BYTE]);
             // writeAllPipe(pipe.raw(), event.raw(), refused, deadline, stopEvent);
             // ```
-            let refused: [u8; 1] = [0u8; 1];
+            let refused: [u8; 1] = [BUSY_BYTE];
             let _ = write_all_pipe(
                 pipe.raw(),
                 event.raw(),
