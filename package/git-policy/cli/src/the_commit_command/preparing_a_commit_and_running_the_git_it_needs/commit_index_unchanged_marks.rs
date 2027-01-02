@@ -76,8 +76,7 @@ use std::path::Path;
 const INDEX_LIMIT_BYTES: u64 = 1 << 30;
 
 /// What:
-///  Marks every stage-zero entry of `index` whose path is not one `base_revision` differs from as assume-unchanged,
-///  and answers whether the index was written.
+///  Marks every stage-zero entry of `index` whose path is not one `base_revision` differs from as assume-unchanged.
 /// Why:
 ///   An entry the commit did not stage keeps the base's mode and object,
 ///  and the bit tells Git's refresh and this crate's staleness walk that the worktree need not be asked about it.
@@ -85,15 +84,14 @@ const INDEX_LIMIT_BYTES: u64 = 1 << 30;
 ///  so a directory,
 ///  a pattern or a pathspec mode is resolved by Git exactly as the commit stages it,
 ///  and no path this reader cannot spell is guessed.
-///  A request or an index this reader declines returns `false`,
-///  leaving the index of today's path and the full stat walk to the caller.
+///  A request or an index this reader declines leaves the index of today's path and the full stat walk to the caller.
 ///  Only this private index is written,
 ///  with the times it already had,
 ///  so no bit reaches the real index or the index a landing installs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const marked = markBaseEqualEntriesAssumedUnchanged({ context, cwd, index, objectDirectory, baseRevision });
+/// markBaseEqualEntriesAssumedUnchanged({ context, cwd, index, objectDirectory, baseRevision });
 /// ```
 pub(crate) fn mark_base_equal_entries_assumed_unchanged(
     context: &GitContext,
@@ -101,20 +99,20 @@ pub(crate) fn mark_base_equal_entries_assumed_unchanged(
     index: &Path,
     object_directory: &Path,
     base_revision: &str,
-) -> bool {
+) {
     let Some((layout, _base)) = layout_and_base(context, cwd) else {
-        return false;
+        return;
     };
     let Ok(bytes) = read_regular_file(index, INDEX_LIMIT_BYTES) else {
-        return false;
+        return;
     };
     // A split index, a sparse index and a required extension this crate does not read are files Git alone may rewrite.
     let Some(_whole) = parse_index(bytes.as_slice(), layout.object_format) else {
-        return false;
+        return;
     };
     let Some(mut whole) = parse_full_index(bytes.as_slice(), name_length(layout.object_format))
     else {
-        return false;
+        return;
     };
     // What: the paths the private index holds differently from the base tree,
     // as the lookup a path needs.
@@ -122,7 +120,7 @@ pub(crate) fn mark_base_equal_entries_assumed_unchanged(
     let Ok(changed_paths) =
         list_changed_index_paths(context, cwd, index, base_revision, object_directory)
     else {
-        return false;
+        return;
     };
     let changed: HashSet<Vec<u8>> = changed_paths.into_iter().collect();
     let mut marked: bool = false;
@@ -134,14 +132,15 @@ pub(crate) fn mark_base_equal_entries_assumed_unchanged(
         marked = true;
     }
     if !marked {
-        return true;
+        return;
     }
     let Some(times) = index_file_times(index) else {
-        return false;
+        return;
     };
     let hash: fn(&[u8]) -> Vec<u8> = checksum_of(layout.object_format);
     let Some(written) = write_full_index(&whole, &hash, Trailer::Hashed) else {
-        return false;
+        return;
     };
-    return publish_unsynced(index, written.as_slice(), 0, Some(times)).is_ok();
+    let _published: std::io::Result<()> =
+        publish_unsynced(index, written.as_slice(), 0, Some(times));
 }

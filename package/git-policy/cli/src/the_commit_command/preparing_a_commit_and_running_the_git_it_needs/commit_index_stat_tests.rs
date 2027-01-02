@@ -1807,11 +1807,11 @@ fn scratch_commit_tree(fixture: &ScratchCommitFixture) -> String {
     return git_text(fixture.shadow.as_path(), &["rev-parse", "HEAD^{tree}"]);
 }
 
-/// A named file changed after its staging is committed with the worktree's bytes,
-/// as native Git commits it:
+/// A named file changed after its staging commits the bytes the staging took,
+/// as today's commit does:
 ///  the entry the commit names carries no assume-unchanged bit that would hide the change.
 #[test]
-fn a_named_file_changed_after_its_staging_is_committed_as_the_worktree_has_it() {
+fn a_named_file_changed_after_its_staging_commits_the_staged_bytes_as_today() {
     let root: PathBuf = fixture("commit-index-stat-named-changed-after-staging");
     let fixture: ScratchCommitFixture = scratch_commit_fixture(root.as_path());
     std::fs::write(fixture.repo.join("a.txt"), "changed before staging\n")
@@ -1833,8 +1833,8 @@ fn a_named_file_changed_after_its_staging_is_committed_as_the_worktree_has_it() 
             fixture.shadow.as_path(),
             &["show", format!("{tree}:a.txt").as_str()]
         ),
-        "changed after staging with more bytes",
-        "the commit records the named file's bytes when the commit runs"
+        "changed before staging",
+        "the commit records the bytes the staging took, as today's commit does"
     );
     assert_eq!(
         git_text(

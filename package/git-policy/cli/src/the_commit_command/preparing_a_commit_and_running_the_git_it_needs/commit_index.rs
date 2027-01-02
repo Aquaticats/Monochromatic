@@ -147,7 +147,7 @@ pub fn initialize_commit_index(
     //  marked entries, so neither looks at a tracked file the commit does not name.
     //  A command that may open an editor writes no mark, because its status template reads this private index.
     if selection.mode == TransactionMode::ExplicitPath && mark_unchanged {
-        let _marked: bool = mark_base_equal_entries_assumed_unchanged(
+        mark_base_equal_entries_assumed_unchanged(
             context,
             cwd,
             indexes.commit_index.as_path(),
