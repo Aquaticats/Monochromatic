@@ -22,7 +22,7 @@ import { posixQuote, } from './host-files.ts';
 
  @example
  ```ts
- macosJobUserRunnerCommand({ profilePath: '/Volumes/MacData/job-users/jobuser/job-user.sb', runnerFolder: '/Volumes/MacData/job-users/jobuser/work/runner' });
+ macosJobUserRunnerCommand({ profilePath: '/var/db/macos-job-users/jobuser/job-user.sb', runnerFolder: '/Volumes/MacData/job-users/jobuser/work/runner' });
  ```
  */
 export function macosJobUserRunnerCommand({

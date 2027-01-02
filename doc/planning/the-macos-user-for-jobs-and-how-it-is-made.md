@@ -9,6 +9,9 @@ no setting of the real Mac was changed,
 no user was created there and no `sudo` was used there.
 The decision is
 [jobs on the Mac run as a macOS user of their own](../decision/jobs-on-the-mac-run-as-a-macos-user-of-their-own.md).
+The move of the profile and key pair to the internal disk was made by Claude on 2027-01-02
+and checked only by the unit tests below;
+no Mac was used and no owner acceptance was given.
 
 ## What is made
 
@@ -25,14 +28,28 @@ and makes a hidden macOS user GitHub jobs run as:
 - its home and work folders below `/Volumes/MacData/job-users/<name>` by default,
   the base folder mode 755,
   home and work mode 700 (`make-macos-job-user-folders.ts`);
-- an ed25519 SSH key pair in `<base>/ssh` mode 700 owned by the administrator,
-  and its public key in the account's `authorized_keys` mode 600;
-- a small sandbox profile at `<base>/job-user.sb` mode 644 owned by the administrator
-  (`macos-job-user-sandbox-profile.ts`);
-- a creation marker `/var/db/macos-job-users/<name>.json` mode 600 holding the name,
+- an internal folder `/var/db/macos-job-users/<name>` below the marker folder,
+  mode 711 owned by root,
+  so the administrator and the job user can pass through to what they need without listing it;
+- an ed25519 SSH key pair in `<internal folder>/ssh` mode 700 owned by the administrator,
+  the private key mode 600 owned by the administrator,
+  and its public key in the account's `authorized_keys` at
+  `<base>/home/.ssh/authorized_keys` mode 600 owned by the job user;
+- a small sandbox profile at `<internal folder>/job-user.sb` mode 644 owned by root
+  and readable by all (`macos-job-user-sandbox-profile.ts`);
+- a marker folder `/var/db/macos-job-users` mode 711 owned by root,
+  with a creation marker `/var/db/macos-job-users/<name>.json` mode 600 holding the name,
   user id,
   group id,
   root and base folder (`macos-job-user-marker.ts`).
+
+The profile and the key pair lie on the internal disk because the big disk
+ignores file ownership (`chown` and `chmod` protect nothing there),
+while the internal disk enforces it.
+The profile's containing folders and the profile are owned by root,
+and the key folder and private key are owned by the administrator only.
+The home folder and `authorized_keys` stay on the big disk because `sshd`
+looks for `authorized_keys` in the account's home folder.
 
 A name is a lower-case letter then lower-case letters or digits,
 at most 31 characters.
@@ -50,8 +67,10 @@ A second create changes nothing and prints `already exists` for each thing it fo
 A failed step takes back the marker,
 the SSH group membership,
 the base folder,
+the internal folder with the profile and key pair,
 the user and the group,
 and a create refused for a leftover user or group names the commands that clear it.
+A marker is only complete when both the base folder and the internal folder stand.
 
 Unit tests over these paths:
 `package/mvm/cli/src/backend/hosts/create-macos-job-user.unit.test.ts`.
@@ -65,7 +84,7 @@ from inside its runner folder:
 
 ```sh
 # file: package/mvm/cli/src/backend/hosts/macos-job-runner-command.ts
-cd '<runner folder>' && /usr/bin/sandbox-exec -f '<base>/job-user.sb' ./run.sh
+cd '<runner folder>' && /usr/bin/sandbox-exec -f '/var/db/macos-job-users/<name>/job-user.sb' ./run.sh
 ```
 
 Each path is quoted as one shell word by `posixQuote` from `package/mvm/cli/src/backend/hosts/host-files.ts`.
@@ -75,13 +94,16 @@ Every process a job starts inherits the profile.
 It keeps the default policy,
 denies reads and writes under `/Volumes/MacData`,
 allows read of each ancestor folder of the job user's folder on that disk,
-allows read and write below `<base>`,
+allows read below `<base>`,
+allows write below `<base>/home` and below `<base>/work` only,
 and then adds these refusals in this order:
 
 - write below `<base>/home/.ssh`,
   so a job cannot change its authorized keys;
-- read below `<base>/ssh`,
+- read below `<internal folder>/ssh`,
   so a job cannot read the private key;
+- write below `<internal folder>`,
+  so a job cannot change its profile or key folder;
 - starting `/usr/bin/crontab`,
   `/usr/bin/at`,
   `/bin/launchctl`,
@@ -95,7 +117,8 @@ The ancestor read allowance exists because tools that resolve their own path wal
 the earlier profile without it stopped `hdiutil create`,
 `hdiutil attach`,
 `codesign` and the runner.
-The base folder stays mode 755 so the job user can list names under it while its key folder stays mode 700.
+The base folder stays mode 755 so the job user can list names under it,
+while the internal folder is mode 711 and the key folder there stays mode 700.
 
 ## How one job ends
 
@@ -142,7 +165,7 @@ the trial machine did not run this code with two jobs.
 with Node and the files it imports from its folder beside it,
 and removes the user,
 its group,
-its key folder,
+its internal folder with the profile and key folder,
 its home and work folder and its creation marker,
 and nothing else.
 It refuses a name with no creation marker,
@@ -154,7 +177,8 @@ When it does remove the user it:
 - removes the user from `com.apple.access_ssh` when it is a member;
 - deletes the user record with `sysadminctl -deleteUser`,
   the group record with `dseditgroup -o delete` when that record still stands,
-  the base folder and the marker file.
+  the base folder,
+  the internal folder and the marker file.
 
 ## What was tried in a virtual Mac and what was not
 
@@ -163,6 +187,8 @@ macOS 27.3.1 build 26C91 on arm64,
 4 vCPUs and 4 GiB,
 made and destroyed with `mvm --backend utm` and named here only as the trial machine.
 No setting of the real Mac was changed and no `sudo` was used there.
+These trials ran before the profile and key pair moved to the marker folder on the internal disk;
+the paths under `<base>` in the trial records below are the places as they stood then.
 
 ### Trial of the user and its scripts, 2027-01-01T18:09:40-05:00
 

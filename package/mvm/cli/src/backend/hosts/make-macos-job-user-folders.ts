@@ -1,7 +1,7 @@
 /**
  Makes the macOS job user's folders and its SSH key pair: its home and work
- folders, a key folder only the administrator can read, and the public key in
- the account's authorized keys.
+ folders on the big disk, a key folder only the administrator can read on the
+ internal disk, and the public key in the account's authorized keys.
 
  @module
  */
@@ -12,7 +12,7 @@ import {
   readFile,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import { dirname, join, } from 'node:path';
 
 import {
   requireOk,
@@ -28,14 +28,24 @@ import {
 const BASE_FOLDER_MODE = 0o755;
 
 /**
+ Mode of a folder others may pass through without listing.
+ */
+const TRAVERSE_FOLDER_MODE = 0o711;
+
+/**
  Mode of a folder only the job user or the administrator may read.
  */
 const PRIVATE_FOLDER_MODE = 0o700;
 
 /**
- Mode of the account's authorized keys file.
+ Mode of a file only its owner may read.
  */
 const PRIVATE_FILE_MODE = 0o600;
+
+/**
+ Root's user and group ids as one owner argument.
+ */
+const ROOT_IDS = '0:0';
 
 //endregion Constants
 
@@ -50,7 +60,7 @@ export type JobUserFolders = {
    */
   readonly name: string;
   /**
-   Folder holding the home, work, key and profile of the job user.
+   Folder on the big disk holding the home and work folders of the job user.
    */
   readonly base: string;
   /**
@@ -62,7 +72,11 @@ export type JobUserFolders = {
    */
   readonly work: string;
   /**
-   Folder holding the job user's SSH key pair, readable by the administrator.
+   Folder on the internal disk, below the marker folder, holding the profile and key folder.
+   */
+  readonly internalFolder: string;
+  /**
+   Folder on the internal disk holding the job user's SSH key pair, readable by the administrator.
    */
   readonly sshFolder: string;
   /**
@@ -84,28 +98,32 @@ export type JobUserFolders = {
 //region Paths
 
 /**
- Works out every path below one job user's folder.
+ Works out every path below one job user's folders.
+
+ @param markerDir - folder holding one marker per user and the internal user folders
 
  @param name - user name
 
- @param root - root folder every job user's folder lies under
+ @param root - root folder every job user's folder lies under on the big disk
 
  @returns the job user's folder paths
 
  @example
  ```ts
- jobUserFolders({ name: 'jobuser', root: '/Volumes/MacData/job-users' });
+ jobUserFolders({ markerDir: '/var/db/macos-job-users', name: 'jobuser', root: '/Volumes/MacData/job-users' });
  ```
  */
 export function jobUserFolders({
+  markerDir,
   name,
   root,
 }: {
+  readonly markerDir: string;
   readonly name: string;
   readonly root: string;
 },): JobUserFolders {
   /**
-   Folder holding the home, work, key and profile of the job user.
+   Folder on the big disk holding the home and work folders of the job user.
    */
   const base = join(
     root,
@@ -119,10 +137,17 @@ export function jobUserFolders({
     'home',
   );
   /**
-   Folder holding the job user's SSH key pair.
+   Folder on the internal disk holding the profile and key folder.
+   */
+  const internalFolder = join(
+    markerDir,
+    name,
+  );
+  /**
+   Folder on the internal disk holding the job user's SSH key pair.
    */
   const sshFolder = join(
-    base,
+    internalFolder,
     'ssh',
   );
   return {
@@ -133,13 +158,14 @@ export function jobUserFolders({
     ),
     base,
     home,
+    internalFolder,
     keyPath: join(
       sshFolder,
       'id_ed25519',
     ),
     name,
     profilePath: join(
-      base,
+      internalFolder,
       'job-user.sb',
     ),
     sshFolder,
@@ -155,8 +181,8 @@ export function jobUserFolders({
 //region Making the folders and key
 
 /**
- Makes the job user's home, work and key folders, its SSH key pair and its
- authorized keys file.
+ Makes the job user's internal, home, work and key folders, its SSH key pair
+ and its authorized keys file.
 
  @param adminIds - owner of the key folder and its key, as user and group id
 
@@ -196,7 +222,11 @@ export async function makeJobUserFoldersAndKey({
    Owner user id and group id of the job user, as one argument.
    */
   const owner = `${String(uid,)}:${String(gid,)}`;
-  log(`step: create home, work and key folders under ${folders.base}`,);
+  /**
+   Folder holding the marker files and one internal folder per job user.
+   */
+  const markerDir = dirname(folders.internalFolder,);
+  log(`step: create home, work, key and profile folders under ${folders.base} and ${folders.internalFolder}`,);
   await mkdir(
     folders.sshFolder,
     { recursive: true, },
@@ -212,6 +242,34 @@ export async function makeJobUserFoldersAndKey({
   await chmod(
     folders.base,
     BASE_FOLDER_MODE,
+  );
+  requireOk({
+    answer: await run({
+      args: [
+        ROOT_IDS,
+        markerDir,
+      ],
+      command: 'chown',
+    },),
+    what: 'own marker folder',
+  },);
+  await chmod(
+    markerDir,
+    TRAVERSE_FOLDER_MODE,
+  );
+  requireOk({
+    answer: await run({
+      args: [
+        ROOT_IDS,
+        folders.internalFolder,
+      ],
+      command: 'chown',
+    },),
+    what: 'own internal folder',
+  },);
+  await chmod(
+    folders.internalFolder,
+    TRAVERSE_FOLDER_MODE,
   );
   requireOk({
     answer: await run({
@@ -263,6 +321,10 @@ export async function makeJobUserFoldersAndKey({
     },),
     what: 'generate SSH key',
   },);
+  await chmod(
+    folders.keyPath,
+    PRIVATE_FILE_MODE,
+  );
   await chmod(
     folders.sshFolder,
     PRIVATE_FOLDER_MODE,

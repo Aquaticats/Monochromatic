@@ -1,6 +1,7 @@
 /**
  What a macOS job user created by these scripts is recorded in: the user name
- pattern, the creation marker shape and the marker file's path.
+ pattern, the creation marker shape, the marker file's path and the internal
+ folder below the marker folder holding the profile and key pair.
 
  @module
  */
@@ -16,7 +17,8 @@ import { join, } from 'node:path';
 export const DEFAULT_JOB_USER_ROOT: string = '/Volumes/MacData/job-users';
 
 /**
- Folder holding one marker per user these scripts made.
+ Folder holding one marker per user these scripts made and one internal folder
+ per user with its profile and key pair.
  */
 export const DEFAULT_MARKER_DIR: string = '/var/db/macos-job-users';
 
@@ -52,7 +54,7 @@ export type JobUserMarker = {
    */
   readonly root: string;
   /**
-   Folder holding the account's home, work, key and profile.
+   Folder on the big disk holding the account's home and work folders.
    */
   readonly base: string;
 };

@@ -34,6 +34,23 @@ import {
 } from '../../../dist/final/node/index.mjs';
 
 /**
+ Administrator's user and group ids handed to the scripts through `sudo`.
+ */
+const ADMIN_UID = '501';
+const ADMIN_GID = '20';
+/**
+ Administrator's ids as one owner argument.
+ */
+const ADMIN_IDS = `${ADMIN_UID}:${ADMIN_GID}`;
+/**
+ Root's ids as one owner argument.
+ */
+const ROOT_IDS = '0:0';
+
+process.env.SUDO_UID = ADMIN_UID;
+process.env.SUDO_GID = ADMIN_GID;
+
+/**
  One process the fake Mac shows to `ps`, `lsof`, `kill` and `pkill`; the
  `lsof -a -u <uid> -Fn` output shape is the one measured on macOS 27.3.1
  (`p<pid>`, `fcwd`, `n<path>`, `f<fd>`, `n<path>`).
@@ -493,7 +510,7 @@ await describe({
         expect(await readFile(
           join(
             dir,
-            'users',
+            'markers',
             'jobuser',
             'job-user.sb',
           ),
@@ -509,9 +526,202 @@ await describe({
       timeout: 30_000,
     },),
     it({
+      name: 'create puts the profile and key pair under the marker folder with root and administrator ownership and modes',
+      fn: async () => {
+        await using folder = await newJobUserTestFolder();
+        const dir = folder.path;
+        const markerDir = join(
+          dir,
+          'markers',
+        );
+        const root = join(
+          dir,
+          'users',
+        );
+        const base = join(
+          root,
+          'jobuser',
+        );
+        const internal = join(
+          markerDir,
+          'jobuser',
+        );
+        const sshFolder = join(
+          internal,
+          'ssh',
+        );
+        const keyPath = join(
+          sshFolder,
+          'id_ed25519',
+        );
+        const profilePath = join(
+          internal,
+          'job-user.sb',
+        );
+        const mac = fakeMac();
+        await createMacosJobUser({
+          log: () => {},
+          markerDir,
+          name: 'jobuser',
+          root,
+          run: mac.runner,
+        },);
+        expect(await pathStands(profilePath,),).toBe(true,);
+        expect(await pathStands(join(
+          base,
+          'job-user.sb',
+        ),),).toBe(false,);
+        expect(await pathStands(keyPath,),).toBe(true,);
+        expect(await pathStands(join(
+          base,
+          'ssh',
+        ),),).toBe(false,);
+        expect(await pathStands(join(
+          base,
+          'home',
+          '.ssh',
+          'authorized_keys',
+        ),),).toBe(true,);
+        expect((await stat(markerDir,)).mode & 0o777,).toBe(0o711,);
+        expect((await stat(internal,)).mode & 0o777,).toBe(0o711,);
+        expect((await stat(sshFolder,)).mode & 0o777,).toBe(0o700,);
+        expect((await stat(keyPath,)).mode & 0o777,).toBe(0o600,);
+        expect((await stat(profilePath,)).mode & 0o777,).toBe(0o644,);
+        expect((await stat(base,)).mode & 0o777,).toBe(0o755,);
+        const chowns = mac.calls
+          .filter((call,) => call.command === 'chown',)
+          .map((call,) => call.args,);
+        expect(chowns,).toContainEqual([ROOT_IDS, markerDir],);
+        expect(chowns,).toContainEqual([ROOT_IDS, internal],);
+        expect(chowns,).toContainEqual([ROOT_IDS, profilePath],);
+        expect(chowns,).toContainEqual([ADMIN_IDS, sshFolder],);
+        expect(chowns,).toContainEqual(['-R', ADMIN_IDS, sshFolder],);
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'the written profile allows writes only in home and work and denies the profile and key folder',
+      fn: async () => {
+        await using folder = await newJobUserTestFolder();
+        const dir = folder.path;
+        const markerDir = join(
+          dir,
+          'markers',
+        );
+        const base = join(
+          dir,
+          'users',
+          'jobuser',
+        );
+        const internal = join(
+          markerDir,
+          'jobuser',
+        );
+        const sshFolder = join(
+          internal,
+          'ssh',
+        );
+        const mac = fakeMac();
+        await createMacosJobUser({
+          log: () => {},
+          markerDir,
+          name: 'jobuser',
+          root: join(
+            dir,
+            'users',
+          ),
+          run: mac.runner,
+        },);
+        const profile = await readFile(
+          join(
+            internal,
+            'job-user.sb',
+          ),
+          'utf8',
+        );
+        expect(profile,).toContain(`(allow file-write* (subpath ${JSON.stringify(join(
+          base,
+          'home',
+        ),)}))`,);
+        expect(profile,).toContain(`(allow file-write* (subpath ${JSON.stringify(join(
+          base,
+          'work',
+        ),)}))`,);
+        expect(profile,).not.toContain(`(allow file-write* (subpath ${JSON.stringify(base,)}))`,);
+        expect(profile,).toContain(`(deny file-write* (subpath ${JSON.stringify(join(
+          base,
+          'home',
+          '.ssh',
+        ),)}))`,);
+        expect(profile,).toContain(`(deny file-read* (subpath ${JSON.stringify(sshFolder,)}))`,);
+        expect(profile,).toContain(`(deny file-write* (subpath ${JSON.stringify(internal,)}))`,);
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'a failed create after writing the profile takes back the internal profile, key folder and folder',
+      fn: async () => {
+        await using folder = await newJobUserTestFolder();
+        const dir = folder.path;
+        const markerDir = join(
+          dir,
+          'markers',
+        );
+        const base = join(
+          dir,
+          'users',
+          'jobuser',
+        );
+        const internal = join(
+          markerDir,
+          'jobuser',
+        );
+        const mac = fakeMac({ failCommand: 'dseditgroup -o edit', },);
+        let profileStoodAtFailure = false;
+        const run: CommandRunner = async (request,) => {
+          if ((request.command === 'dseditgroup') && request.args.includes('edit',)) {
+            profileStoodAtFailure = await pathStands(join(
+              internal,
+              'job-user.sb',
+            ),);
+          }
+          return await mac.runner(request,);
+        };
+        const lines: string[] = [];
+        const caught = await failureOf(async function createFailingAfterProfile() {
+          await createMacosJobUser({
+            log: (line,) => {
+              lines.push(line,);
+            },
+            markerDir,
+            name: 'jobuser',
+            root: join(
+              dir,
+              'users',
+            ),
+            run,
+          },);
+        },);
+        expect(caught.message,).toContain('com.apple.access_ssh',);
+        expect(profileStoodAtFailure,).toBe(true,);
+        expect(lines.some((line,) => line.includes(`take back: folder ${internal}`),),).toBe(true,);
+        expect(await pathStands(internal,),).toBe(false,);
+        expect(await pathStands(base,),).toBe(false,);
+        expect(await pathStands(join(
+          markerDir,
+          'jobuser.json',
+        ),),).toBe(false,);
+      },
+      timeout: 30_000,
+    },),
+    it({
       name: 'the sandbox profile lets a job read its ancestors but nothing else on the big disk',
       fn: async () => {
-        const profile = jobUserSandboxProfile('/Volumes/MacData/agent/trial/users/jobuser',);
+        const profile = jobUserSandboxProfile({
+          base: '/Volumes/MacData/agent/trial/users/jobuser',
+          internalFolder: '/var/db/macos-job-users/jobuser',
+          sshFolder: '/var/db/macos-job-users/jobuser/ssh',
+        },);
         expect(profile,).toContain('(allow file-read* (literal "/Volumes/MacData"))',);
         expect(profile,).toContain('(allow file-read* (literal "/Volumes/MacData/agent/trial/users"))',);
         expect(profile,).toContain('(deny file-read* (subpath "/Volumes/MacData"))',);
@@ -521,22 +731,42 @@ await describe({
       },
     },),
     it({
-      name: 'the sandbox profile lets no job write its authorized_keys or read the key folder',
+      name: 'the sandbox profile lets no job write its authorized_keys or the profile or read the key folder',
       fn: async () => {
-        const profile = jobUserSandboxProfile('/Volumes/MacData/job-users/jobtest',);
-        expect(profile,).toContain('(deny file-write* (subpath "/Volumes/MacData/job-users/jobtest/home/.ssh"))',);
-        expect(profile,).toContain('(deny file-read* (subpath "/Volumes/MacData/job-users/jobtest/ssh"))',);
+        const base = '/Volumes/MacData/job-users/jobtest';
+        const internalFolder = '/var/db/macos-job-users/jobtest';
+        const sshFolder = '/var/db/macos-job-users/jobtest/ssh';
+        const profile = jobUserSandboxProfile({
+          base,
+          internalFolder,
+          sshFolder,
+        },);
+        expect(profile,).toContain(`(allow file-write* (subpath "${base}/home"))`,);
+        expect(profile,).toContain(`(allow file-write* (subpath "${base}/work"))`,);
+        expect(profile,).not.toContain(`(allow file-write* (subpath "${base}"))`,);
+        expect(profile,).toContain(`(deny file-write* (subpath "${base}/home/.ssh"))`,);
+        expect(profile,).toContain(`(deny file-read* (subpath "${sshFolder}"))`,);
+        expect(profile,).toContain(`(deny file-write* (subpath "${internalFolder}"))`,);
         const lines = profile.split('\n',);
-        const allowBase = lines.findIndex((line,) => line.includes('(allow file-write* (subpath "/Volumes/MacData/job-users/jobtest"))',),);
-        const denySshWrite = lines.findIndex((line,) => line.includes('(deny file-write* (subpath "/Volumes/MacData/job-users/jobtest/home/.ssh"))',),);
-        expect(allowBase,).toBeGreaterThan(-1,);
-        expect(denySshWrite,).toBeGreaterThan(allowBase,);
+        const allowHome = lines.findIndex((line,) => line.includes(`(allow file-write* (subpath "${base}/home"))`,),);
+        const allowWork = lines.findIndex((line,) => line.includes(`(allow file-write* (subpath "${base}/work"))`,),);
+        const denySshWrite = lines.findIndex((line,) => line.includes(`(deny file-write* (subpath "${base}/home/.ssh"))`,),);
+        const denyProfileWrite = lines.findIndex((line,) => line.includes(`(deny file-write* (subpath "${internalFolder}"))`,),);
+        expect(allowHome,).toBeGreaterThan(-1,);
+        expect(allowWork,).toBeGreaterThan(-1,);
+        expect(denySshWrite,).toBeGreaterThan(allowHome,);
+        expect(denySshWrite,).toBeGreaterThan(allowWork,);
+        expect(denyProfileWrite,).toBeGreaterThan(-1,);
       },
     },),
     it({
       name: 'the sandbox profile lets no job run the programs that start work outside it',
       fn: async () => {
-        const profile = jobUserSandboxProfile('/Volumes/MacData/job-users/jobtest',);
+        const profile = jobUserSandboxProfile({
+          base: '/Volumes/MacData/job-users/jobtest',
+          internalFolder: '/var/db/macos-job-users/jobtest',
+          sshFolder: '/var/db/macos-job-users/jobtest/ssh',
+        },);
         expect(profile,).toContain('(deny process-exec (literal "/usr/bin/crontab") (literal "/usr/bin/at") (literal "/bin/launchctl") (literal "/usr/bin/open") (literal "/usr/bin/osascript"))',);
         expect(profile,).toContain('(deny job-creation)',);
         expect(profile,).toContain('(deny appleevent-send)',);
@@ -545,7 +775,11 @@ await describe({
     it({
       name: 'the sandbox profile lets no job reach LaunchServices or this computer on port 22',
       fn: async () => {
-        const profile = jobUserSandboxProfile('/Volumes/MacData/job-users/jobtest',);
+        const profile = jobUserSandboxProfile({
+          base: '/Volumes/MacData/job-users/jobtest',
+          internalFolder: '/var/db/macos-job-users/jobtest',
+          sshFolder: '/var/db/macos-job-users/jobtest/ssh',
+        },);
         expect(profile,).toContain(String.raw`(deny mach-lookup (global-name "com.apple.coreservices.launchservicesd") (global-name-regex #"^com\.apple\.lsd\.") (global-name-regex #"^com\.apple\.coreservices\.launch"))`,);
         expect(profile,).toContain('(deny network-outbound (remote ip "localhost:22"))',);
       },
@@ -1026,11 +1260,11 @@ await describe({
       name: 'the runner command puts sandbox-exec around run.sh in the runner folder',
       fn: async () => {
         const line = macosJobUserRunnerCommand({
-          profilePath: "/Volumes/MacData/job-users/it's/job-user.sb",
+          profilePath: "/var/db/macos-job-users/it's/job-user.sb",
           runnerFolder: "/Volumes/MacData/job-users/it's/work/runner",
         },);
         expect(line,).toBe(
-          `cd '/Volumes/MacData/job-users/it'\\''s/work/runner' && /usr/bin/sandbox-exec -f '/Volumes/MacData/job-users/it'\\''s/job-user.sb' ./run.sh`,
+          `cd '/Volumes/MacData/job-users/it'\\''s/work/runner' && /usr/bin/sandbox-exec -f '/var/db/macos-job-users/it'\\''s/job-user.sb' ./run.sh`,
         );
       },
     },),
@@ -1601,6 +1835,67 @@ await describe({
         );
         expect(await pathStands(removedFolder,),).toBe(false,);
         expect(await pathStands(removedMarker,),).toBe(false,);
+        expect(await readFile(sibling, 'utf8',),).toBe('kept',);
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'remove deletes the internal profile and key folder and leaves a sibling internal folder alone',
+      fn: async () => {
+        await using folder = await newJobUserTestFolder();
+        const dir = folder.path;
+        const markerDir = join(
+          dir,
+          'markers',
+        );
+        const internal = join(
+          markerDir,
+          'jobuser',
+        );
+        const mac = fakeMac();
+        await createMacosJobUser({
+          log: () => {},
+          markerDir,
+          name: 'jobuser',
+          root: join(
+            dir,
+            'users',
+          ),
+          run: mac.runner,
+        },);
+        expect(await pathStands(join(
+          internal,
+          'job-user.sb',
+        ),),).toBe(true,);
+        expect(await pathStands(join(
+          internal,
+          'ssh',
+          'id_ed25519',
+        ),),).toBe(true,);
+        const sibling = join(
+          markerDir,
+          'other',
+          'kept.txt',
+        );
+        await mkdir(
+          join(
+            markerDir,
+            'other',
+          ),
+          { recursive: true, },
+        );
+        await writeFile(sibling, 'kept',);
+        await removeMacosJobUser({
+          log: () => {},
+          markerDir,
+          name: 'jobuser',
+          run: mac.runner,
+        },);
+        expect(await pathStands(internal,),).toBe(false,);
+        expect(await pathStands(join(
+          markerDir,
+          'jobuser.json',
+        ),),).toBe(false,);
         expect(await readFile(sibling, 'utf8',),).toBe('kept',);
       },
       timeout: 30_000,

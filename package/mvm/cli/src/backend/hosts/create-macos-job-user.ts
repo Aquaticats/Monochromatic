@@ -2,9 +2,9 @@
  Creates the macOS user GitHub jobs run as: hidden on the login screen, not an
  administrator, in a group of its own, with a random password made here and
  handed to `sysadminctl` only on standard input, an SSH keypair, its home and
- work folders below `/Volumes/MacData`, and a small sandbox profile that hides
- the rest of that disk. A second run changes nothing, and a failed step takes
- back what it made.
+ work folders below `/Volumes/MacData`, and a small sandbox profile on the
+ internal disk that hides the rest of the big disk. A second run changes
+ nothing, and a failed step takes back what it made.
 
  Runs on the Mac as root (`sudo node create-macos-job-user.ts <name> [root]`).
 
@@ -173,6 +173,7 @@ export async function createMacosJobUser({
    Every path below the job user's own folder.
    */
   const folders = jobUserFolders({
+    markerDir,
     name,
     root,
   },);
@@ -195,6 +196,10 @@ export async function createMacosJobUser({
    */
   const folderStands = await pathStands(folders.base,);
   /**
+   Whether the internal folder holding the profile and key pair stands.
+   */
+  const internalFolderStands = await pathStands(folders.internalFolder,);
+  /**
    Answer of reading the existing user record.
    */
   const userRead = await run({
@@ -211,7 +216,7 @@ export async function createMacosJobUser({
      */
     const {marker} = existing;
     if ((marker.name !== name) || (userRead.code !== 0)
-      || (!folderStands)) {
+      || (!folderStands) || (!internalFolderStands)) {
       throw new Error(`refusing ${name}: its creation marker does not match a complete user`,);
     }
     log(`already exists: user ${name} (unchanged)`,);
@@ -251,7 +256,7 @@ export async function createMacosJobUser({
     work: folders.work,
   },);
   /**
-   Owner of the key folder and profile file, as user and group id.
+   Owner of the key folder, as user and group id.
    */
   const adminIds = `${process.env
     .SUDO_UID
@@ -267,6 +272,10 @@ export async function createMacosJobUser({
      */
     base: false,
     /**
+     Whether the internal folder holding the profile and key pair stands.
+     */
+    internal: false,
+    /**
      Whether the creation marker stands.
      */
     marker: false,
@@ -277,6 +286,7 @@ export async function createMacosJobUser({
   };
   try {
     made.base = true;
+    made.internal = true;
     await makeJobUserFoldersAndKey({
       adminIds,
       folders,
@@ -286,10 +296,8 @@ export async function createMacosJobUser({
       uid: account.uid,
     },);
     await writeJobUserSandboxProfile({
-      adminIds,
-      base: folders.base,
+      folders,
       log,
-      profilePath: folders.profilePath,
       run,
     },);
     /**
@@ -359,6 +367,16 @@ export async function createMacosJobUser({
         },
       );
       log(`take back: folder ${folders.base}`,);
+    }
+    if (made.internal) {
+      await rm(
+        folders.internalFolder,
+        {
+          force: true,
+          recursive: true,
+        },
+      );
+      log(`take back: folder ${folders.internalFolder}`,);
     }
     await deleteJobUserRecord({
       name,

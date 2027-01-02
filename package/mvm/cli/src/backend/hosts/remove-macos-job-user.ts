@@ -1,7 +1,7 @@
 /**
- Removes a macOS job user this script made: its group, its key folder, its
- home and work folder and its creation marker, and nothing else. A name with no
- matching marker is refused.
+ Removes a macOS job user this script made: its group, its internal folder with
+ the profile and key folder, its home and work folder and its creation marker,
+ and nothing else. A name with no matching marker is refused.
 
  Runs on the Mac as root (`sudo node remove-macos-job-user.ts <name>`).
 
@@ -22,6 +22,9 @@ import {
 import {
   endMacosJobUserProcesses,
 } from './end-macos-job-user-processes.ts';
+import {
+  jobUserFolders,
+} from './make-macos-job-user-folders.ts';
 import {
   commandFailure,
   defaultRunner,
@@ -119,6 +122,14 @@ export async function removeMacosJobUser({
    Creation marker this script wrote for the user.
    */
   const {marker} = existing;
+  /**
+   The job user's folder paths.
+   */
+  const folders = jobUserFolders({
+    markerDir,
+    name,
+    root: marker.root,
+  },);
   /**
    Answer of reading the user record.
    */
@@ -250,6 +261,14 @@ export async function removeMacosJobUser({
   log(`step: remove folder ${marker.base}`,);
   await rm(
     marker.base,
+    {
+      force: true,
+      recursive: true,
+    },
+  );
+  log(`step: remove folder ${folders.internalFolder}`,);
+  await rm(
+    folders.internalFolder,
     {
       force: true,
       recursive: true,

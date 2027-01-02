@@ -1,15 +1,21 @@
 /**
- The sandbox profile one macOS job user runs under: it reads and writes its own
- folder, walks the folders above it so tools that resolve their own path work,
- and is refused the rest of the big disk and the ways out through system
- services.
+ The sandbox profile one macOS job user runs under: it reads its own folders,
+ writes its home and work folders, walks the folders above it so tools that
+ resolve their own path work, and is refused the rest of the big disk, the
+ profile and key folder, and the ways out through system services.
 
  @module
  */
 
-import { writeFile, } from 'node:fs/promises';
+import {
+  chmod,
+  writeFile,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import type {
+  JobUserFolders,
+} from './make-macos-job-user-folders.ts';
 import {
   requireOk,
   type CommandRunner,
@@ -33,9 +39,14 @@ const OPENING_LINES = [
 ];
 
 /**
- Mode of the sandbox profile file, which the administrator owns.
+ Mode of the sandbox profile file, which root owns and everyone may read.
  */
 const PROFILE_MODE = 0o644;
+
+/**
+ Root's user and group ids as one owner argument.
+ */
+const ROOT_IDS = '0:0';
 
 /**
  Profile lines that refuse the ways a job could reach work outside its own
@@ -100,20 +111,33 @@ function leadingPath({
 }
 
 /**
- Builds the small sandbox profile that refuses only reads and writes on
- `/Volumes/MacData` outside the user's own folder. The folder's ancestors stay
- listable because tools that resolve their own path walk them.
+ Builds the small sandbox profile that refuses writes on `/Volumes/MacData`
+ outside the user's home and work folders, and refuses writes to the internal
+ folder holding the profile and key pair. The folder's ancestors stay listable
+ because tools that resolve their own path walk them.
 
- @param base - the job user's own folder
+ @param base - the job user's folder on the big disk
+
+ @param internalFolder - folder on the internal disk holding the profile and key folder
+
+ @param sshFolder - folder on the internal disk holding the SSH key pair
 
  @returns sandbox profile text
 
  @example
  ```ts
- jobUserSandboxProfile('/Volumes/MacData/job-users/jobtest');
+ jobUserSandboxProfile({ base: '/Volumes/MacData/job-users/jobtest', internalFolder: '/var/db/macos-job-users/jobtest', sshFolder: '/var/db/macos-job-users/jobtest/ssh' });
  ```
  */
-export function jobUserSandboxProfile(base: string,): string {
+export function jobUserSandboxProfile({
+  base,
+  internalFolder,
+  sshFolder,
+}: {
+  readonly base: string;
+  readonly internalFolder: string;
+  readonly sshFolder: string;
+},): string {
   /**
    Non-empty parts of the job user's folder path.
    */
@@ -148,65 +172,70 @@ export function jobUserSandboxProfile(base: string,): string {
       return `(allow file-read* (literal ${JSON.stringify(ancestor,)}))`;
     },),
     `(allow file-read* (subpath ${JSON.stringify(base,)}))`,
-    `(allow file-write* (subpath ${JSON.stringify(base,)}))`,
+    `(allow file-write* (subpath ${JSON.stringify(join(
+      base,
+      'home',
+    ),)}))`,
+    `(allow file-write* (subpath ${JSON.stringify(join(
+      base,
+      'work',
+    ),)}))`,
     `(deny file-write* (subpath ${JSON.stringify(join(
       base,
       'home',
       '.ssh',
     ),)}))`,
-    `(deny file-read* (subpath ${JSON.stringify(join(
-      base,
-      'ssh',
-    ),)}))`,
+    `(deny file-read* (subpath ${JSON.stringify(sshFolder,)}))`,
+    `(deny file-write* (subpath ${JSON.stringify(internalFolder,)}))`,
     ...CLOSING_LINES,
   ];
   return lines.join('\n',);
 }
 
 /**
- Writes the sandbox profile of one job user and hands it to the administrator.
+ Writes the sandbox profile of one job user and hands it to root.
 
- @param adminIds - owner of the profile file, as user and group id
-
- @param base - the job user's own folder
+ @param folders - the job user's folder paths
 
  @param log - receives progress lines
 
- @param profilePath - path the profile is written to
-
  @param run - stand-in for running a program
 
- @throws Error when taking the profile file into the administrator's ownership fails
+ @throws Error when taking the profile file into root's ownership fails
 
  @example
  ```ts
- await writeJobUserSandboxProfile({ adminIds, base, log, profilePath, run });
+ await writeJobUserSandboxProfile({ folders, log, run });
  ```
  */
 export async function writeJobUserSandboxProfile({
-  adminIds,
-  base,
+  folders,
   log,
-  profilePath,
   run,
 }: {
-  readonly adminIds: string;
-  readonly base: string;
+  readonly folders: JobUserFolders;
   readonly log: (line: string,) => void;
-  readonly profilePath: string;
   readonly run: CommandRunner;
 },): Promise<void> {
-  log(`step: write sandbox profile ${profilePath}`,);
+  log(`step: write sandbox profile ${folders.profilePath}`,);
   await writeFile(
-    profilePath,
-    jobUserSandboxProfile(base,),
+    folders.profilePath,
+    jobUserSandboxProfile({
+      base: folders.base,
+      internalFolder: folders.internalFolder,
+      sshFolder: folders.sshFolder,
+    },),
     { mode: PROFILE_MODE, },
+  );
+  await chmod(
+    folders.profilePath,
+    PROFILE_MODE,
   );
   requireOk({
     answer: await run({
       args: [
-        adminIds,
-        profilePath,
+        ROOT_IDS,
+        folders.profilePath,
       ],
       command: 'chown',
     },),
