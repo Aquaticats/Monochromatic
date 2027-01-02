@@ -50,6 +50,12 @@ const FIRST_LINE = 'mvm: first diagnostic line';
 const REASON_LINE = 'mvm: the last line that is not a download progress line';
 
 /**
+ A stand-in for a logger warning line, shaped like `formatRecord` in
+ `package/logger/core/src/sink/console.ts` writes it, which is no failure line.
+ */
+const WARNING_LINE = '[warn] [2027-01-01T00:00:00.000Z] [mvm] renewing a template failed, and every other image still has its turn';
+
+/**
  Stand-ins for the download progress lines `writeWithProgress` in
  `package/mvm/cli/src/download-progress.ts` writes to standard error.
  */
@@ -58,7 +64,7 @@ const PROGRESS_LINES = '\r  downloading: 1 B / 2 B (50%)\r  downloaded: 2 B tota
 /**
  What the stand-in mvm writes to standard error.
  */
-const STDERR_OUTPUT = `${FIRST_LINE}\n${PROGRESS_LINES}${REASON_LINE}\n\r  downloading: 3 B / 4 B (75%)`;
+const STDERR_OUTPUT = `${FIRST_LINE}\n${WARNING_LINE}\n${PROGRESS_LINES}${REASON_LINE}\n\r  downloading: 3 B / 4 B (75%)`;
 
 /**
  What one helper run answered.
@@ -76,7 +82,7 @@ type WrittenFailureRecord = {
   readonly backend: string;
   readonly endedAt?: string;
   readonly exitCode: number;
-  readonly lastStderrLine?: string;
+  readonly failureLines?: readonly string[];
   readonly signal: string;
   readonly startedAt?: string;
 };
@@ -183,7 +189,7 @@ await describe({
   name: '',
   children: [
     it({
-      name: 'records when the failing update ended and its last non-progress standard-error line while forwarding all output',
+      name: 'records when the failing update ended and every failure line mvm printed while forwarding all output',
       fn: async () => {
         await using folder = await mkdtempDisposable(join(scratchRoot(), 'image-unit-',),);
         /**
@@ -205,7 +211,7 @@ await describe({
         expect(record.backend,).toBe(BACKEND,);
         expect(record.exitCode,).toBe(1,);
         expect(record.signal,).toBe('',);
-        expect(record.lastStderrLine,).toBe(REASON_LINE,);
+        expect(record.failureLines,).toEqual([FIRST_LINE, REASON_LINE,],);
         const started = Date.parse(record.startedAt ?? '',);
         const ended = Date.parse(record.endedAt ?? '',);
         expect(started,).toBeGreaterThanOrEqual(before,);
@@ -214,7 +220,7 @@ await describe({
       },
     },),
     it({
-      name: 'bounds a long last standard-error line to the recorded length',
+      name: 'bounds a long failure line to the recorded length',
       fn: async () => {
         await using folder = await mkdtempDisposable(join(scratchRoot(), 'image-unit-long-',),);
         const longReason = `mvm: ${'x'.repeat(IMAGE_UPDATE_FAILURE_REASON_CHARACTERS,)}`;
@@ -226,7 +232,7 @@ await describe({
         expect(run.exitCode,).toBe(2,);
         expect(run.stderr,).toContain(longReason,);
         const record = JSON.parse(await readFile(run.failureFile, 'utf8',),) as WrittenFailureRecord;
-        expect(record.lastStderrLine,).toBe(longReason.slice(0, IMAGE_UPDATE_FAILURE_REASON_CHARACTERS,),);
+        expect(record.failureLines,).toEqual([longReason.slice(0, IMAGE_UPDATE_FAILURE_REASON_CHARACTERS,),],);
       },
     },),
   ],

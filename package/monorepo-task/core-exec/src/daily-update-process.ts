@@ -204,11 +204,13 @@ export async function main(argv: readonly string[],): Promise<number> {
     releaseRunLock: lock.release,
     renewMeasuredTimes: renewMeasuredTimesForUpdate,
     updateImages: function images({
+      checkEffects,
       effects: imageEffects,
       problems,
       releaseRunLock,
     },) {
       return updateMvmImages({
+        checkEffects,
         effects: imageEffects,
         problems,
         ...(releaseRunLock === undefined ? {} : { releaseRunLock, }),

@@ -150,6 +150,7 @@ export async function runUpdateWithChecks({
   readonly releaseRunLock?: () => Promise<void>;
   readonly renewMeasuredTimes?: typeof renewMeasuredTimesForUpdate;
   readonly updateImages?: (request: {
+    readonly checkEffects: CheckEffects;
     readonly effects: DailyUpdateEffects;
     readonly problems: string[];
     readonly releaseRunLock?: () => Promise<void>;
@@ -289,6 +290,7 @@ export async function runUpdateWithChecks({
       name: 'Updating the mvm images',
       run: function images() {
         return updateImages({
+          checkEffects,
           effects,
           problems,
           ...(releaseRunLock === undefined ? {} : { releaseRunLock, }),

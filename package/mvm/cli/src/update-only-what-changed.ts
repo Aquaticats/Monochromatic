@@ -9,7 +9,10 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import type { FixedImageSpec, } from './registry.ts';
-import type { ImageRenewalOutcome, } from './renew-image-only-what-changed-steps.ts';
+import {
+  type ImageRenewalOutcome,
+  oneLineOf,
+} from './renew-image-only-what-changed-steps.ts';
 import { renewOneImageOnlyWhatChanged, } from './renew-one-image-only-what-changed.ts';
 
 //region Shapes
@@ -85,9 +88,9 @@ export async function updateEntriesOnlyWhatChanged({
           cause,
           name,
         },) {
-          return `${name}: ${caughtValueText(cause,)}`;
+          return `renewing ${name} failed: ${oneLineOf(caughtValueText(cause,))}`;
         },)
-        .join('; ',),
+        .join('\n',),
       {
         cause: new AggregateError(
           failures.map(function thrown({ cause, },) {

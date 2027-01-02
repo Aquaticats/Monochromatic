@@ -61,7 +61,12 @@ export function reportCliFailure({
         error,
         { depth: CAUSE_CHAIN_DEPTH, },
       )
-      : `mvm: ${caughtValueText(error,)}`,
+      : caughtValueText(error,)
+        .split('\n',)
+        .map(function prefixed(line,) {
+          return `mvm: ${line}`;
+        },)
+        .join('\n',),
   );
   process.exitCode = args.cmd === 'scan-a-branch'
     ? REFUSAL_EXIT_STATUS

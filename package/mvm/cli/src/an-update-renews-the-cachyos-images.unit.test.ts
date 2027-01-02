@@ -195,10 +195,12 @@ function sha256Of(text: string,): string {
  */
 async function resetWorld({
   failingConversion = 'none',
+  failingOther = false,
   lockRoot = LOCK_ROOT,
   only = 'cachyos,cachyos-plain',
 }: {
   readonly failingConversion?: 'both' | 'dev-tools' | 'none' | 'plain';
+  readonly failingOther?: boolean;
   readonly lockRoot?: string;
   readonly only?: string;
 } = {},): Promise<void> {
@@ -232,7 +234,8 @@ if (args[0] === 'create') writeFileSync(args.at(-2), '');
 else if (args[0] === 'convert') {
   const kind = target.includes('template-cachyos') ? (/-[0-9a-f]{32}/.test(target) ? 'dev-tools' : 'plain') : 'other';
   const failing = ${JSON.stringify(failingConversion,)};
-  if (kind !== 'other' && (failing === 'both' || failing === kind)) {
+  const failingOther = ${JSON.stringify(failingOther,)};
+  if ((kind === 'other' && failingOther) || (kind !== 'other' && (failing === 'both' || failing === kind))) {
     process.stderr.write('stand-in qemu-img refuses the ' + kind + ' conversion');
     process.exit(1);
   }
@@ -703,6 +706,60 @@ await describe({
         const message = await failureOfUpdate({ onlyWhatChanged: true, },);
         expect(message,).toContain('renewing the cachyos-plain template failed',);
         expect(message,).toContain('renewing the cachyos template failed',);
+      },
+    },),
+    it({
+      name: 'names each failed image on its own line, renews the other CachyOS template, and fails when CachyOS and another image failed',
+      ...X64_ONLY,
+      fn: async ctx => {
+        await resetWorld({
+          failingConversion: 'dev-tools',
+          failingOther: true,
+          only: 'alpine,cachyos,cachyos-plain',
+        },);
+        /**
+         Alpine, whose base image changes and whose template bake fails.
+         */
+        const { alpine, } = IMAGES;
+        if ((alpine === undefined) || (alpine.osFamily !== 'linux'))
+          throw new Error('the registry holds no Linux alpine entry any more',);
+        ctx.sinon.stub(alpine, 'integrity',)
+          .value({ algorithm: 'sha256', hex: sha256Of(NEW_BYTES,), },);
+        await seedBaseImage();
+        /**
+         Plain template standing before the update, which succeeds.
+         */
+        const oldPlain = await seedTemplate();
+        /**
+         Dev-tools template standing before the update, whose bake fails.
+         */
+        const oldBaked = await seedTemplate({ digest: OLD_DIGEST, },);
+        publish(ctx, NEW_BYTES, new Map([[alpine.url, NEW_BYTES,],],),);
+        /**
+         What the failed update reported.
+         */
+        const message = await failureOfUpdate({ onlyWhatChanged: true, },);
+        /**
+         One line for each failed image, with neither failure sharing a line.
+         */
+        const lines = message.split('\n',);
+        /**
+         Line naming the failed CachyOS template.
+         */
+        const cachyosLine = lines.find(function namesCachyos(line,) {
+          return line.includes('renewing the cachyos template failed',);
+        },);
+        /**
+         Line naming the failed Alpine image.
+         */
+        const alpineLine = lines.find(function namesAlpine(line,) {
+          return line.includes('alpine',);
+        },);
+        expect(cachyosLine,).toBeDefined();
+        expect(alpineLine,).toBeDefined();
+        expect(cachyosLine,).not.toBe(alpineLine,);
+        expect((await templatesOf(PLAIN,))[0],).not.toBe(oldPlain,);
+        expect(await templatesOf(BAKED,),).toEqual([oldBaked,],);
       },
     },),
     it({

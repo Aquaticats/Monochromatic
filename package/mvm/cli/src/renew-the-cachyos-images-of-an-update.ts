@@ -29,6 +29,7 @@ import type { LinuxImageSpec, } from './registry.ts';
 import {
   cachedBaseOf,
   type ImageRenewalOutcome,
+  oneLineOf,
 } from './renew-image-only-what-changed-steps.ts';
 import { renewOneImageOnlyWhatChanged, } from './renew-one-image-only-what-changed.ts';
 import { refreshTemplate, } from './template.ts';
@@ -85,7 +86,7 @@ export class CachyosRenewalError extends Error {
           cause,
           what,
         },) {
-          return `renewing the ${what} failed: ${caughtValueText(cause,)}`;
+          return `renewing the ${what} failed: ${oneLineOf(caughtValueText(cause,))}`;
         },)
         .join('\n',),
       {
@@ -127,7 +128,7 @@ async function failuresOf({
     return [];
   }
   catch (error: unknown) {
-    rl.warn(`renewing the ${what} failed, and every other image still has its turn: ${caughtValueText(error,)}`,);
+    rl.warn(`renewing the ${what} failed, and every other image still has its turn: ${oneLineOf(caughtValueText(error,))}`,);
     return [{
       cause: error,
       what,

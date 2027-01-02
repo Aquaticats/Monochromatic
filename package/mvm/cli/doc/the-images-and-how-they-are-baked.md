@@ -448,6 +448,9 @@ the bake stops,
 names what each of them answered,
 and leaves the image or template that stands in use;
 the next daily update tries again.
+That is a failed renewal:
+every other image still gets its turn,
+and the update ends with a nonzero status naming that failed image on its own line.
 
 ### pacman's hooks in a Podman CachyOS container
 
@@ -735,6 +738,9 @@ except that an Ubuntu or CachyOS dev-tools template already carrying the current
 When a publisher cannot be reached,
 `--only-what-changed` leaves that image and its templates as they are with one line,
 and the other images go on.
+When an image cannot be renewed,
+every other image still gets its turn,
+and the update ends with a nonzero status and one line for each image that failed.
 A Windows evaluation template's age is read from its bake record,
 from the bake stamp in its name,
 or from its file's modification time.

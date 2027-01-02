@@ -10,6 +10,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import type { DevToolsSystem, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
+import { oneLineOf, } from '../../renew-image-only-what-changed-steps.ts';
 import { updatePodmanDevToolsImage, } from './default-image.ts';
 import { listPodmanDevToolsImages, } from './dev-tools-image-listing.ts';
 
@@ -41,7 +42,7 @@ export class PodmanDevToolsRenewalError extends Error {
           cause,
           system,
         },) {
-          return `renewing the ${system} dev-tools image failed: ${caughtValueText(cause,)}`;
+          return `renewing the ${system} dev-tools image failed: ${oneLineOf(caughtValueText(cause,))}`;
         },)
         .join('\n',),
       {

@@ -29,6 +29,12 @@ import {
 //region Constants
 
 /**
+ Prefix `reportCliFailure` in `package/mvm/cli/src/cli-failure-report.ts` puts
+ before each failure line mvm prints.
+ */
+const FAILURE_LINE_PREFIX = 'mvm: ';
+
+/**
  Exit status reported when the `mvm` command could not be started, the shell
  convention for "command not found".
  */
@@ -117,8 +123,7 @@ function waitForCommand(child: ReturnType<typeof spawn>,): Promise<CommandEnding
 //region The failure reason
 
 /**
- The standard-error line being collected and the last complete non-progress
- line kept as the failure reason.
+ The standard-error line being collected and the complete failure lines kept.
  */
 type StderrReason = {
   /**
@@ -126,14 +131,14 @@ type StderrReason = {
    */
   line: string;
   /**
-   Last complete line that was not a download progress line.
+   Complete failure lines, one for each image that failed.
    */
-  lastLine: string;
+  lines: string[];
 };
 
 /**
- Keeps one complete standard-error line as the reason when it is not a download
- progress line.
+ Keeps one complete standard-error failure line, when it is a line mvm printed
+ as a failure and not a download progress line.
 
  `writeWithProgress` in `package/mvm/cli/src/download-progress.ts` writes its
  progress lines after a carriage return with two spaces, beginning `downloading:`
@@ -143,7 +148,7 @@ type StderrReason = {
 
  @param state - reason state to update
 
- @mutates state - sets lastLine when the line is kept
+ @mutates state - appends the line when it is kept
  */
 function keepStderrLine({
   line,
@@ -161,12 +166,12 @@ function keepStderrLine({
    */
   const start = text.trimStart();
   if ((start === '') || start.startsWith('downloading:',)
-    || start.startsWith('downloaded:',))
+    || start.startsWith('downloaded:',) || (!start.startsWith(FAILURE_LINE_PREFIX,)))
     return;
-  state.lastLine = text.slice(
+  state.lines.push(text.slice(
     0,
     IMAGE_UPDATE_FAILURE_REASON_CHARACTERS,
-  );
+  ),);
 }
 
 /**
@@ -219,7 +224,7 @@ function keepStderrChunk({
 
  @param failureFile - absolute path of the record
 
- @param lastStderrLine - last non-progress line the update printed on standard error
+ @param failureLines - failure lines the update printed, one for each image that failed
 
  @param signal - signal that ended the update, empty when it exited by itself
 
@@ -227,7 +232,7 @@ function keepStderrChunk({
 
  @example
  ```ts
- await writeFailure({ backend: 'podman', endedAt: '2027-01-01T00:01:00.000Z', exitCode: 1, failureFile: '/r/f.json', lastStderrLine: 'mvm: failed', signal: '', startedAt: '2027-01-01T00:00:00.000Z', },);
+ await writeFailure({ backend: 'podman', endedAt: '2027-01-01T00:01:00.000Z', exitCode: 1, failureFile: '/r/f.json', failureLines: ['mvm: failed',], signal: '', startedAt: '2027-01-01T00:00:00.000Z', },);
  ```
  */
 async function writeFailure({
@@ -235,7 +240,7 @@ async function writeFailure({
   endedAt,
   exitCode,
   failureFile,
-  lastStderrLine,
+  failureLines,
   signal,
   startedAt,
 }: {
@@ -243,7 +248,7 @@ async function writeFailure({
   readonly endedAt: string;
   readonly exitCode: number;
   readonly failureFile: string;
-  readonly lastStderrLine: string;
+  readonly failureLines: readonly string[];
   readonly signal: string;
   readonly startedAt: string;
 },): Promise<void> {
@@ -254,7 +259,7 @@ async function writeFailure({
     backend,
     endedAt,
     exitCode,
-    lastStderrLine,
+    failureLines,
     signal,
     startedAt,
   };
@@ -319,12 +324,11 @@ export async function main(argv: readonly string[],): Promise<number> {
   const startedAt = new Date()
     .toISOString();
   /**
-   Last non-progress standard-error line of this run, built while its output
-   still goes to the journal.
+   Failure lines of this run, built while its output still goes to the journal.
    */
   const stderrReason: StderrReason = {
-    lastLine: '',
     line: '',
+    lines: [],
   };
   /**
    The mvm update command, with its output kept in the unit's journal.
@@ -376,7 +380,7 @@ export async function main(argv: readonly string[],): Promise<number> {
       endedAt,
       exitCode: START_FAILURE_EXIT_CODE,
       failureFile,
-      lastStderrLine: stderrReason.lastLine,
+      failureLines: stderrReason.lines,
       signal: '',
       startedAt,
     },);
@@ -394,7 +398,7 @@ export async function main(argv: readonly string[],): Promise<number> {
     endedAt,
     exitCode: ending.exitCode,
     failureFile,
-    lastStderrLine: stderrReason.lastLine,
+    failureLines: stderrReason.lines,
     signal: ending.signal,
     startedAt,
   },);

@@ -521,11 +521,15 @@ not an error.
 A failure to start a unit,
 and a failure record a unit left beside the daily update's state files for the next run,
 are kept in the run's problems and do not change its exit status.
-The record keeps when its run started and ended and the last standard-error line that is not a download progress line,
-bounded to `IMAGE_UPDATE_FAILURE_REASON_CHARACTERS`,
+The record keeps when its run started and ended and every failure line `mvm` printed,
+one for each image that failed,
+each bounded to `IMAGE_UPDATE_FAILURE_REASON_CHARACTERS`,
 and the next run's problem names the local time it ended,
-that line as the reason from that run,
+its last failure line as the reason from that run,
 and the bounded `journalctl` command that shows that run's journal.
+The next run also opens one issue per failed backend holding every failure line,
+or comments on the open issue with the same backend's hidden marker,
+and keeps an issue it could not publish for the run after.
 A record written before those fields existed is still read and reported in its old words.
 A night that moved no lock still calls `mvm update --only-what-changed`,
 because expired cloud images still have to go.

@@ -20,6 +20,7 @@
 import { join, } from 'node:path';
 import { fileURLToPath, } from 'node:url';
 
+import type { CheckEffects, } from './daily-update-package-check-types.ts';
 import type { UpdateCommand, } from './daily-update-plan.ts';
 import type { DailyUpdateEffects, } from './daily-update-run-types.ts';
 import {
@@ -32,8 +33,10 @@ import {
 import {
   clearImageUpdateFailure,
   imageUpdateFailureFile,
+  type ImageUpdateFailureRecord,
   takeImageUpdateFailure,
 } from './daily-update-image-update-failures.ts';
+import { reportImageUpdateFailures, } from './daily-update-image-update-issue.ts';
 
 //region Constants
 
@@ -272,6 +275,20 @@ function imageUpdateProblemText({
 }
 
 /**
+ One backend's failure record an earlier run's unit left behind.
+ */
+type TakenImageUpdateFailure = {
+  /**
+   Backend whose update failed.
+   */
+  readonly backend: ImageKeepingBackend;
+  /**
+   The record the unit wrote.
+   */
+  readonly record: ImageUpdateFailureRecord;
+};
+
+/**
  Reports every failure record an earlier run's units left behind.
 
  @param effects - daily update effects for reading and removing files
@@ -279,6 +296,8 @@ function imageUpdateProblemText({
  @param problems - where problem sentences are collected
 
  @param repository - absolute repository root
+
+ @returns the records read, in backend order
 
  @example
  ```ts
@@ -293,16 +312,23 @@ async function takeEarlierImageUpdateFailures({
   readonly effects: DailyUpdateEffects;
   readonly problems: string[];
   readonly repository: string;
-},): Promise<void> {
+},): Promise<readonly TakenImageUpdateFailure[]> {
+  /**
+   Records read so far, in backend order.
+   */
+  const failures: TakenImageUpdateFailure[] = [];
   for (const backend of IMAGE_KEEPING_BACKENDS) {
     // oxlint-disable-next-line no-await-in-loop -- one record read after the other keeps problem order in backend order
-    await takeImageUpdateFailure({
+    const record = await takeImageUpdateFailure({
       backend,
       effects,
       problems,
       repository,
     },);
+    if (record !== undefined)
+      failures.push({ backend, record, },);
   }
+  return failures;
 }
 
 /**
@@ -312,6 +338,8 @@ async function takeEarlierImageUpdateFailures({
  A backend this machine cannot use is left out with one journal line. A failure
  to start a unit, or a failure an earlier unit recorded, is added to `problems`,
  which the daily update reports without changing its exit status.
+
+ @param checkEffects - the checks' outside world, for the issues of failed image updates; absent publishes none
 
  @param effects - the daily update's outside world
 
@@ -325,16 +353,18 @@ async function takeEarlierImageUpdateFailures({
 
  @example
  ```ts
- await updateMvmImages({ effects, problems, repository: '/r', },);
+ await updateMvmImages({ checkEffects, effects, problems, repository: '/r', },);
  ```
  */
 export async function updateMvmImages({
+  checkEffects,
   effects,
   probe,
   problems,
   releaseRunLock,
   repository,
 }: {
+  readonly checkEffects?: CheckEffects;
   readonly effects: DailyUpdateEffects;
   readonly probe?: ImageBackendProbe;
   readonly problems: string[];
@@ -349,7 +379,10 @@ export async function updateMvmImages({
    Absolute repository root the units and failure records live under.
    */
   const root = repository ?? effects.repository;
-  await takeEarlierImageUpdateFailures({
+  /**
+   Failure records an earlier run's units left behind.
+   */
+  const earlierFailures = await takeEarlierImageUpdateFailures({
     effects,
     problems,
     repository: root,
@@ -399,11 +432,25 @@ export async function updateMvmImages({
       repository: root,
     },);
   }
-  await takeEarlierImageUpdateFailures({
-    effects,
-    problems,
-    repository: root,
-  },);
+  /**
+   Every failure record read this run, one for each failed backend.
+   */
+  const failures = [
+    ...earlierFailures,
+    ...await takeEarlierImageUpdateFailures({
+      effects,
+      problems,
+      repository: root,
+    },),
+  ];
+  if ((checkEffects !== undefined) && (failures.length > 0)) {
+    await reportImageUpdateFailures({
+      checkEffects,
+      effects,
+      failures,
+      problems,
+    },);
+  }
 }
 
 //endregion Running

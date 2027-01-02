@@ -1,3 +1,4 @@
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { CACHYOS_IMAGE_NAME, } from './cachyos-image-name.ts';
@@ -26,6 +27,7 @@ import {
   type CachyosImageName,
   renewTheCachyosImagesOfAnUpdate,
 } from './renew-the-cachyos-images-of-an-update.ts';
+import { oneLineOf, } from './renew-image-only-what-changed-steps.ts';
 import { refreshTemplate, } from './template.ts';
 import { updateEntriesOnlyWhatChanged, } from './update-only-what-changed.ts';
 import { refreshWindowsDevToolsTemplate, } from './windows-dev-tools-template.ts';
@@ -45,6 +47,23 @@ export * from './windows-evaluation-expiry.ts';
  ```
  */
 const l = tagged({ tag: 'mvm', },);
+
+/**
+ Lines of a caught failure, one for each image that failed.
+
+ @param error - caught value
+
+ @returns the failure's message lines
+
+ @example
+ ```ts
+ failureLinesOf(new Error('a\nb')); // ['a', 'b']
+ ```
+ */
+function failureLinesOf(error: unknown,): readonly string[] {
+  return caughtValueText(error,)
+    .split('\n',);
+}
 
 /**
  Environment variable naming the registry images an update renews, separated
@@ -153,9 +172,8 @@ async function renewPodmanDevToolsIfUbuntuSelected({
  renew all
  
  @throws Error when any download or template creation fails, leaving any
- previously cached files whole; a ReactOS failure is thrown after every other
- image is renewed, and so is a CachyOS failure unless a later image's failure
- ends the update, whose log still names both
+ previously cached files whole; every other image still gets its turn and the
+ error names each failed image on a line of its own
  
  @example
  ```ts
@@ -187,22 +205,30 @@ export async function update({ onlyWhatChanged = false, }: UpdateOptions = {},):
   },);
 
   /**
-   How the CachyOS renewal ended. It runs first, so a failure of a later image
-   does not keep it from its turn, and its own failure waits until the others
-   had theirs.
+   Failure lines of every image that failed, one per line of the error thrown
+   after every image had its turn.
    */
-  const [cachyos,] = await Promise.allSettled([
-    renewTheCachyosImagesOfAnUpdate({
+  const failures: string[] = [];
+  try {
+    await renewTheCachyosImagesOfAnUpdate({
       names: cachyosImagesToRenew(),
       onlyWhatChanged,
-    },),
-  ],);
-  await renewRegistryImages({
-    onlyWhatChanged,
-    rl,
-  },);
-  if (cachyos.status === 'rejected')
-    throw cachyos.reason;
+    },);
+  }
+  catch (error: unknown) {
+    failures.push(...failureLinesOf(error,),);
+  }
+  try {
+    await renewRegistryImages({
+      onlyWhatChanged,
+      rl,
+    },);
+  }
+  catch (error: unknown) {
+    failures.push(...failureLinesOf(error,),);
+  }
+  if (failures.length > 0)
+    throw new Error(failures.join('\n',),);
 }
 
 /**
@@ -236,16 +262,37 @@ async function renewRegistryImages({
   const selectedEntries = onlyWhatChanged
     ? entriesToRenew(entriesForOnlyWhatChanged(fixedEntries,),)
     : entriesToRenew(fixedEntries,);
+  /**
+   Failure lines of the images that failed, one for each image.
+   */
+  const failures: string[] = [];
   if (onlyWhatChanged) {
-    await updateEntriesOnlyWhatChanged({
-      entries: selectedEntries,
-      rl,
-    },);
-    await renewPodmanDevToolsIfUbuntuSelected({
-      rl,
-      selectedEntries,
-    },);
-    await renewReactosIfInstalled(REACTOS_IMAGE,);
+    try {
+      await updateEntriesOnlyWhatChanged({
+        entries: selectedEntries,
+        rl,
+      },);
+    }
+    catch (error: unknown) {
+      failures.push(...failureLinesOf(error,),);
+    }
+    try {
+      await renewPodmanDevToolsIfUbuntuSelected({
+        rl,
+        selectedEntries,
+      },);
+    }
+    catch (error: unknown) {
+      failures.push(...failureLinesOf(error,),);
+    }
+    try {
+      await renewReactosIfInstalled(REACTOS_IMAGE,);
+    }
+    catch (error: unknown) {
+      failures.push(`renewing the ReactOS template failed: ${oneLineOf(caughtValueText(error,))}`,);
+    }
+    if (failures.length > 0)
+      throw new Error(failures.join('\n',),);
     return;
   }
   /**
@@ -263,30 +310,47 @@ async function renewRegistryImages({
   }
 
   for (const [name, spec,] of selectedEntries) {
-    if ((spec.osFamily === 'windows') && (spec.devToolsLayer === true)) {
-      rl.info(`refreshing the Windows dev tools layer for ${name} when its digest changed...`,);
+    try {
+      if ((spec.osFamily === 'windows') && (spec.devToolsLayer === true)) {
+        rl.info(`refreshing the Windows dev tools layer for ${name} when its digest changed...`,);
+        // oxlint-disable-next-line no-await-in-loop -- images refresh sequentially to avoid resource contention
+        rl.info(`dev tools template for ${name} is ${await refreshWindowsDevToolsTemplate({ spec, },)}`,);
+        continue;
+      }
+      rl.info(`refreshing cached base image for ${name}: ${spec.fileName}`,);
       // oxlint-disable-next-line no-await-in-loop -- images refresh sequentially to avoid resource contention
-      rl.info(`dev tools template for ${name} is ${await refreshWindowsDevToolsTemplate({ spec, },)}`,);
-      continue;
+      await refreshImage(spec,);
+      rl.info(`rebuilding template for ${name}...`,);
+      /**
+       Path of the new dated template this image's update published.
+       */
+      // oxlint-disable-next-line no-await-in-loop -- templates must build sequentially to avoid resource contention
+      const templatePath = await refreshTemplate({ spec, },);
+      rl.info(`template for ${name} rebuilt successfully at ${templatePath}`,);
     }
-    rl.info(`refreshing cached base image for ${name}: ${spec.fileName}`,);
-    // oxlint-disable-next-line no-await-in-loop -- images refresh sequentially to avoid resource contention
-    await refreshImage(spec,);
-    rl.info(`rebuilding template for ${name}...`,);
-    /**
-     Path of the new dated template this image's update published.
-     */
-    // oxlint-disable-next-line no-await-in-loop -- templates must build sequentially to avoid resource contention
-    const templatePath = await refreshTemplate({ spec, },);
-    rl.info(`template for ${name} rebuilt successfully at ${templatePath}`,);
+    catch (error: unknown) {
+      failures.push(`renewing ${name} failed: ${oneLineOf(caughtValueText(error,))}`,);
+    }
   }
 
-  await renewPodmanDevToolsIfUbuntuSelected({
-    rl,
-    selectedEntries,
-  },);
+  try {
+    await renewPodmanDevToolsIfUbuntuSelected({
+      rl,
+      selectedEntries,
+    },);
+  }
+  catch (error: unknown) {
+    failures.push(...failureLinesOf(error,),);
+  }
   rl.info(`${String(selectedEntries.length,)} of ${String(selectedEntries.length,)} fixed-image templates updated`,);
-  await renewReactosIfInstalled(REACTOS_IMAGE,);
+  try {
+    await renewReactosIfInstalled(REACTOS_IMAGE,);
+  }
+  catch (error: unknown) {
+    failures.push(`renewing the ReactOS template failed: ${oneLineOf(caughtValueText(error,))}`,);
+  }
+  if (failures.length > 0)
+    throw new Error(failures.join('\n',),);
 }
 
 /**

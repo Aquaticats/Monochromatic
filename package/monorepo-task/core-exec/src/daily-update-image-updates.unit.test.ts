@@ -13,6 +13,11 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  fixture,
+  FIXTURE_REPOSITORY,
+} from './daily-update-checks-fixture.ts';
+import { answerLikeAnEmptyTracker, } from './daily-update-checks-fixture-replies.ts';
+import {
   type CommandOutcome,
   type DailyUpdateEffects,
   FILE_NOT_THERE,
@@ -29,8 +34,80 @@ import {
   imageUpdateUnitName,
   LOWEST_PRIORITY_OF_AN_IMAGE_UPDATE_UNIT,
   type UpdateCommand,
+  runUpdateWithChecks,
   updateMvmImages,
 } from '../dist/final/node/testing.mjs';
+
+/**
+ Stand-in failure lines in the shape `reportCliFailure` in
+ `package/mvm/cli/src/cli-failure-report.ts` prints them; the reasons are made
+ up.
+ */
+const FIRST_FAILURE_LINE = 'mvm: renewing the cachyos template failed: stand-in reason one';
+const SECOND_FAILURE_LINE = 'mvm: renewing alpine failed: stand-in reason two';
+
+/**
+ A daily update world holding one backend's failure record with two failure
+ lines.
+
+ @param lines - failure lines the record holds
+
+ @param gh - stand-in answers to `gh`, absent for an empty tracker
+
+ @returns the effects, check effects and world
+ */
+function worldWithImageFailure({
+  gh,
+  lines,
+}: {
+  readonly gh?: Parameters<typeof fixture>[0]['gh'];
+  readonly lines: readonly string[];
+},): ReturnType<typeof fixture> {
+  const built = fixture({
+    tracked: { 'pnpm-lock.yaml': "lockfileVersion: '9.0'\n", },
+    ...(gh === undefined ? {} : { gh, }),
+  },);
+  built.world.files.set(
+    imageUpdateFailureFile({ backend: 'libvirt', repository: FIXTURE_REPOSITORY, },),
+    JSON.stringify({
+      backend: 'libvirt',
+      endedAt: '2027-01-03T05:36:12.000Z',
+      exitCode: 1,
+      failureLines: [...lines,],
+      signal: '',
+      startedAt: '2027-01-03T05:10:00.000Z',
+    },),
+  );
+  return built;
+}
+
+/**
+ Runs one daily update over a world whose images step reads the failure record.
+
+ @param built - daily update world
+
+ @returns what the update did
+ */
+async function runImageNight(built: ReturnType<typeof fixture>,): Promise<Awaited<ReturnType<typeof runUpdateWithChecks>>> {
+  return await runUpdateWithChecks({
+    effects: built.effects,
+    checkEffects: built.checkEffects,
+    groups: [],
+    updateImages: function images({
+      checkEffects,
+      effects,
+      problems,
+    },) {
+      return updateMvmImages({
+        checkEffects,
+        effects,
+        probe: usableProbe({},),
+        problems,
+        repository: FIXTURE_REPOSITORY,
+      },);
+    },
+  },);
+}
 
 /**
  Overrides a test passes to the machine probe.
@@ -286,7 +363,7 @@ await describe({
                 backend: 'libvirt',
                 endedAt,
                 exitCode: 1,
-                lastStderrLine: reason,
+                failureLines: [reason,],
                 signal: '',
                 startedAt,
               },
@@ -458,6 +535,68 @@ await describe({
             expect(problems.some((line,) => line.includes(`last standard-error line from that run was: ${podmanReason}`)),).toBe(true,);
             expect(problems.some((line,) => line.includes(`journalctl --user --unit mvm-daily-image-update-podman.service --since ${podmanStartedAt} --until ${podmanEndedAt}`)),).toBe(true,);
             expect([...files.keys(),],).toEqual([],);
+          },
+        },),
+        it({
+          name: 'opens an issue holding every failure line the earlier image update recorded',
+          fn: async () => {
+            const built = worldWithImageFailure({ lines: [FIRST_FAILURE_LINE, SECOND_FAILURE_LINE,], },);
+            const result = await runImageNight(built,);
+            const create = built.world.ghCalls
+              .find(function isCreate(call,) {
+                return call.args[1] === 'create';
+              },);
+            expect(create,).toBeDefined();
+            expect(create?.args,).toContain('daily update mvm image update: libvirt',);
+            expect(create?.stdin,).toContain(FIRST_FAILURE_LINE,);
+            expect(create?.stdin,).toContain(SECOND_FAILURE_LINE,);
+            expect(create?.stdin,).toContain('<!-- toolchain-daily-update mvm-image-update backend=libvirt -->',);
+            expect(result.exitCode,).toBe(0,);
+          },
+        },),
+        it({
+          name: 'comments on the open issue of the same backend instead of opening a second one',
+          fn: async () => {
+            const first = worldWithImageFailure({ lines: [FIRST_FAILURE_LINE,], },);
+            await runImageNight(first,);
+            const firstBody = first.world.ghCalls
+              .find(function isCreate(call,) {
+                return call.args[1] === 'create';
+              },)
+              ?.stdin ?? '';
+            const second = worldWithImageFailure({
+              gh: function openIssue(request,) {
+                if (request.args[1] === 'list') {
+                  return {
+                    exitCode: 0,
+                    stderr: '',
+                    stdout: JSON.stringify([{ body: firstBody, number: 502, },],),
+                  };
+                }
+                if (request.args[1] === 'comment') {
+                  return {
+                    exitCode: 0,
+                    stderr: '',
+                    stdout: '',
+                  };
+                }
+                return answerLikeAnEmptyTracker(request,);
+              },
+              lines: [FIRST_FAILURE_LINE, SECOND_FAILURE_LINE,],
+            },);
+            await runImageNight(second,);
+            const comment = second.world.ghCalls
+              .find(function isComment(call,) {
+                return call.args[1] === 'comment';
+              },);
+            expect(comment,).toBeDefined();
+            expect(comment?.args,).toContain('502',);
+            expect(comment?.stdin,).toContain(FIRST_FAILURE_LINE,);
+            expect(comment?.stdin,).toContain(SECOND_FAILURE_LINE,);
+            expect(second.world.ghCalls
+              .filter(function isCreate(call,) {
+                return call.args[1] === 'create';
+              },),).toEqual([],);
           },
         },),
       ],

@@ -50,14 +50,14 @@ export const NO_IMAGE_RENEWAL: unique symbol = Symbol(
 //region Shared steps
 
 /**
- Error text flattened to one line, so an unreachable publisher adds one journal
- line.
+ Error text flattened to one line, so one failed image takes one line in a
+ journal or an error message.
 
  @param error - caught value
 
  @returns its text with whitespace runs collapsed
  */
-function oneLineOf(error: unknown,): string {
+export function oneLineOf(error: unknown,): string {
   return caughtValueText(error,)
     .replaceAll(
     '\n',

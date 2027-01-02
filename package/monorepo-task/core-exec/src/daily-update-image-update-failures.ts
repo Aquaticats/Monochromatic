@@ -63,10 +63,10 @@ export type ImageUpdateFailureRecord = {
    */
   readonly endedAt?: string;
   /**
-   Last non-progress line the update printed on standard error, bounded, absent
-   in a record written before this field existed.
+   Failure lines the update printed, one for each image that failed, each
+   bounded, absent in a record written before this field existed.
    */
-  readonly lastStderrLine?: string;
+  readonly failureLines?: readonly string[];
 };
 
 //endregion Constants
@@ -164,7 +164,7 @@ function parseImageUpdateFailure(text: string,): ParsedImageUpdateFailure {
     }
     if (
       (!('startedAt' in parsed)) && (!('endedAt' in parsed))
-        && (!('lastStderrLine' in parsed))
+        && (!('failureLines' in parsed)) && (!('lastStderrLine' in parsed))
     ) {
       return {
         kind: 'record',
@@ -180,12 +180,37 @@ function parseImageUpdateFailure(text: string,): ParsedImageUpdateFailure {
         || ((typeof parsed.startedAt) !== 'string')
         || (!('endedAt' in parsed))
         || ((typeof parsed.endedAt) !== 'string')
-        || (!('lastStderrLine' in parsed))
-        || ((typeof parsed.lastStderrLine) !== 'string')
     ) {
       return {
         kind: 'invalid',
-        reason: 'record holds only some of startedAt, endedAt and lastStderrLine',
+        reason: 'record holds only some of startedAt, endedAt and failureLines',
+      };
+    }
+    /**
+     Failure lines of the record, from the new field or the single older one.
+     */
+    let failureLines: readonly string[];
+    if ('failureLines' in parsed) {
+      if (
+        (!Array.isArray(parsed.failureLines))
+          || (!parsed.failureLines.every(function isText(line: unknown,) {
+            return (typeof line) === 'string';
+          },))
+      ) {
+        return {
+          kind: 'invalid',
+          reason: 'record failureLines is not a list of strings',
+        };
+      }
+      failureLines = parsed.failureLines as readonly string[];
+    }
+    else if (('lastStderrLine' in parsed) && ((typeof parsed.lastStderrLine) === 'string')) {
+      failureLines = [parsed.lastStderrLine,];
+    }
+    else {
+      return {
+        kind: 'invalid',
+        reason: 'record holds only some of startedAt, endedAt and failureLines',
       };
     }
     return {
@@ -193,10 +218,10 @@ function parseImageUpdateFailure(text: string,): ParsedImageUpdateFailure {
       record: {
         backend: parsed.backend,
         exitCode: parsed.exitCode,
+        failureLines,
         signal: parsed.signal,
         startedAt: parsed.startedAt,
         endedAt: parsed.endedAt,
-        lastStderrLine: parsed.lastStderrLine,
       },
     };
   }
@@ -280,15 +305,19 @@ export function imageUpdateFailureProblem({
    */
   const unit = `mvm-daily-image-update-${backend}.service`;
   if ((record.startedAt === undefined) || (record.endedAt === undefined)
-    || (record.lastStderrLine === undefined)) {
+    || (record.failureLines === undefined)) {
     return `mvm images: mvm --backend ${backend} update failed in its unit ${unit} with ${ending}; its output is in that unit's journal`;
   }
   /**
+   Last failure line the run printed.
+   */
+  const lastFailureLine = record.failureLines.at(-1,) ?? '';
+  /**
    The reason clause, naming the run the line came from.
    */
-  const reason = record.lastStderrLine === ''
+  const reason = lastFailureLine === ''
     ? 'that run printed no line on standard error'
-    : `its last standard-error line from that run was: ${record.lastStderrLine}`;
+    : `its last standard-error line from that run was: ${lastFailureLine}`;
   return `mvm images: mvm --backend ${backend} update failed in its unit ${unit} with ${ending} when it ended at ${localDateTime(record.endedAt,)} local time; ${reason}. Show that run's journal with: \`journalctl --user --unit ${unit} --since ${record.startedAt} --until ${record.endedAt}\``;
 }
 
@@ -303,7 +332,7 @@ export function imageUpdateFailureProblem({
 
  @param repository - absolute repository root
 
- @returns whether a record was met
+ @returns the record read, absent when none was there or it cannot be read
 
  @example
  ```ts
@@ -320,7 +349,7 @@ export async function takeImageUpdateFailure({
   readonly backend: ImageKeepingBackend;
   readonly problems: string[];
   readonly repository: string;
-},): Promise<boolean> {
+},): Promise<ImageUpdateFailureRecord | undefined> {
   /**
    Absolute path of the backend's record.
    */
@@ -333,7 +362,7 @@ export async function takeImageUpdateFailure({
    */
   const text = await effects.readText(file,);
   if ((text === FILE_NOT_THERE) || (text.trim() === ''))
-    return false;
+    return undefined;
   await effects.removeFile(file,);
   /**
    Parsed record, or why the text cannot be read.
@@ -346,7 +375,7 @@ export async function takeImageUpdateFailure({
     const problem = `mvm images: the failure record for ${backend} could not be read: ${parsed.reason}`;
     effects.log(problem,);
     problems.push(problem,);
-    return true;
+    return undefined;
   }
   /**
    Sentence naming the recorded failure.
@@ -357,7 +386,7 @@ export async function takeImageUpdateFailure({
   },);
   effects.log(problem,);
   problems.push(problem,);
-  return true;
+  return parsed.record;
 }
 
 /**
