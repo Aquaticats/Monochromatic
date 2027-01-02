@@ -427,19 +427,16 @@ fn push_lines_naming(
 /// a `pending` push record that nothing ran for 229 seconds,
 /// while a service ran the whole time.
 /// Nothing restarts the service here and no command is made:
-/// the look is the only thing that can find the record.
+/// the look is the only thing that can find the record,
+/// and it may have taken the record before this test looks.
 #[test]
 fn a_running_service_pushes_a_promoted_record_within_the_bound() {
     let setup: Setup = setup("nothing-announced-push");
     let commit: String = commit_and_die_after_promote(&setup, "one\n");
     assert_eq!(
-        records_in(&setup, PENDING).len(),
-        1,
-        "the promotion left one record waiting"
-    );
-    assert!(
-        !remote_has(&setup, commit.as_str()),
-        "nothing pushed it before the look"
+        head_of(&setup, "HEAD"),
+        commit,
+        "the command left the commit on the branch"
     );
     happens_within(
         "the running service pushed the record",
@@ -448,6 +445,11 @@ fn a_running_service_pushes_a_promoted_record_within_the_bound() {
             return remote_has(&setup, commit.as_str());
         },
     );
+    wait_until("the pushed record settled done", &|| {
+        return records_in(&setup, DONE)
+            .iter()
+            .any(|name| return name.starts_with(format!("push-{commit}").as_str()));
+    });
     assert!(
         records_in(&setup, PENDING).is_empty(),
         "the record no longer waits: {:?}",
