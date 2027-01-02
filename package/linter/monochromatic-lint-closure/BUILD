@@ -310,3 +310,38 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
+
+# The rule on closures asks the compiler through a program of Dylint's that is built anew for each day's compiler.
+# The repository linter never downloads anything, so it stops in every Rust package until somebody has built that program.
+# It stays in the home folder, and where it is there this takes a second.
+adhoc_tool(
+    name="driver",
+    runnable="//:node",
+    args=[
+        "bin/cargo-with-lock-toolchain.ts",
+        "dylint",
+        "--path",
+        ".",
+        "--manifest-path",
+        # A package with little to compile. Its own findings are no matter of this task.
+        "../../copied-functions/core-rust/Cargo.toml",
+        "--",
+        "--locked",
+    ],
+    execution_dependencies=[":sources", "//:gitignore", "//package/copied-functions/core-rust:sources"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=1200,
+    log_output=True,
+)
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(for_own_checks=["test-harness/empty-home-rust"])
+check("check.clippy", "node bin/cargo-with-lock-toolchain.ts clippy --all-targets -- --deny warnings")
+check_rustfmt()
+check("check.test", "node bin/cargo-with-lock-toolchain.ts nextest run --all-targets")
+check_repository_lint(needs=["//package/linter/monochromatic-lint-closure:driver"])

@@ -1163,3 +1163,37 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(packages=["forbidden-strings/core"], for_own_checks=["test-harness/empty-home-rust"], files_of=["async-time/core", "caught-value/core", "config/rolldown", "config/typescript", "const/core", "container-limit/core", "fs-path/core", "logger/core", "mutation-test/cli-cargo-mutants", "numeric-format/core", "or-throw/core", "ownership-marker/foreign-borrowed", "shell-argument/core", "test-harness/core", "test-harness/core-diagnostic", "test-harness/core-expect", "test-harness/core-sandbox", "type-guard/core"])
+check_clippy()
+check_rustfmt()
+check("check.test", "cargo nextest run --lib --bin decode_artifact")
+check_script("check.smoke", r"""
+const { execFileSync } = await import('node:child_process')
+const { mkdirSync, mkdtempSync, rmSync } = await import('node:fs')
+const { homedir } = await import('node:os')
+const { join } = await import('node:path')
+const targets = execFileSync('cargo', ['fuzz', 'list', '--fuzz-dir', '.'], { encoding: 'utf8' }).split('\n').map((line) => line.trim()).filter(Boolean)
+const scratchParent = join(homedir(), '.cache', 'monochromatic-dev')
+mkdirSync(scratchParent, { recursive: true })
+const scratch = mkdtempSync(join(scratchParent, 'forbidden-strings-fuzz-smoke-'))
+try {
+  for (const target of targets) {
+    console.log(`--- ${target} ---`)
+    // Dual corpus outside the checkout: libFuzzer writes new discoveries only to
+    // the first dir; this package tracks no seed files, so the second starts empty.
+    // Explicit corpus positionals replace cargo-fuzz's default corpus/<target>, and
+    // cargo-fuzz only auto-creates the default, so both dirs are created here.
+    const corpus = join(scratch, 'corpus', target)
+    const seeds = join(scratch, 'seeds', target)
+    mkdirSync(corpus, { recursive: true })
+    mkdirSync(seeds, { recursive: true })
+    execFileSync('cargo', ['fuzz', 'run', '--fuzz-dir', '.', target, '--sanitizer', 'address', '--target', 'x86_64-unknown-linux-gnu', corpus, seeds, '--', '-max_total_time=30', '-rss_limit_mb=2048'], { stdio: 'inherit' })
+  }
+} finally {
+  rmSync(scratch, { recursive: true, force: true })
+}
+""", sees=["DBUS_SESSION_BUS_ADDRESS", "USER", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME"], at_night=True)
+check_repository_lint(needs=["//package/linter/monochromatic-lint-closure:driver"])

@@ -166,3 +166,11 @@ run_shell_command(
     workdir=".",
     tags=["manual"],
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(packages=["git-policy/cli", "javascript-text/core-rust", "starting-and-watching-programs/core-rust"], for_own_checks=["test-harness/empty-home-rust", "waits-logs-and-checksums/core-rust"])
+check_clippy()
+check_rustfmt()
+check("check.test", "cargo nextest run --locked --offline")
+check_repository_lint(needs=["//package/linter/monochromatic-lint-closure:driver"])

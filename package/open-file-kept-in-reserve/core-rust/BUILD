@@ -674,3 +674,11 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(for_own_checks=["disposable-test-folders/core-rust", "test-harness/empty-home-rust"])
+check_clippy()
+check_rustfmt()
+check_nextest()
+check_repository_lint(needs=["//package/linter/monochromatic-lint-closure:driver"])

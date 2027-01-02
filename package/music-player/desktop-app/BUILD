@@ -7667,3 +7667,544 @@ adhoc_tool(
     outputs_match_mode="allow_empty",
     log_output=True,
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(packages=["audio-decode/core-rust", "audio-file-facts/core-rust", "common-folder/core-rust", "debounced-folder-watch/core-rust", "desktop-notification/core-rust", "disk-stored-names/core-rust", "drive-answer/core-rust", "drive-unmount-notice/core-rust", "file-read-ahead/core-rust", "fs-id/core-rust", "media-controls/core-rust", "mounted-volumes/core-rust", "music-player/folder-rail", "music-player/license-notice-blocks", "music-player/paired-text", "music-player/play-queue", "music-player/play-session", "music-player/row-templates", "music-player/search-core", "music-player/sound-output-recovery", "music-player/theme-roles", "music-player/truepeak-core", "opened-files/core-rust", "show-in-file-manager/core-rust", "sound-engine/core-rust", "trash-and-put-back/core-rust"], for_own_checks=["hidden-kwin-session/starting-a-program-in-a-test-rust", "nested-wayland-session/starting-a-program-in-a-test-rust", "speed-comparison-in-turns/core-rust", "starting-and-watching-programs/core-rust", "waiting-in-tests/core-rust"], files_of=["font/roboto-flex", "monorepo-task/core-exec", "third-party-notices/core"], others=["//:file_github_workflows_music_player_release_yml", "//:file_LICENSE", "//:files_LICENSES"])
+check("check.types", "tsrs --ignoreConfig --noEmit --allowImportingTsExtensions --module nodenext --target esnext --types node bin/build-flatpak-from-the-commit.ts bin/third-party-notices.ts")
+check_script("check.clippy", """
+const { execFileSync } = await import('node:child_process')
+const { globSync } = await import('node:fs')
+// The lowest disk weight and the podman bound options come from package/container-limit/core (repository rule HXR).
+const { containerLimitArguments, imageBuildLimitArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), '../../container-limit/core/src/index.ts')).href)
+// 12 GiB and 4 CPUs are this package's Alpine guard bound (the Alpine task below), and 1024 processes is the IDE's bound for 4 CPUs
+// (package/ide/app/bin/container-bounds.ts). Measured 2026-11-08T19:21:30-05:00 on the release build only:
+// peak 5,651,558,400 bytes (5.3 GiB) of 12 GiB, 61 threads of 1024, 293 throttled CPU periods of 4251, no kill.
+// Clippy and nextest share this bound and are unmeasured (doc/handover/container-limits-everywhere.md).
+const cargoContainerBound = { memory: '12g', cpus: 4, pidsLimit: 1024 }
+const onPath = (command) => { try { execFileSync('which', [command], { stdio: 'ignore' }); return true } catch { return false } }
+const pkgConfigOk = () => { try { execFileSync('pkg-config', ['--exists', 'libpipewire-0.3', 'fontconfig', 'freetype2'], { stdio: 'ignore' }); return true } catch { return false } }
+const hostOk = onPath('cargo') && pkgConfigOk()
+const hostEnv = () => {
+  // Only a versioned clang resource directory holds the C headers: the clang package also installs
+  // its analyzer driver scripts (ccc-analyzer, intercept-cc and so on) beside the version directory,
+  // and sorting the whole glob puts `intercept-cc` last, which has no `include/stdbool.h`.
+  const clangDirs = globSync('/usr/lib/clang/*/include/stdbool.h').sort()
+  const resourceDir = (clangDirs[clangDirs.length - 1] ?? '').split('/include/stdbool.h')[0]
+  // /usr/lib64 is where Arch keeps libclang; where it is elsewhere, as on Ubuntu, bindgen's own search finds it.
+  const libclangInLib64 = process.getBuiltinModule('node:fs').existsSync('/usr/lib64/libclang.so')
+  return { ...process.env, ...(libclangInLib64 ? { LIBCLANG_PATH: '/usr/lib64' } : {}), ...(resourceDir === '' ? {} : { BINDGEN_EXTRA_CLANG_ARGS: `-resource-dir=${resourceDir}` }) }
+}
+const defaultContainer = { image: 'localhost/monochromatic/music-player', containerfile: 'Containerfile', cargoVolume: 'music-player-cargo', limits: containerLimitArguments(cargoContainerBound), env: [], program: 'cargo' }
+// CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
+// cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
+const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
+// RUST_TOOLCHAIN is the nightly chromapm.lock.json records; the Containerfile has no default, so a build without it stops.
+const rustToolchainBuildArguments = () => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-rust-toolchain.ts'), '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
+// ZIG_ARCHIVE_URL and ZIG_ARCHIVE_SHA256 are the Zig archive chromapm.lock.json records for this host; the Containerfile has no default, so a build without them stops.
+const zigArchiveBuildArguments = () => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-tool-build-arguments.ts'), 'zig'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim().split(String.fromCharCode(10)).flatMap((line) => ['--build-arg', line])
+// containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
+const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
+const containerCargo = (cargoArgs, containerOptions = {}) => {
+  const container = { ...defaultContainer, ...containerOptions }
+  containerImageBuild({ image: container.image, containerfile: container.containerfile, buildArguments: [...cachyosBuildArguments(container.image.split('/').pop()), ...rustToolchainBuildArguments(), ...(container.containerfile === 'Containerfile' ? zigArchiveBuildArguments() : [])] })
+  // Forward SLINT_EMIT_DEBUG_INFO into the container ONLY when the caller set it
+  // (the test + mcp tasks do). podman does not inherit host env, and the
+  // ElementHandle / MCP introspection APIs refuse to run without this debug info.
+  // Production build tasks never set it, so their container binaries stay lean.
+  const debugInfoEnv = process.env.SLINT_EMIT_DEBUG_INFO ? ['-e', 'SLINT_EMIT_DEBUG_INFO=1'] : []
+  // The crate names other crates by relative path, some of them outside package/music-player, so the repository's
+  // whole package/ folder is mounted read-only at /package in its own layout, and the package directory over its
+  // place in it. A new path dependency needs no change here. The tests also read
+  // ../android-app/app/src/test/resources (theme-roles-vector.txt), which the same mount holds. The repository's root
+  // clippy.toml (the fleet-wide ban on Result::unwrap) is mounted at /clippy.toml: clippy searches the ancestors of
+  // the working directory, so the container lint runs with the same rules as the host lint (issue 1756).
+  const { resolve } = process.getBuiltinModule('node:path')
+  const { existsSync } = process.getBuiltinModule('node:fs')
+  const appInContainer = '/package/music-player/desktop-app'
+  const repositoryMounts = [['../..', '/package'], ['../../../clippy.toml', '/clippy.toml']]
+  const repositoryMountArgs = repositoryMounts.flatMap(([relative, inside]) => {
+    const host = resolve(process.cwd(), relative)
+    if (!existsSync(host)) { throw new Error(`containerCargo needs ${host} (mounted read-only at ${inside}) but it does not exist; run the task from the checked-out package/music-player/desktop-app directory of a full checkout`) }
+    return ['-v', `${host}:${inside}:ro`]
+  })
+  // A private tmpfs at /run/user/0 is the container's XDG_RUNTIME_DIR, because the notification tests' private D-Bus socket needs the
+  // per-user runtime directory (438bc434e4) and a container has none.
+  execFileSync('podman', ['run', '--rm', ...container.limits, '--security-opt', 'label=disable', ...debugInfoEnv, ...container.env, '--tmpfs', '/run/user/0:mode=0700', '--env', 'XDG_RUNTIME_DIR=/run/user/0', ...repositoryMountArgs, '-v', `${process.cwd()}:${appInContainer}`, '-v', `${container.cargoVolume}:/cargo`, '-w', appInContainer, container.image, container.program, ...cargoArgs], { stdio: 'inherit' })
+}
+const runCargo = (cargoArgs) => {
+  if (process.platform !== 'linux') { execFileSync('cargo', cargoArgs, { stdio: 'inherit' }) }
+  else if (hostOk) { execFileSync('cargo', cargoArgs, { stdio: 'inherit', env: hostEnv() }) }
+  else { containerCargo(cargoArgs) }
+}
+
+runCargo(['clippy', '--release', '--all-targets', '--', '-D', 'warnings'])
+""", sees=["SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types", "XDG_MUSIC_DIR"])
+check_rustfmt()
+check_script("check.lint", """
+const { execFileSync } = await import('node:child_process')
+const { globSync } = await import('node:fs')
+// The lowest disk weight and the podman bound options come from package/container-limit/core (repository rule HXR).
+const { containerLimitArguments, imageBuildLimitArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), '../../container-limit/core/src/index.ts')).href)
+// 12 GiB and 4 CPUs are this package's Alpine guard bound (the Alpine task below), and 1024 processes is the IDE's bound for 4 CPUs
+// (package/ide/app/bin/container-bounds.ts). Measured 2026-11-08T19:21:30-05:00 on the release build only:
+// peak 5,651,558,400 bytes (5.3 GiB) of 12 GiB, 61 threads of 1024, 293 throttled CPU periods of 4251, no kill.
+// Clippy and nextest share this bound and are unmeasured (doc/handover/container-limits-everywhere.md).
+const cargoContainerBound = { memory: '12g', cpus: 4, pidsLimit: 1024 }
+const onPath = (command) => { try { execFileSync('which', [command], { stdio: 'ignore' }); return true } catch { return false } }
+const pkgConfigOk = () => { try { execFileSync('pkg-config', ['--exists', 'libpipewire-0.3', 'fontconfig', 'freetype2'], { stdio: 'ignore' }); return true } catch { return false } }
+const hostOk = onPath('cargo') && pkgConfigOk()
+const hostEnv = () => {
+  // Only a versioned clang resource directory holds the C headers: the clang package also installs
+  // its analyzer driver scripts (ccc-analyzer, intercept-cc and so on) beside the version directory,
+  // and sorting the whole glob puts `intercept-cc` last, which has no `include/stdbool.h`.
+  const clangDirs = globSync('/usr/lib/clang/*/include/stdbool.h').sort()
+  const resourceDir = (clangDirs[clangDirs.length - 1] ?? '').split('/include/stdbool.h')[0]
+  // /usr/lib64 is where Arch keeps libclang; where it is elsewhere, as on Ubuntu, bindgen's own search finds it.
+  const libclangInLib64 = process.getBuiltinModule('node:fs').existsSync('/usr/lib64/libclang.so')
+  return { ...process.env, ...(libclangInLib64 ? { LIBCLANG_PATH: '/usr/lib64' } : {}), ...(resourceDir === '' ? {} : { BINDGEN_EXTRA_CLANG_ARGS: `-resource-dir=${resourceDir}` }) }
+}
+const defaultContainer = { image: 'localhost/monochromatic/music-player', containerfile: 'Containerfile', cargoVolume: 'music-player-cargo', limits: containerLimitArguments(cargoContainerBound), env: [], program: 'cargo' }
+// CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
+// cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
+const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
+// RUST_TOOLCHAIN is the nightly chromapm.lock.json records; the Containerfile has no default, so a build without it stops.
+const rustToolchainBuildArguments = () => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-rust-toolchain.ts'), '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
+// ZIG_ARCHIVE_URL and ZIG_ARCHIVE_SHA256 are the Zig archive chromapm.lock.json records for this host; the Containerfile has no default, so a build without them stops.
+const zigArchiveBuildArguments = () => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-tool-build-arguments.ts'), 'zig'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim().split(String.fromCharCode(10)).flatMap((line) => ['--build-arg', line])
+// containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
+const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
+const containerCargo = (cargoArgs, containerOptions = {}) => {
+  const container = { ...defaultContainer, ...containerOptions }
+  containerImageBuild({ image: container.image, containerfile: container.containerfile, buildArguments: [...cachyosBuildArguments(container.image.split('/').pop()), ...rustToolchainBuildArguments(), ...(container.containerfile === 'Containerfile' ? zigArchiveBuildArguments() : [])] })
+  // Forward SLINT_EMIT_DEBUG_INFO into the container ONLY when the caller set it
+  // (the test + mcp tasks do). podman does not inherit host env, and the
+  // ElementHandle / MCP introspection APIs refuse to run without this debug info.
+  // Production build tasks never set it, so their container binaries stay lean.
+  const debugInfoEnv = process.env.SLINT_EMIT_DEBUG_INFO ? ['-e', 'SLINT_EMIT_DEBUG_INFO=1'] : []
+  // The crate names other crates by relative path, some of them outside package/music-player, so the repository's
+  // whole package/ folder is mounted read-only at /package in its own layout, and the package directory over its
+  // place in it. A new path dependency needs no change here. The tests also read
+  // ../android-app/app/src/test/resources (theme-roles-vector.txt), which the same mount holds. The repository's root
+  // clippy.toml (the fleet-wide ban on Result::unwrap) is mounted at /clippy.toml: clippy searches the ancestors of
+  // the working directory, so the container lint runs with the same rules as the host lint (issue 1756).
+  const { resolve } = process.getBuiltinModule('node:path')
+  const { existsSync } = process.getBuiltinModule('node:fs')
+  const appInContainer = '/package/music-player/desktop-app'
+  const repositoryMounts = [['../..', '/package'], ['../../../clippy.toml', '/clippy.toml']]
+  const repositoryMountArgs = repositoryMounts.flatMap(([relative, inside]) => {
+    const host = resolve(process.cwd(), relative)
+    if (!existsSync(host)) { throw new Error(`containerCargo needs ${host} (mounted read-only at ${inside}) but it does not exist; run the task from the checked-out package/music-player/desktop-app directory of a full checkout`) }
+    return ['-v', `${host}:${inside}:ro`]
+  })
+  // A private tmpfs at /run/user/0 is the container's XDG_RUNTIME_DIR, because the notification tests' private D-Bus socket needs the
+  // per-user runtime directory (438bc434e4) and a container has none.
+  execFileSync('podman', ['run', '--rm', ...container.limits, '--security-opt', 'label=disable', ...debugInfoEnv, ...container.env, '--tmpfs', '/run/user/0:mode=0700', '--env', 'XDG_RUNTIME_DIR=/run/user/0', ...repositoryMountArgs, '-v', `${process.cwd()}:${appInContainer}`, '-v', `${container.cargoVolume}:/cargo`, '-w', appInContainer, container.image, container.program, ...cargoArgs], { stdio: 'inherit' })
+}
+const runCargo = (cargoArgs) => {
+  if (process.platform !== 'linux') { execFileSync('cargo', cargoArgs, { stdio: 'inherit' }) }
+  else if (hostOk) { execFileSync('cargo', cargoArgs, { stdio: 'inherit', env: hostEnv() }) }
+  else { containerCargo(cargoArgs) }
+}
+
+runCargo(['check'])
+""", needs=[":build"], sees=["SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types", "XDG_MUSIC_DIR"])
+check("check.test", "node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiYXJncyIsInZhcmlhZGljIjp0cnVlLCJyZXF1aXJlZCI6ZmFsc2V9XSwiZW52aXJvbm1lbnQiOnsiU0xJTlRfRU5BQkxFX0VYUEVSSU1FTlRBTF9GRUFUVVJFUyI6ImludGVybmFsLXR5cGVzIn19 WyJub2RlIiwiLS1pbnB1dC10eXBlPW1vZHVsZS10eXBlc2NyaXB0IiwiLWUiLCJjb25zdCB7IGV4ZWNGaWxlU3luYyB9ID0gYXdhaXQgaW1wb3J0KCdub2RlOmNoaWxkX3Byb2Nlc3MnKVxuY29uc3QgeyBnbG9iU3luYyB9ID0gYXdhaXQgaW1wb3J0KCdub2RlOmZzJylcbi8vIFRoZSBsb3dlc3QgZGlzayB3ZWlnaHQgYW5kIHRoZSBwb2RtYW4gYm91bmQgb3B0aW9ucyBjb21lIGZyb20gcGFja2FnZS9jb250YWluZXItbGltaXQvY29yZSAocmVwb3NpdG9yeSBydWxlIEhYUikuXG5jb25zdCB7IGNvbnRhaW5lckxpbWl0QXJndW1lbnRzLCBpbWFnZUJ1aWxkTGltaXRBcmd1bWVudHMgfSA9IGF3YWl0IGltcG9ydChwcm9jZXNzLmdldEJ1aWx0aW5Nb2R1bGUoJ25vZGU6dXJsJykucGF0aFRvRmlsZVVSTChwcm9jZXNzLmdldEJ1aWx0aW5Nb2R1bGUoJ25vZGU6cGF0aCcpLnJlc29sdmUocHJvY2Vzcy5jd2QoKSwgJy4uLy4uL2NvbnRhaW5lci1saW1pdC9jb3JlL3NyYy9pbmRleC50cycpKS5ocmVmKVxuLy8gMTIgR2lCIGFuZCA0IENQVXMgYXJlIHRoaXMgcGFja2FnZSdzIEFscGluZSBndWFyZCBib3VuZCAodGhlIEFscGluZSB0YXNrIGJlbG93KSwgYW5kIDEwMjQgcHJvY2Vzc2VzIGlzIHRoZSBJREUncyBib3VuZCBmb3IgNCBDUFVzXG4vLyAocGFja2FnZS9pZGUvYXBwL2Jpbi9jb250YWluZXItYm91bmRzLnRzKS4gTWVhc3VyZWQgMjAyNi0xMS0wOFQxOToyMTozMC0wNTowMCBvbiB0aGUgcmVsZWFzZSBidWlsZCBvbmx5OlxuLy8gcGVhayA1LDY1MSw1NTgsNDAwIGJ5dGVzICg1LjMgR2lCKSBvZiAxMiBHaUIsIDYxIHRocmVhZHMgb2YgMTAyNCwgMjkzIHRocm90dGxlZCBDUFUgcGVyaW9kcyBvZiA0MjUxLCBubyBraWxsLlxuLy8gQ2xpcHB5IGFuZCBuZXh0ZXN0IHNoYXJlIHRoaXMgYm91bmQgYW5kIGFyZSB1bm1lYXN1cmVkIChkb2MvaGFuZG92ZXIvY29udGFpbmVyLWxpbWl0cy1ldmVyeXdoZXJlLm1kKS5cbmNvbnN0IGNhcmdvQ29udGFpbmVyQm91bmQgPSB7IG1lbW9yeTogJzEyZycsIGNwdXM6IDQsIHBpZHNMaW1pdDogMTAyNCB9XG5jb25zdCBvblBhdGggPSAoY29tbWFuZCkgPT4geyB0cnkgeyBleGVjRmlsZVN5bmMoJ3doaWNoJywgW2NvbW1hbmRdLCB7IHN0ZGlvOiAnaWdub3JlJyB9KTsgcmV0dXJuIHRydWUgfSBjYXRjaCB7IHJldHVybiBmYWxzZSB9IH1cbmNvbnN0IHBrZ0NvbmZpZ09rID0gKCkgPT4geyB0cnkgeyBleGVjRmlsZVN5bmMoJ3BrZy1jb25maWcnLCBbJy0tZXhpc3RzJywgJ2xpYnBpcGV3aXJlLTAuMycsICdmb250Y29uZmlnJywgJ2ZyZWV0eXBlMiddLCB7IHN0ZGlvOiAnaWdub3JlJyB9KTsgcmV0dXJuIHRydWUgfSBjYXRjaCB7IHJldHVybiBmYWxzZSB9IH1cbmNvbnN0IGhvc3RPayA9IG9uUGF0aCgnY2FyZ28nKSAmJiBwa2dDb25maWdPaygpXG5jb25zdCBob3N0RW52ID0gKCkgPT4ge1xuICAvLyBPbmx5IGEgdmVyc2lvbmVkIGNsYW5nIHJlc291cmNlIGRpcmVjdG9yeSBob2xkcyB0aGUgQyBoZWFkZXJzOiB0aGUgY2xhbmcgcGFja2FnZSBhbHNvIGluc3RhbGxzXG4gIC8vIGl0cyBhbmFseXplciBkcml2ZXIgc2NyaXB0cyAoY2NjLWFuYWx5emVyLCBpbnRlcmNlcHQtY2MgYW5kIHNvIG9uKSBiZXNpZGUgdGhlIHZlcnNpb24gZGlyZWN0b3J5LFxuICAvLyBhbmQgc29ydGluZyB0aGUgd2hvbGUgZ2xvYiBwdXRzIGBpbnRlcmNlcHQtY2NgIGxhc3QsIHdoaWNoIGhhcyBubyBgaW5jbHVkZS9zdGRib29sLmhgLlxuICBjb25zdCBjbGFuZ0RpcnMgPSBnbG9iU3luYygnL3Vzci9saWIvY2xhbmcvKi9pbmNsdWRlL3N0ZGJvb2wuaCcpLnNvcnQoKVxuICBjb25zdCByZXNvdXJjZURpciA9IChjbGFuZ0RpcnNbY2xhbmdEaXJzLmxlbmd0aCAtIDFdID8/ICcnKS5zcGxpdCgnL2luY2x1ZGUvc3RkYm9vbC5oJylbMF1cbiAgLy8gL3Vzci9saWI2NCBpcyB3aGVyZSBBcmNoIGtlZXBzIGxpYmNsYW5nOyB3aGVyZSBpdCBpcyBlbHNld2hlcmUsIGFzIG9uIFVidW50dSwgYmluZGdlbidzIG93biBzZWFyY2ggZmluZHMgaXQuXG4gIGNvbnN0IGxpYmNsYW5nSW5MaWI2NCA9IHByb2Nlc3MuZ2V0QnVpbHRpbk1vZHVsZSgnbm9kZTpmcycpLmV4aXN0c1N5bmMoJy91c3IvbGliNjQvbGliY2xhbmcuc28nKVxuICByZXR1cm4geyAuLi5wcm9jZXNzLmVudiwgLi4uKGxpYmNsYW5nSW5MaWI2NCA/IHsgTElCQ0xBTkdfUEFUSDogJy91c3IvbGliNjQnIH0gOiB7fSksIC4uLihyZXNvdXJjZURpciA9PT0gJycgPyB7fSA6IHsgQklOREdFTl9FWFRSQV9DTEFOR19BUkdTOiBgLXJlc291cmNlLWRpcj0ke3Jlc291cmNlRGlyfWAgfSkgfVxufVxuY29uc3QgZGVmYXVsdENvbnRhaW5lciA9IHsgaW1hZ2U6ICdsb2NhbGhvc3QvbW9ub2Nocm9tYXRpYy9tdXNpYy1wbGF5ZXInLCBjb250YWluZXJmaWxlOiAnQ29udGFpbmVyZmlsZScsIGNhcmdvVm9sdW1lOiAnbXVzaWMtcGxheWVyLWNhcmdvJywgbGltaXRzOiBjb250YWluZXJMaW1pdEFyZ3VtZW50cyhjYXJnb0NvbnRhaW5lckJvdW5kKSwgZW52OiBbXSwgcHJvZ3JhbTogJ2NhcmdvJyB9XG4vLyBDQUNIWU9TX0lNQUdFIGlzIHRoZSBDYWNoeU9TIGltYWdlIHRoaXMgaG9zdCdzIENQVSBsZXZlbCBzdXBwb3J0cyAoY2FjaHlvcy12NCwgLXYzIG9yIHBsYWluKSwgcmVzb2x2ZWQgYnkgdGhlIHJlcG9zaXRvcnknc1xuLy8gY2FjaHlvcy1pbWFnZSBjb21tYW5kOyBpdCB0aHJvd3Mgb24gYSBob3N0IHRoYXQgaXMgbm90IHg4Ni02NCwgYmVjYXVzZSB0aGVzZSBpbWFnZXMgaGF2ZSBubyBBbHBpbmUgdmFyaWFudC5cbmNvbnN0IGNhY2h5b3NCdWlsZEFyZ3VtZW50cyA9IChpbWFnZU5hbWUpID0+IFsnLS1idWlsZC1hcmcnLCBleGVjRmlsZVN5bmMoJ25vZGUnLCBbcHJvY2Vzcy5nZXRCdWlsdGluTW9kdWxlKCdub2RlOnBhdGgnKS5yZXNvbHZlKHByb2Nlc3MuY3dkKCksICcuLi8uLi90ZXN0LWhhcm5lc3MvY29yZS1tYXRyaXgvc3JjL2Jpbi9jYWNoeW9zLWltYWdlLnRzJyksICctLWltYWdlLW5hbWUnLCBpbWFnZU5hbWUsICctLWJ1aWxkLWFyZ3VtZW50J10sIHsgZW5jb2Rpbmc6ICd1dGY4Jywgc3RkaW86IFsnaWdub3JlJywgJ3BpcGUnLCAnaW5oZXJpdCddIH0pLnRyaW0oKV1cbi8vIFJVU1RfVE9PTENIQUlOIGlzIHRoZSBuaWdodGx5IGNocm9tYXBtLmxvY2suanNvbiByZWNvcmRzOyB0aGUgQ29udGFpbmVyZmlsZSBoYXMgbm8gZGVmYXVsdCwgc28gYSBidWlsZCB3aXRob3V0IGl0IHN0b3BzLlxuY29uc3QgcnVzdFRvb2xjaGFpbkJ1aWxkQXJndW1lbnRzID0gKCkgPT4gWyctLWJ1aWxkLWFyZycsIGV4ZWNGaWxlU3luYygnbm9kZScsIFtwcm9jZXNzLmdldEJ1aWx0aW5Nb2R1bGUoJ25vZGU6cGF0aCcpLnJlc29sdmUocHJvY2Vzcy5jd2QoKSwgJy4uLy4uL3Rlc3QtaGFybmVzcy9jb3JlLW1hdHJpeC9zcmMvYmluL2xvY2tlZC1ydXN0LXRvb2xjaGFpbi50cycpLCAnLS1idWlsZC1hcmd1bWVudCddLCB7IGVuY29kaW5nOiAndXRmOCcsIHN0ZGlvOiBbJ2lnbm9yZScsICdwaXBlJywgJ2luaGVyaXQnXSB9KS50cmltKCldXG4vLyBaSUdfQVJDSElWRV9VUkwgYW5kIFpJR19BUkNISVZFX1NIQTI1NiBhcmUgdGhlIFppZyBhcmNoaXZlIGNocm9tYXBtLmxvY2suanNvbiByZWNvcmRzIGZvciB0aGlzIGhvc3Q7IHRoZSBDb250YWluZXJmaWxlIGhhcyBubyBkZWZhdWx0LCBzbyBhIGJ1aWxkIHdpdGhvdXQgdGhlbSBzdG9wcy5cbmNvbnN0IHppZ0FyY2hpdmVCdWlsZEFyZ3VtZW50cyA9ICgpID0+IGV4ZWNGaWxlU3luYygnbm9kZScsIFtwcm9jZXNzLmdldEJ1aWx0aW5Nb2R1bGUoJ25vZGU6cGF0aCcpLnJlc29sdmUocHJvY2Vzcy5jd2QoKSwgJy4uLy4uL3Rlc3QtaGFybmVzcy9jb3JlLW1hdHJpeC9zcmMvYmluL2xvY2tlZC10b29sLWJ1aWxkLWFyZ3VtZW50cy50cycpLCAnemlnJ10sIHsgZW5jb2Rpbmc6ICd1dGY4Jywgc3RkaW86IFsnaWdub3JlJywgJ3BpcGUnLCAnaW5oZXJpdCddIH0pLnRyaW0oKS5zcGxpdChTdHJpbmcuZnJvbUNoYXJDb2RlKDEwKSkuZmxhdE1hcCgobGluZSkgPT4gWyctLWJ1aWxkLWFyZycsIGxpbmVdKVxuLy8gY29udGFpbmVySW1hZ2VCdWlsZCBidWlsZHMgdGhlIGltYWdlIHdoZW4gaXQgaXMgbWlzc2luZyBvciB3YXMgYnVpbHQgZnJvbSBvdGhlciBidWlsZCBhcmd1bWVudHMgdGhhbiB0aGVzZSAodGhlIGRpZ2VzdCByaWRlcyBvbiB0aGUgaW1hZ2UgYXMgYSBsYWJlbCBhbmQgYWxzbyBjb3ZlcnMgdGhlIGxvY2FsIGltYWdlcyBpbiBiYXNlSW1hZ2VzKSwgc28gYW4gaW1hZ2UgbmV2ZXIgb3V0bGl2ZXMgdGhlIGxvY2sgcm93IGl0IHdhcyBidWlsdCBmcm9tOyBmb3JjZSBidWlsZHMgcmVnYXJkbGVzcywgYm91bmRpbmdGbGFncyBsaW1pdCB0aGUgYnVpbGQgd2l0aG91dCBlbnRlcmluZyB0aGUgZGlnZXN0LlxuY29uc3QgY29udGFpbmVySW1hZ2VCdWlsZCA9ICh7IGltYWdlLCBjb250YWluZXJmaWxlLCBidWlsZEFyZ3VtZW50cywgZm9yY2UgPSBmYWxzZSwgYmFzZUltYWdlcyA9IFtdLCBib3VuZGluZ0ZsYWdzID0gW10gfSkgPT4gZXhlY0ZpbGVTeW5jKCdub2RlJywgW3Byb2Nlc3MuZ2V0QnVpbHRpbk1vZHVsZSgnbm9kZTpwYXRoJykucmVzb2x2ZShwcm9jZXNzLmN3ZCgpLCAnLi4vLi4vdGVzdC1oYXJuZXNzL2NvcmUtbWF0cml4L3NyYy9iaW4vY29udGFpbmVyLWltYWdlLWJ1aWxkLWlmLWlucHV0cy1jaGFuZ2VkLnRzJyksICctLWltYWdlJywgaW1hZ2UsICctLWNvbnRhaW5lcmZpbGUnLCBjb250YWluZXJmaWxlLCAuLi4oZm9yY2UgPyBbJy0tZm9yY2UnXSA6IFtdKSwgLi4uYmFzZUltYWdlcy5mbGF0TWFwKChiYXNlSW1hZ2UpID0+IFsnLS1iYXNlLWltYWdlJywgYmFzZUltYWdlXSksIC4uLmJvdW5kaW5nRmxhZ3MubWFwKChmbGFnKSA9PiAnLS1ib3VuZGluZy1mbGFnPScgKyBmbGFnKSwgJy0tJywgLi4uYnVpbGRBcmd1bWVudHNdLCB7IHN0ZGlvOiAnaW5oZXJpdCcgfSlcbmNvbnN0IGNvbnRhaW5lckNhcmdvID0gKGNhcmdvQXJncywgY29udGFpbmVyT3B0aW9ucyA9IHt9KSA9PiB7XG4gIGNvbnN0IGNvbnRhaW5lciA9IHsgLi4uZGVmYXVsdENvbnRhaW5lciwgLi4uY29udGFpbmVyT3B0aW9ucyB9XG4gIGNvbnRhaW5lckltYWdlQnVpbGQoeyBpbWFnZTogY29udGFpbmVyLmltYWdlLCBjb250YWluZXJmaWxlOiBjb250YWluZXIuY29udGFpbmVyZmlsZSwgYnVpbGRBcmd1bWVudHM6IFsuLi5jYWNoeW9zQnVpbGRBcmd1bWVudHMoY29udGFpbmVyLmltYWdlLnNwbGl0KCcvJykucG9wKCkpLCAuLi5ydXN0VG9vbGNoYWluQnVpbGRBcmd1bWVudHMoKSwgLi4uKGNvbnRhaW5lci5jb250YWluZXJmaWxlID09PSAnQ29udGFpbmVyZmlsZScgPyB6aWdBcmNoaXZlQnVpbGRBcmd1bWVudHMoKSA6IFtdKV0gfSlcbiAgLy8gRm9yd2FyZCBTTElOVF9FTUlUX0RFQlVHX0lORk8gaW50byB0aGUgY29udGFpbmVyIE9OTFkgd2hlbiB0aGUgY2FsbGVyIHNldCBpdFxuICAvLyAodGhlIHRlc3QgKyBtY3AgdGFza3MgZG8pLiBwb2RtYW4gZG9lcyBub3QgaW5oZXJpdCBob3N0IGVudiwgYW5kIHRoZVxuICAvLyBFbGVtZW50SGFuZGxlIC8gTUNQIGludHJvc3BlY3Rpb24gQVBJcyByZWZ1c2UgdG8gcnVuIHdpdGhvdXQgdGhpcyBkZWJ1ZyBpbmZvLlxuICAvLyBQcm9kdWN0aW9uIGJ1aWxkIHRhc2tzIG5ldmVyIHNldCBpdCwgc28gdGhlaXIgY29udGFpbmVyIGJpbmFyaWVzIHN0YXkgbGVhbi5cbiAgY29uc3QgZGVidWdJbmZvRW52ID0gcHJvY2Vzcy5lbnYuU0xJTlRfRU1JVF9ERUJVR19JTkZPID8gWyctZScsICdTTElOVF9FTUlUX0RFQlVHX0lORk89MSddIDogW11cbiAgLy8gVGhlIGNyYXRlIHJlYWRzIHR3byBwYXRocyBvdXRzaWRlIGl0cyBvd24gZGlyZWN0b3J5LCBhbmQgdGhlIGNvbnRhaW5lciBtb3VudHMgb25seSB0aGUgcGFja2FnZSBkaXJlY3RvcnkgYXRcbiAgLy8gL3dvcmssIHNvIGVhY2ggaXMgbW91bnRlZCByZWFkLW9ubHkgd2hlcmUgdGhlIHNhbWUgcmVsYXRpdmUgcGF0aCBmcm9tIC93b3JrIGZpbmRzIGl0OiAuLi90cnVlcGVhay1jb3JlIGlzIHRoZVxuICAvLyBDYXJnbyBwYXRoIGRlcGVuZGVuY3ksIGFuZCAuLi9hbmRyb2lkLWFwcC9hcHAvc3JjL3Rlc3QvcmVzb3VyY2VzIGhvbGRzIHRoZSB0aGVtZS1yb2xlcy12ZWN0b3IudHh0IGZpeHR1cmUgdGhhdFxuICAvLyBzcmMvdGhlbWVfcm9sZXNfZml4dHVyZV90ZXN0cy5ycyBjb21wYXJlcyB3aXRoIHRoZSBSdXN0IGRlcml2YXRpb24uIEEgbWlzc2luZyBzb3VyY2UgZmFpbHMgaGVyZSBieSBuYW1lLCBuZXZlclxuICAvLyBhcyBhIHNraXBwZWQgdGVzdCBvciBhIGJhcmUgcG9kbWFuIHN0YXRmcyBlcnJvci4gVGhlIHJlcG9zaXRvcnkncyByb290IGNsaXBweS50b21sICh0aGUgZmxlZXQtd2lkZSBiYW4gb25cbiAgLy8gUmVzdWx0Ojp1bndyYXApIGlzIG1vdW50ZWQgYXQgL2NsaXBweS50b21sOiBjbGlwcHkgc2VhcmNoZXMgdGhlIGFuY2VzdG9ycyBvZiAvd29yaywgc28gdGhlIGNvbnRhaW5lciBsaW50IHJ1bnNcbiAgLy8gd2l0aCB0aGUgc2FtZSBydWxlcyBhcyB0aGUgaG9zdCBsaW50IChpc3N1ZSAxNzU2KS5cbiAgY29uc3QgeyByZXNvbHZlIH0gPSBwcm9jZXNzLmdldEJ1aWx0aW5Nb2R1bGUoJ25vZGU6cGF0aCcpXG4gIGNvbnN0IHsgZXhpc3RzU3luYyB9ID0gcHJvY2Vzcy5nZXRCdWlsdGluTW9kdWxlKCdub2RlOmZzJylcbiAgY29uc3Qgc2libGluZ01vdW50cyA9IFtbJy4uL3RydWVwZWFrLWNvcmUnLCAnL3RydWVwZWFrLWNvcmUnXSwgWycuLi9wYWlyZWQtdGV4dCcsICcvcGFpcmVkLXRleHQnXSwgWycuLi8uLi9kZXNrdG9wLW5vdGlmaWNhdGlvbi9jb3JlLXJ1c3QnLCAnL2Rlc2t0b3Atbm90aWZpY2F0aW9uL2NvcmUtcnVzdCddLCBbJy4uLy4uL21lZGlhLWNvbnRyb2xzL2NvcmUtcnVzdCcsICcvbWVkaWEtY29udHJvbHMvY29yZS1ydXN0J10sIFsnLi4vLi4vZmlsZS1yZWFkLWFoZWFkL2NvcmUtcnVzdCcsICcvZmlsZS1yZWFkLWFoZWFkL2NvcmUtcnVzdCddLCBbJy4uLy4uL2RlYm91bmNlZC1mb2xkZXItd2F0Y2gvY29yZS1ydXN0JywgJy9kZWJvdW5jZWQtZm9sZGVyLXdhdGNoL2NvcmUtcnVzdCddLCBbJy4uLy4uL2RyaXZlLWFuc3dlci9jb3JlLXJ1c3QnLCAnL2RyaXZlLWFuc3dlci9jb3JlLXJ1c3QnXSwgWycuLi9hbmRyb2lkLWFwcC9hcHAvc3JjL3Rlc3QvcmVzb3VyY2VzJywgJy9hbmRyb2lkLWFwcC9hcHAvc3JjL3Rlc3QvcmVzb3VyY2VzJ10sIFsnLi4vLi4vLi4vY2xpcHB5LnRvbWwnLCAnL2NsaXBweS50b21sJ11dXG4gIGNvbnN0IHNpYmxpbmdNb3VudEFyZ3MgPSBzaWJsaW5nTW91bnRzLmZsYXRNYXAoKFtyZWxhdGl2ZSwgaW5zaWRlXSkgPT4ge1xuICAgIGNvbnN0IGhvc3QgPSByZXNvbHZlKHByb2Nlc3MuY3dkKCksIHJlbGF0aXZlKVxuICAgIGlmICghZXhpc3RzU3luYyhob3N0KSkgeyB0aHJvdyBuZXcgRXJyb3IoYGNvbnRhaW5lckNhcmdvIG5lZWRzICR7aG9zdH0gKG1vdW50ZWQgcmVhZC1vbmx5IGF0ICR7aW5zaWRlfSkgYnV0IGl0IGRvZXMgbm90IGV4aXN0OyBydW4gdGhlIHRhc2sgZnJvbSB0aGUgY2hlY2tlZC1vdXQgcGFja2FnZS9tdXNpYy1wbGF5ZXIvZGVza3RvcC1hcHAgZGlyZWN0b3J5IG9mIGEgZnVsbCBjaGVja291dGApIH1cbiAgICByZXR1cm4gWyctdicsIGAke2hvc3R9OiR7aW5zaWRlfTpyb2BdXG4gIH0pXG4gIC8vIEEgcHJpdmF0ZSB0bXBmcyBhdCAvcnVuL3VzZXIvMCBpcyB0aGUgY29udGFpbmVyJ3MgWERHX1JVTlRJTUVfRElSLCBiZWNhdXNlIHRoZSBub3RpZmljYXRpb24gdGVzdHMnIHByaXZhdGUgRC1CdXMgc29ja2V0IG5lZWRzIHRoZVxuICAvLyBwZXItdXNlciBydW50aW1lIGRpcmVjdG9yeSAoNDM4YmM0MzRlNCkgYW5kIGEgY29udGFpbmVyIGhhcyBub25lLlxuICBleGVjRmlsZVN5bmMoJ3BvZG1hbicsIFsncnVuJywgJy0tcm0nLCAuLi5jb250YWluZXIubGltaXRzLCAnLS1zZWN1cml0eS1vcHQnLCAnbGFiZWw9ZGlzYWJsZScsIC4uLmRlYnVnSW5mb0VudiwgLi4uY29udGFpbmVyLmVudiwgJy0tdG1wZnMnLCAnL3J1bi91c2VyLzA6bW9kZT0wNzAwJywgJy0tZW52JywgJ1hER19SVU5USU1FX0RJUj0vcnVuL3VzZXIvMCcsICctdicsIGAke3Byb2Nlc3MuY3dkKCl9Oi93b3JrYCwgLi4uc2libGluZ01vdW50QXJncywgJy12JywgYCR7Y29udGFpbmVyLmNhcmdvVm9sdW1lfTovY2FyZ29gLCAnLXcnLCAnL3dvcmsnLCBjb250YWluZXIuaW1hZ2UsIGNvbnRhaW5lci5wcm9ncmFtLCAuLi5jYXJnb0FyZ3NdLCB7IHN0ZGlvOiAnaW5oZXJpdCcgfSlcbn1cbmNvbnN0IHJ1bkNhcmdvID0gKGNhcmdvQXJncykgPT4ge1xuICBpZiAocHJvY2Vzcy5wbGF0Zm9ybSAhPT0gJ2xpbnV4JykgeyBleGVjRmlsZVN5bmMoJ2NhcmdvJywgY2FyZ29BcmdzLCB7IHN0ZGlvOiAnaW5oZXJpdCcgfSkgfVxuICBlbHNlIGlmIChob3N0T2spIHsgZXhlY0ZpbGVTeW5jKCdjYXJnbycsIGNhcmdvQXJncywgeyBzdGRpbzogJ2luaGVyaXQnLCBlbnY6IGhvc3RFbnYoKSB9KSB9XG4gIGVsc2UgeyBjb250YWluZXJDYXJnbyhjYXJnb0FyZ3MpIH1cbn1cblxuXG5wcm9jZXNzLmVudi5TTElOVF9FTUlUX0RFQlVHX0lORk8gPSAnMSdcbnJ1bkNhcmdvKFsnbmV4dGVzdCcsICdydW4nLCAuLi5KU09OLnBhcnNlKHByb2Nlc3MuZW52LnVzYWdlX2FyZ3NfanNvbiA/PyBwcm9jZXNzLmVudi51c2FnZV9hcmdzX2pzb24gPz8gJ1tdJyldKSJd \"$@\"", needs=[":build"])
+check_script("check.test.sound", """
+const { execFileSync } = await import('node:child_process')
+const { globSync } = await import('node:fs')
+// The lowest disk weight and the podman bound options come from package/container-limit/core (repository rule HXR).
+const { containerLimitArguments, imageBuildLimitArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), '../../container-limit/core/src/index.ts')).href)
+// 12 GiB and 4 CPUs are this package's Alpine guard bound (the Alpine task below), and 1024 processes is the IDE's bound for 4 CPUs
+// (package/ide/app/bin/container-bounds.ts). Measured 2026-11-08T19:21:30-05:00 on the release build only:
+// peak 5,651,558,400 bytes (5.3 GiB) of 12 GiB, 61 threads of 1024, 293 throttled CPU periods of 4251, no kill.
+// Clippy and nextest share this bound and are unmeasured (doc/handover/container-limits-everywhere.md).
+const cargoContainerBound = { memory: '12g', cpus: 4, pidsLimit: 1024 }
+const onPath = (command) => { try { execFileSync('which', [command], { stdio: 'ignore' }); return true } catch { return false } }
+const pkgConfigOk = () => { try { execFileSync('pkg-config', ['--exists', 'libpipewire-0.3', 'fontconfig', 'freetype2'], { stdio: 'ignore' }); return true } catch { return false } }
+const hostOk = onPath('cargo') && pkgConfigOk()
+const hostEnv = () => {
+  // Only a versioned clang resource directory holds the C headers: the clang package also installs
+  // its analyzer driver scripts (ccc-analyzer, intercept-cc and so on) beside the version directory,
+  // and sorting the whole glob puts `intercept-cc` last, which has no `include/stdbool.h`.
+  const clangDirs = globSync('/usr/lib/clang/*/include/stdbool.h').sort()
+  const resourceDir = (clangDirs[clangDirs.length - 1] ?? '').split('/include/stdbool.h')[0]
+  // /usr/lib64 is where Arch keeps libclang; where it is elsewhere, as on Ubuntu, bindgen's own search finds it.
+  const libclangInLib64 = process.getBuiltinModule('node:fs').existsSync('/usr/lib64/libclang.so')
+  return { ...process.env, ...(libclangInLib64 ? { LIBCLANG_PATH: '/usr/lib64' } : {}), ...(resourceDir === '' ? {} : { BINDGEN_EXTRA_CLANG_ARGS: `-resource-dir=${resourceDir}` }) }
+}
+const defaultContainer = { image: 'localhost/monochromatic/music-player', containerfile: 'Containerfile', cargoVolume: 'music-player-cargo', limits: containerLimitArguments(cargoContainerBound), env: [], program: 'cargo' }
+// CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
+// cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
+const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
+// RUST_TOOLCHAIN is the nightly chromapm.lock.json records; the Containerfile has no default, so a build without it stops.
+const rustToolchainBuildArguments = () => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-rust-toolchain.ts'), '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
+// ZIG_ARCHIVE_URL and ZIG_ARCHIVE_SHA256 are the Zig archive chromapm.lock.json records for this host; the Containerfile has no default, so a build without them stops.
+const zigArchiveBuildArguments = () => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-tool-build-arguments.ts'), 'zig'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim().split(String.fromCharCode(10)).flatMap((line) => ['--build-arg', line])
+// containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
+const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
+const containerCargo = (cargoArgs, containerOptions = {}) => {
+  const container = { ...defaultContainer, ...containerOptions }
+  containerImageBuild({ image: container.image, containerfile: container.containerfile, buildArguments: [...cachyosBuildArguments(container.image.split('/').pop()), ...rustToolchainBuildArguments(), ...(container.containerfile === 'Containerfile' ? zigArchiveBuildArguments() : [])] })
+  // Forward SLINT_EMIT_DEBUG_INFO into the container ONLY when the caller set it
+  // (the test + mcp tasks do). podman does not inherit host env, and the
+  // ElementHandle / MCP introspection APIs refuse to run without this debug info.
+  // Production build tasks never set it, so their container binaries stay lean.
+  const debugInfoEnv = process.env.SLINT_EMIT_DEBUG_INFO ? ['-e', 'SLINT_EMIT_DEBUG_INFO=1'] : []
+  // The crate names other crates by relative path, some of them outside package/music-player, so the repository's
+  // whole package/ folder is mounted read-only at /package in its own layout, and the package directory over its
+  // place in it. A new path dependency needs no change here. The tests also read
+  // ../android-app/app/src/test/resources (theme-roles-vector.txt), which the same mount holds. The repository's root
+  // clippy.toml (the fleet-wide ban on Result::unwrap) is mounted at /clippy.toml: clippy searches the ancestors of
+  // the working directory, so the container lint runs with the same rules as the host lint (issue 1756).
+  const { resolve } = process.getBuiltinModule('node:path')
+  const { existsSync } = process.getBuiltinModule('node:fs')
+  const appInContainer = '/package/music-player/desktop-app'
+  const repositoryMounts = [['../..', '/package'], ['../../../clippy.toml', '/clippy.toml']]
+  const repositoryMountArgs = repositoryMounts.flatMap(([relative, inside]) => {
+    const host = resolve(process.cwd(), relative)
+    if (!existsSync(host)) { throw new Error(`containerCargo needs ${host} (mounted read-only at ${inside}) but it does not exist; run the task from the checked-out package/music-player/desktop-app directory of a full checkout`) }
+    return ['-v', `${host}:${inside}:ro`]
+  })
+  // A private tmpfs at /run/user/0 is the container's XDG_RUNTIME_DIR, because the notification tests' private D-Bus socket needs the
+  // per-user runtime directory (438bc434e4) and a container has none.
+  execFileSync('podman', ['run', '--rm', ...container.limits, '--security-opt', 'label=disable', ...debugInfoEnv, ...container.env, '--tmpfs', '/run/user/0:mode=0700', '--env', 'XDG_RUNTIME_DIR=/run/user/0', ...repositoryMountArgs, '-v', `${process.cwd()}:${appInContainer}`, '-v', `${container.cargoVolume}:/cargo`, '-w', appInContainer, container.image, container.program, ...cargoArgs], { stdio: 'inherit' })
+}
+const runCargo = (cargoArgs) => {
+  if (process.platform !== 'linux') { execFileSync('cargo', cargoArgs, { stdio: 'inherit' }) }
+  else if (hostOk) { execFileSync('cargo', cargoArgs, { stdio: 'inherit', env: hostEnv() }) }
+  else { containerCargo(cargoArgs) }
+}
+
+
+process.env.SLINT_EMIT_DEBUG_INFO = '1'
+runCargo(['nextest', 'run', '--locked', '--no-fail-fast', '--run-ignored', 'only', '-E', 'test(/private_server_tests|an_output_that_was_lost_opens_no_further_stream|plays_while_the_sound_server_is_taken_apart/)'])
+""", needs=[":build"], sees=["SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types", "XDG_MUSIC_DIR", "TMPDIR"], at_night=True)
+check("check.test.wayland", "cargo nextest run --test a_new_window_fits_the_screen --test a_song_menu_takes_the_keyboard_in_a_hidden_kwin --run-ignored ignored-only", sees=["SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types"])
+check_script("check.test.release", """
+const { execFileSync } = await import('node:child_process')
+const { globSync } = await import('node:fs')
+// The lowest disk weight and the podman bound options come from package/container-limit/core (repository rule HXR).
+const { containerLimitArguments, imageBuildLimitArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), '../../container-limit/core/src/index.ts')).href)
+// 12 GiB and 4 CPUs are this package's Alpine guard bound (the Alpine task below), and 1024 processes is the IDE's bound for 4 CPUs
+// (package/ide/app/bin/container-bounds.ts). Measured 2026-11-08T19:21:30-05:00 on the release build only:
+// peak 5,651,558,400 bytes (5.3 GiB) of 12 GiB, 61 threads of 1024, 293 throttled CPU periods of 4251, no kill.
+// Clippy and nextest share this bound and are unmeasured (doc/handover/container-limits-everywhere.md).
+const cargoContainerBound = { memory: '12g', cpus: 4, pidsLimit: 1024 }
+const onPath = (command) => { try { execFileSync('which', [command], { stdio: 'ignore' }); return true } catch { return false } }
+const pkgConfigOk = () => { try { execFileSync('pkg-config', ['--exists', 'libpipewire-0.3', 'fontconfig', 'freetype2'], { stdio: 'ignore' }); return true } catch { return false } }
+const hostOk = onPath('cargo') && pkgConfigOk()
+const hostEnv = () => {
+  // Only a versioned clang resource directory holds the C headers: the clang package also installs
+  // its analyzer driver scripts (ccc-analyzer, intercept-cc and so on) beside the version directory,
+  // and sorting the whole glob puts `intercept-cc` last, which has no `include/stdbool.h`.
+  const clangDirs = globSync('/usr/lib/clang/*/include/stdbool.h').sort()
+  const resourceDir = (clangDirs[clangDirs.length - 1] ?? '').split('/include/stdbool.h')[0]
+  // /usr/lib64 is where Arch keeps libclang; where it is elsewhere, as on Ubuntu, bindgen's own search finds it.
+  const libclangInLib64 = process.getBuiltinModule('node:fs').existsSync('/usr/lib64/libclang.so')
+  return { ...process.env, ...(libclangInLib64 ? { LIBCLANG_PATH: '/usr/lib64' } : {}), ...(resourceDir === '' ? {} : { BINDGEN_EXTRA_CLANG_ARGS: `-resource-dir=${resourceDir}` }) }
+}
+const defaultContainer = { image: 'localhost/monochromatic/music-player', containerfile: 'Containerfile', cargoVolume: 'music-player-cargo', limits: containerLimitArguments(cargoContainerBound), env: [], program: 'cargo' }
+// CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
+// cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
+const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
+// RUST_TOOLCHAIN is the nightly chromapm.lock.json records; the Containerfile has no default, so a build without it stops.
+const rustToolchainBuildArguments = () => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-rust-toolchain.ts'), '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
+// ZIG_ARCHIVE_URL and ZIG_ARCHIVE_SHA256 are the Zig archive chromapm.lock.json records for this host; the Containerfile has no default, so a build without them stops.
+const zigArchiveBuildArguments = () => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-tool-build-arguments.ts'), 'zig'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim().split(String.fromCharCode(10)).flatMap((line) => ['--build-arg', line])
+// containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
+const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
+const containerCargo = (cargoArgs, containerOptions = {}) => {
+  const container = { ...defaultContainer, ...containerOptions }
+  containerImageBuild({ image: container.image, containerfile: container.containerfile, buildArguments: [...cachyosBuildArguments(container.image.split('/').pop()), ...rustToolchainBuildArguments(), ...(container.containerfile === 'Containerfile' ? zigArchiveBuildArguments() : [])] })
+  // Forward SLINT_EMIT_DEBUG_INFO into the container ONLY when the caller set it
+  // (the test + mcp tasks do). podman does not inherit host env, and the
+  // ElementHandle / MCP introspection APIs refuse to run without this debug info.
+  // Production build tasks never set it, so their container binaries stay lean.
+  const debugInfoEnv = process.env.SLINT_EMIT_DEBUG_INFO ? ['-e', 'SLINT_EMIT_DEBUG_INFO=1'] : []
+  // The crate names other crates by relative path, some of them outside package/music-player, so the repository's
+  // whole package/ folder is mounted read-only at /package in its own layout, and the package directory over its
+  // place in it. A new path dependency needs no change here. The tests also read
+  // ../android-app/app/src/test/resources (theme-roles-vector.txt), which the same mount holds. The repository's root
+  // clippy.toml (the fleet-wide ban on Result::unwrap) is mounted at /clippy.toml: clippy searches the ancestors of
+  // the working directory, so the container lint runs with the same rules as the host lint (issue 1756).
+  const { resolve } = process.getBuiltinModule('node:path')
+  const { existsSync } = process.getBuiltinModule('node:fs')
+  const appInContainer = '/package/music-player/desktop-app'
+  const repositoryMounts = [['../..', '/package'], ['../../../clippy.toml', '/clippy.toml']]
+  const repositoryMountArgs = repositoryMounts.flatMap(([relative, inside]) => {
+    const host = resolve(process.cwd(), relative)
+    if (!existsSync(host)) { throw new Error(`containerCargo needs ${host} (mounted read-only at ${inside}) but it does not exist; run the task from the checked-out package/music-player/desktop-app directory of a full checkout`) }
+    return ['-v', `${host}:${inside}:ro`]
+  })
+  // A private tmpfs at /run/user/0 is the container's XDG_RUNTIME_DIR, because the notification tests' private D-Bus socket needs the
+  // per-user runtime directory (438bc434e4) and a container has none.
+  execFileSync('podman', ['run', '--rm', ...container.limits, '--security-opt', 'label=disable', ...debugInfoEnv, ...container.env, '--tmpfs', '/run/user/0:mode=0700', '--env', 'XDG_RUNTIME_DIR=/run/user/0', ...repositoryMountArgs, '-v', `${process.cwd()}:${appInContainer}`, '-v', `${container.cargoVolume}:/cargo`, '-w', appInContainer, container.image, container.program, ...cargoArgs], { stdio: 'inherit' })
+}
+const runCargo = (cargoArgs) => {
+  if (process.platform !== 'linux') { execFileSync('cargo', cargoArgs, { stdio: 'inherit' }) }
+  else if (hostOk) { execFileSync('cargo', cargoArgs, { stdio: 'inherit', env: hostEnv() }) }
+  else { containerCargo(cargoArgs) }
+}
+
+
+process.env.SLINT_EMIT_DEBUG_INFO = '1'
+runCargo(['nextest', 'run', '--locked', '--release', '-E', 'test(/(^|::)(refresh_scale_tests|scale_tests|search_scale_tests)::/) | test(/typing_during_a_slow_scan_finds_known_and_new_tracks_within_the_bar$/)'])
+""", needs=[":build"], sees=["SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types", "XDG_MUSIC_DIR"], timeout=3600, at_night=True)
+check_script("check.test.windows-gnu", """
+const { execFileSync } = await import('node:child_process')
+const { globSync } = await import('node:fs')
+// The lowest disk weight and the podman bound options come from package/container-limit/core (repository rule HXR).
+const { containerLimitArguments, imageBuildLimitArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), '../../container-limit/core/src/index.ts')).href)
+// 12 GiB and 4 CPUs are this package's Alpine guard bound (the Alpine task below), and 1024 processes is the IDE's bound for 4 CPUs
+// (package/ide/app/bin/container-bounds.ts). Measured 2026-11-08T19:21:30-05:00 on the release build only:
+// peak 5,651,558,400 bytes (5.3 GiB) of 12 GiB, 61 threads of 1024, 293 throttled CPU periods of 4251, no kill.
+// Clippy and nextest share this bound and are unmeasured (doc/handover/container-limits-everywhere.md).
+const cargoContainerBound = { memory: '12g', cpus: 4, pidsLimit: 1024 }
+const onPath = (command) => { try { execFileSync('which', [command], { stdio: 'ignore' }); return true } catch { return false } }
+const pkgConfigOk = () => { try { execFileSync('pkg-config', ['--exists', 'libpipewire-0.3', 'fontconfig', 'freetype2'], { stdio: 'ignore' }); return true } catch { return false } }
+const hostOk = onPath('cargo') && pkgConfigOk()
+const hostEnv = () => {
+  // Only a versioned clang resource directory holds the C headers: the clang package also installs
+  // its analyzer driver scripts (ccc-analyzer, intercept-cc and so on) beside the version directory,
+  // and sorting the whole glob puts `intercept-cc` last, which has no `include/stdbool.h`.
+  const clangDirs = globSync('/usr/lib/clang/*/include/stdbool.h').sort()
+  const resourceDir = (clangDirs[clangDirs.length - 1] ?? '').split('/include/stdbool.h')[0]
+  // /usr/lib64 is where Arch keeps libclang; where it is elsewhere, as on Ubuntu, bindgen's own search finds it.
+  const libclangInLib64 = process.getBuiltinModule('node:fs').existsSync('/usr/lib64/libclang.so')
+  return { ...process.env, ...(libclangInLib64 ? { LIBCLANG_PATH: '/usr/lib64' } : {}), ...(resourceDir === '' ? {} : { BINDGEN_EXTRA_CLANG_ARGS: `-resource-dir=${resourceDir}` }) }
+}
+const defaultContainer = { image: 'localhost/monochromatic/music-player', containerfile: 'Containerfile', cargoVolume: 'music-player-cargo', limits: containerLimitArguments(cargoContainerBound), env: [], program: 'cargo' }
+// CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
+// cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
+const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
+// RUST_TOOLCHAIN is the nightly chromapm.lock.json records; the Containerfile has no default, so a build without it stops.
+const rustToolchainBuildArguments = () => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-rust-toolchain.ts'), '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
+// ZIG_ARCHIVE_URL and ZIG_ARCHIVE_SHA256 are the Zig archive chromapm.lock.json records for this host; the Containerfile has no default, so a build without them stops.
+const zigArchiveBuildArguments = () => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-tool-build-arguments.ts'), 'zig'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim().split(String.fromCharCode(10)).flatMap((line) => ['--build-arg', line])
+// containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
+const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
+const containerCargo = (cargoArgs, containerOptions = {}) => {
+  const container = { ...defaultContainer, ...containerOptions }
+  containerImageBuild({ image: container.image, containerfile: container.containerfile, buildArguments: [...cachyosBuildArguments(container.image.split('/').pop()), ...rustToolchainBuildArguments(), ...(container.containerfile === 'Containerfile' ? zigArchiveBuildArguments() : [])] })
+  // Forward SLINT_EMIT_DEBUG_INFO into the container ONLY when the caller set it
+  // (the test + mcp tasks do). podman does not inherit host env, and the
+  // ElementHandle / MCP introspection APIs refuse to run without this debug info.
+  // Production build tasks never set it, so their container binaries stay lean.
+  const debugInfoEnv = process.env.SLINT_EMIT_DEBUG_INFO ? ['-e', 'SLINT_EMIT_DEBUG_INFO=1'] : []
+  // The crate names other crates by relative path, some of them outside package/music-player, so the repository's
+  // whole package/ folder is mounted read-only at /package in its own layout, and the package directory over its
+  // place in it. A new path dependency needs no change here. The tests also read
+  // ../android-app/app/src/test/resources (theme-roles-vector.txt), which the same mount holds. The repository's root
+  // clippy.toml (the fleet-wide ban on Result::unwrap) is mounted at /clippy.toml: clippy searches the ancestors of
+  // the working directory, so the container lint runs with the same rules as the host lint (issue 1756).
+  const { resolve } = process.getBuiltinModule('node:path')
+  const { existsSync } = process.getBuiltinModule('node:fs')
+  const appInContainer = '/package/music-player/desktop-app'
+  const repositoryMounts = [['../..', '/package'], ['../../../clippy.toml', '/clippy.toml']]
+  const repositoryMountArgs = repositoryMounts.flatMap(([relative, inside]) => {
+    const host = resolve(process.cwd(), relative)
+    if (!existsSync(host)) { throw new Error(`containerCargo needs ${host} (mounted read-only at ${inside}) but it does not exist; run the task from the checked-out package/music-player/desktop-app directory of a full checkout`) }
+    return ['-v', `${host}:${inside}:ro`]
+  })
+  // A private tmpfs at /run/user/0 is the container's XDG_RUNTIME_DIR, because the notification tests' private D-Bus socket needs the
+  // per-user runtime directory (438bc434e4) and a container has none.
+  execFileSync('podman', ['run', '--rm', ...container.limits, '--security-opt', 'label=disable', ...debugInfoEnv, ...container.env, '--tmpfs', '/run/user/0:mode=0700', '--env', 'XDG_RUNTIME_DIR=/run/user/0', ...repositoryMountArgs, '-v', `${process.cwd()}:${appInContainer}`, '-v', `${container.cargoVolume}:/cargo`, '-w', appInContainer, container.image, container.program, ...cargoArgs], { stdio: 'inherit' })
+}
+const runCargo = (cargoArgs) => {
+  if (process.platform !== 'linux') { execFileSync('cargo', cargoArgs, { stdio: 'inherit' }) }
+  else if (hostOk) { execFileSync('cargo', cargoArgs, { stdio: 'inherit', env: hostEnv() }) }
+  else { containerCargo(cargoArgs) }
+}
+
+const gnuTarget = 'x86_64-pc-windows-gnu'
+const gnuContainer = {
+  image: 'localhost/monochromatic/music-player-windows-gnu',
+  containerfile: 'Containerfile.windows-gnu',
+  cargoVolume: 'music-player-cargo-windows-gnu',
+  limits: containerLimitArguments({ ...cargoContainerBound, memory: '6g' }),
+  env: ['-e', 'CARGO_TARGET_DIR=/package/music-player/desktop-app/target/windows-gnu'],
+}
+const runWindowsGnu = (cargoArgs) => {
+  if (process.platform === 'win32') { execFileSync('cargo', cargoArgs, { stdio: 'inherit' }) }
+  else if (process.platform === 'linux') { containerCargo(cargoArgs, gnuContainer) }
+  else { throw new Error(`The x86_64-pc-windows-gnu tasks run on Windows (MSYS2 MinGW-w64) or Linux (container + Wine), not ${process.platform}`) }
+}
+
+process.env.SLINT_EMIT_DEBUG_INFO = '1'
+runWindowsGnu(['nextest', 'run', '--target', gnuTarget, '--no-fail-fast', '--config-file', 'nextest.windows-gnu.toml'])
+""", needs=[":build"], sees=["SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types", "XDG_MUSIC_DIR"], at_night=True)
+check("check.test.e2e", "node --input-type=module-typescript -e '\nconst { execFileSync } = await import('\"'\"'node:child_process'\"'\"')\nconst { globSync } = await import('\"'\"'node:fs'\"'\"')\n// The lowest disk weight and the podman bound options come from package/container-limit/core (repository rule HXR).\nconst { containerLimitArguments, imageBuildLimitArguments } = await import(process.getBuiltinModule('\"'\"'node:url'\"'\"').pathToFileURL(process.getBuiltinModule('\"'\"'node:path'\"'\"').resolve(process.cwd(), '\"'\"'../../container-limit/core/src/index.ts'\"'\"')).href)\n// 12 GiB and 4 CPUs are this package'\"'\"'s Alpine guard bound (the Alpine task below), and 1024 processes is the IDE'\"'\"'s bound for 4 CPUs\n// (package/ide/app/bin/container-bounds.ts). Measured 2026-11-08T19:21:30-05:00 on the release build only:\n// peak 5,651,558,400 bytes (5.3 GiB) of 12 GiB, 61 threads of 1024, 293 throttled CPU periods of 4251, no kill.\n// Clippy and nextest share this bound and are unmeasured (doc/handover/container-limits-everywhere.md).\nconst cargoContainerBound = { memory: '\"'\"'12g'\"'\"', cpus: 4, pidsLimit: 1024 }\nconst onPath = (command) => { try { execFileSync('\"'\"'which'\"'\"', [command], { stdio: '\"'\"'ignore'\"'\"' }); return true } catch { return false } }\nconst pkgConfigOk = () => { try { execFileSync('\"'\"'pkg-config'\"'\"', ['\"'\"'--exists'\"'\"', '\"'\"'libpipewire-0.3'\"'\"', '\"'\"'fontconfig'\"'\"', '\"'\"'freetype2'\"'\"'], { stdio: '\"'\"'ignore'\"'\"' }); return true } catch { return false } }\nconst hostOk = onPath('\"'\"'cargo'\"'\"') && pkgConfigOk()\nconst hostEnv = () => {\n  // Only a versioned clang resource directory holds the C headers: the clang package also installs\n  // its analyzer driver scripts (ccc-analyzer, intercept-cc and so on) beside the version directory,\n  // and sorting the whole glob puts `intercept-cc` last, which has no `include/stdbool.h`.\n  const clangDirs = globSync('\"'\"'/usr/lib/clang/*/include/stdbool.h'\"'\"').sort()\n  const resourceDir = (clangDirs[clangDirs.length - 1] ?? '\"'\"''\"'\"').split('\"'\"'/include/stdbool.h'\"'\"')[0]\n  // /usr/lib64 is where Arch keeps libclang; where it is elsewhere, as on Ubuntu, bindgen'\"'\"'s own search finds it.\n  const libclangInLib64 = process.getBuiltinModule('\"'\"'node:fs'\"'\"').existsSync('\"'\"'/usr/lib64/libclang.so'\"'\"')\n  return { ...process.env, ...(libclangInLib64 ? { LIBCLANG_PATH: '\"'\"'/usr/lib64'\"'\"' } : {}), ...(resourceDir === '\"'\"''\"'\"' ? {} : { BINDGEN_EXTRA_CLANG_ARGS: `-resource-dir=${resourceDir}` }) }\n}\nconst defaultContainer = { image: '\"'\"'localhost/monochromatic/music-player'\"'\"', containerfile: '\"'\"'Containerfile'\"'\"', cargoVolume: '\"'\"'music-player-cargo'\"'\"', limits: containerLimitArguments(cargoContainerBound), env: [], program: '\"'\"'cargo'\"'\"' }\n// CACHYOS_IMAGE is the CachyOS image this host'\"'\"'s CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository'\"'\"'s\n// cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.\nconst cachyosBuildArguments = (imageName) => ['\"'\"'--build-arg'\"'\"', execFileSync('\"'\"'node'\"'\"', [process.getBuiltinModule('\"'\"'node:path'\"'\"').resolve(process.cwd(), '\"'\"'../../test-harness/core-matrix/src/bin/cachyos-image.ts'\"'\"'), '\"'\"'--image-name'\"'\"', imageName, '\"'\"'--build-argument'\"'\"'], { encoding: '\"'\"'utf8'\"'\"', stdio: ['\"'\"'ignore'\"'\"', '\"'\"'pipe'\"'\"', '\"'\"'inherit'\"'\"'] }).trim()]\n// RUST_TOOLCHAIN is the nightly chromapm.lock.json records; the Containerfile has no default, so a build without it stops.\nconst rustToolchainBuildArguments = () => ['\"'\"'--build-arg'\"'\"', execFileSync('\"'\"'node'\"'\"', [process.getBuiltinModule('\"'\"'node:path'\"'\"').resolve(process.cwd(), '\"'\"'../../test-harness/core-matrix/src/bin/locked-rust-toolchain.ts'\"'\"'), '\"'\"'--build-argument'\"'\"'], { encoding: '\"'\"'utf8'\"'\"', stdio: ['\"'\"'ignore'\"'\"', '\"'\"'pipe'\"'\"', '\"'\"'inherit'\"'\"'] }).trim()]\n// ZIG_ARCHIVE_URL and ZIG_ARCHIVE_SHA256 are the Zig archive chromapm.lock.json records for this host; the Containerfile has no default, so a build without them stops.\nconst zigArchiveBuildArguments = () => execFileSync('\"'\"'node'\"'\"', [process.getBuiltinModule('\"'\"'node:path'\"'\"').resolve(process.cwd(), '\"'\"'../../test-harness/core-matrix/src/bin/locked-tool-build-arguments.ts'\"'\"'), '\"'\"'zig'\"'\"'], { encoding: '\"'\"'utf8'\"'\"', stdio: ['\"'\"'ignore'\"'\"', '\"'\"'pipe'\"'\"', '\"'\"'inherit'\"'\"'] }).trim().split(String.fromCharCode(10)).flatMap((line) => ['\"'\"'--build-arg'\"'\"', line])\n// containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.\nconst containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('\"'\"'node'\"'\"', [process.getBuiltinModule('\"'\"'node:path'\"'\"').resolve(process.cwd(), '\"'\"'../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'\"'\"'), '\"'\"'--image'\"'\"', image, '\"'\"'--containerfile'\"'\"', containerfile, ...(force ? ['\"'\"'--force'\"'\"'] : []), ...baseImages.flatMap((baseImage) => ['\"'\"'--base-image'\"'\"', baseImage]), ...boundingFlags.map((flag) => '\"'\"'--bounding-flag='\"'\"' + flag), '\"'\"'--'\"'\"', ...buildArguments], { stdio: '\"'\"'inherit'\"'\"' })\nconst containerCargo = (cargoArgs, containerOptions = {}) => {\n  const container = { ...defaultContainer, ...containerOptions }\n  containerImageBuild({ image: container.image, containerfile: container.containerfile, buildArguments: [...cachyosBuildArguments(container.image.split('\"'\"'/'\"'\"').pop()), ...rustToolchainBuildArguments(), ...(container.containerfile === '\"'\"'Containerfile'\"'\"' ? zigArchiveBuildArguments() : [])] })\n  // Forward SLINT_EMIT_DEBUG_INFO into the container ONLY when the caller set it\n  // (the test + mcp tasks do). podman does not inherit host env, and the\n  // ElementHandle / MCP introspection APIs refuse to run without this debug info.\n  // Production build tasks never set it, so their container binaries stay lean.\n  const debugInfoEnv = process.env.SLINT_EMIT_DEBUG_INFO ? ['\"'\"'-e'\"'\"', '\"'\"'SLINT_EMIT_DEBUG_INFO=1'\"'\"'] : []\n  // The crate names other crates by relative path, some of them outside package/music-player, so the repository'\"'\"'s\n  // whole package/ folder is mounted read-only at /package in its own layout, and the package directory over its\n  // place in it. A new path dependency needs no change here. The tests also read\n  // ../android-app/app/src/test/resources (theme-roles-vector.txt), which the same mount holds. The repository'\"'\"'s root\n  // clippy.toml (the fleet-wide ban on Result::unwrap) is mounted at /clippy.toml: clippy searches the ancestors of\n  // the working directory, so the container lint runs with the same rules as the host lint (issue 1756).\n  const { resolve } = process.getBuiltinModule('\"'\"'node:path'\"'\"')\n  const { existsSync } = process.getBuiltinModule('\"'\"'node:fs'\"'\"')\n  const appInContainer = '\"'\"'/package/music-player/desktop-app'\"'\"'\n  const repositoryMounts = [['\"'\"'../..'\"'\"', '\"'\"'/package'\"'\"'], ['\"'\"'../../../clippy.toml'\"'\"', '\"'\"'/clippy.toml'\"'\"']]\n  const repositoryMountArgs = repositoryMounts.flatMap(([relative, inside]) => {\n    const host = resolve(process.cwd(), relative)\n    if (!existsSync(host)) { throw new Error(`containerCargo needs ${host} (mounted read-only at ${inside}) but it does not exist; run the task from the checked-out package/music-player/desktop-app directory of a full checkout`) }\n    return ['\"'\"'-v'\"'\"', `${host}:${inside}:ro`]\n  })\n  // A private tmpfs at /run/user/0 is the container'\"'\"'s XDG_RUNTIME_DIR, because the notification tests'\"'\"' private D-Bus socket needs the\n  // per-user runtime directory (438bc434e4) and a container has none.\n  execFileSync('\"'\"'podman'\"'\"', ['\"'\"'run'\"'\"', '\"'\"'--rm'\"'\"', ...container.limits, '\"'\"'--security-opt'\"'\"', '\"'\"'label=disable'\"'\"', ...debugInfoEnv, ...container.env, '\"'\"'--tmpfs'\"'\"', '\"'\"'/run/user/0:mode=0700'\"'\"', '\"'\"'--env'\"'\"', '\"'\"'XDG_RUNTIME_DIR=/run/user/0'\"'\"', ...repositoryMountArgs, '\"'\"'-v'\"'\"', `${process.cwd()}:${appInContainer}`, '\"'\"'-v'\"'\"', `${container.cargoVolume}:/cargo`, '\"'\"'-w'\"'\"', appInContainer, container.image, container.program, ...cargoArgs], { stdio: '\"'\"'inherit'\"'\"' })\n}\nconst runCargo = (cargoArgs) => {\n  if (process.platform !== '\"'\"'linux'\"'\"') { execFileSync('\"'\"'cargo'\"'\"', cargoArgs, { stdio: '\"'\"'inherit'\"'\"' }) }\n  else if (hostOk) { execFileSync('\"'\"'cargo'\"'\"', cargoArgs, { stdio: '\"'\"'inherit'\"'\"', env: hostEnv() }) }\n  else { containerCargo(cargoArgs) }\n}\n\nrunCargo(['\"'\"'build'\"'\"', '\"'\"'--release'\"'\"'])' && node ../desktop-e2e/src/cli.ts", needs=[":build"], sees=["SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types", "XDG_MUSIC_DIR", "DBUS_SESSION_BUS_ADDRESS", "E2E_COMPOSITOR", "E2E_GPU", "E2E_OUT", "E2E_TMP"], at_night=True)
+check_script("check.test.container", """
+const { execFileSync } = await import('node:child_process')
+const { globSync } = await import('node:fs')
+// The lowest disk weight and the podman bound options come from package/container-limit/core (repository rule HXR).
+const { containerLimitArguments, imageBuildLimitArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), '../../container-limit/core/src/index.ts')).href)
+// 12 GiB and 4 CPUs are this package's Alpine guard bound (the Alpine task below), and 1024 processes is the IDE's bound for 4 CPUs
+// (package/ide/app/bin/container-bounds.ts). Measured 2026-11-08T19:21:30-05:00 on the release build only:
+// peak 5,651,558,400 bytes (5.3 GiB) of 12 GiB, 61 threads of 1024, 293 throttled CPU periods of 4251, no kill.
+// Clippy and nextest share this bound and are unmeasured (doc/handover/container-limits-everywhere.md).
+const cargoContainerBound = { memory: '12g', cpus: 4, pidsLimit: 1024 }
+const onPath = (command) => { try { execFileSync('which', [command], { stdio: 'ignore' }); return true } catch { return false } }
+const pkgConfigOk = () => { try { execFileSync('pkg-config', ['--exists', 'libpipewire-0.3', 'fontconfig', 'freetype2'], { stdio: 'ignore' }); return true } catch { return false } }
+const hostOk = onPath('cargo') && pkgConfigOk()
+const hostEnv = () => {
+  // Only a versioned clang resource directory holds the C headers: the clang package also installs
+  // its analyzer driver scripts (ccc-analyzer, intercept-cc and so on) beside the version directory,
+  // and sorting the whole glob puts `intercept-cc` last, which has no `include/stdbool.h`.
+  const clangDirs = globSync('/usr/lib/clang/*/include/stdbool.h').sort()
+  const resourceDir = (clangDirs[clangDirs.length - 1] ?? '').split('/include/stdbool.h')[0]
+  // /usr/lib64 is where Arch keeps libclang; where it is elsewhere, as on Ubuntu, bindgen's own search finds it.
+  const libclangInLib64 = process.getBuiltinModule('node:fs').existsSync('/usr/lib64/libclang.so')
+  return { ...process.env, ...(libclangInLib64 ? { LIBCLANG_PATH: '/usr/lib64' } : {}), ...(resourceDir === '' ? {} : { BINDGEN_EXTRA_CLANG_ARGS: `-resource-dir=${resourceDir}` }) }
+}
+const defaultContainer = { image: 'localhost/monochromatic/music-player', containerfile: 'Containerfile', cargoVolume: 'music-player-cargo', limits: containerLimitArguments(cargoContainerBound), env: [], program: 'cargo' }
+// CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
+// cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
+const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
+// RUST_TOOLCHAIN is the nightly chromapm.lock.json records; the Containerfile has no default, so a build without it stops.
+const rustToolchainBuildArguments = () => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-rust-toolchain.ts'), '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
+// ZIG_ARCHIVE_URL and ZIG_ARCHIVE_SHA256 are the Zig archive chromapm.lock.json records for this host; the Containerfile has no default, so a build without them stops.
+const zigArchiveBuildArguments = () => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-tool-build-arguments.ts'), 'zig'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim().split(String.fromCharCode(10)).flatMap((line) => ['--build-arg', line])
+// containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
+const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
+const containerCargo = (cargoArgs, containerOptions = {}) => {
+  const container = { ...defaultContainer, ...containerOptions }
+  containerImageBuild({ image: container.image, containerfile: container.containerfile, buildArguments: [...cachyosBuildArguments(container.image.split('/').pop()), ...rustToolchainBuildArguments(), ...(container.containerfile === 'Containerfile' ? zigArchiveBuildArguments() : [])] })
+  // Forward SLINT_EMIT_DEBUG_INFO into the container ONLY when the caller set it
+  // (the test + mcp tasks do). podman does not inherit host env, and the
+  // ElementHandle / MCP introspection APIs refuse to run without this debug info.
+  // Production build tasks never set it, so their container binaries stay lean.
+  const debugInfoEnv = process.env.SLINT_EMIT_DEBUG_INFO ? ['-e', 'SLINT_EMIT_DEBUG_INFO=1'] : []
+  // The crate names other crates by relative path, some of them outside package/music-player, so the repository's
+  // whole package/ folder is mounted read-only at /package in its own layout, and the package directory over its
+  // place in it. A new path dependency needs no change here. The tests also read
+  // ../android-app/app/src/test/resources (theme-roles-vector.txt), which the same mount holds. The repository's root
+  // clippy.toml (the fleet-wide ban on Result::unwrap) is mounted at /clippy.toml: clippy searches the ancestors of
+  // the working directory, so the container lint runs with the same rules as the host lint (issue 1756).
+  const { resolve } = process.getBuiltinModule('node:path')
+  const { existsSync } = process.getBuiltinModule('node:fs')
+  const appInContainer = '/package/music-player/desktop-app'
+  const repositoryMounts = [['../..', '/package'], ['../../../clippy.toml', '/clippy.toml']]
+  const repositoryMountArgs = repositoryMounts.flatMap(([relative, inside]) => {
+    const host = resolve(process.cwd(), relative)
+    if (!existsSync(host)) { throw new Error(`containerCargo needs ${host} (mounted read-only at ${inside}) but it does not exist; run the task from the checked-out package/music-player/desktop-app directory of a full checkout`) }
+    return ['-v', `${host}:${inside}:ro`]
+  })
+  // A private tmpfs at /run/user/0 is the container's XDG_RUNTIME_DIR, because the notification tests' private D-Bus socket needs the
+  // per-user runtime directory (438bc434e4) and a container has none.
+  execFileSync('podman', ['run', '--rm', ...container.limits, '--security-opt', 'label=disable', ...debugInfoEnv, ...container.env, '--tmpfs', '/run/user/0:mode=0700', '--env', 'XDG_RUNTIME_DIR=/run/user/0', ...repositoryMountArgs, '-v', `${process.cwd()}:${appInContainer}`, '-v', `${container.cargoVolume}:/cargo`, '-w', appInContainer, container.image, container.program, ...cargoArgs], { stdio: 'inherit' })
+}
+const runCargo = (cargoArgs) => {
+  if (process.platform !== 'linux') { execFileSync('cargo', cargoArgs, { stdio: 'inherit' }) }
+  else if (hostOk) { execFileSync('cargo', cargoArgs, { stdio: 'inherit', env: hostEnv() }) }
+  else { containerCargo(cargoArgs) }
+}
+
+process.env.SLINT_EMIT_DEBUG_INFO = '1'
+containerCargo(['nextest', 'run'])
+""", needs=[":build"], sees=["SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types", "XDG_MUSIC_DIR"], at_night=True)
+check_script("check.test.alpine", """
+const { execFileSync } = await import('node:child_process')
+const { mkdirSync } = await import('node:fs')
+const { join, resolve } = await import('node:path')
+// The lowest disk weight and the podman bound options come from package/container-limit/core (repository rule HXR).
+const { containerLimitArguments, imageBuildLimitArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), '../../container-limit/core/src/index.ts')).href)
+// The bounds are the music-player release job's own: 12 GiB and 4 CPUs for the builds, 4 GiB for the smoke run, and the IDE's 1024 processes for 4 CPUs.
+const buildBound = { memory: '12g', cpus: 4, pidsLimit: 1024 }
+const smokeBound = { ...buildBound, memory: '4g' }
+const packageDir = process.cwd()
+// The release's Alpine jobs mount the repository's whole package/ folder too: the crate names other crates by
+// relative path, some of them outside package/music-player.
+const packageFolder = resolve(packageDir, '../..')
+const appInContainer = '/package/music-player/desktop-app'
+const cache = join(packageDir, 'target', 'alpine-cache')
+for (const sub of ['cargo', 'target-app', 'target-nws', 'scratch', 'smoke-out', 'context']) { mkdirSync(join(cache, sub), { recursive: true }) }
+const podman = (args) => execFileSync('podman', args, { stdio: 'inherit' })
+for (const target of ['build', 'smoke']) {
+  podman(['build', ...imageBuildLimitArguments(buildBound), '--target', target, '--tag', `music-player-alpine-${target}`, '--file', 'Containerfile.alpine', join(cache, 'context')])
+}
+const bounds = [...containerLimitArguments(buildBound), '--security-opt', 'label=disable']
+const appMounts = ['--volume', `${packageFolder}:/package:ro`, '--volume', `${join(cache, 'cargo')}:/cargo`, '--volume', `${join(cache, 'target-app')}:/target`]
+const appEnv = ['--env', 'CARGO_HOME=/cargo', '--env', 'CARGO_TARGET_DIR=/target', '--env', 'CARGO_INCREMENTAL=0', '--env', 'CARGO_PROFILE_DEV_DEBUG=0', '--env', 'SLINT_EMIT_DEBUG_INFO=1', '--env', 'SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types']
+podman(['run', '--rm', ...bounds, ...appMounts, '--volume', `${join(cache, 'scratch')}:${appInContainer}/target`, '--tmpfs', '/run/user/0:mode=0700', '--env', 'XDG_RUNTIME_DIR=/run/user/0', ...appEnv, '--workdir', appInContainer, 'music-player-alpine-build', 'cargo', 'nextest', 'run', '--locked', '--features', 'alsa-fallback', '--no-fail-fast'])
+podman(['run', '--rm', ...bounds, ...appMounts, ...appEnv, '--workdir', appInContainer, 'music-player-alpine-build', 'cargo', 'build', '--locked', '--features', 'alsa-fallback'])
+podman(['run', '--rm', ...bounds, '--volume', `${packageFolder}:/package:ro`, '--volume', `${join(cache, 'cargo')}:/cargo`, '--volume', `${join(cache, 'target-nws')}:/target`, '--env', 'CARGO_HOME=/cargo', '--env', 'CARGO_TARGET_DIR=/target', '--env', 'CARGO_INCREMENTAL=0', '--env', 'CARGO_PROFILE_RELEASE_LTO=false', '--env', 'CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16', '--workdir', '/package/nested-wayland-session/cli', 'music-player-alpine-build', 'cargo', 'build', '--release', '--locked'])
+podman(['run', '--rm', ...containerLimitArguments(smokeBound), '--security-opt', 'label=disable', '--volume', `${join(cache, 'target-app', 'debug', 'music-player')}:/opt/music-player/music-player:ro`, '--volume', `${join(cache, 'target-nws', 'release', 'monochromatic-nested-wayland-session')}:/opt/music-player/nws:ro`, '--volume', `${join(packageDir, 'fixture')}:/opt/music-player/fixture:ro`, '--volume', `${join(cache, 'smoke-out')}:/tmp/smoke-out`, 'music-player-alpine-smoke', 'music-player-smoke'])
+console.error(`smoke screenshots and logs: ${join(cache, 'smoke-out')}`)
+""", needs=[":build"], sees=["SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types", "XDG_MUSIC_DIR"], at_night=True)
+check_script("check.verify.container", """
+const { execFileSync } = await import('node:child_process')
+const { globSync } = await import('node:fs')
+// The lowest disk weight and the podman bound options come from package/container-limit/core (repository rule HXR).
+const { containerLimitArguments, imageBuildLimitArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), '../../container-limit/core/src/index.ts')).href)
+// 12 GiB and 4 CPUs are this package's Alpine guard bound (the Alpine task below), and 1024 processes is the IDE's bound for 4 CPUs
+// (package/ide/app/bin/container-bounds.ts). Measured 2026-11-08T19:21:30-05:00 on the release build only:
+// peak 5,651,558,400 bytes (5.3 GiB) of 12 GiB, 61 threads of 1024, 293 throttled CPU periods of 4251, no kill.
+// Clippy and nextest share this bound and are unmeasured (doc/handover/container-limits-everywhere.md).
+const cargoContainerBound = { memory: '12g', cpus: 4, pidsLimit: 1024 }
+const onPath = (command) => { try { execFileSync('which', [command], { stdio: 'ignore' }); return true } catch { return false } }
+const pkgConfigOk = () => { try { execFileSync('pkg-config', ['--exists', 'libpipewire-0.3', 'fontconfig', 'freetype2'], { stdio: 'ignore' }); return true } catch { return false } }
+const hostOk = onPath('cargo') && pkgConfigOk()
+const hostEnv = () => {
+  // Only a versioned clang resource directory holds the C headers: the clang package also installs
+  // its analyzer driver scripts (ccc-analyzer, intercept-cc and so on) beside the version directory,
+  // and sorting the whole glob puts `intercept-cc` last, which has no `include/stdbool.h`.
+  const clangDirs = globSync('/usr/lib/clang/*/include/stdbool.h').sort()
+  const resourceDir = (clangDirs[clangDirs.length - 1] ?? '').split('/include/stdbool.h')[0]
+  // /usr/lib64 is where Arch keeps libclang; where it is elsewhere, as on Ubuntu, bindgen's own search finds it.
+  const libclangInLib64 = process.getBuiltinModule('node:fs').existsSync('/usr/lib64/libclang.so')
+  return { ...process.env, ...(libclangInLib64 ? { LIBCLANG_PATH: '/usr/lib64' } : {}), ...(resourceDir === '' ? {} : { BINDGEN_EXTRA_CLANG_ARGS: `-resource-dir=${resourceDir}` }) }
+}
+const defaultContainer = { image: 'localhost/monochromatic/music-player', containerfile: 'Containerfile', cargoVolume: 'music-player-cargo', limits: containerLimitArguments(cargoContainerBound), env: [], program: 'cargo' }
+// CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
+// cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
+const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
+// RUST_TOOLCHAIN is the nightly chromapm.lock.json records; the Containerfile has no default, so a build without it stops.
+const rustToolchainBuildArguments = () => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-rust-toolchain.ts'), '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
+// ZIG_ARCHIVE_URL and ZIG_ARCHIVE_SHA256 are the Zig archive chromapm.lock.json records for this host; the Containerfile has no default, so a build without them stops.
+const zigArchiveBuildArguments = () => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-tool-build-arguments.ts'), 'zig'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim().split(String.fromCharCode(10)).flatMap((line) => ['--build-arg', line])
+// containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
+const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
+const containerCargo = (cargoArgs, containerOptions = {}) => {
+  const container = { ...defaultContainer, ...containerOptions }
+  containerImageBuild({ image: container.image, containerfile: container.containerfile, buildArguments: [...cachyosBuildArguments(container.image.split('/').pop()), ...rustToolchainBuildArguments(), ...(container.containerfile === 'Containerfile' ? zigArchiveBuildArguments() : [])] })
+  // Forward SLINT_EMIT_DEBUG_INFO into the container ONLY when the caller set it
+  // (the test + mcp tasks do). podman does not inherit host env, and the
+  // ElementHandle / MCP introspection APIs refuse to run without this debug info.
+  // Production build tasks never set it, so their container binaries stay lean.
+  const debugInfoEnv = process.env.SLINT_EMIT_DEBUG_INFO ? ['-e', 'SLINT_EMIT_DEBUG_INFO=1'] : []
+  // The crate names other crates by relative path, some of them outside package/music-player, so the repository's
+  // whole package/ folder is mounted read-only at /package in its own layout, and the package directory over its
+  // place in it. A new path dependency needs no change here. The tests also read
+  // ../android-app/app/src/test/resources (theme-roles-vector.txt), which the same mount holds. The repository's root
+  // clippy.toml (the fleet-wide ban on Result::unwrap) is mounted at /clippy.toml: clippy searches the ancestors of
+  // the working directory, so the container lint runs with the same rules as the host lint (issue 1756).
+  const { resolve } = process.getBuiltinModule('node:path')
+  const { existsSync } = process.getBuiltinModule('node:fs')
+  const appInContainer = '/package/music-player/desktop-app'
+  const repositoryMounts = [['../..', '/package'], ['../../../clippy.toml', '/clippy.toml']]
+  const repositoryMountArgs = repositoryMounts.flatMap(([relative, inside]) => {
+    const host = resolve(process.cwd(), relative)
+    if (!existsSync(host)) { throw new Error(`containerCargo needs ${host} (mounted read-only at ${inside}) but it does not exist; run the task from the checked-out package/music-player/desktop-app directory of a full checkout`) }
+    return ['-v', `${host}:${inside}:ro`]
+  })
+  // A private tmpfs at /run/user/0 is the container's XDG_RUNTIME_DIR, because the notification tests' private D-Bus socket needs the
+  // per-user runtime directory (438bc434e4) and a container has none.
+  execFileSync('podman', ['run', '--rm', ...container.limits, '--security-opt', 'label=disable', ...debugInfoEnv, ...container.env, '--tmpfs', '/run/user/0:mode=0700', '--env', 'XDG_RUNTIME_DIR=/run/user/0', ...repositoryMountArgs, '-v', `${process.cwd()}:${appInContainer}`, '-v', `${container.cargoVolume}:/cargo`, '-w', appInContainer, container.image, container.program, ...cargoArgs], { stdio: 'inherit' })
+}
+const runCargo = (cargoArgs) => {
+  if (process.platform !== 'linux') { execFileSync('cargo', cargoArgs, { stdio: 'inherit' }) }
+  else if (hostOk) { execFileSync('cargo', cargoArgs, { stdio: 'inherit', env: hostEnv() }) }
+  else { containerCargo(cargoArgs) }
+}
+
+containerImageBuild({ image: 'localhost/monochromatic/music-player', containerfile: 'Containerfile', buildArguments: [...cachyosBuildArguments('music-player'), ...rustToolchainBuildArguments(), ...zigArchiveBuildArguments()], force: true })
+containerCargo(['build', '--release'])
+containerCargo(['clippy', '--release', '--', '-D', 'warnings'])
+// Only the test step needs the introspection debug info; set it right before so
+// the asserted build + clippy steps above still exercise the lean production path.
+process.env.SLINT_EMIT_DEBUG_INFO = '1'
+containerCargo(['nextest', 'run', '--release'])
+""", needs=[":build"], sees=["SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types", "XDG_MUSIC_DIR"], at_night=True)
+check_repository_lint(needs=["//package/linter/monochromatic-lint-closure:driver"])

@@ -1186,3 +1186,40 @@ run_shell_command(
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(packages=["type-guard/core"], for_own_checks=["config/typescript", "test-harness/core"], files_of=["config/rolldown"], others=["//:sandbox_deps_manifest", "//:sandbox_root_inputs", "//:sandbox_setup", "//:sandbox_tools"])
+check_types()
+check_oxlint()
+check_unit()
+check("check.smoke", "node src/campaign-container.ts --rounds 10 \"$@\"", at_night=True)
+check("check.fuzz.coverage", "node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W3sibmFtZSI6IndyaXRlIiwia2luZCI6ImJvb2xlYW4ifV0sInBvc2l0aW9uYWxzIjpbXX0= WyJub2RlIiwgIi0taW5wdXQtdHlwZT1tb2R1bGUtdHlwZXNjcmlwdCIsICItZSIsICJcblxuXG5jb25zdCB7IGV4ZWNGaWxlU3luYyB9ID0gYXdhaXQgaW1wb3J0KCdub2RlOmNoaWxkX3Byb2Nlc3MnKVxuY29uc3QgeyBub2RlVjhDb3ZlcmFnZUNoaWxkRW52aXJvbm1lbnQgfSA9IGF3YWl0IGltcG9ydCgnQG1vbm9jaHJvbWF0aWMtZGV2L3Rlc3QtaGFybmVzcy1jb3JlL3RzL25vZGUtdjgtY292ZXJhZ2UtY2hpbGQtZW52aXJvbm1lbnQudHMnKVxuY29uc3QgeyBta2R0ZW1wU3luYywgcm1TeW5jIH0gPSBhd2FpdCBpbXBvcnQoJ25vZGU6ZnMnKVxuY29uc3QgeyBnbG9iIH0gPSBhd2FpdCBpbXBvcnQoJ25vZGU6ZnMvcHJvbWlzZXMnKVxuY29uc3QgeyB0bXBkaXIgfSA9IGF3YWl0IGltcG9ydCgnbm9kZTpvcycpXG5jb25zdCB7IGpvaW4gfSA9IGF3YWl0IGltcG9ydCgnbm9kZTpwYXRoJylcbmNvbnN0IHJvb3QgPSBwcm9jZXNzLmN3ZCgpXG5jb25zdCBtb2RlID0gKHByb2Nlc3MuZW52LnVzYWdlX3dyaXRlID09PSAndHJ1ZScpID8gJ3dyaXRlJyA6ICdjaGVjaydcbmNvbnN0IGRpciA9IG1rZHRlbXBTeW5jKGpvaW4odG1wZGlyKCksICdkZWVwbWVyZ2UtdHMtY292LScpKVxudHJ5IHtcbiAgY29uc3QgZmlsZXMgPSBbXVxuICBmb3IgYXdhaXQgKGNvbnN0IGZpbGUgb2YgZ2xvYignc3JjLyoqLyoudW5pdC50ZXN0LnRzJykpIHsgaWYgKCFmaWxlLmluY2x1ZGVzKCcubG9jYWwuJykpIGZpbGVzLnB1c2goZmlsZSkgfVxuICBmaWxlcy5zb3J0KClcbiAgZm9yIChjb25zdCBmaWxlIG9mIGZpbGVzKSB7XG4gICAgZXhlY0ZpbGVTeW5jKCdub2RlJywgWyctLWltcG9ydD1AbW9ub2Nocm9tYXRpYy1kZXYvdGVzdC1oYXJuZXNzLWNvcmUvdHMvcmVmdXNlLWEtdGVzdC1maWxlLXRoYXQtcmFuLW5vLXRlc3QudHMnLCBmaWxlXSwgeyBzdGRpbzogJ2luaGVyaXQnLCBlbnY6IG5vZGVWOENvdmVyYWdlQ2hpbGRFbnZpcm9ubWVudCh7IGNvdmVyYWdlRGlyZWN0b3J5OiBkaXIsIGVudmlyb25tZW50OiBwcm9jZXNzLmVudiB9KSB9KVxuICB9XG4gIC8vIEEgREVFUE1FUkdFX0ZVWlpfVEFSR0VUIGJ1aWxkIChlLmcuIGZvcms6YnVpbGQgb3V0cHV0KSBnZXRzIGEgc291cmNlLW1hcHBlZCByZXBvcnRcbiAgLy8gaW5zdGVhZCBvZiB0aGUgYmFzZWxpbmUgZ2F0ZSwgd2hpY2ggb25seSBkZXNjcmliZXMgdGhlIG5wbSByZWxlYXNlLlxuICBjb25zdCBvdmVycmlkZSA9IHByb2Nlc3MuZW52LkRFRVBNRVJHRV9GVVpaX1RBUkdFVFxuICBpZiAob3ZlcnJpZGUgIT09IHVuZGVmaW5lZCAmJiBvdmVycmlkZSAhPT0gJycpIHtcbiAgICBleGVjRmlsZVN5bmMoJ25vZGUnLCBbYCR7cm9vdH0vc3JjL2NvdmVyYWdlLXNvdXJjZS50c2AsIGRpciwgb3ZlcnJpZGVdLCB7IHN0ZGlvOiAnaW5oZXJpdCcgfSlcbiAgfSBlbHNlIHtcbiAgICBleGVjRmlsZVN5bmMoJ25vZGUnLCBbYCR7cm9vdH0vc3JjL2NvdmVyYWdlLXJlcG9ydC50c2AsIG1vZGUsIGRpciwgYCR7cm9vdH0vY292ZXJhZ2UtYmFzZWxpbmUuanNvbmBdLCB7IHN0ZGlvOiAnaW5oZXJpdCcgfSlcbiAgfVxufSBmaW5hbGx5IHtcbiAgcm1TeW5jKGRpciwgeyByZWN1cnNpdmU6IHRydWUsIGZvcmNlOiB0cnVlIH0pXG59Il0= \"$@\"", at_night=True)
+check_script("check.fuzz.declared-types.control", """
+const { containerLimitArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), '../../container-limit/core/src/index.ts')).href)
+const { pnpmStoreMountArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/pnpm-store-mount.ts')).href)
+const nodeContainerBound = { memory: '2g', cpus: 2, pidsLimit: 512 }
+
+const { spawn } = await import('node:child_process')
+const { once } = await import('node:events')
+const { mkdirSync } = await import('node:fs')
+const { join, resolve } = await import('node:path')
+const packageRoot = process.cwd()
+const repoRoot = resolve(packageRoot, '../../..')
+const out = join(packageRoot, 'dist', 'declared-type')
+mkdirSync(out, { recursive: true })
+const nodeMajor = process.versions.node.split('.')[0]
+const child = spawn('podman', [
+  'run', ...containerLimitArguments(nodeContainerBound), '--rm', '--init',
+  '--security-opt', 'label=disable',
+  '--volume', `${repoRoot}:${repoRoot}:ro`,
+  ...pnpmStoreMountArguments(),
+  '--volume', `${out}:${out}:rw`,
+  '--workdir', packageRoot,
+  `docker.io/library/node:${nodeMajor}-slim`,
+  'node', 'src/declared-type-positive-control.ts',
+], { stdio: 'inherit' })
+const [code] = await once(child, 'exit')
+if (code !== 0) throw new Error(`declared-type positive control container exited with ${String(code)}`)
+""", at_night=True)
+check_repository_lint()

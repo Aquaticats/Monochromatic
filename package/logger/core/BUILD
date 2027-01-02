@@ -2126,3 +2126,12 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(for_own_checks=["async-time/core", "caught-value/core", "config/rolldown", "config/typescript", "test-harness/core"], files_of=["type-guard/core"], others=["//:sandbox_deps_manifest", "//:sandbox_root_inputs", "//:sandbox_setup", "//:sandbox_tools"])
+check_types(needs=[":build"])
+check_oxlint(needs=[":build"])
+check_unit(needs=[":build"])
+check("check.test.burst-capacity", "node --max-old-space-size=512 --expose-gc src/burst-capacity.test.ts", needs=[":build", ":dist_final_neutral_after_build"])
+check_repository_lint()

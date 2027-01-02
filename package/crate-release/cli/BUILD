@@ -368,3 +368,11 @@ run_shell_command(
     workdir=".",
     tags=["manual"],
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(packages=["caught-value/core", "download-retry/core", "monorepo-task/core-exec", "shell-argument/core"], for_own_checks=["config/typescript", "terminal-recording/recorder", "test-harness/core"], files_of=["config/rolldown", "type-guard/core"], others=["//:files_Cargo_lock", "//:files_github_actions_cargo_github_release_crate", "//:files_github_actions_pants_setup", "//:files_github_workflows", "//:file_github_workflows_cargo_publish_yml", "//:files_package_BUILD", "//:files_package_Cargo_toml"])
+check_types()
+check_oxlint()
+check_unit()
+check_repository_lint()

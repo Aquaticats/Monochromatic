@@ -557,3 +557,11 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(packages=["caught-value/core", "container-limit/core", "terminal-recording/player-page"], for_own_checks=["config/typescript", "test-harness/core"], files_of=["config/rolldown", "shell-argument/core", "type-guard/core"], others=["//:files_github_actions_pants_setup", "//:files_github_workflows", "//:file_github_workflows_cargo_publish_yml"])
+check_types()
+check_oxlint()
+check_unit(needs=["//package/terminal-recording/readme-images:image.build"])
+check_repository_lint()
