@@ -306,6 +306,7 @@ fn tracked_files_asked_in(trace: &str) -> usize {
             || call.starts_with("newfstatat("))
             && (call.contains(".txt\"") || call.contains(".txt>"))
         {
+            eprintln!("TRACKED ASK {call}");
             asked += 1;
         }
     }
