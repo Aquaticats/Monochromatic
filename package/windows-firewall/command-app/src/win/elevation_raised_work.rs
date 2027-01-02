@@ -162,6 +162,27 @@ fn progress_frame(event: SetupProgressEvent) -> ElevatedResult {
 }
 
 /// What:
+///     `WhenNobodyListens` says what raised work does once its console is gone.
+/// Why:
+///     A person can close the window while the work runs.
+///     A change or a removal that stops in the middle leaves the firewall half changed,
+///     so it runs to its end;
+///     a setup ends with its console.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhenNobodyListens = 'finishTheWork' | 'end';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum WhenNobodyListens {
+    /// The work runs to its end,
+    /// and its result is told to nobody.
+    FinishTheWork,
+    /// The caller ends at once.
+    End,
+}
+
+/// What:
 ///     `run_work_with_heartbeats` runs `work` on a worker thread and sends heartbeats while it runs.
 /// Why:
 ///     Long rightful work keeps the raised copy talking to the console,
@@ -169,13 +190,14 @@ fn progress_frame(event: SetupProgressEvent) -> ElevatedResult {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runWorkWithHeartbeats(stream, threadName, cannotStart, disconnected, work): ElevatedResult | undefined
+/// function runWorkWithHeartbeats(stream, threadName, cannotStart, disconnected, whenNobodyListens, work): ElevatedResult | undefined
 /// ```
 pub(super) fn run_work_with_heartbeats<F>(
     stream: &mut PipeStream,
     thread_name: &str,
     cannot_start: &ElevatedResult,
     disconnected: &ElevatedResult,
+    when_nobody_listens: WhenNobodyListens,
     work: F,
 ) -> Option<ElevatedResult>
 where
@@ -201,17 +223,17 @@ where
         return Some(cannot_start.clone());
     }
     // `Heartbeat` as the first frame shows the starting line in the console at once.
-    if !write_result(stream, &ElevatedResult::Heartbeat) {
-        return None;
-    }
+    // `listening` turns false with the first frame the console no longer takes.
+    let mut listening: bool = write_result(stream, &ElevatedResult::Heartbeat);
     loop {
+        if !listening && when_nobody_listens == WhenNobodyListens::End {
+            return None;
+        }
         // `recv_timeout` waits for one worker message or the heartbeat interval.
         match receiver.recv_timeout(Duration::from_secs(HEARTBEAT_SECONDS)) {
             Ok(WorkerMessage::Event(event)) => {
                 let frame: ElevatedResult = progress_frame(event);
-                if !write_result(stream, &frame) {
-                    return None;
-                }
+                listening = listening && write_result(stream, &frame);
             }
             Ok(WorkerMessage::Done(result)) => {
                 let _ = write_result(stream, &result);
@@ -219,9 +241,7 @@ where
                 return Some(result);
             }
             Err(RecvTimeoutError::Timeout) => {
-                if !write_result(stream, &ElevatedResult::Heartbeat) {
-                    return None;
-                }
+                listening = listening && write_result(stream, &ElevatedResult::Heartbeat);
             }
             Err(RecvTimeoutError::Disconnected) => {
                 let _ = write_result(stream, disconnected);

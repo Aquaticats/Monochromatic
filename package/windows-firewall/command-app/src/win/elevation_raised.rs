@@ -112,6 +112,7 @@ use crate::win::elevation_pipe_io::PipeStream;
 /// import { runWorkWithHeartbeats, writeResult } from './elevation_raised_work.ts';
 /// ```
 use crate::win::elevation_raised_work::{
+    WhenNobodyListens,
     run_work_with_heartbeats,
     write_result,
 };
@@ -209,6 +210,7 @@ pub fn run_elevated_file(
                     "wfwc-change",
                     &cannot_start,
                     &disconnected,
+                    WhenNobodyListens::FinishTheWork,
                     move |_progress: &mut dyn FnMut(SetupProgressEvent)| {
                         return apply_change_result(change.as_ref());
                     },
@@ -243,6 +245,7 @@ pub fn run_elevated_file(
                     "wfwc-uninstall",
                     &cannot_start,
                     &disconnected,
+                    WhenNobodyListens::FinishTheWork,
                     move |_progress: &mut dyn FnMut(SetupProgressEvent)| {
                         return uninstall_result(keep_decisions);
                     },
@@ -300,6 +303,7 @@ fn run_setup_worker(
         "wfwc-setup",
         &cannot_start,
         &disconnected,
+        WhenNobodyListens::End,
         move |progress: &mut dyn FnMut(SetupProgressEvent)| {
             return setup_result(&owned_steps, progress);
         },
