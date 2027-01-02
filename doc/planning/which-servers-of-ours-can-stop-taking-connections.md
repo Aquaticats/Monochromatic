@@ -1124,7 +1124,8 @@ active (`package/nested-wayland-session/cli/README.md:1-6`).
   so a silent client stays connected until it speaks.
   A partial opening request ends as `HandshakeError::Interrupted` and hears an HTTP `408 Request Timeout`
   through `write_http_refusal`;
-  the WebSocket message loop keeps its short poll timeout and protocol-error close path.
+  The WebSocket message loop starts `CONNECTION_IO_TIMEOUT` at the first byte of a frame,
+  and closes an incomplete message with code `1002`.
 - No open file left:
   `accept_loop` keeps one descriptor from `open_reserve`.
   On `EMFILE` or `ENFILE`,

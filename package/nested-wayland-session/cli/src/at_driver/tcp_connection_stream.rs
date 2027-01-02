@@ -52,6 +52,8 @@ pub(super) struct TcpConnectionStream {
     stream: Arc<TcpStream>,
     /// Whether the first byte of the current message has arrived.
     first_byte_seen: bool,
+    /// Bytes read since the last time the message loop looked for progress.
+    received_bytes: usize,
 }
 
 /// Methods on the wrapper that control timeouts and shutdown.
@@ -82,6 +84,7 @@ impl TcpConnectionStream {
         return Self {
             stream,
             first_byte_seen: false,
+            received_bytes: 0,
         };
     }
 
@@ -101,7 +104,26 @@ impl TcpConnectionStream {
         return Self {
             stream,
             first_byte_seen: true,
+            received_bytes: 0,
         };
+    }
+
+    /// Takes the byte count since the message loop last checked for progress.
+    ///
+    /// What:
+    ///      `pub(super) fn take_received_bytes(&mut self) -> usize`.
+    /// Why:
+    ///      The message loop starts its `CONNECTION_IO_TIMEOUT` when bytes of a frame arrive
+    ///  and clears it when a complete message arrives.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const takeReceivedBytes = (self) => { const count = self.receivedBytes; self.receivedBytes = 0; return count; };
+    /// ```
+    pub(super) fn take_received_bytes(&mut self) -> usize {
+        let count = self.received_bytes;
+        self.received_bytes = 0;
+        return count;
     }
 
     /// Bounds how long a read from this stream waits.
@@ -161,6 +183,7 @@ impl Read for TcpConnectionStream {
         let mut reader: &TcpStream = self.stream.as_ref();
         match reader.read(buffer) {
             Ok(count) => {
+                self.received_bytes = self.received_bytes.saturating_add(count);
                 if count != 0 && !self.first_byte_seen {
                     self.first_byte_seen = true;
                     self.stream.set_read_timeout(Some(CONNECTION_IO_TIMEOUT))?;

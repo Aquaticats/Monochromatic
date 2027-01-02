@@ -47,6 +47,8 @@ mod answers_and_events;
 mod at_driver_commands;
 /// The bounded JSON reader over `serde_json`'s value type.
 mod bounded_json_parsing;
+/// The connection message loop.
+mod connection_message_loop;
 /// Queuing responses and closing broken connections.
 mod driver_connection_answers;
 /// Connection event handling and command dispatch.

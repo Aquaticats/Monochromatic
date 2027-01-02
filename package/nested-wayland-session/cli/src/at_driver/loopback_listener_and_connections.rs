@@ -427,22 +427,25 @@ fn refuse_connection(
     let expected_path = format!("/{secret}/session");
     let ending = Arc::clone(ending);
     let reason = reason.to_string();
-    let callback = move |request: &HandshakeRequest,
-                         _response: HandshakeResponse|
-          -> std::result::Result<HandshakeResponse, ErrorResponse> {
-        if let Err(refusal) = guard_request(request, &expected_path) {
-            return Err(refusal);
-        }
-        if ending.load(Ordering::Relaxed) {
-            return Err(http_refusal(
-                StatusCode::SERVICE_UNAVAILABLE,
-                "the AT Driver session is ending",
-            ));
-        }
-        return Err(http_refusal(StatusCode::SERVICE_UNAVAILABLE, &reason));
-    };
     let wrapped = TcpConnectionStream::already_bounded(Arc::clone(stream));
-    match accept_hdr_with_config(wrapped, callback, Some(websocket_config())) {
+    match accept_hdr_with_config(
+        wrapped,
+        move |request: &HandshakeRequest,
+              _response: HandshakeResponse|
+              -> std::result::Result<HandshakeResponse, ErrorResponse> {
+            if let Err(refusal) = guard_request(request, &expected_path) {
+                return Err(refusal);
+            }
+            if ending.load(Ordering::Relaxed) {
+                return Err(http_refusal(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "the AT Driver session is ending",
+                ));
+            }
+            return Err(http_refusal(StatusCode::SERVICE_UNAVAILABLE, &reason));
+        },
+        Some(websocket_config()),
+    ) {
         Ok(_accepted) => {}
         Err(HandshakeError::Failure(Error::Http(_refusal))) => {}
         Err(HandshakeError::Failure(error)) => {
