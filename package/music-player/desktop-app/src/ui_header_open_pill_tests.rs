@@ -617,8 +617,13 @@ fn the_open_header_picture_shows_the_three_forms_and_the_middle_cut() {
     // Why:
     // `Open` must ink less than `Open folder`, and the picture alone none at all.
     let mut label_inks: Vec<usize> = Vec::new();
+    // What:
+    // `rendered` is the one software window of this thread, retitled per form.
+    // Why:
+    // a thread installs its platform once,
+    // and every form stands at the same narrow width.
+    let rendered = Rendered::new(360, 900);
     for (folder, picture) in forms {
-        let rendered = Rendered::new(360, 900);
         rendered.app.set_folded_title(folder.into());
         let frame = rendered.frame_image_after(16);
         // What:
