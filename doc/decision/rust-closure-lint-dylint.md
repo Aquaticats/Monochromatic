@@ -395,3 +395,45 @@ a named function by path with the captured value zipped in by `std::iter::repeat
 (a loop with `push` was measured at 15 times the time).
 For an unknown callee it says the replacement must do no more work than the closure did.
 The fixtures `impossible_to_replace.rs` and `fast_form_help.rs` hold the criterion and the help.
+
+## Shared build folders of 2027-01-02T02:28:54-05:00
+
+Written by Claude:
+`rust/avoidable-closure` stays on for every Rust package,
+and its builds are shared so a worktree does not compile the same crates again.
+
+The linter keeps one numbered Cargo target and build folder per run for each compiler
+below `<cache>/monochromatic-lint/closure/<toolchain>/`,
+where `<cache>` is `XDG_CACHE_HOME` or `~/.cache`.
+A run takes the lowest number whose exclusive non-waiting lock it gets,
+holds the lock until the run ends,
+and the kernel frees it when the process dies.
+Runs one after another reuse a warm folder,
+and runs at once take different folders and never wait for one another.
+The rule's library is built once per compiler and source state in
+`<cache>/monochromatic-lint/closure/<toolchain>/library-<hash>/`,
+where the hash covers the files of its package that go into the build,
+and `cargo dylint --lib-path <file>` loads that library instead of `--path`.
+Cargo's own lock in the library folder makes a second builder wait for the first.
+The Dylint driver of a compiler is built once under a per-compiler lock.
+Cleanup removes another compiler's folder only when no run used it for more than a day and nobody holds it;
+nothing else is removed.
+When the shared place cannot be made or written,
+the run adds one `--debug` note and works as before.
+The rule's messages,
+results and exit status stay unchanged.
+
+Measured before this change on 2027-01-02,
+with `CARGO_TARGET_DIR` and `CARGO_BUILD_BUILD_DIR` in one shared folder for two worktrees:
+`package/file-enforcer/cli` compiled 206 crates in the first worktree,
+9 in the second,
+and 1 when repeated;
+`package/pnpm-shadow/cli` compiled 110 crates in a folder of its own and 4 in the shared one.
+That measurement also showed why the design is not one folder or fine-grained locks:
+beside `package/git-policy/cli` a crate with 0.2 seconds of work waited 57 to 88 seconds for Cargo's lock,
+and with `-Z fine-grain-locking` three runs in a fresh folder waited for each other for five minutes
+with no processor time until they were stopped.
+
+`.github/workflows/push-checks.yml` job `closure-rust` stores the driver and the library folder in its
+`closure-rule-tools-v2-...` cache,
+so the cached paths follow the ones above.
