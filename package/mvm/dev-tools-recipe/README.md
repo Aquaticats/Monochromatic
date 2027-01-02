@@ -37,8 +37,7 @@ A run gets them afterwards through `mvm run-commit`:
 its preparation reruns this recipe with the needs its command words or `--needs desktop`,
 `--needs pinned-tools`,
 `--needs qml` or `--needs windows-target` ask for.
-`--needs desktop` also builds Orca 51.2 from GNOME's release under `/usr/local` when the
-`orca` on `PATH` is older,
+`--needs desktop` also builds Orca 51.2 from GNOME's release under `/usr/local` when the `orca` on `PATH` is older,
 checked against the digest `src/orca-release.json` pins;
 `src/dev-tools-recipe-orca-lines.ts` says how.
 `--needs pinned-tools` runs the repository's `chromapm` from the checkout,
