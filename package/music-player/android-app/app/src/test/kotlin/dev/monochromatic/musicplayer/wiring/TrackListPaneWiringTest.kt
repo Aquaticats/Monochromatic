@@ -93,6 +93,9 @@ private const val EXPECTED_BLOCK_ROWS: Int = 32
 /** Most frames a case waits for the list to show the row it opened on. */
 private const val OPENING_FRAME_LIMIT: Int = 20
 
+/** Most pixels two lines of text gain when each is rounded up to whole pixels. */
+private const val TWO_LINES_ROUNDED_PX: Float = 2f
+
 /** Slack in pixels when comparing a first-frame row height with its settled height. */
 private const val HEIGHT_SLACK_PX: Float = 1f
 
@@ -748,7 +751,7 @@ class TrackListPaneWiringTest {
                 "height of a row at a system text size of $scale",
                 room + lineAt(title, scale) + lineAt(supporting, scale),
                 rowHeightPx(titleOf(1)),
-                HEIGHT_SLACK_PX,
+                TWO_LINES_ROUNDED_PX,
             )
         }
     }
