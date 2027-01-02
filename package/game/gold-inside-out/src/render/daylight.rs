@@ -318,9 +318,9 @@ pub fn light(hours: f32) -> Daylight {
     let key = if day {
         // Red at the edge of the land, then gold, then nearly white. It is stronger while it is low,
         // because it only grazes the ground then.
-        let c = Vec3::new(4.10, 1.10, 0.26).lerp(Vec3::new(3.70, 1.75, 0.66), step(0.03, 0.30, up));
-        let c = c.lerp(Vec3::new(2.62, 1.58, 0.92), step(0.24, 0.66, up));
-        c.lerp(Vec3::new(2.12, 1.45, 0.98), step(0.62, 0.86, up)) * step(0.0, 0.17, up)
+        let reddish = Vec3::new(4.10, 1.10, 0.26).lerp(Vec3::new(3.70, 1.75, 0.66), step(0.03, 0.30, up));
+        let golden = reddish.lerp(Vec3::new(2.62, 1.58, 0.92), step(0.24, 0.66, up));
+        golden.lerp(Vec3::new(2.12, 1.45, 0.98), step(0.62, 0.86, up)) * step(0.0, 0.17, up)
     } else {
         // A thin moon: just enough to tell where the land goes on.
         Vec3::new(0.038, 0.062, 0.150) * step(0.0, 0.30, up)
