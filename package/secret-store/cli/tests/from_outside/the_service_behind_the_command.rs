@@ -933,31 +933,42 @@ fn open_files_of(service: &RunningService) -> u64 {
 }
 
 /// What:
-/// Waits until the running service holds as many open files as its limit allows.
+/// Adds silent clients until the running service refuses one and no file of its table is free.
 /// Why:
-/// A probe sent before the table is full is an ordinary client and not a probe of a full service.
+/// The service opens a file for a moment while it starts,
+/// so its table can look full and have a free place again.
+/// The newest client is the last one the door takes,
+/// so its refusal says that no client waits before the probes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function waitUntilFull(service: RunningService, limit: number): void
+/// function fillTheFileTable(service: RunningService, limit: number): Socket[]
 /// ```
-fn wait_until_the_file_table_is_full(
+fn fill_the_file_table(
     service: &RunningService,
     limit: u64,
-) {
+) -> Vec<UnixStream> {
     let deadline: Instant = Instant::now() + ANSWER_WITHIN;
+    let mut silent: Vec<UnixStream> = Vec::new();
+    for _ in 0..SILENT_CLIENTS {
+        silent.push(service.command());
+    }
     loop {
+        let mut newest: UnixStream = service.command();
+        newest
+            .set_read_timeout(Some(NOTHING_COMES))
+            .expect("can be set");
+        let refused: bool = read_one_line(&mut newest).is_ok();
+        silent.push(newest);
         let open_count: u64 = open_files_of(service);
-        if open_count >= limit {
-            return;
+        if refused && open_count >= limit {
+            return silent;
         }
-        if Instant::now() >= deadline {
-            panic!(
-                "the service did not fill its file table to {limit}: {open_count} open; stderr: {}",
-                service.stderr_text()
-            );
-        }
-        std::thread::sleep(Duration::from_millis(10));
+        assert!(
+            Instant::now() < deadline,
+            "the service did not fill its file table to {limit}: {open_count} open; stderr: {}",
+            service.stderr_text()
+        );
     }
 }
 
@@ -969,11 +980,7 @@ fn wait_until_the_file_table_is_full(
 #[test]
 fn a_new_client_is_answered_on_every_door_when_no_open_file_is_left() {
     let service = RunningService::start(Some(OPEN_FILE_LIMIT));
-    let mut held: Vec<UnixStream> = Vec::new();
-    for _ in 0..SILENT_CLIENTS {
-        held.push(service.command());
-    }
-    wait_until_the_file_table_is_full(&service, OPEN_FILE_LIMIT);
+    let held: Vec<UnixStream> = fill_the_file_table(&service, OPEN_FILE_LIMIT);
     // What: Copies the line out of the wrapper that clears it from memory.
     // Why: The test sends these bytes itself.
     let question: Vec<u8> = as_line(&Question::Status {})
