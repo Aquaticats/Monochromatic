@@ -329,14 +329,9 @@ fn parse_owner(target: &str) -> Option<LockOwner> {
     }
     // What: the token text after the `@ns=` separator, mapped to owned text.
     // Why:  the namespace is kept only when the token field carries it.
-    let namespace: Option<String> = match token_text.split_once(OWNER_NAMESPACE_SEPARATOR) {
-        // What: the owned text after the separator, wrapped as present.
-        // Why:  this old lock records a namespace to compare against.
-        Some((_token, after)) => Some(after.to_owned()),
-        // What: the absent value.
-        // Why:  this old lock carries no namespace.
-        None => None,
-    };
+    let namespace: Option<String> = token_text
+        .split_once(OWNER_NAMESPACE_SEPARATOR)
+        .map(|(_token, after)| after.to_owned());
     // What: the parsed old owner record, wrapping its pid, start tick and namespace.
     // Why:  the liveness check reads all three fields.
     return Some(LockOwner {
