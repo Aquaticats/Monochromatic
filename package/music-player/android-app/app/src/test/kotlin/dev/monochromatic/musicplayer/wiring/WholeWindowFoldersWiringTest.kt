@@ -196,6 +196,7 @@ class WholeWindowFoldersWiringTest {
 
     /** The unfolded window lists the folders in the app's lazy list, with headings and the current folder marked. */
     @Test
+    @Config(qualifiers = "w851dp-h891dp-xxhdpi")
     fun theUnfoldedWindowShowsTheAppLazyList() {
         controller.openLibrary(twoFolders())
         controller.selectPage(1)
@@ -220,13 +221,16 @@ class WholeWindowFoldersWiringTest {
         assertEquals(
             "the open folder says it is current",
             "Current folder",
-            composeTestRule.onNode(hasText("Beta"), useUnmergedTree = true).fetchSemanticsNode()
-                .config.getOrNull(SemanticsProperties.StateDescription),
+            composeTestRule.onNode(
+                hasText("Beta") and hasAnyAncestor(hasScrollToIndexAction()),
+                useUnmergedTree = true,
+            ).fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription),
         )
     }
 
     /** A rail tap scrolls the names list to the far letter on both panes. */
     @Test
+    @Config(qualifiers = "w851dp-h891dp-xxhdpi")
     fun aRailTapReachesTheFarLetter() {
         controller.openLibrary(twoLetterLibrary())
         showWindow(UNFOLDED_WIDTH_DP)
@@ -253,6 +257,7 @@ class WholeWindowFoldersWiringTest {
 
     /** The names list takes focus from the host chord and walks to the last folder with End. */
     @Test
+    @Config(qualifiers = "w851dp-h891dp-xxhdpi")
     fun arrowKeysWalkTheNamesList() {
         controller.openLibrary(twoLetterLibrary())
         showWindow(UNFOLDED_WIDTH_DP)
@@ -269,6 +274,7 @@ class WholeWindowFoldersWiringTest {
 
     /** Tab reaches the rail's own stop and arrow keys plus Enter choose the next letter. */
     @Test
+    @Config(qualifiers = "w851dp-h891dp-xxhdpi")
     fun arrowKeysChooseARailLetter() {
         controller.openLibrary(listOf(
             Track(uri = "content://invented/tree/alpha/document/0", displayPath = "Alpha/${titleOf(0)}.mp3"),
