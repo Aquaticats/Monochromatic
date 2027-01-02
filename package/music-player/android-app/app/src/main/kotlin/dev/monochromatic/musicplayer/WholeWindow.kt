@@ -131,8 +131,8 @@ internal fun wholeWindowDrawing(
     remember(window) {
         // The panes divide the width, so without it the first frame would put everything into one wide pane.
         Snapshot.withoutReadObservation {
-            if (window.state.assignedWidth <= 0f) window.state.assignedWidth = size.width.value
-            if (window.state.assignedHeight <= 0f) window.state.assignedHeight = size.height.value
+            window.state.offerWidth(size.width.value)
+            window.state.offerHeight(size.height.value)
         }
         size
     }
