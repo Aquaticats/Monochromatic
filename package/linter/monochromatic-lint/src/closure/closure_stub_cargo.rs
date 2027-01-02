@@ -38,7 +38,9 @@
 use std::{
     fs::{
         OpenOptions,
+        create_dir_all,
         read_to_string,
+        write,
     },
     io::Write,
     path::{
@@ -167,10 +169,18 @@ fn main() {
             "DYLINT_RUSTFLAGS",
             "CARGO_NET_OFFLINE",
             "RUSTUP_AUTO_INSTALL",
+            "CARGO_TARGET_DIR",
             "CARGO_BUILD_BUILD_DIR",
             "QMAKE",
             "STUB_MARKER",
             "PATH",
+        ]
+    } else if subcommand == "build" {
+        &[
+            "CARGO_NET_OFFLINE",
+            "RUSTUP_AUTO_INSTALL",
+            "CARGO_TARGET_DIR",
+            "CARGO_BUILD_BUILD_DIR",
         ]
     } else if is_proxy_call(subcommand.as_str()) {
         &["RUSTUP_AUTO_INSTALL"]
@@ -216,9 +226,47 @@ fn main() {
             std::process::exit(3);
         }
     }
-    let default_stdout: &str = if subcommand == "metadata" { "{}" } else { "" };
-    let stdout: String =
-        answer(&directory, &subcommand, &package, "stdout").unwrap_or(String::from(default_stdout));
+    if subcommand == "dylint"
+        && arguments.iter().any(|argument| argument == "--help")
+        && let Ok(driver_text) = read_to_string(directory.join("warm-driver.path"))
+    {
+        let driver: PathBuf = PathBuf::from(driver_text.trim());
+        if let Some(parent) = driver.parent() {
+            create_dir_all(parent).expect("the stub driver folder");
+            if !driver.exists() {
+                std::fs::hard_link(&program, &driver).expect("the stub driver link");
+            }
+            let version: String = read_to_string(directory.join("warm-driver.version"))
+                .unwrap_or_else(|_| String::from("dylint-driver 6.3.0\n"));
+            write(parent.join("-V.stdout"), version).expect("the stub driver version");
+        }
+    }
+    let mut default_stdout: String = String::from(if subcommand == "metadata" { "{}" } else { "" });
+    let answered_stdout: Option<String> = answer(&directory, &subcommand, &package, "stdout");
+    if answered_stdout.is_none() && subcommand == "build" {
+        let mut target_directory: Option<String> = None;
+        for (index, argument) in arguments.iter().enumerate() {
+            if argument == "--target-dir" {
+                target_directory = arguments.get(index + 1).cloned();
+            }
+        }
+        if let Some(target_directory) = target_directory {
+            let release: PathBuf = PathBuf::from(target_directory).join("release");
+            create_dir_all(&release).expect("the stub build release folder");
+            let artifact: PathBuf = release.join(format!(
+                "{}monochromatic_lint_closure{}",
+                std::env::consts::DLL_PREFIX,
+                std::env::consts::DLL_SUFFIX
+            ));
+            write(&artifact, "stub library").expect("the stub library artifact");
+            let artifact_text: String = artifact.to_string_lossy().into_owned();
+            let escaped: String = artifact_text.replace('\\', "\\\\").replace('"', "\\\"");
+            default_stdout = format!(
+                "{{\"reason\":\"compiler-artifact\",\"target\":{{\"kind\":[\"cdylib\"]}},\"filenames\":[\"{escaped}\"]}}\n"
+            );
+        }
+    }
+    let stdout: String = answered_stdout.unwrap_or(default_stdout);
     let stderr: String = answer(&directory, &subcommand, &package, "stderr").unwrap_or_default();
     let status: i32 = match answer(&directory, &subcommand, &package, "status") {
         Some(text) => text

@@ -3,15 +3,91 @@
 //! grass,
 //! ripples,
 //! mist and cloud shadows.
+/// What:
+///     `RenderAssetUsages` is a set of bit flags that says which worlds keep an asset:
+///     the main world,
+///     the render world or both.
+/// Why:
+///     The grain picture is a GPU texture only,
+///     so `mipped` asks for `RENDER_WORLD` and need not keep a copy on the processor side.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // enum AssetUsage { RenderWorld, MainWorld }
+/// ```
 use bevy::asset::RenderAssetUsages;
+/// What:
+///     Four names from Bevy's image module describe how a texture is sampled:
+///     `ImageSampler` is the choice of a runtime sampler or a descriptor,
+///     `ImageSamplerDescriptor` holds the address and filter modes,
+///     `ImageAddressMode::Repeat` wraps coordinates outside 0 to 1,
+///     and `ImageFilterMode::Linear` blends neighbouring texels.
+/// Why:
+///     `repeat_sampler` builds that descriptor so the grain picture tiles seamlessly over the land.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const sampler = { addressMode: 'repeat', magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' };
+/// ```
 use bevy::image::{ImageAddressMode, ImageFilterMode, ImageSampler, ImageSamplerDescriptor};
+/// What:
+///     `bevy::prelude::*` brings the Bevy names this file uses:
+///     `Image` is a texture asset,
+///     `default()` builds values from their `Default` implementation,
+///     and the rest are the usual prelude types.
+/// Why:
+///     `grain_image` and `mipped` build `Image` values,
+///     and a glob import keeps those names unqualified.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Image } from '@bevy';
+/// ```
 use bevy::prelude::*;
+/// What:
+///     Five names from Bevy's render resource module describe a texture:
+///     `Extent3d` is its width,
+///     height and depth,
+///     `TextureDescriptor` holds the full texture description,
+///     `TextureDimension::D2` makes it a flat two-dimensional picture,
+///     `TextureFormat::Rgba8Unorm` is four 8-bit channels in linear order,
+///     and `TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST` lets the shader read it and the program copy data into it.
+/// Why:
+///     `mipped` fills one `TextureDescriptor` so Bevy creates the texture with all its mip levels.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // type TextureDescriptor = { size: Extent3d; mipLevelCount: number; dimension: 'D2'; format: 'Rgba8Unorm'; usage: number };
+/// ```
 use bevy::render::render_resource::{Extent3d, TextureDescriptor, TextureDimension, TextureFormat, TextureUsages};
 
+/// What:
+///     `N` is the side of the grain picture in texels,
+///     256 on each side.
+///     The type `usize` is the unsigned integer wide enough to index memory on this platform,
+///     the sibling of `u32` and `u64` and `i32`.
+/// Why:
+///     A power of two lets the texture repeat and halve evenly down to one texel,
+///     and `usize` is the type array indexing and `Vec` lengths already use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const N = 256;
+/// ```
 const N: usize = 256;
 
 /// Smooth noise that repeats after `cells` cells.
 fn tile(x: f32, y: f32, cells: i32, seed: u32) -> f32 {
+    /// What:
+    ///     `rand2` from the land noise module returns a repeatable pseudo-random number from 0 to 1 for one grid cell.
+    /// Why:
+    ///     `tile` needs the same corner values every run,
+    ///     so it reads them from this seeded noise instead of a random generator.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// import { rand2 } from '../world/noise';
+    /// ```
     use crate::world::noise::rand2;
     let (fx, fy) = (x * cells as f32, y * cells as f32);
     let (ix, iy) = (fx.floor() as i32, fy.floor() as i32);
@@ -23,6 +99,22 @@ fn tile(x: f32, y: f32, cells: i32, seed: u32) -> f32 {
     a + (b - a) * v
 }
 
+/// What:
+///     `cloud(x, y)` sums six layers of tiled smooth noise at `(x, y)`.
+///     Each layer doubles the number of cells and keeps 0.55 of the previous layer's weight,
+///     and the result is divided by the sum of the weights.
+/// Why:
+///     The grain picture's red channel is soft cloud-like noise,
+///     built from several scales so it has both broad patches and small detail.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function cloud(x: number, y: number): number {
+///   let s = 0, a = 1, t = 0, c = 5;
+///   for (let o = 0; o < 6; o++) { s += tile(x, y, c, 90 + o) * a; t += a; a *= 0.55; c *= 2; }
+///   return s / t;
+/// }
+/// ```
 fn cloud(x: f32, y: f32) -> f32 {
     let (mut s, mut a, mut t, mut c) = (0.0, 1.0, 0.0, 5);
     for o in 0..6 {
@@ -96,6 +188,22 @@ pub fn mipped(mut px: Vec<[f32; 4]>, mut w: usize, mut h: usize, format: Texture
     }
 }
 
+/// What:
+///     `repeat_sampler()` makes an `ImageSampler` that repeats the picture along both axes and filters it linearly.
+///     It also filters between mip levels linearly.
+/// Why:
+///     Stone,
+///     grass,
+///     ripples,
+///     mist and cloud shadows sample the grain picture over large areas of land,
+///     so the texture must wrap at its edges without a seam and blend smoothly at every distance.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function repeatSampler(): ImageSampler {
+///   return { addressModeU: 'repeat', addressModeV: 'repeat', magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' };
+/// }
+/// ```
 pub fn repeat_sampler() -> ImageSampler {
     ImageSampler::Descriptor(ImageSamplerDescriptor {
         address_mode_u: ImageAddressMode::Repeat,

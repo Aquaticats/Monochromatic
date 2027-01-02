@@ -25,8 +25,9 @@ use crate::{
         Dependencies,
         DylintRun,
         dependencies_missing,
-        run_dylint,
+        run_dylint_with,
     },
+    closure::closure_driver::LibraryToolchain,
     closure::closure_findings::{
         RULE,
         Targets,
@@ -46,6 +47,7 @@ use crate::{
         Parsed,
         parse_records,
     },
+    closure::closure_step_shared::prepare_package_shared,
     diagnostic::{
         Diagnostic,
         RuleGap,
@@ -326,7 +328,7 @@ fn unchecked_message(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function checkPackage(package: ClosurePackage, context, compilerSentence?: string, driverSentence?: string): ClosureOutcome;
+/// function checkPackage(package: ClosurePackage, context, compilerSentence?: string, driverSentence?: string, toolchain?: LibraryToolchain, sharedRoot?: Path, sharedNoted?: { value: boolean }): ClosureOutcome;
 /// ```
 pub(crate) fn check_package(
     package: &ClosurePackage,
@@ -336,6 +338,9 @@ pub(crate) fn check_package(
     cwd: &Path,
     compiler_sentence: Option<&str>,
     driver_sentence: Option<&str>,
+    toolchain: Option<&LibraryToolchain>,
+    shared_root: Option<&Path>,
+    shared_noted: &mut bool,
 ) -> ClosureOutcome {
     let mut outcome: ClosureOutcome = ClosureOutcome::default();
     let Some(directory) = package.manifest.parent() else {
@@ -442,13 +447,37 @@ pub(crate) fn check_package(
             return outcome;
         }
     };
-    let run: DylintRun = match run_dylint(
+    // What: the shared folder and built library for this run, or nothing when the shared place cannot be used.
+    // Why: the shared folder lets later runs and other worktrees reuse the compiled dependencies and the rule's library,
+    // while an unavailable cache falls back to the old `--path` way with one note.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const prepared = preparePackageShared(cargo, package.library, package.manifest, search, toolchain, sharedRoot, sharedNoted);
+    // outcome.notes.push(...prepared.notes);
+    // const shared = prepared.run;
+    // ```
+    let prepared = prepare_package_shared(
+        cargo,
+        &package.library,
+        &package.manifest,
+        search,
+        toolchain,
+        shared_root,
+        shared_noted,
+    );
+    outcome.notes.extend(prepared.notes);
+    let shared = prepared.run;
+    let run_result = run_dylint_with(
         cargo,
         &package.library,
         &package.manifest,
         &setup,
         search.as_os_str(),
-    ) {
+        shared.as_ref(),
+    );
+    drop(shared);
+    let run: DylintRun = match run_result {
         Ok(done) => done,
         Err(reason) => {
             // What: a cargo that would not start the closure check, with its remedy in the closing line.

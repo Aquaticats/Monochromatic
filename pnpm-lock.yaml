@@ -3318,6 +3318,10 @@ importers:
         version: 26.6.12
 
   package/installing-a-user-unit/core-ts:
+    dependencies:
+      '@monochromatic-dev/caught-value-core':
+        specifier: workspace:*
+        version: link:../../caught-value/core
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*

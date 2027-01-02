@@ -8,6 +8,7 @@
 import {
   describe,
   expect,
+  expectWithinTimesOfControl,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
@@ -1162,9 +1163,10 @@ run_shell_command(
           timeout: 120_000,
           fn: async () => {
             /**
-             How long the check takes over a checkout of this many packages.
+             One turn of the check over a checkout of this many packages. It answers processor time of this thread, because
+             clock time also counts the pauses in which a busy or capped computer lets the thread do nothing.
              */
-            async function millisecondsOver(packages: number,): Promise<number> {
+            function turnOver(packages: number,): () => Promise<number> {
               /**
                The planted checkout.
                */
@@ -1182,25 +1184,29 @@ run_shell_command(
                   },
                 ),),
               },);
-              /**
-               The quickest of a few runs, so one pause of the computer does not decide.
-               */
-              const times: number[] = [];
-              for (let run = 0; run < 3; run += 1) {
-                const startedAt = performance.now();
-                // oxlint-disable-next-line eslint/no-await-in-loop -- each run is timed alone.
+              return async function takesOneTurn(): Promise<number> {
+                /**
+                 What the thread had used before.
+                 */
+                const before = process.threadCpuUsage();
                 await checkTestTasks({
                   tree,
                   coveredElsewhere: [],
                 },);
-                times.push(performance.now() - startedAt,);
-              }
-              return Math.min(...times,);
+                /**
+                 What the check used, in microseconds.
+                 */
+                const { user, system, } = process.threadCpuUsage(before,);
+                return (user + system) / 1_000;
+              };
             }
-            const small = await millisecondsOver(200,);
-            const large = await millisecondsOver(800,);
             // Four times the input: three times that again allows for noise, and a squared reader would take sixteen.
-            expect(large,).toBeLessThan(small * 12,);
+            await expectWithinTimesOfControl({
+              what: 'checking the tasks of four times as many packages',
+              subject: turnOver(800,),
+              control: turnOver(200,),
+              mostTimes: 12,
+            },);
           },
         },),
       ],

@@ -1,31 +1,106 @@
 //! Pictures packed the way graphics cards read them,
 //! at a quarter of the size:
 //! BC7,
-//! in two of its
-//! modes.
+//! in two of its modes.
 //! In mode 6,
 //! four by four pixels share one line through colour and opacity,
-//! and each of
-//! them says in four bits how far along that line it lies.
+//! and each of them says in four bits how far along that line it lies.
 //! In mode 5,
 //! for outlines,
-//! colour and
-//! opacity have a line each,
+//! colour and opacity have a line each,
 //! with two bits a pixel.
+//!
+//! What:
+//!     The BC7 block compressor for the desktop build:
+//!     it packs four by four blocks of pixels into sixteen bytes,
+//!     and also has the block walker `blocks` and the one-channel packer `parts` that the ASTC packer shares.
+//! Why:
+//!     Graphics cards read BC7 pictures directly,
+//!     and the desktop build packs its sheets that way at every start.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // export function squeeze(px: Uint8Array, w: number): Uint8Array;
+//! // export function blocks(px, w, block): Uint8Array;
+//! // export function parts(px, w, which): Uint8Array;
+//! ```
+/// Import three- and four-number vectors.
+/// What:
+///     `Vec4` is Bevy's vector of four 32-bit floats,
+///     the sibling of `Vec3` and `Vec2`,
+///     and `Vec3` is the three-number one.
+///     Here a `Vec4` is the red,
+///     green,
+///     blue and opacity of a pixel;
+///     a `Vec3` is colour alone.
+/// Why:
+///     The compressor works on pixels as `Vec4` values and on their colour as `Vec3`,
+///     so the line fitting and error measurement use vectors throughout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Vec3, Vec4 } from '@bevy';
+/// ```
 use bevy::math::{Vec3, Vec4};
 
+/// What:
+///     `const STEPS` lists how far along the colour line each of the 16 BC7 steps lies in 64ths.
+/// Why:
+///     `steps` measures each pixel's error against these positions,
+///     and `block` passes the same positions back to `ends`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const STEPS = [0, 4, 9, 13, 17, 21, 26, 30, 34, 38, 43, 47, 51, 55, 60, 64];
+/// ```
 /// How far along the line each of the sixteen steps lies,
 /// in 64ths.
 const STEPS: [u32; 16] = [0, 4, 9, 13, 17, 21, 26, 30, 34, 38, 43, 47, 51, 55, 60, 64];
 
+/// What:
+///     `const FEW` lists how far along each of the four steps of mode 5 lies in 64ths.
+/// Why:
+///     In mode 5 colour and opacity each have two bits per pixel,
+///     and these are the positions those four values stand for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FEW = [0, 21, 43, 64];
+/// ```
 const FEW: [u32; 4] = [0, 21, 43, 64];
 
+/// What:
+///     `pub fn squeeze` packs a square picture of four bytes a pixel into BC7 blocks,
+///     four by four pixels per block,
+///     so four bytes in give one byte out.
+///     `w` is the picture's side in pixels and must be a multiple of four.
+/// Why:
+///     The desktop build packs the game's sheets with it at every start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function squeeze(px: Uint8Array, w: number): Uint8Array {
+///   return blocks(px, w, block);
+/// }
+/// ```
 /// Pack a square picture of four bytes a pixel.
 /// Its side is a multiple of four.
 pub fn squeeze(px: &[u8], w: usize) -> Vec<u8> {
     blocks(px, w, block)
 }
 
+/// What:
+///     `pub fn blocks` walks a picture four by four pixels at a time and calls the given packing function on each block,
+///     collecting the sixteen bytes each one returns.
+///     `block` is a closure or function that takes the 16 pixels and returns the 16 packed bytes.
+/// Why:
+///     Both the BC7 packer and the ASTC packer walk the picture the same way,
+///     so they share this loop and differ only in their own `block` function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function blocks(px: Uint8Array, w: number, block: (four: number[][]) => number[]): Uint8Array { ... }
+/// ```
 /// Go through a picture four by four pixels at a time.
 pub fn blocks(px: &[u8], w: usize, block: impl Fn(&[[u8; 4]; 16]) -> [u8; 16]) -> Vec<u8> {
     let mut out = Vec::with_capacity(px.len() / 4);
@@ -44,11 +119,23 @@ pub fn blocks(px: &[u8], w: usize, block: impl Fn(&[[u8; 4]; 16]) -> [u8; 16]) -
     out
 }
 
+/// What:
+///     `pub fn parts` packs only some of the four bytes of each pixel,
+///     each on its own:
+///     `which` names the byte positions to take,
+///     and each becomes eight bytes per four by four block (a BC4 block for one part or a BC5 pair).
+/// Why:
+///     The land's slope pictures store their two channels with less precision than colour,
+///     and `parts` packs just those channels.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function parts(px: Uint8Array, w: number, which: number[]): Uint8Array { ... }
+/// ```
 /// Pack some of the four bytes,
 /// each on its own:
 /// eight bytes for four by four pixels,
-/// two ends and in three bits
-/// how far between them each pixel lies.
+/// two ends and in three bits how far between them each pixel lies.
 /// One of them is BC4,
 /// two are BC5.
 /// Good for slopes.
@@ -64,6 +151,21 @@ pub fn parts(px: &[u8], w: usize, which: &[usize]) -> Vec<u8> {
     }
     out
 }
+/// What:
+///     `fn slope(v: [u8; 16]) -> [u8; 8]` packs the 16 one-byte values of a block into the eight bytes of a BC4 block:
+///     the highest value,
+///     the lowest value,
+///     and three bits per pixel saying where it lies between them.
+/// Why:
+///     `parts` calls it for each channel of a slope picture,
+///     where the highest and lowest value of the block are enough to describe it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function slope(v: number[]): number[] {
+///   // write max, min and 16 three-bit steps little-endian
+/// }
+/// ```
 fn slope(v: [u8; 16]) -> [u8; 8] {
     let (hi, lo) = (*v.iter().max().unwrap(), *v.iter().min().unwrap());
     let mut bits = hi as u64 | (lo as u64) << 8;
@@ -82,10 +184,25 @@ fn slope(v: [u8; 16]) -> [u8; 8] {
     bits.to_le_bytes()
 }
 
+/// What:
+///     `pub fn seen_only(p: &mut [Vec4; 16]) -> Option<[f32; 16]>` gives the pixels of a block that are fully transparent the average colour of those that show,
+///     and returns how much each pixel should count in the line fit.
+///     It returns `None` when no pixel of the block shows at all.
+/// Why:
+///     Fully transparent pixels have no colour of their own,
+///     so letting them take the colour of the rest keeps them from bending the fitted line,
+///     and the weights give invisible pixels little say.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function seenOnly(p: Vec4[]): number[] | null {
+///   if (sum of opacity <= 0) return null;
+///   // replace invisible pixels with the mean colour, return weights
+/// }
+/// ```
 /// What nobody sees takes the colour of the rest,
 /// so that it does not bend the line.
-/// Gives how much each
-/// pixel counts,
+/// Gives how much each pixel counts,
 /// or nothing if none of them can be seen.
 pub fn seen_only(p: &mut [Vec4; 16]) -> Option<[f32; 16]> {
     let seen: f32 = p.iter().map(|q| q.w).sum();
@@ -102,6 +219,18 @@ pub fn seen_only(p: &mut [Vec4; 16]) -> Option<[f32; 16]> {
     }
     Some(weight)
 }
+/// What:
+///     `pub fn line(p: &[Vec4; 16], weight: &[f32; 16]) -> (Vec4, Vec4)` finds the two ends of the line through the block's pixels along which they differ most,
+///     weighted by `weight`:
+///     it builds the scatter matrix of the pixels around their weighted middle and follows its strongest direction with five power steps.
+/// Why:
+///     Both packers start their fit with this line,
+///     and `ends` then adjusts its two ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function line(p: Vec4[], weight: number[]): [Vec4, Vec4] { ... }
+/// ```
 /// The two ends of the line along which the pixels differ most.
 pub fn line(p: &[Vec4; 16], weight: &[f32; 16]) -> (Vec4, Vec4) {
     let mid = p.iter().zip(weight).map(|(q, w)| *q * *w).sum::<Vec4>() / weight.iter().sum::<f32>();
@@ -119,6 +248,18 @@ pub fn line(p: &[Vec4; 16], weight: &[f32; 16]) -> (Vec4, Vec4) {
     let (lo, hi) = p.iter().zip(weight).filter(|(_, w)| **w > 0.03).map(|(q, _)| (*q - mid).dot(way)).fold((0.0f32, 0.0f32), |(a, b), t| (a.min(t), b.max(t)));
     (mid + way * lo, mid + way * hi)
 }
+/// What:
+///     `pub fn ends(p, weight, part)` fits the best two ends of the line when each pixel's step `part(i)` along it is already known:
+///     it solves the two linear least-squares equations for the start and the end.
+///     It returns `None` when the system is too close to singular to solve.
+/// Why:
+///     `block` calls it after assigning steps to a line,
+///     so the ends move to the positions that best fit those steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function ends(p: Vec4[], weight: number[], part: (i: number) => number): [Vec4, Vec4] | null { ... }
+/// ```
 /// With the step of each pixel known,
 /// the best ends follow from them.
 pub fn ends(p: &[Vec4; 16], weight: &[f32; 16], part: impl Fn(usize) -> f32) -> Option<(Vec4, Vec4)> {
@@ -132,6 +273,20 @@ pub fn ends(p: &[Vec4; 16], weight: &[f32; 16], part: impl Fn(usize) -> f32) -> 
     let det = aa * bb - ab * ab;
     (det >= 1e-4).then(|| ((pa * bb - pb * ab) / det, (pb * aa - pa * ab) / det))
 }
+/// What:
+///     `pub fn shows(was: Vec4, q: Vec4) -> f32` measures how far the pixel `q` is from the pixel `was` it should have become,
+///     counting colour by how much it shows and opacity on its own.
+/// Why:
+///     The packers compare the single-line mode and the outline mode by this error,
+///     and keep whichever fits the block better.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function shows(was: Vec4, q: Vec4): number {
+///   const d = (q.rgb * q.a - was.rgb * was.a) / 255;
+///   return d.lengthSquared() + (q.a - was.a) ** 2;
+/// }
+/// ```
 /// How far a pixel is from what it was,
 /// as far as it shows.
 pub fn shows(was: Vec4, q: Vec4) -> f32 {
@@ -139,14 +294,59 @@ pub fn shows(was: Vec4, q: Vec4) -> f32 {
     d.length_squared() + (q.w - was.w).powi(2)
 }
 
+/// What:
+///     `struct End` is one end of a BC7 colour line as it is stored:
+///     seven bits for each of its four parts and one shared higher bit.
+///     The four parts are red,
+///     green,
+///     blue and opacity.
+/// Why:
+///     A BC7 end has 31 bits in all,
+///     which this split into four 7-bit parts plus `more` lets `write` place in the block.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type End = { part: [number, number, number, number]; more: number };
+/// ```
 /// One end of the line as it is stored:
 /// seven bits for each part and one more that they share.
 #[derive(Clone, Copy)]
 struct End {
+    /// The low seven bits of the four parts of the end:
+    /// red,
+    /// green,
+    /// blue and opacity.
     part: [u8; 4],
+    /// The shared eighth bit.
     more: u8,
 }
+/// What:
+///     `impl End` rounds a colour to the nearest storable end and turns one back into its four values and its stored bits.
+/// Why:
+///     `block` rounds both ends before fitting the steps,
+///     and `write` writes them out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class End {
+///   static near(v: Vec4): End;
+///   bytes(): number[];
+///   value(): Vec4;
+/// }
+/// ```
 impl End {
+    /// What:
+    ///     `fn near(v: Vec4) -> Self` rounds a colour to the nearest `End` that the format can store,
+    ///     trying both values of the shared bit and keeping the closer one.
+    ///     `v` is clamped to 0 to 255 first.
+    /// Why:
+    ///     Fitted ends may have fractions or sit between storable values,
+    ///     and the block must store a real end.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static near(v: Vec4): End { ... }
+    /// ```
     /// The nearest one there is.
     fn near(v: Vec4) -> Self {
         let v = v.clamp(Vec4::ZERO, Vec4::splat(255.0));
@@ -158,14 +358,48 @@ impl End {
         let (a, b) = (one(0), one(1));
         if a.1 <= b.1 { a.0 } else { b.0 }
     }
+    /// What:
+    ///     `fn bytes(self) -> [u32; 4]` gives the four parts of the end as their eight stored bits:
+    ///     each seven-bit part shifted up by one and the shared bit placed at the bottom.
+    /// Why:
+    ///     `value` and `write` read the end in this stored form.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// bytes(): number[] {
+    ///   return this.part.map(v => (v << 1) | this.more);
+    /// }
+    /// ```
     fn bytes(self) -> [u32; 4] {
         self.part.map(|v| (v as u32) << 1 | self.more as u32)
     }
+    /// What:
+    ///     `fn value(self) -> Vec4` turns the stored bits of the end back into its four numbers from 0 to 255.
+    /// Why:
+    ///     `near` uses it to measure how far a candidate end is from the colour it must store,
+    ///     and `steps` needs the real colour of the end.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// value(): Vec4 {
+    ///   return Vec4.fromArray(this.bytes());
+    /// }
+    /// ```
     fn value(self) -> Vec4 {
         Vec4::from_array(self.bytes().map(|v| v as f32))
     }
 }
 
+/// What:
+///     `fn steps(p, weight, a, b)` assigns each pixel of a block the step along the line from `a` to `b` that is nearest to it,
+///     and returns those steps plus the weighted total error against the step positions.
+/// Why:
+///     `block` calls it to measure a fitted line and to pick the best of its refits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function steps(p: Vec4[], weight: number[], a: End, b: End): [number[], number] { ... }
+/// ```
 /// Which step each pixel takes between two ends,
 /// and how far off they are together.
 fn steps(p: &[Vec4; 16], weight: &[f32; 16], a: End, b: End) -> ([u8; 16], f32) {
@@ -180,6 +414,19 @@ fn steps(p: &[Vec4; 16], weight: &[f32; 16], a: End, b: End) -> ([u8; 16], f32) 
     (at, off)
 }
 
+/// What:
+///     `fn block(four: &[[u8; 4]; 16]) -> [u8; 16]` packs one block of 16 pixels into 16 BC7 bytes.
+///     A block of one colour becomes two equal ends with no steps,
+///     an all-invisible block becomes the average colour,
+///     a block with small error or full opacity uses mode 6,
+///     and a see-through block with more than 200 error also tries mode 5 with separate colour and opacity lines and keeps the better one.
+/// Why:
+///     `squeeze` calls it for every four by four block of the picture.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function block(four: [number, number, number, number][]): number[] { ... }
+/// ```
 fn block(four: &[[u8; 4]; 16]) -> [u8; 16] {
     let mut p = four.map(|q| Vec4::from_array(q.map(|v| v as f32)));
     if four.iter().all(|q| q == &four[0]) {
@@ -213,15 +460,58 @@ fn block(four: &[[u8; 4]; 16]) -> [u8; 16] {
     if second < first { two.write() } else { write(a, b, at) }
 }
 
+/// What:
+///     `struct Two` is the guessed content of a mode 5 block:
+///     two colour ends,
+///     two opacity ends,
+///     and the two-bit step of each pixel along each line.
+/// Why:
+///     Mode 5 stores colour and opacity on two lines of their own,
+///     and `block` fits one of these to a see-through block to compare it with mode 6.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Two = { col: [number[], number[]]; see: [number, number]; at: number[]; lit: number[] };
+/// ```
 /// Mode 5:
 /// a line through colour and one through opacity.
 struct Two {
+    /// The two colour ends,
+    /// each three seven-bit values.
     col: [[u8; 3]; 2],
+    /// The two opacity ends,
+    /// each from 0 to 255.
     see: [u8; 2],
+    /// The colour step of each of the 16 pixels.
     at: [u8; 16],
+    /// The opacity step of each of the 16 pixels.
     lit: [u8; 16],
 }
+/// What:
+///     `impl Two` fits mode 5 to a block,
+///     turns each pixel's steps back into a colour and opacity,
+///     and writes the block's 16 bytes.
+/// Why:
+///     `block` calls `Two::fit` and then compares `two.pixel` with the mode 6 result before `two.write` is chosen.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Two methods: fit(p), colour(k), opacity(k), pixel(i), write()
+/// ```
 impl Two {
+    /// What:
+    ///     `fn fit(p: &[Vec4; 16]) -> Self` fits a mode 5 block to 16 pixels:
+    ///     it finds the strongest colour direction among the pixels that show,
+    ///     takes its two ends,
+    ///     takes the lowest and highest opacity,
+    ///     and assigns each pixel the nearest two-bit step on each line.
+    /// Why:
+    ///     `block` needs a complete mode 5 guess to compare its error with the single-line mode.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static fit(p: Vec4[]): Two { ... }
+    /// ```
     fn fit(p: &[Vec4; 16]) -> Self {
         // Colour counts by how much of it shows.
         let all: f32 = p.iter().map(|q| q.w).sum();
@@ -248,18 +538,67 @@ impl Two {
         }
         t
     }
+    /// What:
+    ///     `fn colour(&self, k: u8) -> Vec3` gives the colour at step `k` from 0 to 3 along the two colour ends,
+    ///     widening each seven-bit end back to eight bits first.
+    /// Why:
+    ///     `fit` picks each pixel's step by distance from these colours,
+    ///     and `pixel` rebuilds a pixel's colour with it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// colour(k: number): Vec3 { ... }
+    /// ```
     fn colour(&self, k: u8) -> Vec3 {
         // Seven bits, the highest of them once more at the end.
         let wide = |c: [u8; 3]| Vec3::from_array(c.map(|v| (v << 1 | v >> 6) as f32));
         wide(self.col[0]).lerp(wide(self.col[1]), FEW[k as usize] as f32 / 64.0)
     }
+    /// What:
+    ///     `fn opacity(&self, k: u8) -> f32` gives the opacity at step `k` from 0 to 3 between the two opacity ends.
+    /// Why:
+    ///     `fit` picks each pixel's opacity step by distance from these values,
+    ///     and `pixel` rebuilds a pixel's opacity with it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// opacity(k: number): number {
+    ///   const [a, b] = this.see;
+    ///   return a + (b - a) * FEW[k] / 64;
+    /// }
+    /// ```
     fn opacity(&self, k: u8) -> f32 {
         let [a, b] = self.see.map(|v| v as f32);
         a + (b - a) * FEW[k as usize] as f32 / 64.0
     }
+    /// What:
+    ///     `fn pixel(&self, i: usize) -> Vec4` rebuilds the colour and opacity of pixel `i` from its two steps.
+    /// Why:
+    ///     `block` measures the error of the mode 5 fit with it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// pixel(i: number): Vec4 {
+    ///   return this.colour(this.at[i]).extend(this.opacity(this.lit[i]));
+    /// }
+    /// ```
     fn pixel(&self, i: usize) -> Vec4 {
         self.colour(self.at[i]).extend(self.opacity(self.lit[i]))
     }
+    /// What:
+    ///     `fn write(mut self) -> [u8; 16]` turns the fitted mode 5 block into its 16 BC7 bytes:
+    ///     it swaps the ends of a line when the first pixel lies in its far half,
+    ///     since the first pixel has only one bit on each line,
+    ///     then writes the mode marker,
+    ///     the colour and opacity ends,
+    ///     and the two-bit steps.
+    /// Why:
+    ///     `block` calls it when mode 5 fits the block better than mode 6.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// write(): number[] { ... }
+    /// ```
     fn write(mut self) -> [u8; 16] {
         // The first pixel has only one bit on each line.
         if self.at[0] > 1 {
@@ -286,14 +625,62 @@ impl Two {
     }
 }
 
-struct Bits(u128, u32);
+/// What:
+///     `struct Bits` is a bit buffer that builds the 128 bits of one BC7 block:
+///     the first field holds the bits collected so far in a 128-bit unsigned integer,
+///     and the second holds how many bits are placed.
+///     The siblings of `u128` are `u64` and `u32`.
+/// Why:
+///     `Two::write` and the free `write` place the mode,
+///     the ends and the pixel steps bit by bit into one of these and convert it to 16 bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Bits { value: bigint; placed: number; }
+/// ```
+struct Bits(/** Holds the bits placed so far with the lowest bit first. */ u128, /** How many bits have been placed so far. */ u32);
+/// What:
+///     `impl Bits` adds one field of a block at a time.
+/// Why:
+///     Both block writers use `put` for every field they write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Bits.put(v, len)
+/// ```
 impl Bits {
+    /// What:
+    ///     `fn put(&mut self, v: u8, len: u32)` adds the lowest `len` bits of `v` at the current end of the buffer and advances the position.
+    /// Why:
+    ///     The BC7 block is a sequence of fields of different bit lengths written one after another.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// put(v: number, len: number): void {
+    ///   this.value |= BigInt(v) << BigInt(this.placed);
+    ///   this.placed += len;
+    /// }
+    /// ```
     fn put(&mut self, v: u8, len: u32) {
         self.0 |= (v as u128) << self.1;
         self.1 += len;
     }
 }
 
+/// What:
+///     `fn write(a, b, at) -> [u8; 16]` turns a fitted mode 6 block into its 16 BC7 bytes:
+///     it swaps the two ends if the first pixel lies in the far half,
+///     since that pixel has only three bits,
+///     then writes the mode marker,
+///     the ends and the steps.
+/// Why:
+///     `block` calls it for one-colour and all-invisible blocks,
+///     for opaque blocks and for see-through blocks where mode 6 fits better than mode 5.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function write(a: End, b: End, at: number[]): number[] { ... }
+/// ```
 fn write(mut a: End, mut b: End, mut at: [u8; 16]) -> [u8; 16] {
     // The first pixel has only three bits: it must lie in the near half.
     if at[0] > 7 {
@@ -313,126 +700,20 @@ fn write(mut a: End, mut b: End, mut at: [u8; 16]) -> [u8; 16] {
     bits.0.to_le_bytes()
 }
 
+/// Import the tests of this file.
+/// What:
+///     `mod tests` is the module that holds the unit tests of `squeeze.rs`,
+///     and the `#[path]` attribute takes them from the separate file `squeeze_tests.rs`.
+///     It is compiled only in test builds,
+///     as `#[cfg(test)]` says.
+/// Why:
+///     The tests live in their own file beside the code,
+///     so the code file stays short and the tests are built only by the test task.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // squeeze_tests.ts beside squeeze.rs
+/// ```
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// What a graphics card makes of a block.
-    fn open(b: &[u8]) -> [[u8; 4]; 16] {
-        let bits = u128::from_le_bytes(b.try_into().unwrap());
-        let outline = bits & 0x3f == 1 << 5;
-        assert!(outline || bits & 0x7f == 1 << 6, "an unknown mode");
-        let mut n = if outline { 8 } else { 7 };
-        let mut take = |len: u32| {
-            let v = (bits >> n) as u32 & ((1 << len) - 1);
-            n += len;
-            v
-        };
-        let mut ends = [[0u32; 4]; 2];
-        let mix = |a: u32, b: u32, s: u32| (((64 - s) * a + s * b + 32) >> 6) as u8;
-        if outline {
-            for k in 0..3 {
-                for e in &mut ends {
-                    let v = take(7);
-                    e[k] = v << 1 | v >> 6;
-                }
-            }
-            for e in &mut ends {
-                e[3] = take(8);
-            }
-            let [col, see]: [[u32; 16]; 2] = std::array::from_fn(|_| std::array::from_fn(|i| FEW[take(if i == 0 { 1 } else { 2 }) as usize]));
-            return std::array::from_fn(|i| std::array::from_fn(|k| mix(ends[0][k], ends[1][k], if k == 3 { see[i] } else { col[i] })));
-        }
-        for k in 0..4 {
-            for e in &mut ends {
-                e[k] = take(7) << 1;
-            }
-        }
-        for e in &mut ends {
-            let more = take(1);
-            e.iter_mut().for_each(|v| *v |= more);
-        }
-        std::array::from_fn(|i| {
-            let s = STEPS[take(if i == 0 { 3 } else { 4 }) as usize];
-            std::array::from_fn(|k| mix(ends[0][k], ends[1][k], s))
-        })
-    }
-
-    #[test]
-    fn flat_and_sloping_blocks_come_back() {
-        for c in [[0, 0, 0, 0], [255, 255, 255, 255], [12, 200, 77, 255], [90, 90, 91, 128]] {
-            for q in open(&block(&[c; 16])) {
-                assert!(q.iter().zip(&c).all(|(a, b)| a.abs_diff(*b) <= 1), "{q:?} for {c:?}");
-            }
-        }
-        // A slope from one colour to another, both ways round.
-        for back in [false, true] {
-            let p: [[u8; 4]; 16] = std::array::from_fn(|i| {
-                let t = if back { 15 - i } else { i } as u8;
-                [20 + t * 9, 200 - t * 7, 60 + t * 2, 255]
-            });
-            for (a, b) in open(&block(&p)).iter().zip(&p) {
-                assert!(a.iter().zip(b).all(|(a, b)| a.abs_diff(*b) <= 3), "{a:?} for {b:?}");
-            }
-        }
-    }
-
-    #[test]
-    fn slopes_come_back() {
-        let v: [u8; 16] = std::array::from_fn(|i| (40 + i % 4 * 9 + i / 4 * 13) as u8);
-        for v in [v, v.map(|v| 255 - v), [7; 16]] {
-            let b = u64::from_le_bytes(slope(v));
-            let (a, z) = ((b & 255) as f32, (b >> 8 & 255) as f32);
-            for (i, was) in v.into_iter().enumerate() {
-                let k = b >> (16 + i * 3) & 7;
-                let back = match k {
-                    0 => a,
-                    1 => z,
-                    k => ((8 - k) as f32 * a + (k - 1) as f32 * z) / 7.0,
-                };
-                assert!((back - was as f32).abs() <= (a - z) / 14.0 + 0.01, "{was} became {back}");
-            }
-        }
-    }
-
-    /// The real pictures lose next to nothing.
-    /// What is see-through counts only as far as it shows.
-    #[test]
-    fn a_sheet_keeps_its_looks() {
-        use bevy::image::*;
-        let sheet = std::fs::read("assets/pictures/colour_0.webp").unwrap();
-        let i = Image::from_buffer(&sheet, ImageType::Extension("webp"), CompressedImageFormats::NONE, true, ImageSampler::Default, Default::default()).unwrap();
-        let (w, px) = (i.width() as usize, i.data.unwrap());
-        let t = std::time::Instant::now();
-        let packed = squeeze(&px, w);
-        println!("{} blocks in {:.0} ms", packed.len() / 16, t.elapsed().as_secs_f32() * 1000.0);
-        assert_eq!(packed.len(), px.len() / 4);
-        let (mut sum, mut n) = (0.0f64, 0.0f64);
-        for (k, b) in packed.chunks_exact(16).enumerate() {
-            let (x, y) = (k % (w / 4) * 4, k / (w / 4) * 4);
-            for (i, q) in open(b).iter().enumerate() {
-                let at = ((y + i / 4) * w + x + i % 4) * 4;
-                let was = &px[at..at + 4];
-                let (a, b) = (was[3] as f64 / 255.0, q[3] as f64 / 255.0);
-                if a > 0.0 || b > 0.0 {
-                    sum += (0..3).map(|c| (was[c] as f64 * a - q[c] as f64 * b).powi(2)).sum::<f64>() / 3.0;
-                    n += 1.0;
-                }
-            }
-        }
-        if let Ok(f) = std::env::var("OUT") {
-            let mut all = vec![0u8; px.len()];
-            for (k, b) in packed.chunks_exact(16).enumerate() {
-                let (x, y) = (k % (w / 4) * 4, k / (w / 4) * 4);
-                for (i, q) in open(b).iter().enumerate() {
-                    let at = ((y + i / 4) * w + x + i % 4) * 4;
-                    all[at..at + 4].copy_from_slice(q);
-                }
-            }
-            std::fs::write(f, all).unwrap();
-        }
-        let db = 10.0 * (255.0f64 * 255.0 / (sum / n)).log10();
-        println!("{db:.1} dB");
-        assert!(db > 37.5, "only {db:.1} dB");
-    }
-}
+#[path = "squeeze_tests.rs"]
+mod tests;

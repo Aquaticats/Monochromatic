@@ -32,12 +32,13 @@ pub use crate::closure::closure_cargo_dependencies::{
 };
 /// Import the reading of a whole cargo answer that is neither a cold cache nor an unreadable one.
 use crate::closure::closure_offline_answer::whole_answer;
-/// Import the package setup that adds variables and arguments to the run,
-///  and the search for a program on the inherited PATH.
-use crate::closure::closure_probe::{
-    PackageSetup,
-    find_executable,
-};
+/// Import the package setup that adds variables and arguments to the run.
+use crate::closure::closure_probe::PackageSetup;
+/// Import the shared folder hold and the rustup proxy PATH helper,
+///  which the library build and the check share.
+pub(crate) use crate::closure::closure_shared::path_with_rustup_proxy_first;
+/// Import the shared target folder and built library a prepared run holds.
+use crate::closure::closure_shared_library::SharedRun;
 /// Import native paths and process types.
 use std::{
     ffi::{
@@ -458,58 +459,17 @@ pub(crate) fn compiler_check(rustc: &Path) -> CompilerCheck {
 }
 
 /// What:
-///  A PATH whose first entry is the directory holding `rustup` on `search`,
-///  followed by every entry of `search`.
-/// Why:
-///  `cargo-dylint` removes `RUSTUP_TOOLCHAIN` before it builds the library,
-///  and `dylint-link` reads that variable.
-///  A rustup proxy `cargo` restores it from the library directory's `rust-toolchain.toml`;
-///  a `cargo-shadow` first on PATH runs the real `cargo` without it and the link fails.
-///  Only the list of directories grows;
-///  nothing else of the caller's environment changes.
-///  `None` when no directory on `search` holds `rustup`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function pathWithRustupProxyFirst(search: OsStr): OsString | undefined;
-/// ```
-fn path_with_rustup_proxy_first(search: &OsStr) -> Option<OsString> {
-    let rustup: PathBuf = find_executable("rustup", search)?;
-    let proxy_directory: &Path = rustup.parent()?;
-    let mut entries = std::env::split_paths(search);
-    let first: Option<PathBuf> = entries.next();
-    let mut widened: Vec<PathBuf> = Vec::new();
-    widened.push(proxy_directory.to_path_buf());
-    if let Some(entry) = first
-        && entry.as_path() != proxy_directory
-    {
-        widened.push(entry);
-    }
-    widened.extend(entries);
-    return Some(std::env::join_paths(widened).ok()?);
-}
-
-/// What:
 ///  Run `cargo dylint` for one package with the library at a path.
 /// Why:
 ///  `--path` makes Dylint build the library with the active toolchain and load it,
-///  and the arguments after `--` go to `cargo check`:
-///  `--locked` refuses a lockfile change and the JSON message format gives positions in bytes.
-///  The default targets (library and binaries) are checked,
-///  so tests,
-/// examples and benchmarks are not.
-///  The run is offline;
-///  `DYLINT_RUSTFLAGS` and `RUSTUP_AUTO_INSTALL` are set here and replace any inherited value,
-///  and every other variable is inherited,
-///  so the caller's toolchain and build-directory settings reach the child cargo.
-///  When a directory on `search` holds `rustup`,
-///  the child's `PATH` puts it first so Dylint's internal `cargo build` runs the rustup proxy
-///  and that proxy restores `RUSTUP_TOOLCHAIN` for `dylint-link`.
+///  and this wrapper is the old way a run without a usable shared place keeps.
+///  The shared way passes its built library and folder through `run_dylint_with`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function runDylint(cargo: Path, library: Path, manifest: Path, setup: PackageSetup, search: OsStr): DylintRun; // throws string
 /// ```
+#[cfg(test)]
 pub fn run_dylint(
     cargo: &Path,
     library: &Path,
@@ -517,11 +477,53 @@ pub fn run_dylint(
     setup: &PackageSetup,
     search: &OsStr,
 ) -> Result<DylintRun, String> {
+    return run_dylint_with(cargo, library, manifest, setup, search, None);
+}
+
+/// What:
+///  Run `cargo dylint` for one package,
+///  with the shared library and target folder when one was prepared.
+/// Why:
+///  With a shared run,
+///  `--lib-path` loads the library built once under its hash folder
+///  and `CARGO_TARGET_DIR` and `CARGO_BUILD_BUILD_DIR` point at the numbered shared folder,
+///  unless the package's own setup already chose a build folder for its build script.
+///  Without one,
+///  `--path` and every inherited variable behave as before.
+///  The arguments after `--` go to `cargo check`:
+///  `--locked` refuses a lockfile change and the JSON message format gives positions in bytes.
+///  The default targets (library and binaries) are checked,
+///  so tests,
+/// examples and benchmarks are not.
+///  The run is offline;
+///  `DYLINT_RUSTFLAGS` and `RUSTUP_AUTO_INSTALL` are set here and replace any inherited value.
+///  When a directory on `search` holds `rustup`,
+///  the child's `PATH` puts it first so Dylint's internal `cargo build` runs the rustup proxy
+///  and that proxy restores `RUSTUP_TOOLCHAIN` for `dylint-link`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runDylintWith(cargo: Path, library: Path, manifest: Path, setup: PackageSetup, search: OsStr, shared: SharedRun | undefined): DylintRun; // throws string
+/// ```
+pub fn run_dylint_with(
+    cargo: &Path,
+    library: &Path,
+    manifest: &Path,
+    setup: &PackageSetup,
+    search: &OsStr,
+    shared: Option<&SharedRun>,
+) -> Result<DylintRun, String> {
     let mut command: Command = Command::new(cargo);
+    command.arg("dylint");
+    match shared {
+        Some(run) => {
+            command.arg("--lib-path").arg(&run.library_path);
+        }
+        None => {
+            command.arg("--path").arg(library);
+        }
+    }
     command
-        .arg("dylint")
-        .arg("--path")
-        .arg(library)
         .arg("--manifest-path")
         .arg(manifest)
         .args(["--", "--locked", "--message-format", "json"])
@@ -532,6 +534,13 @@ pub fn run_dylint(
         .stdin(Stdio::null());
     for (name, value) in &setup.environment {
         command.env(OsString::from(name), OsString::from(value));
+    }
+    if let Some(run) = shared {
+        command.env("CARGO_TARGET_DIR", &run.target_folder);
+        let build_chosen_by_setup: bool = build_directory_chosen_by(setup);
+        if !build_chosen_by_setup {
+            command.env("CARGO_BUILD_BUILD_DIR", &run.target_folder);
+        }
     }
     if let Some(path) = path_with_rustup_proxy_first(search) {
         command.env("PATH", path);
@@ -557,6 +566,70 @@ pub fn run_dylint(
         stdout: output.stdout,
         stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
     });
+}
+
+/// What:
+///  Whether a package's setup already names its own Cargo build directory.
+/// Why:
+///  The IDE preparation puts links into its own build folder for its build script;
+///  a shared build directory would hide those links,
+///  so its chosen directory stays while `CARGO_TARGET_DIR` still points at the shared folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function buildDirectoryChosenBy(setup: PackageSetup): boolean;
+/// ```
+fn build_directory_chosen_by(setup: &PackageSetup) -> bool {
+    for (name, _value) in &setup.environment {
+        if name == "CARGO_BUILD_BUILD_DIR" {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+///  Ask `cargo dylint` to build a missing driver without checking the package.
+/// Why:
+///  `cargo-dylint` builds its driver before it starts `cargo check`,
+///  so `cargo check --help` reaches the driver build and returns without compiling the package.
+///  The caller holds the per-compiler driver lock,
+///  so only one run does this after a compiler change;
+///  the status is ignored because the real run that follows reports any failure it still meets.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function warmDylintDriver(cargo: Path, libraryPath: Path, manifest: Path, search: OsStr): void; // throws when cargo does not start
+/// ```
+pub(crate) fn warm_dylint_driver(
+    cargo: &Path,
+    library_path: &Path,
+    manifest: &Path,
+    search: &OsStr,
+) -> Result<(), String> {
+    let mut command: Command = Command::new(cargo);
+    command
+        .arg("dylint")
+        .arg("--lib-path")
+        .arg(library_path)
+        .arg("--manifest-path")
+        .arg(manifest)
+        .args(["--", "--help"])
+        .env("CARGO_NET_OFFLINE", "true")
+        .env(RUSTUP_INSTALLS_NOTHING, "0")
+        .stdin(Stdio::null());
+    if let Some(path) = path_with_rustup_proxy_first(search) {
+        command.env("PATH", path);
+    }
+    let _output = match command.output() {
+        Ok(done) => done,
+        Err(error) => {
+            return Err(format!(
+                "the driver warm `cargo dylint` does not start: {error}"
+            ));
+        }
+    };
+    return Ok(());
 }
 
 /// Process construction controls stay outside release artifacts.

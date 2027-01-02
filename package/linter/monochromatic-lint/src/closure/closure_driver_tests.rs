@@ -19,13 +19,13 @@
 use super::{
     DriverSite,
     DriverState,
-    driver_gaps,
     driver_state,
-    parse_version,
     probe_manifest,
     warm_command,
 };
 use crate::{
+    closure::closure_driver_gaps::driver_gaps,
+    closure::closure_driver_probe::parse_version,
     closure::closure_packages::ClosurePackage,
     closure::closure_stub_support::{
         Scenario,

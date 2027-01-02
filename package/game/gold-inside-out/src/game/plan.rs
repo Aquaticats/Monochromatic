@@ -5,10 +5,71 @@
 //! building for the shortest time.
 //! The way is found by trying many,
 //! the most promising ones on and on.
+/// What:
+///     `use super::planes::thirst;` brings `thirst` from `src/game/planes.rs`,
+///     the function that says how much fuel a plane uses in one second at a given speed.
+/// Why:
+///     The planner charges every trip and every attack what its fuel costs in that time,
+///     so a way that runs dry is not chosen.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { thirst } from './planes';
+/// ```
 use super::planes::thirst;
+/// What:
+///     `use super::sites::Sites;` brings the `Sites` resource from `src/game/sites.rs`,
+///     which holds the live hull,
+///     fall and pad state of every building site.
+/// Why:
+///     The planner looks at standing buildings,
+///     how much fire will still take from them,
+///     and which pads are still open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Sites } from './sites';
+/// ```
 use super::sites::Sites;
+/// What:
+///     `use super::*;` brings the shared rules names from `src/game/mod.rs`.
+///     That holds the `Terrain` height map from `src/world/terrain.rs`,
+///     with the list of building sites and the water height,
+///     and the names imported there from Bevy's prelude.
+/// Why:
+///     The planner reads where every building stands and how high the land is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as game from '.';
+/// ```
 use super::*;
+/// What:
+///     `use crate::tuning as t;` gives `src/tuning.rs` the short name `t`.
+///     It holds every number worth changing:
+///     distances in game units (a plane is 15 wide),
+///     times in seconds,
+///     and speeds in units per second.
+/// Why:
+///     The planner reads what a building is worth and how long its fall takes from those shared numbers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as t from '../tuning';
+/// ```
 use crate::tuning as t;
+/// What:
+///     `use crate::world::buildings::Kind as Built;` brings the `Kind` enum,
+///     the building kinds from `src/world/buildings.rs`,
+///     under the shorter name `Built`.
+///     Its variants name every building kind.
+/// Why:
+///     The planner asks whether a site is a pad and how much each kind of building makes the valley harder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Kind as Built } from '../world/buildings';
+/// ```
 use crate::world::buildings::Kind as Built;
 
 /// How much what stands there makes a pilot's life harder in every second,
@@ -40,6 +101,8 @@ pub struct Force {
     /// How fast it flies from one to the next,
     /// forward and back.
     pub ahead: f32,
+    /// How fast it flies back down the valley,
+    /// in game units a second.
     pub back: f32,
     /// Bombs are enough for one of them from any side.
     pub over: bool,
@@ -47,7 +110,10 @@ pub struct Force {
     /// a full tank,
     /// and what its weapon burns in a second.
     pub fuel: f32,
+    /// How much fuel a full tank holds.
     pub tank: f32,
+    /// What its weapon burns in a second,
+    /// as fuel is counted.
     pub flame: f32,
     /// Pads that it may use up on the way.
     pub pads: u32,
@@ -57,20 +123,62 @@ pub struct Force {
 /// costs:
 /// who runs dry out there gets nothing done any more.
 const REFUEL: f32 = 9.0;
+/// What:
+///     `DRY` is what every unit of fuel missing at the end of a way costs the plan,
+///     in weighted seconds.
+/// Why:
+///     A plane that runs dry out in the valley gets nothing done any more,
+///     so the planner treats a shortfall as worse than the seconds it would save.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DRY = 2.0;
+/// ```
 const DRY: f32 = 2.0;
 /// How fast a plane is while it brings a building down,
 /// about.
 const AT_IT: f32 = 14.0;
 
+/// What:
+///     `Way` is one partial route through the valley in the planner's search,
+///     from the plane's place at the start to the last building it wrecks.
+/// Why:
+///     The search keeps many such routes side by side and extends each with one more building,
+///     so one route has to hold its cost,
+///     what it has wrecked,
+///     where it ends and what fuel it has left.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Way = {
+///   cost: number; done: bigint; menace: number; y: number;
+///   deep: boolean; first: number; fuel: number; pads: number;
+/// };
+/// ```
 #[derive(Clone, Copy)]
 struct Way {
+    /// The cost of this way so far,
+    /// in weighted seconds.
     cost: f32,
+    /// Bit mask of the candidates wrecked so far,
+    /// by index in the candidate list.
     done: u64,
+    /// Sum of the trouble of every candidate still standing,
+    /// for every second from now on.
     menace: f32,
+    /// Where along the valley the last building stands,
+    /// in game units.
     y: f32,
+    /// True once the way has gone past `GUARDS.0`,
+    /// where the enemy's best flyers wait.
     deep: bool,
+    /// The building this way goes for first,
+    /// or `usize::MAX` while it wrecked none.
     first: usize,
+    /// Fuel left after this way,
+    /// negative when it ends short.
     fuel: f32,
+    /// Pads it may still use up on the way.
     pads: u32,
 }
 /// From how far up the valley on the enemy's best flyers wait,
@@ -92,11 +200,28 @@ const RUN: f32 = 55.0;
 /// one it is after already,
 /// and `late` the seconds that a building costs for what floats around it.
 pub fn next(terrain: &Terrain, sites: &Sites, y: f32, need: u32, force: Force, now: Option<usize>, late: impl Fn(usize) -> f32, skip: impl Fn(usize) -> bool) -> Option<usize> {
+    /// What:
+    ///     `Goal` is one candidate building that the planner may wreck next,
+    ///     with what it costs and brings.
+    /// Why:
+    ///     The search extends routes over these fixed candidates without recomputing each building's numbers.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// type Goal = { i: number; y: number; kill: number; menace: number; gold: number };
+    /// ```
     struct Goal {
+        /// Index of this building in the terrain's site list.
         i: usize,
+        /// Where along the valley it stands,
+        /// in game units.
         y: f32,
+        /// Seconds to bring it down with this force,
+        /// including its delay and surrounding trouble.
         kill: f32,
+        /// How much its standing makes every second harder.
         menace: f32,
+        /// Gold it pays when wrecked.
         gold: f32,
     }
     let list: Vec<Goal> = (0..terrain.sites.len())
