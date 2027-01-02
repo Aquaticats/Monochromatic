@@ -70,6 +70,9 @@ internal fun <T> Prop<T>.setIfChanged(next: T) {
 //           its block when a drawing is done.
 // Why:      The first frame of the app then already shows the songs and the folder. Later values go in afterwards: a
 //           value written while the window is being drawn can be missed by a part of it that is already done.
+// Gotcha:   The block is not watched. A value that changes by itself, such as a text that is still loading, has to be
+//           read into a `val` above the call. Read only in the block, its change draws nothing and the window keeps
+//           the old one: the Licenses page said "Loading" for good (2027-01-01).
 //
 // In TS you'd write (pseudocode):
 // ```ts

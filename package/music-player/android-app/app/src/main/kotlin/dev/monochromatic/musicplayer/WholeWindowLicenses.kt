@@ -92,20 +92,22 @@ internal fun wholeWindowLicenses(
             load = loadLicenses(readNotices = { reader() })
         }
     }
+    /** What the page shows, read here and not in the block: only a read out here draws again when the texts arrive. */
+    val shown: LicensesLoad = load
     handToWindow {
         window.state.pageBackSpokenName.setIfChanged(LICENSES_BACK_DESCRIPTION)
         // Android holds no Slint, so the "Made with Slint" mark and its band are left out (D213).
         window.state.licensesShowsAboutSlint.setIfChanged(false)
         window.state.licensesTextInset.setIfChanged(DESTINATION_SIDE_INSET.value)
         window.state.licensesLoadingText.setIfChanged(
-            if (load is LicensesLoad.Loading) LICENSES_LOADING_TEXT else "",
+            if (shown is LicensesLoad.Loading) LICENSES_LOADING_TEXT else "",
         )
         window.state.licensesFailureText.setIfChanged(
-            if (load is LicensesLoad.Failed) LICENSES_FAILED_TEXT else "",
+            if (shown is LicensesLoad.Failed) LICENSES_FAILED_TEXT else "",
         )
         /** Blocks to hand over: the loaded ones while open, none otherwise so the text is released on leaving. */
-        val blocks: List<S_LicenseBlock> = if (isOpen && load is LicensesLoad.Loaded) {
-            (load as LicensesLoad.Loaded).blocks
+        val blocks: List<S_LicenseBlock> = if (isOpen && shown is LicensesLoad.Loaded) {
+            shown.blocks
         } else {
             emptyList()
         }
