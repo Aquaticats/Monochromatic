@@ -40,6 +40,15 @@ static int64_t now_ms(void) {
   return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
 }
 
+// Reads the server's error and answers the exit code that names what happened.
+static int failure_code(struct wl_display *display) {
+  int error = wl_display_get_error(display);
+  if (error == EPROTO) {
+    return 3;
+  }
+  return 5;
+}
+
 int main(int argc, char **argv) {
   if (argc != 2) {
     fprintf(stderr, "usage: wayland_sync_client <timeout_ms>\n");
@@ -54,25 +63,51 @@ int main(int argc, char **argv) {
   struct sync_state state = {0};
   struct wl_callback *callback = wl_display_sync(display);
   wl_callback_add_listener(callback, &callback_listener, &state);
+  int64_t deadline = now_ms() + timeout_ms;
   while (!state.done) {
     if (wl_display_flush(display) == -1 && errno != EAGAIN) {
+      int code = failure_code(display);
       wl_display_disconnect(display);
-      return 5;
+      return code;
     }
-    int64_t left = timeout_ms - now_ms();
+    while (wl_display_prepare_read(display) != 0) {
+      if (wl_display_dispatch_pending(display) == -1) {
+        int code = failure_code(display);
+        wl_display_disconnect(display);
+        return code;
+      }
+    }
+    int64_t left = deadline - now_ms();
     if (left <= 0) {
+      wl_display_cancel_read(display);
       wl_display_disconnect(display);
       return 4;
     }
-    struct timespec wait = {left / 1000, (left % 1000) * 1000000};
-    int dispatched = wl_display_dispatch_timeout(display, &wait);
-    if (dispatched == -1) {
-      int err = wl_display_get_error(display);
+    struct pollfd watched = {.fd = wl_display_get_fd(display), .events = POLLIN, .revents = 0};
+    int ready = poll(&watched, 1, (int)left);
+    if (ready < 0 && errno == EINTR) {
+      wl_display_cancel_read(display);
+      continue;
+    }
+    if (ready == 0) {
+      wl_display_cancel_read(display);
       wl_display_disconnect(display);
-      if (err == EPROTO) {
-        return 3;
-      }
+      return 4;
+    }
+    if (ready < 0) {
+      wl_display_cancel_read(display);
+      wl_display_disconnect(display);
       return 5;
+    }
+    if (wl_display_read_events(display) == -1) {
+      int code = failure_code(display);
+      wl_display_disconnect(display);
+      return code;
+    }
+    if (wl_display_dispatch_pending(display) == -1) {
+      int code = failure_code(display);
+      wl_display_disconnect(display);
+      return code;
     }
   }
   wl_display_disconnect(display);
