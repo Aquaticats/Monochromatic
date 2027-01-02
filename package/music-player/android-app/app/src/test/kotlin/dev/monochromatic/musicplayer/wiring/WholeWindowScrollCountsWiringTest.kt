@@ -85,6 +85,14 @@ import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.generated.support.SlintMeasurement
+// What:     `TextLayoutRecord` is one text layout request with the characters, logical width and caller.
+// Why:      The one-row assertion counts a row's text layouts and names the widths they used.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { TextLayoutRecord } from 'dev.monochromatic.musicplayer.generated.support';
+// ```
+import dev.monochromatic.musicplayer.generated.support.TextLayoutRecord
 import dev.monochromatic.musicplayer.playerHost
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -276,8 +284,13 @@ class WholeWindowScrollCountsWiringTest {
         SlintMeasurement.stop()
         val appCounts: Map<String, Int> = CompositionTestHook.snapshot()
         val generatedCounts: Map<String, Long> = SlintMeasurement.compositionCounts()
+        val textLayouts: List<TextLayoutRecord> = SlintMeasurement.textLayouts()
         println("PERF scroll-counts $label outsideMeasures=${outside[0]} outsideDraws=${outside[1]}")
         println("PERF scroll-counts $label composedInsideMeasuring=${SlintMeasurement.compositionsInsideMeasuring}")
+        println("PERF scroll-counts $label textLayouts=${textLayouts.size}")
+        for (layout in textLayouts) {
+            println("PERF scroll-counts $label text-layout origin=${layout.origin} width=${layout.width} text=${layout.text}")
+        }
         for ((name, value) in appCounts.toSortedMap()) {
             println("PERF scroll-counts $label app $name=$value")
         }
@@ -290,6 +303,7 @@ class WholeWindowScrollCountsWiringTest {
             outsideMeasures = outside[0],
             outsideDraws = outside[1],
             insideMeasuring = SlintMeasurement.compositionsInsideMeasuring,
+            textLayouts = textLayouts,
         )
     }
 
@@ -320,6 +334,8 @@ class WholeWindowScrollCountsWiringTest {
         val outsideDraws: Int,
         /** Generated components whose children were composed while measuring, each at the cost of a composition. */
         val insideMeasuring: Long,
+        /** Every row text layout requested while this step ran, with its logical width and caller. */
+        val textLayouts: List<TextLayoutRecord>,
     )
 
     /** Returns the count of [name] in the app's recorded compositions. */
@@ -375,6 +391,13 @@ class WholeWindowScrollCountsWiringTest {
                 (oneRow.generated[part] ?: 0L) <= appCount(oneRow, "trackRow"),
             )
         }
+        // The entering row's own texts, named by the characters their layout records carry.
+        val rowTexts: Set<String> = oneRow.textLayouts.map { layout -> layout.text }.toSet()
+        assertTrue(
+            "one-row: ${oneRow.textLayouts.size} text layouts for ${rowTexts.size} row texts, " +
+                "with ${oneRow.textLayouts.count { layout -> layout.origin == "natural" }} natural widths",
+            oneRow.textLayouts.size <= rowTexts.size + 1,
+        )
         assertEquals("one-row: no heading composed", 0, appCount(oneRow, "headingRow"))
         assertEquals("one-row: no hand-over block ran", 0, handCount(oneRow, "handToWindow"))
         assertEquals("one-row: window outside the list measured", 0, oneRow.outsideMeasures)

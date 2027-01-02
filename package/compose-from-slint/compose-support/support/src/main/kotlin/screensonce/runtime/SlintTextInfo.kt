@@ -449,6 +449,8 @@ fun textInfoH(
     // ```ts
     // const singleLine = metrics.measurer.measure(measuringText, style, overflow = Clip, softWrap = false, maxLines = 1);
     // ```
+    // Count this natural-width layout so a scroll test reports each text's layouts and widths.
+    SlintMeasurement.recordTextLayout(text = text, width = Float.POSITIVE_INFINITY, origin = "natural")
     val singleLine = metrics.measurer.measure(
         text = measuringText,
         style = style,
@@ -566,6 +568,7 @@ fun textInfoV(
         wrap -> Int.MAX_VALUE
         else -> 1
     }
+    SlintMeasurement.recordTextLayout(text = text, width = assignedWidth, origin = "height")
     val measured = metrics.measurer.measure(
         text = measuringText,
         style = style,

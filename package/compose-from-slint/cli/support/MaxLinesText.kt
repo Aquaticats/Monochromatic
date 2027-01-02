@@ -239,6 +239,8 @@ fun MaxLinesText(
             VerticalAlignment.Bottom -> Alignment.BottomStart
         },
     ) {
+        // Count this composition inside measuring while a test measures a scroll step.
+        SlintMeasurement.recordCompositionInsideMeasuring()
         // The current density converts pixels and Compose units.
         val density = LocalDensity.current
         // The fallback measurer when no composable installed the text's metrics yet.
@@ -251,6 +253,12 @@ fun MaxLinesText(
         val measureHeightPx = if (constraints.hasBoundedHeight) constraints.maxHeight else Constraints.Infinity
         // Measure the whole text once at its assigned width, with every line laid out normally.
         val layoutResult = remember(measurer, text, style, measureWidthPx, measureHeightPx, softWrap) {
+            // Count this layout at the logical width the drawing asks for, while a scroll test measures.
+            SlintMeasurement.recordTextLayout(
+                text = text,
+                width = if (constraints.hasBoundedWidth) constraints.maxWidth / density.density else Float.POSITIVE_INFINITY,
+                origin = "draw",
+            )
             measurer.measure(
                 text = AnnotatedString(text),
                 style = style,
