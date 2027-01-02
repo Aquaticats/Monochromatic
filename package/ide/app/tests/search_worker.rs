@@ -389,3 +389,63 @@ fn hidden_files_git_tracks_are_searched_and_git_metadata_is_not() {
         }
     }
 }
+
+/// Filename results are ranked across the whole walk,
+///  not only its first cap-sized prefix,
+///  with exact,
+///  prefix,
+///  contained,
+///  and path matches in that order and shorter paths first among equals.
+#[test]
+fn filename_results_rank_over_the_whole_list_and_keep_the_cap() {
+    let fixture = memory_fixture::directory("ide-search-worker-rank-");
+    for index in 0..(MAX_PATH_RESULTS + 5) {
+        let folder = fixture.path().join(format!("needle-holder-{index:02}"));
+        fs::create_dir_all(&folder).expect("path-only filler folder");
+        fs::write(folder.join(format!("plain-{index:02}.txt")), "text").expect("filler");
+    }
+    for relative in [
+        "a-needle-b.txt",
+        "contains-needle.txt",
+        "needle-1",
+        "zzzz/needle",
+        "long-dir/needle-long.txt",
+        "path/needle-dir/plain.txt",
+    ] {
+        let path = fixture.path().join(relative);
+        fs::create_dir_all(path.parent().expect("fixture parent")).expect("fixture folder");
+        fs::write(&path, "text").expect("ranked fixture");
+    }
+    let expected_prefix = ["needle-1", "long-dir/needle-long.txt"];
+    let expected_contains = ["a-needle-b.txt", "contains-needle.txt"];
+    let mut worker =
+        SearchWorker::new(Workspace::new(fixture.path()).expect("workspace")).expect("worker");
+    worker
+        .request("needle".to_string())
+        .expect("ranking search");
+    let result = reply(&mut worker);
+    let paths = result.results.paths.as_ref().expect("path ranking");
+    assert_eq!(paths.len(), MAX_PATH_RESULTS, "path cap is not MAX_PATH_RESULTS");
+    assert!(
+        paths[0].path.ends_with("zzzz/needle"),
+        "exact filename was not first: {:?}",
+        paths[0].path
+    );
+    let position = |tail: &str| {
+        return paths
+            .iter()
+            .position(|hit| hit.path.ends_with(tail))
+            .unwrap_or_else(|| panic!("missing ranked path {tail}"));
+    };
+    let prefix_positions: Vec<usize> = expected_prefix.iter().map(|tail| position(tail)).collect();
+    let contains_positions: Vec<usize> =
+        expected_contains.iter().map(|tail| position(tail)).collect();
+    let path_only = position("path/needle-dir/plain.txt");
+    assert!(
+        prefix_positions[0] < prefix_positions[1]
+            && prefix_positions[1] < contains_positions[0]
+            && contains_positions[0] < contains_positions[1]
+            && contains_positions[1] < path_only,
+        "ranked positions out of order: prefix {prefix_positions:?}, contains {contains_positions:?}, path {path_only}"
+    );
+}
