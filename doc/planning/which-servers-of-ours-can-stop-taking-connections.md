@@ -588,25 +588,52 @@ active (`package/windows-firewall/service-app/README.md:1-12`).
 
 - All work stuck:
   the listener thread accepts independently of the runtime thread
-  (`src/win/pipe_listener.rs:213-315`),
-  and a worker sends the decoded request to the runtime and waits for its reply
-  (`src/win/pipe.rs:403-456`).
-  With the runtime stuck,
-  workers wait in `recv_timeout` with no answer to the client;
-  at the global cap of 32 places,
-  or the per-user cap of 8 (`src/win/pipe.rs:288`,
-  `:298`),
+  (`src/win/pipe_listener.rs:177-327`),
+  and a worker reads one request and sends it to the runtime with a take state
+  (`src/win/pipe.rs:394-465`).
+  The runtime marks a request taken with one compare-and-exchange
+  (`src/win/runtime_requests.rs:162-168`;
+  `src/pipe_instance_order.rs:110-119`).
+  With the runtime stuck before it takes the request,
+  the worker withdraws it after 5 s
+  (`src/win/pipe.rs:462-518`;
+  `src/pipe_instance_order.rs:87`,
+  `:131-140`),
+  so the runtime skips it later,
+  and answers `Reply::Refused` with a plain sentence naming the bound and the withdrawal
+  (`src/pipe_instance_order.rs:165-168`).
+  With the runtime having taken the request and then staying quiet,
+  the worker sends `Reply::StillWorking` every 2 s without closing
+  (`src/win/pipe.rs:520-532`;
+  `src/pipe_instance_order.rs:98`).
+  `wfwc` shows that word once as one line
+  (`package/windows-firewall/command-app/src/win/console.rs:309-323`;
+  `package/windows-firewall/rule-core-rust/src/screen/command_states.rs:177-189`),
+  goes on waiting for the real answer
+  (`package/windows-firewall/service-messages-rust/src/client.rs:609-621`;
+  `package/windows-firewall/command-app/src/win/pipe_client.rs:54-72`,
+  `:163-190`),
+  and ends only when the service says nothing at all for its 10 s bound or the person presses Ctrl+C.
+  A client that leaves before its change is applied cancels the look and leaves the firewall unchanged
+  (`src/win/pipe.rs:496-504`;
+  `src/win/runtime_requests.rs:232-250`,
+  `:290-297`;
+  `src/win/pipe_io.rs:196-222`).
+  From the moment the change is applied it runs to its end although its client has gone
+  (`src/win/runtime_requests.rs:286-318`).
+  At the global cap of 32 places,
+  or the per-user cap of 8 (`src/win/pipe.rs:320`,
+  `:330`),
   `answer_connection` gives the client the busy refusal
-  (`package/windows-firewall/service-app/src/pipe_instance_order.rs:57`,
-  `:94-99`),
+  (`package/windows-firewall/service-app/src/pipe_instance_order.rs:236-241`),
   which `refuse_connection` writes as the shared `Reply::Refused` message kind
   on a thread of its own before closing the connection
   (`src/win/pipe_listener.rs:431-472`).
 - Silent or partial clients:
   a connected client has 10 s to send or read a reply
-  (`src/win/pipe.rs:364-365`;
+  (`src/win/pipe.rs:399`;
   `package/windows-firewall/service-messages-rust/src/frame.rs:109`).
-  A malformed or timed-out frame is answered with a refusal (`src/win/pipe.rs:369-378`);
+  A malformed or timed-out frame is answered with a refusal (`src/win/pipe.rs:404-421`);
   a client that closed before sending one gets nothing,
   and a silent client holds one of the places until the timer fires.
   When all places are taken,
@@ -620,13 +647,13 @@ active (`package/windows-firewall/service-app/README.md:1-12`).
   after a connection,
   the next waiting pipe instance is created before the current is handed on
   (`src/win/pipe_listener.rs:281-294`;
-  `package/windows-firewall/service-app/src/pipe_instance_order.rs:38-46`).
+  `package/windows-firewall/service-app/src/pipe_instance_order.rs:180-188`).
   When a later instance cannot be made,
   `create_replacement` retries every 20 ms,
   logging one event log line when the trouble begins and one when it ends
   (`src/win/pipe_listener.rs:337-349`,
   `:360-367`;
-  `package/windows-firewall/service-app/src/pipe_instance_order.rs:111-153`).
+  `package/windows-firewall/service-app/src/pipe_instance_order.rs:253-295`).
   The pipe name keeps the current connected instance throughout that retry.
   A first instance that cannot be made,
   because another program holds the name,
@@ -651,23 +678,27 @@ active (`package/windows-firewall/service-app/README.md:1-12`).
   A client opened while the service starts is taken by the waiting instance,
   then `serve_client` reads its request;
   the pipe sends nothing until a request arrives
-  (`src/win/pipe.rs:369-378`).
+  (`src/win/pipe.rs:399-437`).
 - Ending while waiting:
-  `signal_stop` sets the stop event (`src/win/pipe.rs:164-171`),
+  `signal_stop` sets the stop event (`src/win/pipe.rs:194-201`),
   which cancels the pending connect and closes the instance
   (`src/win/pipe_listener.rs:272-278`).
   Workers are detached and answer a missing client or dropped reply sender in their own loop
-  (`src/win/pipe.rs:421-455`),
+  (`src/win/pipe.rs:466-535`),
   and the runtime returns after `signal_stop`
   (`src/win/runtime.rs:210-231`;
   `src/win/runtime_start.rs:169-183`),
   so the service does not wait with a connection accepted and unanswered.
 - Smallest change:
-  none remains in this server;
-  the pure refusal and retry decisions stand in `package/windows-firewall/service-app/src/pipe_instance_order.rs`,
-  and `src/win/pipe_tests.rs:442`,
-  `:464`,
-  `:486` and `:519` name the Windows controls for the repository's Windows job.
+  done:
+  the worker refuses and withdraws a request the loop never took,
+  repeats `Reply::StillWorking` every quiet interval until the real answer arrives,
+  and a client that leaves before its change is applied leaves the firewall unchanged,
+  while a change being applied runs to its end although its client has gone;
+  the pure take and withdraw decisions stand in `package/windows-firewall/service-app/src/pipe_instance_order.rs:87-168`,
+  and `src/win/pipe_tests.rs:564`,
+  `:668`,
+  `:730` and `:838` name the Windows controls for the repository's Windows job.
 
 ## `wfwc` command elevation pipe
 
@@ -1136,30 +1167,50 @@ active (`package/nested-wayland-session/cli/README.md:1-6`).
 Package:
 `package/nested-wayland-session/cli`.
 It starts its own `dbus-daemon` for options that need one
-(`src/private_bus.rs:1-14`;
-`package/nested-wayland-session/cli/src/app.rs:232-250`),
+(`src/private_bus.rs`,
+`PrivateBus::start`;
+`src/app.rs`,
+`run`),
 and serves names on it:
-`org.freedesktop.portal.Settings` (`src/appearance_portal.rs:447-450`),
-`org.freedesktop.Notifications`
+`org.freedesktop.portal.Desktop` with interface `org.freedesktop.portal.Settings`
+(`src/appearance_portal.rs`,
+`AppearancePortal::serve`),
+`org.freedesktop.Notifications`,
 and in `kde` mode `org.kde.JobViewServer` and `org.kde.kuiserver`
-(`src/plasma_services.rs:99-113`),
-`org.a11y.Bus` and `org.a11y.Status` (`src/a11y_service.rs:260-269`),
-and `org.freedesktop.a11y.KeyboardMonitor` (`src/orca_keyboard_monitor.rs:352-359`).
-Its launcher listener owns no name and only matches signals (`src/launcher_listen.rs:78-81`).
+(`src/plasma_services.rs`,
+`PlasmaServices::start`),
+`org.a11y.Bus` and `org.a11y.Status`
+(`src/a11y_service.rs`,
+`A11yService::start`),
+and `org.freedesktop.a11y.Manager` with interface `org.freedesktop.a11y.KeyboardMonitor`
+(`src/orca_keyboard_monitor.rs`,
+`OrcaKeyboardMonitor::start`).
+Its launcher listener owns no name and only matches signals
+(`src/launcher_listen.rs`,
+`LauncherLog::start`).
 Users:
 the hosted app and other programs in that private session,
 including the recording test that uses the notification name.
 Package state:
 active (`package/nested-wayland-session/cli/README.md:1-6`).
+Mended 2027-01-02 by Claude;
+the functions and behavior below are that change's.
 
 - All work stuck:
   each connection is built with `build_bounded`,
-  and between calls it is served by zbus's helper thread
-  (`src/bus_step_bound.rs:164-183`,
-  `:1-19`).
-  With the compositor loop stuck the helper thread still answers the bus methods;
-  a method that needs a lock the loop holds waits there,
-  and there is no greeting on a bus connection.
+  and between calls it is served by zruntime's helper thread
+  (`src/bus_step_bound.rs`,
+  `block_on_answered` and `build_bounded`).
+  With the compositor loop stuck the helper thread still answers the bus methods.
+  Our methods take their store lock only to record or read,
+  and release it before emitting a bus signal
+  (`Notifications::notify`,
+  `Notifications::close_notification`,
+  `control_notification::invoke_action`,
+  `OrcaKeyboardMonitor::handle_key`),
+  so a stuck loop holds no lock a bus method waits for.
+  A bus connection has no unsolicited greeting;
+  the client's own `Hello` is the first message on it.
 - Silent or partial clients:
   the `dbus-daemon` accepts and frames bus clients before a name is reached;
   our program has one connection and holds no client slots.
@@ -1167,32 +1218,51 @@ active (`package/nested-wayland-session/cli/README.md:1-6`).
 - No open file left:
   the daemon opens the client connections.
   Our program opens a descriptor when it starts the bus or connects
-  (`package/nested-wayland-session/cli/src/app.rs:232-269`,
-  `:447-450`);
+  (`src/private_bus.rs`,
+  `PrivateBus::start`;
+  `src/app.rs`,
+  `run`);
   a failure there fails the session start with its error.
   No line of ours opens a descriptor per method call.
 - No further thread:
-  the helper thread is zruntime's and its start is an `.expect`
-  (`zruntime-0.2.1/src/driver.rs:540-543` in the installed registry source),
-  which panics inside `build_bounded`'s `block_on` (`src/bus_step_bound.rs:178-183`).
-  A refused launcher-listener thread fails the start with its error
-  (`src/launcher_listen.rs:173-176`);
-  no handler catches a refused zbus helper thread.
+  zruntime starts its helper thread with an `.expect` inside `zbus::block_on`,
+  so a refused thread panics there.
+  `block_on_answered` catches that panic in `block_on_within` and `build_bounded`
+  (`src/bus_step_bound.rs`),
+  and `run_listener` uses it too
+  (`src/launcher_listen.rs`,
+  `LauncherLog::start`);
+  a refused helper thread becomes an error naming the step
+  and the system's refusal within the bound.
+  A service start therefore fails the session start with that error,
+  and a caller of each served name gets an error within its method bound.
+  The tests
+  `the_session_says_why_it_cannot_start_when_the_system_gives_no_further_thread`
+  and
+  `each_service_start_says_why_not_and_each_name_errors_within_the_bound_when_the_system_gives_no_further_thread`
+  hold these with the built session and real private buses
+  (`tests/private_bus_services_answer_every_caller.rs`).
+  A refused launcher-listener thread itself still fails the start with its error
+  (`src/launcher_listen.rs`,
+  `LauncherLog::start`).
 - Just started:
   the bus and its names come up after the control socket and before the child
-  (`package/nested-wayland-session/cli/src/app.rs:232-316`,
-  `:421`).
+  (`src/app.rs`,
+  `run`).
   A client that asks the daemon for a name before it is registered gets the daemon's refusal;
   after registration the object is already served.
 - Ending while waiting:
   the event loop ends when the child exits
-  (`package/nested-wayland-session/cli/src/app.rs:442-454`),
+  (`src/app.rs`,
+  `run`),
   and the process exits without waiting for a bus call;
   the daemon and the connection close with it.
 - Smallest change:
-  the shared check needs its bus form,
-  as for the opened-files bus name;
-  these services then use the same check for their connection start and helper thread.
+  done in this package:
+  `block_on_answered` turns a refused runtime helper thread into an error naming the step,
+  for every connection start and bounded step and the launcher listener.
+  What remains:
+  the shared check still needs a bus form that holds these states for every bus server.
 
 ## Pi ask-user-question answer channel
 
@@ -1442,8 +1512,10 @@ Pi helper and relay are reached only on their own platforms or rare events.
     wrap its zbus connection in the shared check's bus form,
     including the helper-thread start and the bound.
 10. `monochromatic-nested-wayland-session` private-bus services:
-    use the same bus form for the names the private bus serves,
-    including the helper-thread start and the bound.
+    done:
+    `block_on_answered` catches a refused zruntime helper thread as an error naming the step,
+    for connection starts and bounded steps and the launcher listener;
+    the shared check still needs its bus form.
 11. `monochromatic-nested-wayland-session` Wayland socket:
     bring the display socket into the shared check,
     with a Wayland-shaped greeting or a recorded exception.
