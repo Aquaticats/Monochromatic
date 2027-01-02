@@ -776,7 +776,7 @@ fn the_hooks_service_takes_a_new_hook_in_every_state() {
                 outcomes.push((state_name, outcome.clone()));
             };
             a_server_always_takes_connections_with_observer(server, &mut observe)
-                .map_err(|error| error.to_string())
+                .map_err(|error| return error.to_string())
         }
     };
     let locked: std::sync::MutexGuard<'_, CheckState> =
