@@ -52,12 +52,14 @@ internal class WholeWindowTrackList : TrackListPaneApp {
             Box(modifier)
             return
         }
+        /** One and the same function for as long as the list stands, so that a redraw never ends a press on a row. */
+        val onPlay: (Int) -> Unit = remember(state) { { index -> state.play.f?.invoke(index) } }
         appDrawnInsideGenerated {
             paneClearanceProvider(clearance = PaneClearance(startDp = state.startClearance.value, endDp = 0f)) {
                 CompositionLocalProvider(LocalPaneFootClearance provides state.bottomInset.value.dp) {
                     trackListPane(
                         entries = entries,
-                        onPlay = { index -> state.play.f?.invoke(index) },
+                        onPlay = onPlay,
                         modifier = modifier,
                     )
                 }

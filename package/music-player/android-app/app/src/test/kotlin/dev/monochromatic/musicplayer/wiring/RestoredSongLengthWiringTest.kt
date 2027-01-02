@@ -71,12 +71,17 @@ class RestoredSongLengthWiringTest {
         composeTestRule.waitForIdle()
     }
 
-    private fun sliderFraction(): Float = composeTestRule
-        .onAllNodesWithContentDescription("Track position", useUnmergedTree = true)
-        .fetchSemanticsNodes()
-        .single { node -> node.layoutInfo.isPlaced }
-        .config[SemanticsProperties.ProgressBarRangeInfo]
-        .current
+    private fun sliderFraction(): Float {
+        /** Where the slider stands within its own range, which is a share of one in one frame and seconds in the other. */
+        val place = composeTestRule
+            .onAllNodesWithContentDescription("Track position", useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .single { node -> node.layoutInfo.isPlaced }
+            .config[SemanticsProperties.ProgressBarRangeInfo]
+        /** Length of that range, zero while the song's length is not known. */
+        val length: Float = place.range.endInclusive - place.range.start
+        return if (length <= 0f) 0f else (place.current - place.range.start) / length
+    }
 
     private fun sliderSpeech(): String? = composeTestRule
         .onAllNodesWithContentDescription("Track position", useUnmergedTree = true)
