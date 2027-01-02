@@ -2715,7 +2715,10 @@ fn make_git_world() -> World {
         let status = Command::new("/usr/bin/git")
             .args(arguments)
             .current_dir(&world.repository)
-            .env("GIT_CONFIG_GLOBAL", monochromatic_empty_home::FIXTURE_GLOBAL_CONFIG)
+            .env(
+                "GIT_CONFIG_GLOBAL",
+                monochromatic_empty_home::FIXTURE_GLOBAL_CONFIG,
+            )
             .env("GIT_CONFIG_SYSTEM", "/dev/null")
             .status()
             .expect("git runs");
