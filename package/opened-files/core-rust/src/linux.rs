@@ -437,9 +437,6 @@ fn lock_or_recover<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     }
 }
 
-// ```
-type Callback = Arc<dyn Fn(Opened) + Send + Sync>;
-
 /// What:
 ///     `Holder` is the name this start holds on the session bus.
 ///     While it lives,
