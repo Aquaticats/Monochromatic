@@ -1017,10 +1017,17 @@ fn a_later_start_is_answered_while_the_programs_callback_is_stuck() {
     let bus = start_bus();
     let holder = holding_of(hand_over_on(&bus.address, APP, &[], A_HANG));
     let (callback_started_sender, callback_started_receiver) = mpsc::channel::<()>();
-    let (release_sender, release_receiver) = mpsc::channel::<()>();
+    let release = Arc::new((std::sync::Mutex::new(false), std::sync::Condvar::new()));
+    let callback_release = Arc::clone(&release);
     holder.deliver_to(move |_opened| {
         let _ = callback_started_sender.send(());
-        let _ = release_receiver.recv();
+        let (lock, wake) = &*callback_release;
+        let mut released = lock.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        while !*released {
+            released = wake
+                .wait(released)
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+        }
     });
     let song = vec![PathBuf::from("/music/a.flac")];
     let address = bus.address.clone();
@@ -1037,7 +1044,9 @@ fn a_later_start_is_answered_while_the_programs_callback_is_stuck() {
         .recv_timeout(A_HANG)
         .expect("the later start answers");
     handle.join().expect("the later start's thread ends");
-    let _ = release_sender.send(());
+    let (lock, wake) = &*release;
+    *lock.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = true;
+    wake.notify_all();
     assert!(handed_over, "the later start was not handed over");
     assert!(
         elapsed < STALL_BOUND,
