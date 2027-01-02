@@ -140,10 +140,15 @@ class ComposeLayoutReadsDerivedStateWhileMeasuringTest {
         val words = showLayout(writeDuringMeasure = true)
         rule.onNodeWithTag("words").assertWidthIsEqualTo(FIRST_WIDTH.dp)
         rule.runOnIdle { words.value = LATER_WIDTH }
-        rule.onNodeWithTag("words").assertWidthIsEqualTo(
-            FIRST_WIDTH.dp,
-            "when this fails, Compose has mended it, and readSizesThenMeasure can go",
-        )
+        // Check that the layout still has its first width, and explain the day it stops having it.
+        try {
+            rule.onNodeWithTag("words").assertWidthIsEqualTo(FIRST_WIDTH.dp)
+        } catch (error: AssertionError) {
+            throw AssertionError(
+                "when this fails, Compose has mended it, and readSizesThenMeasure can go",
+                error,
+            )
+        }
     }
 
     // The same layout gets the later width when no child writes while it measures.
