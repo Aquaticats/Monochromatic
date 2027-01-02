@@ -22,6 +22,10 @@ fn a_number_above_zero_is_the_limit() {
 #[test]
 fn anything_else_keeps_the_callers_limit() {
     for text in ["", " ", "0", "0.9", "-5", "NaN", "inf", "two", "20s"] {
-        assert_eq!(milliseconds_of_text(text, FALLBACK), FALLBACK, "text {text:?}");
+        assert_eq!(
+            milliseconds_of_text(text, FALLBACK),
+            FALLBACK,
+            "text {text:?}"
+        );
     }
 }

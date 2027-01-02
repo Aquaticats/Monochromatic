@@ -807,8 +807,14 @@ fn ends_a_request_at_its_deadline() {
     .stderr(Stdio::piped())
     .spawn()
     .expect("the TypeScript program must start");
-    let rust_output: Output = waiting_for_a_program_no_longer_than_a_bound::wait_bounded(rust_child, DEADLINE_CASE_BOUND_MS);
-    let ts_output: Output = waiting_for_a_program_no_longer_than_a_bound::wait_bounded(ts_child, DEADLINE_CASE_BOUND_MS);
+    let rust_output: Output = waiting_for_a_program_no_longer_than_a_bound::wait_bounded(
+        rust_child,
+        DEADLINE_CASE_BOUND_MS,
+    );
+    let ts_output: Output = waiting_for_a_program_no_longer_than_a_bound::wait_bounded(
+        ts_child,
+        DEADLINE_CASE_BOUND_MS,
+    );
     let elapsed: Duration = started.elapsed();
     assert!(
         !rust_sandbox.node_marker.exists(),

@@ -651,11 +651,13 @@ fn answers_a_listing_that_never_answers() {
     .expect("the TypeScript program must start");
     // What: the two programs' finished answers.
     // Why:  both children end their hanging listings before either wait returns.
-    let rust_output: Output = waiting_for_a_program_no_longer_than_a_bound::wait_bounded(rust_child, MOST_HANGING_MILLIS);
+    let rust_output: Output =
+        waiting_for_a_program_no_longer_than_a_bound::wait_bounded(rust_child, MOST_HANGING_MILLIS);
     // What: how long the Rust program took to end its hanging listing.
     // Why:  a deadline shortened or widened must turn this case red.
     let rust_elapsed: u128 = rust_started.elapsed().as_millis();
-    let ts_output: Output = waiting_for_a_program_no_longer_than_a_bound::wait_bounded(ts_child, MOST_HANGING_MILLIS);
+    let ts_output: Output =
+        waiting_for_a_program_no_longer_than_a_bound::wait_bounded(ts_child, MOST_HANGING_MILLIS);
     assert!(
         !sandbox.node_marker.exists(),
         "the Rust program must answer a hanging listing without starting Node"
