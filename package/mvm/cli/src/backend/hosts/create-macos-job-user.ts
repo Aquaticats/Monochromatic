@@ -216,10 +216,9 @@ export async function createMacosJobUser({
      */
     const {marker} = existing;
     if (
-      (marker.name !== name)
-      || (userRead.code !== 0)
-      || (!folderStands)
-      || (!internalFolderStands)
+      (marker.name !== name) || (userRead.code !== 0)
+        || (!folderStands)
+        || (!internalFolderStands)
     ) {
       throw new Error(`refusing ${name}: its creation marker does not match a complete user`,);
     }
