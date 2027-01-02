@@ -142,8 +142,6 @@ mod drop_target_paths;
 mod drop_target_server;
 /// What a -Embedding COM start does while it waits for its first drop.
 mod embedding_start;
-/// The pending path gather of one burst.
-mod gather;
 /// Starting the running holder's drop target class beside its start.
 mod holder_drop_target;
 /// The pipe name and its per-person permission list.

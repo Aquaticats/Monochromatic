@@ -4,17 +4,6 @@
 //! gathers paths that arrive together
 //! and hands them to the program as one open.
 
-/// Imports the pending path gather.
-/// What:
-///     `Gather` holds paths received in one burst and decides when to deliver them.
-/// Why:
-///     The server loop receives paths into it and delivers one sorted list.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Gather } from "./gather";
-/// ```
-use super::gather::Gather;
 /// Imports the helper that recovers the gather's lock after a worker panic.
 /// What:
 ///     `lock_recovering` hands back the guarded value after a poisoned lock.
@@ -90,6 +79,17 @@ use super::pipe_io::{
     wait_on_event_or_stop,
     win32_code,
 };
+/// Imports the path sorter the gathered paths go through before delivery.
+/// What:
+///     `sort_paths` orders gathered paths by their case-folded UTF-16 units.
+/// Why:
+///     Twenty or fewer processes started together make one list in a stable order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { sortPaths } from './wire';
+/// ```
+use super::wire::sort_paths;
 /// Imports what one received open says.
 /// What:
 ///     `Opened` holds the paths and activation token of one open.
@@ -113,6 +113,17 @@ use crate::Opened;
 /// import { DeliveryState } from '../delivery';
 /// ```
 use crate::delivery::DeliveryState;
+/// Imports the pending path gather.
+/// What:
+///     `Gather` holds paths received in one burst and decides when to deliver them.
+/// Why:
+///     The server loop receives paths into it and delivers one sorted list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Gather } from '../gathering_the_paths_of_one_burst';
+/// ```
+use crate::gathering_the_paths_of_one_burst::Gather;
 /// Imports the owned path type and its sorting helper.
 /// What:
 ///     `PathBuf` is an owned file path;
@@ -319,26 +330,34 @@ pub(crate) fn serve(
         // const due = gather.lock().takeIfDue();
         // ```
         let due = lock_recovering(&gather).take_if_due();
-        if let Some(request) = due {
+        if let Some((mut paths, start_playing)) = due {
+            // What:     `sort_paths` puts the burst's paths in the stable case-insensitive order.
+            // Why:      Explorer's process start order does not decide the list order.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // paths.sort(comparePaths);
+            // ```
+            sort_paths(&mut paths);
             // What:     `files` records how many paths this open carries for the log.
             // Why:      The log line says what the running player took.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const files = request.paths.length;
+            // const files = paths.length;
             // ```
-            let files: usize = request.paths.len();
+            let files: usize = paths.len();
             // What:     Hands the sorted paths and playing flag to the delivery state as one open.
             // Why:      The program's callback or its waiting queue receives one visit.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // delivery.openReceived({ paths: request.paths, activationToken: undefined, startPlaying: request.startPlaying });
+            // delivery.openReceived({ paths, activationToken: undefined, startPlaying });
             // ```
             delivery.open_received(Opened {
-                paths: request.paths,
+                paths,
                 activation_token: None,
-                start_playing: request.start_playing,
+                start_playing,
             });
             // What:     Logs the delivered batch.
             // Why:      The trial and a person reading logs see the hand-over.

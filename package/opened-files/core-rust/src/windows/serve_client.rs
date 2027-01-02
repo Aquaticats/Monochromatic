@@ -50,18 +50,6 @@ use std::time::{
     Instant,
 };
 
-/// Imports the pending path gather.
-/// What:
-///     `Gather` holds ordinary starts' paths until their quiet window ends.
-/// Why:
-///     Command-line starts still gather as before;
-///     only a complete dropped list bypasses it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Gather } from './gather';
-/// ```
-use super::gather::Gather;
 /// Imports the lock helper that recovers a poisoned gather mutex.
 /// What:
 ///     `lock_recovering` takes the guarded gather after a worker panic.
@@ -136,6 +124,18 @@ use crate::Opened;
 /// import { DeliveryState } from '../delivery';
 /// ```
 use crate::delivery::DeliveryState;
+/// Imports the pending path gather.
+/// What:
+///     `Gather` holds ordinary starts' paths until their quiet window ends.
+/// Why:
+///     Command-line starts still gather as before;
+///     only a complete dropped list bypasses it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Gather } from '../gathering_the_paths_of_one_burst';
+/// ```
+use crate::gathering_the_paths_of_one_burst::Gather;
 /// Imports the Win32 handle type.
 /// What:
 ///     `HANDLE` is Win32's opaque kernel-handle value.

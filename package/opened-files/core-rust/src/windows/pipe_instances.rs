@@ -4,17 +4,6 @@
 //! each later waiting instance joins it,
 //! and the next waiting instance exists before the connected one is served.
 
-/// Imports the pending path gather.
-/// What:
-///     `Gather` holds paths received in one burst and decides when to deliver them.
-/// Why:
-///     Each worker adds its client's paths to the gather the listener delivers from.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Gather } from './gather';
-/// ```
-use super::gather::Gather;
 /// Imports the lock helper that recovers the gather's lock after a worker panic.
 /// What:
 ///     `lock_recovering` hands back the guarded value after a poisoned lock.
@@ -94,6 +83,17 @@ use super::wire::BUSY_BYTE;
 /// import { DeliveryState } from '../delivery';
 /// ```
 use crate::delivery::DeliveryState;
+/// Imports the pending path gather.
+/// What:
+///     `Gather` holds paths received in one burst and decides when to deliver them.
+/// Why:
+///     Each worker adds its client's paths to the gather the listener delivers from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Gather } from '../gathering_the_paths_of_one_burst';
+/// ```
+use crate::gathering_the_paths_of_one_burst::Gather;
 /// Imports the plain hand-off decision tested on Linux.
 /// What:
 ///     `hand_off_connected` creates the next waiting instance before serving the connected one.

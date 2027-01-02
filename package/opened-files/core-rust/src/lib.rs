@@ -74,6 +74,19 @@ use std::time::Duration;
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 mod delivery;
 /// What:
+///     `gathering_the_paths_of_one_burst` holds the paths later starts sent in one burst
+///     and decides when their quiet time has passed.
+/// Why:
+///     Its quiet window is plain Rust tested on Linux,
+///     while only the Windows server calls it outside tests.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import * as gatheringThePathsOfOneBurst from "./gathering_the_paths_of_one_burst";
+/// ```
+#[cfg(any(target_os = "windows", test))]
+mod gathering_the_paths_of_one_burst;
+/// What:
 ///     `handing_off_a_connected_pipe` decides when the next waiting pipe instance is created
 ///     and what a refused worker gets.
 /// Why:

@@ -1,7 +1,10 @@
-//! The paths one burst of later starts sent and when they are due for delivery.
-//!
-//! Explorer starts one process for each selected song;
-//! a short quiet window combines their paths into one list.
+//! What:
+//!     The paths one burst of later starts sent and when they are due for delivery.
+//! Why:
+//!     Explorer starts one process for each selected song;
+//!     a short quiet window combines their paths into one list.
+//!     The quiet window is plain Rust so its controls run on Linux,
+//!     while only the Windows server calls it outside tests.
 
 /// Imports the owned path type.
 /// What:
@@ -29,22 +32,6 @@ use std::path::PathBuf;
 use std::time::{
     Duration,
     Instant,
-};
-
-/// Imports the request shape and the path sorter.
-/// What:
-///     `Request` holds the paths and start-playing flag of one burst;
-///     `sort_paths` orders them by case-folded UTF-16 units.
-/// Why:
-///     The gather returns one request and the server delivers it as one open.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Request, sortPaths } from './wire';
-/// ```
-use super::wire::{
-    Request,
-    sort_paths,
 };
 
 /// What:
@@ -275,15 +262,15 @@ impl Gather {
     }
 
     /// What:
-    ///     `take_if_due` takes and sorts the pending paths and start-playing flag when their deadline has passed.
+    ///     `take_if_due` takes the pending paths and start-playing flag when their deadline has passed.
     /// Why:
-    ///     The server loop turns a due burst into one opened value.
+    ///     The server loop turns a due burst into one opened value and sorts its paths.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// takeIfDue(): Request | undefined
+    /// takeIfDue(): [paths: string[], startPlaying: boolean] | undefined
     /// ```
-    pub(crate) fn take_if_due(&mut self) -> Option<Request> {
+    pub(crate) fn take_if_due(&mut self) -> Option<(Vec<PathBuf>, bool)> {
         // What:     `deadline` is the burst's due time, or nothing.
         // Why:      The check below compares now with it.
         //
@@ -322,9 +309,9 @@ impl Gather {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const paths = this.paths; this.paths = []; this.hasPending = false;
+        // const paths = this.paths; this.paths = [];
         // ```
-        let mut paths: Vec<PathBuf> = std::mem::take(&mut self.paths);
+        let paths: Vec<PathBuf> = std::mem::take(&mut self.paths);
         // What:     `start_playing` is true when any request in the burst asked to play.
         // Why:      The flag travels without songs too, and one visit carries the wish of any request in the burst.
         //
@@ -342,25 +329,26 @@ impl Gather {
         // ```
         self.has_pending = false;
         self.start_playing = false;
-        // What:     Sorts the paths into the stable case-insensitive order.
-        // Why:      Explorer's process start order does not decide the list order.
+        // What:     Returns the paths and start-playing flag.
+        // Why:      The server sorts the paths and delivers them as one open.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // paths.sort(comparePaths);
+        // return [paths, startPlaying];
         // ```
-        sort_paths(&mut paths);
-        // What:     Returns the sorted paths and start-playing flag.
-        // Why:      The server delivers them as one open.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { paths, startPlaying };
-        // ```
-        return Some(Request {
-            paths,
-            start_playing,
-            complete: false,
-        });
+        return Some((paths, start_playing));
     }
 }
+
+/// What:
+///     `mod tests` declares the controls for the quiet window.
+/// Why:
+///     The quiet-time decision is plain Rust tested on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `gathering_the_paths_of_one_burst_tests.rs` beside this file.
+/// ```
+#[cfg(test)]
+#[path = "gathering_the_paths_of_one_burst_tests.rs"]
+mod tests;
