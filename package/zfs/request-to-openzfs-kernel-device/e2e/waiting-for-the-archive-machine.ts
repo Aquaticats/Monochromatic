@@ -51,8 +51,21 @@ function isArchiveMachineName({
   readonly listed: string;
   readonly machineName: string;
 },): boolean {
-  return (listed === machineName) || (listed === `mvm-${machineName}`)
-    || listed.endsWith(`-${machineName}`,);
+  /**
+   The listed name without the `mvm-` prefix a provider's listing keeps on some backends.
+   */
+  const unprefixed = listed.startsWith('mvm-',)
+    ? listed.slice('mvm-'.length,)
+    : listed;
+  if ((unprefixed === machineName) || unprefixed.endsWith(`-${machineName}`,))
+    return true;
+  /**
+   The restarted machine's name built only from the asked name: `<name>-e<hex>`
+   (`package/mvm/cli/src/backend/run-commit/run-commit-name-words.ts:308-332`, `machineNameFor`).
+   */
+  const restartedPrefix = `${machineName}-e`;
+  return unprefixed.startsWith(restartedPrefix,)
+    && (/^[0-9a-f]+$/u.test(unprefixed.slice(restartedPrefix.length,),));
 }
 
 /**

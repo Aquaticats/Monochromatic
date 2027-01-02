@@ -41,6 +41,10 @@ type ExpectedFacts = {
    Whether a guest step makes the folder its pushes land in.
    */
   readonly makesTheFolder: boolean;
+  /**
+   The words that ask a run-commit to start again when its machine is taken away.
+   */
+  readonly againWhenTakenAwayWords: readonly string[];
 };
 
 /**
@@ -54,6 +58,9 @@ const EXPECTED_FACTS: Readonly<Record<GuestBackendKind, ExpectedFacts>> = {
     pushedFolder: '/mnt/shared',
     powerCycles: false,
     makesTheFolder: true,
+    againWhenTakenAwayWords: [
+      '--again-when-taken-away',
+    ],
   },
   gcloud: {
     hostname: 'mvm-guest-a',
@@ -66,6 +73,9 @@ const EXPECTED_FACTS: Readonly<Record<GuestBackendKind, ExpectedFacts>> = {
     pushedFolder: '/mnt/shared',
     powerCycles: false,
     makesTheFolder: true,
+    againWhenTakenAwayWords: [
+      '--again-when-taken-away',
+    ],
   },
   'auto': {
     hostname: 'mvm-guest-a',
@@ -78,6 +88,9 @@ const EXPECTED_FACTS: Readonly<Record<GuestBackendKind, ExpectedFacts>> = {
     pushedFolder: '/mnt/shared',
     powerCycles: false,
     makesTheFolder: true,
+    againWhenTakenAwayWords: [
+      '--again-when-taken-away',
+    ],
   },
   libvirt: {
     hostname: 'guest-a',
@@ -86,6 +99,7 @@ const EXPECTED_FACTS: Readonly<Record<GuestBackendKind, ExpectedFacts>> = {
     pushedFolder: '/mnt/shared',
     powerCycles: true,
     makesTheFolder: false,
+    againWhenTakenAwayWords: [],
   },
   ovh: {
     hostname: 'mvm-guest-a',
@@ -98,6 +112,7 @@ const EXPECTED_FACTS: Readonly<Record<GuestBackendKind, ExpectedFacts>> = {
     pushedFolder: '/mnt/shared',
     powerCycles: false,
     makesTheFolder: true,
+    againWhenTakenAwayWords: [],
   },
 };
 
@@ -155,6 +170,10 @@ export function holdWhatEachGuestBackendAnswers(): void {
     hold({
       claim: `${kind} ${expected.makesTheFolder ? 'makes' : 'does not make'} the folder its pushes land in`,
       holds: (backend.makesThePushedFolder !== undefined) === expected.makesTheFolder,
+    },);
+    hold({
+      claim: `${kind} ${expected.againWhenTakenAwayWords.length === 0 ? 'does not ask' : 'asks'} a run-commit to start again when its machine is taken away`,
+      holds: JSON.stringify(backend.againWhenTakenAwayWords,) === JSON.stringify(expected.againWhenTakenAwayWords,),
     },);
   }
 }

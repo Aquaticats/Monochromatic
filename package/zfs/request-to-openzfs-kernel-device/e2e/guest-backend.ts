@@ -63,6 +63,11 @@ export type GuestBackend = {
    */
   readonly mvmArgumentWords: readonly string[];
   /**
+   The words that ask `mvm run-commit` to start the command again on another machine when the provider takes this one
+   away, empty on a backend whose machines nobody takes away (`mvm` refuses the option there).
+   */
+  readonly againWhenTakenAwayWords: readonly string[];
+  /**
    The words that declare the machine needs only a virtual machine meets, so the create runs on a virtual machine and never in a container.
    */
   readonly createMachineKindWords: readonly string[];
@@ -381,6 +386,7 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
       '--backend',
       'libvirt',
     ],
+    againWhenTakenAwayWords: [],
     // `mvm`'s cloud-init seed sets the guest's hostname to the name the run gave it.
     hostnameOf: libvirtGuestHostnameOf,
     // The guest agent runs as root, so a step that must be root asks for nothing.
@@ -398,6 +404,9 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
     mvmArgumentWords: [
       '--backend',
       'beam',
+    ],
+    againWhenTakenAwayWords: [
+      '--again-when-taken-away',
     ],
     // Beam names the machine `mvm-<name>` and its own hostname is the VM's name, measured on a live run on 2026-12-16.
     hostnameOf: prefixedGuestHostnameOf,
@@ -421,6 +430,7 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
       '--backend',
       'ovh',
     ],
+    againWhenTakenAwayWords: [],
     // OVHcloud turns an instance name into its hostname, and mvm names the instance `mvm-<name>`.
     hostnameOf: prefixedGuestHostnameOf,
     // The command runs over SSH as the image's own account, which the Ubuntu image lets sudo without a password.
@@ -446,6 +456,9 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
       '--backend',
       'gcloud',
     ],
+    againWhenTakenAwayWords: [
+      '--again-when-taken-away',
+    ],
     // Compute Engine names the instance `mvm-<name>`, which is the hostname its Ubuntu image answers with.
     hostnameOf: prefixedGuestHostnameOf,
     // `gcloud compute ssh` connects as the image's own `ubuntu` account, which the image lets sudo without a password.
@@ -467,6 +480,9 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
     mvmArgumentWords: [
       '--backend',
       'auto',
+    ],
+    againWhenTakenAwayWords: [
+      '--again-when-taken-away',
     ],
     // The virtual provider lands on libvirt, Beam or Google Cloud; the record it writes names which, and so the hostname.
     hostnameOf: virtualProviderGuestHostnameOf,
@@ -498,6 +514,7 @@ const THIS_MACHINE_BACKEND: GuestBackend = {
   kind: 'libvirt',
   createMachineKindWords: [],
   mvmArgumentWords: [],
+  againWhenTakenAwayWords: [],
   hostnameOf: function thisMachineHostname(): string {
     return hostname();
   },
