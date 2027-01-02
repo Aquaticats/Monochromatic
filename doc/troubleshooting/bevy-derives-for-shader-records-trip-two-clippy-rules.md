@@ -22,7 +22,8 @@ A record with `#[derive(AsBindGroup)]` and a `#[uniform(...)]` field gets
 
 ## Root cause
 
-**`ShaderType`.**
+### `ShaderType` generates the same name once per field
+
 The derive ends the function `create_from` with the macro `build_struct!` of `encase` 0.12.1,
 which writes each field through the same helper (`encase-0.12.1/src/utils.rs:15` and `:21-24`):
 
@@ -47,7 +48,8 @@ unsafe { field_ptr.write(col) };
 Clippy shows the finding at the field and under the field's name,
 because that is where the tokens of the line come from.
 
-**`AsBindGroup`.**
+### `AsBindGroup` generates an `unwrap`
+
 The derive generates `buffer.write(&self.scene).unwrap();`
 (`bevy_render_macros-0.20.1/src/as_bind_group.rs:842`),
 and `disallowed_methods` checks generated calls too.
