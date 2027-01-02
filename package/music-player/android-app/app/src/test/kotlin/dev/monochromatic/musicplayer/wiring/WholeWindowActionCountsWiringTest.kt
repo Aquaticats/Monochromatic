@@ -33,6 +33,7 @@ import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.generated.support.SlintMeasurement
 import dev.monochromatic.musicplayer.playerHost
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
