@@ -1,7 +1,8 @@
 /**
  Two callers start at the same moment on one name, and takers are killed at
- each step of taking the name. The lock is a kernel flock on one file, so two
- living takers never both hold it, and a killed taker leaves nothing to clean.
+ each step of taking the name. The lock is a kernel flock on `<name>.held`, so
+ two living takers never both hold it, a killed taker leaves nothing to clean,
+ and nothing stands at `<name>.lock`.
 
  @module
  */
@@ -197,6 +198,36 @@ await describe({
       },);
     },),
     it({
+      name: 'holds the name at <name>.held with nothing at <name>.lock while held and after release',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         Lock folder holding this case's lock file.
+         */
+        const lockDirectory = join(
+          sandbox.home,
+          'locks',
+          'ending',
+        );
+        await mkdir(
+          lockDirectory,
+          { recursive: true, },
+        );
+        /**
+         Name whose lock is taken and let go.
+         */
+        const name = 'one-ending';
+        /**
+         Held lock of the name.
+         */
+        const lock = await acquireRunCommitLock({ lockDirectory, name, },);
+        expect(lock.path,).toBe(join(lockDirectory, `${name}.held`,),);
+        expect(await readdir(lockDirectory,),).toEqual([`${name}.held`,],);
+        await lock[Symbol.asyncDispose]();
+        expect(await readdir(lockDirectory,),).toEqual([`${name}.held`,],);
+      },
+    },),
+    it({
       name: 'two living takers never both hold one name and the next takes it after release',
       fn: async () => {
         await using sandbox = await createSandbox({},);
@@ -231,7 +262,7 @@ await describe({
           return outcome !== 'refused';
         },);
         expect(held,).toHaveLength(1,);
-        expect(await readdir(lockDirectory,),).toEqual([`${name}.lock`,],);
+        expect(await readdir(lockDirectory,),).toEqual([`${name}.held`,],);
         const [winner,] = held;
         if (winner === undefined)
           throw new Error('no taker held the lock',);
@@ -247,7 +278,7 @@ await describe({
       },
     },),
     it({
-      name: 'a stale lock file without a holder does not block the next taker',
+      name: 'a plain lock file left at <name>.lock holds nobody up and the next taker holds <name>.held',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         /**
@@ -262,11 +293,11 @@ await describe({
           lockDirectory,
           { recursive: true, },
         );
-        const name = 'stale-file';
+        const name = 'plain-left';
         /**
-         Empty stale lock file left behind without a holder.
+         Plain lock file an older program left at the old ending.
          */
-        await using stale = await open(
+        await using plain = await open(
           join(lockDirectory, `${name}.lock`,),
           'w',
         );
@@ -275,7 +306,10 @@ await describe({
          Next taker that must get the name at once.
          */
         const next = await acquireRunCommitLock({ lockDirectory, name, },);
+        expect(next.path,).toBe(join(lockDirectory, `${name}.held`,),);
+        expect(await isRunCommitLockHeld({ lockDirectory, name, },),).toBe(true,);
         await next[Symbol.asyncDispose]();
+        expect(await isRunCommitLockHeld({ lockDirectory, name, },),).toBe(false,);
       },
     },),
     it({
@@ -298,10 +332,11 @@ await describe({
         );
         expect(await isRunCommitLockHeld({ lockDirectory, name, },),).toBe(true,);
         expect(await tryHold({ lockDirectory, name, },),).toBe('refused',);
+        expect(await readdir(lockDirectory,),).toEqual([`${name}.lock`,],);
       },
     },),
     it({
-      name: 'an old symbolic lock of a dead owner is replaced and the next taker holds it',
+      name: 'an old symbolic lock of a dead owner holds nobody up and the next taker holds <name>.held',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         const lockDirectory = join(
@@ -320,9 +355,13 @@ await describe({
         );
         expect(await isRunCommitLockHeld({ lockDirectory, name, },),).toBe(false,);
         const next = await acquireRunCommitLock({ lockDirectory, name, },);
+        expect(next.path,).toBe(join(lockDirectory, `${name}.held`,),);
         expect(await isRunCommitLockHeld({ lockDirectory, name, },),).toBe(true,);
         await next[Symbol.asyncDispose]();
-        expect(await readdir(lockDirectory,),).toEqual([`${name}.lock`,],);
+        expect((await readdir(lockDirectory,)).toSorted(),).toEqual([
+          `${name}.held`,
+          `${name}.lock`,
+        ],);
       },
     },),
   ],
