@@ -622,15 +622,15 @@ fn open_and_send_on_pipe(
 fn replies_until_final_on_pipe(
     name: &str,
     request: Request,
-) -> Vec<(wfwc_service_messages::Reply, PipeInstant)> {
+) -> Vec<(wfwc_service_messages::Reply, std::time::Duration)> {
     let mut file = open_and_send_on_pipe(name, request);
     let started = PipeInstant::now();
-    let mut replies: Vec<(wfwc_service_messages::Reply, PipeInstant)> = Vec::new();
+    let mut replies: Vec<(wfwc_service_messages::Reply, std::time::Duration)> = Vec::new();
     loop {
         let body = wfwc_service_messages::read_frame(&mut file).expect("a reply frame arrives");
         let server = wfwc_service_messages::decode_server_message(body.as_slice())
             .expect("the reply frame decodes");
-        let at: PipeInstant = started.elapsed();
+        let at: std::time::Duration = started.elapsed();
         let final_reply: bool = !matches!(
             server.reply,
             wfwc_service_messages::Reply::StillWorking
