@@ -388,18 +388,17 @@ pub(super) fn take_handed_off_client(
 ///  `fn insert_or_refuse_wayland_client(display_handle, stream, door)`.
 ///  Holds the door lock while `insert_client` runs;
 ///  on failure it writes `wl_display.error`,
-///  closes the reserve and the client,
-///  and opens a new reserve at the lowest free number.
+///  and turns the client's descriptor into another reserve.
 /// Why:
 ///  An error of one client never ends the session,
-///  and closing the reserve lowers the descriptor hint so later registrations find the free places again.
+///  and the refused client's place stays taken so the full door answers the next client.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function insertOrRefuse(display, stream, door) {
 ///   door.lock(() => {
 ///     try { display.insertClient(stream); }
-///     catch (error) { refuse(stream, error); door.reserve = openReserve(); }
+///     catch (error) { refuse(stream, error); door.reserves.push(keepPlace(stream)); }
 ///   });
 /// }
 /// ```
@@ -409,7 +408,7 @@ fn insert_or_refuse_wayland_client(
     door: &WaylandDoor,
 ) {
     // What:     Hold the shared door lock while the display takes the client.
-    // Why:      The accepting thread cannot take the reserve's descriptor between the close and reopen.
+    // Why:      The accepting thread and the display share one descriptor table and one list of reserves.
     let mut held: MutexGuard<'_, Vec<File>> = door.lock();
     // What:     Keep the client's descriptor number before `insert_client` consumes the stream.
     // Why:      If registration fails, that descriptor is still the open client socket.
@@ -474,14 +473,14 @@ pub(super) fn start_accepting_wayland_clients(
 ///
 /// What:
 ///  `fn accepting_loop(listener, sender, ending)`.
-///  Holds one spare descriptor for the file-full state and a list of clients still waiting for the loop.
+///  Holds the shared door for the file-full state and a list of clients still waiting for the loop.
 /// Why:
 ///  It is the one place that owns the listening socket after startup.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function acceptingLoop(listener, sender) {
-///   const reserve = open('/dev/null', 'r');
+///   const door = { reserve: open('/dev/null', 'r') };
 ///   const waiting = [];
 ///   while (true) { poll(...); acceptAll(...); }
 /// }
@@ -491,8 +490,8 @@ fn accepting_loop(
     sender: Sender<HandedOffClient>,
     ending: Arc<AtomicBool>,
 ) {
-    // What:     One shared door holds the listener descriptor and the spare descriptor.
-    // Why:      The event loop and this thread must share both to keep a reserve across refusals.
+    // What:     One shared door holds the listener descriptor and the spare descriptors.
+    // Why:      The event loop and this thread must share both to keep the door able to refuse.
     let door: Arc<WaylandDoor> = Arc::new(WaylandDoor {
         listener_fd: listener.as_raw_fd(),
         reserves: Mutex::new(File::open("/dev/null").ok().into_iter().collect()),
@@ -529,7 +528,7 @@ fn accepting_loop(
 /// Accepts every connection the listener holds now and answers or hands each one on.
 ///
 /// What:
-///  `fn accept_what_is_ready(&listener, reserve, waiting, sender, ending)`.
+///  `fn accept_what_is_ready(&listener, door, waiting, sender, ending)`.
 ///  Stops when the nonblocking listener says no connection is waiting.
 /// Why:
 ///  One readiness wake can bring several connections.
@@ -541,8 +540,6 @@ fn accept_what_is_ready(
     ending: &Arc<AtomicBool>,
 ) {
     loop {
-        // What:     Hold the door lock while the listener takes a client.
-        // Why:      The event loop cannot take the reserve's freed slot while an accept needs it.
         let accepted = {
             // What:     Hold the door lock while the listener takes a client.
             // Why:      The event loop cannot take a free slot while an accept needs it.
@@ -676,15 +673,15 @@ fn poll_timeout_of(waiting: &[WaitingClient]) -> libc::c_int {
 /// Frees the reserved descriptor to accept one client and tell it no descriptor is left.
 ///
 /// What:
-///  `fn refuse_when_no_file_is_left(listener, reserve)`.
-///  Closes the reserve,
+///  `fn refuse_when_no_file_is_left(listener, door)`.
+///  Drops one reserve,
 ///  accepts one waiting client,
 ///  writes the refusal,
-///  and turns that client's descriptor into the next reserve.
+///  and turns that client's descriptor into another reserve.
 /// Why:
 ///  At the open-file limit accept fails;
 ///  freeing one descriptor is the smallest way to say something to the client,
-///  and the refused client's own descriptor becomes the reserve before it closes.
+///  and the refused client's own descriptor becomes a reserve before it closes.
 fn refuse_when_no_file_is_left(
     listener: &ListeningSocket,
     door: &WaylandDoor,
