@@ -13,6 +13,7 @@
 // ```
 package dev.monochromatic.musicplayer.wiring
 
+import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,12 +34,20 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInputSelection
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -49,21 +58,27 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
+import androidx.test.core.app.ApplicationProvider
+import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.LocalPlayingIndex
-import dev.monochromatic.musicplayer.TemplateEditorActions
+import dev.monochromatic.musicplayer.PlayerController
+import dev.monochromatic.musicplayer.ReportingAudioEngine
+import dev.monochromatic.musicplayer.SessionStore
+import dev.monochromatic.musicplayer.SweepProgress
 import dev.monochromatic.musicplayer.TransportDeckActions
 import dev.monochromatic.musicplayer.TransportDeckModel
 import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.core.TemplateEditorEdit
 import dev.monochromatic.musicplayer.core.TemplateEditorState
+import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.TrackListEntry
 import dev.monochromatic.musicplayer.core.TrackRowModel
 import dev.monochromatic.musicplayer.core.railFor
 import dev.monochromatic.musicplayer.folderPickerPane
 import dev.monochromatic.musicplayer.listNameStyle
+import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
 import dev.monochromatic.musicplayer.trackListPane
-import dev.monochromatic.musicplayer.templateEditor
 import dev.monochromatic.musicplayer.transportDeck
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -125,15 +140,6 @@ private const val HELP_SECONDS_CARET: Int = 5
 
 /** Caret offset in [HELP_SIGNATURE_TEMPLATE] inside tf's format argument, showing its format help. */
 private const val HELP_FORMAT_CARET: Int = 9
-
-/** Empty editor actions: the rendered case only reads the drawn help. */
-private val HELP_SIGNATURE_ACTIONS: TemplateEditorActions = TemplateEditorActions(
-    onEdit = { },
-    onFocusChanged = { },
-    onInsertField = { },
-    onReset = { },
-    onBack = { },
-)
 
 /** Font weights the app asks of Material theme roles and list names. */
 private val WEIGHTS: List<FontWeight> = listOf(
@@ -303,6 +309,9 @@ class RobotoFlexTextWiringTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
+    /** Application context whose stored templates the host reads. */
+    private val context: Context = ApplicationProvider.getApplicationContext()
+
     /** Returns the interaction of the one drawn text node that carries [text]. */
     private fun textNode(text: String, substring: Boolean = false): SemanticsNodeInteraction =
         composeTestRule.onAllNodes(hasText(text, substring = substring), useUnmergedTree = true).onFirst()
@@ -420,47 +429,77 @@ class RobotoFlexTextWiringTest {
     /** The help signature grades the argument around the caret without moving any letter of the line. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theHelpSignatureGradesTheArgumentWithoutMovingTheLine() {
-        /** The editor state whose caret moves between the two arguments of tf. */
-        val state = mutableStateOf(
-            TemplateEditorState.initial(emptyList()).withFocus(true).withEdit(
-                TemplateEditorEdit(
-                    text = HELP_SIGNATURE_TEMPLATE,
-                    selectionStart = HELP_SECONDS_CARET,
-                    selectionEnd = HELP_SECONDS_CARET,
-                ),
+        /** The editor state whose caret sits in the seconds argument of tf. */
+        val secondsState = TemplateEditorState.initial(emptyList()).withFocus(true).withEdit(
+            TemplateEditorEdit(
+                text = HELP_SIGNATURE_TEMPLATE,
+                selectionStart = HELP_SECONDS_CARET,
+                selectionEnd = HELP_SECONDS_CARET,
             ),
         )
+        /** Help around the seconds argument. */
+        val secondsHelp = secondsState.help ?: error("the caret inside the first argument shows tf help")
+        assertEquals("seconds", secondsHelp.parameter)
+        /** The editor state whose caret sits in the format argument of tf. */
+        val formatState = TemplateEditorState.initial(emptyList()).withFocus(true).withEdit(
+            TemplateEditorEdit(
+                text = HELP_SIGNATURE_TEMPLATE,
+                selectionStart = HELP_FORMAT_CARET,
+                selectionEnd = HELP_FORMAT_CARET,
+            ),
+        )
+        /** Help around the format argument. */
+        val formatHelp = formatState.help ?: error("the caret inside the second argument shows tf help")
+        assertEquals("format", formatHelp.parameter)
+        assertEquals("the same signature names both arguments", secondsHelp.signature, formatHelp.signature)
+        SessionStore.saveTemplate(
+            context = context,
+            kind = TemplateKind.TRACK_ROWS,
+            text = HELP_SIGNATURE_TEMPLATE,
+        )
+        SessionStore.saveTemplate(
+            context = context,
+            kind = TemplateKind.PLAYING_TRACK,
+            text = TemplateKind.PLAYING_TRACK.defaultTemplate,
+        )
+        SessionStore.saveAutoPlayOnSelect(context, enabled = false)
+        SweepProgress.reset()
         composeTestRule.setContent {
             playerTheme {
-                Box(modifier = Modifier.size(411.dp, 891.dp)) {
-                    templateEditor(state = state.value, actions = HELP_SIGNATURE_ACTIONS, fold = flatCrease())
-                }
+                playerHost(
+                    controller = PlayerController(ReportingAudioEngine()),
+                    feedback = FeedbackHostState(),
+                    onChooseFolder = { },
+                )
             }
         }
         composeTestRule.waitForIdle()
-        /** Help around the seconds argument. */
-        val secondsHelp = state.value.help ?: error("the caret inside the first argument shows tf help")
-        assertEquals("seconds", secondsHelp.parameter)
+        composeTestRule.openSettings()
+        composeTestRule.onNode(
+            hasContentDescription("Track rows", substring = true) and hasClickAction(),
+            useUnmergedTree = true,
+        ).performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+        /** The template field, which holds the caret inside tf. */
+        val field = composeTestRule.onNode(hasSetTextAction())
+        field.requestFocus()
+        field.performTextInputSelection(TextRange(HELP_SECONDS_CARET))
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            composeTestRule.onAllNodes(hasContentDescription(secondsHelp.signature), useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
         /** Drawn row of the signature with its plain spoken name. */
         val secondsNode = composeTestRule.onNodeWithContentDescription(secondsHelp.signature, useUnmergedTree = true)
         /** Pixels of the signatures drawn with the seconds argument graded. */
         val secondsPixels = secondsNode.captureToImage().toPixelMap()
         /** First and last inked columns of the signature with seconds graded. */
         val secondsSpan = inkColumnSpan(secondsPixels)
-        composeTestRule.runOnIdle {
-            state.value = state.value.withEdit(
-                TemplateEditorEdit(
-                    text = HELP_SIGNATURE_TEMPLATE,
-                    selectionStart = HELP_FORMAT_CARET,
-                    selectionEnd = HELP_FORMAT_CARET,
-                ),
-            )
+        field.performTextInputSelection(TextRange(HELP_FORMAT_CARET))
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            composeTestRule.onAllNodes(hasContentDescription(formatHelp.signature), useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
         }
         composeTestRule.waitForIdle()
-        /** Help around the format argument. */
-        val formatHelp = state.value.help ?: error("the caret inside the second argument shows tf help")
-        assertEquals("format", formatHelp.parameter)
-        assertEquals("the same signature names both arguments", secondsHelp.signature, formatHelp.signature)
         /** Drawn row of the signature with its plain spoken name. */
         val formatNode = composeTestRule.onNodeWithContentDescription(formatHelp.signature, useUnmergedTree = true)
         /** Pixels of the signatures drawn with the format argument graded. */
