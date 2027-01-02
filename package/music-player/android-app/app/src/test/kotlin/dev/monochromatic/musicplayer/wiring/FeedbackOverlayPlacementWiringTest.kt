@@ -103,7 +103,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 // import { performClick } from "compose/ui/test";
 // ```
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.printToString
 
 // What:     `import androidx.compose.ui.test.onRoot` measures the window the cases draw in.
 // Why:      The crease case compares the message's right edge with half of the window's width.
@@ -381,8 +380,11 @@ class FeedbackOverlayPlacementWiringTest {
     /** The deck's bounds in the frame on screen: the hand-written deck or the generated window's deck slot. */
     private fun deckBounds(): DpRect = boundsOfAny(TRANSPORT_DECK_TAG, "deck", "side-deck", "card-deck")
 
-    /** The folder browser's bounds in the frame on screen: the hand-written row or the window's names list. */
-    private fun folderPickerBounds(): DpRect = boundsOfAny(FOLDER_PICKER_TAG, "folder-names")
+    /**
+     * The folder browser's bounds in the frame on screen: the hand-written picker row, or in the window the folder
+     * names column the shared picker gives the tag `list-stop`, which spans the browser's height in both.
+     */
+    private fun folderPickerBounds(): DpRect = boundsOfAny(FOLDER_PICKER_TAG, "list-stop")
 
     // What:     `private fun assertBoundsEqual(what, before, after)` compares one node's box before and after a show.
     // Why:      D83 forbids a message from resizing the list, the folder browser or the deck, so every edge must stay
@@ -533,7 +535,6 @@ class FeedbackOverlayPlacementWiringTest {
             useUnmergedTree = true,
         ).performClick()
         composeTestRule.waitForIdle()
-        println("PICKER_TREE\n" + composeTestRule.onRoot(useUnmergedTree = true).printToString())
         /** The folder browser's bounds before any message is shown. */
         val pickerBefore: DpRect = folderPickerBounds()
         showTrashUndo()
