@@ -32,6 +32,15 @@ import androidx.compose.runtime.Composable
 // ```
 import androidx.compose.runtime.DisposableEffect
 
+// What: `import androidx.compose.runtime.snapshots.Snapshot` is one consistent view of the observable values.
+// Why: the field's looks are written while the screen is composed, and comparing them first must not subscribe this view to them.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Snapshot } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.snapshots.Snapshot
+
 // What: `import androidx.compose.runtime.SideEffect` runs the property sync after composition commits.
 // Why: generated `Prop` values must reach the text field state without writing Compose state during composition.
 //
@@ -502,9 +511,11 @@ fun TextInput(
     val innerCursor = state.field.cursorPositionByteOffset
     val innerAnchor = state.field.anchorPositionByteOffset
     val innerPreedit = state.field.preeditText
-    // After composition commits, copy the bound values into the field and the field's results back to the state.
-    SideEffect {
-        // The real field state the results come from.
+    // Hand the looks over before the field below is composed: after the composition they would reach the second frame
+    // only, and the first would show the field's own defaults. Reading without observation keeps the comparisons from
+    // composing this view a second time.
+    Snapshot.withoutReadObservation {
+        // The real field state that is drawn below.
         val field = state.field
         // Forward every bound property only when its value changed, so no quiet field wakes its readers.
         if (field.visible != visible) field.visible = visible
@@ -538,6 +549,12 @@ fun TextInput(
             field.accessibleDescription = accessibleDescription
         }
         if (field.accessibleValue != accessibleValue) field.accessibleValue = accessibleValue
+    }
+    // After composition commits, copy the text into the field and the field's results back to the state.
+    // An edit of the text moves the cursor and wakes listeners, so it stays out of the composition itself.
+    SideEffect {
+        // The real field state the results come from.
+        val field = state.field
         if (field.text != text) {
             field.text = text
         }
