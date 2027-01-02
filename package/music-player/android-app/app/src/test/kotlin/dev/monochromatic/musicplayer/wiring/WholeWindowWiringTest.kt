@@ -295,7 +295,11 @@ class WholeWindowWiringTest {
         val search: Int = at("Search music")
         /** Index of the Settings action stop. */
         val settings: Int = at("Settings")
-        assertTrue("the Open folder stop is a TalkBack stop, found stops ${stops.map { it.label }}", open >= 0)
+        /** Stops with their places, for a failure to name what a listener met. */
+        val readout: List<String> = stops.map { stop ->
+            "${stop.label}@${stop.bounds.left.toInt()},${stop.bounds.top.toInt()}"
+        }
+        assertTrue("the Open folder stop is a TalkBack stop, found stops $readout", open >= 0)
         assertTrue("the letter strip is a TalkBack stop, found stops ${stops.map { it.label }}", rail >= 0)
         assertTrue("the first song is a TalkBack stop, found stops ${stops.map { it.label }}", song >= 0)
         assertTrue("the panel's next-track control is a TalkBack stop, found stops ${stops.map { it.label }}", nextTrack >= 0)
