@@ -129,7 +129,160 @@ mod scan_a_branch_answer;
 mod spot_machine_log;
 
 /// What:
-///     Answers `mvm --backend beam sizes` from the kept Beam price list.
+///     Watches the signals that stop a Beam create and runs one create call.
+/// Why:
+///     A stopped create removes what Beam made and ends with that signal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { watchingBeamCreateSignals } from './backend/beam/create-interruption.ts';
+/// ```
+#[cfg(unix)]
+mod beam_create_signals;
+
+/// What:
+///     Builds the lines,
+///     failure sentences,
+///     template choices and answer readers a Beam create uses.
+/// Why:
+///     Every printed byte and every failure words match today's TypeScript program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamCreate } from './backend/beam/create.ts';
+/// ```
+#[cfg(unix)]
+mod beam_create_text;
+
+/// What:
+///     Reads a Beam create's kept price list,
+///     idle limit and recipe lock,
+///     and builds its arguments and size and ready lines.
+/// Why:
+///     The same files,
+///     numbers and lines decide today's machine and cost.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readBeamPriceList } from './backend/price-lists/beam-price-list.ts';
+/// ```
+#[cfg(unix)]
+mod beam_create_setup;
+
+/// What:
+///     Builds the words and processor counts of a Beam quota wait.
+/// Why:
+///     The waiting,
+///     accepted and refusal lines match today's words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { handleAccountQuotaRefusal } from './backend/beam/quota-wait.ts';
+/// ```
+#[cfg(unix)]
+mod beam_create_quota;
+
+/// What:
+///     Answers `mvm --backend beam create` itself.
+/// Why:
+///     The plain create makes the same machine and lines without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamCreate } from './backend/beam/create.ts';
+/// ```
+#[cfg(unix)]
+mod beam_create_answer;
+
+/// What:
+///     Checks one Beam create call and prepares its allocation,
+///     price list and template.
+/// Why:
+///     Every form outside the plain case is handed over before anything is asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamCreate } from './backend/beam/create.ts';
+/// ```
+#[cfg(unix)]
+mod beam_create_plan;
+
+/// What:
+///     Tries Beam's tiers for one create,
+///     waits for quota room and removes what failed attempts left.
+/// Why:
+///     The tier order,
+///     fallbacks and cleanup match today's program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamCreate } from './backend/beam/create.ts';
+/// ```
+#[cfg(unix)]
+mod beam_create_attempts;
+
+/// What:
+///     Lists Beam's machines for cleanup and removes what a failed create left.
+/// Why:
+///     A failed or stopped create leaves no machine behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { discardFailedCreate } from './backend/beam/create-failure.ts';
+/// ```
+#[cfg(unix)]
+mod beam_create_cleanup;
+
+/// What:
+///     Waits for room under Beam's account processor quota and retries the same tier.
+/// Why:
+///     A quota refusal waits with today's lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { handleAccountQuotaRefusal } from './backend/beam/quota-wait.ts';
+/// ```
+#[cfg(unix)]
+mod beam_create_quota_wait;
+
+/// What:
+///     Counts the running processors Beam's listing holds for a quota wait.
+/// Why:
+///     The waiting line names both counts or why they could not be read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamQuotaWaitHolders } from './backend/beam/quota-wait.ts';
+/// ```
+#[cfg(unix)]
+mod beam_create_quota_holders;
+
+/// What:
+///     Reads Beam's stored template listing into rows and stored template views.
+/// Why:
+///     A create sweeps expired dev-tools templates and may boot a fresh one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readBeamTemplatesAt } from './backend/beam/stored-image-store.ts';
+/// ```
+#[cfg(unix)]
+mod beam_create_template_reading;
+
+/// What:
+///     Splits stored templates into fresh and expired and sweeps the expired ones.
+/// Why:
+///     A create with no recipe lock chooses the newest fresh template and removes expired ones.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { storedImagesAt } from './backend/stored-cloud-images/stored-image-lifetime.ts';
+/// ```
+#[cfg(unix)]
+mod beam_create_template_choice;
+
+/// What:
+///     Answers `mvm --backend beam sizes` from the kept price list.
 /// Why:
 ///     The listing prints today's lines without starting Node while its kept price list is young.
 ///
@@ -376,6 +529,30 @@ mod beam_exec_answer;
 mod podman_command;
 
 /// What:
+///     Answers a plain create at the Podman backend for the plain image and sizes.
+/// Why:
+///     The plain create makes today's machine without Node and cleans up when it fails or stops.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { podmanCreate } from './backend/podman/create.ts';
+/// ```
+#[cfg(unix)]
+mod podman_create_answer;
+
+/// What:
+///     Reads whether the cgroup hierarchy can carry the shared Podman disk-weight options.
+/// Why:
+///     Both programs must pass the container engine the same create words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { diskWeightArguments } from '@monochromatic-dev/container-limit-core/ts';
+/// ```
+#[cfg(unix)]
+mod podman_create_disk_weight;
+
+/// What:
 ///     Answers `mvm --backend podman destroy <name>` from Podman's delete,
 ///     confirmation reads and provider-record removal.
 /// Why:
@@ -388,6 +565,13 @@ mod podman_command;
 /// ```
 #[cfg(unix)]
 mod podman_destroy_answer;
+
+/// What:
+///     Answers `mvm --backend auto exec` through the exec answer of the recorded provider.
+/// Why:
+///     A ready record names one provider whose exec answer this program already answers.
+#[cfg(unix)]
+mod auto_exec_answer;
 
 /// What:
 ///     Answers `mvm --backend podman exec <name> -- <command…>` from one streaming `podman exec` call,
