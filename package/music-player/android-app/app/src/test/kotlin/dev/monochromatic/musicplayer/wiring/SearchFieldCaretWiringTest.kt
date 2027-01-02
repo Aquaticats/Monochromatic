@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -156,7 +157,8 @@ class SearchFieldCaretWiringTest {
     /** Waits until the query field stands in the composition. */
     private fun waitForField() {
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodes(hasContentDescription(SEARCH_FIELD_LABEL)).fetchSemanticsNodes().isNotEmpty()
+            composeTestRule.onAllNodes(hasContentDescription(SEARCH_FIELD_LABEL) and hasSetTextAction())
+                .fetchSemanticsNodes().isNotEmpty()
         }
         composeTestRule.waitForIdle()
     }
@@ -355,7 +357,8 @@ class SearchFieldCaretWiringTest {
         composeTestRule.waitForIdle()
         assertTrue(
             "the closed page left no field behind",
-            composeTestRule.onAllNodes(hasContentDescription(SEARCH_FIELD_LABEL)).fetchSemanticsNodes().isEmpty(),
+            composeTestRule.onAllNodes(hasContentDescription(SEARCH_FIELD_LABEL) and hasSetTextAction())
+                .fetchSemanticsNodes().isEmpty(),
         )
         composeTestRule.onNodeWithContentDescription(SEARCH_BUTTON_LABEL, useUnmergedTree = true).performKeyInput {
             keyDown(Key.CtrlLeft)
