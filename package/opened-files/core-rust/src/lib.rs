@@ -62,16 +62,16 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 /// What:
-///     `delivery` holds the queue and callback used by Linux,
-///     macOS and Windows.
+///     `delivery` holds the queue and callback used by macOS and Windows.
 /// Why:
-///     Those systems receive opens while the program runs and hand them on the same way.
+///     Those systems hand on the opens they receive through one shared queue;
+///     Linux keeps a queue between the served object and a thread of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // import * as delivery from "./delivery";
 /// ```
-#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 mod delivery;
 /// What:
 ///     `handing_off_a_connected_pipe` decides when the next waiting pipe instance is created
