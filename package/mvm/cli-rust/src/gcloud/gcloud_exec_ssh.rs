@@ -17,8 +17,8 @@
 mod kept_socket;
 /// Re-export the socket folder and path readers for the exec answer.
 pub(crate) use kept_socket::{
-    socket_folder,
-    socket_path,
+    kept_connection_folder,
+    kept_connection_socket,
 };
 
 /// Import who asked for a command.

@@ -369,6 +369,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     // The guardrail's list of programs whose start is heavy work holds both names, and its built file holds the same list;
     // neither runs a command.
     'package/claude-code-plugin/guardrail/bundle/node/index.mjs',
+    // The service's bundle holds the shell analyzer that names both tools, and starts no container.
+    'package/claude-code-plugin/hooks-answered-by-one-service/bundle/node/index.mjs',
     'package/pi-plugin/guardrail/src/heavy-work-programs.ts',
     'package/container-limit/core/src/argument-text-of-a-container-start.ts',
     'package/container-limit/core/src/container-start-vocabulary.ts',

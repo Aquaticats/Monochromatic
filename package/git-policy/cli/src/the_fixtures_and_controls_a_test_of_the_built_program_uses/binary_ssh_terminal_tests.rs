@@ -388,12 +388,37 @@ fn start_sshd(
     let config: PathBuf = ssh_directory.join("sshd_config");
     let config_text: String = format!(
         "Port {port}\nListenAddress 127.0.0.1\nHostKey {host_key}\nPidFile {pid_file}\nAuthorizedKeysFile {authorized_keys}\n\
-         PasswordAuthentication no\nKbdInteractiveAuthentication no\nPubkeyAuthentication yes\nUsePAM no\nStrictModes no\nPerSourcePenalties no\nLogLevel ERROR\n",
+         PasswordAuthentication no\nKbdInteractiveAuthentication no\nPubkeyAuthentication yes\nUsePAM no\nStrictModes no\nLogLevel ERROR\n",
         host_key = ssh_directory.join("host_key").display(),
         pid_file = ssh_directory.join("sshd.pid").display(),
         authorized_keys = ssh_directory.join("authorized_keys").display(),
     );
-    std::fs::write(config.as_path(), config_text.as_bytes()).expect("the sshd configuration");
+    // What: the configuration with the penalties for repeated failures off, or without that line when this `sshd` refuses it.
+    // Why:  an `sshd` older than the penalties has none to turn off and calls the keyword a bad option,
+    //  so the server never listened there and four controls were red for a word and not for the program.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(config, `${text}PerSourcePenalties no\n`);
+    // if (spawnSync(sshd, ['-t', '-f', config]).status !== 0) writeFileSync(config, text);
+    // ```
+    std::fs::write(
+        config.as_path(),
+        format!("{config_text}PerSourcePenalties no\n").as_bytes(),
+    )
+    .expect("the sshd configuration");
+    let mut asking: Command = Command::new(sshd);
+    asking
+        .args(["-t", "-f"])
+        .arg(config.as_path())
+        .stdin(Stdio::null())
+        .stdout(Stdio::null());
+    let asking_within: Duration = line_bound_of(&asking).kept;
+    let judged: std::process::Output =
+        output_of_within_bound(&mut asking, asking_within).expect("sshd reads its configuration");
+    if !judged.status.success() {
+        std::fs::write(config.as_path(), config_text.as_bytes()).expect("the sshd configuration");
+    }
     let mut command: Command = Command::new(sshd);
     command.args([
         "-f",

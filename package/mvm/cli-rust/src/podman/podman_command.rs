@@ -332,6 +332,7 @@ pub(crate) fn run_streaming_with(
         args,
         deadline_ms,
         move |pipe, progress| return stream_stderr_plain_for(&error_who, pipe, progress),
+        Option::None,
     );
 }
 
