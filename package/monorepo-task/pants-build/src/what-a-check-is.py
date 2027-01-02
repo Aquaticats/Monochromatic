@@ -101,6 +101,34 @@ def package_reads(packages=(), for_own_checks=(), files_of=(), others=()):
 
 
 # What:
+#     The start of a check's command that runs the builds it needs.
+#     `build_file_dir()` is Pants' own function for the folder of the BUILD file that calls,
+#     `.parts` the names it is made of,
+#     and `"../" * 3` repeats a text, here once for each folder up to the root.
+# Why:
+#     Pants runs everything a check depends on before it asks whether the check has to run at all.
+#     With builds among it, a push that changed nothing cost 190 processor minutes on 2027-01-02.
+#     So a check depends on what its builds read, and starts them itself.
+#     The program runs each build once for each run of Pants, however many checks ask.
+#
+# In TS you'd write (pseudocode):
+# ```ts
+# function startOfTheBuilds({ needs, workdir }): string {
+#   if (needs.length === 0) return '';
+#   const up = '../'.repeat(foldersBetweenTheRootAnd(workdir));
+#   return `node ${up}package/…/build-what-a-check-needs.ts ${needs.join(' ')} && `;
+# }
+# ```
+def _start_of_the_builds(needs, workdir):
+    if not needs:
+        return ""
+    here = build_file_dir()
+    place = workdir.strip("/").split("/") if workdir.startswith("/") else [*here.parts, *[each for each in workdir.split("/") if each not in (".", "")]]
+    addresses = " ".join(each if each.startswith("//") else f"//{here}{each}" for each in needs)
+    return f"node {'../' * len(place)}package/monorepo-task/pants-build/src/build-what-a-check-needs.ts {addresses} && "
+
+
+# What:
 #     Declares one check: a shell command that is red when it ends with another status than 0.
 #     `needs` names builds that have to be there first,
 #     `reads` what it alone reads beyond `own_checks_read`,
@@ -118,8 +146,15 @@ def package_reads(packages=(), for_own_checks=(), files_of=(), others=()):
 def check(name, command, needs=(), reads=(), sees=(), workdir=".", timeout=1200):
     test_shell_command(
         name=name,
-        command=command,
-        execution_dependencies=[":own_checks_read", "//:what_every_check_reads", *needs, *reads],
+        command=_start_of_the_builds(needs, workdir) + command,
+        execution_dependencies=[
+            ":own_checks_read",
+            "//:what_every_check_reads",
+            # A build of another package is made from what that package reads.
+            *[f"{each.split(':')[0]}:own_checks_read" for each in needs if each.startswith("//")],
+            *(["//package/monorepo-task/pants-build:program_that_builds_what_a_check_needs"] if needs else []),
+            *reads,
+        ],
         workdir=workdir,
         environment="workspace",
         cache_scope="success",
@@ -177,9 +212,10 @@ def check_unit(**more):
 
 
 # Clippy compiles everything it reads, so it is the type check of a Rust package as well.
+# `nice` lets everything else go first: beside twenty compiling checks a test of 1.6 seconds took 264 on 2027-01-02.
 # `flags` names features.
 def check_clippy(flags="", name="check.clippy", **more):
-    check(name, f"cargo clippy --locked --all-targets {flags} -- --deny warnings", **more)
+    check(name, f"nice cargo clippy --locked --all-targets {flags} -- --deny warnings", **more)
 
 
 def check_rustfmt(**more):
@@ -188,4 +224,4 @@ def check_rustfmt(**more):
 
 # The tests of a Rust package.
 def check_nextest(flags="", name="check.test", **more):
-    check(name, f"cargo nextest run --locked {flags}", **more)
+    check(name, f"nice cargo nextest run --locked {flags}", **more)
