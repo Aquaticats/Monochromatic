@@ -10,7 +10,10 @@ use crate::{
     },
     search_io,
     search_protocol,
-    search_query::PathQuery,
+    search_query::{
+        PathMatchRank,
+        PathQuery,
+    },
 };
 /// A malformed record stops its own stream with an actionable error.
 use anyhow::{
@@ -19,6 +22,29 @@ use anyhow::{
 };
 /// The canonical project root bounds both stream types.
 use std::path::Path;
+/// What:
+///  `BTreeMap` is an ordered map from a sort key to its value;
+///  its siblings `HashMap` and `Vec` are unordered and unsorted.
+/// Why:
+///  Keeping only the best `MAX_PATH_RESULTS` ranked names in an ordered map ranks the
+///  whole file list with bounded memory and deterministic order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SortedMap } from 'std/collections';
+/// ```
+use std::collections::BTreeMap;
+/// What:
+///  `OsStrExt` adds `as_bytes`,
+///  a read-only view of a native path name as raw bytes on Unix.
+/// Why:
+///  Ordering tie-breaks must use the exact path bytes so non-UTF-8 names stay deterministic.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const bytes = Buffer.from(path, 'utf8');
+/// ```
+use std::os::unix::ffi::OsStrExt;
 /// Buffered async child pipes feed one bounded record at a time.
 use tokio::io::AsyncBufRead;
 
@@ -47,44 +73,115 @@ pub(crate) async fn collect<R: AsyncBufRead + Unpin>(
     query: &str,
     stream: Stream,
 ) -> Result<Collected> {
-    let (delimiter, maximum) = match stream {
-        Stream::Paths => (0, MAX_PATH_RESULTS),
-        Stream::Contents => (b'\n', MAX_CONTENT_RESULTS),
-    };
     let matcher = PathQuery::new(query);
+    // What: `match` chooses the path collector or the content collector for this stream.
+    // Why: Filename results need whole-list ranking while content results keep their streaming cap.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return stream === 'paths' ? collectPaths(...) : collectContents(...);
+    // ```
+    match stream {
+        Stream::Paths => return collect_paths(&mut reader, root, &matcher).await,
+        Stream::Contents => return collect_contents(&mut reader, root).await,
+    }
+}
+
+/// Read every filename record and retain the best ranked names up to `MAX_PATH_RESULTS`.
+async fn collect_paths<R: AsyncBufRead + Unpin>(
+    reader: &mut R,
+    root: &Path,
+    matcher: &PathQuery,
+) -> Result<Collected> {
+    // What: the map key is rank then path length then raw relative path bytes;
+    //       the value is the displayable search hit.
+    // Why: BTreeMap iteration yields the required order without a second sort.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const best = new SortedMap<[rank, length, bytes], SearchHit>();
+    // ```
+    let mut best: BTreeMap<(PathMatchRank, usize, Vec<u8>), SearchHit> = BTreeMap::new();
+    loop {
+        // What: Some owns one complete filename record; None means clean EOF.
+        // Why: Every filename must be seen so ranking covers the whole project, not its first twenty.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const record = await nextRecord(reader); if (record === undefined) break;
+        // ```
+        let Some(bytes) = search_io::record(reader, 0).await? else {
+            break;
+        };
+        let path = search_protocol::filename(root, &bytes)?;
+        let relative = path
+            .strip_prefix(root)
+            .context("Validated search path lost its project prefix")?;
+        // What: match rank returns None for a non-matching path and a category for a matching one.
+        // Why: Non-matches never enter the bounded ranking map.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const rank = matcher.rank(relative); if (rank === undefined) continue;
+        // ```
+        let Some(rank) = matcher.rank(relative) else {
+            continue;
+        };
+        let name_bytes = relative.as_os_str().as_bytes().to_vec();
+        let key = (rank, name_bytes.len(), name_bytes);
+        best.insert(
+            key,
+            SearchHit {
+                path,
+                kind: SearchKind::Path,
+            },
+        );
+        // What: `if best.len() > MAX_PATH_RESULTS` removes the worst key at the map's end.
+        // Why: Memory stays bounded by the displayed cap while ranking still sees every filename.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (best.size > MAX_PATH_RESULTS) best.popLast();
+        // ```
+        if best.len() > MAX_PATH_RESULTS {
+            best.pop_last();
+        }
+    }
+    // What: `into_values` consumes the ordered map into the final ranked row list.
+    // Why: The map's key order is already the display order, strongest match first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { hits: [...best.values()], capped: false };
+    // ```
+    return Ok(Collected {
+        hits: best.into_values().collect(),
+        capped: false,
+    });
+}
+
+/// Read content records until the stream's result cap.
+async fn collect_contents<R: AsyncBufRead + Unpin>(
+    mut reader: R,
+    root: &Path,
+) -> Result<Collected> {
+    let maximum = MAX_CONTENT_RESULTS;
     let mut hits = Vec::new();
     loop {
-        // What: Some owns one complete record; None means clean EOF rather than a parsing failure.
+        // What: Some owns one complete JSON line; None means clean EOF.
         // Why: A final unterminated record is still processed, but corrupt output is never an empty success.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const record = await nextRecord(reader); if (record === undefined) return { hits, capped: false };
         // ```
-        let Some(bytes) = search_io::record(&mut reader, delimiter).await? else {
+        let Some(bytes) = search_io::record(&mut reader, b'\n').await? else {
             return Ok(Collected {
                 hits,
                 capped: false,
             });
         };
-        let hit = match stream {
-            Stream::Paths => {
-                let path = search_protocol::filename(root, &bytes)?;
-                let relative = path
-                    .strip_prefix(root)
-                    .context("Validated search path lost its project prefix")?;
-                if matcher.matches(relative) {
-                    Some(SearchHit {
-                        path,
-                        kind: SearchKind::Path,
-                    })
-                } else {
-                    None
-                }
-            }
-            Stream::Contents => search_protocol::content(root, &bytes)?,
-        };
-        if let Some(found) = hit {
+        if let Some(found) = search_protocol::content(root, &bytes)? {
             hits.push(found);
             if hits.len() == maximum {
                 return Ok(Collected {
