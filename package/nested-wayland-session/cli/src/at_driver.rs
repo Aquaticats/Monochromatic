@@ -80,6 +80,9 @@ mod websocket_handshake;
 
 /// The outbound message type queued for a connection writer.
 pub use loopback_listener_and_connections::Outbound;
+/// The bound on one AT Driver connection handshake and close exchange,
+/// re-exported for the built-artifact tests.
+pub use websocket_close::CONNECTION_IO_TIMEOUT;
 
 /// The active AT Driver session.
 ///

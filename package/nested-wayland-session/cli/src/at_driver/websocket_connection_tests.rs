@@ -20,6 +20,7 @@ use crate::at_driver::websocket_close::MAXIMUM_CLOSE_REASON_BYTES;
 use crate::at_driver::websocket_close::close_frame;
 use crate::at_driver::websocket_handshake::MAXIMUM_MESSAGE_BYTES;
 use crate::at_driver::websocket_handshake::websocket_config;
+use crate::control::EVENT_LOOP_WAIT_BOUND;
 
 const TEST_SECRET: &str = "secret";
 
@@ -554,4 +555,46 @@ fn close_frame_truncates_reason_within_the_control_frame_limit() {
     let short = close_frame(1000, "normal");
     assert_eq!(short.code, CloseCode::Normal);
     assert_eq!(short.reason, "normal");
+}
+
+#[test]
+fn handshake_is_refused_when_the_compositor_does_not_take_the_connection() {
+    let listener = TcpListener::bind(("127.0.0.1", 0)).expect("bind test listener");
+    let port = listener.local_addr().expect("read listener address").port();
+    let (sender, _receiver) = channel::<AtDriverEvent>();
+    let secret_text = TEST_SECRET.to_string();
+    let join = std::thread::spawn(move || {
+        let (stream, _address) = listener.accept().expect("accept test connection");
+        serve_connection(stream, secret_text, 7, sender);
+    });
+    let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connect test client");
+    stream
+        .set_read_timeout(Some(EVENT_LOOP_WAIT_BOUND + Duration::from_secs(5)))
+        .expect("set test read timeout");
+    let request = build_upgrade_request(port, "/secret/session", None);
+    stream
+        .write_all(request.as_bytes())
+        .expect("write handshake request");
+    stream.flush().expect("flush handshake request");
+    let mut head = Vec::new();
+    let mut byte = [0_u8; 1];
+    loop {
+        match stream.read(&mut byte) {
+            Ok(0) => break,
+            Ok(_count) => {
+                head.push(byte[0]);
+                if head.windows(4).any(|window| return window == b"\r\n\r\n") {
+                    break;
+                }
+            }
+            Err(_error) => break,
+        }
+    }
+    drop(stream);
+    join.join().expect("connection handler exits");
+    let text = String::from_utf8_lossy(&head);
+    assert!(
+        text.starts_with("HTTP/1.1 503 "),
+        "a handshake no compositor took must hear an HTTP refusal: {text}"
+    );
 }

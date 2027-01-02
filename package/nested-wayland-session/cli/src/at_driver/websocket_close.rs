@@ -42,7 +42,7 @@ use tungstenite::{
 /// or close handshake may block.
 ///
 /// What:
-///      `pub(super) const CONNECTION_IO_TIMEOUT: Duration = Duration::from_secs(5);`.
+///      `pub const CONNECTION_IO_TIMEOUT: Duration = Duration::from_secs(5);`.
 /// Why:
 ///      A stalled local client must not hold a connection thread forever,
 ///  and the handshake is a few hundred bytes.
@@ -51,7 +51,7 @@ use tungstenite::{
 /// ```ts
 /// const CONNECTION_IO_TIMEOUT_MS = 5000;
 /// ```
-pub(super) const CONNECTION_IO_TIMEOUT: Duration = Duration::from_secs(5);
+pub const CONNECTION_IO_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// Largest UTF-8 close reason the 125-byte control frame payload allows after its two-byte code.
 ///
