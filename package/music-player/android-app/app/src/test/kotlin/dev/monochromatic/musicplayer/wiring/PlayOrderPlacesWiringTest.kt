@@ -253,7 +253,10 @@ class PlayOrderPlacesWiringTest {
         assertEquals("the four play orders stand in $rows rows", rows, countedRows)
         /** All visible nodes Android gives TalkBack at this arrangement, leaving out collapsed decks of zero size. */
         val tree: List<TalkBackNode> = talkBackNodes(view).filter { node ->
-            node.info.isVisibleToUser && node.info.boundsInScreen.height() > 0 && node.info.boundsInScreen.width() > 0
+            /** Screen bounds the accessibility node reports. */
+            val bounds = android.graphics.Rect()
+            node.info.getBoundsInScreen(bounds)
+            node.info.isVisibleToUser && bounds.height() > 0 && bounds.width() > 0
         }
         /** Nodes by their Android virtual id, so child lists can be followed in Android's own order. */
         val byId: Map<Int, TalkBackNode> = tree.associateBy { node -> node.id }
