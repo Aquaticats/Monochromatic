@@ -61,22 +61,11 @@ jobs:
           GOOGLE_SIGN_IN_PROVIDER: ${{ secrets.GOOGLE_SIGN_IN_PROVIDER }}
           GOOGLE_SIGN_IN_ACCOUNT: ${{ secrets.GOOGLE_SIGN_IN_ACCOUNT }}
         run: node package/monorepo-task/core-exec/src/ci-google-sign-in.ts
-      # Without them every check runs, which takes longer and is no fault. The machine is handed a file in any case: `mvm`
-      # refuses a name that does not exist.
-      - name: Fetch the stored results
-        run: |
-          gcloud storage cp "$STORED_RESULTS" check-results.tar.zst ||
-            tar --create --zstd --file=check-results.tar.zst --files-from=/dev/null
+      # It fetches the results stored so far, hands them to the machine and stores what comes back.
       - name: Run every check on a rented machine
-        run: |
-          node package/mvm/cli/src/cli.ts --backend gcloud run-commit --again-when-taken-away --as-normal-user \
-            --name "$MACHINE_NAME" --keep-no-disk --vcpus 32 --memory 128 --disk-gib 200 --quota-wait-seconds 300 \
-            --needs npm --needs rust --needs android --needs windows-target --needs qml --needs desktop --needs pinned-tools \
-            --push check-results.tar.zst --pull check-results.tar.zst \
-            "WITHOUT_STORED_RESULTS=${{ github.event_name == 'schedule' }} node package/monorepo-task/pants-build/src/run-every-check-with-the-stored-results.ts"
-      - name: Store the results
-        if: ${{ !cancelled() && steps.signin.outcome == 'success' }}
-        run: gcloud storage cp check-results.tar.zst "$STORED_RESULTS"
+        env:
+          WITHOUT_STORED_RESULTS: ${{ github.event_name == 'schedule' }}
+        run: node package/monorepo-task/pants-build/src/rent-a-machine-that-runs-every-check.ts
       # Why: .github/workflows/rust-checks-on-rented-machines.yml, the same step.
       - name: End the machines this job rented
         if: ${{ !success() && steps.signin.outcome == 'success' }}
