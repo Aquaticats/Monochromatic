@@ -295,7 +295,6 @@ fun SlintPlaced(
     content: @Composable () -> Unit,
 ) {
     // Size and offset are read during layout, so a moving element redraws without recomposing the screen.
-    println("SLINTPLACED")
     val placeModifier = Modifier.layout { measurable, constraints ->
         val logicalWidth = width()
         val logicalHeight = height()

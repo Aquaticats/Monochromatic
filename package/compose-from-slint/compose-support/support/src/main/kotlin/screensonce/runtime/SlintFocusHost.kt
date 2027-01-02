@@ -523,7 +523,6 @@ fun SlintFocusHostScope(
 ) {
     // The host inherited from an enclosing generated component, or null at a screen root.
     val inheritedHost = LocalSlintFocusHost.current
-    println("SLINTHOSTSCOPE inherited=${inheritedHost != null}")
     if (inheritedHost == null) {
         SlintFocusHost { content() }
     } else {

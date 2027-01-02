@@ -838,9 +838,6 @@ class Prop<T>(
     // function writeValue(newValue: T) { clear binding; store newValue; notify; scheduleChangeIfNeeded(); }
     // ```
     private fun writeValue(newValue: T) {
-        if (changeHandler != null) {
-            println("PROPWRITE $newValue name=${this === root()} owner=${System.identityHashCode(root())}")
-        }
         // Write through any two-way link to the property that owns the value.
         val owner = root()
         // A link to a property outside Prop sends the write there.
@@ -1155,7 +1152,6 @@ class Prop<T>(
         if (SlintPropEvaluations.enabled) SlintPropEvaluations.recordObserve(this)
         // A value different from the last run value queues the callback.
         if (value != lastChangeValue) {
-            println("PROBOBS value=$value last=$lastChangeValue pending=$changePending")
             scheduleChange()
         }
     }

@@ -286,7 +286,7 @@ impl Writer {
             _ => {
                 writeln!(
                     out,
-                    "    SlintAppDrawn(state = state, modifier = modifier) {{\n        {app_call}\n    }}"
+                    "    SlintAppDrawn(state = state, modifier = modifier, visible = state.visible.value) {{\n        {app_call}\n    }}"
                 )
                 .expect("writing into a String cannot fail");
             }

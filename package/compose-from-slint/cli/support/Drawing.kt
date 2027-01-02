@@ -308,7 +308,6 @@ import androidx.compose.foundation.focusGroup
 // import { CompositionLocalProvider } from '@compose/runtime';
 // ```
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.NonRestartableComposable
 
 // What: `import androidx.compose.runtime.remember` keeps one root focus requester across recompositions.
 // Why: the requester must stay attached to the root focus group for the screen's life.
@@ -462,17 +461,14 @@ val LocalSlintBoxScope = compositionLocalOf<BoxScope?> { null }
 // }
 // ```
 @Composable
-@NonRestartableComposable
 fun SlintComponent(
     state: ItemState,
     modifier: Modifier = Modifier,
+    visible: Boolean = state.visible.value,
     content: @Composable () -> Unit,
 ) {
     // Subscribe to queued changed callbacks and run them after this composition completes.
     FlushSlintChanges()
-    if (state::class.simpleName == "HeaderActionsState" || state::class.simpleName == "ActionRowState" || state::class.simpleName == "AppWindowState") {
-        println("SLINTCOMP ${state::class.simpleName} visible=${state.visible.value}")
-    }
     // Current density to convert the assigned pixel size to logical dp.
     val density = LocalDensity.current
     // What: `fillsWidth` and `fillsHeight` say whether this component's written size follows its parent's box.
@@ -513,7 +509,7 @@ fun SlintComponent(
     if (state.height.value > 0f) state.offerHeight(state.height.value)
     // A hidden root draws nothing, but still records the size its caller gave it.
     // Why: a scroll bar's visible binding reads its own height, which only layout reports after measuring.
-    if (!state.visible.value) {
+    if (!visible) {
         Box(modifier = sizedModifier.slintAssignedSize(state))
         return
     }

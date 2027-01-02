@@ -54,11 +54,13 @@ fun SlintAppDrawn(
     state: ItemState,
     // The modifiers from the cell or place around this root.
     modifier: Modifier = Modifier,
+    // The visibility read in the caller's scope so a hidden root wakes when it returns.
+    visible: Boolean = state.visible.value,
     // The app's own Compose drawing.
     content: @Composable () -> Unit,
 ) {
     // The plain root draws background, clip, semantics and size around the app's content.
-    SlintComponent(state = state, modifier = modifier, content = content)
+    SlintComponent(state = state, modifier = modifier, visible = visible, content = content)
 }
 
 // What: `@Composable fun SlintAppDrawnFocusScope(state, orderPath, modifier, content)` wraps an app-drawn focus scope.

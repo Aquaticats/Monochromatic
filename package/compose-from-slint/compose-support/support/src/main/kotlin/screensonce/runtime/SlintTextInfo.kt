@@ -407,9 +407,7 @@ fun rememberSlintTextMetrics(fontFamily: FontFamily? = null): SlintTextMetrics {
         if (fontFamily == null) inheritedStyle else inheritedStyle.copy(fontFamily = fontFamily)
     }
     return remember(measurer, density, style, resolveFamily) {
-        SlintTextMetrics(measurer, density, style, resolveFamily).also {
-            println("NEWMETRICS ${System.identityHashCode(it)}")
-        }
+        SlintTextMetrics(measurer, density, style, resolveFamily)
     }
 }
 

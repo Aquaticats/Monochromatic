@@ -603,7 +603,7 @@ impl Writer {
                 };
                 writeln!(
                     out,
-                    "    SlintComponent(state = state, modifier = modifier) {{\n{body}\n    }}"
+                    "    SlintComponent(state = state, modifier = modifier, visible = state.visible.value) {{\n{body}\n    }}"
                 )
                 .expect("writing into a String cannot fail");
             }
