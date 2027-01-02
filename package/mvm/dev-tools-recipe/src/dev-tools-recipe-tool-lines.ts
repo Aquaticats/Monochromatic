@@ -256,6 +256,9 @@ export function linksLinesOf(pins: DevToolsRecipePins,): readonly string[] {
     '  ln --force --symbolic "$target" "$link"',
     '}',
     `link_tool ${DEV_TOOLS_NODE_DIR}/bin/node /usr/local/bin/node`,
+    // Programs started under a `PATH` of the system folders alone find Node too.
+    // CachyOS is left out: its package manager refuses a file it finds already there.
+    `if test -d /etc/apt; then link_tool ${DEV_TOOLS_NODE_DIR}/bin/node /usr/bin/node; fi`,
     `link_tool ${DEV_TOOLS_NODE_DIR}/bin/npm /usr/local/bin/npm`,
     `link_tool ${DEV_TOOLS_NODE_DIR}/bin/npx /usr/local/bin/npx`,
     `link_tool ${DEV_TOOLS_PNPM_DIR}/pnpm /usr/local/bin/pnpm`,

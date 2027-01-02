@@ -835,6 +835,16 @@ await describe({
       },
     },),
     it({
+      name: 'links Node where a PATH of the system folders alone finds it, on Ubuntu only',
+      fn: async () => {
+        /**
+         Recipe script whose links are made.
+         */
+        const { script, } = await devToolsRecipeOf({ root: REPO_ROOT, },);
+        expect(script,).toMatch(/if test -d \/etc\/apt; then link_tool \S+\/bin\/node \/usr\/bin\/node; fi/u,);
+      },
+    },),
+    it({
       name: 'leaves machine identity and host keys out of the recipe so run-commit keeps them',
       fn: async () => {
         /**
