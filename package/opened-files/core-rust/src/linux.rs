@@ -80,7 +80,6 @@ use std::sync::atomic::{
 /// ```
 use std::sync::{
     Mutex,
-    MutexGuard,
     mpsc::{
         self,
         Receiver,
@@ -155,16 +154,20 @@ use zbus::fdo::{
 /// Imports the queue and callback of received opens that every system shares.
 /// What:
 ///     `DeliveryState` holds the opens that arrived before the program's callback is registered,
-///     then hands every open to that callback in arrival order.
+///     then hands every open to that callback in arrival order;
+///     `lock_recovering` takes a lock also after a thread died holding it.
 /// Why:
 ///     The thread that reads the opens queue hands them on through it,
 ///     so a later callback takes over from an earlier one on every system.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { DeliveryState } from './delivery';
+/// import { DeliveryState, lockRecovering } from './delivery';
 /// ```
-use crate::delivery::DeliveryState;
+use crate::delivery::{
+    DeliveryState,
+    lock_recovering,
+};
 /// Imports the crate's two shared values and the platform's `Started` vocabulary.
 /// What:
 ///     `Opened` is what one open call says;
@@ -412,32 +415,6 @@ async fn send_activate(
 }
 
 /// What:
-///     `lock_or_recover` takes a mutex's guard,
-///     also after a panic poisoned the lock.
-///     `T` is the guarded type.
-/// Why:
-///     A panicking callback must not make the holder lose the receiving end or stop delivering.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function lockOrRecover<T>(mutex: Mutex<T>): T { try { return mutex.lock(); } catch (error) { return error.inner; } }
-/// ```
-fn lock_or_recover<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    // What:     `mutex.lock()` is `Ok(guard)` or `Err(poisoned)`;
-    //           `into_inner()` takes the state out of the poison error.
-    // Why:      The queue stays usable after a panic in the program's callback.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return mutex.lock(); // a JS lock has no poison state
-    // ```
-    match mutex.lock() {
-        Ok(guard) => return guard,
-        Err(poisoned) => return poisoned.into_inner(),
-    }
-}
-
-/// What:
 ///     `Holder` is the name this start holds on the session bus.
 ///     While it lives,
 ///     it serves `org.freedesktop.Application` through its bus connection,
@@ -532,7 +509,7 @@ impl Holder {
                 // ```ts
                 // const receiver = threadReceiver.lock().take();
                 // ```
-                let taken: Option<Receiver<Opened>> = lock_or_recover(&thread_receiver).take();
+                let taken: Option<Receiver<Opened>> = lock_recovering(&thread_receiver).take();
                 // What:     `Some(taken)` is the receiving end, or `None` if another call already took it.
                 // Why:      The thread of the first registration goes on and calls the new callback.
                 //
@@ -579,7 +556,7 @@ impl Holder {
                 // ```ts
                 // const receiver = this.receiver.lock();
                 // ```
-                let slot = lock_or_recover(&self.receiver);
+                let slot = lock_recovering(&self.receiver);
                 // What:     `as_ref` lends the receiving end, or yields nothing when already taken.
                 // Why:      A second `deliver_to` has nothing to drain.
                 //

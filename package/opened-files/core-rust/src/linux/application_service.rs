@@ -160,7 +160,7 @@ impl ApplicationService {
         // ```ts
         // const sender = this.opens.lock();
         // ```
-        let sender = super::lock_or_recover(&self.opens);
+        let sender = super::lock_recovering(&self.opens);
         // What:     `sender.send(opened)` fails only when the holder is gone.
         // Why:      A failed send means no program can take the open, which the log records.
         //

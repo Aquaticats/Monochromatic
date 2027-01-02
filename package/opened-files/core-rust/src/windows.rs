@@ -27,6 +27,10 @@
 /// import { DeliveryState } from '../delivery';
 /// ```
 use crate::delivery::DeliveryState;
+/// The one way this package takes a lock,
+/// also after a thread died holding it;
+/// the modules below this one take it from here.
+pub(crate) use crate::delivery::lock_recovering;
 /// Imports what one received open says and what became of a start.
 /// What:
 ///     `Opened` holds the paths and activation token;
@@ -218,32 +222,6 @@ pub(crate) struct HolderState {
     /// The COM drop target class server for the running player,
     /// absent until the player asks for it or when this holder had none.
     pub(crate) drop_target: Mutex<holder_drop_target::DropTargetSlot>,
-}
-
-/// What:
-///     `lock_recovering` takes a mutex guard and recovers the value after a panic poisoned the lock.
-///     `T` is the guarded type.
-/// Why:
-///     A panicking callback must not make the holder leak its pipe thread.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function lockLock<T>(mutex: Mutex<T>): T {
-///   try { return mutex.lock(); } catch (e) { return e.inner; }
-/// }
-/// ```
-pub(crate) fn lock_recovering<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    // What:     `match mutex.lock()` takes the guard on success or the poisoned guard's inner state.
-    // Why:      Every holder guard stays usable after a panic.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return mutex.lock();
-    // ```
-    return match mutex.lock() {
-        Ok(guard) => guard,
-        Err(poisoned) => poisoned.into_inner(),
-    };
 }
 
 /// Methods of `Holder`.
