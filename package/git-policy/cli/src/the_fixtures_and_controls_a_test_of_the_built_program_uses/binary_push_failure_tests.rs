@@ -1611,14 +1611,55 @@ fn a_held_service_push_passes_the_next_command_and_the_sweep_and_leaves_nothing_
         "the journal stays until its last record is older than A_FINISHED_RECORD_IS_READ: {}",
         journal.display()
     );
-    // Every entry of the journal and the folder itself are aged past the longest a client may read a finished record,
-    //  as `age_a_journal` does for the library controls: the binary target cannot reach that `#[cfg(test)]` helper,
-    //  so the times are set here, on the fixture's own files.
+    // Every entry of the journal and the folder itself are aged past the longest a client may read a finished record:
+    //  the modification times, and the stamp a finished record carries,
+    //  because the sweep judges a finished record by its stamp first
+    //  (`service_journal_record_age.rs`, `a_client_may_still_read_finished_batch`).
+    //  The binary target cannot reach the library controls' `age_a_journal` (`#[cfg(test)]` there),
+    //  and that helper ages only times, which is enough for the planted records of those controls
+    //  and not for the stamped records a real service writes,
+    //  so both ages are set here, on the fixture's own files,
+    //  as `binary_service_finished_record_retention_tests.rs` ages the records it plants.
     let aged_to: std::time::SystemTime = std::time::SystemTime::now()
         - git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::A_FINISHED_RECORD_IS_READ
         - Duration::from_secs(1);
-    for entry in std::fs::read_dir(journal.as_path()).expect("the journal reads").flatten() {
-        std::fs::File::open(entry.path())
+    // A boot that is not this boot's, as the retention controls plant.
+    let an_earlier_boot: &str = "0000000000000000000000000000000b";
+    let written_long_ago: git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime =
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime::read()
+            .in_boot(an_earlier_boot)
+            .rewound(
+                git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::A_FINISHED_RECORD_IS_READ
+                    + Duration::from_secs(60),
+            );
+    for entry in std::fs::read_dir(journal.as_path())
+        .expect("the journal reads")
+        .flatten()
+    {
+        let path: PathBuf = entry.path();
+        let is_finished: bool = path.extension().and_then(|extension| extension.to_str())
+            == Some(git_policy_cli::the_background_commit_helper::landing_commits::service_journal_file_names::DONE_EXTENSION);
+        if is_finished {
+            let text: String =
+                std::fs::read_to_string(path.as_path()).expect("a finished record reads");
+            let stamp_key: String = format!(
+                "{}=",
+                git_policy_cli::the_background_commit_helper::landing_commits::service_journal_record_age::STAMP_KEY
+            );
+            if git_policy_cli::the_background_commit_helper::landing_commits::service_journal_record_age::stamp_of(text.as_str()).is_some() {
+                let kept_lines: Vec<&str> = text.lines().filter(|line| !line.starts_with(stamp_key.as_str())).collect();
+                std::fs::write(
+                    path.as_path(),
+                    format!(
+                        "{}\n{}",
+                        kept_lines.join("\n"),
+                        git_policy_cli::the_background_commit_helper::landing_commits::service_journal_record_age::stamp_line(&written_long_ago)
+                    ),
+                )
+                .expect("the finished record's stamp is aged");
+            }
+        }
+        std::fs::File::open(path.as_path())
             .expect("a journal entry to age")
             .set_modified(aged_to)
             .expect("the journal entry's time is aged");
