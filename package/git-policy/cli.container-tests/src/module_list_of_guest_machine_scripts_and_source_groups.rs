@@ -88,25 +88,6 @@ pub mod guest_options_options;
 #[path = "guest_options_listing.rs"]
 pub mod guest_options_listing;
 
-/// The backend kinds,
-/// their records,
-/// hostnames and provider records.
-/// What:
-///     The module holds backend kind records,
-/// hostname rules,
-/// push destinations and virtual provider record reads (sibling module
-///     resolves the run's backend word and refuses an unsupported one).
-/// Why:
-///     Every guest step needs one backend's `mvm` words,
-/// root words and shared folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as backend from './mvm-guest-backend.ts';
-/// ```
-#[path = "guest_options_backend.rs"]
-pub mod guest_options_backend;
-
 /// Resolving the run's backend word and environment to a typed backend.
 /// What:
 ///     The module holds `resolve_guest_backend`,
@@ -348,30 +329,6 @@ pub mod rented_options_not_run_controls;
 #[path = "rented_options_summary.rs"]
 pub mod rented_options_summary;
 
-/// Rented machine commit refusal type.
-#[path = "rented_commit_error.rs"]
-pub mod rented_commit_error;
-
-/// Bounded promptless host Git queries and their test seam.
-#[path = "rented_commit_git_query.rs"]
-pub mod rented_commit_git_query;
-
-/// URL parsing subset used by anonymous remote address derivation.
-#[path = "rented_commit_url.rs"]
-pub mod rented_commit_url;
-
-/// Full commit hash recognition and anonymous remote URL derivation.
-#[path = "rented_commit_address.rs"]
-pub mod rented_commit_address;
-
-/// Single-quote shell word spelling used by checkout scripts.
-#[path = "rented_commit_shell_quote.rs"]
-pub mod rented_commit_shell_quote;
-
-/// Whether a worktree commit is already published at its remote.
-#[path = "rented_commit_published.rs"]
-pub mod rented_commit_published;
-
 /// Remote name lookup,
 /// branch holding lookup and the plain push command.
 #[path = "rented_commit_remote.rs"]
@@ -386,31 +343,9 @@ pub mod rented_commit_checkout;
 #[path = "rented_commit_source.rs"]
 pub mod rented_commit_source;
 
-/// Typed guest script refusals with their TypeScript error class names.
-#[path = "guest_script_refusal.rs"]
-pub mod guest_script_refusal;
-
-/// Backend words and folders the guest script helpers pass to `mvm`.
-#[path = "guest_script_backend_words.rs"]
-pub mod guest_script_backend_words;
-
 /// The chosen guest name and host log folder one run uses.
 #[path = "guest_script_chosen_run.rs"]
 pub mod guest_script_chosen_run;
-
-/// Node POSIX path joining and base-name lookup for host logs.
-#[path = "guest_script_host_paths.rs"]
-pub mod guest_script_host_paths;
-
-/// Time bounds,
-/// poll spacing and status constants of the guest script helpers.
-#[path = "guest_script_time_bounds.rs"]
-pub mod guest_script_time_bounds;
-
-/// Quoting,
-/// guest command lines and detached script file text.
-#[path = "guest_script_script_text.rs"]
-pub mod guest_script_script_text;
 
 /// Pulled guest arm log line,
 /// marker and text questions.
@@ -421,11 +356,6 @@ pub mod guest_script_arm_log;
 /// once per guest name and process.
 #[path = "guest_script_shared_folder.rs"]
 pub mod guest_script_shared_folder;
-
-/// Step command text,
-/// kept failed logs and failure refusals.
-#[path = "guest_script_step_ending.rs"]
-pub mod guest_script_step_ending;
 
 /// One guest script command through `mvm exec`.
 #[path = "guest_script_single_command.rs"]

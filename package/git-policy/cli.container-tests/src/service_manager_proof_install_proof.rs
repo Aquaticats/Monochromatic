@@ -13,22 +13,6 @@
 //! ```
 
 /// What:
-///  `javascript_number_to_string` prints a number the way JavaScript's `String(number)` does,
-///  `parse_javascript_number` reads a number by JavaScript's rules,
-///  and `trim_javascript_whitespace` trims both ends by JavaScript's whitespace set.
-///  Their sibling Rust's `parse` and `to_string` would word and accept different numbers.
-/// Why:
-///  the proof formats its unit count and reads the printed command answers as its TypeScript form did.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// String(units); Number(text); text.trim();
-/// ```
-use crate::rented_options_javascript_text::{
-    javascript_number_to_string,
-    parse_javascript_number,
-};
-/// What:
 ///  `INSTALL_MACHINE_UNITS` and `INSTALL_NOTES_FOLDER` size the install proof's machine and name its notes folder,
 ///  `OLDER_RELEASE` is the folder the previous Git release sits in,
 ///  and `RELEASE_FIRST_PATH` with `WORKTREE_FIRST_PATH` and `WORKTREE_SECOND_PATH` name this proof's release and two worktrees.
@@ -157,6 +141,22 @@ use crate::service_manager_proof_options::InstallProofOptions;
 /// await makeWorktrees({ machine });
 /// ```
 use crate::service_manager_proof_worktrees::make_worktrees;
+/// What:
+///  `javascript_number_to_string` prints a number the way JavaScript's `String(number)` does,
+///  `parse_javascript_number` reads a number by JavaScript's rules,
+///  and `trim_javascript_whitespace` trims both ends by JavaScript's whitespace set.
+///  Their sibling Rust's `parse` and `to_string` would word and accept different numbers.
+/// Why:
+///  the proof formats its unit count and reads the printed command answers as its TypeScript form did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// String(units); Number(text); text.trim();
+/// ```
+use git_policy_rented_try::rented_options_javascript_text::{
+    javascript_number_to_string,
+    parse_javascript_number,
+};
 /// Import the trim of both ends as JavaScript does it.
 use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 

@@ -6134,6 +6134,16 @@ files(
     sources=["package/chromapm/cli/tests/what_other_programs_read/**"],
 )
 
+files(
+    name="external_inputs_package_git-policy_rented-try",
+    sources=[
+        "package/fix-packages-after-copying-a-folder/core-rust/**",
+        "package/git-policy/cli.container-tests/**",
+        "package/git-policy/cli.fuzz/**",
+        "package/git-policy/cli/**",
+    ],
+)
+
 files(name="external_inputs_package_ide_app", sources=["rustfmt.toml"])
 
 files(

@@ -34,7 +34,7 @@ use crate::guest_execution_program_runner::{
 /// ```ts
 /// import type { GuestStepCommandRequest } from './mvm-guest-step-command-the-step-ending.ts';
 /// ```
-use crate::guest_script_step_ending::{
+use git_policy_rented_try::guest_script_step_ending::{
     GuestHostCommandAnswer,
     GuestHostCommandRequest,
     GuestQuietCommandRequest,
@@ -50,7 +50,7 @@ use crate::guest_script_step_ending::{
 /// ```ts
 /// throw new GuestDriverError(message);
 /// ```
-use crate::guest_script_refusal::GuestScriptRefusal;
+use git_policy_rented_try::guest_script_refusal::GuestScriptRefusal;
 
 /// Run one step command and answer the status it exited with.
 ///

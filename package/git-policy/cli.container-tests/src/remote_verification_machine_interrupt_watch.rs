@@ -48,12 +48,6 @@ use rustix::process::{
 
 /// Import the signal enum that names the three terminating signals and converts a raw number to one.
 use crate::guest_execution_live_steps::InterruptSignal;
-/// Import the guest backend record and its helpers that name the standing machine's provider for the notice.
-use crate::guest_options_backend::{
-    GuestBackend,
-    machine_provider_name_of,
-    provider_records_folder,
-};
 /// Import the guest facts record naming the guest the notice names.
 use crate::guest_options_guest_facts::GuestFacts;
 /// Import the shared line builder that spells the interrupt notice.
@@ -62,6 +56,12 @@ use crate::remote_machine_interrupt_notice::interrupt_notice_line;
 use crate::remote_verdict_machine_operations::RemoteGateWatch;
 /// Import the shared line builder that spells the interrupt notice and its delete command.
 use crate::remote_verification_machine_interrupt_end::end_the_machines;
+/// Import the guest backend record and its helpers that name the standing machine's provider for the notice.
+use git_policy_rented_try::guest_options_backend::{
+    GuestBackend,
+    machine_provider_name_of,
+    provider_records_folder,
+};
 
 unsafe extern "C" {
     /// Install or restore one signal action and answer the previous action.

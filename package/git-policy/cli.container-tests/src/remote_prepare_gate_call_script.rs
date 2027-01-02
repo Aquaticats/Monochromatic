@@ -10,43 +10,6 @@
 //! export function gateCallPrepareScriptOf({ pins, fetchedCommit }): string {}
 //! ```
 
-/// Import where the dev tools image keeps its Git and its rustup homes,
-/// and the image marker's log line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { remote_prepare_dev_tools } from './remote_prepare_dev_tools';
-/// ```
-use crate::remote_prepare_dev_tools::{
-    DEV_TOOLS_GIT_PREFIX,
-    DEV_TOOLS_RUSTUP_HOME,
-};
-/// Import the account,
-/// its homes and the releases the lines name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { remote_prepare_downloaded_release_constants } from './remote_prepare_downloaded_release_constants';
-/// ```
-use crate::remote_prepare_downloaded_release_constants::{
-    RENTED_ACCOUNT_HOME,
-    RENTED_GIT_RELEASE,
-    RENTED_MACHINE_ACCOUNT,
-    RENTED_MACHINE_ROOT,
-};
-/// Import the install lines the two preparations share.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { remote_prepare_downloaded_release_lines } from './remote_prepare_downloaded_release_lines';
-/// ```
-use crate::remote_prepare_downloaded_release_lines::{
-    git_lfs_lines_of,
-    git_manual_pages_lines_of,
-    pants_lines_of,
-    pnpm_lines_of,
-    pwsh_lines_of,
-};
 /// Import the gate's own pieces.
 ///
 /// In TS you'd write (pseudocode):
@@ -68,43 +31,6 @@ use crate::remote_prepare_gate_script_words::{
     ACCOUNT_WORDS,
     RENTED_GATE_TIMELINE,
 };
-/// Import where the machine's checkout stands.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { RENTED_REPOSITORY_DIR } from './remote_prepare_machine_constants';
-/// ```
-use crate::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR;
-/// Import the lines of the round's own preparation,
-/// which this one orders anew.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { remote_prepare_prepare_script } from './remote_prepare_prepare_script';
-/// ```
-use crate::remote_prepare_prepare_script::{
-    PACKAGE_EXPORT_LINES,
-    btrfs_lines_of,
-    end_lines_of,
-    git_lines_of,
-    head_lines_of,
-    machine_root_lines_of,
-    package_lines_of,
-};
-/// Import the pinned releases.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { RentedMachinePins } from './remote_prepare_release_types';
-/// ```
-use crate::remote_prepare_release_types::RentedMachinePins;
-/// Import the Rust toolchain lines.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { rust_toolchain_lines_of } from './remote_prepare_rust_toolchain_lines';
-/// ```
-use crate::remote_prepare_rust_toolchain_lines::rust_toolchain_lines_of;
 /// Import the step functions of a rented machine script.
 ///
 /// In TS you'd write (pseudocode):
@@ -128,13 +54,6 @@ use crate::rented_commit_checkout::{
     CommitCheckoutOptions,
     commit_checkout_lines_of,
 };
-/// Import the bound of one Git command.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { GIT_DEADLINE_MILLISECONDS } from './rented_commit_git_query';
-/// ```
-use crate::rented_commit_git_query::GIT_DEADLINE_MILLISECONDS;
 /// Import the commit a call fetches.
 ///
 /// In TS you'd write (pseudocode):
@@ -142,6 +61,87 @@ use crate::rented_commit_git_query::GIT_DEADLINE_MILLISECONDS;
 /// import { RentedFetchedCommit } from './rented_commit_source';
 /// ```
 use crate::rented_commit_source::RentedFetchedCommit;
+/// Import where the dev tools image keeps its Git and its rustup homes,
+/// and the image marker's log line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remote_prepare_dev_tools } from './remote_prepare_dev_tools';
+/// ```
+use git_policy_rented_try::remote_prepare_dev_tools::{
+    DEV_TOOLS_GIT_PREFIX,
+    DEV_TOOLS_RUSTUP_HOME,
+};
+/// Import the account,
+/// its homes and the releases the lines name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remote_prepare_downloaded_release_constants } from './remote_prepare_downloaded_release_constants';
+/// ```
+use git_policy_rented_try::remote_prepare_downloaded_release_constants::{
+    RENTED_ACCOUNT_HOME,
+    RENTED_GIT_RELEASE,
+    RENTED_MACHINE_ACCOUNT,
+    RENTED_MACHINE_ROOT,
+};
+/// Import the install lines the two preparations share.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remote_prepare_downloaded_release_lines } from './remote_prepare_downloaded_release_lines';
+/// ```
+use git_policy_rented_try::remote_prepare_downloaded_release_lines::{
+    git_lfs_lines_of,
+    git_manual_pages_lines_of,
+    pants_lines_of,
+    pnpm_lines_of,
+    pwsh_lines_of,
+};
+/// Import where the machine's checkout stands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RENTED_REPOSITORY_DIR } from './remote_prepare_machine_constants';
+/// ```
+use git_policy_rented_try::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR;
+/// Import the lines of the round's own preparation,
+/// which this one orders anew.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remote_prepare_prepare_script } from './remote_prepare_prepare_script';
+/// ```
+use git_policy_rented_try::remote_prepare_prepare_script::{
+    PACKAGE_EXPORT_LINES,
+    btrfs_lines_of,
+    end_lines_of,
+    git_lines_of,
+    head_lines_of,
+    machine_root_lines_of,
+    package_lines_of,
+};
+/// Import the pinned releases.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RentedMachinePins } from './remote_prepare_release_types';
+/// ```
+use git_policy_rented_try::remote_prepare_release_types::RentedMachinePins;
+/// Import the Rust toolchain lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { rust_toolchain_lines_of } from './remote_prepare_rust_toolchain_lines';
+/// ```
+use git_policy_rented_try::remote_prepare_rust_toolchain_lines::rust_toolchain_lines_of;
+/// Import the bound of one Git command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GIT_DEADLINE_MILLISECONDS } from './rented_commit_git_query';
+/// ```
+use git_policy_rented_try::rented_commit_git_query::GIT_DEADLINE_MILLISECONDS;
 
 /// What:
 ///  `commit_fetch_beside_lines_of` returns the lines that fetch and check out the call's commit
