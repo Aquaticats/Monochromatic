@@ -354,6 +354,43 @@ fn connect_to_server(
 }
 
 /// What:
+///  Connects to a server that may still be starting or may have a full place list.
+/// Why:
+///  a fresh child binds after its process starts,
+///  and a setup step must wait for it within the bound.
+fn connect_until_ready(
+    address: &connection_between_a_client_and_its_server::connection::Address,
+    deadline: Instant,
+) -> io::Result<Connection> {
+    loop {
+        let remaining: Duration = match deadline.checked_duration_since(Instant::now()) {
+            Some(remaining) if !remaining.is_zero() => remaining,
+            _ => {
+                return Err(io::Error::new(
+                    io::ErrorKind::TimedOut,
+                    "the bound ran out before the server took a connection",
+                ));
+            }
+        };
+        match connect_to_server(address, remaining) {
+            Ok(connection) => return Ok(connection),
+            Err(error)
+                if error.kind() == io::ErrorKind::WouldBlock
+                    || error.kind() == io::ErrorKind::ConnectionRefused
+                    || error.kind() == io::ErrorKind::NotFound =>
+            {
+                let left: Duration = deadline.saturating_duration_since(Instant::now());
+                if left.is_zero() {
+                    return Err(error);
+                }
+                std::thread::sleep(left.min(RETRY_PAUSE));
+            }
+            Err(error) => return Err(error),
+        }
+    }
+}
+
+/// What:
 ///  Runs the shared check against a fresh small server built on `serve_until_end`.
 /// Why:
 ///  one check holds all six states,
@@ -406,41 +443,18 @@ fn a_small_server_on_serve_until_end_passes_the_shared_check_in_all_six_states()
         let deadline: Instant = Instant::now() + time_left;
         let mut held: Vec<Connection> = Vec::new();
         for _ in 0..SERVES_AT_ONCE {
-            loop {
-                let remaining: Duration = match deadline.checked_duration_since(Instant::now()) {
-                    Some(remaining) if !remaining.is_zero() => remaining,
-                    _ => {
-                        return Err(io::Error::new(
-                            io::ErrorKind::TimedOut,
-                            "the bound ran out before a working client connected",
-                        ));
-                    }
-                };
-                match connect_to_server(&work_address, remaining) {
-                    Ok(mut connection) => {
-                        send_build(&mut connection, &work_build)?;
-                        let answer = receive_answer(&mut connection)?;
-                        if answer != Some(BuildAnswer::Same) {
-                            return Err(io::Error::new(
-                                io::ErrorKind::InvalidData,
-                                "the server did not take the working client",
-                            ));
-                        }
-                        connection.set_read_limit(remaining)?;
-                        Write::write_all(&mut connection, b"stick\n")?;
-                        held.push(connection);
-                        break;
-                    }
-                    Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
-                        let left: Duration = deadline.saturating_duration_since(Instant::now());
-                        if left.is_zero() {
-                            return Err(error);
-                        }
-                        std::thread::sleep(left.min(RETRY_PAUSE));
-                    }
-                    Err(error) => return Err(error),
-                }
+            let mut connection: Connection = connect_until_ready(&work_address, deadline)?;
+            send_build(&mut connection, &work_build)?;
+            let answer = receive_answer(&mut connection)?;
+            if answer != Some(BuildAnswer::Same) {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "the server did not take the working client",
+                ));
             }
+            connection.set_read_limit(Duration::from_secs(60))?;
+            Write::write_all(&mut connection, b"stick\n")?;
+            held.push(connection);
         }
         return Ok(Box::new(held) as Box<dyn Any>);
     };
@@ -451,38 +465,16 @@ fn a_small_server_on_serve_until_end_passes_the_shared_check_in_all_six_states()
     };
     let ask_to_end = move |time_left: Duration| -> io::Result<()> {
         let deadline: Instant = Instant::now() + time_left;
-        loop {
-            let remaining: Duration = match deadline.checked_duration_since(Instant::now()) {
-                Some(remaining) if !remaining.is_zero() => remaining,
-                _ => {
-                    return Err(io::Error::new(
-                        io::ErrorKind::TimedOut,
-                        "the bound ran out before the other build connected",
-                    ));
-                }
-            };
-            match connect_to_server(&end_address, remaining) {
-                Ok(mut connection) => {
-                    send_build(&mut connection, &other_build)?;
-                    let answer = receive_answer(&mut connection)?;
-                    if answer != Some(BuildAnswer::GiveWay) {
-                        return Err(io::Error::new(
-                            io::ErrorKind::InvalidData,
-                            "the server did not give way to the other build",
-                        ));
-                    }
-                    return Ok(());
-                }
-                Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
-                    let left: Duration = deadline.saturating_duration_since(Instant::now());
-                    if left.is_zero() {
-                        return Err(error);
-                    }
-                    std::thread::sleep(left.min(RETRY_PAUSE));
-                }
-                Err(error) => return Err(error),
-            }
+        let mut connection: Connection = connect_until_ready(&end_address, deadline)?;
+        send_build(&mut connection, &other_build)?;
+        let answer = receive_answer(&mut connection)?;
+        if answer != Some(BuildAnswer::GiveWay) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "the server did not give way to the other build",
+            ));
         }
+        return Ok(());
     };
     let server = ServerUnderCheck {
         start: &start,
