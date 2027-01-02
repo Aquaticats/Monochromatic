@@ -36,12 +36,26 @@
 //!   the IDE artifacts and the Android cross-compilation.
 //! - `closure_probe.rs`:
 //!   machine prerequisite checks of the closure check.
+//! - `closure_shared.rs`:
+//!   the numbered shared target folders,
+//!   their locks and the old-compiler cleanup.
+//! - `closure_shared_hash.rs`:
+//!   the rule library's build-input hash and hash folder path.
+//! - `closure_shared_build.rs`:
+//!   the rule library's one cargo build and its copied `--lib-path` file.
+//! - `closure_shared_library.rs`:
+//!   one run's lease of the shared target folder and its built rule library.
 //! - `closure_cargo.rs`:
 //!   the `cargo` processes of the closure check.
 //! - `closure_driver_probe.rs`:
 //!   where this machine keeps its Dylint driver and what it reports about the driver and the cargo cache.
 //! - `closure_driver.rs`:
 //!   the offline check that the Dylint driver exists or can be built from the cargo cache.
+//! - `closure_driver_gaps.rs`:
+//!   the driver verdict for each library and the compiler facts it records.
+//! - `closure_step_shared.rs`:
+//!   one package's shared target folder,
+//!   built library and one-time driver build.
 //! - `closure_step_package.rs`:
 //!   one package's outcome of the closure check,
 //!   with the skip and failure words it carries.
@@ -64,6 +78,8 @@ mod closure_cargo;
 mod closure_cargo_dependencies;
 /// The offline check that the Dylint driver exists or can be built from the cargo cache.
 mod closure_driver;
+/// The driver verdict for each library and the compiler facts it records.
+mod closure_driver_gaps;
 /// Where this machine keeps its Dylint driver,
 ///  and what it reports about the driver and the cargo cache.
 mod closure_driver_probe;
@@ -92,11 +108,23 @@ mod closure_probe_ghostty;
 mod closure_probe_platform;
 /// Cargo's JSON records read into closure-check reports.
 mod closure_report;
+/// The numbered shared target folders,
+/// their locks and the old-compiler cleanup.
+mod closure_shared;
+/// The rule library's one cargo build and its copied `--lib-path` file.
+mod closure_shared_build;
+/// The rule library's build-input hash and hash folder path.
+mod closure_shared_hash;
+/// One run's lease of the shared target folder and its built rule library.
+mod closure_shared_library;
 /// The closure check as a step of a lint run.
 mod closure_step;
 /// One package's outcome of the closure check,
 ///  with the skip and failure words it carries.
 mod closure_step_package;
+/// One package's shared target folder,
+/// built library and one-time driver build.
+mod closure_step_shared;
 
 /// The diagnostic code the closure check reports,
 ///  exported so the executable's black-box tests need not repeat the string.
