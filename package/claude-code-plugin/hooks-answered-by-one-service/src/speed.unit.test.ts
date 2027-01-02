@@ -46,8 +46,8 @@ const QUESTIONS_PER_ROUND = 50;
  Most the service's fastest fifty-question turn may take, as a multiple of one guard start.
 
  The command hook costs two guard starts for the same fifty questions, so 2 is the same limit as before.
- Measured 2027-01-02T04:09:35-05:00 at load average 77.9, 65.2, 57.8:
- ratios of fifty questions to two guard starts were 0.20, 0.09 and 0.07.
+ Measured 2027-01-02T00:14:32-05:00 at load average 50.12, 47.39, 45.38:
+ fifty questions took 0.14 times one guard start, 8.2 ms against 58.6 ms in the fastest of five turns each, with rounds from 0.05 to 0.27 times.
  */
 const MOST_TIMES_ONE_GUARD_START = 2;
 
