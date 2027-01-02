@@ -4,14 +4,11 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
-  ALT_CWD_PREFIX,
-  CWD_PREFIX,
   DEDUP_THRESHOLD,
-  HOME_DIR,
   MAX_LINE_LENGTH,
   MAX_REPEATED_CHARS,
   PATH_PREFIX_ABSENT,
-  REAL_HOME_DIR,
+  pathCollapseContextOf,
 } from './filter-patterns.ts';
 import {
   COLLAPSE_THRESHOLD,
@@ -23,6 +20,14 @@ import {
   shouldStripLine,
   truncateLine,
 } from './filter-transforms.ts';
+
+/**
+ Path context of this test process, the folder and home its transforms read.
+ */
+const PATH_CONTEXT = await pathCollapseContextOf({
+  cwd: process.cwd(),
+  ...(process.env.HOME === undefined ? {} : { home: process.env.HOME, }),
+},);
 
 await describe({
   name: 'filter-transforms',
@@ -186,46 +191,46 @@ await describe({
         it({
           name: 'collapses a line-initial working-directory path to a relative path',
           fn: async () => {
-            if (CWD_PREFIX === PATH_PREFIX_ABSENT) {
+            if (PATH_CONTEXT.cwdPrefix === PATH_PREFIX_ABSENT) {
               // No working directory was resolvable here; the contract is to leave the line alone.
-              expect(collapseCwdPaths('/repo/src/index.ts',),)
+              expect(collapseCwdPaths({ line: '/repo/src/index.ts', context: PATH_CONTEXT }),)
                 .toBe('/repo/src/index.ts',);
               return;
             }
-            expect(collapseCwdPaths(`${CWD_PREFIX}src/index.ts`,),)
+            expect(collapseCwdPaths({ line: `${PATH_CONTEXT.cwdPrefix}src/index.ts`, context: PATH_CONTEXT }),)
               .toBe('src/index.ts',);
           },
         },),
         it({
           name: 'collapses the alternate working-directory spelling',
           fn: async () => {
-            if (ALT_CWD_PREFIX === PATH_PREFIX_ABSENT) {
+            if (PATH_CONTEXT.altCwdPrefix === PATH_PREFIX_ABSENT) {
               // The working directory has one spelling here, so only the primary prefix can match.
-              expect(collapseCwdPaths('/repo/src/index.ts',),)
+              expect(collapseCwdPaths({ line: '/repo/src/index.ts', context: PATH_CONTEXT }),)
                 .toBe('/repo/src/index.ts',);
               return;
             }
-            expect(collapseCwdPaths(`${ALT_CWD_PREFIX}src/index.ts`,),)
+            expect(collapseCwdPaths({ line: `${PATH_CONTEXT.altCwdPrefix}src/index.ts`, context: PATH_CONTEXT }),)
               .toBe('src/index.ts',);
           },
         },),
         it({
           name: 'leaves a mid-line working-directory path alone',
           fn: async () => {
-            if (CWD_PREFIX === PATH_PREFIX_ABSENT) {
-              expect(collapseCwdPaths('/repo/src/index.ts',),)
+            if (PATH_CONTEXT.cwdPrefix === PATH_PREFIX_ABSENT) {
+              expect(collapseCwdPaths({ line: '/repo/src/index.ts', context: PATH_CONTEXT }),)
                 .toBe('/repo/src/index.ts',);
               return;
             }
-            expect(collapseCwdPaths(`error at ${CWD_PREFIX}src/index.ts`,),)
-              .toBe(`error at ${CWD_PREFIX}src/index.ts`,);
+            expect(collapseCwdPaths({ line: `error at ${PATH_CONTEXT.cwdPrefix}src/index.ts`, context: PATH_CONTEXT }),)
+              .toBe(`error at ${PATH_CONTEXT.cwdPrefix}src/index.ts`,);
           },
         },),
         it({
           name: 'leaves a prefix-adjacent sibling directory alone',
           fn: async () => {
-            if (CWD_PREFIX === PATH_PREFIX_ABSENT) {
-              expect(collapseCwdPaths('/repo-other/file.ts',),)
+            if (PATH_CONTEXT.cwdPrefix === PATH_PREFIX_ABSENT) {
+              expect(collapseCwdPaths({ line: '/repo-other/file.ts', context: PATH_CONTEXT }),)
                 .toBe('/repo-other/file.ts',);
               return;
             }
@@ -233,15 +238,15 @@ await describe({
              Working-directory prefix without its trailing separator, so a
              sibling directory can be built that only shares the leading path.
              */
-            const withoutTrailingSep = CWD_PREFIX.endsWith('/',)
-              ? CWD_PREFIX.slice(
+            const withoutTrailingSep = PATH_CONTEXT.cwdPrefix.endsWith('/',)
+              ? PATH_CONTEXT.cwdPrefix.slice(
                 0,
                 -1,
               )
-              : CWD_PREFIX;
-            expect(collapseCwdPaths(`${CWD_PREFIX}../sibling/file.ts`,),)
+              : PATH_CONTEXT.cwdPrefix;
+            expect(collapseCwdPaths({ line: `${PATH_CONTEXT.cwdPrefix}../sibling/file.ts`, context: PATH_CONTEXT }),)
               .toBe('../sibling/file.ts',);
-            expect(collapseCwdPaths(`${withoutTrailingSep}-other/file.ts`,),)
+            expect(collapseCwdPaths({ line: `${withoutTrailingSep}-other/file.ts`, context: PATH_CONTEXT }),)
               .toBe(`${withoutTrailingSep}-other/file.ts`,);
           },
         },),
@@ -254,38 +259,38 @@ await describe({
         it({
           name: 'collapses a line-initial home path to the tilde shorthand',
           fn: async () => {
-            if (HOME_DIR === PATH_PREFIX_ABSENT) {
-              expect(collapseHomePaths('/elsewhere/notes.md',),)
+            if (PATH_CONTEXT.homePrefix === PATH_PREFIX_ABSENT) {
+              expect(collapseHomePaths({ line: '/elsewhere/notes.md', context: PATH_CONTEXT }),)
                 .toBe('/elsewhere/notes.md',);
               return;
             }
-            expect(collapseHomePaths(`${HOME_DIR}/notes.md`,),)
+            expect(collapseHomePaths({ line: `${PATH_CONTEXT.homePrefix}/notes.md`, context: PATH_CONTEXT }),)
               .toBe('~/notes.md',);
           },
         },),
         it({
           name: 'collapses the symlink-resolved home spelling',
           fn: async () => {
-            if (REAL_HOME_DIR === PATH_PREFIX_ABSENT) {
+            if (PATH_CONTEXT.realHomePrefix === PATH_PREFIX_ABSENT) {
               // `$HOME` is already canonical, so there is no second spelling to match.
-              expect(collapseHomePaths('/elsewhere/notes.md',),)
+              expect(collapseHomePaths({ line: '/elsewhere/notes.md', context: PATH_CONTEXT }),)
                 .toBe('/elsewhere/notes.md',);
               return;
             }
-            expect(collapseHomePaths(`${REAL_HOME_DIR}/notes.md`,),)
+            expect(collapseHomePaths({ line: `${PATH_CONTEXT.realHomePrefix}/notes.md`, context: PATH_CONTEXT }),)
               .toBe('~/notes.md',);
           },
         },),
         it({
           name: 'leaves a mid-line home path alone',
           fn: async () => {
-            if (HOME_DIR === PATH_PREFIX_ABSENT) {
-              expect(collapseHomePaths('/elsewhere/notes.md',),)
+            if (PATH_CONTEXT.homePrefix === PATH_PREFIX_ABSENT) {
+              expect(collapseHomePaths({ line: '/elsewhere/notes.md', context: PATH_CONTEXT }),)
                 .toBe('/elsewhere/notes.md',);
               return;
             }
-            expect(collapseHomePaths(`read ${HOME_DIR}/notes.md`,),)
-              .toBe(`read ${HOME_DIR}/notes.md`,);
+            expect(collapseHomePaths({ line: `read ${PATH_CONTEXT.homePrefix}/notes.md`, context: PATH_CONTEXT }),)
+              .toBe(`read ${PATH_CONTEXT.homePrefix}/notes.md`,);
           },
         },),
       ],

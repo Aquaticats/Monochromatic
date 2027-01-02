@@ -300,6 +300,7 @@ fn run_guest_ssh(
         deadline_ms: Option::None,
         quiet_wait_ms: Option::None,
         abort: Some(&mut should_abort),
+        on_first_output: Option::None,
         stdout: StdoutSink::ForwardTo(host.who.clone()),
         stderr: StderrSink::Collected {
             forward_to: Some(host.who.clone()),
