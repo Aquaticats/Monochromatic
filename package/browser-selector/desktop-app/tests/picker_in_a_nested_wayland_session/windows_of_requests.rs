@@ -49,39 +49,6 @@ use crate::running_server::answer;
 /// import { report } from './running_server.ts';
 /// ```
 use crate::running_server::report;
-/// One end of a conversation.
-/// What:
-///     `Connection` of the library.
-/// Why:
-///     A helper asks which of two has an answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Connection } from '@monochromatic-dev/browser-selector/connection';
-/// ```
-use browser_selector_shared_by_client_and_server::connection_between_client_and_server::Connection;
-/// Read one message.
-/// What:
-///     `read_message` of the message format.
-/// Why:
-///     The same helper reads without waiting long.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readMessage } from '@monochromatic-dev/browser-selector/messages';
-/// ```
-use browser_selector_shared_by_client_and_server::messages_between_client_and_server::read_message;
-/// Write one message.
-/// What:
-///     `write_message` of the message format.
-/// Why:
-///     The same test sends a message that no report type can write.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { writeMessage } from '@monochromatic-dev/browser-selector/messages';
-/// ```
-use browser_selector_shared_by_client_and_server::messages_between_client_and_server::write_message;
 /// The answers.
 /// What:
 ///     `Answer` of the library's shared module.
@@ -104,6 +71,39 @@ use browser_selector_shared_by_client_and_server::requests_and_answers_of_client
 /// import type { Report } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
 use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Report;
+/// One end of a conversation.
+/// What:
+///     `Connection` of the library.
+/// Why:
+///     A helper asks which of two has an answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Connection } from '@monochromatic-dev/browser-selector/connection';
+/// ```
+use connection_between_a_client_and_its_server::connection::Connection;
+/// Read one message.
+/// What:
+///     `read_message` of the message format.
+/// Why:
+///     The same helper reads without waiting long.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readMessage } from '@monochromatic-dev/browser-selector/messages';
+/// ```
+use connection_between_a_client_and_its_server::messages::read_message;
+/// Write one message.
+/// What:
+///     `write_message` of the message format.
+/// Why:
+///     The same test sends a message that no report type can write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeMessage } from '@monochromatic-dev/browser-selector/messages';
+/// ```
+use connection_between_a_client_and_its_server::messages::write_message;
 /// A length of time.
 /// What:
 ///     `Duration` is a span of time with its unit in the type.
