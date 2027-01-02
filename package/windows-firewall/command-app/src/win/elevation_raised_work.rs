@@ -6,16 +6,20 @@
 //!     so the raised copy keeps saying it is alive instead of falling silent.
 
 /// What:
-///     `crate::confirmed_check::ElevatedResult` is one frame sent back to the console.
+///     `crate::confirmed_check::{ ElevatedResult, encode_elevated_result }` are one frame sent back
+///     to the console and its JSON encoder.
 /// Why:
 ///     The worker loop writes progress,
 ///     heartbeats and the final result as this value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ElevatedResult } from '../confirmed_check.ts';
+/// import { ElevatedResult, encodeElevatedResult } from '../confirmed_check.ts';
 /// ```
-use crate::confirmed_check::ElevatedResult;
+use crate::confirmed_check::{
+    ElevatedResult,
+    encode_elevated_result,
+};
 /// What:
 ///     `crate::setup_run::SetupProgressEvent` is one progress event the setup worker reports.
 /// Why:
@@ -62,18 +66,15 @@ use std::sync::mpsc::{
 /// ```
 use std::time::Duration;
 /// What:
-///     `wfwc_service_messages::{ encode_elevated_result, write_frame }` encode and send one result frame.
+///     `wfwc_service_messages::write_frame` sends one encoded result frame.
 /// Why:
 ///     Every raised result reaches the console in the shared length-prefixed frame format.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { encodeElevatedResult, writeFrame } from 'wfwc-service-messages';
+/// import { writeFrame } from 'wfwc-service-messages';
 /// ```
-use wfwc_service_messages::{
-    encode_elevated_result,
-    write_frame,
-};
+use wfwc_service_messages::write_frame;
 
 /// What:
 ///     `HEARTBEAT_SECONDS` is the longest quiet wait before the raised part sends a heartbeat.
