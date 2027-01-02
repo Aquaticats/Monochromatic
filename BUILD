@@ -6647,8 +6647,8 @@ files(
         "package/cargo-shadow/cli/Cargo.lock",
         "package/cargo-shadow/cli/Cargo.toml",
         "package/cargo-shadow/cli/a/Cargo.toml",
-        "package/git-policy/cli.container-tests/src/remote_prepare_downloaded_release_constants.rs",
-        "package/git-policy/cli.container-tests/src/remote_prepare_machine_constants.rs",
+        "package/git-policy/rented-try/src/remote_prepare_downloaded_release_constants.rs",
+        "package/git-policy/rented-try/src/remote_prepare_machine_constants.rs",
         "package/zfs/request-to-openzfs-kernel-device/e2e/prepare-the-ubuntu-guest-install.ts",
     ],
 )
@@ -6695,7 +6695,7 @@ files(
 )
 
 files(
-    name="external_inputs_package_mvm_run-commit-rust",
+    name="external_inputs_package_run-commit_core-rust",
     sources=[
         "package/mvm/dev-tools-recipe/src/**/*.ts",
         "package/mvm/machine-traces/src/**",
