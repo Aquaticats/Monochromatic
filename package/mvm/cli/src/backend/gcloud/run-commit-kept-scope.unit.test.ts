@@ -124,7 +124,7 @@ async function installStandIns(state: StandIns,): Promise<Record<string, string>
       '  [ "$a" = "--" ] && break',
       '  printf " %s" "$a" >> "$FAKE_STATE/calls"',
       'done',
-      'printf "\\n" >> "$FAKE_STATE/calls"',
+      String.raw`printf "\n" >> "$FAKE_STATE/calls"`,
       'if [ -f "$FAKE_STATE/leaves" ]; then',
       '  : > "$FAKE_STATE/state/active"',
       'fi',
@@ -139,7 +139,7 @@ async function installStandIns(state: StandIns,): Promise<Record<string, string>
     body: [
       'printf "systemctl" >> "$FAKE_STATE/calls"',
       'for a in "$@"; do printf " %s" "$a" >> "$FAKE_STATE/calls"; done',
-      'printf "\\n" >> "$FAKE_STATE/calls"',
+      String.raw`printf "\n" >> "$FAKE_STATE/calls"`,
       'command=""',
       'for a in "$@"; do',
       '  case "$a" in',
@@ -152,7 +152,7 @@ async function installStandIns(state: StandIns,): Promise<Record<string, string>
       '    exit 3',
       '    ;;',
       '  show)',
-      '    printf "/../../../../%s\\n" "${FAKE_STATE#/}"',
+      String.raw`    printf "/../../../../%s\n" "$FAKE_STATE"`,
       '    ;;',
       '  stop)',
       '    if [ ! -f "$FAKE_STATE/state/stays_active" ] && [ -f "$FAKE_STATE/state/stop_ends" ]; then',
@@ -194,7 +194,7 @@ async function runWords({
   readonly words: readonly string[];
 },): Promise<{
   readonly calls: readonly string[];
-  readonly status: number | null;
+  readonly status: number;
   readonly stderr: string;
 }> {
   /**
@@ -231,6 +231,8 @@ async function runWords({
     .filter(function nonEmpty(line,) {
       return line !== '';
     },);
+  if (result.status === null)
+    throw new Error('the stand-in words did not exit with a status',);
   return {
     calls,
     status: result.status,

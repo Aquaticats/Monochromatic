@@ -86,12 +86,17 @@ const KEPT_SCOPE_STOP_TIMEOUT_SECONDS: number = 5;
 const KEPT_SCOPE_POLL_ROUNDS: number = 50;
 
 /**
+ Milliseconds in one second.
+ */
+const MILLISECONDS_PER_SECOND: number = 1_000;
+
+/**
  Line the guest script prints when it cannot end the scope within
  {@link KEPT_SCOPE_END_BOUND_MS},
  naming how many processes were still there.
  */
 const KEPT_SCOPE_NOT_ENDED_LINE: string =
-  `printf 'mvm: could not end %s processes of the last command within ${String(KEPT_SCOPE_END_BOUND_MS / 1_000,)} seconds, so this machine is not used again\\n' "$mvm_kept_left" >&2`;
+  `printf 'mvm: could not end %s processes of the last command within ${String(KEPT_SCOPE_END_BOUND_MS / MILLISECONDS_PER_SECOND,)} seconds, so this machine is not used again\\n' "$mvm_kept_left" >&2`;
 
 /**
  Line the guest script prints when no scope can be made at all.

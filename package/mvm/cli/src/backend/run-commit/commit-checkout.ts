@@ -209,6 +209,18 @@ export function runCommitScriptOf({
  The guest script that brings a kept machine's existing checkout to the asked
  commit, without the toolchain preparation a first run gave the machine.
 
+ The script runs as the account that starts it and first gives the checkout
+ to that account, so a checkout an `--as-normal-user` command left to the
+ normal account comes back to this script's account.
+ The script does not give the checkout back to the normal account:
+ giving it back is the caller's work, through `normalUserOwnershipLinesOf`
+ in `normal-user.ts`, as the setup phase of `runCommitSetupScriptOf` runs
+ those lines when it asks for `--as-normal-user`.
+ A caller that refreshes a kept checkout and then runs its command as the
+ normal account runs `runCommitSetupScriptOf` with `asNormalUser` after this
+ script and before the command script, so the ownership lines stand between
+ refresh and command.
+
  @param source - commit hash and anonymous remote URL
 
  @param repositoryDir - folder inside the machine holding the checkout
@@ -236,8 +248,17 @@ export function runCommitRefreshScriptOf({
   readonly repositoryDir?: string;
   readonly home?: string;
 },): string {
+  /**
+   Quoted repository folder.
+   */
   const dir = posixQuotedWord(repositoryDir,);
+  /**
+   Quoted full commit hash.
+   */
   const commit = posixQuotedWord(source.commit,);
+  /**
+   Quoted anonymous remote URL.
+   */
   const url = posixQuotedWord(source.remoteUrl,);
   return [
     'set -eu',
