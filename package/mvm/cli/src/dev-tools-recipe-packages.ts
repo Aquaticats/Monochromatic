@@ -192,6 +192,9 @@ export const DEV_TOOLS_CACHYOS_WINDOWS_TARGET_PACKAGES: readonly string[] = [
  */
 export const DEV_TOOLS_QML_PACKAGES: readonly string[] = [
   'qml-qt6',
+  'qml6-module-qtqml',
+  'qml6-module-qtqml-models',
+  'qml6-module-qtqml-workerscript',
   'qml6-module-qtquick',
   'qml6-module-qtquick-window',
 ];
