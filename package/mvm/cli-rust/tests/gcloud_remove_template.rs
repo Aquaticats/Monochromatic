@@ -37,6 +37,7 @@ use gcloud_remove_template_support::{
     Sandbox,
     TRAP_NODE_STATUS,
     TestServer,
+    RecordedRequest,
     WorldSeed,
     ZONE,
     check_both,
@@ -46,6 +47,7 @@ use gcloud_remove_template_support::{
     has_disk,
     labelled_disk,
     labelled_instance,
+    listings_overlapped,
     make_sandbox,
     program_command,
     start_server,
@@ -290,7 +292,7 @@ fn removes_the_kept_template_disk_and_says_what_it_removed() {
         1
     );
     assert_eq!(count_requests(&compared.rust_server, "POST", "/wait"), 1);
-    assert_eq!(count_requests(&compared.rust_server, "GET", "/disks"), 4);
+    assert_eq!(count_requests(&compared.rust_server, "GET", "/disks"), 3);
     assert_eq!(
         count_requests(&compared.rust_server, "GET", "/instances"),
         1
@@ -524,7 +526,7 @@ fn refuses_when_no_disk_holds_the_name() {
         count_requests(&compared.rust_server, "DELETE", "/disks/"),
         0
     );
-    assert_eq!(count_requests(&compared.rust_server, "GET", "/disks"), 3);
+    assert_eq!(count_requests(&compared.rust_server, "GET", "/disks"), 1);
     assert_eq!(
         count_requests(&compared.rust_server, "GET", "/instances"),
         1
@@ -676,5 +678,96 @@ fn hands_over_when_the_sign_in_cannot_be_read() {
             .expect("the request log must lock")
             .is_empty(),
         "no request may leave before the hand-over"
+    );
+}
+
+/// Both programs ask for the disks once and for the machines once,
+/// at the same time.
+#[test]
+fn asks_for_the_disks_once_and_the_machines_once_at_the_same_time() {
+    let mut seed: WorldSeed = empty_seed();
+    seed.disks
+        .push(template_disk("mvm-wt-keep", ZONE, "wt-keep"));
+    seed.listings_overlap = true;
+    let compared = check_both(
+        "one kept template disk with overlapping listings",
+        &["remove-template", "wt-keep"],
+        &seed,
+        ZONE,
+        &[],
+    );
+    assert_eq!(compared.rust_output.status.code(), Some(0));
+    assert_eq!(count_requests(&compared.rust_server, "GET", "/disks"), 3);
+    assert_eq!(
+        count_requests(&compared.rust_server, "GET", "/instances"),
+        1
+    );
+    assert!(
+        listings_overlapped(&compared.rust_server),
+        "the Rust program must ask for the disks and the machines at the same time"
+    );
+    assert!(
+        listings_overlapped(&compared.ts_server),
+        "today's program must ask for the disks and the machines at the same time"
+    );
+}
+
+/// The unnamed every-zone listing asks one aggregated disks request and one aggregated machines request.
+#[test]
+fn unnamed_zones_list_with_one_aggregated_request_each() {
+    let mut seed: WorldSeed = empty_seed();
+    seed.disks
+        .push(template_disk("mvm-wt-keep", ZONE, "wt-keep"));
+    let mut machine = labelled_instance("mvm-wt-e1a2b3c4", ZONE);
+    machine.attached_disks.push("mvm-wt-keep".to_owned());
+    seed.instances.push(machine);
+    let server: TestServer = start_server(&seed);
+    let sandbox: Sandbox = make_sandbox("mvm-gcloud-remove-aggregated-");
+    let output = program_command(
+        Path::new(BIN),
+        &[],
+        &["remove-template", "wt-keep"],
+        &sandbox,
+        server.api_url.as_str(),
+        "",
+        &[],
+    )
+    .output()
+    .expect("the Rust program must start");
+    let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert_eq!(output.status.code(), Some(1), "{stderr:?}");
+    assert!(
+        stderr.contains(
+            "the run-commit template wt-keep is still used by Google Cloud machine mvm-wt-e1a2b3c4"
+        ),
+        "{stderr:?}"
+    );
+    let requests = server
+        .requests
+        .lock()
+        .expect("the request log must lock");
+    let aggregated_disks: Vec<&RecordedRequest> = requests
+        .iter()
+        .filter(|request| {
+            return request.method == "GET" && request.target.contains("/aggregated/disks");
+        })
+        .collect();
+    let aggregated_machines: Vec<&RecordedRequest> = requests
+        .iter()
+        .filter(|request| {
+            return request.method == "GET" && request.target.contains("/aggregated/instances");
+        })
+        .collect();
+    let shown: Vec<String> = requests
+        .iter()
+        .map(|request| {
+            return format!("{} {}", request.method, request.target);
+        })
+        .collect();
+    assert_eq!(aggregated_disks.len(), 1, "one aggregated disks listing: {shown:?}");
+    assert_eq!(
+        aggregated_machines.len(),
+        1,
+        "one aggregated machines listing: {shown:?}"
     );
 }

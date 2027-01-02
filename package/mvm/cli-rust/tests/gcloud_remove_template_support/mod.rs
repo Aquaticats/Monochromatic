@@ -33,6 +33,7 @@ use std::process::{
 /// Import the shared stop flag and request log.
 use std::sync::{
     Arc,
+    Condvar,
     Mutex,
     atomic::{
         AtomicBool,
@@ -41,8 +42,21 @@ use std::sync::{
 };
 /// Import the thread handle and sleep used by the server.
 use std::thread;
-/// Import the span type the server's accept loop sleeps for.
-use std::time::Duration;
+/// Import the time types the server's accept loop and overlap check use.
+/// What:
+///     `Duration` is a length of time and `Instant` is a moment on the monotonic clock.
+///     Its sibling `SystemTime` is tied to a date and can move with the wall clock.
+/// Why:
+///     The accept loop pauses between polls and the overlap check bounds its wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: setTimeout(resolve, milliseconds) and performance.now().
+/// ```
+use std::time::{
+    Duration,
+    Instant,
+};
 /// Import the disposable folder builder.
 use tempfile::{
     Builder,
@@ -94,6 +108,8 @@ pub(crate) struct WorldSeed {
     /// HTTP status a disks listing refuses with,
     /// when any.
     pub(crate) list_disks_fails: Option<u16>,
+    /// Whether the stand-in holds the first disks and machines listing until both arrive.
+    pub(crate) listings_overlap: bool,
 }
 
 /// One disk the stand-in holds.
@@ -208,6 +224,56 @@ pub(crate) struct RecordedRequest {
     pub(crate) target: String,
 }
 
+/// Holds the first disks and machines listing until the other arrives.
+pub(crate) struct ListingOverlap {
+    /// Which of the two listings is waiting now.
+    waiting: Mutex<[bool; 2]>,
+    /// Wakes both listings when both are waiting.
+    changed: Condvar,
+    /// Whether both listings were waiting at the same time.
+    overlapped: AtomicBool,
+}
+
+impl ListingOverlap {
+    /// Build an overlap check with neither listing waiting.
+    fn new() -> ListingOverlap {
+        return ListingOverlap {
+            waiting: Mutex::new([false, false]),
+            changed: Condvar::new(),
+            overlapped: AtomicBool::new(false),
+        };
+    }
+
+    /// Record one listing as waiting and wait for the other listing a bounded moment.
+    fn wait(
+        &self,
+        listing: usize,
+    ) {
+        let started: Instant = Instant::now();
+        let mut held = self
+            .waiting
+            .lock()
+            .unwrap_or_else(|error| return error.into_inner());
+        held[listing] = true;
+        if held[0] && held[1] {
+            self.overlapped.store(true, Ordering::SeqCst);
+            self.changed.notify_all();
+        }
+        while !self.overlapped.load(Ordering::SeqCst) {
+            let Some(remaining) = Duration::from_millis(500).checked_sub(started.elapsed()) else {
+                break;
+            };
+            let (next, _) = self
+                .changed
+                .wait_timeout(held, remaining)
+                .unwrap_or_else(|error| return error.into_inner());
+            held = next;
+        }
+        held[listing] = false;
+        self.changed.notify_all();
+    }
+}
+
 /// A running local HTTP stand-in for Compute Engine.
 pub(crate) struct TestServer {
     /// URL ending at the compute v1 path,
@@ -222,6 +288,8 @@ pub(crate) struct TestServer {
     pub(crate) requests: Arc<Mutex<Vec<RecordedRequest>>>,
     /// The world the stand-in holds.
     pub(crate) world: Arc<Mutex<WorldState>>,
+    /// The optional overlap check of the first disks and machines listing.
+    overlap: Option<Arc<ListingOverlap>>,
 }
 
 impl Drop for TestServer {
@@ -282,6 +350,7 @@ pub(crate) fn empty_seed() -> WorldSeed {
         instances: Vec::new(),
         list_disks_fails: None,
         list_instances_fails: None,
+        listings_overlap: false,
         wait_polls: 0,
     };
 }
@@ -344,6 +413,12 @@ pub(crate) fn start_server(seed: &WorldSeed) -> TestServer {
     let worker_stop: Arc<AtomicBool> = Arc::clone(&stop);
     let worker_requests: Arc<Mutex<Vec<RecordedRequest>>> = Arc::clone(&requests);
     let worker_world: Arc<Mutex<WorldState>> = Arc::clone(&world);
+    let overlap: Option<Arc<ListingOverlap>> = if seed.listings_overlap {
+        Some(Arc::new(ListingOverlap::new()))
+    } else {
+        None
+    };
+    let worker_overlap: Option<Arc<ListingOverlap>> = overlap.clone();
     let handle: thread::JoinHandle<()> = thread::spawn(move || {
         while !worker_stop.load(Ordering::SeqCst) {
             match listener.accept() {
@@ -351,8 +426,15 @@ pub(crate) fn start_server(seed: &WorldSeed) -> TestServer {
                     let requests_for_connection: Arc<Mutex<Vec<RecordedRequest>>> =
                         Arc::clone(&worker_requests);
                     let world_for_connection: Arc<Mutex<WorldState>> = Arc::clone(&worker_world);
+                    let overlap_for_connection: Option<Arc<ListingOverlap>> =
+                        worker_overlap.clone();
                     thread::spawn(move || {
-                        handle_connection(stream, world_for_connection, requests_for_connection);
+                        handle_connection(
+                            stream,
+                            world_for_connection,
+                            requests_for_connection,
+                            overlap_for_connection,
+                        );
                         return;
                     });
                 }
@@ -368,9 +450,18 @@ pub(crate) fn start_server(seed: &WorldSeed) -> TestServer {
         api_url: format!("http://127.0.0.1:{port}/compute/v1"),
         stop,
         handle: Some(handle),
+        overlap,
         requests,
         world,
     };
+}
+
+/// Whether the first disks and machines listing waited for each other.
+pub(crate) fn listings_overlapped(server: &TestServer) -> bool {
+    return server
+        .overlap
+        .as_ref()
+        .is_some_and(|overlap| return overlap.overlapped.load(Ordering::SeqCst));
 }
 
 /// Reset the stand-in world to a seed and clear its request log.
@@ -392,6 +483,14 @@ pub(crate) fn reset_server(
             .unwrap_or_else(|error| return error.into_inner());
         held.clear();
     }
+    if let Some(overlap) = server.overlap.as_ref() {
+        overlap.overlapped.store(false, Ordering::SeqCst);
+        let mut held = overlap
+            .waiting
+            .lock()
+            .unwrap_or_else(|error| return error.into_inner());
+        *held = [false, false];
+    }
 }
 
 /// Read one HTTP request and answer it from the stand-in world.
@@ -399,6 +498,7 @@ fn handle_connection(
     mut stream: std::net::TcpStream,
     world: Arc<Mutex<WorldState>>,
     requests: Arc<Mutex<Vec<RecordedRequest>>>,
+    overlap: Option<Arc<ListingOverlap>>,
 ) {
     use std::io::{
         Read,
@@ -431,6 +531,16 @@ fn handle_connection(
             method: method.clone(),
             target: target.clone(),
         });
+    }
+    if method == "GET"
+        && let Some(check) = overlap.as_ref()
+    {
+        let path: &str = target.split('?').next().unwrap_or("");
+        if path.ends_with("/disks") {
+            check.wait(0);
+        } else if path.ends_with("/instances") {
+            check.wait(1);
+        }
     }
     let (status, body): (u16, String) = {
         let mut held = world
@@ -568,6 +678,65 @@ fn answer_request(
         Some((path_part, query_part)) => (path_part, query_part),
         None => (target, ""),
     };
+    if method == "GET" && path.ends_with("/zones") {
+        let mut records: Vec<Value> = Vec::new();
+        for zone in [ZONE, SECOND_ZONE] {
+            let mut record = serde_json::Map::new();
+            record.insert("name".to_owned(), Value::from(zone));
+            record.insert(
+                "region".to_owned(),
+                Value::from(format!(
+                    "https://example.invalid/compute/v1/projects/{PROJECT}/regions/us-central1"
+                )),
+            );
+            records.push(Value::Object(record));
+        }
+        return (200, items_body(records));
+    }
+    if method == "GET" && path.ends_with("/aggregated/instances") {
+        if let Some(status) = world.list_instances_fails {
+            return (status, error_body("listing refused"));
+        }
+        let mut scopes = serde_json::Map::new();
+        for zone in [ZONE, SECOND_ZONE] {
+            let items: Vec<Value> = world
+                .instances
+                .iter()
+                .filter(|instance| {
+                    return instance.zone == zone;
+                })
+                .map(instance_json)
+                .collect();
+            let mut scoped = serde_json::Map::new();
+            scoped.insert("instances".to_owned(), Value::Array(items));
+            scopes.insert(format!("zones/{zone}"), Value::Object(scoped));
+        }
+        let mut root = serde_json::Map::new();
+        root.insert("items".to_owned(), Value::Object(scopes));
+        return (200, Value::Object(root).to_string());
+    }
+    if method == "GET" && path.ends_with("/aggregated/disks") {
+        if let Some(status) = world.list_disks_fails {
+            return (status, error_body("listing refused"));
+        }
+        let mut scopes = serde_json::Map::new();
+        for zone in [ZONE, SECOND_ZONE] {
+            let items: Vec<Value> = world
+                .disks
+                .iter()
+                .filter(|disk| {
+                    return disk.zone == zone;
+                })
+                .map(disk_json)
+                .collect();
+            let mut scoped = serde_json::Map::new();
+            scoped.insert("disks".to_owned(), Value::Array(items));
+            scopes.insert(format!("zones/{zone}"), Value::Object(scoped));
+        }
+        let mut root = serde_json::Map::new();
+        root.insert("items".to_owned(), Value::Object(scopes));
+        return (200, Value::Object(root).to_string());
+    }
     if method == "GET" && path.ends_with("/instances") {
         if let Some(status) = world.list_instances_fails {
             return (status, error_body("listing refused"));
@@ -888,6 +1057,8 @@ pub(crate) fn has_disk(
 pub(crate) struct Compared {
     /// The stand-in the Rust program used.
     pub(crate) rust_server: TestServer,
+    /// The stand-in the TypeScript program used.
+    pub(crate) ts_server: TestServer,
     /// The Rust program's answer.
     pub(crate) rust_output: Output,
     /// The sandbox both programs read.
@@ -979,6 +1150,7 @@ pub(crate) fn check_both_prepared(
     return Compared {
         rust_output,
         rust_server,
+        ts_server,
         sandbox: rust_sandbox,
     };
 }
