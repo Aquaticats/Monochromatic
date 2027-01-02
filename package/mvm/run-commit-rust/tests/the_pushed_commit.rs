@@ -829,6 +829,8 @@ fn pure_answers_match_typescript() {
         (2, "x".repeat(3000), None),
         (3, "é".repeat(2500), None),
         (4, "\u{1f600}".repeat(1200), None),
+        (1, "\u{0085}x\u{0085}".to_string(), None),
+        (1, "\u{feff}x\u{feff}".to_string(), None),
         (128, "fatal: y".to_string(), Some(60_000u64)),
         (1, String::new(), Some(500)),
         (1, String::new(), Some(1500)),

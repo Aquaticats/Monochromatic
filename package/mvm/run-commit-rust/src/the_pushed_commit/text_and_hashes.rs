@@ -13,12 +13,10 @@ const QUOTED_END_CHARACTERS: usize = 1_000;
 
 /// Whether one character is whitespace for a JavaScript `trim`.
 fn is_js_whitespace(character: char) -> bool {
-    return matches!(
-        character,
-        '\t' | '\n' | '\u{000B}' | '\u{000C}' | '\r' | ' ' | '\u{00A0}' | '\u{1680}' | '\u{2000}'
-            ..='\u{200A}' | '\u{2028}' | '\u{2029}' | '\u{202F}' | '\u{205F}' | '\u{3000}'
-            | '\u{FEFF}'
-    );
+    // Rust's whitespace table is JavaScript's trimming set except
+    // U+0085, which Rust counts and JavaScript does not,
+    // and U+FEFF, which JavaScript counts and Rust does not.
+    return (character.is_whitespace() && character != '\u{0085}') || character == '\u{FEFF}';
 }
 
 /// One text without its leading and trailing JavaScript whitespace.

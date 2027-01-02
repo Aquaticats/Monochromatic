@@ -25,20 +25,21 @@ fn resolve_path(
     let mut segments: Vec<&str> = Vec::new();
     for segment in combined.split('/') {
         match segment {
-            \"\" | \".\" => {}
-            \"..\" => {
+            "" | "." => {}
+            ".." => {
                 segments.pop();
             }
             other => segments.push(other),
         }
     }
     if segments.is_empty() {
-        return String::from(\"/\");
+        return String::from("/");
     }
-    return format!(\"/{}\", segments.join(\"/\"));
+    return format!("/{}", segments.join("/"));
 }
 
-/// The folder above one folder; the root's parent is itself.
+/// The folder above one folder;
+/// the root's parent is itself.
 fn parent_folder_of(folder: &str) -> String {
     return match folder.rfind('/') {
         Some(0) | None => String::from("/"),
@@ -61,7 +62,8 @@ fn folders_from(start: &str) -> Vec<String> {
 /// The folder every Git read of a scan runs in:
 /// the nearest folder holding a `.git` marker,
 /// or the folder itself where nothing above it marks a checkout.
-/// Every folder on the way up is probed, as today's program probes them;
+/// Every folder on the way up is probed,
+/// as today's program probes them;
 /// a probe that cannot decide is the caller's error to return.
 pub fn folder_git_reads_run_in(
     folder: &str,
@@ -78,15 +80,13 @@ pub fn folder_git_reads_run_in(
         };
         marked.push(marker_exists(marker_path.as_str()));
     }
-    for answer in marked.iter() {
-        if let Err(message) = answer {
-            return Err(message.clone());
+    let mut found: Option<String> = None;
+    for (candidate, answer) in folders.iter().zip(marked.iter()) {
+        match answer {
+            Err(message) => return Err(message.clone()),
+            Ok(true) if found.is_none() => found = Some(candidate.clone()),
+            Ok(_) => {}
         }
     }
-    for (index, answer) in marked.iter().enumerate() {
-        if matches!(answer, Ok(true)) {
-            return Ok(folders[index].clone());
-        }
-    }
-    return Ok(resolved);
+    return Ok(found.unwrap_or(resolved));
 }
