@@ -91,11 +91,16 @@ dependencies = [
  "monochromatic-disposable-test-folders",
  "monochromatic-empty-home",
  "monochromatic-parallel-work-within-a-budget",
+ "monochromatic-waiting-in-tests",
  "rustix",
  "serde_json",
  "tokio",
  "tracing",
 ]
+
+[[package]]
+name = "monochromatic-waiting-in-tests"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "ntapi"
