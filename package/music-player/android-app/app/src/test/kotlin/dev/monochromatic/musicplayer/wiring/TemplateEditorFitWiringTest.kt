@@ -282,6 +282,10 @@ class TemplateEditorFitWiringTest {
         composeTestRule.onNode(hasSetTextAction()).requestFocus()
         composeTestRule.onNode(hasSetTextAction()).performTextInputSelection(TextRange(offset))
         composeTestRule.waitForIdle()
+        composeTestRule.mainClock.advanceTimeByFrame()
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.advanceTimeByFrame()
+        composeTestRule.waitForIdle()
     }
 
     /** Text scales every fit case runs at a fixed width. */
