@@ -470,9 +470,20 @@ active (`package/git-policy/cli/README.md:1-6`).
   `:139-143`);
   the client has already had a byte.
 - No open file left:
-  an accept error logs a line and sleeps 100 ms before asking again
-  (`w/service_server_accept_connections_as_tasks.rs:253-258`).
-  Clients wait in the socket queue with no greeting while it repeats.
+  the acceptor keeps one descriptor in reserve
+  (`w/service_server_accept_connections_as_tasks.rs:267`,
+  `:315-317`).
+  When an accept fails with `EMFILE` or `ENFILE`,
+  it gives the reserve up,
+  takes the waiting client,
+  writes `Welcome` and `Failed` `Unavailable`
+  (`w/service_server_accept_connections_as_tasks.rs:280-295`,
+  `:331-357`),
+  closes it,
+  and opens the reserve again before the next accept.
+  The client hears the greeting and the refusal within a second,
+  and the control is `a_client_hears_the_service_when_it_has_no_open_file_left`
+  (`package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_service_answers_when_full_or_ending_tests.rs:518`).
 - No further thread:
   a refused acceptor thread or runtime ends the service with a plain line and status 4
   (`w/service_server_accept_connections_as_tasks.rs:126-138`,
@@ -493,14 +504,20 @@ active (`package/git-policy/cli/README.md:1-6`).
   (`src/the_background_commit_helper/what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends/service_server_shutdown_after_a_stop.rs:120-158`).
   The acceptor thread keeps accepting and greeting while that runs,
   and a `Work` request is answered `Unavailable` because `is_stopping` is true
-  (`w/service_server_connection_handling_one_message.rs:135-136`).
-  A `Commit` that arrives after the stop is queued and skipped by the loop
-  (`w/service_server_connection_handling_one_message.rs:111-128`;
-  `w/service_server.rs:405-407`),
-  so that client has a greeting and no answer until the process ends.
+  (`w/service_server_connection_handling_one_message.rs:139-140`).
+  A `Commit` that arrives after the stop is answered `Unavailable` at once
+  (`w/service_server_connection_handling_one_message.rs:111-133`),
+  not queued and skipped,
+  so the client hears the refusal and the command goes on as it does then;
+  the control is `a_commit_arriving_while_the_service_is_ending_is_told_unavailable_at_once`
+  (`package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_service_answers_when_full_or_ending_tests.rs:874`).
 - Smallest change:
-  keep the existing greeting and add a reserved descriptor for the accept error;
-  then move the accept and connection handling onto the shared library's check.
+  done:
+  the reserved descriptor for the accept error and the `Unavailable` answer for a commit while ending;
+  moving the accept and connection handling onto the shared library's check remains.
+  The shared test check on main runs this server in all six states in
+  `the_commit_service_takes_connections_in_every_state_the_shared_check_names`
+  (`package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_service_answers_when_full_or_ending_tests.rs:725`).
 
 ## `wfwc-svc` Windows service pipes
 
