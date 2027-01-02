@@ -2497,6 +2497,7 @@ fun playerHost(
             if (wholeWindowFromSlintIsOn) {
                 /** The generated window, kept as long as this host stands. */
                 val window: WholeWindow = checkNotNull(wholeWindowState)
+                wholeWindowFocus(window = window)
                 wholeWindowInsets(window = window)
                 wholeWindowDeck(
                     window = window,
