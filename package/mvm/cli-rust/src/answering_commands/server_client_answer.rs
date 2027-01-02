@@ -204,7 +204,7 @@ use std::time::Duration;
 
 /// Environment variable that switches the server on.
 /// What:
-///     `MVM_SERVER=1` asks the built Rust program to answer `--backend gcloud list` through the account's server.
+///     `MVM_SERVER=1` asks the built Rust program to answer every provider listing through the account's server.
 /// Why:
 ///     Nothing is switched on for a person who types `mvm` today,
 ///     and a test of the built program sets this variable.

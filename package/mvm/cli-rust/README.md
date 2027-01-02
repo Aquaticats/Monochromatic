@@ -31,9 +31,12 @@ because only today's TypeScript asks the providers which machines exist now.
 ### Server
 
 With `MVM_SERVER=1` in the built program,
-`mvm --backend gcloud list` is answered by one server for the account,
+every listing a provider folder answers,
+its `list` and `ls` calls with or without `--prefix`,
+is answered by one server for the account,
 which the first call starts and the second finds without a new provider connection,
 and which answers inside the client where no server can run.
+A listing that hands the call over stays handed over by the client.
 The server says it is `ready` and runs nothing before the client sends its word to go;
 a client that leaves after `ready` leaves the server running nothing,
 and once the client has sent that word,
