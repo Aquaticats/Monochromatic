@@ -769,6 +769,14 @@ fn the_test_server() -> std::io::Result<()> {
         .parent()
         .expect("the ready file's folder")
         .to_path_buf();
+    let stop = listener.stop_handle();
+    let stop_marker = folder.join("stop");
+    std::thread::spawn(move || {
+        while !stop_marker.exists() {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        stop.stop_and_wait();
+    });
     let free_marker = folder.join("free");
     let freeable = std::fs::File::open("/dev/null")?;
     std::thread::spawn(move || {
@@ -933,6 +941,42 @@ fn restore_open_file_limit(
     saved: libc::rlimit,
 ) -> std::io::Result<()> {
     return set_open_file_limit_of_process(server.child.id(), saved.rlim_cur, saved.rlim_max);
+}
+
+/// What:
+///     Asks the test server to stop and waits up to `bound` for its process to end.
+/// Why:
+///     The stop is taken by the server's own stopping thread,
+///     and an ended process is the proof that the stop returned.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stopTheServer = (server, boundMs) => { writeFileSync(stopMarker, 'stop'); return waitForExit(server, boundMs); };
+/// ```
+#[cfg(target_os = "linux")]
+fn stop_the_test_server_and_wait_for_it(
+    server: &mut TestServer,
+    bound: Duration,
+) -> std::io::Result<()> {
+    std::fs::write(server.directory.join("stop"), b"stop")?;
+    let deadline = Instant::now() + bound;
+    loop {
+        if let Some(status) = server.child.try_wait()? {
+            if status.success() {
+                return Ok(());
+            }
+            return Err(std::io::Error::other(format!(
+                "the test server ended with a failure after the stop was asked: {status}"
+            )));
+        }
+        if Instant::now() >= deadline {
+            return Err(std::io::Error::new(
+                ErrorKind::TimedOut,
+                "the test server did not end within its bound after the stop was asked",
+            ));
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
 }
 
 /// What:
@@ -1280,6 +1324,91 @@ fn a_full_table_with_nobody_waiting_keeps_the_reserve() -> std::io::Result<()> {
         below, limit as usize,
         "the full table keeps every place held with nobody waiting; samples: {samples:?}; final: {below} of {limit}"
     );
+    return Ok(());
+}
+
+/// What:
+///     A full table with nobody waiting answers the next client "full" and still holds every place.
+/// Why:
+///     The server must keep its reserve while it waits and take the next client in words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a full table with nobody waiting takes the next client in words', () => { });
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+fn a_full_table_with_nobody_waiting_takes_the_next_client_in_words() -> std::io::Result<()> {
+    let server = start_test_server("emfile-next", false)?;
+    let (saved, count, before, after) = lower_open_file_limit_to_open_count(&server)?;
+    std::fs::write(server.directory.join("go"), b"go")?;
+    std::thread::sleep(HOLD_WATCH);
+    let turned_away = connect(&server.address, PATIENCE);
+    let (below, limit) = open_files_below_the_limit(server.child.id())?;
+    restore_open_file_limit(&server, saved)?;
+    if let Ok(_connection) = turned_away {
+        return Err(std::io::Error::other(format!(
+            "a full table with nobody waiting served the next client; limit {count} (read back {after}), before {before:?}, now {below} of {limit}"
+        )));
+    }
+    let full = turned_away.err().expect("the next client failed");
+    assert_eq!(
+        full.kind(),
+        ErrorKind::WouldBlock,
+        "the next client hears full: {full}"
+    );
+    assert_eq!(
+        below, limit as usize,
+        "the full table still holds every place after turning the next client away; final: {below} of {limit}"
+    );
+    return Ok(());
+}
+
+/// What:
+///     A server with a full table and nobody waiting ends at once when asked to stop.
+/// Why:
+///     The stop must not need an open file that the full table cannot give it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a stopping server with a full table ends at once', () => { });
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+fn a_stopping_server_with_a_full_table_and_nobody_waiting_ends_at_once()
+-> std::io::Result<()> {
+    let mut server = start_test_server("emfile-stop", false)?;
+    let (saved, _count, _before, _after) = lower_open_file_limit_to_open_count(&server)?;
+    std::fs::write(server.directory.join("go"), b"go")?;
+    std::thread::sleep(HOLD_WATCH);
+    if let Err(error) = stop_the_test_server_and_wait_for_it(&mut server, WAIT) {
+        restore_open_file_limit(&server, saved)?;
+        return Err(error);
+    }
+    return Ok(());
+}
+
+/// What:
+///     A server already waiting in `accept` before the files ran out ends at once when asked to stop.
+/// Why:
+///     The stop must not need a new open file when the table has been full since before the stop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a stopping server already waiting in accept ends at once', () => { });
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+fn a_stopping_server_already_waiting_in_accept_before_the_files_ran_out_ends_at_once()
+-> std::io::Result<()> {
+    let mut server = start_test_server("emfile-blocked", false)?;
+    std::fs::write(server.directory.join("go"), b"go")?;
+    std::thread::sleep(HOLD_WATCH);
+    let (saved, _count, _before, _after) = lower_open_file_limit_to_open_count(&server)?;
+    if let Err(error) = stop_the_test_server_and_wait_for_it(&mut server, WAIT) {
+        restore_open_file_limit(&server, saved)?;
+        return Err(error);
+    }
     return Ok(());
 }
 
