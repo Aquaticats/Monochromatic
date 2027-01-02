@@ -646,6 +646,15 @@ class Prop<T>(
     // ```
     private var hasChangeBaseline: Boolean = false
 
+    // What: `private var changeBaselinePending: Boolean = false` says a binding or link replaced the value before any reader saw it.
+    // Why: a child component registers its changed callback before its parent binds the property, so the first bound value must become the baseline without firing the callback.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private changeBaselinePending = false;
+    // ```
+    private var changeBaselinePending: Boolean = false
+
     // What: `private var changePending: Boolean = false` says whether a queued change check still waits.
     // Why: several assignments before the queued run collapse into one callback.
     //
@@ -840,6 +849,11 @@ class Prop<T>(
     private fun writeValue(newValue: T) {
         // Write through any two-way link to the property that owns the value.
         val owner = root()
+        // A value replaced while its change baseline waited to be read keeps that previous value as the baseline.
+        if (owner.changeBaselinePending) {
+            owner.lastChangeValue = owner.peekValue()
+            owner.changeBaselinePending = false
+        }
         // A link to a property outside Prop sends the write there.
         val externalWrite = owner.externalWrite
         if (externalWrite != null) {
@@ -953,6 +967,11 @@ class Prop<T>(
     fun init(initial: T) {
         // Write through any two-way link to the property that owns the value.
         val owner = root()
+        // A value replaced while its change baseline waited to be read keeps that previous value as the baseline.
+        if (owner.changeBaselinePending) {
+            owner.lastChangeValue = owner.peekValue()
+            owner.changeBaselinePending = false
+        }
         // Remember whether a binding or animation is being replaced.
         val wasBoundOrAnimated = owner.hasBinding || owner.hasAnimatedTrack
         // A constant replaces any binding.
@@ -988,6 +1007,10 @@ class Prop<T>(
         // The closure becomes the source of this property's value.
         owner.binding = compute
         owner.hasBinding = true
+        // A binding installed on an unread property with a changed callback makes its first bound value the baseline.
+        if (owner.hasChangeBaseline && !owner.hasBeenRead) {
+            owner.changeBaselinePending = true
+        }
         if (owner.animationVersionState != null) {
             owner.bumpAnimationVersion()
         }
@@ -1036,6 +1059,10 @@ class Prop<T>(
         }
         // Point the left side at the right side, so every property linked to either shares the right side's state.
         left.delegate = right
+        // A link installed on an unread property with a changed callback makes the linked value its baseline.
+        if (left.hasChangeBaseline && !left.hasBeenRead) {
+            left.changeBaselinePending = true
+        }
         // A link installed after a read wakes the readers of the left side.
         if (left.hasBeenRead || right.hasBeenRead) {
             SlintLateWrites.bump()
@@ -1067,6 +1094,10 @@ class Prop<T>(
         owner.hasAnimatedTrack = false
         owner.delegate = null
         owner.bumpAnimationVersion()
+        // A link installed on an unread property with a changed callback makes the list's value its baseline.
+        if (owner.hasChangeBaseline && !owner.hasBeenRead) {
+            owner.changeBaselinePending = true
+        }
         // Readers of the plain property before the link must follow the list's version cell from now on.
         if (owner.hasBeenRead) {
             SlintLateWrites.bump()
@@ -1099,6 +1130,10 @@ class Prop<T>(
         // Build the track with the current value as its starting point.
         owner.animatedTrack = SlintAnimatedProp(compute, spec)
         owner.hasAnimatedTrack = true
+        // An animation installed on an unread property with a changed callback makes its first value the baseline.
+        if (owner.hasChangeBaseline && !owner.hasBeenRead) {
+            owner.changeBaselinePending = true
+        }
         owner.bumpAnimationVersion()
         // Readers of the plain or bound value before the animation must follow the version cell from now on.
         if (owner.hasBeenRead) {
@@ -1150,6 +1185,12 @@ class Prop<T>(
         }
         // Count this composition's observe while a measurement is active.
         if (SlintPropEvaluations.enabled) SlintPropEvaluations.recordObserve(this)
+        // A value from a binding installed before the first read becomes the baseline, not a change.
+        if (changeBaselinePending) {
+            lastChangeValue = value
+            changeBaselinePending = false
+            return
+        }
         // A value different from the last run value queues the callback.
         if (value != lastChangeValue) {
             scheduleChange()
