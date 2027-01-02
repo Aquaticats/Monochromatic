@@ -113,10 +113,20 @@ it refuses with one message that names the reason and what to run instead.
 
 ## How it finds the two pieces
 
-Today's program is found from the checkout that built this executable:
-`mvm` walks up from its own executable path,
-and takes the first folder holding `package/mvm/cli/src/cli.ts`.
-It does not depend on the caller's working folder.
+Today's program is found,
+in order:
+from the checkout the caller stands in,
+from the main checkout whose `.cache/mvm-bin` link started this program
+(the link in the first argument,
+else the `PATH` entry whose link resolves to this executable),
+from the checkout holding this executable,
+and from the checkout this executable was built in,
+baked in at compile time.
+Each walk takes the nearest folder holding `package/mvm/cli-rust/Cargo.toml`
+as that checkout's root,
+and the TypeScript program beside it.
+An installed program outside every checkout therefore still hands over;
+see the [install runbook](../../../doc/runbook/install-the-rust-mvm-from-main.md).
 
 Node is found the way `mvm` finds it today:
 the word `node` on `PATH`,
@@ -147,6 +157,22 @@ with status `1` and nothing on standard output:
 pants --no-pantsd export-codegen //package/mvm/cli-rust:build
 ./package/mvm/cli-rust/target/release/mvm --help
 ```
+
+Install a built program from `main` in front of `mvm` in a checkout,
+and take it back:
+
+```sh
+# package/mvm/cli-rust/README.md
+pants --no-pantsd run //package/mvm/cli-rust:install -- --program package/mvm/cli-rust/target/release/mvm --commit <hash>
+pants --no-pantsd run //package/mvm/cli-rust:install -- --back
+```
+
+The program goes to `~/.local/share/mvm/program/<hash>/mvm`,
+`current` is switched to it by one rename,
+older programs but the last two go,
+and the checkout's `.cache/mvm-bin/mvm` links to `current/mvm`.
+`--back` removes only that link;
+the TypeScript shim runs again.
 
 Run the mvm suite through it:
 

@@ -167,6 +167,20 @@ export type BeamWorld = {
    */
   readonly templateListFails?: string;
   /**
+   Text `beam vm template rm <name>` writes on standard error for one named
+   template before exiting 1, keeping every other removal working.
+   */
+  readonly templateRmFailsFor?: Readonly<Record<string, string>>;
+  /**
+   Text `beam vm template rm` writes on standard error before exiting 1.
+   */
+  readonly templateRmFails?: string;
+  /**
+   Whether `beam vm template rm` waits until the case releases the stand-ins
+   before it removes anything.
+   */
+  readonly templateRmHeld?: boolean;
+  /**
    Templates `beam vm new --template` refuses as not found.
    */
   readonly refuseTemplates?: readonly string[];

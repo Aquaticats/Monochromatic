@@ -1500,9 +1500,10 @@ and the arms are these:
   the part names that interpreter,
   and the repairs are an interpreter that is there on that line,
   or a file this machine can run.
-- a compiled program whose loader is not there:
-  a build of the program made for this machine,
-  or the loader it was built against.
+- a compiled program that stands,
+  whose working folder stands and whose permission stands:
+  a loader the program was built for may be missing,
+  and `file <program>` names that loader.
 - a program the kernel refuses for its mode
   (`Permission denied`):
   the file's own mode,
@@ -1518,7 +1519,8 @@ and the arms are these:
 - a file this program may not read,
   so it cannot name what the program needs:
   `chmod u+r` on the file,
-  which lets the next run name the interpreter or loader that is missing,
+  which lets the next run name a missing interpreter,
+  or say that a loader may be missing,
   or install the real `cargo` again,
   which writes a whole new copy of the program into place.
 - any other answer of the system,
