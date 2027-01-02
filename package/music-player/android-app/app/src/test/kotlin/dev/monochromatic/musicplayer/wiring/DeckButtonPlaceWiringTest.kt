@@ -10,6 +10,7 @@ package dev.monochromatic.musicplayer.wiring
 // ```ts
 // import { render, screen, fireEvent } from '@testing-library/react';
 // ```
+import android.content.Context
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
@@ -50,15 +51,20 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.test.core.app.ApplicationProvider
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performTextInput
 import dev.monochromatic.musicplayer.DeckButtonState
 import dev.monochromatic.musicplayer.FEEDBACK_EDGE_INSET
 import dev.monochromatic.musicplayer.FEEDBACK_MESSAGE_TAG
 import dev.monochromatic.musicplayer.FeedbackHostState
-import dev.monochromatic.musicplayer.LocalDeckButton
 import dev.monochromatic.musicplayer.PlayerContentActions
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
+import dev.monochromatic.musicplayer.SearchHost
+import dev.monochromatic.musicplayer.SessionStore
+import dev.monochromatic.musicplayer.SweepProgress
 import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.TRANSPORT_DECK_TAG
 import dev.monochromatic.musicplayer.TransportDeckActions
@@ -72,16 +78,15 @@ import dev.monochromatic.musicplayer.core.PlayerContentModel
 import dev.monochromatic.musicplayer.core.RailCell
 import dev.monochromatic.musicplayer.core.RailScript
 import dev.monochromatic.musicplayer.core.RailSection
-import dev.monochromatic.musicplayer.core.SearchResult
-import dev.monochromatic.musicplayer.core.SearchResultKind
-import dev.monochromatic.musicplayer.core.SearchState
+import dev.monochromatic.musicplayer.core.SEARCH_FIELD_LABEL
+import dev.monochromatic.musicplayer.core.TemplateKind
+import dev.monochromatic.musicplayer.core.Track
 import dev.monochromatic.musicplayer.core.leftPaneClearance
 import dev.monochromatic.musicplayer.deckBesideSearch
 import dev.monochromatic.musicplayer.playerContent
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
 import dev.monochromatic.musicplayer.reportsDeckHeader
-import dev.monochromatic.musicplayer.searchRoute
 import dev.monochromatic.musicplayer.core.trashUndoMessage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -92,6 +97,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+
+/** Spoken label of the top bar's Search button. */
+private const val SEARCH_BUTTON_LABEL: String = "Search music"
 
 /** A window tall enough for any height a case asks for, one column wide. */
 private const val ONE_COLUMN: String = "w411dp-h891dp-mdpi"
@@ -581,53 +589,59 @@ class DeckButtonPlaceWiringTest {
     fun theSearchResultsKeepNoRoomForTheButtonBesideThem() {
         /** Room the folder list beside the results would keep. */
         val clearance = 200
-        state.clearancePx = clearance
-        val results = SearchState.Results(
-            items = List(MANY) { index ->
-                SearchResult(
-                    kind = SearchResultKind.TRACK,
-                    name = titleOf(index),
-                    parentContext = null,
-                    indexInLibrary = index,
-                    folderName = folderName(0),
-                    tier = 0,
-                    nameHighlights = emptyList(),
-                    parentHighlights = emptyList(),
+        /** Application context whose saved settings the host reads. */
+        val context: Context = ApplicationProvider.getApplicationContext()
+        SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(ext)\$")
+        SessionStore.saveAutoPlayOnSelect(context, enabled = false)
+        SweepProgress.reset()
+        /** Controller over a fake engine with a library of invented tracks. */
+        val controller = PlayerController(ReportingAudioEngine())
+        controller.searchHost = SearchHost()
+        controller.openLibrary(
+            (0 until MANY).map { index ->
+                Track(
+                    uri = "content://invented/alpha/$index",
+                    displayPath = "Alpha/${titleOf(index)}.mp3",
                 )
             },
-            truncated = false,
         )
-        rule.setContent {
-            playerTheme {
-                CompositionLocalProvider(LocalDeckButton provides state) {
-                    searchRoute(
-                        creaseWidthPx = null,
-                        state = results,
-                        query = "track",
-                        onQueryChange = { },
-                        onBack = { },
-                        onClear = { },
-                        onOpenResult = { },
-                        currentTrackIndex = null,
-                        deck = { },
-                        fold = flatCrease(),
+        try {
+            rule.setContent {
+                playerTheme {
+                    playerHost(
+                        controller = controller,
+                        feedback = FeedbackHostState(),
+                        onChooseFolder = { },
                     )
                 }
             }
-        }
-        rule.waitForIdle()
-        repeat(20) {
-            rule.onRoot().performTouchInput {
-                down(Offset(700f, 700f))
-                moveTo(Offset(700f, 100f))
-                up()
+            rule.waitForIdle()
+            rule.onNodeWithContentDescription(SEARCH_BUTTON_LABEL, useUnmergedTree = true).performClick()
+            rule.waitForIdle()
+            rule.onNode(hasContentDescription(SEARCH_FIELD_LABEL) and hasSetTextAction())
+                .performTextInput("track")
+            rule.waitForIdle()
+            rule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+                rule.onAllNodes(hasContentDescription(titleOf(0), substring = true))
+                    .fetchSemanticsNodes().isNotEmpty()
             }
+            repeat(20) {
+                rule.onRoot().performTouchInput {
+                    down(Offset(700f, 700f))
+                    moveTo(Offset(700f, 100f))
+                    up()
+                }
+            }
+            rule.waitForIdle()
+            /** Bounds of the last result row, below where the deck button would keep room. */
+            val last: Rect = rule.onNodeWithContentDescription(titleOf(MANY - 1), substring = true)
+                .fetchSemanticsNode().boundsInRoot
+            assertTrue("the last result ends at ${last.bottom}", last.bottom > rule.onRoot()
+                .fetchSemanticsNode().boundsInRoot.bottom - clearance)
+        } finally {
+            controller.searchHost?.close()
+            controller.searchHost = null
         }
-        rule.waitForIdle()
-        val last: Rect = rule.onNodeWithContentDescription(titleOf(MANY - 1), substring = true)
-            .fetchSemanticsNode().boundsInRoot
-        assertTrue("the last result ends at ${last.bottom}", last.bottom > rule.onRoot()
-            .fetchSemanticsNode().boundsInRoot.bottom - clearance)
     }
 
     /** Shows the real host with one Undo message, whose clock stands still so the message stays. */
