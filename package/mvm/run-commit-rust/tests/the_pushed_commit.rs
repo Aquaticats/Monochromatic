@@ -402,119 +402,221 @@ fn scenarios() -> Vec<Scenario> {
         happy_rules(&commit, url, "main", &tip),
         "published-tip",
     );
-    let mut rules = happy_rules(&commit, url, "main", &tip);
-    rules[0] = ok(
-        &["status", "--porcelain", "--untracked-files=normal"],
-        " M file.txt\n?? new.txt\n",
-    );
-    add_scenario(
-        &mut list,
-        "dirty worktree",
-        rules,
-        "has changes that are not committed",
-    );
-    let mut rules = happy_rules(&commit, url, "main", &tip);
-    rules[0] = ok(
-        &["status", "--porcelain", "--untracked-files=normal"],
-        "?? pkg/\n",
-    );
-    rules.insert(
-        1,
-        ok(
-            &[
-                "--no-literal-pathspecs",
-                "ls-files",
-                "--others",
-                "--exclude-standard",
-                "-z",
-                "--",
-                ":(top,literal)pkg",
-            ],
-            "\0",
-        ),
-    );
-    add_scenario(&mut list, "stale folder gone", rules, "published-tip");
-    let mut rules = happy_rules(&commit, url, "main", &tip);
-    rules[0] = ok(
-        &["status", "--porcelain", "--untracked-files=normal"],
-        "?? pkg/\n",
-    );
-    rules.insert(
-        1,
-        ok(
-            &[
-                "--no-literal-pathspecs",
-                "ls-files",
-                "--others",
-                "--exclude-standard",
-                "-z",
-                "--",
-                ":(top,literal)pkg",
-            ],
-            "pkg/new.txt\0",
-        ),
-    );
-    add_scenario(
-        &mut list,
-        "stale folder alive",
-        rules,
-        "has changes that are not committed",
-    );
-    let mut rules = happy_rules(&commit, url, "main", &tip);
-    rules[0] = ok(
-        &["status", "--porcelain", "--untracked-files=normal"],
-        "?? pkg/\n",
-    );
-    rules.insert(
-        1,
-        rule(
-            &[
-                "--no-literal-pathspecs",
-                "ls-files",
-                "--others",
-                "--exclude-standard",
-                "-z",
-                "--",
-                ":(top,literal)pkg",
-            ],
+    {
+        let mut rules = happy_rules(&commit, url, "main", &tip);
+        rules[0] = ok(
+            &["status", "--porcelain", "--untracked-files=normal"],
+            " M file.txt\n?? new.txt\n",
+        );
+        add_scenario(
+            &mut list,
+            "dirty worktree",
+            rules,
+            "has changes that are not committed",
+        );
+    }
+    {
+        let mut rules = happy_rules(&commit, url, "main", &tip);
+        rules[0] = ok(
+            &["status", "--porcelain", "--untracked-files=normal"],
+            "?? pkg/\n",
+        );
+        rules.insert(
+            1,
+            ok(
+                &[
+                    "--no-literal-pathspecs",
+                    "ls-files",
+                    "--others",
+                    "--exclude-standard",
+                    "-z",
+                    "--",
+                    ":(top,literal)pkg",
+                ],
+                "\0",
+            ),
+        );
+        add_scenario(&mut list, "stale folder gone", rules, "published-tip");
+    }
+    {
+        let mut rules = happy_rules(&commit, url, "main", &tip);
+        rules[0] = ok(
+            &["status", "--porcelain", "--untracked-files=normal"],
+            "?? pkg/\n",
+        );
+        rules.insert(
+            1,
+            ok(
+                &[
+                    "--no-literal-pathspecs",
+                    "ls-files",
+                    "--others",
+                    "--exclude-standard",
+                    "-z",
+                    "--",
+                    ":(top,literal)pkg",
+                ],
+                "pkg/new.txt\0",
+            ),
+        );
+        add_scenario(
+            &mut list,
+            "stale folder alive",
+            rules,
+            "has changes that are not committed",
+        );
+    }
+    {
+        let mut rules = happy_rules(&commit, url, "main", &tip);
+        rules[0] = ok(
+            &["status", "--porcelain", "--untracked-files=normal"],
+            "?? pkg/\n",
+        );
+        rules.insert(
+            1,
+            rule(
+                &[
+                    "--no-literal-pathspecs",
+                    "ls-files",
+                    "--others",
+                    "--exclude-standard",
+                    "-z",
+                    "--",
+                    ":(top,literal)pkg",
+                ],
+                128,
+                "",
+                "fatal: ls\n",
+            ),
+        );
+        add_scenario(
+            &mut list,
+            "stale folder question fails",
+            rules,
+            "has changes that are not committed",
+        );
+    }
+    {
+        let mut rules = happy_rules(&commit, url, "main", &tip);
+        rules[0] = rule(
+            &["status", "--porcelain", "--untracked-files=normal"],
             128,
             "",
-            "fatal: ls\n",
-        ),
-    );
-    add_scenario(
-        &mut list,
-        "stale folder question fails",
-        rules,
-        "has changes that are not committed",
-    );
-    let mut rules = happy_rules(&commit, url, "main", &tip);
-    rules[0] = rule(
-        &["status", "--porcelain", "--untracked-files=normal"],
-        128,
-        "",
-        &format!("{}\nfatal: nope\n", "x".repeat(3000)),
-    );
-    add_scenario(&mut list, "status fails long", rules, "Git exited 128");
-    let mut rules = vec![
-        ok(
+            &format!("{}\nfatal: nope\n", "x".repeat(3000)),
+        );
+        add_scenario(&mut list, "status fails long", rules, "Git exited 128");
+    }
+    {
+        let mut rules = vec![
+            ok(
+                &[
+                    "rev-parse",
+                    "--verify",
+                    "--end-of-options",
+                    "-evil^{commit}",
+                ],
+                &format!("{commit}\n"),
+            ),
+            ok(&["symbolic-ref", "--quiet", "--short", "HEAD"], "main\n"),
+            rule(&["config", "--get", "branch.main.pushRemote"], 1, "", ""),
+            ok(&["config", "--get", "remote.pushDefault"], "origin\n"),
+            ok(&["config", "--get", "branch.main.remote"], "origin\n"),
+            ok(
+                &["config", "--get", "remote.origin.url"],
+                &format!("{url}\n"),
+            ),
+            ok(
+                &[
+                    "ls-remote",
+                    "--refs",
+                    "origin",
+                    "refs/heads/*",
+                    "refs/tags/*",
+                ],
+                &tip,
+            ),
+        ];
+        list.push(Scenario {
+            name: "named revision skips status",
+            root: "/work".to_string(),
+            revision: Some("-evil".to_string()),
+            rules: std::mem::take(&mut rules),
+            expect: "published-tip",
+        });
+    }
+    {
+        let mut rules = vec![rule(
             &[
                 "rev-parse",
                 "--verify",
                 "--end-of-options",
-                "-evil^{commit}",
+                "-evil \"x\"\nnext^{commit}",
             ],
-            &format!("{commit}\n"),
-        ),
-        ok(&["symbolic-ref", "--quiet", "--short", "HEAD"], "main\n"),
-        rule(&["config", "--get", "branch.main.pushRemote"], 1, "", ""),
-        ok(&["config", "--get", "remote.pushDefault"], "origin\n"),
-        ok(&["config", "--get", "branch.main.remote"], "origin\n"),
-        ok(
-            &["config", "--get", "remote.origin.url"],
-            &format!("{url}\n"),
-        ),
-        ok(
+            128,
+            "",
+            "fatal: bad revision\n",
+        )];
+        list.push(Scenario {
+            name: "named revision fails",
+            root: "/work".to_string(),
+            revision: Some("-evil \"x\"\nnext".to_string()),
+            rules: std::mem::take(&mut rules),
+            expect: "names no full commit in the worktree",
+        });
+    }
+    {
+        let mut rules = happy_rules(&commit, url, "main", &tip);
+        rules[1] = ok(&["rev-parse", "--verify", "HEAD^{commit}"], "abc123\n");
+        rules.truncate(2);
+        add_scenario(
+            &mut list,
+            "short HEAD hash",
+            rules,
+            "names no full commit at HEAD",
+        );
+    }
+    {
+        let rules = happy_rules(&commit, url, "", &tip);
+        add_scenario(
+            &mut list,
+            "detached origin fallback",
+            rules,
+            "published-tip",
+        );
+    }
+    {
+        let mut rules: Vec<Rule> = vec![
+            ok(&["status", "--porcelain", "--untracked-files=normal"], ""),
+            ok(
+                &["rev-parse", "--verify", "HEAD^{commit}"],
+                &format!("{commit}\n"),
+            ),
+            ok(&["symbolic-ref", "--quiet", "--short", "HEAD"], "main\n"),
+            rule(&["config", "--get", "branch.main.pushRemote"], 1, "", ""),
+            rule(&["config", "--get", "remote.pushDefault"], 1, "", ""),
+            rule(&["config", "--get", "branch.main.remote"], 1, "", ""),
+            ok(&["remote"], ""),
+        ];
+        add_scenario(
+            &mut list,
+            "no remote",
+            std::mem::take(&mut rules),
+            "names no remote",
+        );
+    }
+    {
+        let mut rules = happy_rules(&commit, "https://example.invalid/", "main", &tip);
+        rules.truncate(7);
+        add_scenario(
+            &mut list,
+            "root path refused",
+            rules,
+            "has no URL that a machine can fetch anonymously",
+        );
+    }
+    {
+        let mut rules = happy_rules(&commit, url, "main", &tip);
+        rules[7] = rule(
             &[
                 "ls-remote",
                 "--refs",
@@ -522,154 +624,90 @@ fn scenarios() -> Vec<Scenario> {
                 "refs/heads/*",
                 "refs/tags/*",
             ],
-            &tip,
-        ),
-    ];
-    list.push(Scenario {
-        name: "named revision skips status",
-        root: "/work".to_string(),
-        revision: Some("-evil".to_string()),
-        rules: std::mem::take(&mut rules),
-        expect: "published-tip",
-    });
-    let mut rules = vec![rule(
-        &[
-            "rev-parse",
-            "--verify",
-            "--end-of-options",
-            "-evil \"x\"\nnext^{commit}",
-        ],
-        128,
-        "",
-        "fatal: bad revision\n",
-    )];
-    list.push(Scenario {
-        name: "named revision fails",
-        root: "/work".to_string(),
-        revision: Some("-evil \"x\"\nnext".to_string()),
-        rules: std::mem::take(&mut rules),
-        expect: "names no full commit in the worktree",
-    });
-    let mut rules = happy_rules(&commit, url, "main", &tip);
-    rules[1] = ok(&["rev-parse", "--verify", "HEAD^{commit}"], "abc123\n");
-    rules.truncate(2);
-    add_scenario(
-        &mut list,
-        "short HEAD hash",
-        rules,
-        "names no full commit at HEAD",
-    );
-    let rules = happy_rules(&commit, url, "", &tip);
-    add_scenario(
-        &mut list,
-        "detached origin fallback",
-        rules,
-        "published-tip",
-    );
-    let mut rules: Vec<Rule> = vec![
-        ok(&["status", "--porcelain", "--untracked-files=normal"], ""),
-        ok(
-            &["rev-parse", "--verify", "HEAD^{commit}"],
-            &format!("{commit}\n"),
-        ),
-        ok(&["symbolic-ref", "--quiet", "--short", "HEAD"], "main\n"),
-        rule(&["config", "--get", "branch.main.pushRemote"], 1, "", ""),
-        rule(&["config", "--get", "remote.pushDefault"], 1, "", ""),
-        rule(&["config", "--get", "branch.main.remote"], 1, "", ""),
-        ok(&["remote"], ""),
-    ];
-    add_scenario(
-        &mut list,
-        "no remote",
-        std::mem::take(&mut rules),
-        "names no remote",
-    );
-    let mut rules = happy_rules(&commit, "https://example.invalid/", "main", &tip);
-    rules.truncate(7);
-    add_scenario(
-        &mut list,
-        "root path refused",
-        rules,
-        "has no URL that a machine can fetch anonymously",
-    );
-    let mut rules = happy_rules(&commit, url, "main", &tip);
-    rules[7] = rule(
-        &[
-            "ls-remote",
-            "--refs",
-            "origin",
-            "refs/heads/*",
-            "refs/tags/*",
-        ],
-        128,
-        "",
-        "fatal: cannot reach\n",
-    );
-    add_scenario(&mut list, "ls-remote unanswered", rules, "did not answer");
-    let mut rules = happy_rules(
-        &commit,
-        "https://example.invalid/cafe.git",
-        "main",
-        &other_tip,
-    );
-    rules.push(ok(
-        &[
-            "rev-list",
-            "--max-count=1",
-            "--ancestry-path",
-            &format!("{commit}..{other}"),
-        ],
-        &format!("{commit}\n"),
-    ));
-    add_scenario(&mut list, "ancestor published", rules, "published-tip");
-    let mut rules = happy_rules(&commit, url, "main", &other_tip);
-    rules.extend(unpublished_tail(&commit, &other, "fetch-ok", ""));
-    add_scenario(&mut list, "fetch published", rules, "published-tip");
-    let mut rules = happy_rules(&commit, url, "main", &other_tip);
-    rules.extend(unpublished_tail(&commit, &other, "answered", "café-日本\n"));
-    add_scenario(
-        &mut list,
-        "unpublished holding branch",
-        rules,
-        "git push origin café-日本",
-    );
-    let mut rules = happy_rules(&commit, url, "main", &other_tip);
-    rules.extend(unpublished_tail(&commit, &other, "temp-unanswered", ""));
-    rules.truncate(rules.len() - 1);
-    add_scenario(&mut list, "fetch then unanswered", rules, "did not answer");
-    let mut rules = happy_rules(&commit, url, "main", &other_tip);
-    rules.extend(unpublished_tail(&commit, &other, "init-fail", ""));
-    rules.truncate(rules.len() - 1);
-    add_scenario(
-        &mut list,
-        "init fails",
-        rules,
-        "an empty repository to ask the remote for commit",
-    );
-    let mut rules = happy_rules(&commit, url, "", &other_tip);
-    rules.extend(unpublished_tail(&commit, &other, "answered", ""));
-    if let Some(last) = rules.last_mut() {
-        last.status = 1;
-        last.stdout = String::new();
+            128,
+            "",
+            "fatal: cannot reach\n",
+        );
+        add_scenario(&mut list, "ls-remote unanswered", rules, "did not answer");
     }
-    add_scenario(
-        &mut list,
-        "unpublished detached refspec",
-        rules,
-        "refs/heads/run-commit-",
-    );
-    let mut rules = happy_rules(&commit, url, "main", "");
-    rules.push(ok(
-        &[
-            "for-each-ref",
-            "--contains",
+    {
+        let mut rules = happy_rules(
             &commit,
-            "--format=%(refname:short)",
-            "refs/heads",
-        ],
-        "",
-    ));
-    add_scenario(&mut list, "empty refs unpublished", rules, "is not pushed");
+            "https://example.invalid/cafe.git",
+            "main",
+            &other_tip,
+        );
+        rules.push(ok(
+            &[
+                "rev-list",
+                "--max-count=1",
+                "--ancestry-path",
+                &format!("{commit}..{other}"),
+            ],
+            &format!("{commit}\n"),
+        ));
+        add_scenario(&mut list, "ancestor published", rules, "published-tip");
+    }
+    {
+        let mut rules = happy_rules(&commit, url, "main", &other_tip);
+        rules.extend(unpublished_tail(&commit, &other, "fetch-ok", ""));
+        add_scenario(&mut list, "fetch published", rules, "published-tip");
+    }
+    {
+        let mut rules = happy_rules(&commit, url, "main", &other_tip);
+        rules.extend(unpublished_tail(&commit, &other, "answered", "café-日本\n"));
+        add_scenario(
+            &mut list,
+            "unpublished holding branch",
+            rules,
+            "git push origin café-日本",
+        );
+    }
+    {
+        let mut rules = happy_rules(&commit, url, "main", &other_tip);
+        rules.extend(unpublished_tail(&commit, &other, "temp-unanswered", ""));
+        rules.truncate(rules.len() - 1);
+        add_scenario(&mut list, "fetch then unanswered", rules, "did not answer");
+    }
+    {
+        let mut rules = happy_rules(&commit, url, "main", &other_tip);
+        rules.extend(unpublished_tail(&commit, &other, "init-fail", ""));
+        rules.truncate(rules.len() - 1);
+        add_scenario(
+            &mut list,
+            "init fails",
+            rules,
+            "an empty repository to ask the remote for commit",
+        );
+    }
+    {
+        let mut rules = happy_rules(&commit, url, "", &other_tip);
+        rules.extend(unpublished_tail(&commit, &other, "answered", ""));
+        if let Some(last) = rules.last_mut() {
+            last.status = 1;
+            last.stdout = String::new();
+        }
+        add_scenario(
+            &mut list,
+            "unpublished detached refspec",
+            rules,
+            "refs/heads/run-commit-",
+        );
+    }
+    {
+        let mut rules = happy_rules(&commit, url, "main", "");
+        rules.push(ok(
+            &[
+                "for-each-ref",
+                "--contains",
+                &commit,
+                "--format=%(refname:short)",
+                "refs/heads",
+            ],
+            "",
+        ));
+        add_scenario(&mut list, "empty refs unpublished", rules, "is not pushed");
+    }
     return list;
 }
 
