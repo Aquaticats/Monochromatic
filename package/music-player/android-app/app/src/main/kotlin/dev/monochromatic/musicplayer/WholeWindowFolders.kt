@@ -230,8 +230,8 @@ internal fun wholeWindowFolders(
         true
     }
     LaunchedEffect(firstLetterInView, lastLetterInView, viewportHeightDp, cells) {
-        window.state.folderPickerPane.followRail()
-        window.state.scope_AppWindow_folderPickerPaneState?.followRail()
+        window.state.folderPickerUnfolded.followRail()
+        window.state.scope_AppWindow_folderPickerFoldedState?.followRail()
     }
     SideEffect {
         window.folderNames.cells = cells
@@ -291,9 +291,9 @@ internal fun wholeWindowFolders(
                     } else {
                         /** The picker on screen, folded or unfolded. */
                         val picker: FolderPickerPaneState? = if (window.state.unfolded.value) {
-                            window.state.folderPickerPane
+                            window.state.folderPickerUnfolded
                         } else {
-                            window.state.scope_AppWindow_folderPickerPaneState
+                            window.state.scope_AppWindow_folderPickerFoldedState
                         }
                         picker?.chooseCell(key)
                         true
