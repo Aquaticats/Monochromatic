@@ -73,7 +73,7 @@ struct ParsedManifest {
 /// Resolves one path-dependency folder against its manifest's folder.
 /// Why:
 /// A path dependency is written relative to the manifest that names it.
-fn resolve_relative_folder(
+pub(super) fn resolve_relative_folder(
     manifest_folder: &[u8],
     declared: &str,
 ) -> Option<Vec<u8>> {
