@@ -45,6 +45,10 @@ import androidx.compose.foundation.text.input.TextFieldState
 // import { MaterialTheme } from '@compose/material3';
 // ```
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 // What: `Modifier` attaches sizes and test tags; `Color` and `SolidColor` give a bare field its caret color.
 // Why: the test finds the field by tag and the plain variants draw the same caret the support uses.
 //
@@ -417,6 +421,64 @@ class SlintTextInputExternalTextAgainTest {
         giveFromOutside(TYPED_TEXT)
         assertEquals("the state holds the typed text again", TYPED_TEXT, state.text)
         assertShown(TYPED_TEXT, "focus case after the typed text is given again")
+    }
+
+    // What: `slintTextInputShowsTypedTextGivenAgainAfterWritesInsideASideEffect()` writes the external texts
+    // in a composable's side effect, as the generated screen does.
+    // Why: the generated page pushes a changed template text into the field from a side effect after composition.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // requested state changes trigger a side effect that writes state.text then setSelectionOffsets
+    // ```
+    @Test
+    fun slintTextInputShowsTypedTextGivenAgainAfterWritesInsideASideEffect() {
+        val trackRows = "\$tf(mi(len), m:ss)\$ \$mi(peak)\$"
+        val playingTrack = "\$mi(track)\$ of \$mi(total)\$ \$mi(peak)\$"
+        val edited = "\$mi(title)\$"
+        val state = SlintTextInputState(trackRows).apply {
+            fontSize = 16f
+            singleLine = false
+            wrap = TextWrap.WordWrap
+            verticalAlignment = VerticalAlignment.Center
+            plainKeyboard = true
+            accessibleRole = AccessibleRole.TextInput
+            accessibleLabel = "Template"
+        }
+        var requested by mutableStateOf<String?>(null)
+        rule.setContent {
+            MaterialTheme {
+                Box(Modifier.requiredSize(320.dp, 60.dp)) {
+                    SideEffect {
+                        val target = requested
+                        if (target != null && state.text != target) {
+                            state.text = target
+                            state.setSelectionOffsets(target.length, target.length)
+                        }
+                    }
+                    SlintTextInput(state, Modifier.fillMaxSize().testTag("field"))
+                }
+            }
+        }
+        rule.waitForIdle()
+        fun giveFromOutside(text: String) {
+            rule.runOnIdle { requested = text }
+            rule.waitForIdle()
+        }
+        giveFromOutside(playingTrack)
+        assertShown(playingTrack, "side-effect case after choosing Playing track")
+        rule.onNodeWithTag("field").requestFocus()
+        rule.waitForIdle()
+        rule.onNodeWithTag("field").performTextReplacement(edited)
+        rule.waitForIdle()
+        assertShown(edited, "side-effect case after typing")
+        rule.runOnIdle { state.clearFocus() }
+        rule.waitForIdle()
+        giveFromOutside(trackRows)
+        assertShown(trackRows, "side-effect case after choosing Track rows")
+        giveFromOutside(edited)
+        assertEquals("the state holds the typed text again", edited, state.text)
+        assertShown(edited, "side-effect case after the typed text is given again")
     }
 
     @Test
