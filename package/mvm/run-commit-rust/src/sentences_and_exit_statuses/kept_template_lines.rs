@@ -92,9 +92,7 @@ pub fn run_commit_start_line(
     let reason = words
         .no_kept_template_reason
         .unwrap_or("no template for this name is kept there yet");
-    return format!(
-        "mvm: starts from nothing on the {provider_kind} provider, because {reason}"
-    );
+    return format!("mvm: starts from nothing on the {provider_kind} provider, because {reason}");
 }
 
 /// What:

@@ -98,5 +98,7 @@ pub fn guest_command_outcome_of(
             detail: String::from(detail.unwrap_or("the connection to the machine went away")),
         };
     }
-    return GuestCommandOutcome::Exited { code };
+    return GuestCommandOutcome::Exited {
+        code,
+    };
 }

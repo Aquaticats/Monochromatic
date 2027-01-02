@@ -330,13 +330,13 @@ impl Case {
         image: &str,
         memory_gib: f64,
         vcpus: f64,
-        needs: &Vec<String>,
+        needs: &[String],
     ) -> KeepMachineAsk {
         return KeepMachineAsk {
             command_user: String::from(user),
             image: String::from(image),
             memory_gib,
-            needs: needs.clone(),
+            needs: needs.to_vec(),
             vcpus,
         };
     }
@@ -377,7 +377,9 @@ impl Case {
                     None
                 },
             ) {
-                GuestCommandOutcome::Exited { code } => {
+                GuestCommandOutcome::Exited {
+                    code,
+                } => {
                     vec![
                         String::from("exited"),
                         format!("{code}"),
@@ -393,7 +395,9 @@ impl Case {
                     String::from("connection-lost"),
                     code.map(|held| return format!("{held}"))
                         .unwrap_or_default(),
-                    gone_reason.map(|_| return String::from("gone")).unwrap_or_default(),
+                    gone_reason
+                        .map(|_| return String::from("gone"))
+                        .unwrap_or_default(),
                     detail,
                 ],
             },
@@ -408,9 +412,7 @@ impl Case {
                 self.n1,
                 self.b.as_str(),
             )),
-            "broke-running" => one(connection_broke_while_running_sentence(
-                self.a.as_str(),
-            )),
+            "broke-running" => one(connection_broke_while_running_sentence(self.a.as_str())),
             "broke-unanswered" => one(connection_broke_unanswered_sentence(
                 self.a.as_str(),
                 self.b.as_str(),
@@ -443,21 +445,16 @@ impl Case {
                         };
                     })
                     .collect();
-                one(starts_again_after_a_loss(
-                    earlier.as_slice(),
-                    self.p & 1 != 0,
-                    self.b.as_str(),
+                one(
+                    starts_again_after_a_loss(earlier.as_slice(), self.p & 1 != 0, self.b.as_str())
+                        .to_string(),
                 )
-                .to_string())
             }
             "no-machine-error" => {
                 let error = if self.p & 1 != 0 {
                     RunCommitNoMachineError::with_cause(
                         self.a.clone(),
-                        Box::new(std::io::Error::new(
-                            std::io::ErrorKind::Other,
-                            "a cause",
-                        )),
+                        Box::new(std::io::Error::other("a cause")),
                     )
                 } else {
                     RunCommitNoMachineError::new(self.a.clone())
@@ -472,27 +469,15 @@ impl Case {
             }
             "ask-of" => {
                 let call = KeepMachineCall {
-                    as_normal_user: if self.p & 1 != 0 {
-                        Some(self.b1)
-                    } else {
-                        None
-                    },
+                    as_normal_user: if self.p & 1 != 0 { Some(self.b1) } else { None },
                     image: if self.p & 2 != 0 {
                         Some(self.c.clone())
                     } else {
                         None
                     },
-                    memory_gib: if self.p & 4 != 0 {
-                        Some(self.n3)
-                    } else {
-                        None
-                    },
+                    memory_gib: if self.p & 4 != 0 { Some(self.n3) } else { None },
                     needs: self.reasons(),
-                    vcpus: if self.p & 8 != 0 {
-                        Some(self.n1)
-                    } else {
-                        None
-                    },
+                    vcpus: if self.p & 8 != 0 { Some(self.n1) } else { None },
                 };
                 let ask = keep_machine_ask_of(&call, &ask_defaults());
                 vec![
@@ -834,7 +819,9 @@ fn the_refusal_messages_match() {
     let mut cases: Vec<Case> = Vec::new();
     for passovers in [
         Vec::new(),
-        vec![String::from("the gcloud-run provider: no standing filesystem")],
+        vec![String::from(
+            "the gcloud-run provider: no standing filesystem",
+        )],
         vec![
             String::from("one"),
             String::from("two; with a semicolon\nand a newline"),
@@ -845,7 +832,11 @@ fn the_refusal_messages_match() {
         case.la = passovers;
         cases.push(case);
     }
-    for name in [String::from("wt-e1a2b3c4"), String::new(), String::from("-\n\"")] {
+    for name in [
+        String::from("wt-e1a2b3c4"),
+        String::new(),
+        String::from("-\n\""),
+    ] {
         let mut case = Case::of("no-offer");
         case.a = name;
         case.la = hostile_texts();
@@ -853,7 +844,10 @@ fn the_refusal_messages_match() {
     }
     for (refusals, passovers) in [
         (Vec::new(), Vec::new()),
-        (vec![String::from("beam-container: capacity refusal")], Vec::new()),
+        (
+            vec![String::from("beam-container: capacity refusal")],
+            Vec::new(),
+        ),
         (
             vec![String::from("one refusal")],
             vec![String::from("one passover")],
@@ -971,7 +965,11 @@ fn the_kept_machine_ask_matches() {
     cases.push(hostile_call);
     let mut same = base();
     same.la = vec![String::from("npm"), String::from("rust")];
-    same.lb = vec![String::from("rust"), String::from("npm"), String::from("rust")];
+    same.lb = vec![
+        String::from("rust"),
+        String::from("npm"),
+        String::from("rust"),
+    ];
     cases.push(same);
     let mut processors = base();
     processors.n4 = 2.0;

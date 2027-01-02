@@ -178,7 +178,7 @@ pub fn keep_machine_ask_of(
         image: call
             .image
             .clone()
-            .unwrap_or_else(|| defaults.default_image.clone()),
+            .unwrap_or_else(|| return defaults.default_image.clone()),
         memory_gib: call
             .memory_gib
             .unwrap_or(processors * defaults.gib_per_vcpu),
