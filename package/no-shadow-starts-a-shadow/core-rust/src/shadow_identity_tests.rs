@@ -2265,7 +2265,12 @@ fn a_stop_that_is_not_the_cap_says_nothing_about_the_count() {
 
     for line in [
         arrival_line("grep", &same_arrival, ArrivalStop::SameTool, own_identity()),
-        arrival_line("grep", &older_arrival, ArrivalStop::NoToolName, own_identity()),
+        arrival_line(
+            "grep",
+            &older_arrival,
+            ArrivalStop::NoToolName,
+            own_identity(),
+        ),
     ] {
         assert!(
             !line.contains(ARRIVAL_VARIABLE),
@@ -3108,7 +3113,12 @@ fn a_tool_name_carrying_a_direction_override_a_zero_width_space_a_line_break_or_
         tool: Some("grep".to_string()),
         hops: Some(1),
     };
-    let ordinary: String = arrival_line("grep", &ordinary_arrival, ArrivalStop::SameTool, own_identity());
+    let ordinary: String = arrival_line(
+        "grep",
+        &ordinary_arrival,
+        ArrivalStop::SameTool,
+        own_identity(),
+    );
     assert!(ordinary.contains("as the real `grep`"), "{ordinary}");
 }
 
