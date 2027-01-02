@@ -1,0 +1,864 @@
+//! Binary-level controls for the note a commit prints when it brings a function
+//! whose body stands word for word elsewhere.
+//! Why:
+//!  The note is a promise about the built program:
+//!  only changed `.rs` and `.ts` files outside `doc/` count,
+//!  only functions new against their parent version are asked about,
+//!  both index files are optional,
+//!  each hit is checked in the committer's own tree,
+//!  a merge or refused commit and an unreadable index say nothing,
+//!  and the note costs a one-file commit no extra Git process.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const seen = runCommit(fixture, repo, ['commit', '--message=next', '--', 'a.rs']);
+//! expect(seen.code).toBe(0);
+//! expect(stderrOf(seen)).toContain('is the same, word for word, as');
+//! ```
+
+use super::budget_trace::{
+    TRACED_CALLS,
+    count,
+};
+use super::commit::{
+    assert_nothing_left,
+    git_text,
+    keep_maintenance_in_the_foreground,
+    remove_settled,
+    run_commit,
+    wrapped_commit,
+};
+use super::strace::{
+    strace_available_or_acknowledged,
+    strace_program,
+};
+use super::support_observation_waiting_for_the_after_commit_work::settle_service_work;
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_program_names_and_time_bound::REAL_GIT;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    stderr_of,
+};
+use monochromatic_copied_functions::{
+    Function,
+    IndexedFile,
+    Language,
+    build_index,
+    functions_in,
+};
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
+use std::ffi::OsStr;
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::process::Command;
+use std::time::Duration;
+
+/// The phrase every copy sentence carries.
+const COPY_PHRASE: &str = "is the same, word for word, as";
+
+/// The summary line's phrase when more copies stand than were named.
+const MORE_PHRASE: &str = "more copied functions are in this commit.";
+
+/// The line of the log an unreadable index is written to.
+const UNREADABLE_LOG_PHRASE: &str = "could not read the copied-functions index";
+
+/// The path of the main index and of the worktree's short list under a repository.
+fn index_paths(repo: &Path) -> (PathBuf, PathBuf) {
+    let folder: PathBuf = repo.join(".git/monochromatic-copied-functions");
+    return (folder.join("main.index"), folder.join("worktree.index"));
+}
+
+/// Write one index file with its parent folder made.
+fn write_index(
+    path: &Path,
+    files: &[IndexedFile],
+    commit: &[u8],
+) {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).expect("index folder");
+    }
+    std::fs::write(path, build_index(files, commit)).expect("index file");
+}
+
+/// A Rust function whose body holds the given marker on its first code line.
+fn rust_function(
+    name: &str,
+    marker: u32,
+) -> String {
+    return format!(
+        "fn {name}() {{\n    let a = {marker};\n    let b = a + 2;\n    let c = b + 3;\n    let d = c + 4;\n    let e = d + 5;\n    return e;\n}}\n"
+    );
+}
+
+/// A TypeScript function whose body holds the given marker on its first code line.
+fn typescript_function(
+    name: &str,
+    marker: u32,
+) -> String {
+    return format!(
+        "function {name}(): number {{\n  const a = {marker};\n  const b = a + 2;\n  const c = b + 3;\n  const d = c + 4;\n  const e = d + 5;\n  return e;\n}}\n"
+    );
+}
+
+/// The one function a source text holds,
+/// as the index stores it.
+fn only_function(
+    source: &str,
+    language: Language,
+) -> Function {
+    let found: Vec<Function> = functions_in(source.as_bytes(), language, 5);
+    assert_eq!(found.len(), 1, "one function in the source");
+    return found[0].clone();
+}
+
+/// A place at a path whose source holds one function with the given name and body.
+fn indexed_place(
+    path: &str,
+    language: Language,
+    name: &str,
+    source: &str,
+) -> IndexedFile {
+    let found: Function = only_function(source, language);
+    return IndexedFile {
+        path: path.as_bytes().to_vec(),
+        functions: vec![Function {
+            name: String::from(name),
+            first_line: found.first_line,
+            code_lines: found.code_lines,
+            body_checksum: found.body_checksum,
+        }],
+    };
+}
+
+/// Write a file under the repository,
+/// making its folders.
+fn write_file(
+    repo: &Path,
+    path: &str,
+    text: &str,
+) {
+    let full: PathBuf = repo.join(path);
+    if let Some(parent) = full.parent() {
+        std::fs::create_dir_all(parent).expect("file folder");
+    }
+    std::fs::write(full, text).expect("file");
+}
+
+/// Commit every file currently in the worktree with real Git directly.
+fn commit_directly(
+    fixture: &Fixture,
+    repo: &Path,
+    message: &str,
+) {
+    git(fixture, repo, &["add", "--all"]);
+    git(fixture, repo, &["commit", "--quiet", "--message", message]);
+}
+
+/// Make a repository whose base commit holds the given files.
+fn repository_with_base(
+    fixture: &Fixture,
+    name: &str,
+    files: &[(&str, &str)],
+) -> PathBuf {
+    let repo: PathBuf = crate::support_running_a_command_and_reading_the_answer::repository(
+        fixture,
+        OsStr::new(name),
+    );
+    keep_maintenance_in_the_foreground(fixture, repo.as_path());
+    for (path, text) in files {
+        write_file(repo.as_path(), path, text);
+    }
+    if !files.is_empty() {
+        commit_directly(fixture, repo.as_path(), "base");
+    }
+    return repo;
+}
+
+/// The copy sentences a run printed,
+/// one per line.
+fn copy_lines(stderr: &str) -> Vec<String> {
+    return stderr
+        .lines()
+        .filter(|line| return line.contains(COPY_PHRASE))
+        .map(String::from)
+        .collect();
+}
+
+/// Run a commit of one newly written path and answer what the caller saw.
+fn commit_new_file(
+    fixture: &Fixture,
+    repo: &Path,
+    path: &str,
+    text: &str,
+    message: &str,
+) -> Observed {
+    write_file(repo, path, text);
+    git(fixture, repo, &["add", "--", path]);
+    let message_flag: String = format!("--message={message}");
+    return run_commit(
+        fixture,
+        repo,
+        &["commit", "--quiet", message_flag.as_str(), "--", path],
+    );
+}
+
+/// A new function that matches an indexed place is named and the commit lands.
+#[test]
+fn a_new_function_that_matches_an_indexed_place_is_named_and_the_commit_lands() {
+    let fixture: Fixture = fixture("copied-function-new");
+    let other_source: String = rust_function("seek", 1);
+    let repo: PathBuf = repository_with_base(
+        &fixture,
+        "repo",
+        &[("package/b/src/y.rs", other_source.as_str())],
+    );
+    let (main_index, _worktree_index): (PathBuf, PathBuf) = index_paths(repo.as_path());
+    let place: IndexedFile = indexed_place(
+        "package/b/src/y.rs",
+        Language::Rust,
+        "seek",
+        other_source.as_str(),
+    );
+    write_index(main_index.as_path(), &[place], b"main");
+    let observed: Observed = commit_new_file(
+        &fixture,
+        repo.as_path(),
+        "package/a/src/x.rs",
+        rust_function("seek", 1).as_str(),
+        "next",
+    );
+    let said: String = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{said}");
+    let lines: Vec<String> = copy_lines(said.as_str());
+    assert_eq!(lines.len(), 1, "{said}");
+    assert!(
+        said.contains("`seek` in package/a/src/x.rs:1 is the same, word for word, as `seek` in package/b/src/y.rs:1. Use the one that is there, or move it into a package both use."),
+        "{said}"
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["rev-list", "--count", "HEAD"]).trim(),
+        "3"
+    );
+    remove_settled(&fixture);
+}
+
+/// A function whose checksum stood in its parent version is not news,
+/// and files under `doc/` are left out.
+#[test]
+fn a_function_in_its_parent_version_and_a_file_under_doc_are_not_news() {
+    let fixture: Fixture = fixture("copied-function-parent-and-doc");
+    let old_source: String = format!(
+        "{}\n{}",
+        rust_function("seek", 1),
+        rust_function("other", 2),
+    );
+    let changed_before: String = rust_function("stay", 1);
+    let repo: PathBuf = repository_with_base(
+        &fixture,
+        "repo",
+        &[
+            ("package/b/src/old.rs", old_source.as_str()),
+            ("package/a/src/changed.rs", changed_before.as_str()),
+        ],
+    );
+    let (main_index, _worktree_index): (PathBuf, PathBuf) = index_paths(repo.as_path());
+    let mut places: Vec<IndexedFile> = Vec::new();
+    for function in functions_in(old_source.as_bytes(), Language::Rust, 5) {
+        places.push(IndexedFile {
+            path: b"package/b/src/old.rs".to_vec(),
+            functions: vec![function],
+        });
+    }
+    write_index(main_index.as_path(), places.as_slice(), b"main");
+    let changed_after: String = format!(
+        "{}\n{}",
+        rust_function("stay", 1),
+        rust_function("fresh", 2),
+    );
+    write_file(
+        repo.as_path(),
+        "package/a/src/changed.rs",
+        changed_after.as_str(),
+    );
+    write_file(
+        repo.as_path(),
+        "doc/measure.rs",
+        rust_function("fresh", 2).as_str(),
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["add", "--", "package/a/src/changed.rs", "doc/measure.rs"],
+    );
+    let observed: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=next",
+            "--",
+            "package/a/src/changed.rs",
+            "doc/measure.rs",
+        ],
+    );
+    let said: String = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{said}");
+    let lines: Vec<String> = copy_lines(said.as_str());
+    assert_eq!(lines.len(), 1, "{said}");
+    assert!(said.contains("package/a/src/changed.rs"), "{said}");
+    assert!(said.contains("`fresh`"), "{said}");
+    assert!(!said.contains("`stay`"), "{said}");
+    assert!(!said.contains("doc/measure.rs"), "{said}");
+    remove_settled(&fixture);
+}
+
+/// A TypeScript function is found and named as a Rust one is.
+#[test]
+fn a_typescript_function_is_looked_up_and_named() {
+    let fixture: Fixture = fixture("copied-function-typescript");
+    let other_source: String = typescript_function("seek", 1);
+    let repo: PathBuf = repository_with_base(
+        &fixture,
+        "repo",
+        &[("package/b/src/y.ts", other_source.as_str())],
+    );
+    let (main_index, _worktree_index): (PathBuf, PathBuf) = index_paths(repo.as_path());
+    let place: IndexedFile = indexed_place(
+        "package/b/src/y.ts",
+        Language::TypeScript,
+        "seek",
+        other_source.as_str(),
+    );
+    write_index(main_index.as_path(), &[place], b"main");
+    let observed: Observed = commit_new_file(
+        &fixture,
+        repo.as_path(),
+        "package/a/src/x.ts",
+        typescript_function("seek", 1).as_str(),
+        "next",
+    );
+    let said: String = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{said}");
+    assert_eq!(copy_lines(said.as_str()).len(), 1, "{said}");
+    assert!(said.contains("`seek` in package/a/src/x.ts:1"), "{said}");
+    remove_settled(&fixture);
+}
+
+/// Either index file alone serves,
+/// and with both missing two copies within one commit still count.
+#[test]
+fn either_index_file_alone_serves_and_missing_files_still_compare_one_commit() {
+    let fixture: Fixture = fixture("copied-function-worktree-only");
+    let other_source: String = rust_function("seek", 3);
+    let repo: PathBuf = repository_with_base(
+        &fixture,
+        "worktree-only",
+        &[("package/b/src/y.rs", other_source.as_str())],
+    );
+    let (main_index, worktree_index): (PathBuf, PathBuf) = index_paths(repo.as_path());
+    assert!(!main_index.exists());
+    let place: IndexedFile = indexed_place(
+        "package/b/src/y.rs",
+        Language::Rust,
+        "seek",
+        other_source.as_str(),
+    );
+    write_index(worktree_index.as_path(), &[place], b"worktree");
+    let observed: Observed = commit_new_file(
+        &fixture,
+        repo.as_path(),
+        "package/a/src/x.rs",
+        rust_function("seek", 3).as_str(),
+        "next",
+    );
+    let said: String = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{said}");
+    assert_eq!(copy_lines(said.as_str()).len(), 1, "{said}");
+    assert!(said.contains("package/b/src/y.rs"), "{said}");
+    remove_settled(&fixture);
+
+    let fixture_two: Fixture = fixture("copied-function-both-missing");
+    let repo_two: PathBuf = repository_with_base(&fixture_two, "both-missing", &[]);
+    let (missing_main, missing_worktree): (PathBuf, PathBuf) = index_paths(repo_two.as_path());
+    assert!(!missing_main.exists() && !missing_worktree.exists());
+    write_file(
+        repo_two.as_path(),
+        "package/a/src/first.rs",
+        rust_function("first", 4).as_str(),
+    );
+    write_file(
+        repo_two.as_path(),
+        "package/a/src/second.rs",
+        rust_function("second", 4).as_str(),
+    );
+    git(
+        &fixture_two,
+        repo_two.as_path(),
+        &[
+            "add",
+            "--",
+            "package/a/src/first.rs",
+            "package/a/src/second.rs",
+        ],
+    );
+    let both: Observed = run_commit(
+        &fixture_two,
+        repo_two.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=two",
+            "--",
+            "package/a/src/first.rs",
+            "package/a/src/second.rs",
+        ],
+    );
+    let both_said: String = stderr_of(&both);
+    assert_eq!(both.code, Some(0), "{both_said}");
+    assert_eq!(copy_lines(both_said.as_str()).len(), 2, "{both_said}");
+    assert!(both_said.contains("package/a/src/first.rs"), "{both_said}");
+    assert!(both_said.contains("package/a/src/second.rs"), "{both_said}");
+    remove_settled(&fixture_two);
+}
+
+/// Each hit is checked in the committer's own tree:
+/// a missing path,
+/// a different body
+/// and a place on another branch alone are never named,
+/// while a real place is.
+#[test]
+fn a_hit_absent_from_the_committers_tree_is_not_named() {
+    let fixture: Fixture = fixture("copied-function-tree-check");
+    let other_source: String = rust_function("seek", 5);
+    let different_source: String = rust_function("seek", 6);
+    let repo: PathBuf = repository_with_base(
+        &fixture,
+        "repo",
+        &[
+            ("package/b/src/y.rs", other_source.as_str()),
+            ("package/b/src/different.rs", different_source.as_str()),
+        ],
+    );
+    // A file that exists only on another branch.
+    git(&fixture, repo.as_path(), &["switch", "--create", "side"]);
+    write_file(
+        repo.as_path(),
+        "package/b/src/side_only.rs",
+        rust_function("seek", 5).as_str(),
+    );
+    commit_directly(&fixture, repo.as_path(), "side");
+    git(&fixture, repo.as_path(), &["switch", "main"]);
+    assert!(!repo.join("package/b/src/side_only.rs").exists());
+    let (main_index, _worktree_index): (PathBuf, PathBuf) = index_paths(repo.as_path());
+    let good: IndexedFile = indexed_place(
+        "package/b/src/y.rs",
+        Language::Rust,
+        "seek",
+        other_source.as_str(),
+    );
+    let mut missing: IndexedFile = good.clone();
+    missing.path = b"package/b/src/missing.rs".to_vec();
+    let mut wrong: IndexedFile = good.clone();
+    wrong.path = b"package/b/src/different.rs".to_vec();
+    let mut side: IndexedFile = good.clone();
+    side.path = b"package/b/src/side_only.rs".to_vec();
+    let mut middle_line: Function = good.functions[0].clone();
+    middle_line.first_line = 90;
+    let good_with_wrong_line: IndexedFile = IndexedFile {
+        path: good.path.clone(),
+        functions: vec![middle_line],
+    };
+    write_index(
+        main_index.as_path(),
+        &[good_with_wrong_line, missing, wrong, side],
+        b"main",
+    );
+    let observed: Observed = commit_new_file(
+        &fixture,
+        repo.as_path(),
+        "package/a/src/x.rs",
+        rust_function("seek", 5).as_str(),
+        "next",
+    );
+    let said: String = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{said}");
+    let lines: Vec<String> = copy_lines(said.as_str());
+    assert_eq!(lines.len(), 1, "{said}");
+    assert!(said.contains("package/b/src/y.rs:1"), "{said}");
+    assert!(!said.contains("missing.rs"), "{said}");
+    assert!(!said.contains("different.rs"), "{said}");
+    assert!(!said.contains("side_only.rs"), "{said}");
+    // The message names the line the function stands at in the committer's own file.
+    assert!(!said.contains("package/b/src/y.rs:90"), "{said}");
+    remove_settled(&fixture);
+}
+
+/// Many copies in one commit make ten copy lines and one line saying how many more there are.
+#[test]
+fn ten_copy_lines_are_named_and_one_line_counts_the_rest() {
+    let fixture: Fixture = fixture("copied-function-ten");
+    let mut other_source: String = String::new();
+    let mut incoming_source: String = String::new();
+    let mut places: Vec<IndexedFile> = Vec::new();
+    for index in 0..12_u32 {
+        let name: String = format!("copy_{index}");
+        let body: String = rust_function(name.as_str(), index + 10);
+        other_source.push_str(body.as_str());
+        incoming_source.push_str(body.as_str());
+        places.push(IndexedFile {
+            path: b"package/b/src/all.rs".to_vec(),
+            functions: vec![only_function(body.as_str(), Language::Rust)],
+        });
+    }
+    let repo: PathBuf = repository_with_base(
+        &fixture,
+        "repo",
+        &[("package/b/src/all.rs", other_source.as_str())],
+    );
+    let (main_index, _worktree_index): (PathBuf, PathBuf) = index_paths(repo.as_path());
+    write_index(main_index.as_path(), places.as_slice(), b"main");
+    let observed: Observed = commit_new_file(
+        &fixture,
+        repo.as_path(),
+        "package/a/src/all.rs",
+        incoming_source.as_str(),
+        "next",
+    );
+    let said: String = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{said}");
+    assert_eq!(copy_lines(said.as_str()).len(), 10, "{said}");
+    let summary: Vec<&str> = said
+        .lines()
+        .filter(|line| return line.contains(MORE_PHRASE))
+        .collect();
+    assert_eq!(summary.len(), 1, "{said}");
+    assert!(summary[0].contains("2 more copied functions"), "{said}");
+    remove_settled(&fixture);
+}
+
+/// A merge commit says nothing about copies,
+/// while an ordinary commit in the same repository does.
+#[test]
+fn a_merge_commit_says_nothing_about_copies() {
+    let fixture: Fixture = fixture("copied-function-merge");
+    let other_source: String = rust_function("seek", 21);
+    let repo: PathBuf = repository_with_base(
+        &fixture,
+        "repo",
+        &[("package/b/src/y.rs", other_source.as_str())],
+    );
+    let (main_index, _worktree_index): (PathBuf, PathBuf) = index_paths(repo.as_path());
+    let place: IndexedFile = indexed_place(
+        "package/b/src/y.rs",
+        Language::Rust,
+        "seek",
+        other_source.as_str(),
+    );
+    write_index(main_index.as_path(), &[place], b"main");
+    let ordinary: Observed = commit_new_file(
+        &fixture,
+        repo.as_path(),
+        "package/a/src/ordinary.rs",
+        rust_function("seek", 21).as_str(),
+        "ordinary",
+    );
+    let ordinary_said: String = stderr_of(&ordinary);
+    assert_eq!(ordinary.code, Some(0), "{ordinary_said}");
+    assert_eq!(
+        copy_lines(ordinary_said.as_str()).len(),
+        1,
+        "{ordinary_said}"
+    );
+    git(&fixture, repo.as_path(), &["switch", "--create", "feature"]);
+    write_file(
+        repo.as_path(),
+        "package/a/src/feature.rs",
+        rust_function("seek", 21).as_str(),
+    );
+    commit_directly(&fixture, repo.as_path(), "feature");
+    git(&fixture, repo.as_path(), &["switch", "main"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["merge", "--no-commit", "--no-ff", "feature"],
+    );
+    let merged: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=merge"],
+    );
+    let merged_said: String = stderr_of(&merged);
+    assert_eq!(merged.code, Some(0), "{merged_said}");
+    assert!(
+        copy_lines(merged_said.as_str()).is_empty(),
+        "a merge commit names no copy: {merged_said}"
+    );
+    let parents: String = git_text(
+        &fixture,
+        repo.as_path(),
+        &["rev-list", "--parents", "-n", "1", "HEAD"],
+    );
+    assert_eq!(parents.split_whitespace().count(), 3, "{parents}");
+    remove_settled(&fixture);
+}
+
+/// A commit refused by another policy says nothing about copies,
+/// while an accepted commit in the same repository does.
+#[test]
+fn a_refused_commit_says_nothing_about_copies() {
+    let fixture: Fixture = fixture("copied-function-refused");
+    let needle: String = ["PLANTED", "COPY", "NEEDLE"].join("_");
+    let other_source: String = rust_function("seek", 31);
+    let config: String = format!(
+        "{{ \"policies\": {{ \"security/forbidden-strings\": [\"error\", {{ \"builtinRules\": false, \"rulesFile\": \"rules/private.txt\" }}] }} }}\n"
+    );
+    let rules: String = format!("{needle}\n");
+    let repo: PathBuf = repository_with_base(
+        &fixture,
+        "repo",
+        &[
+            ("package/b/src/y.rs", other_source.as_str()),
+            ("rules/private.txt", rules.as_str()),
+            ("monochromatic-git-policy-cli.config.jsonc", config.as_str()),
+        ],
+    );
+    let (main_index, _worktree_index): (PathBuf, PathBuf) = index_paths(repo.as_path());
+    let place: IndexedFile = indexed_place(
+        "package/b/src/y.rs",
+        Language::Rust,
+        "seek",
+        other_source.as_str(),
+    );
+    write_index(main_index.as_path(), &[place], b"main");
+    let ordinary: Observed = commit_new_file(
+        &fixture,
+        repo.as_path(),
+        "package/a/src/ordinary.rs",
+        rust_function("seek", 31).as_str(),
+        "ordinary",
+    );
+    let ordinary_said: String = stderr_of(&ordinary);
+    assert_eq!(ordinary.code, Some(0), "{ordinary_said}");
+    assert_eq!(
+        copy_lines(ordinary_said.as_str()).len(),
+        1,
+        "{ordinary_said}"
+    );
+    let refused_text: String = format!("{}// {needle}\n", rust_function("seek", 31),);
+    let refused: Observed = commit_new_file(
+        &fixture,
+        repo.as_path(),
+        "package/a/src/refused.rs",
+        refused_text.as_str(),
+        "refused",
+    );
+    let refused_said: String = stderr_of(&refused);
+    assert_ne!(refused.code, Some(0), "{refused_said}");
+    assert!(
+        copy_lines(refused_said.as_str()).is_empty(),
+        "a refused commit names no copy: {refused_said}"
+    );
+    remove_settled(&fixture);
+}
+
+/// An unreadable index says nothing about copies and is written to the log.
+#[test]
+fn an_unreadable_index_says_nothing_and_is_written_to_the_log() {
+    let fixture: Fixture = fixture("copied-function-unreadable");
+    let other_source: String = rust_function("seek", 41);
+    let repo: PathBuf = repository_with_base(
+        &fixture,
+        "repo",
+        &[("package/b/src/y.rs", other_source.as_str())],
+    );
+    let (main_index, _worktree_index): (PathBuf, PathBuf) = index_paths(repo.as_path());
+    std::fs::create_dir_all(main_index.parent().expect("index folder")).expect("index folder");
+    std::fs::write(main_index.as_path(), b"not an index at all").expect("corrupt index");
+    let observed: Observed = commit_new_file(
+        &fixture,
+        repo.as_path(),
+        "package/a/src/x.rs",
+        rust_function("seek", 41).as_str(),
+        "next",
+    );
+    let said: String = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{said}");
+    assert!(
+        copy_lines(said.as_str()).is_empty(),
+        "an unreadable index names no copy: {said}"
+    );
+    assert!(said.contains(UNREADABLE_LOG_PHRASE), "{said}");
+    remove_settled(&fixture);
+}
+
+/// Run one wrapped commit under `strace` and return its trace text,
+/// counts and streams.
+fn traced_commit(
+    fixture: &Fixture,
+    repo: &Path,
+    path: &str,
+    trace: &Path,
+) -> (String, super::budget_trace::Counts, std::process::Output) {
+    let inner: Command = wrapped_commit(
+        fixture,
+        repo,
+        &["commit", "--quiet", "--message=traced", "--", path],
+    );
+    let mut outer: Command = Command::new(strace_program().expect("strace is installed"));
+    outer
+        .arg("--follow-forks")
+        .arg("--quiet")
+        .arg("--string-limit=4096")
+        .arg("--no-abbrev")
+        .arg("--decode-fds=path")
+        .arg(format!("--output={}", trace.display()))
+        .arg(format!("--trace={TRACED_CALLS},openat,openat2"))
+        .arg(inner.get_program())
+        .args(inner.get_args());
+    outer.env_clear();
+    for (name, setting) in inner.get_envs() {
+        if let Some(text) = setting {
+            outer.env(name, text);
+        }
+    }
+    if let Some(directory) = inner.get_current_dir() {
+        outer.current_dir(directory);
+    }
+    let run: std::process::Output = output_of_within_bound(&mut outer, Duration::from_secs(240))
+        .expect("strace starts the commit and ends within its bound");
+    let text: String = std::fs::read_to_string(trace).expect("trace");
+    let counts: super::budget_trace::Counts = count(
+        text.as_str(),
+        fixture.root.to_str().expect("UTF-8 root"),
+        REAL_GIT,
+    );
+    return (text, counts, run);
+}
+
+/// A commit of one file opens each index file once and starts no more Git processes
+/// than the same commit with no index files does.
+#[test]
+fn a_one_file_commit_opens_its_indices_once_and_starts_no_more_git() {
+    if !strace_available_or_acknowledged("copied-function-count") {
+        return;
+    }
+    let other_source: String = rust_function("seek", 51);
+    let new_source: String = rust_function("seek", 51);
+    let with_fixture: Fixture = fixture("copied-function-count-with");
+    let with_repo: PathBuf = repository_with_base(
+        &with_fixture,
+        "repo",
+        &[("package/b/src/y.rs", other_source.as_str())],
+    );
+    let (main_index, worktree_index): (PathBuf, PathBuf) = index_paths(with_repo.as_path());
+    let place: IndexedFile = indexed_place(
+        "package/b/src/y.rs",
+        Language::Rust,
+        "seek",
+        other_source.as_str(),
+    );
+    write_index(main_index.as_path(), std::slice::from_ref(&place), b"main");
+    write_index(worktree_index.as_path(), &[place], b"worktree");
+    write_file(
+        with_repo.as_path(),
+        "package/a/src/x.rs",
+        new_source.as_str(),
+    );
+    git(
+        &with_fixture,
+        with_repo.as_path(),
+        &["add", "--", "package/a/src/x.rs"],
+    );
+    let without_fixture: Fixture = fixture("copied-function-count-without");
+    let without_repo: PathBuf = repository_with_base(
+        &without_fixture,
+        "repo",
+        &[("package/b/src/y.rs", other_source.as_str())],
+    );
+    write_file(
+        without_repo.as_path(),
+        "package/a/src/x.rs",
+        new_source.as_str(),
+    );
+    git(
+        &without_fixture,
+        without_repo.as_path(),
+        &["add", "--", "package/a/src/x.rs"],
+    );
+    let with_trace: PathBuf = with_fixture.root.join("trace.txt");
+    let without_trace: PathBuf = without_fixture.root.join("trace.txt");
+    let (with_text, with_counts, with_run): (String, _, std::process::Output) = traced_commit(
+        &with_fixture,
+        with_repo.as_path(),
+        "package/a/src/x.rs",
+        with_trace.as_path(),
+    );
+    let (_without_text, without_counts, without_run): (String, _, std::process::Output) =
+        traced_commit(
+            &without_fixture,
+            without_repo.as_path(),
+            "package/a/src/x.rs",
+            without_trace.as_path(),
+        );
+    assert_eq!(
+        with_run.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(with_run.stderr.as_slice())
+    );
+    assert_eq!(
+        without_run.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(without_run.stderr.as_slice())
+    );
+    assert_eq!(
+        with_counts.git_starts,
+        without_counts.git_starts,
+        "the index hit starts no more Git processes than the same commit without it:\n{}",
+        with_counts.commands.join("\n")
+    );
+    let main_opens: usize = with_text
+        .lines()
+        .filter(|line| return line.contains(" openat(") && line.contains("main.index"))
+        .count();
+    let worktree_opens: usize = with_text
+        .lines()
+        .filter(|line| return line.contains(" openat(") && line.contains("worktree.index"))
+        .count();
+    assert_eq!(main_opens, 1, "the main index is opened once:\n{with_text}");
+    assert_eq!(
+        worktree_opens, 1,
+        "the worktree index is opened once:\n{with_text}"
+    );
+    // The checked place's file is read once by the wrapper, and Git never opens it.
+    let hit_opens: usize = with_text
+        .lines()
+        .filter(|line| {
+            return line.contains(" openat(") && line.contains("package/b/src/y.rs");
+        })
+        .count();
+    assert_eq!(
+        hit_opens, 1,
+        "the checked file is opened once:\n{with_text}"
+    );
+    for fixture in [&with_fixture, &without_fixture] {
+        settle_service_work(if fixture.root.ends_with("copied-function-count-with") {
+            with_repo.as_path()
+        } else {
+            without_repo.as_path()
+        });
+    }
+    assert_nothing_left(&with_fixture, with_repo.as_path());
+    assert_nothing_left(&without_fixture, without_repo.as_path());
+    remove_settled(&with_fixture);
+    remove_settled(&without_fixture);
+}
