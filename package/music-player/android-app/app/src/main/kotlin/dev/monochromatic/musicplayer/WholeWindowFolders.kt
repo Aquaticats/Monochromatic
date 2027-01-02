@@ -17,15 +17,30 @@ package dev.monochromatic.musicplayer
 // ```
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.core.PlayerContentModel
 import dev.monochromatic.musicplayer.core.RailCell
 import dev.monochromatic.musicplayer.core.RailSection
+import dev.monochromatic.musicplayer.generated.PickerLayout
 import dev.monochromatic.musicplayer.generated.S_FolderRailCell
+import dev.monochromatic.musicplayer.rail.RailLetterPlace
+import dev.monochromatic.musicplayer.rail.railOffsetShowingLetters
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
+
+/** Height of one rail cell in dp, which the shared rail layout uses for its rows. */
+private val WINDOW_RAIL_CELL_SIZE: Dp = 48.dp
 
 // What:     `private fun slintRailCellsOf(sections)` flattens the rail sections into the shared rail records.
 // Why:      The generated folder picker draws its rail from these cells.
@@ -102,11 +117,90 @@ internal fun wholeWindowFolders(
     BackHandler(enabled = pickerOpen && narrow && model.sections.isNotEmpty()) { actions.onToggleFolderPicker() }
     window.folderNames.scroll = scroll
     window.folderNames.scope = scope
+    /** Host values the app-drawn names list reads and reports. */
+    val host: FolderNamesHost = window.folderNames
+    /** Density of the window, for lengths and pixels. */
+    val density = LocalDensity.current
+    /** Pixels per dp. */
+    val densityValue: Float = density.density
+    /** First letter whose rows touch the viewport, or -1. */
+    var firstLetterInView: Int by remember { mutableIntStateOf(-1) }
+    /** Last letter whose rows touch the viewport, or -1. */
+    var lastLetterInView: Int by remember { mutableIntStateOf(-1) }
+    /** Height of the names viewport in dp. */
+    var viewportHeightDp: Float by remember { mutableFloatStateOf(0f) }
+    /** Height of one rail cell in pixels. */
+    val cellHeightPx: Int = with(density) { WINDOW_RAIL_CELL_SIZE.roundToPx() }
+    /** Drawn rail cell places in pixels. */
+    val railPlaces: List<RailLetterPlace> = remember(cells, cellHeightPx) {
+        cells.indices.map { at ->
+            RailLetterPlace(topPx = at * cellHeightPx, bottomPx = (at + 1) * cellHeightPx)
+        }
+    }
+    host.onLettersInView = { first, last ->
+        firstLetterInView = first
+        lastLetterInView = last
+    }
+    host.onViewportHeight = { height ->
+        if (viewportHeightDp != height) viewportHeightDp = height
+    }
+    host.measureDensity = density
+    host.density = densityValue
+    host.railPlaces = railPlaces
+    host.cellCount = cells.size
+    host.nameCount = cells.sumOf { cell -> cell.names.size }
+    remember(window) {
+        PickerLayout.railOffset.f = { _, _, _, _, _, _, _, _, offset, height, _ ->
+            /** First letter whose rows are in view. */
+            val first: Int = host.firstLetterInView
+            /** Last letter whose rows are in view. */
+            val last: Int = host.lastLetterInView
+            if (first < 0 || last < 0 || host.railPlaces.isEmpty() || host.density <= 0f) {
+                offset
+            } else {
+                /** Target offset the rail follow rule asks for, in logical pixels. */
+                val targetPx: Int = railOffsetShowingLetters(
+                    firstInView = first,
+                    lastInView = last,
+                    places = host.railPlaces,
+                    railOffsetPx = (offset * host.density).roundToInt(),
+                    railHeightPx = (height * host.density).roundToInt().coerceAtLeast(1),
+                )
+                targetPx / host.density
+            }
+        }
+        PickerLayout.railFoldInsert.f = { railTop, bandT, bandB, cellHeight, textInset, textHeight, _ ->
+            if (bandB <= bandT || host.cellCount <= 0) {
+                -1
+            } else {
+                /** First cell whose text touches the band, or -1. */
+                var found: Int = -1
+                for (at in 0 until host.cellCount) {
+                    /** Top of this cell's text before any strip. */
+                    val top: Float = railTop + at * cellHeight + textInset
+                    if (top < bandB && top + textHeight > bandT) {
+                        found = at
+                        break
+                    }
+                }
+                found
+            }
+        }
+        PickerLayout.nameCount.f = { _ -> host.nameCount }
+        true
+    }
+    LaunchedEffect(firstLetterInView, lastLetterInView, viewportHeightDp, cells) {
+        window.state.folderPickerPane.followRail()
+        window.state.scope_AppWindow_folderPickerPaneState?.followRail()
+    }
     SideEffect {
         window.folderNames.cells = cells
         window.folderNames.currentFolder = model.currentFolder
         window.folderNames.currentCellKey = currentCellKey
         window.folderNames.onSelectFolder = { folder -> actions.onSelectFolder(folder) }
+        if (host.firstLetterInView != firstLetterInView) host.firstLetterInView = firstLetterInView
+        if (host.lastLetterInView != lastLetterInView) host.lastLetterInView = lastLetterInView
+        if (host.viewportHeightDp != viewportHeightDp) host.viewportHeightDp = viewportHeightDp
         window.state.pickerOpen.setIfChanged(pickerOpen)
         window.state.folderTitle.setIfChanged(model.folderTitle)
         window.state.foldedTitle.setIfChanged(
