@@ -84,7 +84,7 @@ class GeneratedTemplateEditorProbeTest {
     }
 
     /** Prints the dependencies of one kept size. */
-    private fun dumpDeps(name: String, state: ItemState, width: Float) {
+    private fun dumpDeps(name: String, state: ItemState, width: Float, key: Any? = null) {
         val f = ItemState::class.java.getDeclaredField("derivedLayoutInfoV")
         f.isAccessible = true
         val map = f.get(state) as Map<*, *>? ?: run { println("DEPS $name none"); return }
@@ -99,7 +99,8 @@ class GeneratedTemplateEditorProbeTest {
         // Print the keys array of the object-to-int map.
         val keysF = deps.javaClass.getField("keys")
         val keys = keysF.get(deps) as Array<*>
-        println("DEPS $name = " + keys.filterNotNull().joinToString { "${it.javaClass.simpleName}@${System.identityHashCode(it)}" })
+        val contains = key != null && deps.javaClass.getMethod("contains", Any::class.java).invoke(deps, key) as Boolean
+        println("DEPS $name count=${keys.count { it != null }} keyPresent=$contains")
     }
 
     /** Prints kept sizes of a nested Slint layout chain. */
@@ -174,9 +175,10 @@ class GeneratedTemplateEditorProbeTest {
             val storedF = Prop::class.java.getDeclaredField("storedState")
             storedF.isAccessible = true
             println("PROBE stored: hasHelp=${System.identityHashCode(storedF.get(state.hasHelp))} supportingHeight=${System.identityHashCode(storedF.get(state.supportingHeight))} supportingTextHeight=${System.identityHashCode(storedF.get(state.supportingTextHeight))}")
-            dumpDeps("row2V360", state.rowClearOfLyingFold2, 360f)
-            dumpDeps("bodyV360", state.body, 360f)
-            dumpDeps("bodyVNaN", state.body, Float.NaN)
+            val hasHelpState = storedF.get(state.hasHelp)
+            dumpDeps("row2V360", state.rowClearOfLyingFold2, 360f, hasHelpState)
+            dumpDeps("bodyV360", state.body, 360f, hasHelpState)
+            dumpDeps("bodyVNaN", state.body, Float.NaN, hasHelpState)
             SlintMeasurement.reset()
         }
         composeTestRule.runOnIdle { state.hasHelp.set(true) }
