@@ -153,7 +153,11 @@ The supported subset of this piece:
   visibility
   (a hidden layout or element draws nothing and takes no presses,
   focus or screen-reader place,
-  while a hidden cell inside a layout keeps its place and spacing as Slint does),
+  while a hidden cell inside a layout keeps its place and spacing as Slint does;
+  a component whose tree draws only plain rectangles is composed only while it shows,
+  and one with no written child only while its own fill,
+  border,
+  shadow or opacity can paint),
   opacity
   (an element under 1 draws its drop shadow,
   fill,
