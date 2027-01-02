@@ -122,6 +122,40 @@ const CANNOT_CONNECT_TEXT: &str = "failed to connect to the hypervisor";
 /// ```
 const VIRSH_DEADLINE_MS: u64 = 120_000;
 
+/// Environment variable overriding `VIRSH_DEADLINE_MS`.
+/// Holds milliseconds,
+/// mirroring today's `VIRSH_TIMEOUT_ENV` in `package/mvm/cli/src/virsh.ts`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const VIRSH_TIMEOUT_ENV = 'MVM_VIRSH_TIMEOUT_MS';
+/// ```
+const VIRSH_TIMEOUT_ENV: &str = "MVM_VIRSH_TIMEOUT_MS";
+
+/// Read one virsh call's deadline from the environment or today's default.
+/// What:
+///     `fn virsh_deadline_ms() -> u64`.
+///     It answers the positive whole number `MVM_VIRSH_TIMEOUT_MS` holds,
+///     or `VIRSH_DEADLINE_MS`.
+///     Its sibling is today's `virshDeadlineMs`.
+///     The daemon question keeps its own raise-only bound `probe_deadline_ms`.
+/// Why:
+///     A test that cannot wait a real two minutes sets the bound to two seconds for both programs.
+///     An invalid or missing value keeps today's bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function virshDeadlineMs(): number { const configured = Math.trunc(Number(process.env.MVM_VIRSH_TIMEOUT_MS ?? '')); return Number.isFinite(configured) && configured > 0 ? configured : 120_000; }
+/// ```
+fn virsh_deadline_ms() -> u64 {
+    let raw: String = env::var(VIRSH_TIMEOUT_ENV).unwrap_or_default();
+    let parsed: Result<u64, _> = raw.trim().parse::<u64>();
+    return match parsed {
+        Ok(value) if value > 0 => value,
+        _other => VIRSH_DEADLINE_MS,
+    };
+}
+
 /// Milliseconds one daemon question may take,
 /// copied from `PROBE_DEADLINE_MS` in `package/mvm/cli/src/session-daemon-question.ts:96`.
 ///
@@ -435,7 +469,7 @@ pub(crate) fn run_virsh(
     tool: &VirshTool,
     args: &[&str],
 ) -> CallOutcome {
-    return run_virsh_with_deadline(tool, args, VIRSH_DEADLINE_MS);
+    return run_virsh_with_deadline(tool, args, virsh_deadline_ms());
 }
 
 /// Run one virsh call with a deadline of its own.
@@ -537,3 +571,9 @@ pub(crate) fn failed_call_message(
     let invoked: Vec<String> = invoked_words(tool, args);
     return command_failed_message(tool, invoked.as_slice(), failure);
 }
+
+/// Controls for the default bound of one virsh call,
+/// pinned without waiting it out.
+#[cfg(test)]
+#[path = "running_virsh_for_libvirt_tests.rs"]
+mod tests;

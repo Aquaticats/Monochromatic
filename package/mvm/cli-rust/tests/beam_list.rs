@@ -82,15 +82,21 @@ const BIN: &str = env!("CARGO_BIN_EXE_mvm");
 /// chosen so only the trap can have produced it.
 const TRAP_NODE_STATUS: i32 = 23;
 
+/// Deadline both programs are given for a listing that never answers,
+/// in milliseconds.
+/// Why:
+///     two seconds keeps the case quick while still proving the limit stops it.
+const HANGING_DEADLINE_MS: &str = "2000";
+
 /// Shortest a listing that never answers may run before the Rust program ends it:
-/// half of today's sixty-second deadline in `package/mvm/cli/src/backend/beam/machine-presence.ts:46`,
-/// chosen to catch a deadline shortened to a second or so.
-const LEAST_HANGING_MILLIS: u128 = 30_000;
+/// three quarters of the configured two-second deadline,
+/// chosen to catch the deadline not reaching the listing start.
+const LEAST_HANGING_MILLIS: u128 = 1_500;
 
 /// Longest the Rust program may take to end a listing that never answers:
-/// twice today's sixty-second deadline,
+/// four times the configured two-second deadline,
 /// chosen to catch a deadline widened or missing while keeping the case bounded.
-const MOST_HANGING_MILLIS: u128 = 120_000;
+const MOST_HANGING_MILLIS: u128 = 8_000;
 
 /// One case's disposable folder,
 /// its world and the trap `node`.
@@ -697,23 +703,28 @@ fn answers_a_listing_that_never_answers() {
     );
     // What: start both programs before waiting on either, timing the Rust one.
     // Why:  their deadlines run at the same time, and the Rust program must keep today's sixty seconds.
+    let mut rust_command =
+        program_command(Path::new(BIN), &[], &["list"], &sandbox, node.as_path());
+    rust_command.env("MVM_BEAM_LIST_TIMEOUT_MS", HANGING_DEADLINE_MS);
     let rust_started: Instant = Instant::now();
-    let rust_child = program_command(Path::new(BIN), &[], &["list"], &sandbox, node.as_path())
+    let rust_child = rust_command
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
         .expect("the Rust program must start");
-    let ts_child = program_command(
+    let mut ts_command = program_command(
         node.as_path(),
         &[cli_text.as_str()],
         &["list"],
         &sandbox,
         node.as_path(),
-    )
-    .stdout(Stdio::piped())
-    .stderr(Stdio::piped())
-    .spawn()
-    .expect("the TypeScript program must start");
+    );
+    ts_command.env("MVM_BEAM_LIST_TIMEOUT_MS", HANGING_DEADLINE_MS);
+    let ts_child = ts_command
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the TypeScript program must start");
     // What: the two programs' finished answers.
     // Why:  both children and their hanging stand-ins end at their deadlines before either wait returns.
     let rust_output: Output = rust_child

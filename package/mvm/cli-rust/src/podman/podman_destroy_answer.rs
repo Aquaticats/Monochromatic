@@ -62,7 +62,7 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 ///     `PodmanCommand` holds the executable and leading words,
 ///     `parse_podman_command` reads the configured command once,
 ///     `run_with` runs one call with a chosen deadline,
-///     and `LIST_TIMEOUT_MS` is today's listing bound.
+///     and `list_timeout_ms()` is today's listing bound.
 ///     Their sibling is the delete deadline this module keeps beside them.
 /// Why:
 ///     Every Podman call of a destroy uses the same configured command and today's words and limits.
@@ -72,7 +72,7 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 /// import { runPodman } from './backend/podman/runner.ts';
 /// ```
 use crate::podman::podman_command::{
-    LIST_TIMEOUT_MS,
+    list_timeout_ms,
     parse_podman_command,
     run_with,
 };
@@ -447,7 +447,7 @@ pub(crate) fn answer(
         let standing_answer: ProgramAnswer = match run_with(
             &command,
             &["ps", "--all", "--format", "json"],
-            LIST_TIMEOUT_MS,
+            list_timeout_ms(),
         ) {
             Ok(found) => found,
             Err(sentence) => return refused(sentence),

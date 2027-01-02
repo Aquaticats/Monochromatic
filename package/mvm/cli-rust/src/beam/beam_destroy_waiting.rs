@@ -27,7 +27,7 @@ use monochromatic_javascript_text::trim_javascript;
 /// What:
 ///     `run_with` runs one Beam call with a chosen deadline,
 ///     `BeamCommand` carries the executable and leading words,
-///     and `LIST_TIMEOUT_MS` is today's listing bound.
+///     and `list_timeout_ms()` is today's listing bound.
 ///     Their sibling is the delete deadline this module never reads.
 /// Why:
 ///     Every poll of the gone wait is one `beam vm list` call with today's words and deadline.
@@ -38,7 +38,7 @@ use monochromatic_javascript_text::trim_javascript;
 /// ```
 use crate::beam::beam_list_command::{
     BeamCommand,
-    LIST_TIMEOUT_MS,
+    list_timeout_ms,
     run_with,
 };
 
@@ -226,7 +226,7 @@ fn destroy_poll_ms() -> u64 {
 fn read_listing(command: &BeamCommand) -> Result<Vec<Machine>, String> {
     // What: the listing command's answer, or the missing-program sentence.
     // Why:  a command that cannot start is today's caught error detail, which `?` returns as this function's error.
-    let answer: ProgramAnswer = run_with(command, &["vm", "list"], LIST_TIMEOUT_MS)?;
+    let answer: ProgramAnswer = run_with(command, &["vm", "list"], list_timeout_ms())?;
     // What: the readable machines or the failure detail.
     // Why:  an incomplete listing's message is its safe summary, as today's caught error text is.
     return match machines_from_list_answer(&answer) {

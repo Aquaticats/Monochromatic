@@ -108,6 +108,39 @@ const PODMAN_REMEDY: &str = "The podman route needs the Podman command (`podman`
 /// ```
 pub(crate) const LIST_TIMEOUT_MS: u64 = 60_000;
 
+/// Environment variable overriding `LIST_TIMEOUT_MS`.
+/// Holds milliseconds,
+/// mirroring today's `LIST_TIMEOUT_ENV` in `package/mvm/cli/src/backend/podman/lifecycle.ts`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LIST_TIMEOUT_ENV = 'MVM_PODMAN_LIST_TIMEOUT_MS';
+/// ```
+const LIST_TIMEOUT_ENV: &str = "MVM_PODMAN_LIST_TIMEOUT_MS";
+
+/// Read one listing's deadline from the environment or today's default.
+/// What:
+///     `pub(crate) fn list_timeout_ms() -> u64`.
+///     It answers the positive whole number `MVM_PODMAN_LIST_TIMEOUT_MS` holds,
+///     or `LIST_TIMEOUT_MS`.
+///     Its sibling is today's `podmanListTimeoutMs`.
+/// Why:
+///     A test that cannot wait a real minute sets the bound to two seconds for both programs.
+///     An invalid or missing value keeps today's bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function podmanListTimeoutMs(): number { const configured = Math.trunc(Number(process.env.MVM_PODMAN_LIST_TIMEOUT_MS ?? '')); return Number.isFinite(configured) && configured > 0 ? configured : 60_000; }
+/// ```
+pub(crate) fn list_timeout_ms() -> u64 {
+    let raw: String = std::env::var(LIST_TIMEOUT_ENV).unwrap_or_default();
+    let parsed: Result<u64, _> = raw.trim().parse::<u64>();
+    return match parsed {
+        Ok(value) if value > 0 => value,
+        _other => LIST_TIMEOUT_MS,
+    };
+}
+
 /// The command words one Podman call starts with.
 /// What:
 ///     `PodmanCommand` holds the executable and its leading arguments.
@@ -307,7 +340,13 @@ pub(crate) fn run_listing() -> Option<ProgramAnswer> {
             "--format",
             "json",
         ],
-        LIST_TIMEOUT_MS,
+        list_timeout_ms(),
     )
     .ok();
 }
+
+/// Controls for the default bound of one Podman listing,
+/// pinned without waiting it out.
+#[cfg(test)]
+#[path = "podman_command_tests.rs"]
+mod tests;

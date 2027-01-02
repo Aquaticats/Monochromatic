@@ -127,15 +127,21 @@ const TRAP_NODE_STATUS: i32 = 23;
 /// copied from `PROVIDER_RECORD_VERSION` in `package/mvm/cli/src/backend/provider-record-types.ts:24`.
 const PROVIDER_RECORD_VERSION: i64 = 1;
 
+/// Deadline both programs are given for a delete that never answers,
+/// in milliseconds.
+/// Why:
+///     two seconds keeps the case quick while still proving the limit stops it.
+const HANGING_DEADLINE_MS: &str = "2000";
+
 /// Shortest a hanging delete may run before the Rust program ends it:
-/// half of today's two-minute deadline in `package/mvm/cli/src/backend/beam/machine-presence.ts:54`,
-/// chosen to catch a deadline shortened to a few seconds.
-const LEAST_HANGING_MILLIS: u128 = 60_000;
+/// three quarters of the configured two-second deadline,
+/// chosen to catch the deadline not reaching the delete start.
+const LEAST_HANGING_MILLIS: u128 = 1_500;
 
 /// Longest the Rust program may take to end a delete that never answers:
-/// twice today's two-minute deadline,
+/// four times the configured two-second deadline,
 /// chosen to catch a missing deadline while keeping the case bounded.
-const MOST_HANGING_MILLIS: u128 = 240_000;
+const MOST_HANGING_MILLIS: u128 = 8_000;
 
 /// One case's disposable folder and its stand-in state.
 struct Sandbox {
@@ -793,29 +799,33 @@ fn stops_a_delete_that_never_answers_at_the_deadline() {
         make_sandbox("mvm-beam-destroy-hang-ts-", world_value, &leave_as_it_is);
     // What: start both programs before waiting on either, timing the Rust one.
     // Why:  their deadlines run at the same time and the test waits one deadline, not two.
-    let rust_started: Instant = Instant::now();
-    let rust_child = program_command(
+    let mut rust_command = program_command(
         Path::new(BIN),
         &[],
         &["destroy", "dev"],
         &rust_sandbox,
         node.as_path(),
-    )
-    .stdout(Stdio::piped())
-    .stderr(Stdio::piped())
-    .spawn()
-    .expect("the Rust program must start");
-    let ts_child = program_command(
+    );
+    rust_command.env("MVM_BEAM_RM_TIMEOUT_MS", HANGING_DEADLINE_MS);
+    let rust_started: Instant = Instant::now();
+    let rust_child = rust_command
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the Rust program must start");
+    let mut ts_command = program_command(
         node.as_path(),
         &[cli_text.as_str()],
         &["destroy", "dev"],
         &ts_sandbox,
         node.as_path(),
-    )
-    .stdout(Stdio::piped())
-    .stderr(Stdio::piped())
-    .spawn()
-    .expect("the TypeScript program must start");
+    );
+    ts_command.env("MVM_BEAM_RM_TIMEOUT_MS", HANGING_DEADLINE_MS);
+    let ts_child = ts_command
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the TypeScript program must start");
     // What: the two programs' finished answers.
     // Why:  both children and their hanging stand-ins end at their deadlines before either wait returns.
     let rust_output: Output = rust_child

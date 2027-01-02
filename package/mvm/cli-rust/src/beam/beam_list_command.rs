@@ -74,6 +74,39 @@ pub(crate) const BEAM_REMEDY: &str = "The beam backend needs the Beam CLI (`beam
 /// ```
 pub(crate) const LIST_TIMEOUT_MS: u64 = 60_000;
 
+/// Environment variable overriding `LIST_TIMEOUT_MS`.
+/// Holds milliseconds,
+/// mirroring today's `LIST_TIMEOUT_ENV` in `package/mvm/cli/src/backend/beam/machine-presence.ts`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LIST_TIMEOUT_ENV = 'MVM_BEAM_LIST_TIMEOUT_MS';
+/// ```
+const LIST_TIMEOUT_ENV: &str = "MVM_BEAM_LIST_TIMEOUT_MS";
+
+/// Read one listing's deadline from the environment or today's default.
+/// What:
+///     `pub(crate) fn list_timeout_ms() -> u64`.
+///     It answers the positive whole number `MVM_BEAM_LIST_TIMEOUT_MS` holds,
+///     or `LIST_TIMEOUT_MS`.
+///     Its sibling is today's `beamListTimeoutMs`.
+/// Why:
+///     A test that cannot wait a real minute sets the bound to two seconds for both programs.
+///     An invalid or missing value keeps today's bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function beamListTimeoutMs(): number { const configured = Math.trunc(Number(process.env.MVM_BEAM_LIST_TIMEOUT_MS ?? '')); return Number.isFinite(configured) && configured > 0 ? configured : 60_000; }
+/// ```
+pub(crate) fn list_timeout_ms() -> u64 {
+    let raw: String = std::env::var(LIST_TIMEOUT_ENV).unwrap_or_default();
+    let parsed: Result<u64, _> = raw.trim().parse::<u64>();
+    return match parsed {
+        Ok(value) if value > 0 => value,
+        _other => LIST_TIMEOUT_MS,
+    };
+}
+
 /// The command words one Beam call starts with.
 /// What:
 ///     `BeamCommand` holds the executable and its leading arguments.
@@ -181,5 +214,11 @@ pub(crate) fn run_listing() -> Option<ProgramAnswer> {
     let command_words: BeamCommand = parse_beam_command()?;
     // What: the one listing call, with any start failure handed over.
     // Why:  today's program prints the precise refusal.
-    return run_with(&command_words, &["vm", "list"], LIST_TIMEOUT_MS).ok();
+    return run_with(&command_words, &["vm", "list"], list_timeout_ms()).ok();
 }
+
+/// Controls for the default bound of one Beam listing,
+/// pinned without waiting it out.
+#[cfg(test)]
+#[path = "beam_list_command_tests.rs"]
+mod tests;

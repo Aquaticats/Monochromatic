@@ -67,15 +67,21 @@ const BIN: &str = env!("CARGO_BIN_EXE_mvm");
 /// chosen so only the trap can have produced it.
 const TRAP_NODE_STATUS: i32 = 23;
 
+/// Deadline both programs are given for a listing that never answers,
+/// in milliseconds.
+/// Why:
+///     two seconds keeps the case quick while still proving the limit stops it.
+const HANGING_DEADLINE_MS: &str = "2000";
+
 /// Shortest a listing that never answers may run before the Rust program ends it:
-/// half of today's 120-second virsh deadline in `package/mvm/cli/src/virsh.ts:52`,
-/// chosen to catch a deadline shortened to a second or so.
-const LEAST_HANGING_MILLIS: u128 = 60_000;
+/// three quarters of the configured two-second deadline,
+/// chosen to catch the deadline not reaching the listing start.
+const LEAST_HANGING_MILLIS: u128 = 1_500;
 
 /// Longest the Rust program may take to end a listing that never answers:
-/// twice today's 120-second deadline,
+/// four times the configured two-second deadline,
 /// chosen to catch a deadline widened or missing while keeping the case bounded.
-const MOST_HANGING_MILLIS: u128 = 240_000;
+const MOST_HANGING_MILLIS: u128 = 8_000;
 
 /// One case's disposable folder,
 /// its home,
@@ -611,14 +617,17 @@ fn answers_a_listing_that_never_answers() {
         script.to_str().expect("the script path must be UTF-8"),
     ])
     .expect("the hanging command must encode as JSON");
-    // What: the variable the stand-in uses to count each parent's calls.
+    // What: the count folder and the listing deadline both programs read.
     // Why:  both programs run at once and each needs its own question and listing count.
-    let extra_env: &[(&str, &str)] = &[(
-        "MVM_STAND_IN_COUNT_DIR",
-        counts
-            .to_str()
-            .expect("the count folder path must be UTF-8"),
-    )];
+    let extra_env: &[(&str, &str)] = &[
+        (
+            "MVM_STAND_IN_COUNT_DIR",
+            counts
+                .to_str()
+                .expect("the count folder path must be UTF-8"),
+        ),
+        ("MVM_VIRSH_TIMEOUT_MS", HANGING_DEADLINE_MS),
+    ];
     // What: start both programs before waiting on either, timing the Rust one.
     // Why:  their deadlines run at the same time, and the Rust program must keep today's 120 seconds.
     let rust_started: Instant = Instant::now();

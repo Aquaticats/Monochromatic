@@ -64,7 +64,7 @@ use serde_json::Value;
 ///     `names_host` and `names_verbose` spot calls today's program handles differently,
 ///     `parse_beam_command` reads the configured command once,
 ///     `run_with` runs one call with a chosen deadline,
-///     and `LIST_TIMEOUT_MS` is today's listing bound.
+///     and `list_timeout_ms()` is today's listing bound.
 ///     Their sibling is the template listing and the delete call this module makes.
 /// Why:
 ///     Every Beam call of a destroy uses the same configured command and today's words and limits.
@@ -74,7 +74,7 @@ use serde_json::Value;
 /// import { runBeam } from './backend/beam/runner.ts';
 /// ```
 use crate::beam::beam_list_command::{
-    LIST_TIMEOUT_MS,
+    list_timeout_ms,
     parse_beam_command,
     run_with,
 };
@@ -253,6 +253,39 @@ use std::path::PathBuf;
 /// ```
 pub(crate) const RM_TIMEOUT_MS: u64 = 120_000;
 
+/// Environment variable overriding `RM_TIMEOUT_MS`.
+/// Holds milliseconds,
+/// mirroring today's `RM_TIMEOUT_ENV` in `package/mvm/cli/src/backend/beam/machine-presence.ts`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RM_TIMEOUT_ENV = 'MVM_BEAM_RM_TIMEOUT_MS';
+/// ```
+const RM_TIMEOUT_ENV: &str = "MVM_BEAM_RM_TIMEOUT_MS";
+
+/// Read one delete's deadline from the environment or today's default.
+/// What:
+///     `pub(crate) fn rm_timeout_ms() -> u64`.
+///     It answers the positive whole number `MVM_BEAM_RM_TIMEOUT_MS` holds,
+///     or `RM_TIMEOUT_MS`.
+///     Its sibling is today's `beamRmTimeoutMs`.
+/// Why:
+///     A test that cannot wait a real two minutes sets the bound to two seconds for both programs.
+///     An invalid or missing value keeps today's bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function beamRmTimeoutMs(): number { const configured = Math.trunc(Number(process.env.MVM_BEAM_RM_TIMEOUT_MS ?? '')); return Number.isFinite(configured) && configured > 0 ? configured : 120_000; }
+/// ```
+pub(crate) fn rm_timeout_ms() -> u64 {
+    let raw: String = std::env::var(RM_TIMEOUT_ENV).unwrap_or_default();
+    let parsed: Result<u64, _> = raw.trim().parse::<u64>();
+    return match parsed {
+        Ok(value) if value > 0 => value,
+        _other => RM_TIMEOUT_MS,
+    };
+}
+
 /// Prefix of a Beam dev-tools template name,
 /// copied from `BEAM_DEVTOOLS_TEMPLATE_PREFIX` in `package/mvm/cli/src/backend/beam/stored-image-names.ts:30`.
 ///
@@ -341,7 +374,7 @@ pub(crate) fn answer(
     };
     // What: Beam's machine listing answer.
     // Why:  the exact full name decides whether anything is removed.
-    let list_answer: ProgramAnswer = match run_with(&command, &["vm", "list"], LIST_TIMEOUT_MS) {
+    let list_answer: ProgramAnswer = match run_with(&command, &["vm", "list"], list_timeout_ms()) {
         Ok(found) => found,
         Err(sentence) => return refused(sentence),
     };
@@ -373,7 +406,7 @@ pub(crate) fn answer(
         // What: Beam's template listing answer.
         // Why:  a template name must be refused as a template, not as a missing machine.
         let template_answer: ProgramAnswer =
-            match run_with(&command, &["vm", "template", "list"], LIST_TIMEOUT_MS) {
+            match run_with(&command, &["vm", "template", "list"], list_timeout_ms()) {
                 Ok(found) => found,
                 Err(sentence) => return refused(sentence),
             };
@@ -451,7 +484,7 @@ pub(crate) fn answer(
     // What: what `beam vm rm` answered, or the missing-program sentence.
     // Why:  a failed or unanswered delete is reported with today's not-confirmed sentence.
     let remove_answer: ProgramAnswer =
-        match run_with(&command, &["vm", "rm", full_name.as_str()], RM_TIMEOUT_MS) {
+        match run_with(&command, &["vm", "rm", full_name.as_str()], rm_timeout_ms()) {
             Ok(found) => found,
             Err(sentence) => return refused(sentence),
         };
@@ -487,3 +520,9 @@ pub(crate) fn answer(
         status: 0,
     };
 }
+
+/// Controls for the default bound of one Beam delete,
+/// pinned without waiting it out.
+#[cfg(test)]
+#[path = "beam_destroy_answer_tests.rs"]
+mod tests;

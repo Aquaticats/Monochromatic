@@ -111,6 +111,8 @@ export {
   beamList,
 } from './destroy-and-list.ts';
 export {
+  beamListTimeoutMs,
+  beamRmTimeoutMs,
   destroyNotConfirmedMessage,
   discardBeamMachine,
   listBeamMachines,
