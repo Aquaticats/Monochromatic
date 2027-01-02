@@ -124,7 +124,7 @@ const LISTED: &[ListedSite] = &[
         why: "the same repository-only sentence's second command",
     },
     ListedSite {
-        file: "toolchain/verb_grammar.rs",
+        file: "toolchain/verb_grammar/the_install_verbs_grammar.rs",
         command: "chromapm update <ids>",
         how_many: 1,
         why: "the `--help` text of `--frozen-lockfile`: it describes the refusal and is printed in both scopes, but it is\n              usage text rather than a repair, and the placeholder `<ids>` is not a paste",
