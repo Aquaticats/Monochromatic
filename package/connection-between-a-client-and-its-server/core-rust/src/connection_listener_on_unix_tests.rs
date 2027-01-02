@@ -317,8 +317,12 @@ fn run_in_child(
         // The child is the process with the lowered limit, so the body runs here.
         return body();
     }
+    // `module_path!` starts with the crate's name, which libtest leaves out of a test's name.
+    let module_name: &str = module_path!()
+        .split_once("::")
+        .map_or(module_path!(), |(_crate_name, rest)| return rest);
     // `format!` builds libtest's exact test name from this module and the function's name.
-    let test_path: String = format!("{}::{test_name}", module_path!());
+    let test_path: String = format!("{module_name}::{test_name}");
     // `.current_exe()` is this test binary's path.
     let program = std::env::current_exe().expect("this test binary's path");
     // `Command::new` starts the same test binary; `.arg` adds its arguments.
@@ -329,14 +333,18 @@ fn run_in_child(
         .env(CHILD_VARIABLE, "1")
         .output()
         .expect("start this test in a child process");
+    // `.from_utf8_lossy` shows the child's bytes as text.
+    let stdout = String::from_utf8_lossy(output.stdout.as_slice());
+    let stderr = String::from_utf8_lossy(output.stderr.as_slice());
     // `.success()` is true when the child's status is zero.
     if !output.status.success() {
-        // `.from_utf8_lossy` shows the child's bytes as text.
-        let stdout = String::from_utf8_lossy(output.stdout.as_slice());
-        let stderr = String::from_utf8_lossy(output.stderr.as_slice());
         panic!("the child running {test_name} failed:\n{stdout}\n{stderr}");
     }
-    // `Ok(())` is the parent's success after the child passed.
+    // A libtest filter that names no test runs zero tests and still succeeds; demand that one passed.
+    if !stdout.contains("1 passed") {
+        panic!("the child ran no test named {test_name}:\n{stdout}\n{stderr}");
+    }
+    // `Ok(())` is the parent's success after the child passed one test.
     return Ok(());
 }
 
