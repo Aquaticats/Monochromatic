@@ -27,7 +27,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -88,6 +90,8 @@ fun transportDeck(
     val containerColor = deckContainerColorOf(LocalThemeRoles.current)
     /** Device density and system text scale of this window. */
     val density = LocalDensity.current
+    /** Whether the device reads right to left, which the seek bar follows. */
+    val rightToLeft: Boolean = LocalLayoutDirection.current == LayoutDirection.Rtl
     /** The window's widening hinge band, or null when the window is not half-opened. */
     val tabletopBand = LocalTabletopBand.current
     /** Room the pane keeps free of an upright fold at its start edge. */
@@ -119,6 +123,7 @@ fun transportDeck(
             stackedGap.value = DECK_STACKED_GAP_DP
             talkbackSteps.value = true
             this.readerOnSlider.value = readerOnSlider
+            this.rightToLeft.value = rightToLeft
             sideInset.value = DECK_HORIZONTAL_PADDING.value
             this.startClearance.value = startClearance
             this.endClearance.value = endClearance
@@ -174,6 +179,7 @@ fun transportDeck(
         if (state.windowTop.value != windowTopDp) state.windowTop.value = windowTopDp
         if (state.talkbackSteps.value != true) state.talkbackSteps.value = true
         if (state.readerOnSlider.value != readerOnSlider) state.readerOnSlider.value = readerOnSlider
+        if (state.rightToLeft.value != rightToLeft) state.rightToLeft.value = rightToLeft
         if (state.stackedGap.value != DECK_STACKED_GAP_DP) state.stackedGap.value = DECK_STACKED_GAP_DP
         if (DeckState.disabled.value != !model.enabled) DeckState.disabled.value = !model.enabled
         state.seek.f = { seconds -> actions.onSeek(seconds.toDouble()) }
