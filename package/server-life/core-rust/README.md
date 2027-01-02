@@ -53,8 +53,16 @@ or a client of another build.
 `serve_until_end` takes the listener,
 a `ServerSettings` with the build and every limit,
 a `WorkInFlight` and a handler for each taken connection.
-The first message of a client is its `Build` of a protocol number and identity bytes,
-and the server answers one message with `same` or `give-way`.
+It hands the listener to the connection library's `serve`,
+which greets each connection `served`,
+refuses it `full` or `ending` itself,
+reserves a descriptor for a full file table,
+and runs each handler on a thread of its own,
+at most `most_connections` at once.
+On those threads `serve_until_end` reads each client's first message,
+the client's `Build` of a protocol number and identity bytes,
+within `handshake_limit`,
+and answers one message with `same` or `give-way`.
 The top text of the module states what never changes in those two messages:
 the field count,
 field order,
@@ -67,16 +75,15 @@ A client that meets the end is either taken before the end was decided,
 answered `give-way`,
 or sees its connection end without an answer,
 which is no server answering.
-Handshake reads run on at most `most_connections` threads,
-each bounded by `handshake_limit`,
-so a silent or half-spoken client holds up neither another client nor the end.
+A silent or half-spoken client holds its own bounded thread,
+which an end wakes so it holds up neither another client nor the end.
 One dispatch thread calls the handler in turn,
 so no lock is held while the caller's work runs,
 and a `RunningServer` handle asks a running server to give way or stop.
 A connection handed to the handler keeps `handshake_limit` as its read limit,
 because the connection crate offers no call to clear a read limit.
-An accepted connection that the connection crate's own stop drops before the answer
-is seen by its client as no answer at all.
+The shared check `a-server-always-takes-connections` is run against a small server
+built on this call in the crate's tests.
 
 ## What comes here later
 
