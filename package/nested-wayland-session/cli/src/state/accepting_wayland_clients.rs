@@ -350,7 +350,9 @@ fn insert_or_refuse_wayland_client(
     if let Err(error) = inserted {
         // What:     Log and refuse the one client instead of ending the session.
         // Why:      A client Wayland cannot take must hear a Wayland error while others go on.
-        warn!("registering a connecting Wayland client with the nested display failed: {error}; refusing it");
+        warn!(
+            "registering a connecting Wayland client with the nested display failed: {error}; refusing it"
+        );
         // What:     `UnixStream::from_raw_fd(raw_fd)` takes the descriptor back into a stream we own.
         // Why:      libwayland's `wl_client_create` returns NULL without closing the descriptor it was
         //           given (its own caller closes it), so this is still the open client socket.
