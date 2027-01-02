@@ -1343,8 +1343,12 @@ export component AppWindow inherits Window {
         band-top: Fold.band-top(root.width, root.height);
         band-bottom: Fold.band-bottom(root.width, root.height);
         // The messages stay over the track pane when wide and over the whole window when folded, inside the edge
-        // insets; in a right-to-left reading order their start edge is the pane's right edge.
-        x: root.feedback-pane-x + (root.feedback-right-to-left ? root.feedback-end-inset : root.feedback-start-inset);
+        // insets; in a right-to-left reading order their start edge is the pane's right edge. The Compose frame places
+        // a narrower placed child from the window's right edge in that reading order, so the right-to-left x removes
+        // the width the window keeps beside the messages and the end inset.
+        x: root.feedback-right-to-left
+            ? -(root.width - root.feedback-pane-width + root.feedback-end-inset)
+            : root.feedback-pane-x + root.feedback-start-inset;
         // In the smallest window the deck leaves no room above itself, so a message stops just under the window's top
         // edge and lies over the header and the deck's title lines, above the playback buttons. The stack's height
         // leaves out the fold strip, so a strip moves the messages down instead of moving their bottom edge up.
