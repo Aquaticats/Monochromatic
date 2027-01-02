@@ -704,3 +704,10 @@ run_shell_command(
     ],
     workdir=".",
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(for_own_checks=["async-time/core", "caught-value/core", "config/rolldown", "config/typescript", "fuzz/coverage-gate", "logger/core", "test-harness/core"], files_of=["type-guard/core"])
+check_types(needs=["//package/logger/core:build"])
+check_oxlint(needs=["//package/logger/core:build"])
+check_unit(needs=["//package/logger/core:build"])

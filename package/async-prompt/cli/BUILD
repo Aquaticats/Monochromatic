@@ -846,3 +846,11 @@ run_shell_command(
     workdir=".",
     tags=["manual"],
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(packages=["fs-path/tool-folders-rust", "jsonc-edit/core-rust", "putting-a-hook-into-every-shell/core-rust", "rewrite-template/core-rust"], for_own_checks=["config/typescript", "reading-a-shells-screen/core-rust", "speed-comparison-in-turns/core-rust", "terminal-recording/recorder", "test-harness/empty-home-rust", "waiting-in-tests/core-rust"])
+check_clippy()
+check_rustfmt()
+check_nextest()
+check("check.lint.clippy.windows", "cargo clippy --locked --all-targets --target x86_64-pc-windows-gnu -- --deny warnings")

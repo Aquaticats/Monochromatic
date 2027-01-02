@@ -10068,3 +10068,19 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(packages=["forbidden-strings/core"], for_own_checks=["caught-value/core", "config/typescript", "mutation-test/cli-cargo-mutants", "or-throw/core", "terminal-recording/recorder", "test-harness/empty-home-rust"], files_of=["async-time/core", "cachyos-image/core", "config/rolldown", "const/core", "fs-path/core", "logger/core", "numeric-format/core", "speed-comparison-in-turns/core-rust", "test-harness/core", "test-harness/core-diagnostic", "test-harness/core-expect", "test-harness/core-matrix", "test-harness/core-sandbox", "time-growth-with-input-size/core-rust", "type-guard/core"], others=["//:files_github", "//:file_github_workflows_push_checks_yml"])
+check_types()
+check_clippy()
+check_rustfmt()
+check_nextest("-E 'not binary(how_fast_a_scan_is)'")
+check("check.verify.markdown", "node bin/render-docs.ts")
+check("check.test.scripts", "node --test bin/port-betterleaks-parse.test.ts bin/port-betterleaks-pcre.test.ts bin/rust-test-output.test.ts bin/guard-verdict.test.ts bin/evidence-root.test.ts bin/source-inventory.test.ts bin/snapshot-host-tools.test.ts bin/snapshot-image.test.ts bin/started-test-container.test.ts bin/started-test-container-base-image.test.ts bin/started-verify-evidence.test.ts")
+check("check.test.release.container", "cargo-shadow lean records target/verification && node bin/test-container.ts --release", needs=[":dependencies.fetch"], sees=["XDG_CACHE_HOME"])
+check("check.test.guards.observe.container", "cargo-shadow lean records target/verification && node bin/observe-guards-container.ts")
+check("check.test.guards.container", "cargo-shadow lean records target/verification && node bin/guard-container.ts", needs=[":dependencies.fetch"])
+check("check.test.container", "cargo-shadow lean records target/verification && node bin/test-container.ts", needs=[":dependencies.fetch"])
+check("check.lint.clippy.windows", "cargo clippy --locked --all-targets --all-features --target x86_64-pc-windows-gnu -- --deny warnings")
+check("check.lint.scripts.oxlint", "if [ \"$#\" -eq 0 ]; then set -- src bin; fi; exec node ../../../node_modules/oxlint/bin/oxlint \"$@\"")
