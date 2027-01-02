@@ -10,6 +10,9 @@
 //! it('reads the generated monochromatic-dev-tools folder', async () => { ... });
 //! ```
 
+// The fixture links workspace packages beside a copied generator path with Unix symlinks.
+#![cfg(unix)]
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -20,6 +23,8 @@ use monochromatic_machine_image_recipe::{
     System,
     read_recipe,
 };
+use std::fs;
+use std::os::unix::fs::symlink;
 use std::path::{
     Path,
     PathBuf,
@@ -48,6 +53,83 @@ fn repository_root() -> PathBuf {
 }
 
 /// What:
+///     Links one workspace package where Node looks for a bare module name.
+/// Why:
+///     A checkout without `node_modules` still resolves the three packages the generator imports.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function linkPackage(dev: string, name: string, packageFolder: string) { symlinkSync(packageFolder, join(dev, name)); }
+/// ```
+fn link_package(
+    dev_folder: &Path,
+    name: &str,
+    package_folder: &Path,
+) {
+    symlink(package_folder, dev_folder.join(name)).expect("link a workspace package for Node");
+}
+
+/// What:
+///     Makes a generator folder whose bare imports find the repository's workspace packages.
+/// Why:
+///     The test runs the real generator from a clean checkout without installing packages.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function generatorScript(repository: string, workspace: string): string { ... }
+/// ```
+fn generator_script(
+    repository: &Path,
+    workspace: &Path,
+) -> PathBuf {
+    let generator = workspace.join("generator");
+    let dev_folder = generator.join("node_modules").join("@monochromatic-dev");
+    fs::create_dir_all(dev_folder.as_path()).expect("make the generator module folder");
+    fs::write(
+        generator.join("package.json").as_path(),
+        b"{\"type\": \"module\"}\n",
+    )
+    .expect("write the generator package type");
+    symlink(
+        repository
+            .join("package")
+            .join("mvm")
+            .join("dev-tools-recipe")
+            .join("src"),
+        generator.join("src"),
+    )
+    .expect("link the generator source");
+    link_package(
+        dev_folder.as_path(),
+        "shell-argument-core",
+        repository
+            .join("package")
+            .join("shell-argument")
+            .join("core")
+            .as_path(),
+    );
+    link_package(
+        dev_folder.as_path(),
+        "mvm-machine-traces",
+        repository
+            .join("package")
+            .join("mvm")
+            .join("machine-traces")
+            .as_path(),
+    );
+    link_package(
+        dev_folder.as_path(),
+        "caught-value-core",
+        repository
+            .join("package")
+            .join("caught-value")
+            .join("core")
+            .as_path(),
+    );
+    return generator.join("src").join("write-recipe.ts");
+}
+
+/// What:
 ///     Runs the repository's recipe generator into one folder.
 /// Why:
 ///     The test must read the bytes the generator writes,
@@ -55,23 +137,21 @@ fn repository_root() -> PathBuf {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function generateInto(out: string) { spawnSync('node', ['package/mvm/dev-tools-recipe/src/write-recipe.ts', '--out', out]); }
+/// function generateInto(script: string, repository: string, out: string) { spawnSync('node', ['--preserve-symlinks', script, '--root', repository, '--out', out]); }
 /// ```
 fn generate_into(
+    script: &Path,
     repository: &Path,
     out: &Path,
 ) {
-    let script = repository
-        .join("package")
-        .join("mvm")
-        .join("dev-tools-recipe")
-        .join("src")
-        .join("write-recipe.ts");
     let output = Command::new("node")
+        .arg("--preserve-symlinks")
+        .arg("--preserve-symlinks-main")
         .arg(script.as_os_str())
+        .arg("--root")
+        .arg(repository.as_os_str())
         .arg("--out")
         .arg(out.as_os_str())
-        .current_dir(repository)
         .output()
         .expect("Node starts the recipe generator");
     assert!(
@@ -93,10 +173,12 @@ fn generate_into(
 #[test]
 fn reads_the_generated_folder_and_digests_two_runs_alike() {
     let repository = repository_root();
+    let workspace: TempDir = scratch();
+    let script = generator_script(repository.as_path(), workspace.path());
     let first: TempDir = scratch();
     let second: TempDir = scratch();
-    generate_into(repository.as_path(), first.path());
-    generate_into(repository.as_path(), second.path());
+    generate_into(script.as_path(), repository.as_path(), first.path());
+    generate_into(script.as_path(), repository.as_path(), second.path());
     let ubuntu: Recipe = read_recipe(first.path(), "monochromatic-dev-tools", Some("ubuntu"))
         .expect("the generated folder is a valid recipe");
     assert_eq!(ubuntu.system, System::Ubuntu);
