@@ -1155,15 +1155,13 @@ fn commit_source_matches_typescript_recorded_git() {
                 )
             })
             .collect();
-        // Today's program asks the three push-remote settings through
-        // Promise.all, so their log order varies between runs; compare the
-        // call multisets and keep the rest of the order visible below.
-        let mut rust_calls = fake.logged(scenario.root.as_str());
-        let mut node_sorted = node_calls;
-        rust_calls.sort();
-        node_sorted.sort();
+        // Today's program asks the push-remote settings side by side
+        // (Promise.all in remoteNameOf), so their log order varies;
+        // only that side-by-side group compares as a set, every other
+        // call keeps its place in the order.
         assert_eq!(
-            rust_calls, node_sorted,
+            calls_with_side_by_side_groups_sorted(fake.logged(scenario.root.as_str())),
+            calls_with_side_by_side_groups_sorted(node_calls),
             "calls of scenario {}",
             scenario.name
         );
@@ -1178,6 +1176,40 @@ fn commit_source_matches_typescript_recorded_git() {
             );
         }
     }
+}
+
+/// Whether one call is one of the config questions today's program
+/// asks side by side through `Promise.all`.
+fn is_side_by_side_config_call(args: &[String]) -> bool {
+    if args.len() != 3 || args[0] != "config" || args[1] != "--get" {
+        return false;
+    }
+    let key: &str = args[2].as_str();
+    return key == "remote.pushDefault"
+        || (key.starts_with("branch.")
+            && (key.ends_with(".pushRemote") || key.ends_with(".remote")));
+}
+
+/// The calls with every run of side-by-side calls sorted inside its
+/// run,
+/// so the group compares as a set and all other order stands.
+fn calls_with_side_by_side_groups_sorted(
+    calls: Vec<(String, Vec<String>)>,
+) -> Vec<(String, Vec<String>)> {
+    let mut out: Vec<(String, Vec<String>)> = Vec::new();
+    let mut group: Vec<(String, Vec<String>)> = Vec::new();
+    for call in calls {
+        if is_side_by_side_config_call(call.1.as_slice()) {
+            group.push(call);
+            continue;
+        }
+        group.sort();
+        out.append(&mut group);
+        out.push(call);
+    }
+    group.sort();
+    out.append(&mut group);
+    return out;
 }
 
 /// One folder under the fresh temporary folder of this test process.
