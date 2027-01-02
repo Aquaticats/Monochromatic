@@ -113,6 +113,12 @@ fn made_up_account() -> String {
     return ["0000", "00000000"].join("");
 }
 
+/// Profile their first home holds.
+const FIRST_PROFILE: &str = "mvm";
+
+/// Profile their second home holds.
+const SECOND_PROFILE: &str = "second";
+
 /// Made-up session name in the sandbox configuration.
 const SESSION_NAME: &str = "made-up-session";
 
@@ -157,16 +163,19 @@ type Answered = (String, String, i32);
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function writeCredentials(home: Path) { ... }
+/// function writeCredentials(home: Path, profile: string) { ... }
 /// ```
-fn write_credentials(home: &Path) {
+fn write_credentials(
+    home: &Path,
+    profile: &str,
+) {
     // What: the made-up account number the cache digest is keyed with.
     // Why:  the cache file name is the SHA-1 of these profile arguments.
     let account: String = made_up_account();
     // What: the configuration naming the plain Identity Center profile.
     // Why:  the sign-in reader refuses every other profile shape.
     let config: String = format!(
-        "[profile mvm]\nsso_session = {SESSION_NAME}\nsso_account_id = {account}\nsso_role_name = {ROLE_NAME}\n\n[sso-session {SESSION_NAME}]\nsso_start_url = {START_URL}\nsso_region = us-east-1\n"
+        "[profile {profile}]\nsso_session = {SESSION_NAME}\nsso_account_id = {account}\nsso_role_name = {ROLE_NAME}\n\n[sso-session {SESSION_NAME}]\nsso_start_url = {START_URL}\nsso_region = us-east-1\n"
     );
     // What: the hidden folder under this home holding the sign-in files.
     // Why:  both files lie below the home folder of who asked.
@@ -247,10 +256,14 @@ fn start_stand_in(machine: &'static str) -> (u16, StandIn) {
                     // What: the XML answer for the requested operation.
                     // Why:  regions and instances are the two reads a listing makes.
                     let answer: String = if request.contains("Action=DescribeRegions") {
+                        // Stand-in response with the shape of `regionsXml` in
+                        // package/mvm/cli/src/backend/aws/fixture.aws-direct-server.ts:151.
                         String::from(
                             "<?xml version=\"1.0\" encoding=\"UTF-8\"?><DescribeRegionsResponse xmlns=\"http://ec2.amazonaws.com/doc/2016-11-15/\"><regionInfo><item><regionName>us-east-1</regionName></item></regionInfo></DescribeRegionsResponse>",
                         )
                     } else {
+                        // Stand-in response with the shape of `INSTANCES_XML` in
+                        // package/mvm/cli/src/backend/aws/fixture.aws-direct-answers.ts:152.
                         format!(
                             "<?xml version=\"1.0\" encoding=\"UTF-8\"?><DescribeInstancesResponse xmlns=\"http://ec2.amazonaws.com/doc/2016-11-15/\"><reservationSet><item><instancesSet><item><instanceId>i-made-up-{machine}</instanceId><instanceType>m7i.xlarge</instanceType><placement><availabilityZone>us-east-1a</availabilityZone></placement><instanceState><name>running</name></instanceState><cpuOptions><coreCount>2</coreCount><threadsPerCore>2</threadsPerCore></cpuOptions><tagSet><item><key>Name</key><value>{machine}</value></item></tagSet></item></instancesSet></item></reservationSet></DescribeInstancesResponse>"
                         )
@@ -353,15 +366,17 @@ fn read_request(stream: &mut TcpStream) -> String {
 /// folder and streams for one command.
 ///     Its sibling is the second command built from the other home and stand-in.
 /// Why:
-///     Two commands in one process differ only in the home and address in their environment.
+///     Two commands in one process differ only in the home,
+/// profile and address in their environment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function whoForListing(root: Path, home: Path, port: number): WhoAsked { ... }
+/// function whoForListing(root: Path, home: Path, profile: string, port: number): WhoAsked { ... }
 /// ```
 fn who_for_listing(
     root: &Path,
     home: &Path,
+    profile: &str,
     port: u16,
 ) -> WhoAsked {
     // What: the folders this command reads records from and writes no records to.
@@ -383,6 +398,10 @@ fn who_for_listing(
     environment.insert(
         std::ffi::OsString::from("HOME"),
         home.as_os_str().to_os_string(),
+    );
+    environment.insert(
+        std::ffi::OsString::from("MVM_AWS_PROFILE"),
+        std::ffi::OsString::from(profile),
     );
     environment.insert(
         std::ffi::OsString::from("MVM_AWS_API_URL"),
@@ -470,12 +489,12 @@ fn two_commands_at_once_each_answer_from_their_own_home_and_stand_in() {
     // Why:  each command must read the files under its own home.
     let first_home: PathBuf = root.path().join("first-home");
     fs::create_dir_all(first_home.as_path()).expect("the first home must be creatable");
-    write_credentials(first_home.as_path());
+    write_credentials(first_home.as_path(), FIRST_PROFILE);
     // What: the second command's home holding its own sign-in files.
     // Why:  each command must read the files under its own home.
     let second_home: PathBuf = root.path().join("second-home");
     fs::create_dir_all(second_home.as_path()).expect("the second home must be creatable");
-    write_credentials(second_home.as_path());
+    write_credentials(second_home.as_path(), SECOND_PROFILE);
     // What: the first command's stand-in listing one machine.
     // Why:  only this command's address names this server.
     let (first_port, first_stand_in): (u16, StandIn) = start_stand_in("mvm-wa-a");
@@ -484,10 +503,16 @@ fn two_commands_at_once_each_answer_from_their_own_home_and_stand_in() {
     let (second_port, second_stand_in): (u16, StandIn) = start_stand_in("mvm-wa-b");
     // What: the first command's caller.
     // Why:  its home and address name the first stand-in.
-    let first_who: WhoAsked = who_for_listing(root.path(), first_home.as_path(), first_port);
+    let first_who: WhoAsked =
+        who_for_listing(root.path(), first_home.as_path(), FIRST_PROFILE, first_port);
     // What: the second command's caller.
     // Why:  its home and address name the second stand-in.
-    let second_who: WhoAsked = who_for_listing(root.path(), second_home.as_path(), second_port);
+    let second_who: WhoAsked = who_for_listing(
+        root.path(),
+        second_home.as_path(),
+        SECOND_PROFILE,
+        second_port,
+    );
     // What: the gate that releases both command threads together.
     // Why:  both commands must be in flight while the other answers.
     let start: Arc<Barrier> = Arc::new(Barrier::new(2));
