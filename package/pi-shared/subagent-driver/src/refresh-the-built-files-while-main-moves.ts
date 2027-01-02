@@ -21,6 +21,8 @@ import { realpath, } from 'node:fs/promises';
 import { parseArgs, } from 'node:util';
 import { bringTheBuiltFilesOfThePiPluginsUpToDate, } from './bringing-the-built-files-of-the-pi-plugins-up-to-date.ts';
 import { checkoutFolderOf, } from './checkout-of-a-command.ts';
+import { pluginPackagesOfACheckout, } from './reading-the-plugin-packages-of-a-checkout.ts';
+import { changedInputsOf, } from './the-paths-a-pi-plugin-is-built-from.ts';
 import {
   installDiffersFromTheLock,
   headOf,
@@ -113,18 +115,28 @@ else {
   /**
    What the checkout says about the two states a rebuild cannot start from, asked side by side.
    */
-  const [changes, installDiffers,] = await Promise.all([
+  const [changes, installDiffers, packages,] = await Promise.all([
     workingTreeChangesIn({
       run: runCommandWithChildProcess,
       mainCheckout,
     },),
     installDiffersFromTheLock({ mainCheckout, },),
+    pluginPackagesOfACheckout({ mainCheckout, },),
   ],);
   for (const line of linesOfWhatAPersonCanDo({
     mainCheckout,
     stopping: {
       installDiffers,
-      ...(changes.changedPaths === undefined ? {} : { changedPaths: changes.changedPaths, }),
+      ...(changes.paths === undefined
+        ? {}
+        : {
+          changedPaths: changedInputsOf({
+            plugins: packages.plugins,
+            changedPaths: changes.paths,
+            workspacePackages: packages.workspacePackages,
+          },)
+            .length,
+        }),
     },
   },)) {
     say(line,);

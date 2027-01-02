@@ -291,7 +291,23 @@ fn guess(l: &Pic, ro: Vec3, rd: Vec3) -> (f32, f32, Vec2) {
     }
     (t, 1.0, uv)
 }
-include!("meet.rs");
+/// The walk of a ray through one picture,
+/// in a file of its own.
+mod meet;
+/// Import the second way of reading a picture.
+///
+/// What:
+///     `meet` walks along a picture to the place where the ray crosses the shape,
+///     and `var` reads one of its numbers from the environment.
+/// Why:
+///     `put` calls it beside `guess`,
+///     so both ways are drawn and compared.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { meet } from './meet';
+/// ```
+use meet::{meet, var};
 
 /// What:
 ///     `put` blends the pictures in `at` at one ray from `ro` in direction `rd` into one colour with coverage,

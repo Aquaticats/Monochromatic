@@ -53,24 +53,6 @@ export type PictureDifference = {
 
 
 /**
- Compares two pictures of one size and builds the difference picture.
-
- @param slint - the Slint picture
-
- @param compose - the Compose picture
-
- @param channelTolerance - largest channel difference still called equal
-
- @returns the differing pixel count and the difference picture
-
- @throws Error when the pictures have different sizes
-
- @example
- ```ts
- comparePictures({ slint: a, compose: b, channelTolerance: 24 }).differingPixels;
- ```
- */
-/**
  Tells whether a picture is one solid colour, which is an empty drawing.
 
  @param picture - decoded picture
@@ -113,6 +95,24 @@ export function pictureIsOneColour(picture: { readonly rgba: Buffer; }): boolean
   return true;
 }
 
+/**
+ Compares two pictures of one size and builds the difference picture.
+
+ @param slint - the Slint picture
+
+ @param compose - the Compose picture
+
+ @param channelTolerance - largest channel difference still called equal
+
+ @returns the differing pixel count and the difference picture
+
+ @throws Error when the pictures have different sizes
+
+ @example
+ ```ts
+ comparePictures({ slint: a, compose: b, channelTolerance: 24 }).differingPixels;
+ ```
+ */
 export function comparePictures({
   slint,
   compose,
