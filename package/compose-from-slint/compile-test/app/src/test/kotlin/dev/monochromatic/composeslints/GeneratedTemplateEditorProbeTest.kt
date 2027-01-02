@@ -97,9 +97,7 @@ class GeneratedTemplateEditorProbeTest {
                 SlintVerticalLayout(state = outer) {
                     Cell(source = inner) {
                         SlintVerticalLayout(state = inner) {
-                            Cell(source = rect) {
-                                Rectangle(rect) {}
-                            }
+                            Cell(source = rect) {}
                         }
                     }
                 }
