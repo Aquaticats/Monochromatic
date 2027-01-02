@@ -18,8 +18,10 @@ import {
   WINDOWS_DISK_SIZE,
 } from './config.ts';
 import { templateUserData, } from './cloud-init.ts';
-import { DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH, } from './dev-tools-recipe-paths.ts';
-import { machineTracesRemovalScript, } from './dev-tools-recipe.ts';
+import {
+  DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH,
+  machineTracesRemovalScript,
+} from '@monochromatic-dev/mvm-machine-traces/ts/machine-traces-removal.ts';
 import {
   type FixedImageSpec,
   type LinuxImageSpec,

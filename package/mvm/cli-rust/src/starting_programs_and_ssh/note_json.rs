@@ -239,7 +239,7 @@ pub(super) fn note_text(note: &HostNote) -> String {
 /// ```ts
 /// tagged({ tag: 'readHostNotes', l }).warn(`host ${alias}: note file ${file} is ${why}, so it is named here and hides no other note`);
 /// ```
-fn warn_damaged_note(
+pub(super) fn warn_damaged_note(
     host: &mut HostSsh,
     alias: &str,
     file: &str,

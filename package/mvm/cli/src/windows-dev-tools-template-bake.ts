@@ -43,8 +43,8 @@ import {
   DEFAULT_SHUTDOWN_WAIT_LIMITS,
   type ShutdownWaitLimits,
 } from './wait-for-a-guest-to-shut-down.ts';
-import { WINDOWS_DEV_TOOLS_INSTALL_SCRIPT_PATH, } from './windows-dev-tools-pins.ts';
-import type { WindowsDevToolsRecipe } from './windows-dev-tools-recipe.ts';
+import { WINDOWS_DEV_TOOLS_INSTALL_SCRIPT_PATH, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/windows-dev-tools-pins.ts';
+import type { WindowsDevToolsRecipe } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/windows-dev-tools-recipe.ts';
 import {
   layerSpecOf,
   windowsDevToolsTemplateDefinition,

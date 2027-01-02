@@ -135,6 +135,11 @@ export const CONTAINER_TEST_NEEDS: readonly ContainerTestNeed[] = [
     reason: 'its image for the Windows GNU target is built first for the same reason',
   },
   {
+    of: 'package/claude-code-plugin/hooks-answered-by-one-service',
+    needs: ['cachyos-image',],
+    reason: 'its container test starts the CachyOS base image the host processor runs and asks systemd inside it, so the image is pulled first',
+  },
+  {
     of: 'package/mutation-test/cli',
     needs: ['task://package/mutation-test/cli:build',],
     reason: 'its integration test starts the built command line, which the test task does not build',

@@ -178,8 +178,8 @@ fn made_lock() -> String {
 /// The node program that imports today's TypeScript functions and answers a
 /// whole list of locks and digests as JSON.
 const NODE_READER: &str = r#"
-import { devToolsPinsOf } from './src/dev-tools-recipe-pins.ts';
-import { gitCompiledLinesOf, opensshCompiledLinesOf } from './src/dev-tools-recipe-compiled-lines.ts';
+import { devToolsPinsOf } from './../dev-tools-recipe/src/dev-tools-recipe-pins.ts';
+import { gitCompiledLinesOf, opensshCompiledLinesOf } from './../dev-tools-recipe/src/dev-tools-recipe-compiled-lines.ts';
 let input = '';
 for await (const chunk of process.stdin) input += chunk;
 const request = JSON.parse(input);
