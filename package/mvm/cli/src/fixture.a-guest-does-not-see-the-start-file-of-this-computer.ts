@@ -8,7 +8,10 @@
 
 import { join, } from 'node:path';
 
-import { START_WHERE_THE_RUN_WORKED_PATH, } from './exec-shell.ts';
+/**
+ Path of the start file, as `exec-shell.ts` names it; the test of `exec` in a run's machine holds the two equal.
+ */
+const START_FILE_OF_THIS_COMPUTER = '/usr/local/lib/mvm-start-where-the-run-works';
 
 /**
  A guest's command line with the start file looked for in the guest's own folder.
@@ -32,7 +35,7 @@ export function withTheGuestsOwnStartFile({
   readonly folder: string;
 },): string {
   return command.replaceAll(
-    START_WHERE_THE_RUN_WORKED_PATH,
+    START_FILE_OF_THIS_COMPUTER,
     join(
       folder,
       'mvm-start-where-the-run-works',

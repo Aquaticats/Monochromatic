@@ -169,7 +169,8 @@ async function connectionCase({
      */
     const all = await lines('guest-ran.jsonl',);
     return all.filter(function same(entry,) {
-      return entry === command;
+      // A typed exec sends its line behind a question for the file a run-commit left on its machine.
+      return ((typeof entry) === 'string') && ((entry === command) || entry.endsWith(`; ${command}`,));
     },)
       .length;
   }
