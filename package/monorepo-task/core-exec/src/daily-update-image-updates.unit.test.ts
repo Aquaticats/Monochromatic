@@ -350,11 +350,13 @@ await describe({
       name: imageUpdateFailureProblem.name,
       children: [
         it({
-          name: 'names when the run ended, the last standard-error line of that run as its reason, and the command that shows its journal',
+          name: 'names when the run started and ended, the last standard-error line of that run as its reason, and the command that shows its journal',
           fn: async () => {
             const startedAt = '2027-01-01T05:10:00.000Z';
             const endedAt = '2027-01-01T05:36:12.000Z';
             const reason = 'mvm: no ReactOS guest was made, because the newest builds of master failed';
+            const started = new Date(startedAt,);
+            const localStarted = `${String(started.getFullYear(),)}-${twoDigits(started.getMonth() + 1,)}-${twoDigits(started.getDate(),)} ${twoDigits(started.getHours(),)}:${twoDigits(started.getMinutes(),)}:${twoDigits(started.getSeconds(),)}`;
             const ended = new Date(endedAt,);
             const localEnded = `${String(ended.getFullYear(),)}-${twoDigits(ended.getMonth() + 1,)}-${twoDigits(ended.getDate(),)} ${twoDigits(ended.getHours(),)}:${twoDigits(ended.getMinutes(),)}:${twoDigits(ended.getSeconds(),)}`;
             const problem = imageUpdateFailureProblem({
@@ -368,7 +370,7 @@ await describe({
                 startedAt,
               },
             },);
-            expect(problem,).toContain(`when it ended at ${localEnded} local time`,);
+            expect(problem,).toContain(`it started at ${localStarted} local time and ended at ${localEnded} local time`,);
             expect(problem,).toContain(`last standard-error line from that run was: ${reason}`,);
             expect(problem,).toContain(`journalctl --user --unit mvm-daily-image-update-libvirt.service --since ${startedAt} --until ${endedAt}`,);
           },
@@ -547,7 +549,7 @@ await describe({
                 return call.args[1] === 'create';
               },);
             expect(create,).toBeDefined();
-            expect(create?.args,).toContain('daily update mvm image update: libvirt',);
+            expect(create?.args,).toContain('daily update failed to renew mvm images: libvirt',);
             expect(create?.stdin,).toContain(FIRST_FAILURE_LINE,);
             expect(create?.stdin,).toContain(SECOND_FAILURE_LINE,);
             expect(create?.stdin,).toContain('<!-- toolchain-daily-update mvm-image-update backend=libvirt -->',);

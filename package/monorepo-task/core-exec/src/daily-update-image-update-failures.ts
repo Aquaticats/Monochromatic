@@ -327,7 +327,7 @@ export function imageUpdateFailureProblem({
   const reason = lastFailureLine === ''
     ? 'that run printed no line on standard error'
     : `its last standard-error line from that run was: ${lastFailureLine}`;
-  return `mvm images: mvm --backend ${backend} update failed in its unit ${unit} with ${ending} when it ended at ${localDateTime(record.endedAt,)} local time; ${reason}. Show that run's journal with: \`journalctl --user --unit ${unit} --since ${record.startedAt} --until ${record.endedAt}\``;
+  return `mvm images: mvm --backend ${backend} update failed in its unit ${unit} with ${ending}; it started at ${localDateTime(record.startedAt,)} local time and ended at ${localDateTime(record.endedAt,)} local time; ${reason}. Show that run's journal with: \`journalctl --user --unit ${unit} --since ${record.startedAt} --until ${record.endedAt}\``;
 }
 
 /**

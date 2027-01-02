@@ -322,9 +322,21 @@ await describe({
         },);
         expect(run.status,).toBe(1,);
         /**
+         Lines the command printed.
+         */
+        const lines = run.output.trimEnd()
+          .split('\n',);
+        /**
+         Where the final report begins: the trailing lines each prefixed `mvm: `.
+         */
+        let first = lines.length;
+        while ((first > 0) && ((lines[first - 1] ?? '').startsWith('mvm: ',)))
+          first -= 1;
+        /**
          The final report, the last thing the command printed.
          */
-        const report = run.output.slice(run.output.lastIndexOf('mvm: ',),);
+        const report = lines.slice(first,)
+          .join('\n',);
         expect(report,).toContain(`renewing the ubuntu dev-tools image failed`,);
         expect(report,).toContain(`refuses to build ${UBUNTU_CURRENT}`,);
         expect(report,).toContain(`renewing the cachyos dev-tools image failed`,);

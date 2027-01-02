@@ -295,7 +295,6 @@ async function renewRegistryImages({
       throw new Error(failures.join('\n',),);
     return;
   }
-  failures.length = 0;
   /**
    Whether any selected image is a Windows image, which alone uses the virtio-win ISO.
    */

@@ -98,15 +98,17 @@ export function renderImageUpdateIssue({
    Lines of the body.
    */
   const body = [
-    `The daily update could not renew every image of the \`${backend}\` backend: its mvm image update failed, and every other image had its turn.`,
+    `The daily update could not renew one or more images of the \`${backend}\` backend: its mvm image update failed, and every other image had its turn.`,
     '',
     problem,
     '',
-    '## Lines the update printed',
+    '## Which image failed and why, in the words of the failing command',
     '',
     `${fence}text`,
     excerpt,
     fence,
+    '',
+    'The next night\'s daily update runs the image update again and tries the failed images again.',
     '',
     `This is a ${REPORT_SEARCH_PHRASE}. The first night this image update fails opens this issue, and a later night adds a comment to it.`,
     '',
@@ -124,11 +126,13 @@ export function renderImageUpdateIssue({
     excerpt,
     fence,
     '',
+    'The next night\'s daily update runs the image update again.',
+    '',
     'This is the first night\'s issue, so no second one was opened.',
   ].join('\n',);
   return {
     marker,
-    title: `daily update mvm image update: ${backend}`,
+    title: `daily update failed to renew mvm images: ${backend}`,
     body,
     comment,
     labels: [REPORT_LABEL,],

@@ -524,7 +524,7 @@ are kept in the run's problems and do not change its exit status.
 The record keeps when its run started and ended and every failure line `mvm` printed,
 one for each image that failed,
 each bounded to `IMAGE_UPDATE_FAILURE_REASON_CHARACTERS`,
-and the next run's problem names the local time it ended,
+and the next run's problem names the local times it started and ended,
 its last failure line as the reason from that run,
 and the bounded `journalctl` command that shows that run's journal.
 The next run also opens one issue per failed backend holding every failure line,
