@@ -46,6 +46,14 @@ export type CommandRunner = (
 ) => Promise<CommandAnswer>;
 
 /**
+ How long a fresh directory record is awaited and how often it is read.
+ */
+export type DirectoryRecordWait = {
+  readonly timeoutMs?: number;
+  readonly pollMs?: number;
+};
+
+/**
  What creating a job user needs; tests replace the runner and folders.
  */
 export type CreateJobUserOptions = {
@@ -54,6 +62,7 @@ export type CreateJobUserOptions = {
   readonly markerDir?: string;
   readonly run?: CommandRunner;
   readonly log?: (line: string) => void;
+  readonly recordWait?: DirectoryRecordWait;
 };
 
 /**
@@ -81,6 +90,21 @@ export const DEFAULT_JOB_USER_ROOT: string = '/Volumes/MacData/job-users';
  Folder holding one marker per user this script made.
  */
 export const DEFAULT_MARKER_DIR: string = '/var/db/macos-job-users';
+
+/**
+ Longest wait for a fresh user's directory record, in milliseconds.
+ */
+export const USER_RECORD_WAIT_MS: number = 30_000;
+
+/**
+ Longest wait for a fresh group's directory record, in milliseconds.
+ */
+export const GROUP_RECORD_WAIT_MS: number = 30_000;
+
+/**
+ Time between two reads of a fresh directory record, in milliseconds.
+ */
+export const DIRECTORY_RECORD_POLL_MS: number = 500;
 
 /**
  Allowed user name: a lower-case letter and then lower-case letters or digits.
@@ -211,6 +235,45 @@ function attributeNumber(output: string, key: string,): number | undefined {
 }
 
 /**
+ Waits until a fresh directory record answers one numeric attribute, with a
+ bound of its own.
+
+ @param options - record path, attribute, name, wait settings and runner
+
+ @returns the attribute number, or undefined when the bound runs out
+ */
+async function waitForDirectoryAttribute({
+  attribute,
+  path,
+  recordWait,
+  run,
+}: {
+  readonly attribute: string;
+  readonly path: string;
+  readonly recordWait: DirectoryRecordWait | undefined;
+  readonly run: CommandRunner;
+},): Promise<number | undefined> {
+  const timeoutMs = recordWait?.timeoutMs ?? (
+    attribute === 'UniqueID' ? USER_RECORD_WAIT_MS : GROUP_RECORD_WAIT_MS
+  );
+  const pollMs = recordWait?.pollMs ?? DIRECTORY_RECORD_POLL_MS;
+  const deadline = Date.now() + timeoutMs;
+  while (true) {
+    // oxlint-disable-next-line no-await-in-loop -- a fresh account's directory record answers after a moment
+    const answer = await run('dscl', ['/Local/Default', '-read', path,],);
+    const value = attributeNumber(answer.stdout, attribute,);
+    if (value !== undefined) {
+      return value;
+    }
+    if (Date.now() >= deadline) {
+      return undefined;
+    }
+    // oxlint-disable-next-line no-await-in-loop -- wait for the directory cache before trying again
+    await delay(pollMs,);
+  }
+}
+
+/**
  Lists the numbers of a `dscl -list` two-column table.
 
  @param output - `dscl` text
@@ -265,6 +328,7 @@ export async function createMacosJobUser({
   },
   markerDir = DEFAULT_MARKER_DIR,
   name,
+  recordWait,
   root = DEFAULT_JOB_USER_ROOT,
   run = defaultRunner,
 }: CreateJobUserOptions,): Promise<void> {
@@ -320,6 +384,16 @@ export async function createMacosJobUser({
   try {
     requireOk('create group', await run('dseditgroup', ['-o', 'create', '-i', String(gid,), name,],),);
     createdGroup = true;
+    const groupRecord = await waitForDirectoryAttribute({
+      attribute: 'PrimaryGroupID',
+      path: `/Groups/${name}`,
+      recordWait,
+      run,
+    },);
+    if (groupRecord === undefined) {
+      const bound = recordWait?.timeoutMs ?? GROUP_RECORD_WAIT_MS;
+      throw new Error(`created group ${name} has no PrimaryGroupID after ${String(bound,)} ms`,);
+    }
 
     log(`step: create user ${name} with home ${home} and work folder ${work}`,);
     requireOk(
@@ -344,21 +418,15 @@ export async function createMacosJobUser({
       ),
     );
     createdUser = true;
-    let uid: number | undefined;
-    for (let attempt = 0; attempt < 10; attempt += 1) {
-      // oxlint-disable-next-line no-await-in-loop -- a fresh user's directory entry settles after creation
-      uid = attributeNumber(
-        (await run('dscl', ['/Local/Default', '-read', `/Users/${name}`,],)).stdout,
-        'UniqueID',
-      );
-      if (uid !== undefined) {
-        break;
-      }
-      // oxlint-disable-next-line no-await-in-loop -- wait for the directory cache before trying again
-      await delay(1_000,);
-    }
+    const uid = await waitForDirectoryAttribute({
+      attribute: 'UniqueID',
+      path: `/Users/${name}`,
+      recordWait,
+      run,
+    },);
     if (uid === undefined) {
-      throw new Error(`created user ${name} has no UniqueID`,);
+      const bound = recordWait?.timeoutMs ?? USER_RECORD_WAIT_MS;
+      throw new Error(`created user ${name} has no UniqueID after ${String(bound,)} ms`,);
     }
     requireOk('hide user', await run('dscl', ['/Local/Default', '-create', `/Users/${name}`, 'IsHidden', '1',],),);
     await run('id', [name],);

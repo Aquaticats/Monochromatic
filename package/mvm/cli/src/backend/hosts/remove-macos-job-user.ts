@@ -67,6 +67,29 @@ export async function endMacosJobUserProcesses({
 //region Removing
 
 /**
+ Ends a job's processes and removes the job's folder, leaving sibling folders
+ alone.
+
+ @param options - the job user's numeric id, the job's folder and a stand-in runner
+
+ @returns nothing
+
+ @throws Error when ending the user's processes fails
+ */
+export async function endMacosJobAndRemoveFolder({
+  folder,
+  run = defaultRunner,
+  uid,
+}: {
+  readonly folder: string;
+  readonly uid: number;
+  readonly run?: CommandRunner;
+},): Promise<void> {
+  await endMacosJobUserProcesses({ run, uid, },);
+  await rm(folder, { force: true, recursive: true, },);
+}
+
+/**
  Removes the job user only when a creation marker of this script proves it made
  that user.
 
@@ -134,7 +157,7 @@ export async function removeMacosJobUser({
   }
 
   log(`step: remove folder ${marker.base}`,);
-  await rm(marker.base, { force: true, recursive: true, },);
+  await endMacosJobAndRemoveFolder({ folder: marker.base, run, uid: marker.uid, },);
 
   log(`step: remove creation marker ${markerPath}`,);
   await rm(markerPath, { force: true, },);

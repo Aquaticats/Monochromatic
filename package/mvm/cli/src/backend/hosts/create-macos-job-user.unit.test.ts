@@ -25,8 +25,10 @@ import {
 
 import {
   createMacosJobUser,
+  endMacosJobAndRemoveFolder,
   endMacosJobUserProcesses,
   jobUserSandboxProfile,
+  macosJobUserRunnerCommand,
   removeMacosJobUser,
   type CommandRunner,
 } from '../../../dist/final/node/index.mjs';
@@ -35,10 +37,20 @@ import {
  One fake macOS machine: records every command, keeps users and groups, and
  lets a test make one command fail.
  */
-function fakeMac({ failCommand = '', }: { readonly failCommand?: string } = {}) {
+function fakeMac({
+  failCommand = '',
+  groupAnswersAfter = 0,
+  userAnswersAfter = 0,
+}: {
+  readonly failCommand?: string;
+  readonly groupAnswersAfter?: number;
+  readonly userAnswersAfter?: number;
+} = {}) {
   const calls: { command: string; args: readonly string[]; input?: string }[] = [];
   const users = new Map<string, number>();
   const groups = new Map<string, number>();
+  let pendingUserAnswers = 0;
+  let pendingGroupAnswers = 0;
   const runner: CommandRunner = async (command, _args, input?) => {
     const args = _args;
     calls.push({ args, command, ...(input === undefined ? {} : { input, }), },);
@@ -46,6 +58,10 @@ function fakeMac({ failCommand = '', }: { readonly failCommand?: string } = {}) 
       return { code: 1, stderr: `${command} failed`, stdout: '', };
     }
     if (command === 'dscl' && args[1] === '-read' && (args[2] ?? '').startsWith('/Users/',)) {
+      if (pendingUserAnswers > 0) {
+        pendingUserAnswers -= 1;
+        return { code: 1, stderr: '', stdout: '', };
+      }
       const name = (args[2] ?? '').slice('/Users/'.length,);
       const uid = users.get(name,);
       return uid === undefined
@@ -54,6 +70,10 @@ function fakeMac({ failCommand = '', }: { readonly failCommand?: string } = {}) 
     }
     if (command === 'dscl' && args[1] === '-read' && (args[2] ?? '').startsWith('/Groups/',)) {
       const name = (args[2] ?? '').slice('/Groups/'.length,);
+      if ((name !== 'com.apple.access_ssh') && (pendingGroupAnswers > 0)) {
+        pendingGroupAnswers -= 1;
+        return { code: 1, stderr: '', stdout: '', };
+      }
       if (name === 'com.apple.access_ssh') {
         return { code: 0, stderr: '', stdout: 'RecordName: com.apple.access_ssh\n', };
       }
@@ -87,6 +107,7 @@ function fakeMac({ failCommand = '', }: { readonly failCommand?: string } = {}) 
       if (verb === 'create') {
         const gidAt = args.indexOf('-i',);
         groups.set(args[args.length - 1] ?? '', Number(args[gidAt + 1],),);
+        pendingGroupAnswers = groupAnswersAfter;
         return { code: 0, stderr: '', stdout: '', };
       }
       if (verb === 'delete') {
@@ -110,6 +131,7 @@ function fakeMac({ failCommand = '', }: { readonly failCommand?: string } = {}) 
       const gid = Number(args[gidAt + 1],);
       users.set(name, 600 + users.size,);
       groups.set(name, gid,);
+      pendingUserAnswers = userAnswersAfter;
       return { code: 0, stderr: '', stdout: '', };
     }
     if (command === 'sysadminctl' && args[0] === '-deleteUser') {
@@ -265,6 +287,138 @@ await describe({
           expect(mac.groups.has('jobuser',),).toBe(false,);
           await expect(lstat(join(folder, 'users', 'jobuser',),)).rejects.toThrow();
           await expect(lstat(join(folder, 'markers', 'jobuser.json',),)).rejects.toThrow();
+        }
+        finally {
+          await rm(folder, { force: true, recursive: true, },);
+        }
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'create waits for a fresh group and user record to answer',
+      fn: async () => {
+        const folder = await mkdtemp(join(homedir(), 'temp', 'agent', 'jobuser-test-',),);
+        try {
+          const mac = fakeMac({ groupAnswersAfter: 2, userAnswersAfter: 2, },);
+          await createMacosJobUser({
+            log: () => {},
+            markerDir: join(folder, 'markers',),
+            name: 'jobuser',
+            recordWait: { pollMs: 1, timeoutMs: 1_000, },
+            root: join(folder, 'users',),
+            run: mac.runner,
+          },);
+          expect(mac.users.has('jobuser',),).toBe(true,);
+          const groupReads = mac.calls.filter((call,) => call.command === 'dscl' && call.args[2] === '/Groups/jobuser',);
+          expect(groupReads.length,).toBeGreaterThan(2,);
+          const userReads = mac.calls.filter((call,) => call.command === 'dscl' && call.args[2] === '/Users/jobuser',);
+          expect(userReads.length,).toBeGreaterThan(3,);
+        }
+        finally {
+          await rm(folder, { force: true, recursive: true, },);
+        }
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'create gives up on a user record with a sentence naming the user and the bound',
+      fn: async () => {
+        const folder = await mkdtemp(join(homedir(), 'temp', 'agent', 'jobuser-test-',),);
+        try {
+          const mac = fakeMac({ userAnswersAfter: 10_000, },);
+          let caught: unknown;
+          try {
+            await createMacosJobUser({
+              log: () => {},
+              markerDir: join(folder, 'markers',),
+              name: 'jobuser',
+              recordWait: { pollMs: 2, timeoutMs: 30, },
+              root: join(folder, 'users',),
+              run: mac.runner,
+            },);
+          }
+          catch (error) {
+            caught = error;
+          }
+          expect(caught,).toBeInstanceOf(Error,);
+          expect((caught as Error).message,).toMatch(/user jobuser has no UniqueID/u,);
+          expect((caught as Error).message,).toContain('ms',);
+          expect(mac.users.has('jobuser',),).toBe(false,);
+        }
+        finally {
+          await rm(folder, { force: true, recursive: true, },);
+        }
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'create gives up on a group record with a sentence naming the group and the bound',
+      fn: async () => {
+        const folder = await mkdtemp(join(homedir(), 'temp', 'agent', 'jobuser-test-',),);
+        try {
+          const mac = fakeMac({ groupAnswersAfter: 10_000, },);
+          let caught: unknown;
+          try {
+            await createMacosJobUser({
+              log: () => {},
+              markerDir: join(folder, 'markers',),
+              name: 'jobuser',
+              recordWait: { pollMs: 2, timeoutMs: 30, },
+              root: join(folder, 'users',),
+              run: mac.runner,
+            },);
+          }
+          catch (error) {
+            caught = error;
+          }
+          expect(caught,).toBeInstanceOf(Error,);
+          expect((caught as Error).message,).toMatch(/group jobuser has no PrimaryGroupID/u,);
+          expect((caught as Error).message,).toContain('ms',);
+          expect(mac.groups.has('jobuser',),).toBe(false,);
+        }
+        finally {
+          await rm(folder, { force: true, recursive: true, },);
+        }
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'the runner command puts sandbox-exec around run.sh in the runner folder',
+      fn: async () => {
+        const line = macosJobUserRunnerCommand({
+          profilePath: '/Volumes/MacData/job-users/it\'s/job-user.sb',
+          runnerFolder: '/Volumes/MacData/job-users/it\'s/work/runner',
+        },);
+        expect(line,).toBe(
+          `cd '/Volumes/MacData/job-users/it'\\''s/work/runner' && /usr/bin/sandbox-exec -f '/Volumes/MacData/job-users/it'\\''s/job-user.sb' ./run.sh`,
+        );
+      },
+    },),
+    it({
+      name: 'ending a job kills its processes before removing its folder and keeps a sibling',
+      fn: async () => {
+        const folder = await mkdtemp(join(homedir(), 'temp', 'agent', 'jobuser-test-',),);
+        try {
+          const jobFolder = join(folder, 'runner',);
+          const sibling = join(folder, 'other',);
+          await mkdir(join(jobFolder, 'nested',), { recursive: true, },);
+          await writeFile(join(jobFolder, 'nested', 'file.txt',), 'gone',);
+          await mkdir(sibling, { recursive: true, },);
+          await writeFile(join(sibling, 'kept.txt',), 'kept',);
+          let folderExistedAtKill = false;
+          const calls: { command: string; args: readonly string[] }[] = [];
+          const run: CommandRunner = async (command, args,) => {
+            calls.push({ args, command, },);
+            if (command === 'pkill') {
+              folderExistedAtKill = await lstat(jobFolder,).then(() => true, () => false,);
+            }
+            return { code: 0, stderr: '', stdout: '', };
+          };
+          await endMacosJobAndRemoveFolder({ folder: jobFolder, run, uid: 502, },);
+          expect(calls,).toEqual([{ args: ['-U', '502',], command: 'pkill', },],);
+          expect(folderExistedAtKill,).toBe(true,);
+          await expect(lstat(jobFolder,)).rejects.toThrow();
+          expect(await readFile(join(sibling, 'kept.txt',), 'utf8',),).toBe('kept',);
         }
         finally {
           await rm(folder, { force: true, recursive: true, },);

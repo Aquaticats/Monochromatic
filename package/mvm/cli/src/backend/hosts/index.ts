@@ -160,14 +160,20 @@ export {
   DEFAULT_JOB_USER_ROOT,
   DEFAULT_MARKER_DIR,
   defaultRunner,
+  DIRECTORY_RECORD_POLL_MS,
+  GROUP_RECORD_WAIT_MS,
   JOB_USER_NAME_PATTERN,
   jobUserSandboxProfile,
+  USER_RECORD_WAIT_MS,
   type CommandAnswer,
   type CommandRunner,
   type CreateJobUserOptions,
+  type DirectoryRecordWait,
   type JobUserMarker,
 } from './create-macos-job-user.ts';
+export { macosJobUserRunnerCommand, } from './macos-job-runner-command.ts';
 export {
+  endMacosJobAndRemoveFolder,
   endMacosJobUserProcesses,
   removeMacosJobUser,
   type RemoveJobUserOptions,
