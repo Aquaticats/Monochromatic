@@ -1689,7 +1689,9 @@ With `--print-red-early` the command prints each red check's block as soon as th
 after its whole output is written,
 and prints the rest of the report when every check ends;
 a run by hand without the flag prints the same report as before.
-The changed paths are `git diff --name-only <base> HEAD`,
+The changed paths are `git diff --name-only -z <base> HEAD`,
+and a check that reads changed files' text asks for all of them at once,
+which one `git cat-file --batch -Z` reads for the base and the head,
 and the core-exec unit tests that name the workflow or action folder come from `git grep --files-with-matches`.
 The lint row reads the changed files alone,
 also when the change makes the lint check at GitHub read the whole tree,

@@ -2585,6 +2585,7 @@ files(
         "package/ownership-marker/foreign-borrowed/**",
         "package/parallel-work-within-a-budget/core-rust/**",
         "package/quoting-a-word-for-every-shell/core-rust/**",
+        "package/server-life/core-rust/**",
         "package/shell-argument/core/**",
         "package/starting-and-watching-programs/core-rust/**",
         "package/test-container/core/**",
@@ -2634,6 +2635,7 @@ files(
         "package/ownership-marker/foreign-borrowed/**",
         "package/parallel-work-within-a-budget/core-rust/**",
         "package/quoting-a-word-for-every-shell/core-rust/**",
+        "package/server-life/core-rust/**",
         "package/shell-argument/core/**",
         "package/starting-and-watching-programs/core-rust/**",
         "package/test-harness/core-diagnostic/**",
@@ -4898,6 +4900,15 @@ files(
 )
 
 files(
+    name="workspace_sources_package_server-life_core-rust",
+    sources=[
+        "package/disposable-test-folders/core-rust/**",
+        "package/parallel-work-within-a-budget/core-rust/**",
+        "package/starting-and-watching-programs/core-rust/**",
+    ],
+)
+
+files(
     name="workspace_sources_package_starting-and-watching-programs_core-rust",
     sources=[
         "package/disposable-test-folders/core-rust/**",
@@ -6541,9 +6552,17 @@ files(
 )
 
 files(
+    name="external_inputs_package_mvm_command-and-machine-rust",
+    sources=[
+        "package/mvm/cli/src/**/*.ts",
+    ],
+)
+
+files(
     name="external_inputs_package_mvm_cli-rust",
     sources=[
         "package/mvm/cli/src/backend/beam-failure.ts",
+        "package/mvm/cli/src/backend/beam/stream-beam-command.ts",
         "package/mvm/cli/src/backend/beam/fixture.beam-cli-stand-in.ts",
         "package/mvm/cli/src/backend/disk-size-providers.ts",
         "package/mvm/cli/src/backend/machine-kind.ts",
@@ -7306,6 +7325,7 @@ adhoc_tool(
         "//package/rewrite-template/core-rust:build",
         "//package/speed-comparison-in-turns/core-rust:build",
         "//package/ssg/aquati.cat:build",
+        "//package/server-life/core-rust:build",
         "//package/starting-and-watching-programs/core-rust:build",
         "//package/syllable-break-demo/app:build",
         "//package/system-monitor/app:build",
@@ -7907,6 +7927,7 @@ adhoc_tool(
         "//package/search-shadow/cli:test",
         "//package/rewrite-template/core-rust:test",
         "//package/speed-comparison-in-turns/core-rust:test",
+        "//package/server-life/core-rust:test",
         "//package/starting-and-watching-programs/core-rust:test",
         "//package/system-monitor/app:test",
         "//package/terminal-recording/bash-command-colors:test",
@@ -8584,6 +8605,7 @@ adhoc_tool(
         "//package/rewrite-template/core-rust:lint",
         "//package/speed-comparison-in-turns/core-rust:lint",
         "//package/ssg/aquati.cat:lint",
+        "//package/server-life/core-rust:lint",
         "//package/starting-and-watching-programs/core-rust:lint",
         "//package/syllable-break-demo/app:lint",
         "//package/system-monitor/app:lint",

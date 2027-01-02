@@ -1,7 +1,7 @@
 //! Controls of the one call that starts a server and waits until it answers:
 //! one for each order the two starts can take,
 //! with stand-in programs for the server and the manager,
-//! and one for a caller as plain as the browser picker's,
+//! and one for a caller whose server answers once a connection is accepted,
 //! with a real server of this test's own.
 
 use super::*;
@@ -9,7 +9,7 @@ use super::*;
 ///  `ChildTest` describes a run of this test binary on one named test,
 ///  and `command_of` gives the program and the words of such a run.
 /// Why:
-///  The picker's control needs a real server program,
+///  The control needs a real server program,
 ///  and this test binary running one test is one.
 ///
 /// In TS you'd write (pseudocode):
@@ -73,7 +73,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 /// ```ts
 /// import { waitWithin } from './child_waited_for_within_a_ceiling.js';
 /// ```
-use crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 /// What:
 ///  `Cell` is a box whose value can be changed through a shared reference,
 ///  which two closures of one test may both hold.
@@ -744,15 +744,15 @@ fn a_plain_start_that_cannot_be_made_is_the_calls_error() {
     );
 }
 
-//region The picker's caller: a server that answers once a connection is accepted
+//region The socket caller: a server that answers once a connection is accepted
 
-/// The start of the name the picker's control gives its server to listen at.
-const PICKER_NAME_PREFIX: &str = "monochromatic-picker-control-";
+/// The start of the name the control gives its server to listen at.
+const SERVER_NAME_PREFIX: &str = "server-life-control-";
 
-/// The word that tells the server of the picker's control to end.
+/// The word that tells the server of the control to end.
 const THE_WORD_THAT_ENDS_THE_SERVER: &[u8] = b"stop";
 
-/// When the server of the picker's control ends by itself,
+/// When the server of the control ends by itself,
 /// so a control that failed leaves nothing running.
 const A_SERVER_ENDS_ITSELF_AFTER: Duration = Duration::from_secs(120);
 
@@ -775,7 +775,7 @@ fn the_address_of(name: &str) -> std::os::unix::net::SocketAddr {
 }
 
 /// What:
-///  The server program of the picker's control:
+///  The server program of the control:
 ///  it listens at the name on its own command line,
 ///  accepts every connection
 ///  and ends when one of them says the word that ends it.
@@ -783,14 +783,14 @@ fn the_address_of(name: &str) -> std::os::unix::net::SocketAddr {
 ///  only the control starts it.
 /// Why:
 ///  A real server of this test's own,
-///  which is what the picker's server is to its client.
+///  which is what the called server is to its client.
 #[cfg(target_os = "linux")]
 #[test]
-#[ignore = "the server program of the picker's control, which starts it"]
-fn the_server_of_the_picker_control() {
+#[ignore = "the server program of the control, which starts it"]
+fn the_server_of_the_control() {
     use std::io::Read as _;
     let name: String = std::env::args()
-        .find(|word| return word.starts_with(PICKER_NAME_PREFIX))
+        .find(|word| return word.starts_with(SERVER_NAME_PREFIX))
         .expect("the control names the address on the command line");
     let listener: std::os::unix::net::UnixListener =
         std::os::unix::net::UnixListener::bind_addr(&the_address_of(&name))
@@ -816,23 +816,23 @@ fn the_server_of_the_picker_control() {
 ///  with nothing to end:
 ///  this is all such a caller writes.
 /// Why:
-///  It is the browser picker's client,
-///  and the call has to be plain for it.
+///  It is the plain caller the call has to serve,
+///  and it asks exactly one question.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class PickerClient implements ServerTheCallerKnows {
+/// class SocketClient implements ServerTheCallerKnows {
 ///   answers() { return connects(this.address); }
 ///   endTheServerThatNeverAnswered() {}
 /// }
 /// ```
 #[cfg(target_os = "linux")]
-struct PickerClient {
+struct SocketClient {
     address: std::os::unix::net::SocketAddr,
 }
 
 #[cfg(target_os = "linux")]
-impl ServerTheCallerKnows for PickerClient {
+impl ServerTheCallerKnows for SocketClient {
     fn answers(&self) -> bool {
         return std::os::unix::net::UnixStream::connect_addr(&self.address).is_ok();
     }
@@ -849,22 +849,22 @@ impl ServerTheCallerKnows for PickerClient {
 ///  its server answers once a connection is accepted,
 ///  and there is nothing to end.
 /// Why:
-///  This is the browser picker's client,
-///  and the call has to be plain for it.
+///  It is a plain caller of the call,
+///  which has to be enough for a server that answers once a connection is accepted.
 #[cfg(target_os = "linux")]
 #[test]
 fn a_server_that_answers_once_a_connection_is_accepted_needs_that_one_question_and_no_ending() {
     use std::io::Write as _;
     use std::os::unix::net::UnixStream;
-    let root: PathBuf = folder("picker");
-    let name: String = format!("{PICKER_NAME_PREFIX}{}", std::process::id());
+    let root: PathBuf = folder("socket");
+    let name: String = format!("{SERVER_NAME_PREFIX}{}", std::process::id());
     let address: std::os::unix::net::SocketAddr = the_address_of(&name);
     // The server program is this test binary running the server's test, which libtest names without the crate's own
     // first segment.
     let module: &str = module_path!()
         .split_once("::")
         .map_or("", |(_crate_name, rest)| return rest);
-    let exact_test: String = format!("{module}::the_server_of_the_picker_control");
+    let exact_test: String = format!("{module}::the_server_of_the_control");
     let words: [&str; 1] = [name.as_str()];
     let command: std::process::Command = command_of(ChildTest {
         exact_test: exact_test.as_str(),
@@ -875,11 +875,11 @@ fn a_server_that_answers_once_a_connection_is_accepted_needs_that_one_question_a
     let server: BackgroundServer = BackgroundServer {
         program: PathBuf::from(command.get_program()),
         arguments: command.get_args().map(OsStr::to_os_string).collect(),
-        log: root.join("picker.log"),
+        log: root.join("socket.log"),
         manager: None,
     };
 
-    let client: PickerClient = PickerClient {
+    let client: SocketClient = SocketClient {
         address: the_address_of(&name),
     };
 
@@ -903,4 +903,4 @@ fn a_server_that_answers_once_a_connection_is_accepted_needs_that_one_question_a
     );
 }
 
-//endregion The picker's caller
+//endregion The socket caller
