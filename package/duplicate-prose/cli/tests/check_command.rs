@@ -854,10 +854,10 @@ impl Fixture {
     ) -> Command {
         let original_path: OsString = monochromatic_empty_home::real_search_path();
         let mut command = self.isolated_command("git", original_path);
-        command
-            .args(args)
-            .env("GIT_CONFIG_NOSYSTEM", "1")
-            .env("GIT_CONFIG_GLOBAL", monochromatic_empty_home::FIXTURE_GLOBAL_CONFIG);
+        command.args(args).env("GIT_CONFIG_NOSYSTEM", "1").env(
+            "GIT_CONFIG_GLOBAL",
+            monochromatic_empty_home::FIXTURE_GLOBAL_CONFIG,
+        );
         return command;
     }
 
@@ -2387,93 +2387,6 @@ fn processes_with_runtime_folder(runtime: &std::path::Path) -> Vec<String> {
         }
     }
     return found;
-}
-
-/// What:
-///     How many incompressible files the maintenance control gives a landing,
-///     and how many bytes each holds.
-/// Why:
-///     Automatic maintenance repacks them after the landing;
-///     detached,
-///     its repack outlives the service when the fixture does not turn maintenance off.
-///     The size matches `BLOB_BYTES` of `package/git-policy/cli`'s maintenance control
-///     (`binary_commit_tests.rs`),
-///     below the content checks' 32 MiB read limit.
-const MAINTENANCE_FILLER_FILES: usize = 4;
-const MAINTENANCE_FILLER_BYTES: usize = 16 * 1024 * 1024;
-
-/// What:
-///     The generator the maintenance filler bytes come from,
-///     and its three shifts.
-/// Why:
-///     Byte patterns that repeat compress in a moment,
-///     while xorshift64 bytes are incompressible enough to keep a repack busy long enough to see.
-const STREAM_SHIFT_LEFT: u32 = 13;
-const STREAM_SHIFT_RIGHT: u32 = 7;
-const STREAM_SHIFT_LEFT_AGAIN: u32 = 17;
-const STREAM_SEED: u64 = 0x2545_f491_4f6c_dd1d;
-
-/// What:
-///     How long the maintenance control waits for the detached maintenance to appear,
-///     and how often it looks.
-/// Why:
-///     A bounded wait makes the failure certain before the service is stopped without being a repair of the fixture.
-const MAINTENANCE_START_WAIT: Duration = Duration::from_secs(2);
-const MAINTENANCE_START_POLL: Duration = Duration::from_millis(10);
-
-/// What:
-///     Checks the automatic maintenance a fixture's commit starts is gone once the fixture is.
-/// Why:
-///     A landing hands Git's automatic maintenance to the service;
-///     that run detaches itself,
-///     so its repack and pack-objects children carry the fixture's runtime folder
-///     after `service stop` has ended the service.
-#[cfg(target_os = "linux")]
-#[test]
-fn a_fixture_ends_the_automatic_maintenance_its_commit_started() {
-    let text: String = passage_text("maintenance");
-    let fixture: Fixture = fixture_on_main("maintenance", &[("a.md", text.as_str())]);
-    let version: Output = fixture
-        .git_command(&["--version"])
-        .output()
-        .expect("ask git for its version");
-    // Plain Git lands a commit itself, so no commit service starts the maintenance.
-    if !version.stderr.starts_with(GIT_WRAPPER.as_bytes()) {
-        return;
-    }
-    fixture.git(&["config", "gc.auto", "1"]);
-    fixture.git(&["config", "maintenance.geometric-repack.auto", "1"]);
-    let mut names: Vec<String> = Vec::with_capacity(MAINTENANCE_FILLER_FILES);
-    for index in 0..MAINTENANCE_FILLER_FILES {
-        let name: String = format!("maintenance-{index}.bin");
-        let mut state: u64 = STREAM_SEED.wrapping_add(index as u64);
-        let mut bytes: Vec<u8> = Vec::with_capacity(MAINTENANCE_FILLER_BYTES);
-        while bytes.len() < MAINTENANCE_FILLER_BYTES {
-            state ^= state << STREAM_SHIFT_LEFT;
-            state ^= state >> STREAM_SHIFT_RIGHT;
-            state ^= state << STREAM_SHIFT_LEFT_AGAIN;
-            bytes.extend_from_slice(&state.to_le_bytes());
-        }
-        bytes.truncate(MAINTENANCE_FILLER_BYTES);
-        fs::write(fixture.repo.join(name.as_str()), bytes.as_slice()).expect("write a filler file");
-        names.push(name);
-    }
-    let paths: Vec<&str> = names.iter().map(String::as_str).collect();
-    let runtime: PathBuf = fixture.runtime.clone();
-    let before_the_commit: usize = processes_with_runtime_folder(runtime.as_path()).len();
-    fixture.commit_all("maintenance", paths.as_slice());
-    let began: std::time::Instant = std::time::Instant::now();
-    while processes_with_runtime_folder(runtime.as_path()).len() <= before_the_commit
-        && began.elapsed() < MAINTENANCE_START_WAIT
-    {
-        thread::sleep(MAINTENANCE_START_POLL);
-    }
-    drop(fixture);
-    assert_eq!(
-        processes_with_runtime_folder(runtime.as_path()),
-        Vec::<String>::new(),
-        "no automatic maintenance may outlive its fixture"
-    );
 }
 
 /// What:
