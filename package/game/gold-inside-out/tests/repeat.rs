@@ -90,20 +90,20 @@ fn the_same_keys_give_the_same_game_at_any_frame_rate() {
     // Two and a half minutes with fights, bombs, a landing, shopping and a second plane.
     let steps = 60 * 160;
     let (tape, truth, land) = record(steps);
-    let steps = truth.len();
+    let recorded_steps = truth.len();
     assert!(!tape.orders.is_empty(), "the tape should hold a landing");
     // Text and back loses nothing.
     assert_eq!(Tape::read(&tape.write()).as_ref(), Some(&tape));
     let rates: [(&str, &[f32], bool); 4] = [("144 a second", &[1000.0 / 144.0], false), ("60 a second", &[1000.0 / 60.0], true), ("22 a second", &[1000.0 / 22.0], false), ("uneven", &[4.0, 31.0, 16.0, 70.0, 9.0, 16.7, 120.0, 2.0], true)];
     std::thread::scope(|s| {
         for (name, frames, pause) in rates {
-            let (tape, truth) = (&tape, &truth);
+            let (recorded_tape, recorded_truth) = (&tape, &truth);
             s.spawn(move || {
-                let (got, h) = play(tape, steps, frames, pause);
-                assert!(got.len() + 2 >= steps, "{name}: over after {} steps, not {steps}", got.len());
-                let wrong = (0..steps.min(got.len())).find(|&i| return got[i] != truth[i]);
+                let (got, h) = play(recorded_tape, recorded_steps, frames, pause);
+                assert!(got.len() + 2 >= recorded_steps, "{name}: over after {} steps, not {recorded_steps}", got.len());
+                let wrong = (0..recorded_steps.min(got.len())).find(|&i| return got[i] != recorded_truth[i]);
                 assert_eq!(wrong, None, "{name}: the games part at this step");
-                if got.len() == steps {
+                if got.len() == recorded_steps {
                     assert_eq!(h, land, "{name}: the land differs");
                 }
             });
@@ -147,7 +147,7 @@ fn no_two_rules_race_each_other() {
 }
 
 #[test]
-fn the_rules_use_no_chance_and_no_maths_that_differs_between_computers() {
+fn the_rules_use_no_chance_and_no_maths_that_differs_between_computers() -> std::io::Result<()> {
     // The system's own sin and exp may round differently elsewhere, so the rules call the ones
     // that come with the program (src/maths.rs). Nothing may use the clock, chance or the
     // order of things in memory either.
@@ -156,30 +156,31 @@ fn the_rules_use_no_chance_and_no_maths_that_differs_between_computers() {
     // Every folder below the rules and the land is read, so a file that becomes a folder is not missed.
     let mut folders = vec![std::path::PathBuf::from("src/game"), std::path::PathBuf::from("src/world")];
     while let Some(dir) = folders.pop() {
-        for f in std::fs::read_dir(dir).unwrap() {
-            let f = f.unwrap().path();
-            if f.is_dir() {
-                folders.push(f);
+        for entry in std::fs::read_dir(dir)? {
+            let file = entry?.path();
+            if file.is_dir() {
+                folders.push(file);
                 continue;
             }
-            let is_sidecar = f.file_name().is_some_and(|name| return name.to_string_lossy().ends_with("_tests.rs"));
+            let is_sidecar = file.file_name().is_some_and(|name| return name.to_string_lossy().ends_with("_tests.rs"));
             if is_sidecar {
                 // A sidecar file holds only tests, which may use those functions.
                 continue;
             }
-            let text = std::fs::read_to_string(&f).unwrap();
+            let text = std::fs::read_to_string(&file)?;
             // Its own tests may.
             for (n, line) in text.lines().take_while(|l| return !l.starts_with("#[cfg(test)]")).enumerate() {
                 let code = line.split("//").next().unwrap();
                 for b in banned {
                     if code.contains(b) {
-                        bad.push(format!("{}:{}: {b}", f.display(), n + 1));
+                        bad.push(format!("{}:{}: {b}", file.display(), n + 1));
                     }
                 }
             }
         }
     }
     assert!(bad.is_empty(), "{bad:#?}");
+    return Ok(())
 }
 
 /// Let the computer play to the end.
@@ -207,7 +208,7 @@ fn the_computer_wins_a_new_game_by_itself_and_the_same_way_each_time() {
     let ((mode, goals, gold, one, tape), (_, _, _, two, _)) = std::thread::scope(|s| {
         let a = s.spawn(|| return whole_game(Bot::new()));
         let b = s.spawn(|| return whole_game(Bot::new()));
-        return (a.join().unwrap(), b.join().unwrap())
+        return (a.join().expect("a whole game never panics"), b.join().expect("a whole game never panics"))
     });
     println!("{mode:?} after {:.0} s, {} planes lost, {gold} gold left", goals.seconds, goals.planes_lost);
     assert_eq!(mode, Mode::Won);
@@ -239,7 +240,7 @@ fn the_computer_wins_most_new_games() {
                 })
             })
             .collect();
-        return games.into_iter().map(|g| return g.join().unwrap()).collect()
+        return games.into_iter().map(|g| return g.join().expect("a whole game never panics")).collect()
     });
     assert!(won.iter().filter(|w| return **w).count() >= 6, "{won:?}");
 }
