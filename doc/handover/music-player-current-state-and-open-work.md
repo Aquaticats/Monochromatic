@@ -125,10 +125,14 @@ on the shared branch or on branches based on it:
   and 35 of 2,962 failed with the window on;
   20 of those are the Licenses page,
   whose texts never arrived;
-  since `f1b2a729fef` they are green.
-  At 22:37 two of 765 tests in the classes of Settings,
-  Licenses,
-  folders and the window failed.
+  that is mended in `f1b2a729fef`.
+  At `93defe443c7` (22:58) 11 of 2,969 tests failed with the window on:
+  five that lose the Search button after a search,
+  three of `SettingsPaneTabWiringTest`,
+  two of `LicensesWiringTest`
+  and one of `MemoryWiringTest`.
+  The desktop suite is green there,
+  2,853 of 2,853.
   The Compose suites are green (290).
   On the desktop,
   Windows and the Mac only two cases of one fault failed,
@@ -137,7 +141,10 @@ on the shared branch or on branches based on it:
   What is left has an agent each:
   - a component that was hidden once does not come back in the tests
     (`fix/compose-from-slint-a-hidden-component-comes-back-when-it-is-shown-again`;
-    on the tablet the buttons of Search and Settings did come back);
+    on the tablet,
+    at `93defe443c7`,
+    the whole song list and both buttons are gone for good after a search in the wide window,
+    which makes this the worst fault of the window);
   - a player without songs in the window,
     where one test never ends
     (`fix/music-player-android-app-a-player-without-songs-stands-in-the-generated-window-as-before`:

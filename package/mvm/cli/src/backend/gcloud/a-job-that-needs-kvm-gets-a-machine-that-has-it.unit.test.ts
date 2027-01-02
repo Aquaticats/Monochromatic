@@ -59,6 +59,7 @@ const PROJECT = {
  */
 const TYPES: readonly GcloudMachineType[] = [
   {
+    accelerators: [],
     memoryGiB: 16,
     name: 'e2-standard-4',
     region: 'northamerica-northeast1',
@@ -66,6 +67,7 @@ const TYPES: readonly GcloudMachineType[] = [
     zone: ZONE,
   },
   {
+    accelerators: [],
     memoryGiB: 16,
     name: 'n2-standard-4',
     region: 'northamerica-northeast1',

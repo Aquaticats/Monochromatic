@@ -67,6 +67,25 @@ export function normalUserAccountLinesOf(): readonly string[] {
 }
 
 /**
+ Lines that enable lingering for the normal account and start its systemd user
+ manager, or say in one line that this machine answers none.
+
+ @returns the shell lines, in order
+
+ @example
+ ```ts
+ normalUserManagerLinesOf();
+ ```
+ */
+export function normalUserManagerLinesOf(): readonly string[] {
+  return [
+    `if [ ! -d /run/systemd/system ] || ! loginctl --no-ask-password enable-linger ${RUN_COMMIT_NORMAL_ACCOUNT} || ! systemctl --no-ask-password start "user@$(id --user ${RUN_COMMIT_NORMAL_ACCOUNT}).service"; then`,
+    `  printf '%s\\n' 'mvm run-commit --as-normal-user: no systemd user manager answers on this machine, so systemctl --user and systemd-run --user fail inside the command' >&2`,
+    'fi',
+  ];
+}
+
+/**
  Lines that give the checkout, the account's home, Cargo's folder, the run's Git
  configuration and the temporary folders to the normal account.
 
@@ -137,7 +156,7 @@ export function normalUserOwnershipLinesOf({
  ```
  */
 export function normalUserCommandLineOf(commandLine: string,): string {
-  return `runuser --user ${RUN_COMMIT_NORMAL_ACCOUNT} -- env HOME=${RUN_COMMIT_NORMAL_HOME} USER=${RUN_COMMIT_NORMAL_ACCOUNT} LOGNAME=${RUN_COMMIT_NORMAL_ACCOUNT} PATH="$PATH" CARGO_HOME="$CARGO_HOME" RUSTUP_HOME="$RUSTUP_HOME" GIT_CONFIG_GLOBAL="$GIT_CONFIG_GLOBAL" GIT_CONFIG_NOSYSTEM="$GIT_CONFIG_NOSYSTEM" GIT_TERMINAL_PROMPT="$GIT_TERMINAL_PROMPT" GIT_LFS_SKIP_SMUDGE="$GIT_LFS_SKIP_SMUDGE" sh -c ${quoted(commandLine,)}`;
+  return `runuser --user ${RUN_COMMIT_NORMAL_ACCOUNT} -- env HOME=${RUN_COMMIT_NORMAL_HOME} USER=${RUN_COMMIT_NORMAL_ACCOUNT} LOGNAME=${RUN_COMMIT_NORMAL_ACCOUNT} PATH="$PATH" XDG_RUNTIME_DIR="/run/user/$(id --user ${RUN_COMMIT_NORMAL_ACCOUNT} 2>/dev/null)" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id --user ${RUN_COMMIT_NORMAL_ACCOUNT} 2>/dev/null)/bus" CARGO_HOME="$CARGO_HOME" RUSTUP_HOME="$RUSTUP_HOME" GIT_CONFIG_GLOBAL="$GIT_CONFIG_GLOBAL" GIT_CONFIG_NOSYSTEM="$GIT_CONFIG_NOSYSTEM" GIT_TERMINAL_PROMPT="$GIT_TERMINAL_PROMPT" GIT_LFS_SKIP_SMUDGE="$GIT_LFS_SKIP_SMUDGE" sh -c ${quoted(commandLine,)}`;
 }
 
 //endregion Shell lines

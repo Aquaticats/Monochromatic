@@ -18,6 +18,20 @@
 // Why:  the trap script, the stand-in and `/bin/sh` are Unix calls.
 #![cfg(unix)]
 
+/// Import the shared helpers of this job.
+mod building_a_beam_stand_in_world;
+/// Import the shared helpers this file uses.
+use building_a_beam_stand_in_world::make_sandbox;
+use building_a_beam_stand_in_world::with_field;
+
+/// Import the shared helpers of this job.
+mod leaving_a_sandbox_as_it_is;
+/// Import the shared helpers this file uses.
+use leaving_a_sandbox_as_it_is::leave_as_it_is as no_prepare;
+
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -32,8 +46,6 @@ use serde_json::{
 /// Import the filesystem calls that build the sandbox,
 /// folders and world file.
 use std::fs;
-/// Import `PermissionsExt` to make the trap `node` script executable.
-use std::os::unix::fs::PermissionsExt as _;
 /// Import the borrowed and owned path types.
 use std::path::{
     Path,
@@ -60,10 +72,7 @@ use std::time::{
     UNIX_EPOCH,
 };
 /// Import the disposable folder builder.
-use tempfile::{
-    Builder,
-    TempDir,
-};
+use tempfile::TempDir;
 
 /// The built `mvm` binary under test.
 const BIN: &str = env!("CARGO_BIN_EXE_mvm");
@@ -102,32 +111,6 @@ struct Sandbox {
     node_args: PathBuf,
     /// The provider-record folder both programs read through `MVM_PROVIDER_RECORDS_DIR`.
     records: PathBuf,
-}
-
-/// Find Node on this test process's `PATH`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const nodeOnPath = () => process.env.PATH.split(':').map(f => join(f, 'node')).find(isExecutable);
-/// ```
-fn node_on_path() -> PathBuf {
-    // What: the PATH value this test process carries.
-    // Why:  Node and the stand-in runtime are found there.
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        // What: this PATH folder's `node` candidate.
-        // Why:  an executable regular file is the Node to start.
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    // What: `panic!` stops the test when no Node exists.
-    // Why:  every case needs a real Node to run today's program.
-    panic!("no executable node on PATH");
 }
 
 /// Read the current wall clock in milliseconds since 1970.
@@ -211,24 +194,6 @@ fn world(
     return Value::Object(root);
 }
 
-/// Add one field to a built world object.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const withField = (value, key, field) => ({ ...value, [key]: field });
-/// ```
-fn with_field(
-    mut value: Value,
-    key: &str,
-    field: Value,
-) -> Value {
-    let object = value
-        .as_object_mut()
-        .expect("a built world is always an object");
-    object.insert(key.to_owned(), field);
-    return value;
-}
-
 /// Format a number in lower-case base 36 padded to eight characters.
 ///
 /// In TS you'd write (pseudocode):
@@ -285,66 +250,6 @@ fn make_folder(
     }
 }
 
-/// Build a sandbox with a trap `node` and the chosen world.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const makeSandbox = (prefix, worldValue) => ({ root, home, bin, state });
-/// ```
-fn make_sandbox(
-    prefix: &str,
-    world_value: Value,
-) -> Sandbox {
-    // What: the disposable folder under Cargo's test temporary folder.
-    // Why:  the repository forbids scratch under the system temporary folder.
-    let root: TempDir = Builder::new()
-        .prefix(prefix)
-        .tempdir_in(env!("CARGO_TARGET_TMPDIR"))
-        .expect("the sandbox must be creatable");
-    // What: the home folder and the one-entry PATH folder.
-    // Why:  both programs read HOME and the Rust program looks for `node` on PATH.
-    let home: PathBuf = root.path().join("home");
-    fs::create_dir_all(home.as_path()).expect("the home folder must be creatable");
-    let bin: PathBuf = root.path().join("bin");
-    fs::create_dir_all(bin.as_path()).expect("the bin folder must be creatable");
-    // What: the state folder holding the stand-in's world.
-    // Why:  `MVM_FAKE_BEAM_DIR` names this folder to the stand-in.
-    let state: PathBuf = root.path().join("beam-state");
-    fs::create_dir_all(state.as_path()).expect("the state folder must be creatable");
-    fs::write(state.join("world.json").as_path(), world_value.to_string())
-        .expect("the world file must be writable");
-    // What: the marker files the trap `node` writes.
-    // Why:  their presence proves the Rust program started Node instead of answering.
-    let node_marker: PathBuf = root.path().join("node-started");
-    let node_args: PathBuf = root.path().join("node-args");
-    // What: the provider-record folder this case leaves empty.
-    // Why:  no test reads or writes the real account folder.
-    let records: PathBuf = root.path().join("provider-records");
-    // What: the trap `node` script.
-    // Why:  a hand-over reaches it and ends with status 23 and `node-started` on stdout.
-    let node_script: PathBuf = bin.join("node");
-    fs::write(
-        node_script.as_path(),
-        format!(
-            "#!/bin/sh\nprintf 'started\\n' >> \"{}\"\nprintf '%s\\n' \"$@\" > \"{}\"\nprintf 'node-started\\n'\nexit {TRAP_NODE_STATUS}\n",
-            node_marker.display(),
-            node_args.display()
-        ),
-    )
-    .expect("the trap node must be writable");
-    fs::set_permissions(node_script.as_path(), fs::Permissions::from_mode(0o700))
-        .expect("the trap node must be executable");
-    return Sandbox {
-        _root: root,
-        home,
-        bin,
-        state,
-        node_marker,
-        node_args,
-        records,
-    };
-}
-
 /// Build the command that runs one of the two programs for `leftovers`.
 ///
 /// In TS you'd write (pseudocode):
@@ -381,14 +286,6 @@ fn leftovers_command(
     command.env("MVM_PROVIDER_RECORDS_DIR", sandbox.records.as_os_str());
     return file_sink_off::with_file_sink_off(command);
 }
-
-/// Leave a case's home folder as `make_sandbox` made it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const noPrepare = (_sandbox) => {};
-/// ```
-fn no_prepare(_sandbox: &Sandbox) {}
 
 /// Create the machine folders the mixed leftovers case prints beside Beam's templates.
 ///

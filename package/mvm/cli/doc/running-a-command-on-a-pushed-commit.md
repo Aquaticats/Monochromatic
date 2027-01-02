@@ -384,7 +384,11 @@ Before a machine is rented,
 `mvm` prints one line on standard error naming in plain words what the machine will carry for the command:
 rust (Rust and a C compiler),
 npm (the repository's npm packages),
-android (the Android SDK and Java) and pinned-tools (the repository's pinned build tools),
+android (the Android SDK and Java),
+java (only the JDK),
+pinned-tools (the repository's pinned build tools),
+windows-target (the Windows Rust target and its linker) and
+qml (the Qt QML runtime),
 with the word of the command,
 the package folder it names,
 or the `--needs` value that asked for each one.
@@ -396,9 +400,12 @@ a command hidden in an encoded script is not seen.
 Add a missing need by name,
 without naming a tool in the hidden command itself:
 `--needs android`,
+`--needs java`,
 `--needs rust`,
 `--needs npm`,
 `--needs pinned-tools`,
+`--needs windows-target`,
+`--needs qml`,
 or `--needs <package folder>`,
 such as `--needs package/music-player/android-app`,
 which adds what that package needs.

@@ -19,6 +19,35 @@
 // Why:  the trap script, the stand-in and `/bin/sh` are Unix calls.
 #![cfg(unix)]
 
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
+/// Import the shared helpers of this job.
+mod normalizing_program_output;
+/// Import the shared helpers this file uses.
+use normalizing_program_output::without_logger_notices;
+
+/// Import the shared helpers of this job.
+mod reading_this_computers_mark;
+/// Import the shared helpers this file uses.
+use reading_this_computers_mark::computer_mark_of_this_computer;
+
+/// Import the shared helpers of this job.
+mod running_a_host_stand_in_program;
+/// Import the shared helpers this file uses.
+use running_a_host_stand_in_program::calls_of;
+
+/// Import the shared helpers of this job.
+mod snapshotting_a_folder;
+/// Import the shared helpers this file uses.
+use snapshotting_a_folder::folder_snapshot;
+use snapshotting_a_folder::snapshot_has_path;
+
+/// Import the shared helpers of this job.
+mod snapshotting_a_host_sandbox_state;
+/// Import the shared helpers this file uses.
+use snapshotting_a_host_sandbox_state::state_snapshot;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -107,34 +136,6 @@ struct Sandbox {
     node_args: PathBuf,
     /// The `MVM_HOST_SSH_COMMAND` JSON array naming the stand-in command.
     ssh_command: String,
-}
-
-/// Find Node on this test process's `PATH`.
-fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
-}
-
-/// Read this computer's mark as today's `computerMark` reads it.
-fn computer_mark_of_this_computer() -> String {
-    if let Ok(text) = fs::read_to_string("/etc/machine-id") {
-        let trimmed: &str = text.trim();
-        if !trimmed.is_empty() {
-            return trimmed.to_owned();
-        }
-    }
-    let text: String =
-        fs::read_to_string("/proc/sys/kernel/hostname").expect("the host name must be readable");
-    return text.trim().to_owned();
 }
 
 /// Build one sandbox with a trap `node` and a runtime folder of its own.
@@ -403,88 +404,6 @@ fn program_command(
     return file_sink_off::with_file_sink_off(command);
 }
 
-/// Remove logger notices a loaded host can add to a program's standard error.
-fn without_logger_notices(text: &str) -> String {
-    let mut out = String::new();
-    for line in text.split_inclusive('\n') {
-        if line.starts_with("logger notice:") {
-            continue;
-        }
-        out.push_str(line);
-    }
-    return out;
-}
-
-/// Read the stand-in's calls as stable text lines without their clock readings.
-fn calls_of(sandbox: &Sandbox) -> Vec<String> {
-    let text: String =
-        fs::read_to_string(sandbox.state.join("calls.jsonl").as_path()).unwrap_or_default();
-    let mut calls: Vec<String> = Vec::new();
-    for line in text.lines() {
-        if line.is_empty() {
-            continue;
-        }
-        let Ok(value) = serde_json::from_str::<Value>(line) else {
-            continue;
-        };
-        let alias: &str = value.get("alias").and_then(Value::as_str).unwrap_or("");
-        let kind: &str = value.get("kind").and_then(Value::as_str).unwrap_or("");
-        let purpose: &str = value.get("purpose").and_then(Value::as_str).unwrap_or("");
-        let opens: bool = value.get("opensConnection") == Some(&Value::from(true));
-        calls.push(format!("{alias}|{kind}|{purpose}|{opens}"));
-    }
-    return calls;
-}
-
-/// Read every path and file under one folder,
-/// sorted.
-fn walk_entries(
-    root: &Path,
-    current: &Path,
-    entries: &mut Vec<(String, bool, Vec<u8>)>,
-) {
-    let mut names: Vec<PathBuf> = match fs::read_dir(current) {
-        Ok(found) => found.flatten().map(|entry| return entry.path()).collect(),
-        Err(_) => return,
-    };
-    names.sort();
-    for path in names {
-        let relative: String = path
-            .strip_prefix(root)
-            .expect("a walked path stands under the root")
-            .to_string_lossy()
-            .into_owned();
-        let metadata =
-            fs::symlink_metadata(path.as_path()).expect("a walked entry must be readable");
-        if metadata.is_dir() {
-            entries.push((relative, true, Vec::new()));
-            walk_entries(root, path.as_path(), entries);
-        } else {
-            let bytes: Vec<u8> = fs::read(path.as_path()).expect("a walked file must be readable");
-            entries.push((relative, false, bytes));
-        }
-    }
-}
-
-/// Snapshot one folder's entries in sorted order.
-fn folder_snapshot(folder: &Path) -> Vec<(String, bool, Vec<u8>)> {
-    let mut entries: Vec<(String, bool, Vec<u8>)> = Vec::new();
-    walk_entries(folder, folder, &mut entries);
-    return entries;
-}
-
-/// Snapshot the stand-in state folder without the call log.
-fn state_snapshot(sandbox: &Sandbox) -> Vec<(String, bool, Vec<u8>)> {
-    let mut entries: Vec<(String, bool, Vec<u8>)> = Vec::new();
-    walk_entries(
-        sandbox.state.as_path(),
-        sandbox.state.as_path(),
-        &mut entries,
-    );
-    entries.retain(|(path, _, _)| return path != "calls.jsonl");
-    return entries;
-}
-
 /// One program's complete result and world after its destroy ran.
 struct Snapshot {
     /// Exit status the program reported.
@@ -614,14 +533,6 @@ fn expect_handover(
         "the Rust program must start Node for {name}"
     );
     return sandbox;
-}
-
-/// The note file of one attempt stands in the snapshot's host files.
-fn snapshot_has_path(
-    entries: &[(String, bool, Vec<u8>)],
-    path: &str,
-) -> bool {
-    return entries.iter().any(|(found, _, _)| return found == path);
 }
 
 /// Every byte left in the stand-in state as one text for substring checks.
