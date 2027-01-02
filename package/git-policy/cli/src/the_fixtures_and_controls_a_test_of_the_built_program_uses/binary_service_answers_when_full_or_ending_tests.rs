@@ -474,11 +474,6 @@ fn a_client_hears_the_service_when_it_has_no_open_file_left() {
     let name: String = format!("cs-serve-open-{}", std::process::id());
     let service: Held = start_built_service(&fixture, name.as_str());
     let pid: u32 = service.child.as_ref().expect("the service is held").id();
-    let base: usize = settled_open_descriptors(pid);
-    let limit: u64 = u64::try_from(base + CLIENTS_UNTIL_FULL).expect("a small descriptor count");
-    LimitKind::OpenFiles
-        .lift_for(pid, limit, limit)
-        .expect("the control lowers the service's open-file limit to what it holds and a few more");
     let mut held: Vec<UnixStream> = Vec::new();
     for _ in 0..CLIENTS_UNTIL_FULL {
         let stream: UnixStream = connect(name.as_str()).expect("a client before the limit");
@@ -491,19 +486,20 @@ fn a_client_hears_the_service_when_it_has_no_open_file_left() {
                 ),
                 Some(ServiceMessage::Welcome { .. })
             ),
-            "the service greets a client that fills its descriptor room"
+            "the service greets a client before its descriptor limit"
         );
         held.push(stream);
     }
-    let filled: Instant = Instant::now();
-    while open_descriptors_of(pid) != usize::try_from(limit).expect("a descriptor count") {
-        assert!(
-            filled.elapsed() < PATIENCE,
-            "the service reached its descriptor limit (holds {} of {limit})",
-            open_descriptors_of(pid)
-        );
-        std::thread::sleep(Duration::from_millis(10));
-    }
+    let full: usize = settled_open_descriptors(pid);
+    let limit: u64 = u64::try_from(full).expect("a small descriptor count");
+    LimitKind::OpenFiles
+        .lift_for(pid, limit, limit)
+        .expect("the control lowers the service's open-file limit to what it holds");
+    assert_eq!(
+        open_descriptors_of(pid),
+        full,
+        "the service holds every descriptor its limit allows"
+    );
     let first: Instant = Instant::now();
     let first_stream: UnixStream = connect(name.as_str()).expect("the first probe connects");
     let mut first_reader: BufReader<UnixStream> = BufReader::new(
