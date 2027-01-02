@@ -28,6 +28,18 @@
 //!   recording what the preparation exported and reading it back.
 //! - `guest_environment_lines.rs`:
 //!   the environment both two-phase scripts export.
+//! - `memory_kill_count_shell.rs`:
+//!   the shell function reading the memory-kill count.
+//! - `guest_metrics_shell.rs`:
+//!   the shared metrics shell preamble and epilogue.
+//! - `guest_metrics_wrapper.rs`:
+//!   the one-script metrics wrappers.
+//! - `command_start_claim.rs`:
+//!   the exclusive start claim lines and claim token export.
+//! - `two_phase_metrics_wrapper.rs`:
+//!   the wrapper spanning setup and command in one metrics file.
+//! - `claimed_phase_scripts.rs`:
+//!   the claimed and measured phase script builder.
 //! - `setup_phase_script.rs`:
 //!   the setup phase script.
 //! - `command_phase_script.rs`:
@@ -43,19 +55,31 @@
 //! ```
 
 mod checkout_and_command_script;
+mod claimed_phase_scripts;
 mod command_phase_script;
+mod command_start_claim;
 mod command_status_file;
 mod fetch_and_ignored_files;
 mod fixed_guest_values;
 mod guest_environment_lines;
+mod guest_metrics_shell;
+mod guest_metrics_wrapper;
+mod memory_kill_count_shell;
 mod normal_user_lines;
 mod preparation_exports;
 mod script_inputs;
 mod setup_phase_script;
 mod shell_words_and_guest_paths;
+mod two_phase_metrics_wrapper;
 
 pub use checkout_and_command_script::run_commit_script_of;
+pub use claimed_phase_scripts::{
+    ClaimedPhaseScripts,
+    ClaimedPhaseScriptsOf,
+    claimed_phase_scripts_of,
+};
 pub use command_phase_script::run_commit_command_script_of;
+pub use command_start_claim::command_phase_with_claim_token;
 pub use command_status_file::command_status_from_text;
 pub use fixed_guest_values::{
     FreshTemporaryFolder,
@@ -83,6 +107,11 @@ pub use fixed_guest_values::{
     RUN_METRICS_CHECKOUT_ENV,
     RUN_METRICS_MARK_ENV,
 };
+pub use guest_metrics_wrapper::{
+    RunCommitGuestScriptOf,
+    run_commit_guest_script,
+    run_one_shot_guest_script,
+};
 pub use normal_user_lines::{
     NormalUserOffer,
     NormalUserVerdict,
@@ -97,3 +126,8 @@ pub use script_inputs::{
 };
 pub use setup_phase_script::run_commit_setup_script_of;
 pub use shell_words_and_guest_paths::shell_line_from_words;
+pub use two_phase_metrics_wrapper::{
+    RunCommitTwoPhaseGuestScriptsOf,
+    TwoPhaseGuestScripts,
+    run_commit_two_phase_guest_scripts,
+};

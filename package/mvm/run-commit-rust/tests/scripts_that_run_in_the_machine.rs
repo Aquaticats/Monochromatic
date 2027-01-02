@@ -16,17 +16,25 @@ use monochromatic_empty_home as _;
 /// the script builders and the status parser under test.
 use monochromatic_mvm_run_commit::scripts_that_run_in_the_machine::{
     CheckoutScriptOf,
+    ClaimedPhaseScriptsOf,
     CommandScriptOf,
     CommitSource,
     FreshTemporaryFolder,
     NormalUserOffer,
+    RunCommitGuestScriptOf,
+    RunCommitTwoPhaseGuestScriptsOf,
     SetupScriptOf,
     attempts_that_can_run_as_normal_user,
+    claimed_phase_scripts_of,
+    command_phase_with_claim_token,
     command_status_from_text,
     normal_user_refusal_sentence,
     run_commit_command_script_of,
+    run_commit_guest_script,
     run_commit_script_of,
     run_commit_setup_script_of,
+    run_commit_two_phase_guest_scripts,
+    run_one_shot_guest_script,
     shell_line_from_words,
 };
 /// Import the fixed guest paths and limits the scripts write.
@@ -724,6 +732,202 @@ fn cases() -> Vec<Case> {
             name,
         });
     }
+
+    let run_token = "11111111-2222-3333-4444-555555555555";
+    let guest_calls: Vec<(&'static str, RunCommitGuestScriptOf)> = vec![
+        (
+            "guest-plain",
+            RunCommitGuestScriptOf {
+                checkout_mark_path: "/root/.mvm-run-checkout",
+                mark_path: "/root/.mvm-run-command-start",
+                metrics_path: "/root/.mvm-run-metrics",
+                script: "true\nexit 3\n",
+                run_token,
+            },
+        ),
+        (
+            "guest-hostile-paths",
+            RunCommitGuestScriptOf {
+                checkout_mark_path: "/root/it's \"here\"/checkout",
+                mark_path: "/root/it's \"here\"/mark",
+                metrics_path: "/root/it's \"here\"/metrics",
+                script: "printf '%s\\n' 'a b'; exit 1\n",
+                run_token: "run-token-1",
+            },
+        ),
+    ];
+    for (name, guest) in guest_calls {
+        let rust = Ok(run_commit_guest_script(guest));
+        let call = format!(
+            "{{\"fn\":\"runCommitGuestScript\",\"name\":{},\"input\":{{\"checkoutMarkPath\":{},\"markPath\":{},\"metricsPath\":{},\"script\":{},\"runToken\":{}}}}}",
+            json_text(name),
+            json_text(guest.checkout_mark_path),
+            json_text(guest.mark_path),
+            json_text(guest.metrics_path),
+            json_text(guest.script),
+            json_text(guest.run_token)
+        );
+        cases.push(Case {
+            call,
+            rust,
+            name,
+        });
+    }
+
+    for (name, command_line) in [
+        ("one-shot-plain", "uname -a"),
+        ("one-shot-hostile", "printf '%s\\n' 'it'\\''s'; exit 5"),
+        ("one-shot-non-latin", "printf '%s\\n' 'こんにちは café'"),
+    ] {
+        let rust = Ok(run_one_shot_guest_script(command_line, run_token));
+        let call = format!(
+            "{{\"fn\":\"runOneShotGuestScript\",\"name\":{},\"input\":{{\"commandLine\":{},\"runToken\":{}}}}}",
+            json_text(name),
+            json_text(command_line),
+            json_text(run_token)
+        );
+        cases.push(Case {
+            call,
+            rust,
+            name,
+        });
+    }
+
+    for (name, script, token) in [
+        ("claim-token-plain", "true", "sending-0"),
+        ("claim-token-hostile", "echo hi", "it's \"token\"\nnext"),
+    ] {
+        let rust = Ok(command_phase_with_claim_token(script, token));
+        let call = format!(
+            "{{\"fn\":\"commandPhaseWithClaimToken\",\"name\":{},\"input\":{{\"script\":{},\"token\":{}}}}}",
+            json_text(name),
+            json_text(script),
+            json_text(token)
+        );
+        cases.push(Case {
+            call,
+            rust,
+            name,
+        });
+    }
+
+    for (
+        name,
+        measured,
+        checkout_mark_path,
+        command_claim_path,
+        mark_path,
+        metrics_path,
+        setup_claim_path,
+        setup_script,
+        command_script,
+    ) in [
+        (
+            "two-phase-plain",
+            false,
+            "/root/.mvm-run-checkout",
+            None,
+            "/root/.mvm-run-command-start",
+            "/root/.mvm-run-metrics",
+            None,
+            "setup body",
+            "command body",
+        ),
+        (
+            "two-phase-claims",
+            false,
+            "/root/.mvm-run-checkout",
+            Some("/root/.mvm-run-command-start.command-claim.1"),
+            "/root/.mvm-run-command-start",
+            "/root/.mvm-run-metrics",
+            Some("/root/.mvm-run-command-start.setup-claim.1"),
+            "setup body it's",
+            "command body \"quoted\"\nnext",
+        ),
+    ] {
+        let rust_scripts = run_commit_two_phase_guest_scripts(RunCommitTwoPhaseGuestScriptsOf {
+            checkout_mark_path,
+            command_claim_path,
+            mark_path,
+            metrics_path,
+            setup_claim_path,
+            setup_script,
+            command_script,
+            run_token,
+        });
+        let rust = match measured {
+            _ => Ok(format!(
+                "setup={}\u{1f}command={}",
+                rust_scripts.setup_script, rust_scripts.command_script
+            )),
+        };
+        let optional = |value: Option<&str>| {
+            return match value {
+                Some(text) => json_text(text),
+                None => String::from("null"),
+            };
+        };
+        let call = format!(
+            "{{\"fn\":\"runCommitTwoPhaseGuestScripts\",\"name\":{},\"input\":{{\"checkoutMarkPath\":{},\"commandClaimPath\":{},\"markPath\":{},\"metricsPath\":{},\"setupClaimPath\":{},\"setupScript\":{},\"commandScript\":{},\"runToken\":{}}}}}",
+            json_text(name),
+            json_text(checkout_mark_path),
+            optional(command_claim_path),
+            json_text(mark_path),
+            json_text(metrics_path),
+            optional(setup_claim_path),
+            json_text(setup_script),
+            json_text(command_script),
+            json_text(run_token)
+        );
+        cases.push(Case {
+            call,
+            rust,
+            name,
+        });
+    }
+
+    for (name, claims, measured) in [
+        ("claimed-plain", false, false),
+        ("claimed-measured", false, true),
+        ("claims-plain", true, false),
+        ("claims-measured", true, true),
+    ] {
+        let built = claimed_phase_scripts_of(ClaimedPhaseScriptsOf {
+            claims_guest_phase_start: claims,
+            command_script: "command body",
+            measured,
+            setup_script: "setup body",
+            command_claim_token: "c1",
+            setup_claim_token: "s1",
+            run_token,
+        });
+        let optional = |value: &Option<String>| {
+            return match value {
+                Some(text) => json_text(text),
+                None => String::from("null"),
+            };
+        };
+        let rust = Ok(format!(
+            "commandClaimPath={};commandScript={}\u{1f}setupClaimPath={};setupScript={}",
+            optional(&built.command_claim_path),
+            built.command_script,
+            optional(&built.setup_claim_path),
+            built.setup_script
+        ));
+        let call = format!(
+            "{{\"fn\":\"claimedPhaseScriptsOf\",\"name\":{},\"input\":{{\"claimsGuestPhaseStart\":{},\"commandScript\":\"command body\",\"measured\":{},\"setupScript\":\"setup body\",\"commandClaimToken\":\"c1\",\"setupClaimToken\":\"s1\",\"runToken\":{}}}}}",
+            json_text(name),
+            claims,
+            measured,
+            json_text(run_token)
+        );
+        cases.push(Case {
+            call,
+            rust,
+            name,
+        });
+    }
+
     return cases;
 }
 
@@ -754,6 +958,14 @@ const checkout = await load('backend/run-commit/commit-checkout.ts');
 const shell = await load('exec-shell.ts');
 const status = await load('backend/run-commit/run-commit-command-status.ts');
 const normal = await load('backend/run-commit/normal-user.ts');
+const guestMetrics = await load('backend/run-report/guest-metrics.ts');
+const claims = await load('backend/run-commit/claim-phase-scripts.ts');
+const claimLines = await load('backend/run-commit/command-start-claim.ts');
+const twoPhase = await load('backend/run-report/run-commit-two-phase-metrics.ts');
+const metricsShell = await load('backend/run-report/guest-metrics-shell.ts');
+const memoryKill = await load('backend/run-report/guest-metrics-memory-kill-count-shell.ts');
+const textOf = (value) => Buffer.from(String(value), 'utf8').toString('hex');
+const withToken = (text, token) => String(text).replaceAll('11111111-2222-3333-4444-555555555555', token);
 const input = JSON.parse(readFileSync(0, 'utf8'));
 const out = [];
 for (const item of input.cases) {
@@ -771,6 +983,59 @@ for (const item of input.cases) {
     } else if (call.fn === 'commandStatusFromText') {
       const parsed = status.commandStatusFromText(call.input.text);
       value = typeof parsed === 'number' ? `number:${parsed}` : 'none';
+    } else if (call.fn === 'runCommitGuestScript') {
+      const written = guestMetrics.runCommitGuestScript({
+        checkoutMarkPath: call.input.checkoutMarkPath,
+        markPath: call.input.markPath,
+        metricsPath: call.input.metricsPath,
+        script: call.input.script,
+      });
+      const marker = /\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
+      value = written.replace(marker, (found) => '.' + call.input.runToken);
+    } else if (call.fn === 'runOneShotGuestScript') {
+      const written = guestMetrics.runOneShotGuestScript(call.input.commandLine);
+      const marker = /\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
+      value = written.replace(marker, (found) => '.' + call.input.runToken);
+    } else if (call.fn === 'commandPhaseWithClaimToken') {
+      value = claimLines.commandPhaseWithClaimToken({ script: call.input.script, token: call.input.token });
+    } else if (call.fn === 'runCommitTwoPhaseGuestScripts') {
+      const input = call.input;
+      const written = twoPhase.runCommitTwoPhaseGuestScripts({
+        ...(input.checkoutMarkPath !== null ? { checkoutMarkPath: input.checkoutMarkPath } : {}),
+        ...(input.commandClaimPath !== null ? { commandClaimPath: input.commandClaimPath } : {}),
+        ...(input.markPath !== null ? { markPath: input.markPath } : {}),
+        ...(input.metricsPath !== null ? { metricsPath: input.metricsPath } : {}),
+        ...(input.setupClaimPath !== null ? { setupClaimPath: input.setupClaimPath } : {}),
+        setupScript: input.setupScript,
+        commandScript: input.commandScript,
+      });
+      const marker = /\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
+      value = ('setup=' + written.setupScript.replace(marker, (found) => '.' + input.runToken)
+        + '\u001fcommand=' + written.commandScript.replace(marker, (found) => '.' + input.runToken));
+    } else if (call.fn === 'claimedPhaseScriptsOf') {
+      const input = call.input;
+      const build = () => claims.claimedPhaseScriptsOf({
+        claimsGuestPhaseStart: input.claimsGuestPhaseStart,
+        commandScript: input.commandScript,
+        measured: input.measured,
+        setupScript: input.setupScript,
+      });
+      const made = build();
+      const marker = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
+      let replacement = 0;
+      const tokenFor = (found) => {
+        replacement += 1;
+        if (found.startsWith('command-claim') || found.includes('command-claim')) return found;
+        return found;
+      };
+      const replaceClaims = (text) => String(text)
+        .replaceAll(/command-claim\.[0-9a-f-]{36}/g, 'command-claim.' + input.commandClaimToken)
+        .replaceAll(/setup-claim\.[0-9a-f-]{36}/g, 'setup-claim.' + input.setupClaimToken)
+        .replace(marker, (found) => input.runToken);
+      value = 'commandClaimPath=' + (made.commandClaimPath === undefined ? 'null' : JSON.stringify(replaceClaims(made.commandClaimPath)))
+        + ';commandScript=' + replaceClaims(made.commandScript)
+        + '\u001fsetupClaimPath=' + (made.setupClaimPath === undefined ? 'null' : JSON.stringify(replaceClaims(made.setupClaimPath)))
+        + ';setupScript=' + replaceClaims(made.setupScript);
     } else if (call.fn === 'normalUserRefusalSentence') {
       value = normal.normalUserRefusalSentence(call.input);
     } else if (call.fn === 'attemptsThatCanRunAsNormalUser') {
