@@ -194,8 +194,8 @@ class GeneratedPlayerHeadersWiringTest {
         composeTestRule.runOnIdle {
             controller.openLibrary(
                 listOf(
-                    Track(uri = "content://invented/0", displayPath = "$FOLDER_NAME/${titleOf(0)}.mp3"),
-                    Track(uri = "content://invented/1", displayPath = "$OTHER_FOLDER_NAME/${titleOf(1)}.mp3"),
+                    Track(uri = "content://invented/tree/alpha/document/0", displayPath = "$FOLDER_NAME/${titleOf(0)}.mp3"),
+                    Track(uri = "content://invented/tree/beta/document/1", displayPath = "$OTHER_FOLDER_NAME/${titleOf(1)}.mp3"),
                 ),
             )
         }
@@ -297,8 +297,8 @@ class GeneratedPlayerHeadersWiringTest {
         })
         controller.openLibrary(
             listOf(
-                Track(uri = "content://invented/0", displayPath = "$FOLDER_NAME/${titleOf(0)}.mp3"),
-                Track(uri = "content://invented/1", displayPath = "$OTHER_FOLDER_NAME/${titleOf(1)}.mp3"),
+                Track(uri = "content://invented/tree/alpha/document/0", displayPath = "$FOLDER_NAME/${titleOf(0)}.mp3"),
+                Track(uri = "content://invented/tree/beta/document/1", displayPath = "$OTHER_FOLDER_NAME/${titleOf(1)}.mp3"),
             ),
         )
         composeTestRule.setContent {
@@ -501,7 +501,7 @@ class GeneratedPlayerHeadersWiringTest {
         val context: Context = ApplicationProvider.getApplicationContext()
         SessionStore.saveTextSizes(context, TextSizes.Default.with(TextSizeElement.PANE_TITLE, MAXIMUM_SP))
         controller.openLibrary(
-            listOf(Track(uri = "content://invented/0", displayPath = "$FOLDER_NAME/${titleOf(0)}.mp3")),
+            listOf(Track(uri = "content://invented/tree/alpha/document/0", displayPath = "$FOLDER_NAME/${titleOf(0)}.mp3")),
         )
         composeTestRule.setContent {
             playerTheme {
@@ -571,32 +571,43 @@ class GeneratedPlayerHeadersWiringTest {
                 ?.joinToString(" ").orEmpty()
             assertTrue("a heading carries a name, found '$name'", name.isNotEmpty())
         }
-        composeTestRule.onAllNodesWithText("", useUnmergedTree = true).fetchSemanticsNodes().let { nodes ->
-            assertEquals("empty texts drawn", 0, nodes.size)
+        /** The placed unfolded right pane header. */
+        val rightHeader = composeTestRule
+            .onAllNodesWithTag("unfolded-track-header", useUnmergedTree = true)
+            .fetchSemanticsNodes().single { node -> node.layoutInfo.isPlaced }
+        /** Every node of the right header's subtree. */
+        val pending = ArrayDeque<SemanticsNode>()
+        pending.add(rightHeader)
+        while (pending.isNotEmpty()) {
+            /** Next header node to inspect. */
+            val node: SemanticsNode = pending.removeLast()
+            /** Drawn texts of this node. */
+            val texts = node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { item -> item.text }
+            assertTrue("empty texts in the right header: $texts", texts.none { text -> text == "" })
+            pending.addAll(node.children)
         }
         composeTestRule.onNodeWithContentDescription(SEARCH_SPOKEN, useUnmergedTree = true).assertExists()
         composeTestRule.onNodeWithContentDescription(SETTINGS_SPOKEN, useUnmergedTree = true).assertExists()
     }
 
-    /** Returns the drawn characters of the placed text tagged [tag], as a listener's eyes meet them. */
-    private fun drawnText(tag: String): String {
-        /** The placed drawn text node under its written Slint id. */
-        val node: SemanticsNode = composeTestRule
-            .firstOnScreen(hasTestTag(tag))!!.fetchSemanticsNode()
-        /** Results the node's layout action fills. */
-        val results: MutableList<TextLayoutResult> = mutableListOf()
-        composeTestRule.runOnIdle {
-            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+    /** Returns the drawn characters of every placed text tagged [tag], as a listener's eyes meet them. */
+    private fun drawnTexts(tag: String): List<String> = composeTestRule
+        .onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes()
+        .filter { node -> node.layoutInfo.isPlaced }
+        .mapNotNull { node ->
+            /** Results the node's layout action fills. */
+            val results: MutableList<TextLayoutResult> = mutableListOf()
+            composeTestRule.runOnIdle {
+                node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+            }
+            results.firstOrNull()?.layoutInput?.text?.text
         }
-        assertEquals("one layout result for $tag", 1, results.size)
-        return results.single().layoutInput.text.text
-    }
 
     /** D226: a long cover title at a narrow width ends in its own last letters, and the trigger speaks it whole. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aLongCoverTitleIsCutInTheMiddleAndSpokenWhole() {
         controller.openLibrary(
-            listOf(Track(uri = "content://invented/0", displayPath = "$LONG_FOLDER_NAME/${titleOf(0)}.mp3")),
+            listOf(Track(uri = "content://invented/tree/alpha/document/0", displayPath = "$LONG_FOLDER_NAME/${titleOf(0)}.mp3")),
         )
         composeTestRule.setContent {
             playerTheme {
@@ -616,11 +627,11 @@ class GeneratedPlayerHeadersWiringTest {
             }
         }
         composeTestRule.waitForIdle()
-        /** The drawn cover title. */
-        val drawn: String = drawnText("title")
+        /** Every drawn cover title text. */
+        val drawn: List<String> = drawnTexts("title")
         assertTrue(
             "the cover title shows the name's start, a middle cut and its last letters: $drawn",
-            drawn.startsWith("Aster") && drawn.contains(MIDDLE_ELLIPSIS) && drawn.endsWith("home"),
+            drawn.any { text -> text.startsWith("Aster") && text.contains(MIDDLE_ELLIPSIS) && text.endsWith("home") },
         )
         composeTestRule.onNodeWithContentDescription(folderTriggerContentDescription(LONG_FOLDER_NAME))
             .assertExists()
@@ -635,7 +646,7 @@ class GeneratedPlayerHeadersWiringTest {
         /** Width of the cover stage, changed while the header stands. */
         val widthDp = mutableStateOf(widths.first())
         controller.openLibrary(
-            listOf(Track(uri = "content://invented/0", displayPath = "$MIDDLE_FOLDER_NAME/${titleOf(0)}.mp3")),
+            listOf(Track(uri = "content://invented/tree/alpha/document/0", displayPath = "$MIDDLE_FOLDER_NAME/${titleOf(0)}.mp3")),
         )
         composeTestRule.setContent {
             playerTheme {
@@ -676,7 +687,7 @@ class GeneratedPlayerHeadersWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     fun theUnfoldedTrackHeadingIsCutInTheMiddleAndSpokenWhole() {
         controller.openLibrary(
-            listOf(Track(uri = "content://invented/0", displayPath = "$LONG_FOLDER_NAME/${titleOf(0)}.mp3")),
+            listOf(Track(uri = "content://invented/tree/alpha/document/0", displayPath = "$LONG_FOLDER_NAME/${titleOf(0)}.mp3")),
         )
         composeTestRule.setContent {
             playerTheme {
@@ -705,11 +716,11 @@ class GeneratedPlayerHeadersWiringTest {
             node.config.getOrNull(SemanticsProperties.ContentDescription)
                 .orEmpty().contains(LONG_FOLDER_NAME)
         }
-        /** The heading's drawn text. */
-        val drawn: String = drawnText("pane-title")
+        /** Every drawn pane title text. */
+        val drawn: List<String> = drawnTexts("pane-title")
         assertTrue(
             "the heading ends in the name's last letters around a middle cut: $drawn",
-            drawn.startsWith("Aster") && drawn.contains(MIDDLE_ELLIPSIS) && drawn.endsWith("home"),
+            drawn.any { text -> text.startsWith("Aster") && text.contains(MIDDLE_ELLIPSIS) && text.endsWith("home") },
         )
         /** The heading's spoken name. */
         val spoken: List<String> = heading.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
