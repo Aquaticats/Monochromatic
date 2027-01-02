@@ -255,7 +255,15 @@ pub(super) fn control_thread(
     //           to accept a client and tell it the session is busy.
     let reserve: Option<OpenFileInReserve> = OpenFileInReserve::open().ok();
     loop {
-        // What:     `listener.accept()` blockingly returns the next connection.
+        // What:     Wait in `poll` until a client is in the listener's queue.
+        // Why:      An `accept` that waited for a client reserves a descriptor number in the process's
+        //           table that `/proc` does not show, so a full door waits here with its reserve held.
+        if let Err(error) = wait_for_a_client(&listener) {
+            warn!("control accept poll failed: {error}; retrying");
+            std::thread::sleep(ACCEPT_RETRY_PAUSE);
+            continue;
+        }
+        // What:     `listener.accept()` returns the next connection.
         // Why:      Every control client arrives through the listening socket.
         let stream = match listener.accept() {
             Ok((stream, _address)) => stream,
@@ -323,6 +331,51 @@ pub(super) fn control_thread(
                 shared_stream.as_ref(),
                 "err session busy: the system gave no further thread",
             );
+        }
+    }
+}
+
+/// How long `poll` waits for a client on the control socket without a bound.
+///
+/// What:
+///  `const NO_DEADLINE: libc::c_int = -1;`.
+///  The negative timeout `poll` reads as waiting until a descriptor is ready.
+/// Why:
+///  A full control door with no client waiting sits in `poll` with its reserve held.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NO_DEADLINE = -1;
+/// ```
+const NO_DEADLINE: libc::c_int = -1;
+
+/// Waits until a client is in the listener's queue.
+///
+/// What:
+///      `fn wait_for_a_client(listener: &UnixListener) -> std::io::Result<()>`.
+///  Polls the listening descriptor without a deadline until it is readable,
+///  retrying when a signal interrupts the wait,
+///  and answers a poll failure that is nothing else.
+/// Why:
+///       Linux reserves a descriptor number when `accept` starts waiting before a client arrives,
+///  so waiting in `poll` keeps every place the process holds visible and the reserve held.
+fn wait_for_a_client(listener: &UnixListener) -> std::io::Result<()> {
+    loop {
+        let mut watched = libc::pollfd {
+            fd: listener.as_raw_fd(),
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        // SAFETY: `poll` reads the one local `pollfd` and writes only into its `revents`.
+        let polled = unsafe { libc::poll(&raw mut watched, 1, NO_DEADLINE) };
+        if polled >= 0 {
+            return Ok(());
+        }
+        // What: `std::io::Error::last_os_error()` reads the kernel's failure for this thread.
+        // Why:  only a signal that interrupted the wait is asked again.
+        let error = std::io::Error::last_os_error();
+        if error.kind() != ErrorKind::Interrupted {
+            return Err(error);
         }
     }
 }
