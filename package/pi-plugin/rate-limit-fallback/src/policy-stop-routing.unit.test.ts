@@ -22,7 +22,7 @@ import {
 } from './policy-stop-fixture.ts';
 import { labelOf, REVIEWER_TARGETS, WRITER_TARGETS, } from './member-order-fixture.ts';
 import { SERVER_ERROR_500_COMPOSED, } from './server-error-fixture.ts';
-import { failingAfterOutputStream, } from './stand-in-member-streams.ts';
+import { failingAfterOutputStream, } from './stand-in-member-streams-fixture.ts';
 import {
   assistant,
   collect,

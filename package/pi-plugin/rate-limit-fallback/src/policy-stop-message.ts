@@ -418,6 +418,9 @@ export function policyStopMessage({
   readonly memberLabels: readonly string[];
   readonly message: string;
 },): string {
+  /**
+   Who stopped the request: one member, or both after a move.
+   */
   const stopped = memberLabels.length === 1
     ? `${memberLabels[0]} stopped the request under its content policy`
     : `${memberLabels.join(' and ',)} stopped the request under their content policies`;

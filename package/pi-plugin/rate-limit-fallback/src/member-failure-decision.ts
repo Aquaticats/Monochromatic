@@ -122,6 +122,22 @@ type DecisionFacts = Readonly<{
 
 
 /**
+ Exact provider and model of the member a recorded stop names.
+
+ @param stop - terminal event the member's stream ended with
+
+ @returns label in the form the pool and Pi name a member
+
+ @example
+ ```ts
+ labelOfStoppedMember(observations.policyStop); // 'openrouter/meta/muse-ember-1.1'
+ ```
+ */
+function labelOfStoppedMember({ error, }: TerminalError,): string {
+  return `${error.provider}/${error.model}`;
+}
+
+/**
  Decide what one member's terminal failure means, and record what the request learns from it.
 
  The order is the policy the README states: a policy stop first, then a 429, then a transient provider
@@ -210,10 +226,6 @@ export async function failureDecision({
     transient: refusal.transient,
   },)) {
     /**
-     Terminal record naming the member and keeping the advisory, with retry wording removed so Pi's
-     own retry classifier does not restart this request.
-     */
-    /**
      Member that stopped this request first, when an earlier member already moved it on.
      */
     const firstStop = observations.policyStop;
@@ -222,7 +234,14 @@ export async function failureDecision({
      */
     const memberLabels = firstStop === undefined
       ? [label,]
-      : [`${firstStop.error.provider}/${firstStop.error.model}`, label,];
+      : [
+        labelOfStoppedMember(firstStop,),
+        label,
+      ];
+    /**
+     Terminal record naming the member and keeping the advisory, with retry wording removed so Pi's
+     own retry classifier does not restart this request.
+     */
     const stopped: TerminalError = {
       ...event,
       error: {
@@ -257,7 +276,11 @@ export async function failureDecision({
      OpenAI's sentence inside another refusal.
      */
     const movesOn = ownOpening || (!hasOpenAiPolicyOpeningAnywhere(event.error,));
-    if (movesOn && (!afterOutput) && (terminalItems === 0) && (firstStop === undefined)) {
+    if (movesOn
+      && (!afterOutput)
+      && (terminalItems === 0)
+      && (firstStop === undefined))
+    {
       // Pi has seen no output, so the same transcript may still be answered further along. The
       // member that stopped it is not asked again this session.
       /**

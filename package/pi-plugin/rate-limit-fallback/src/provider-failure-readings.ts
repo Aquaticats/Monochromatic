@@ -365,6 +365,11 @@ export function hasOpenAiPolicyOpening(message: FailureEvidence,): boolean {
  @param message - failed provider message
 
  @returns whether the folded text contains OpenAI's stock opening
+
+ @example
+ ```ts
+ hasOpenAiPolicyOpeningAnywhere({ stopReason: 'error', errorMessage: 'HTTP 429: This content was flagged for possible cybersecurity risk' }); // true
+ ```
  */
 export function hasOpenAiPolicyOpeningAnywhere(message: FailureEvidence,): boolean {
   return (message.stopReason === 'error')
