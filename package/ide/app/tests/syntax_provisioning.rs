@@ -106,7 +106,7 @@ fn write_manifest(content: &str) -> tempfile::TempDir {
 ///  `#[test]` marks the function below as a test the harness runs;
 ///  the function takes nothing and passes unless it panics.
 /// Why:
-///   Python is in the registry but not in the measured inventory,
+///   Ruby is in the registry but not in the measured inventory,
 ///  so no grammar is bundled;
 ///       the file must stay readable plain text without a rebuild-assets diagnostic.
 ///
@@ -123,10 +123,10 @@ fn recognized_language_without_a_bundled_grammar_is_plain_text() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const text = new Rope("print('cat')\n"); const file = '/project/main.py';
+    // const text = new Rope("puts 'cat'\n"); const file = '/project/main.rb';
     // ```
-    let text = Rope::from_str("print('cat')\n");
-    let file = Path::new("/project/main.py");
+    let text = Rope::from_str("puts 'cat'\n");
+    let file = Path::new("/project/main.rb");
     // What: `&text` lends the rope without giving it away. `highlight` returns
     //       `Result<Option<...>>`: `.expect(...)` unwraps the `Result`, and `.is_none()` asks
     //       whether the `Option` inside is the absent variant.
@@ -150,17 +150,17 @@ fn recognized_language_without_a_bundled_grammar_is_plain_text() {
 fn listed_grammar_that_cannot_load_is_a_visible_failure() {
     // What: `HashSet::from([...])` builds a set from a fixed array; `.to_string()` copies the
     //       literal into an owned `String`, the element type the engine stores.
-    // Why:  Listing `python` without shipping its library reproduces a damaged installation.
+    // Why:  Listing `ruby` without shipping its library reproduces a damaged installation.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const listed = new Set(['python']);
+    // const listed = new Set(['ruby']);
     // ```
-    let listed = HashSet::from(["python".to_string()]);
+    let listed = HashSet::from(["ruby".to_string()]);
     let engine = SyntaxEngine::with_provisioned(listed).expect("language configuration");
-    let text = Rope::from_str("print('cat')\n");
-    let file = Path::new("/project/main.py");
-    assert_eq!(engine.language_id(file, &text).as_deref(), Some("python"));
+    let text = Rope::from_str("puts 'cat'\n");
+    let file = Path::new("/project/main.rb");
+    assert_eq!(engine.language_id(file, &text).as_deref(), Some("ruby"));
     // What: `.expect_err(...)` is the mirror of `.expect(...)`: it extracts the error value and
     //       panics when the call succeeded instead. `{error:#}` formats the error with causes.
     // Why:  The diagnostic must name the language and the rebuild remedy.
@@ -173,7 +173,7 @@ fn listed_grammar_that_cannot_load_is_a_visible_failure() {
         .highlight(file, &text)
         .expect_err("a listed grammar without its library must not read as plain text");
     let message = format!("{error:#}");
-    assert!(message.contains("as python"), "{message}");
+    assert!(message.contains("as ruby"), "{message}");
     assert!(message.contains("could not be loaded"), "{message}");
 }
 

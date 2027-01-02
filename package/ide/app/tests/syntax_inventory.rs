@@ -314,6 +314,116 @@ fn powershell_script_is_read_as_powershell() {
     );
 }
 
+/// Pants `BUILD` files use the pinned `python` grammar through Helix's `starlark` language.
+///
+/// What:
+///  `starlark_build_file_is_read_as_starlark` checks that a `BUILD` file is recognized as the
+///       `starlark` language and that its `py_library` call is painted with the `function` role.
+/// Why:
+///   The repository's build files are Pants `BUILD` files,
+///  so they must paint as code instead of staying plain text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('starlark build file is read as starlark', () => {
+///   assertReadsAs(
+///     '/project/package/app/BUILD',
+///     'load("@rules_python//python:defs.bzl", "py_library")\n\npy_library(name = "cat")\n',
+///     'starlark',
+///     'function',
+///     'py_library',
+///   );
+/// });
+/// ```
+#[test]
+fn starlark_build_file_is_read_as_starlark() {
+    assert_reads_as(
+        "/project/package/app/BUILD",
+        "load(\"@rules_python//python:defs.bzl\", \"py_library\")\n\npy_library(name = \"cat\")\n",
+        "starlark",
+        "function",
+        "py_library",
+    );
+}
+
+/// Python source uses the pinned python grammar.
+///
+/// What:
+///  `python_source_is_read_as_python` checks that a `.py` file is recognized as the `python`
+///       language and that its `def` keyword is painted with the `keyword` role.
+/// Why:
+///   Python tools and scripts in the repository are `.py` files,
+///  so they must paint like code instead of staying plain text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('python source is read as python', () => {
+///   assertReadsAs('/project/tools/count.py', 'def describe(name):\n    return name\n', 'python', 'keyword', 'def');
+/// });
+/// ```
+#[test]
+fn python_source_is_read_as_python() {
+    assert_reads_as(
+        "/project/tools/count.py",
+        "def describe(name):\n    return name\n",
+        "python",
+        "keyword",
+        "def",
+    );
+}
+
+/// Java source uses the pinned java grammar.
+///
+/// What:
+///  `java_source_is_read_as_java` checks that a `.java` file is recognized as the `java`
+///       language and that its `class` keyword is painted with the `keyword` role.
+/// Why:
+///   Java sources in the repository are `.java` files,
+///  so they must paint like code instead of staying plain text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('java source is read as java', () => {
+///   assertReadsAs('/project/app/src/Cat.java', 'class Cat { int age = 1; }\n', 'java', 'keyword', 'class');
+/// });
+/// ```
+#[test]
+fn java_source_is_read_as_java() {
+    assert_reads_as(
+        "/project/app/src/Cat.java",
+        "class Cat { int age = 1; }\n",
+        "java",
+        "keyword",
+        "class",
+    );
+}
+
+/// WGSL shaders use the pinned wgsl grammar.
+///
+/// What:
+///  `wgsl_shader_is_read_as_wgsl` checks that a `.wgsl` file is recognized as the `wgsl`
+///       language and that its `fn` keyword is painted with the `keyword` role.
+/// Why:
+///   The game's shaders are `.wgsl` files,
+///  so they must paint like code instead of staying plain text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('wgsl shader is read as wgsl', () => {
+///   assertReadsAs('/project/src/render/shader.wgsl', 'fn main() -> f32 { return 1.0; }\n', 'wgsl', 'keyword', 'fn');
+/// });
+/// ```
+#[test]
+fn wgsl_shader_is_read_as_wgsl() {
+    assert_reads_as(
+        "/project/src/render/shader.wgsl",
+        "fn main() -> f32 { return 1.0; }\n",
+        "wgsl",
+        "keyword",
+        "fn",
+    );
+}
+
 /// The repository's extensionless Gradle wrappers are recognized only by their shebang.
 #[test]
 fn extensionless_shell_wrapper_is_read_as_bash_by_shebang() {
