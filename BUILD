@@ -6478,6 +6478,11 @@ files(
 )
 
 files(
+    name="external_inputs_package_mvm_run-commit-rust",
+    sources=["package/mvm/cli/src/**/*.ts"],
+)
+
+files(
     name="external_inputs_package_nested-wayland-session_cli", sources=["rustfmt.toml"]
 )
 
