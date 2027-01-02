@@ -162,7 +162,7 @@ use crate::starting_programs_and_ssh::streaming_a_programs_output::{
 
 /// Import the shell-line builder shared with Beam's exec.
 /// What:
-///     `shell_line_from_words` turns the caller's words into one line a POSIX shell reads.
+///     `typed_exec_shell_line_from_words` turns the caller's words into one line a POSIX shell reads.
 ///     Its sibling is the Podman `exec` call that hands that line to the container's shell.
 /// Why:
 ///     Both backends quote their words the same way.
@@ -171,7 +171,7 @@ use crate::starting_programs_and_ssh::streaming_a_programs_output::{
 /// ```ts
 /// import { shellLineFromWords } from './exec-shell.ts';
 /// ```
-use crate::reading_words_and_printing::shell_line_from_exec_words::shell_line_from_words;
+use crate::reading_words_and_printing::shell_line_from_exec_words::typed_exec_shell_line_from_words;
 
 /// Longest one `podman exec` may take before mvm kills it,
 /// copied from `EXEC_TIMEOUT_MS` in `package/mvm/cli/src/backend/podman/exec.ts:35`.
@@ -272,7 +272,7 @@ pub(crate) fn answer(
     };
     // What: the one line the container's shell reads.
     // Why:  Podman's `exec` hands it to `/bin/sh -c`.
-    let line: String = shell_line_from_words(words.as_slice());
+    let line: String = typed_exec_shell_line_from_words(words.as_slice());
     // What: the full container name Podman knows this machine by.
     // Why:  today's exec names this exact container.
     let full_name: String = format!("{VM_PREFIX}{name}");

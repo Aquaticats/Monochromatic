@@ -24,21 +24,52 @@
 use crate::scripts_that_run_in_the_machine::script_inputs::CheckoutScriptOf;
 
 /// What:
-///     Import the fixed guest paths and status values.
+///     Import the lines that write the file a typed `exec` starts through.
 /// Why:
-///     The script writes the Rustup fallback,
-///     the not-started status and the metrics variable names.
+///     They stand after the ownership lines,
+/// where the setup still is the machine's administrator.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { DEV_TOOLS_RUSTUP_HOME, RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, RUN_METRICS_CHECKOUT_ENV, RUN_METRICS_MARK_ENV } from './fixed_guest_values.ts';
+/// import { startFileLinesOf } from './start-file.ts';
+/// ```
+use crate::scripts_that_run_in_the_machine::file_that_starts_a_command_where_the_run_works::start_file_lines_of;
+
+/// What:
+///     Import the fixed metrics variable names.
+/// Why:
+///     The script writes both metrics marks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RUN_METRICS_CHECKOUT_ENV, RUN_METRICS_MARK_ENV } from './fixed_guest_values.ts';
 /// ```
 use crate::scripts_that_run_in_the_machine::fixed_guest_values::{
-    DEV_TOOLS_RUSTUP_HOME,
-    RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS,
     RUN_METRICS_CHECKOUT_ENV,
     RUN_METRICS_MARK_ENV,
 };
+
+/// What:
+///     Import the Rustup home the recipe installs into.
+/// Why:
+///     The script's fallback exports RUSTUP_HOME as this path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DEV_TOOLS_RUSTUP_HOME } from './dev-tools-recipe-paths.ts';
+/// ```
+use crate::lines_that_install_the_dev_tools::DEV_TOOLS_RUSTUP_HOME;
+
+/// What:
+///     Import the not-started exit status.
+/// Why:
+///     The script's trap reports this status when the caller's command never started.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS } from './machine-gone.ts';
+/// ```
+use crate::sentences_and_exit_statuses::RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS;
 
 /// What:
 ///     Import the POSIX shell quoting rule and shell word line.
@@ -49,9 +80,19 @@ use crate::scripts_that_run_in_the_machine::fixed_guest_values::{
 /// ```ts
 /// function posixQuotedWord(word: string): string { return `'${word.replaceAll("'", `'\\''`)}'`; }
 /// ```
+use crate::one_word_quoted_for_a_posix_shell::posix_quoted_word;
+
+/// What:
+///     Import the guest path helper and the shell word line builder.
+/// Why:
+///     The script takes the lock path's parent and builds the line the guest shell reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { posixDirname, shellLineFromWords } from './shell-words-and-guest-paths.ts';
+/// ```
 use crate::scripts_that_run_in_the_machine::shell_words_and_guest_paths::{
     posix_dirname,
-    posix_quoted_word,
     shell_line_from_words,
 };
 
@@ -198,6 +239,10 @@ pub fn run_commit_script_of(checkout: CheckoutScriptOf) -> Result<String, String
             &["/tmp"],
         ));
     }
+    lines.extend(start_file_lines_of(
+        checkout.as_normal_user,
+        checkout.repository_dir,
+    ));
     lines.push(format!("if [ -n \"${{{RUN_METRICS_MARK_ENV}:-}}\" ]; then"));
     lines.push(String::from("  mvm_metrics_mark_up=0.00"));
     lines.push(String::from(
