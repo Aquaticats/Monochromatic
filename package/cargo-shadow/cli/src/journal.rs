@@ -97,7 +97,6 @@ use std::path::{
     PathBuf,
 };
 
-pub(crate) use crate::journal_recover::recover_report_holding_workspace;
 /// Re-exports the recovery entry points,
 /// which live in `journal_recover.rs`.
 pub use crate::journal_recover::{
@@ -140,10 +139,6 @@ pub use crate::journal_replace::{
 pub use crate::journal_transaction::{
     Transaction,
     begin,
-};
-pub(crate) use crate::journal_transaction::{
-    begin_holding,
-    take_workspace_waiting,
 };
 
 /// What:

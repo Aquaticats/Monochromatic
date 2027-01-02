@@ -89,7 +89,7 @@ use crate::crates::{
 /// The failure of an install (it lives in `install_error.rs`).
 pub use crate::install_error::InstallError;
 /// What:
-/// `use crate::install_error::{InstallError, io_error, registry_error, unapproved_roots};` imports the failure of an install and the three
+/// `use crate::install_error::{InstallError, io_error, registry_error, unapproved_roots};` imports the failure of an install and its
 /// classifications this file reports.
 /// Why:
 /// A journal that cannot start or a restore that fails is an I/O failure over a file this run wrote.
@@ -153,27 +153,15 @@ pub use crate::install_verify::{
     verification_scope,
 };
 /// What:
-/// `use crate::journal::{begin_holding, recover_report_holding_workspace, restore_if_unchanged, take_workspace_waiting};` imports the
-/// waiting lock holder,
-/// the recovery and journal that run under it,
-/// and the restore that skips a lockfile another writer changed.
+/// `use crate::journal::restore_if_unchanged;` imports the restore that skips a lockfile another writer changed.
 /// Why:
-/// These are the transaction around an install:
-/// wait for the workspace lock,
-/// finish what a killed run left,
-/// journal this one,
-/// and put the lockfiles back when nothing is kept.
+/// A lockfile another process changed while this run ran is left as that process wrote it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { beginHolding, recoverReportHoldingWorkspace, restoreIfUnchanged, takeWorkspaceWaiting } from 'crate/journal';
+/// import { restoreIfUnchanged } from 'crate/journal';
 /// ```
-use crate::journal::{
-    begin_holding,
-    recover_report_holding_workspace,
-    restore_if_unchanged,
-    take_workspace_waiting,
-};
+use crate::journal::restore_if_unchanged;
 /// What:
 /// `use crate::journal_finish::{FinishError, settle_finish};` imports the failure of finishing a journal and the call that joins it with the install's own result.
 /// Why:
@@ -512,18 +500,15 @@ pub fn install_rust_lockfiles(request: &InstallRequest) -> Result<InstallReport,
         });
     }
     // Wait for another run changing this workspace to finish, then hold the lock from recovery through the journal.
-    let workspace = match take_workspace_waiting(request.root).map_err(io_error)? {
-        // `Ok(...)`: builds the success or the failure variant of a `Result`.
-        Ok(held) => held,
-        // `Err(...)`: builds the success or the failure variant of a `Result`.
-        Err(message) => {
-            return Err(InstallError::Io {
+    let workspace = crate::journal_transaction_creation::take_workspace_waiting(request.root)
+        .map_err(io_error)?
+        .map_err(|message| {
+            return InstallError::Io {
                 message,
-            });
-        }
-    };
+            };
+        })?;
     // Typed binding: `recovered: Vec<String>`.
-    let recovery = recover_report_holding_workspace(
+    let recovery = crate::journal_recover::recover_report_holding_workspace(
         request.root,
         &PolicyJudge {
             settings: request.settings,
@@ -558,7 +543,9 @@ pub fn install_rust_lockfiles(request: &InstallRequest) -> Result<InstallReport,
     // Borrow `&before`: lends the value without copying or giving it away.
     // Review finding (failed begin): without a complete recovery record nothing may be mutated, so a journal that cannot be
     // started stops the install here, before the first cargo call.
-    let transaction = begin_holding(request.root, &before, false, workspace).map_err(io_error)?;
+    let transaction =
+        crate::journal_transaction::begin_holding(request.root, &before, false, workspace)
+            .map_err(io_error)?;
     if let Some(notice) = transaction.kept_notice() {
         crate::journal_transaction::announce_kept_notice(notice);
     }

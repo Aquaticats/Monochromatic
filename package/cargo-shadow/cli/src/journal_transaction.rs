@@ -79,7 +79,6 @@ use crate::journal_finish::FinishError;
 /// The hook that only the tests of the transaction use.
 #[cfg(test)]
 pub(crate) use crate::journal_transaction_creation::begin_step_for_test;
-pub(crate) use crate::journal_transaction_creation::take_workspace_waiting;
 /// The steps `begin` takes,
 /// and the hook a test stops it at (split out of the journal transaction module).
 use crate::journal_transaction_creation::{
