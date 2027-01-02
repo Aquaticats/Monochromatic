@@ -27,6 +27,10 @@
 //! - `who_asked_tests.rs`:
 //!   controls for the values made from parts and from this process.
 
+/// Gives this library's test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the boxed writer trait object that holds standard output or standard error.
 /// What:
 ///     `Write` is the standard library's trait for writing bytes,
