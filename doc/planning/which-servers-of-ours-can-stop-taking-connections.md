@@ -256,8 +256,7 @@ a program started by `secret run` that needs the service or real values
 Package state:
 active (`package/secret-store/cli/README.md:1-6`).
 Mended 2027-01-02T00:28:52-05:00 by Claude;
-its tests in `src/starting_programs/leading_connections_tests.rs`
-cover the failed accept,
+its tests in `src/starting_programs/leading_connections_tests.rs` cover the failed accept,
 both silent connections and the place bound.
 
 - All work stuck:

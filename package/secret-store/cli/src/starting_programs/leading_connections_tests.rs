@@ -203,6 +203,10 @@ use crate::starting_programs::a_network_of_its_own::{
     SECURE,
 };
 
+use crate::starting_programs::limits_of_the_door::{
+    WAITING_LIMIT,
+    most_connections_at_once,
+};
 /// What:
 /// The waiting limit and the connection bound of the door.
 /// Why:
@@ -212,10 +216,7 @@ use crate::starting_programs::a_network_of_its_own::{
 /// ```ts
 /// import { WAITING_LIMIT, mostConnectionsAtOnce } from './limits_of_the_door.ts';
 /// ```
-use crate::starting_programs::limits_of_the_door::{
-    WAITING_LIMIT,
-    most_connections_at_once,
-};
+use crate::starting_programs::reaching_a_site_through_the_service::answer_of_the_service;
 
 /// What:
 /// A short bound for the tests that hand a bound in.
@@ -836,8 +837,7 @@ async fn a_site_that_is_slow_to_reach_is_waited_for() {
             .expect("the stand-in service answers");
         return service;
     });
-    let answered =
-        super::answer_of_the_service(&mut leader, TEST_SITE, WAITING_LIMIT, SHORT_BOUND).await;
+    let answered = answer_of_the_service(&mut leader, TEST_SITE, WAITING_LIMIT, SHORT_BOUND).await;
     let _service = answering.await.expect("the stand-in service ends");
     assert_eq!(
         answered.expect("the late answer is taken"),
@@ -852,8 +852,7 @@ async fn a_site_that_is_slow_to_reach_is_waited_for() {
 #[tokio::test]
 async fn a_service_that_never_answers_is_given_up_at_its_bound() {
     let (mut leader, _service) = tokio::io::duplex(SERVICE_ANSWER.len());
-    let answered =
-        super::answer_of_the_service(&mut leader, TEST_SITE, SHORT_BOUND, WAITING_LIMIT).await;
+    let answered = answer_of_the_service(&mut leader, TEST_SITE, SHORT_BOUND, WAITING_LIMIT).await;
     assert_eq!(
         answered.expect_err("a silent service is given up").kind(),
         std::io::ErrorKind::TimedOut
