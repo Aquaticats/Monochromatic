@@ -603,13 +603,13 @@ impl RemoteBranchCommands for PlainRemoteBranchCommands {
             // HOST_COMMAND_TIMEOUT_MS
             // ```
             let deadline: u64 = u64::try_from(HOST_COMMAND_TIMEOUT_MS).unwrap_or(u64::MAX);
-            return run_bounded_command(
+            return Ok(run_bounded_command(
                 "mvm",
                 mvm_args.as_slice(),
                 request.worktree.as_str(),
                 &environment,
                 deadline,
-            );
+            ));
         }
         // What: `args` holds Cargo's words, then the task's action, backend words, machine and filters.
         // Why:  the task module owns these exact words.
