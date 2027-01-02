@@ -250,12 +250,16 @@ pub async fn answer_connection(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // await readable(connection);
+    // if (await peek(connection) === 0) return;
     // const head = await Promise.race([readFirstHead(connection), timeout(WAITING_LIMIT)]);
     // ```
-    if let Err(problem) = connection.readable().await {
-        remark(&format!("a program is already gone: {problem}"));
-        return;
+    match connection.peek(&mut [0; 1]).await {
+        Ok(0) => return,
+        Ok(_) => {}
+        Err(problem) => {
+            remark(&format!("a program is already gone: {problem}"));
+            return;
+        }
     }
     let head: Vec<u8> =
         match tokio::time::timeout(WAITING_LIMIT, read_first_head(&mut connection)).await {
