@@ -47,6 +47,7 @@ import {
 import { runCommitPreparationScriptOf, } from './run-commit-toolchain.ts';
 import type { DevToolsArchitecture, } from '../../dev-tools-recipe-systems.ts';
 import { folderGitReadsRunIn, } from '../../folder-git-reads-run-in.ts';
+import { pinnedToolsAskedForByName, } from './run-commit-need-reasons.ts';
 import { runCommitNeedsOf, } from './run-commit-work-needs.ts';
 import { linesOfMachineCarries, } from './what-a-run-commit-machine-carries.ts';
 import { readToolchainPins, } from './toolchain-pins.ts';
@@ -360,7 +361,7 @@ export async function prepareRunCommitPlan({
       needsJava: needs.needsJava,
       needsQmlRuntime: needs.needsQmlRuntime,
       needsWindowsTarget: needs.needsWindowsTarget,
-      needsPinnedTools: pinnedTools.length > 0,
+      needsPinnedTools: pinnedToolsAskedForByName(pinnedTools,),
       needsWorkspace: needs.needsWorkspace,
       pins,
       root: needs.lockRoot,
