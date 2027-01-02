@@ -159,7 +159,7 @@ fn load(path: &str, side: usize) -> Vec<u8> {
     let mut r = png::Decoder::new(std::io::BufReader::new(std::fs::File::open(path).unwrap())).read_info().unwrap();
     let mut px = vec![0; side * side * 4];
     r.next_frame(&mut px).unwrap();
-    px
+    return px
 }
 
 /// What:
@@ -188,14 +188,14 @@ fn main() {
     let out_dir = "assets/pictures";
     std::fs::create_dir_all(out_dir).unwrap();
     let models = all();
-    let q8 = |v: f32| (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
+    let q8 = |v: f32| return (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
 
     // `bake look <name>`: one model from a few sides, lit, for checking the shapes.
     if arg.as_deref() == Some("look") {
         // More names than one show side by side.
         let only: Vec<String> = std::env::args().skip(2).collect();
         let size = 300;
-        let picks: Vec<&Model> = models.iter().filter(|m| only.is_empty() || only.iter().any(|n| n == m.name)).collect();
+        let picks: Vec<&Model> = models.iter().filter(|m| return only.is_empty() || only.iter().any(|n| return n == m.name)).collect();
         let (w, h) = (size * 4, size * picks.len());
         let img = Mutex::new(vec![30u8; w * h * 4]);
         let jobs = Mutex::new((0..picks.len() * 4).collect::<Vec<_>>());
@@ -267,12 +267,12 @@ fn main() {
     // `bake only <names>`: draw just these again, into the sheets that are there.
     let only: Vec<String> = if arg.as_deref() == Some("only") { std::env::args().skip(2).collect() } else { Vec::new() };
     if !only.is_empty() {
-        slots.retain(|s| only.iter().any(|n| n == models[s.0].name));
+        slots.retain(|s| return only.iter().any(|n| return n == models[s.0].name));
     }
-    let old = |name: String, side: usize| if only.is_empty() { vec![0u8; side * side * 4] } else { load(&name, side) };
-    let sheets = Mutex::new((0..layer0).map(|l| (old(format!("{out_dir}/colour_{l}.png"), SHEET), old(format!("{out_dir}/surface_{l}.png"), surf))).collect::<Vec<_>>());
+    let old = |name: String, side: usize| if only.is_empty() { return vec![0u8; side * side * 4] } else { return load(&name, side) };
+    let sheets = Mutex::new((0..layer0).map(|l| return (old(format!("{out_dir}/colour_{l}.png"), SHEET), old(format!("{out_dir}/surface_{l}.png"), surf))).collect::<Vec<_>>());
     let jobs = Mutex::new(slots.into_iter());
-    let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
+    let threads = std::thread::available_parallelism().map_or(4, |n| return n.get());
     std::thread::scope(|s| {
         for _ in 0..threads {
             s.spawn(|| {

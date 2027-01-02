@@ -51,9 +51,9 @@ use super::*;
 /// }
 /// ```
 pub(super) fn sorted<'a>(planes: impl Iterator<Item = (Entity, &'a Plane, &'a Body)>) -> Vec<(Entity, &'a Plane, &'a Body)> {
-    let mut v: Vec<_> = planes.filter(|x| x.1.status != Status::Lost).collect();
-    v.sort_by_key(|x| (!x.1.lead, x.2.id));
-    v
+    let mut v: Vec<_> = planes.filter(|x| return x.1.status != Status::Lost).collect();
+    v.sort_by_key(|x| return (!x.1.lead, x.2.id));
+    return v
 }
 
 /// What:
@@ -74,7 +74,7 @@ pub(super) fn sorted<'a>(planes: impl Iterator<Item = (Entity, &'a Plane, &'a Bo
 pub(super) fn no_shots(planes: Query<(Entity, &Plane, &Body)>, up: Res<Upgrades>, mut boxes: Query<(&ShotsOf, &mut Node)>) {
     let list = sorted(planes.iter());
     for (b, mut n) in &mut boxes {
-        let none = list.get(b.0).is_some_and(|(_, p, _)| Load::most(p.kind, &up).ammo == 0);
+        let none = list.get(b.0).is_some_and(|(_, p, _)| return Load::most(p.kind, &up).ammo == 0);
         let d = if none { Display::None } else { Display::Flex };
         if n.display != d {
             n.display = d;

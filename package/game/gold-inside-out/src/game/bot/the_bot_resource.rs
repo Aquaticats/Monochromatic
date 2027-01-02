@@ -95,7 +95,7 @@ impl Default for Bot {
     /// The bot `Bot::new` gives:
     /// sensible spending and dodging shots on.
     fn default() -> Self {
-        Bot::new()
+        return Bot::new()
     }
 }
 /// What:
@@ -118,13 +118,13 @@ impl Bot {
     /// sensible spending,
     /// dodging on and six frames between shop choices.
     pub fn new() -> Self {
-        Bot { fleet: None, spend: Spend::Sensible, dodge: true, pause: 6, late: 0.0, mind: Mind::default(), think: 0.0, wait: 0.0, out: 0.0, home: false, asked: None, todo: VecDeque::new() }
+        return Bot { fleet: None, spend: Spend::Sensible, dodge: true, pause: 6, late: 0.0, mind: Mind::default(), think: 0.0, wait: 0.0, out: 0.0, home: false, asked: None, todo: VecDeque::new() }
     }
     /// One that buys these planes,
     /// in this order.
     /// With none it goes on alone for as long as that one lasts.
     pub fn with(fleet: &[Kind]) -> Self {
-        Bot { fleet: Some(fleet.to_vec()), ..Bot::new() }
+        return Bot { fleet: Some(fleet.to_vec()), ..Bot::new() }
     }
 }
 
@@ -147,16 +147,16 @@ impl Bot {
     /// The plane that it buys next,
     /// beside those it has.
     pub(super) fn wants(&self, mine: &[Kind], up: &Upgrades) -> Option<Kind> {
-        let for_sale = |k: &Kind| price_of(up, Offer::Plane(*k)).is_some();
+        let for_sale = |k: &Kind| return price_of(up, Offer::Plane(*k)).is_some();
         match &self.fleet {
-            Some(l) => l.iter().copied().find(for_sale),
-            None => KINDS.into_iter().filter(for_sale).rev().max_by_key(|&k| goes_with(k, mine)),
+            Some(l) => return l.iter().copied().find(for_sale),
+            None => return KINDS.into_iter().filter(for_sale).rev().max_by_key(|&k| return goes_with(k, mine)),
         }
     }
     /// What it is up to,
     /// in a few words.
     /// For looking over its shoulder.
     pub fn says(&self) -> String {
-        format!("{}site={:?} after={} back={:.0}", if self.home { "HOME " } else { "" }, self.mind.site.unwrap_or(99), self.mind.after, self.mind.back_to.unwrap_or(0.0)).replace(' ', "_")
+        return format!("{}site={:?} after={} back={:.0}", if self.home { "HOME " } else { "" }, self.mind.site.unwrap_or(99), self.mind.after, self.mind.back_to.unwrap_or(0.0)).replace(' ', "_")
     }
 }

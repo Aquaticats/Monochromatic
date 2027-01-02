@@ -66,7 +66,7 @@ pub fn hurt_foes(
             Hit::Foe { who, amount, lead, .. } => deal.push((who, amount, lead, How::Shot)),
             Hit::Scorch { what: Lit::Foe(who), amount, lead } => deal.push((who, amount, lead, How::Fire)),
             Hit::Blast { at, radius, amount, lead } => {
-                for e in in_order(foes.iter().map(|(e, _, b)| (e, b))) {
+                for e in in_order(foes.iter().map(|(e, _, b)| return (e, b))) {
                     let (_, f, b) = foes.get(e).unwrap();
                     let d = (b.pos.distance(at) - f.stats().size * 0.6).max(0.0);
                     if d < radius {

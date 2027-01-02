@@ -86,7 +86,7 @@ const FEW: [u32; 4] = [0, 21, 43, 64];
 /// Pack a square picture of four bytes a pixel.
 /// Its side is a multiple of four.
 pub fn squeeze(px: &[u8], w: usize) -> Vec<u8> {
-    blocks(px, w, block)
+    return blocks(px, w, block)
 }
 
 /// What:
@@ -116,7 +116,7 @@ pub fn blocks(px: &[u8], w: usize, block: impl Fn(&[[u8; 4]; 16]) -> [u8; 16]) -
             out.extend_from_slice(&block(&four));
         }
     }
-    out
+    return out
 }
 
 /// What:
@@ -144,12 +144,12 @@ pub fn parts(px: &[u8], w: usize, which: &[usize]) -> Vec<u8> {
     for y in (0..px.len() / 4 / w).step_by(4) {
         for x in (0..w).step_by(4) {
             for &k in which {
-                let v: [u8; 16] = std::array::from_fn(|i| px[((y + i / 4) * w + x + i % 4) * 4 + k]);
+                let v: [u8; 16] = std::array::from_fn(|i| return px[((y + i / 4) * w + x + i % 4) * 4 + k]);
                 out.extend(slope(v));
             }
         }
     }
-    out
+    return out
 }
 /// What:
 ///     `fn slope(v: [u8; 16]) -> [u8; 8]` packs the 16 one-byte values of a block into the eight bytes of a BC4 block:
@@ -181,7 +181,7 @@ fn slope(v: [u8; 16]) -> [u8; 8] {
             bits |= code << (16 + i * 3);
         }
     }
-    bits.to_le_bytes()
+    return bits.to_le_bytes()
 }
 
 /// What:
@@ -205,11 +205,11 @@ fn slope(v: [u8; 16]) -> [u8; 8] {
 /// Gives how much each pixel counts,
 /// or nothing if none of them can be seen.
 pub fn seen_only(p: &mut [Vec4; 16]) -> Option<[f32; 16]> {
-    let seen: f32 = p.iter().map(|q| q.w).sum();
+    let seen: f32 = p.iter().map(|q| return q.w).sum();
     if seen <= 0.0 {
         return None;
     }
-    let mean = p.iter().map(|q| *q * q.w).sum::<Vec4>() / seen;
+    let mean = p.iter().map(|q| return *q * q.w).sum::<Vec4>() / seen;
     let mut weight = [1.0f32; 16];
     for (q, w) in p.iter_mut().zip(&mut weight) {
         if q.w == 0.0 {
@@ -217,7 +217,7 @@ pub fn seen_only(p: &mut [Vec4; 16]) -> Option<[f32; 16]> {
         }
         *w = 0.15 + 0.85 * q.w / 255.0;
     }
-    Some(weight)
+    return Some(weight)
 }
 /// What:
 ///     `pub fn line(p: &[Vec4; 16], weight: &[f32; 16]) -> (Vec4, Vec4)` finds the two ends of the line through the block's pixels along which they differ most,
@@ -233,7 +233,7 @@ pub fn seen_only(p: &mut [Vec4; 16]) -> Option<[f32; 16]> {
 /// ```
 /// The two ends of the line along which the pixels differ most.
 pub fn line(p: &[Vec4; 16], weight: &[f32; 16]) -> (Vec4, Vec4) {
-    let mid = p.iter().zip(weight).map(|(q, w)| *q * *w).sum::<Vec4>() / weight.iter().sum::<f32>();
+    let mid = p.iter().zip(weight).map(|(q, w)| return *q * *w).sum::<Vec4>() / weight.iter().sum::<f32>();
     let mut m = [Vec4::ZERO; 4];
     for (q, w) in p.iter().zip(weight) {
         let d = *q - mid;
@@ -241,12 +241,12 @@ pub fn line(p: &[Vec4; 16], weight: &[f32; 16]) -> (Vec4, Vec4) {
             *row += d * d[k] * *w;
         }
     }
-    let mut way = m.iter().copied().max_by(|a, b| a.length_squared().total_cmp(&b.length_squared())).unwrap().normalize_or(Vec4::X);
+    let mut way = m.iter().copied().max_by(|a, b| return a.length_squared().total_cmp(&b.length_squared())).unwrap().normalize_or(Vec4::X);
     for _ in 0..5 {
         way = (m[0] * way.x + m[1] * way.y + m[2] * way.z + m[3] * way.w).normalize_or(way);
     }
-    let (lo, hi) = p.iter().zip(weight).filter(|(_, w)| **w > 0.03).map(|(q, _)| (*q - mid).dot(way)).fold((0.0f32, 0.0f32), |(a, b), t| (a.min(t), b.max(t)));
-    (mid + way * lo, mid + way * hi)
+    let (lo, hi) = p.iter().zip(weight).filter(|(_, w)| return **w > 0.03).map(|(q, _)| return (*q - mid).dot(way)).fold((0.0f32, 0.0f32), |(a, b), t| return (a.min(t), b.max(t)));
+    return (mid + way * lo, mid + way * hi)
 }
 /// What:
 ///     `pub fn ends(p, weight, part)` fits the best two ends of the line when each pixel's step `part(i)` along it is already known:
@@ -271,7 +271,7 @@ pub fn ends(p: &[Vec4; 16], weight: &[f32; 16], part: impl Fn(usize) -> f32) -> 
         (pa, pb) = (pa + p[i] * s * w, pb + p[i] * t * w);
     }
     let det = aa * bb - ab * ab;
-    (det >= 1e-4).then(|| ((pa * bb - pb * ab) / det, (pb * aa - pa * ab) / det))
+    return (det >= 1e-4).then(|| return ((pa * bb - pb * ab) / det, (pb * aa - pa * ab) / det))
 }
 /// What:
 ///     `pub fn shows(was: Vec4, q: Vec4) -> f32` measures how far the pixel `q` is from the pixel `was` it should have become,
@@ -291,7 +291,7 @@ pub fn ends(p: &[Vec4; 16], weight: &[f32; 16], part: impl Fn(usize) -> f32) -> 
 /// as far as it shows.
 pub fn shows(was: Vec4, q: Vec4) -> f32 {
     let d = (q.truncate() * q.w - was.truncate() * was.w) / 255.0;
-    d.length_squared() + (q.w - was.w).powi(2)
+    return d.length_squared() + (q.w - was.w).powi(2)
 }
 
 /// What:
@@ -352,11 +352,11 @@ impl End {
         let v = v.clamp(Vec4::ZERO, Vec4::splat(255.0));
         let one = |more: u8| {
             let q = ((v - more as f32) * 0.5 + 0.5).floor().clamp(Vec4::ZERO, Vec4::splat(127.0));
-            let e = End { part: q.to_array().map(|v| v as u8), more };
-            (e, e.value().distance_squared(v))
+            let e = End { part: q.to_array().map(|v| return v as u8), more };
+            return (e, e.value().distance_squared(v))
         };
         let (a, b) = (one(0), one(1));
-        if a.1 <= b.1 { a.0 } else { b.0 }
+        if a.1 <= b.1 { return a.0 } else { return b.0 }
     }
     /// What:
     ///     `fn bytes(self) -> [u32; 4]` gives the four parts of the end as their eight stored bits:
@@ -371,7 +371,7 @@ impl End {
     /// }
     /// ```
     fn bytes(self) -> [u32; 4] {
-        self.part.map(|v| (v as u32) << 1 | self.more as u32)
+        return self.part.map(|v| return (v as u32) << 1 | self.more as u32)
     }
     /// What:
     ///     `fn value(self) -> Vec4` turns the stored bits of the end back into its four numbers from 0 to 255.
@@ -386,7 +386,7 @@ impl End {
     /// }
     /// ```
     fn value(self) -> Vec4 {
-        Vec4::from_array(self.bytes().map(|v| v as f32))
+        return Vec4::from_array(self.bytes().map(|v| return v as f32))
     }
 }
 
@@ -411,7 +411,7 @@ fn steps(p: &[Vec4; 16], weight: &[f32; 16], a: End, b: End) -> ([u8; 16], f32) 
         at[i] = k;
         off += (from + line * (STEPS[k as usize] as f32 / 64.0)).distance_squared(p[i]) * weight[i];
     }
-    (at, off)
+    return (at, off)
 }
 
 /// What:
@@ -428,8 +428,8 @@ fn steps(p: &[Vec4; 16], weight: &[f32; 16], a: End, b: End) -> ([u8; 16], f32) 
 /// function block(four: [number, number, number, number][]): number[] { ... }
 /// ```
 fn block(four: &[[u8; 4]; 16]) -> [u8; 16] {
-    let mut p = four.map(|q| Vec4::from_array(q.map(|v| v as f32)));
-    if four.iter().all(|q| q == &four[0]) {
+    let mut p = four.map(|q| return Vec4::from_array(q.map(|v| return v as f32)));
+    if four.iter().all(|q| return q == &four[0]) {
         let e = End::near(p[0]);
         return write(e, e, [0; 16]);
     }
@@ -441,7 +441,7 @@ fn block(four: &[[u8; 4]; 16]) -> [u8; 16] {
     let (mut a, mut b) = (End::near(a), End::near(b));
     let (mut at, mut off) = steps(&p, &weight, a, b);
     for _ in 0..2 {
-        let Some((c, d)) = ends(&p, &weight, |i| STEPS[at[i] as usize] as f32 / 64.0) else { break };
+        let Some((c, d)) = ends(&p, &weight, |i| return STEPS[at[i] as usize] as f32 / 64.0) else { break };
         let (c, d) = (End::near(c), End::near(d));
         let (t, o) = steps(&p, &weight, c, d);
         if o >= off {
@@ -449,15 +449,15 @@ fn block(four: &[[u8; 4]; 16]) -> [u8; 16] {
         }
         (a, b, at, off) = (c, d, t, o);
     }
-    if off < 200.0 || four.iter().all(|q| q[3] == 255) {
+    if off < 200.0 || four.iter().all(|q| return q[3] == 255) {
         return write(a, b, at);
     }
     // An outline: does it look better with opacity on a line of its own?
     let (from, way) = (a.value(), b.value() - a.value());
-    let first: f32 = (0..16).map(|i| shows(p[i], from + way * (STEPS[at[i] as usize] as f32 / 64.0))).sum();
+    let first: f32 = (0..16).map(|i| return shows(p[i], from + way * (STEPS[at[i] as usize] as f32 / 64.0))).sum();
     let two = Two::fit(&p);
-    let second: f32 = (0..16).map(|i| shows(p[i], two.pixel(i))).sum();
-    if second < first { two.write() } else { write(a, b, at) }
+    let second: f32 = (0..16).map(|i| return shows(p[i], two.pixel(i))).sum();
+    if second < first { return two.write() } else { return write(a, b, at) }
 }
 
 /// What:
@@ -514,8 +514,8 @@ impl Two {
     /// ```
     fn fit(p: &[Vec4; 16]) -> Self {
         // Colour counts by how much of it shows.
-        let all: f32 = p.iter().map(|q| q.w).sum();
-        let mid = p.iter().map(|q| q.truncate() * q.w).sum::<Vec3>() / all;
+        let all: f32 = p.iter().map(|q| return q.w).sum();
+        let mid = p.iter().map(|q| return q.truncate() * q.w).sum::<Vec3>() / all;
         let mut m = [Vec3::ZERO; 3];
         for q in p {
             let d = q.truncate() - mid;
@@ -523,20 +523,20 @@ impl Two {
                 *row += d * d[k] * q.w;
             }
         }
-        let mut way = m.iter().copied().max_by(|a, b| a.length_squared().total_cmp(&b.length_squared())).unwrap().normalize_or(Vec3::X);
+        let mut way = m.iter().copied().max_by(|a, b| return a.length_squared().total_cmp(&b.length_squared())).unwrap().normalize_or(Vec3::X);
         for _ in 0..5 {
             way = (m[0] * way.x + m[1] * way.y + m[2] * way.z).normalize_or(way);
         }
-        let (lo, hi) = p.iter().filter(|q| q.w > 8.0).map(|q| (q.truncate() - mid).dot(way)).fold((0.0f32, 0.0f32), |(a, b), t| (a.min(t), b.max(t)));
-        let end = |t: f32| ((mid + way * t) * (127.0 / 255.0) + 0.5).clamp(Vec3::ZERO, Vec3::splat(127.0)).to_array().map(|v| v as u8);
-        let (a, b) = p.iter().fold((255.0f32, 0.0f32), |(a, b), q| (a.min(q.w), b.max(q.w)));
+        let (lo, hi) = p.iter().filter(|q| return q.w > 8.0).map(|q| return (q.truncate() - mid).dot(way)).fold((0.0f32, 0.0f32), |(a, b), t| return (a.min(t), b.max(t)));
+        let end = |t: f32| return ((mid + way * t) * (127.0 / 255.0) + 0.5).clamp(Vec3::ZERO, Vec3::splat(127.0)).to_array().map(|v| return v as u8);
+        let (a, b) = p.iter().fold((255.0f32, 0.0f32), |(a, b), q| return (a.min(q.w), b.max(q.w)));
         let mut t = Two { col: [end(lo), end(hi)], see: [a as u8, b as u8], at: [0; 16], lit: [0; 16] };
         for (i, q) in p.iter().enumerate() {
-            let near = |f: &dyn Fn(u8) -> f32| (0..4u8).min_by(|a, b| f(*a).total_cmp(&f(*b))).unwrap();
-            t.at[i] = near(&|k| t.colour(k).distance_squared(q.truncate()));
-            t.lit[i] = near(&|k| (t.opacity(k) - q.w).abs());
+            let near = |f: &dyn Fn(u8) -> f32| return (0..4u8).min_by(|a, b| return f(*a).total_cmp(&f(*b))).unwrap();
+            t.at[i] = near(&|k| return t.colour(k).distance_squared(q.truncate()));
+            t.lit[i] = near(&|k| return (t.opacity(k) - q.w).abs());
         }
-        t
+        return t
     }
     /// What:
     ///     `fn colour(&self, k: u8) -> Vec3` gives the colour at step `k` from 0 to 3 along the two colour ends,
@@ -551,8 +551,8 @@ impl Two {
     /// ```
     fn colour(&self, k: u8) -> Vec3 {
         // Seven bits, the highest of them once more at the end.
-        let wide = |c: [u8; 3]| Vec3::from_array(c.map(|v| (v << 1 | v >> 6) as f32));
-        wide(self.col[0]).lerp(wide(self.col[1]), FEW[k as usize] as f32 / 64.0)
+        let wide = |c: [u8; 3]| return Vec3::from_array(c.map(|v| return (v << 1 | v >> 6) as f32));
+        return wide(self.col[0]).lerp(wide(self.col[1]), FEW[k as usize] as f32 / 64.0)
     }
     /// What:
     ///     `fn opacity(&self, k: u8) -> f32` gives the opacity at step `k` from 0 to 3 between the two opacity ends.
@@ -568,8 +568,8 @@ impl Two {
     /// }
     /// ```
     fn opacity(&self, k: u8) -> f32 {
-        let [a, b] = self.see.map(|v| v as f32);
-        a + (b - a) * FEW[k as usize] as f32 / 64.0
+        let [a, b] = self.see.map(|v| return v as f32);
+        return a + (b - a) * FEW[k as usize] as f32 / 64.0
     }
     /// What:
     ///     `fn pixel(&self, i: usize) -> Vec4` rebuilds the colour and opacity of pixel `i` from its two steps.
@@ -583,7 +583,7 @@ impl Two {
     /// }
     /// ```
     fn pixel(&self, i: usize) -> Vec4 {
-        self.colour(self.at[i]).extend(self.opacity(self.lit[i]))
+        return self.colour(self.at[i]).extend(self.opacity(self.lit[i]))
     }
     /// What:
     ///     `fn write(mut self) -> [u8; 16]` turns the fitted mode 5 block into its 16 BC7 bytes:
@@ -603,11 +603,11 @@ impl Two {
         // The first pixel has only one bit on each line.
         if self.at[0] > 1 {
             self.col.swap(0, 1);
-            self.at = self.at.map(|k| 3 - k);
+            self.at = self.at.map(|k| return 3 - k);
         }
         if self.lit[0] > 1 {
             self.see.swap(0, 1);
-            self.lit = self.lit.map(|k| 3 - k);
+            self.lit = self.lit.map(|k| return 3 - k);
         }
         let mut b = Bits(1 << 5, 8);
         for k in 0..3 {
@@ -621,7 +621,7 @@ impl Two {
                 b.put(k, if i == 0 { 1 } else { 2 });
             }
         }
-        b.0.to_le_bytes()
+        return b.0.to_le_bytes()
     }
 }
 
@@ -685,7 +685,7 @@ fn write(mut a: End, mut b: End, mut at: [u8; 16]) -> [u8; 16] {
     // The first pixel has only three bits: it must lie in the near half.
     if at[0] > 7 {
         std::mem::swap(&mut a, &mut b);
-        at = at.map(|k| 15 - k);
+        at = at.map(|k| return 15 - k);
     }
     let mut bits = Bits(1 << 6, 7);
     for k in 0..4 {
@@ -697,7 +697,7 @@ fn write(mut a: End, mut b: End, mut at: [u8; 16]) -> [u8; 16] {
     for (i, k) in at.into_iter().enumerate() {
         bits.put(k, if i == 0 { 3 } else { 4 });
     }
-    bits.0.to_le_bytes()
+    return bits.0.to_le_bytes()
 }
 
 /// Import the tests of this file.

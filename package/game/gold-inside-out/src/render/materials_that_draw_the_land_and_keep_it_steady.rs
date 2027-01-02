@@ -294,13 +294,13 @@ impl Material2d for LandMaterial {
     ///     The land quad covers the whole picture,
     ///     and `LAND_SHADER` carries both the vertex and the fragment code for it.
     fn vertex_shader() -> ShaderRef {
-        LAND_SHADER.into()
+        return LAND_SHADER.into()
     }
     /// What:
     ///     `fragment_shader` names the shader used to fill the land quad's pixels.
     /// Why:
     ///     The same `LAND_SHADER` samples the finished land texture for each pixel.
     fn fragment_shader() -> ShaderRef {
-        LAND_SHADER.into()
+        return LAND_SHADER.into()
     }
 }

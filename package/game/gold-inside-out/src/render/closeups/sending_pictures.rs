@@ -73,14 +73,14 @@ pub(super) fn take(mut main: ResMut<MainWorld>, mut mine: ResMut<Sending>) {
 /// ```
 pub(super) fn send(mut sending: ResMut<Sending>, images: Res<RenderAssets<GpuImage>>, queue: Res<RenderQueue>) {
     sending.0.retain(|(spot, ids, m)| {
-        let [Some(colour), Some(faces), Some(glow), Some(depth)] = ids.map(|i| images.get(i)) else { return true };
+        let [Some(colour), Some(faces), Some(glow), Some(depth)] = ids.map(|i| return images.get(i)) else { return true };
         // Four by four pixels in sixteen bytes or eight, and two bytes for each depth.
         for (img, data, side, mips, block, size) in [(colour, &m.colour, m.side, MIPS, 4, 16), (faces, &m.faces, m.side / 2, SURFACE_MIPS, 4, 16), (glow, &m.glow, m.side / 2, SURFACE_MIPS, 4, 8), (depth, &m.depth, m.side / 2, SURFACE_MIPS, 1, 2)] {
             let mut at = 0;
             for mip in 0..mips {
                 let w = side >> mip;
                 let (row, rows) = (w / block * size, w / block);
-                let corner = spot.quarter.map_or([0, 0], |q| [q % 2 * w, q / 2 * w]);
+                let corner = spot.quarter.map_or([0, 0], |q| return [q % 2 * w, q / 2 * w]);
                 queue.write_texture(
                     TexelCopyTextureInfo { texture: &img.texture, mip_level: mip as u32, origin: Origin3d { x: corner[0] as u32, y: corner[1] as u32, z: spot.layer as u32 }, aspect: TextureAspect::All },
                     &data[at..at + row * rows],
@@ -90,6 +90,6 @@ pub(super) fn send(mut sending: ResMut<Sending>, images: Res<RenderAssets<GpuIma
                 at += row * rows;
             }
         }
-        false
+        return false
     });
 }

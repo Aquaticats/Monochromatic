@@ -94,7 +94,7 @@ impl Terrain {
             let r = y.clamp(0, last) as usize * 2 * MAP_W;
             out.extend(self.h[r..r + MAP_W].iter().step_by(2));
         }
-        out
+        return out
     }
 
     /// Pack shadows for one stretch of the ring,
@@ -108,7 +108,7 @@ impl Terrain {
             let first = (RING / 2 >> mip) - at;
             for (a, b, y) in [(0, first.min(h), at), (first.min(h), h, 0)] {
                 if b > a {
-                    let data = level[a * w..b * w].iter().flat_map(|&v| half_float(v).to_le_bytes()).collect();
+                    let data = level[a * w..b * w].iter().flat_map(|&v| return half_float(v).to_le_bytes()).collect();
                     out.push(Patch { tex, mip: mip as u32, x: 0, y: y as u32, w: w as u32, h: (b - a) as u32, data });
                 }
             }
@@ -117,7 +117,7 @@ impl Terrain {
                 let mut next = Vec::with_capacity(nw * nh);
                 for j in 0..nh {
                     let (p, q) = (&level[j * 2 * w..][..w], &level[(j * 2 + 1) * w..][..w]);
-                    next.extend(p.chunks_exact(2).zip(q.chunks_exact(2)).map(|(p, q)| (p[0] + p[1] + q[0] + q[1]) * 0.25));
+                    next.extend(p.chunks_exact(2).zip(q.chunks_exact(2)).map(|(p, q)| return (p[0] + p[1] + q[0] + q[1]) * 0.25));
                 }
                 level = next;
             }
@@ -174,8 +174,8 @@ impl Terrain {
             return;
         }
         let (w, hh) = (x1 - x0, y1 - y0);
-        let at = |x: usize, y: usize| self.h[y.min(self.rows - 1) * MAP_W + x.min(MAP_W - 1)];
-        let ring = |y: usize, div: usize| ((y % RING) / div) as u32;
+        let at = |x: usize, y: usize| return self.h[y.min(self.rows - 1) * MAP_W + x.min(MAP_W - 1)];
+        let ring = |y: usize, div: usize| return ((y % RING) / div) as u32;
 
         // Heights: exact value, and the highest corner of the cell for skipping ahead.
         let floor = (WATER * H_SCALE) as u16;
@@ -242,13 +242,13 @@ impl Terrain {
             return;
         }
         let (w, hh) = (x1 - x0, y1 - y0);
-        let at = |x: usize, y: usize| self.h[y.min(self.rows - 1) * MAP_W + x.min(MAP_W - 1)];
+        let at = |x: usize, y: usize| return self.h[y.min(self.rows - 1) * MAP_W + x.min(MAP_W - 1)];
         let mut data = Vec::with_capacity(w * hh * 4);
         for y in y0..y1 {
             let (ya, yb) = (y.saturating_sub(1), y + 1);
             for x in x0..x1 {
                 let xa = x.saturating_sub(1);
-                let f = |x: usize, y: usize| at(x, y) as f32;
+                let f = |x: usize, y: usize| return at(x, y) as f32;
                 let (l, r) = (f(xa, y), f(x + 1, y));
                 let (d, u) = (f(x, ya), f(x, yb));
                 let (ld, rd, lu, ru) = (f(xa, ya), f(x + 1, ya), f(xa, yb), f(x + 1, yb));
@@ -260,7 +260,7 @@ impl Terrain {
                 let ao = {
                     let (ix, iy) = (x / CELLS, y / CELLS);
                     let (tx, ty) = ((x % CELLS) as f32 / CELLS as f32, (y % CELLS) as f32 / CELLS as f32);
-                    let g = |a: usize, b: usize| self.ao[b.min(self.rows / CELLS - 1) * UNITS_W + a.min(UNITS_W - 1)] as f32;
+                    let g = |a: usize, b: usize| return self.ao[b.min(self.rows / CELLS - 1) * UNITS_W + a.min(UNITS_W - 1)] as f32;
                     lerp(lerp(g(ix, iy), g(ix + 1, iy), tx), lerp(g(ix, iy + 1), g(ix + 1, iy + 1), tx), ty)
                 };
                 data.push(((-gx * inv * 0.5 + 0.5) * 255.0 + 0.5) as u8);

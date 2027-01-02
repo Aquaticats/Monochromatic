@@ -59,7 +59,7 @@ type Halve = fn([[u8; 4]; 4]) -> [u8; 4];
 pub(super) fn smaller(tex: Tex, x: usize, y: usize, mut w: usize, mut h: usize, mut data: Vec<u8>, halve: Halve, out: &mut Vec<Patch>) {
     for mip in 0..MAP_MIPS {
         let next = if mip + 1 < MAP_MIPS {
-            let at = |x: usize, y: usize| -> [u8; 4] { data[(y * w + x) * 4..][..4].try_into().unwrap() };
+            let at = |x: usize, y: usize| -> [u8; 4] { return data[(y * w + x) * 4..][..4].try_into().unwrap() };
             let mut next = Vec::with_capacity(data.len() / 4);
             for j in 0..h / 2 {
                 for i in 0..w / 2 {
@@ -88,7 +88,7 @@ pub(super) fn smaller(tex: Tex, x: usize, y: usize, mut w: usize, mut h: usize, 
 /// function halfPlain(p: number[][]): number[] { return [0, 1, 2, 3].map(c => ((p[0][c] + p[1][c] + p[2][c] + p[3][c] + 2) / 4) | 0); }
 /// ```
 pub(super) fn half_plain(p: [[u8; 4]; 4]) -> [u8; 4] {
-    std::array::from_fn(|c| ((p[0][c] as u16 + p[1][c] as u16 + p[2][c] as u16 + p[3][c] as u16 + 2) / 4) as u8)
+    return std::array::from_fn(|c| return ((p[0][c] as u16 + p[1][c] as u16 + p[2][c] as u16 + p[3][c] as u16 + 2) / 4) as u8)
 }
 
 /// Colours average as light does.
@@ -111,9 +111,9 @@ pub(super) fn half_colour(p: [[u8; 4]; 4]) -> [u8; 4] {
     /// const TABLES = lazy(() => [toLinearTable, toScreenTable]);
     /// ```
     static TABLES: std::sync::LazyLock<([f32; 256], [u8; 4096])> = std::sync::LazyLock::new(|| {
-        let light = |v: f32| if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).power(2.4) };
-        let code = |v: f32| if v <= 0.0031308 { v * 12.92 } else { 1.055 * v.power(1.0 / 2.4) - 0.055 };
-        (std::array::from_fn(|i| light(i as f32 / 255.0)), std::array::from_fn(|i| (code(i as f32 / 4095.0) * 255.0 + 0.5) as u8))
+        let light = |v: f32| if v <= 0.04045 { return v / 12.92 } else { return ((v + 0.055) / 1.055).power(2.4) };
+        let code = |v: f32| if v <= 0.0031308 { return v * 12.92 } else { return 1.055 * v.power(1.0 / 2.4) - 0.055 };
+        return (std::array::from_fn(|i| return light(i as f32 / 255.0)), std::array::from_fn(|i| return (code(i as f32 / 4095.0) * 255.0 + 0.5) as u8))
     });
     let (light, code) = &*TABLES;
     let mut sum = [0.0f32; 3];
@@ -128,8 +128,8 @@ pub(super) fn half_colour(p: [[u8; 4]; 4]) -> [u8; 4] {
         all += l;
         glow += l * q[3] as f32;
     }
-    let c = |v: f32| code[(v * 0.25 * 4095.0 + 0.5) as usize];
-    [c(sum[0]), c(sum[1]), c(sum[2]), if all > 0.0 { (glow / all + 0.5) as u8 } else { 0 }]
+    let c = |v: f32| return code[(v * 0.25 * 4095.0 + 0.5) as usize];
+    return [c(sum[0]), c(sum[1]), c(sum[2]), if all > 0.0 { (glow / all + 0.5) as u8 } else { 0 }]
 }
 
 /// 16-bit float for a plain,
@@ -140,5 +140,5 @@ pub fn half_float(v: f32) -> u16 {
     }
     let b = v.to_bits();
     let e = ((b >> 23) & 255) as i32 - 127 + 15;
-    ((e as u32) << 10 | ((b >> 13) & 1023)) as u16
+    return ((e as u32) << 10 | ((b >> 13) & 1023)) as u16
 }

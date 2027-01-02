@@ -75,8 +75,8 @@ pub(super) struct Made {
 pub(super) fn make(all: &[Model], view: usize, side: usize) -> Made {
     let (model, i, j) = which(view);
     let px = bake::draw_fast(&Model { views: views(model), ..all[model] }, i, j, side);
-    let q8 = |v: f32| (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
-    let mut full: Vec<u8> = px.iter().flat_map(|p| [q8(p.col.x), q8(p.col.y), q8(p.col.z), q8(p.a)]).collect();
+    let q8 = |v: f32| return (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
+    let mut full: Vec<u8> = px.iter().flat_map(|p| return [q8(p.col.x), q8(p.col.y), q8(p.col.z), q8(p.a)]).collect();
     let (mut colour, mut w) = (Vec::with_capacity(side * side * 4 / 3), side);
     for m in 0..MIPS {
         if m > 0 {
@@ -93,17 +93,17 @@ pub(super) fn make(all: &[Model], view: usize, side: usize) -> Made {
     for m in 0..SURFACE_MIPS {
         if m > 0 {
             skin = halve(&skin, w, false);
-            deep = (0..w * w / 4).map(|k| k / (w / 2) * 2 * w + k % (w / 2) * 2).map(|k| (deep[k] + deep[k + 1] + deep[k + w] + deep[k + w + 1]) * 0.25).collect();
+            deep = (0..w * w / 4).map(|k| return k / (w / 2) * 2 * w + k % (w / 2) * 2).map(|k| return (deep[k] + deep[k + 1] + deep[k + w] + deep[k + w + 1]) * 0.25).collect();
             w /= 2;
         }
         faces.extend(squeeze::parts(&skin, w, &[0, 1]));
         glow.extend(squeeze::parts(&skin, w, &[3]));
-        depth.extend(deep.iter().flat_map(|d| signed(*d).to_le_bytes()));
+        depth.extend(deep.iter().flat_map(|d| return signed(*d).to_le_bytes()));
     }
-    let slab = px.iter().filter(|p| p.a > 0.0).fold(Vec2::new(1.0, -1.0), |s, p| Vec2::new(s.x.min(p.depth), s.y.max(p.depth)));
-    Made { view, side, colour, faces, glow, depth, slab }
+    let slab = px.iter().filter(|p| return p.a > 0.0).fold(Vec2::new(1.0, -1.0), |s, p| return Vec2::new(s.x.min(p.depth), s.y.max(p.depth)));
+    return Made { view, side, colour, faces, glow, depth, slab }
 }
 /// A 16-bit float with its sign.
 fn signed(v: f32) -> u16 {
-    crate::world::terrain::half_float(v.abs()) | (v.is_sign_negative() as u16) << 15
+    return crate::world::terrain::half_float(v.abs()) | (v.is_sign_negative() as u16) << 15
 }

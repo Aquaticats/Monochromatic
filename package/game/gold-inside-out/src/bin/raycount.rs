@@ -106,7 +106,7 @@ impl Map {
     /// ```
     fn top(&self, cell: Vec2, lv: usize) -> f32 {
         let (w, ref m) = self.mips[lv];
-        m[(cell.y.max(0.0) as usize).min(m.len() / w - 1) * w + (cell.x.max(0.0) as usize).min(w - 1)] as f32 / 256.0
+        return m[(cell.y.max(0.0) as usize).min(m.len() / w - 1) * w + (cell.x.max(0.0) as usize).min(w - 1)] as f32 / 256.0
     }
     /// What:
     ///     `h` gives the exact surface height of the land at the world spot `p`,
@@ -124,7 +124,7 @@ impl Map {
     /// }
     /// ```
     fn h(&self, p: Vec2) -> f32 {
-        self.land.surface(vec2(p.x / 4.0 - 256.0, p.y / 4.0))
+        return self.land.surface(vec2(p.x / 4.0 - 256.0, p.y / 4.0))
     }
 }
 
@@ -209,7 +209,7 @@ fn march(map: &Map, ro: Vec3, rd: Vec3, from: f32, first: usize, w: &mut Work) -
         }
         lv -= 1;
     }
-    t
+    return t
 }
 
 /// What:
@@ -271,7 +271,7 @@ fn look(map: &Map, ro: Vec3, rd: Vec3, from: f32, e: Vec3, w: &mut Work) -> f32 
         }
         lv -= 1;
     }
-    t
+    return t
 }
 
 /// What:
@@ -299,19 +299,19 @@ fn look(map: &Map, ro: Vec3, rd: Vec3, from: f32, e: Vec3, w: &mut Work) -> f32 
 /// }
 /// ```
 fn main() {
-    let n = |i: usize, or: usize| std::env::args().nth(i).and_then(|v| v.parse().ok()).unwrap_or(or);
+    let n = |i: usize, or: usize| return std::env::args().nth(i).and_then(|v| return v.parse().ok()).unwrap_or(or);
     let (wide, square, first) = (n(1, 3840), n(2, 8), n(3, 2));
     let land = Terrain::grow(&Level::stage_one());
     // The whole pyramid of highest points.
     let mut mips: Vec<(usize, Vec<u16>)> = Vec::new();
     let (w, h) = (MAP_W, land.rows);
-    let at = |x: usize, y: usize| land.h[y.min(h - 1) * w + x.min(w - 1)];
-    let mut cur: Vec<u16> = (0..w * h).map(|i| { let (x, y) = (i % w, i / w); at(x, y).max(at(x + 1, y)).max(at(x, y + 1)).max(at(x + 1, y + 1)).max(1024) }).collect();
+    let at = |x: usize, y: usize| return land.h[y.min(h - 1) * w + x.min(w - 1)];
+    let mut cur: Vec<u16> = (0..w * h).map(|i| { let (x, y) = (i % w, i / w); return at(x, y).max(at(x + 1, y)).max(at(x, y + 1)).max(at(x + 1, y + 1)).max(1024) }).collect();
     let mut cw = w;
     for _ in 0..HEIGHT_MIPS {
         let ch = cur.len() / cw;
         let (nw, nh) = (cw / 2, ch / 2);
-        let next = (0..nw * nh).map(|i| { let (x, y) = (i % nw * 2, i / nw * 2); cur[y * cw + x].max(cur[y * cw + x + 1]).max(cur[(y + 1) * cw + x]).max(cur[(y + 1) * cw + x + 1]) }).collect();
+        let next = (0..nw * nh).map(|i| { let (x, y) = (i % nw * 2, i / nw * 2); return cur[y * cw + x].max(cur[y * cw + x + 1]).max(cur[(y + 1) * cw + x]).max(cur[(y + 1) * cw + x + 1]) }).collect();
         mips.push((cw, std::mem::replace(&mut cur, next)));
         cw = nw;
     }
@@ -322,9 +322,9 @@ fn main() {
     let (mut all_old, mut all_new, mut count) = (Work::default(), Work::default(), 0u32);
     for cy in [40.0f32, 380.0, 560.0, 1080.0, 1340.0, 1800.0, 2200.0] {
         let v = View::at(cy, 9.0 / 16.0);
-        let ray = |x: f32, y: f32| v.fwd + v.right * (x / wide as f32 * 2.0 - 1.0) * v.k + v.up * (1.0 - y / high as f32 * 2.0) * v.k * v.aspect;
+        let ray = |x: f32, y: f32| return v.fwd + v.right * (x / wide as f32 * 2.0 - 1.0) * v.k + v.up * (1.0 - y / high as f32 * 2.0) * v.k * v.aspect;
         let (mut old, mut fine, mut coarse, mut pixels, mut wrong, mut most) = (Work::default(), Work::default(), Work::default(), 0u32, 0u32, 0u32);
-        let begin = |rd: Vec3| ((108.0 - v.pos.z) / rd.z).max(8.0);
+        let begin = |rd: Vec3| return ((108.0 - v.pos.z) / rd.z).max(8.0);
         for (i, py) in (0..high).step_by(skip).enumerate() {
             for (j, px) in (0..wide).step_by(skip).enumerate() {
                 let rd = ray(px as f32 + 0.5, py as f32 + 0.5);
@@ -350,7 +350,7 @@ fn main() {
                 }
             }
         }
-        let per = |v: u32| v as f32 / pixels as f32;
+        let per = |v: u32| return v as f32 / pixels as f32;
         let share = 1.0 / (square * square) as f32;
         println!("camera at {cy:5}: before {:.1} steps, {:.1} reads a pixel; now {:.1} steps (most {most}), {:.1} reads and {:.1} for the coarse look; {wrong} of {pixels} differ", per(old.steps), per(old.reads), per(fine.steps), per(fine.reads), per(coarse.reads) * share);
         all_old.reads += old.reads;

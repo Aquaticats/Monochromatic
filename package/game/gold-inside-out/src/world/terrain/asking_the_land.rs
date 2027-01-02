@@ -117,7 +117,7 @@ impl Terrain {
 
     /// Length of the grown land in units.
     pub fn length(&self) -> f32 {
-        (self.rows / CELLS) as f32
+        return (self.rows / CELLS) as f32
     }
 
     /// Height of the solid ground or building top.
@@ -126,16 +126,16 @@ impl Terrain {
         let y = (p.y * CELLS as f32).clamp(0.0, self.rows as f32 - 2.0);
         let (ix, iy) = (x as usize, y as usize);
         let (tx, ty) = (x - ix as f32, y - iy as f32);
-        let at = |a: usize, b: usize| self.h[b * MAP_W + a] as f32;
+        let at = |a: usize, b: usize| return self.h[b * MAP_W + a] as f32;
         let a = lerp(at(ix, iy), at(ix + 1, iy), tx);
         let b = lerp(at(ix, iy + 1), at(ix + 1, iy + 1), tx);
-        lerp(a, b, ty) / H_SCALE
+        return lerp(a, b, ty) / H_SCALE
     }
 
     /// Height of whatever a plane would hit,
     /// water included.
     pub fn surface(&self, p: Vec2) -> f32 {
-        self.solid(p).max(WATER)
+        return self.solid(p).max(WATER)
     }
 
     /// Which way the surface faces at a spot,
@@ -154,7 +154,7 @@ impl Terrain {
         const D: f32 = 0.6;
         let gx = self.surface(p + Vec2::X * D) - self.surface(p - Vec2::X * D);
         let gy = self.surface(p + Vec2::Y * D) - self.surface(p - Vec2::Y * D);
-        Vec3::new(-gx, -gy, 2.0 * D).normalize()
+        return Vec3::new(-gx, -gy, 2.0 * D).normalize()
     }
 
     /// The building at a spot,
@@ -165,7 +165,7 @@ impl Terrain {
         let id = *self.ids.get(y * UNITS_W + x.min(UNITS_W - 1))?;
         let i = (id as usize).checked_sub(1)?;
         let s = &self.sites[i];
-        (profile(s, s.to_local(p)) > 0.0).then_some(i)
+        return (profile(s, s.to_local(p)) > 0.0).then_some(i)
     }
 
     /// How well a patch of ground burns,
@@ -177,14 +177,14 @@ impl Terrain {
     /// roads and stone do not burn.
     pub fn tinder(&self, p: Vec2, half: f32) -> (f32, bool) {
         let z = self.solid(p);
-        if z < WATER + 0.9 || self.site_at(p).is_some() || self.roads.iter().any(|r| r.distance(p) < 4.0) {
+        if z < WATER + 0.9 || self.site_at(p).is_some() || self.roads.iter().any(|r| return r.distance(p) < 4.0) {
             return (0.0, false);
         }
         let rows = self.scars.tree_rows.len();
-        let row = |y: f32| ((y / 8.0).max(0.0) as usize).min(rows - 1);
-        let trees = (row(p.y - half)..=row(p.y + half)).flat_map(|r| &self.scars.tree_rows[r]).any(|&i| {
+        let row = |y: f32| return ((y / 8.0).max(0.0) as usize).min(rows - 1);
+        let trees = (row(p.y - half)..=row(p.y + half)).flat_map(|r| return &self.scars.tree_rows[r]).any(|&i| {
             let t = &self.trees[i as usize];
-            t.state == TreeState::Whole && t.shape < 2 && (t.p - p).abs().max_element() <= half
+            return t.state == TreeState::Whole && t.shape < 2 && (t.p - p).abs().max_element() <= half
         });
         if trees {
             return (1.5, true);
@@ -192,14 +192,14 @@ impl Terrain {
         let rock = self.low.rock[self.low.idx((p.x + HALF_W) as i32, p.y as i32)];
         let flat = self.slope(p).z;
         let sand = 1.0 - smoothstep(WATER + 0.9, WATER + 1.9, z);
-        ((1.0 - smoothstep(0.35, 0.65, rock)) * smoothstep(0.55, 0.75, flat) * (1.0 - 0.8 * sand), false)
+        return ((1.0 - smoothstep(0.35, 0.65, rock)) * smoothstep(0.55, 0.75, flat) * (1.0 - 0.8 * sand), false)
     }
 
     /// As it was grown:
     /// no scars,
     /// nothing fallen and nothing new.
     pub fn fresh(&self) -> bool {
-        self.scars.is_empty() && self.falling.is_empty() && self.sites.iter().zip(&self.state).all(|(s, b)| *b == if s.kind == Kind::Turret { Built::Planned } else { Built::Stands })
+        return self.scars.is_empty() && self.falling.is_empty() && self.sites.iter().zip(&self.state).all(|(s, b)| return *b == if s.kind == Kind::Turret { Built::Planned } else { Built::Stands })
     }
 
     /// Mark the squares that a building stands on as its own.
@@ -212,7 +212,7 @@ impl Terrain {
                 let l = q.to_local(p);
                 let near = if q.kind == Kind::Wall { l.y.abs() < 8.5 } else { l.length() < reach };
                 // Only where some part of the square is built on, so no stone is painted on grass.
-                let built = || (0..36).any(|k| profile(q, q.to_local(p + vec2((k % 6) as f32, (k / 6) as f32) * 0.2 - 0.5)) > 0.0);
+                let built = || return (0..36).any(|k| return profile(q, q.to_local(p + vec2((k % 6) as f32, (k / 6) as f32) * 0.2 - 0.5)) > 0.0);
                 if near && y < self.rows / CELLS && built() {
                     self.ids[y * UNITS_W + x] = i as u8 + 1;
                 }

@@ -42,7 +42,7 @@ use super::*;
 /// Radius of a puff of flame this long after it left the nozzle.
 pub fn flame_size(age: f32) -> f32 {
     let f = (age / t::FLAME_LIFE).min(1.0);
-    t::FLAME_SIZE.0 + (t::FLAME_SIZE.1 - t::FLAME_SIZE.0) * f
+    return t::FLAME_SIZE.0 + (t::FLAME_SIZE.1 - t::FLAME_SIZE.0) * f
 }
 
 /// Turn a bullet away from what it hit,
@@ -63,7 +63,7 @@ pub fn glance(s: &mut Shot, out: Vec3, own: Vec3, id: u32) -> bool {
     s.vel = (v - out * into) * 0.96 - out * into * *keep + own;
     s.damage *= *keep;
     s.life += t::BOLT_MORE;
-    true
+    return true
 }
 
 /// A heavy shell goes through what it hit,
@@ -73,12 +73,12 @@ pub(crate) fn pierce(s: &mut Shot, id: u32) -> bool {
     let Sort::Slug { keep, met, .. } = &mut s.sort else { return false };
     *met = [id, met[0]];
     s.damage *= *keep;
-    s.damage > t::SLUG_DAMAGE[0] * 0.08 || s.foe && s.damage > 2.0
+    return s.damage > t::SLUG_DAMAGE[0] * 0.08 || s.foe && s.damage > 2.0
 }
 
 /// How a bomb leaves a plane that moves like this.
 pub fn bomb_start(own: Vec3) -> Vec3 {
-    own - Vec3::Z * t::BOMB_PUSH
+    return own - Vec3::Z * t::BOMB_PUSH
 }
 
 /// Where a bomb that is here now will land.
@@ -93,12 +93,12 @@ pub fn bomb_spot(terrain: &Terrain, from: Vec3, mut vel: Vec3, pull: Vec2) -> Ve
         }
         p = n;
     }
-    p
+    return p
 }
 
 /// Is a point close enough to a plane to hit it?
 /// The plane is wide and flat.
 pub fn hull_near(p: &Plane, at: Vec3, q: Vec3) -> bool {
     let l = p.turn().inverse() * (q - at);
-    (l / (Vec3::from(t::SHOT_HIT) * t::PLANE_SIZE)).length_squared() < 1.0
+    return (l / (Vec3::from(t::SHOT_HIT) * t::PLANE_SIZE)).length_squared() < 1.0
 }

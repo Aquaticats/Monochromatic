@@ -55,14 +55,14 @@ pub fn tables() -> String {
     let grid: Vec<String> = pictures::PICTURES.iter().map(|p| format!("vec2<u32>({}u, {}u)", p.5, p.6)).collect();
     // The large pictures: columns, rows, and how many come before them.
     #[cfg(not(target_os = "android"))]
-    let close: Vec<String> = (0..n).map(|m| (super::closeups::grid(m), super::closeups::first(m))).map(|(g, f)| format!("vec3<u32>({}u, {}u, {f}u)", g.x, g.y)).collect();
+    let close: Vec<String> = (0..n).map(|m| return (super::closeups::grid(m), super::closeups::first(m))).map(|(g, f)| format!("vec3<u32>({}u, {}u, {f}u)", g.x, g.y)).collect();
     #[cfg(target_os = "android")]
     let close = vec!["vec3<u32>(2u, 2u, 0u)"; n];
     // What each is made of, for the marks of a fight.
     let stuff: Vec<String> = ALL.iter().map(|&p| format!("{}u", marks::stuff(p) as u32)).collect();
     // Each picture's number by its name, for the shader's own lists.
     let names: String = pictures::PICTURES.iter().enumerate().map(|(i, p)| format!("const PIC_{} = {i}u;\n", p.0.to_uppercase())).collect();
-    format!(
+    return format!(
         "{names}const SHEET = {}u;\nvar<private> MODELS: array<vec4<u32>, {n}> = array<vec4<u32>, {n}>({});\nvar<private> GRID: array<vec2<u32>, {n}> = array<vec2<u32>, {n}>({});\nvar<private> CLOSE: array<vec3<u32>, {n}> = array<vec3<u32>, {n}>({});\nvar<private> STUFF: array<u32, {n}> = array<u32, {n}>({});\n",
         pictures::SHEET,
         rows.join(", "),

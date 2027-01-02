@@ -77,20 +77,20 @@ use crate::world::buildings::Kind as Built;
 /// itself.
 fn menace(k: Built) -> f32 {
     match k {
-        Built::Hangar => 0.4,
-        Built::TankWorks | Built::Shipyard | Built::Yard => 0.14,
-        Built::MineWorks => 0.10,
-        Built::Spire => 0.05,
-        _ => 0.0,
+        Built::Hangar => return 0.4,
+        Built::TankWorks | Built::Shipyard | Built::Yard => return 0.14,
+        Built::MineWorks => return 0.10,
+        Built::Spire => return 0.05,
+        _ => return 0.0,
     }
 }
 /// Seconds that a building costs on top of its hull,
 /// for what surrounds it.
 fn trouble(k: Built) -> f32 {
     match k {
-        Built::MineWorks => 3.0,
-        Built::Shipyard => 3.0,
-        _ => 0.0,
+        Built::MineWorks => return 3.0,
+        Built::Shipyard => return 3.0,
+        _ => return 0.0,
     }
 }
 /// What a pilot can do about buildings.
@@ -225,20 +225,20 @@ pub fn next(terrain: &Terrain, sites: &Sites, y: f32, need: u32, force: Force, n
         gold: f32,
     }
     let list: Vec<Goal> = (0..terrain.sites.len())
-        .filter(|&i| t::site_stats(terrain.sites[i].kind).goal && sites.standing(i) && sites.list[i].burns.rest() < sites.list[i].hull && !skip(i))
+        .filter(|&i| return t::site_stats(terrain.sites[i].kind).goal && sites.standing(i) && sites.list[i].burns.rest() < sites.list[i].hull && !skip(i))
         .map(|i| {
             let s = &terrain.sites[i];
             let l = &sites.list[i];
-            Goal { i, y: s.pos.y, kill: (l.hull - l.burns.rest()) / force.power + 1.2 + trouble(s.kind) + late(i), menace: menace(s.kind), gold: t::site_stats(s.kind).gold as f32 }
+            return Goal { i, y: s.pos.y, kill: (l.hull - l.burns.rest()) / force.power + 1.2 + trouble(s.kind) + late(i), menace: menace(s.kind), gold: t::site_stats(s.kind).gold as f32 }
         })
         .collect();
-    let all: f32 = list.iter().map(|g| g.menace).sum::<f32>();
+    let all: f32 = list.iter().map(|g| return g.menace).sum::<f32>();
     let mut ways = vec![Way { cost: 0.0, done: 0, menace: all, y, deep: y > GUARDS.0, first: usize::MAX, fuel: force.fuel, pads: force.pads }];
     let deep = (need.max(1) as usize).min(list.len());
     for k in 0..deep {
         let mut more: Vec<Way> = Vec::with_capacity(ways.len() * list.len());
         for w in &ways {
-            for (n, g) in list.iter().enumerate().filter(|(n, _)| w.done & (1 << n) == 0) {
+            for (n, g) in list.iter().enumerate().filter(|(n, _)| return w.done & (1 << n) == 0) {
                 let from = g.y - RUN;
                 let trip = if force.over && g.y < w.y { (w.y - g.y) / force.back + 0.3 } else if from >= w.y { (from - w.y) / force.ahead } else { (w.y - from).min(RUN * 2.0) / force.back * 0.5 + (w.y - from - RUN * 2.0).max(0.0) / force.back + 0.8 };
                 let mut time = trip + g.kill;
@@ -263,11 +263,11 @@ pub fn next(terrain: &Terrain, sites: &Sites, y: f32, need: u32, force: Force, n
                 });
             }
         }
-        more.sort_by(|a, b| a.cost.total_cmp(&b.cost).then(a.done.cmp(&b.done)));
+        more.sort_by(|a, b| return a.cost.total_cmp(&b.cost).then(a.done.cmp(&b.done)));
         ways.clear();
         for w in more {
             // The same buildings wrecked and the same place: the cheaper way is enough.
-            if ways.iter().all(|v| v.done != w.done || (v.y - w.y).abs() > 1.0) {
+            if ways.iter().all(|v| return v.done != w.done || (v.y - w.y).abs() > 1.0) {
                 ways.push(w);
                 if ways.len() == WAYS {
                     break;
@@ -277,13 +277,13 @@ pub fn next(terrain: &Terrain, sites: &Sites, y: f32, need: u32, force: Force, n
     }
     // It ends on a pad.
     let pad = |w: &Way| {
-        let far = |i: usize| terrain.sites[i].pos.y - w.y;
+        let far = |i: usize| return terrain.sites[i].pos.y - w.y;
         let cost = |d: f32| {
             let (time, burn) = if d >= 0.0 { (d / force.ahead, thirst(force.ahead)) } else { (-d / force.back, thirst(-force.back)) };
             let short = (time * burn - w.fuel.max(0.0)).max(0.0);
-            time.min(60.0) * (1.0 + w.menace) + short * DRY
+            return time.min(60.0) * (1.0 + w.menace) + short * DRY
         };
-        (0..terrain.sites.len()).filter(|&i| terrain.sites[i].kind == Built::Pad && !sites.list[i].mine).map(|i| cost(far(i))).fold(f32::MAX, f32::min).min(600.0)
+        return (0..terrain.sites.len()).filter(|&i| return terrain.sites[i].kind == Built::Pad && !sites.list[i].mine).map(|i| return cost(far(i))).fold(f32::MAX, f32::min).min(600.0)
     };
-    ways.into_iter().filter(|w| w.first != usize::MAX).map(|w| (w.cost + pad(&w), w.first)).min_by(|a, b| a.0.total_cmp(&b.0)).map(|w| w.1)
+    return ways.into_iter().filter(|w| return w.first != usize::MAX).map(|w| return (w.cost + pad(&w), w.first)).min_by(|a, b| return a.0.total_cmp(&b.0)).map(|w| return w.1)
 }

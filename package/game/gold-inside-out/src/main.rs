@@ -289,14 +289,14 @@ fn main() {
             "--fullscreen" => full.0 = true,
             "--size" => {
                 let v = args.next();
-                match v.as_deref().and_then(|v| v.split_once('x')).and_then(|(w, h)| Some((w.parse::<u32>().ok()?, h.parse::<u32>().ok()?))) {
+                match v.as_deref().and_then(|v| return v.split_once('x')).and_then(|(w, h)| return Some((w.parse::<u32>().ok()?, h.parse::<u32>().ok()?))) {
                     Some((w, h)) if w >= 320 && h >= 200 => window.resolution = WindowResolution::new(w, h),
                     _ => bad(v),
                 }
             }
             "--scale" => {
                 let v = args.next();
-                match v.as_deref().and_then(|v| v.parse::<f32>().ok()) {
+                match v.as_deref().and_then(|v| return v.parse::<f32>().ok()) {
                     Some(s) if (0.2..=2.0).contains(&s) => (quality.scale, quality.auto) = (s, false),
                     _ => bad(v),
                 }
@@ -335,21 +335,21 @@ fn main() {
             // For making pictures: --film folder first-frame last-frame every-nth
             "--film" => {
                 let dir = args.next().unwrap_or_default();
-                let mut n = || args.next().and_then(|v| v.parse().ok()).unwrap_or(0);
+                let mut n = || return args.next().and_then(|v| return v.parse().ok()).unwrap_or(0);
                 film = Some(Film { dir, from: n(), to: n(), every: n().max(1), at: 0 });
             }
             // For making pictures: --pose x y z frame holds a plane still in the air there from
             // that frame on. With --demo the autopilot plays until then, drawn small to be quick.
             "--pose" => {
-                let mut n = || args.next().and_then(|v| v.parse().ok()).unwrap_or(0.0);
+                let mut n = || return args.next().and_then(|v| return v.parse().ok()).unwrap_or(0.0);
                 pose = Some(Pose { at: Vec3::new(n(), n(), n()), from: n() as u32, now: 0, fire: None, rivals: false });
             }
             // For testing: --shop opens the shop on the first pad at once.
             "--shop" => shop = true,
             // For making pictures: --hours 11 sets the clock of the valley that far ahead.
-            "--hours" => hours = args.next().and_then(|v| v.parse::<f64>().ok()).unwrap_or(0.0),
+            "--hours" => hours = args.next().and_then(|v| return v.parse::<f64>().ok()).unwrap_or(0.0),
             // For testing: --fire -12 with --pose holds the trigger down, and points that many degrees up.
-            "--fire" => fire = args.next().and_then(|v| v.parse::<f32>().ok()),
+            "--fire" => fire = args.next().and_then(|v| return v.parse::<f32>().ok()),
             // For testing: --parade with --pose lines up every enemy, in both paints.
             "--parade" => parade = true,
             // The same with only the enemy's copies of your planes, closer.
@@ -358,28 +358,28 @@ fn main() {
             "--worn" => worn = true,
             // For making pictures: --left 0.5 keeps every enemy and building at that share of its hull, and
             // raises every tower.
-            "--left" => left = args.next().and_then(|v| v.parse::<f32>().ok()),
+            "--left" => left = args.next().and_then(|v| return v.parse::<f32>().ok()),
             // For testing: --with tempest starts with that plane.
             "--with" => with = match args.next().as_deref() {
-                Some(v) if planes::KINDS.iter().any(|k| k.name().to_lowercase() == v) => planes::KINDS.into_iter().find(|k| k.name().to_lowercase() == v),
+                Some(v) if planes::KINDS.iter().any(|k| return k.name().to_lowercase() == v) => planes::KINDS.into_iter().find(|k| return k.name().to_lowercase() == v),
                 v => bad(v.map(String::from)),
             },
             // For testing: --gear 3 1 2 starts with the weapon that far, for every plane.
-            "--gear" => gear = Some([(); 3].map(|_| args.next().and_then(|v| v.parse::<usize>().ok()).unwrap_or(0).min(3))),
+            "--gear" => gear = Some([(); 3].map(|_| return args.next().and_then(|v| return v.parse::<usize>().ok()).unwrap_or(0).min(3))),
             // For testing: --hurt 0.5 starts with that share of the hull.
-            "--hurt" => hurt = args.next().and_then(|v| v.parse::<f32>().ok()),
+            "--hurt" => hurt = args.next().and_then(|v| return v.parse::<f32>().ok()),
             // For testing: --used 3 starts with that many pads used up, --gold 900 with that much.
-            "--used" => used = args.next().and_then(|v| v.parse::<usize>().ok()).unwrap_or(0),
-            "--gold" => gold = args.next().and_then(|v| v.parse::<u32>().ok()),
+            "--used" => used = args.next().and_then(|v| return v.parse::<usize>().ok()).unwrap_or(0),
+            "--gold" => gold = args.next().and_then(|v| return v.parse::<u32>().ok()),
             "--record" => record = args.next(),
             "--replay" => {
                 let v = args.next();
-                match v.as_deref().and_then(|f| std::fs::read_to_string(f).ok()).and_then(|s| tape::Tape::read(&s)) {
+                match v.as_deref().and_then(|f| return std::fs::read_to_string(f).ok()).and_then(|s| return tape::Tape::read(&s)) {
                     Some(t) => replay = Some(t),
                     None => bad(v),
                 }
             }
-            "--from" => from = args.next().and_then(|v| v.parse().ok()).unwrap_or(0.0),
+            "--from" => from = args.next().and_then(|v| return v.parse().ok()).unwrap_or(0.0),
             "--help" | "-h" => {
                 print!("{HELP}");
                 return;
@@ -392,7 +392,7 @@ fn main() {
     #[cfg(target_os = "linux")]
     if !["WAYLAND_DISPLAY", "WAYLAND_SOCKET"]
         .iter()
-        .any(|name| std::env::var_os(name).is_some_and(|value| !value.is_empty()))
+        .any(|name| return std::env::var_os(name).is_some_and(|value| return !value.is_empty()))
     {
         eprintln!(
             "Gold Inside Out needs a Wayland desktop to open its window. Start it from a Wayland session."
@@ -485,7 +485,7 @@ fn main() {
     }
     if used > 0 {
         app.add_systems(OnExit(Mode::Title), move |mut sites: ResMut<gold_inside_out::game::sites::Sites>, land: Res<gold_inside_out::world::terrain::Terrain>| {
-            for i in (0..land.sites.len()).filter(|&i| land.sites[i].kind == gold_inside_out::world::buildings::Kind::Pad).take(used) {
+            for i in (0..land.sites.len()).filter(|&i| return land.sites[i].kind == gold_inside_out::world::buildings::Kind::Pad).take(used) {
                 (sites.list[i].mine, sites.list[i].used) = (true, true);
             }
         });

@@ -26,16 +26,16 @@ use gold_inside_out::world::{level::Level, terrain::Terrain};
 /// can take this away.
 fn all_get_as_much_done(up: usize, games: usize, room: f32, anvil: f32) {
     let land = Terrain::grow(&Level::stage_one());
-    let jobs: Vec<_> = KINDS.iter().flat_map(|k| (0..games).map(move |g| (*k, Squad::read(&format!("{}/-", k.name())).unwrap(), STYLES, g as f32 * 7.0))).collect();
+    let jobs: Vec<_> = KINDS.iter().flat_map(|k| return (0..games).map(move |g| return (*k, Squad::read(&format!("{}/-", k.name())).unwrap(), STYLES, g as f32 * 7.0))).collect();
     let got = many(&land, &jobs, up);
-    let done: Vec<f32> = got.chunks(games).map(|l| average(&l.iter().map(|g| g.done()).collect::<Vec<_>>())).collect();
+    let done: Vec<f32> = got.chunks(games).map(|l| return average(&l.iter().map(|g| return g.done()).collect::<Vec<_>>())).collect();
     let mean = average(&done);
     let list = KINDS.iter().zip(&done).map(|(k, d)| format!("{} {:.2}", k.name(), d / mean)).collect::<Vec<_>>().join(", ");
     println!("{mean:.3}: {list}");
     for (k, l) in KINDS.iter().zip(got.chunks(games)) {
-        println!("{} won {} of {games} and wrecked {:.1}", k.name(), l.iter().filter(|g| g.won).count(), average(&l.iter().map(|g| g.wrecked as f32).collect::<Vec<_>>()));
+        println!("{} won {} of {games} and wrecked {:.1}", k.name(), l.iter().filter(|g| return g.won).count(), average(&l.iter().map(|g| return g.wrecked as f32).collect::<Vec<_>>()));
     }
-    assert!(KINDS.iter().zip(&done).all(|(k, d)| (d / mean - 1.0).abs() < if *k == Kind::Anvil { anvil } else { room }), "{list}");
+    assert!(KINDS.iter().zip(&done).all(|(k, d)| return (d / mean - 1.0).abs() < if *k == Kind::Anvil { anvil } else { room }), "{list}");
 }
 
 #[test]
@@ -52,5 +52,5 @@ fn planes_with_every_upgrade_are_as_strong_as_each_other() {
 
 #[test]
 fn they_all_cost_the_same() {
-    assert!(KINDS.iter().all(|k| k.craft().price == Kind::Kestrel.craft().price));
+    assert!(KINDS.iter().all(|k| return k.craft().price == Kind::Kestrel.craft().price));
 }

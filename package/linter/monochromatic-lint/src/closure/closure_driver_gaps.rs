@@ -127,7 +127,7 @@ pub fn driver_gaps(
             library_name.as_str(),
             display_name(&package.manifest, cwd).as_str(),
         );
-        let (state, toolchain, driver_needs_build) = driver_state_with_facts(
+        let (state, toolchain_of_library, driver_needs_build) = driver_state_with_facts(
             cargo,
             site,
             &package.library,
@@ -135,7 +135,7 @@ pub fn driver_gaps(
             needed,
             warm.as_str(),
         );
-        if let Some(toolchain) = toolchain {
+        if let Some(toolchain) = toolchain_of_library {
             let driver: Option<PathBuf> = driver_path_of(site, toolchain.as_str());
             result.toolchains.push(LibraryToolchain {
                 library: package.library.clone(),

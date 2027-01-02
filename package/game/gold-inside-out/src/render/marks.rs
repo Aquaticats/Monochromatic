@@ -212,12 +212,12 @@ pub enum Stuff {
 /// No kind of picture can be left out here.
 pub fn stuff(p: Pic) -> Stuff {
     match p {
-        Pic::Kestrel | Pic::Tempest | Pic::Cinder | Pic::Anvil | Pic::Longbow | Pic::Scythe | Pic::Broadside | Pic::Falcon => Stuff::Metal,
-        Pic::RivalTempest | Pic::RivalCinder | Pic::RivalLongbow | Pic::RivalScythe | Pic::RivalBroadside | Pic::RivalFalcon => Stuff::Metal,
-        Pic::Wraith | Pic::Scarab | Pic::Manta | Pic::Seeker => Stuff::Metal,
-        Pic::Crawler | Pic::Cannon | Pic::Gunboat | Pic::Golem | Pic::Mine => Stuff::Armour,
-        Pic::Crystal | Pic::Prism => Stuff::Crystal,
-        Pic::Rock | Pic::Coin | Pic::Missile | Pic::Blade => Stuff::None,
+        Pic::Kestrel | Pic::Tempest | Pic::Cinder | Pic::Anvil | Pic::Longbow | Pic::Scythe | Pic::Broadside | Pic::Falcon => return Stuff::Metal,
+        Pic::RivalTempest | Pic::RivalCinder | Pic::RivalLongbow | Pic::RivalScythe | Pic::RivalBroadside | Pic::RivalFalcon => return Stuff::Metal,
+        Pic::Wraith | Pic::Scarab | Pic::Manta | Pic::Seeker => return Stuff::Metal,
+        Pic::Crawler | Pic::Cannon | Pic::Gunboat | Pic::Golem | Pic::Mine => return Stuff::Armour,
+        Pic::Crystal | Pic::Prism => return Stuff::Crystal,
+        Pic::Rock | Pic::Coin | Pic::Missile | Pic::Blade => return Stuff::None,
     }
 }
 
@@ -242,7 +242,7 @@ fn net(p: Vec2, n: i32, seed: u32) -> (f32, [IVec2; 2]) {
     let c = q.floor().as_ivec2();
     let point = |k: IVec2| {
         let w = k.rem_euclid(IVec2::splat(n));
-        k.as_vec2() + vec2(rand2(w.x, w.y, seed), rand2(w.x, w.y, seed + 1)) * 0.86 + 0.07
+        return k.as_vec2() + vec2(rand2(w.x, w.y, seed), rand2(w.x, w.y, seed + 1)) * 0.86 + 0.07
     };
     let (mut best, mut near) = (9.0, IVec2::ZERO);
     for y in -1..=1 {
@@ -269,8 +269,8 @@ fn net(p: Vec2, n: i32, seed: u32) -> (f32, [IVec2; 2]) {
             }
         }
     }
-    let wrap = |k: IVec2| k.rem_euclid(IVec2::splat(n));
-    (gap / n as f32, [wrap(near), wrap(next)])
+    let wrap = |k: IVec2| return k.rem_euclid(IVec2::splat(n));
+    return (gap / n as f32, [wrap(near), wrap(next)])
 }
 /// What:
 ///     `fn wave(p: Vec2, n: i32, seed: u32) -> f32` gives smooth repeating noise between -1 and 1 that repeats after `n` cells,
@@ -288,10 +288,10 @@ fn wave(p: Vec2, n: i32, seed: u32) -> f32 {
     let c = q.floor();
     let f = q - c;
     let f = f * f * (Vec2::splat(3.0) - 2.0 * f);
-    let g = |x: i32, y: i32| rand2((c.x as i32 + x).rem_euclid(n), (c.y as i32 + y).rem_euclid(n), seed);
+    let g = |x: i32, y: i32| return rand2((c.x as i32 + x).rem_euclid(n), (c.y as i32 + y).rem_euclid(n), seed);
     let a = g(0, 0) + (g(1, 0) - g(0, 0)) * f.x;
     let b = g(0, 1) + (g(1, 1) - g(0, 1)) * f.x;
-    (a + (b - a) * f.y) * 2.0 - 1.0
+    return (a + (b - a) * f.y) * 2.0 - 1.0
 }
 /// What:
 ///     `fn ragged(p: Vec2, seed: u32) -> Vec2` gives a soft two-number bend between about -1 and 1 at position `p`,
@@ -305,8 +305,8 @@ fn wave(p: Vec2, n: i32, seed: u32) -> f32 {
 /// function ragged(p: Vec2, seed: number): Vec2 { /* sum of three waves per axis */ }
 /// ```
 fn ragged(p: Vec2, seed: u32) -> Vec2 {
-    let one = |s: u32| wave(p, 14, s) * 0.55 + wave(p, 31, s + 1) * 0.30 + wave(p, 67, s + 2) * 0.15;
-    vec2(one(seed), one(seed + 10))
+    let one = |s: u32| return wave(p, 14, s) * 0.55 + wave(p, 31, s + 1) * 0.30 + wave(p, 67, s + 2) * 0.15;
+    return vec2(one(seed), one(seed + 10))
 }
 /// What:
 ///     `fn late(p: Vec2, spots: i32, seed: u32) -> f32` gives how late the harm reaches position `p` on a scale from 0 to 1,
@@ -332,7 +332,7 @@ fn late(p: Vec2, spots: i32, seed: u32) -> f32 {
             best = best.min((k.as_vec2() + vec2(rand2(w.x, w.y, seed), rand2(w.x, w.y, seed + 1))).distance(q));
         }
     }
-    (best / 0.95).min(1.0)
+    return (best / 0.95).min(1.0)
 }
 
 /// What:
@@ -362,10 +362,10 @@ fn late(p: Vec2, spots: i32, seed: u32) -> f32 {
 fn wall(p: Vec2) -> [f32; 4] {
     let bend = ragged(p, 300);
     let when = |id: [IVec2; 2], n: i32, seed: u32, from: f32| {
-        let mid = |k: IVec2| (k.as_vec2() + 0.5) / n as f32;
+        let mid = |k: IVec2| return (k.as_vec2() + 0.5) / n as f32;
         let own = rand2(id[0].x + id[1].x + 40 * (id[0].y + id[1].y), id[0].x * id[1].x + 40 * id[0].y * id[1].y, seed);
         let there = if id[0].as_vec2().distance(id[1].as_vec2()) < 2.5 { (mid(id[0]) + mid(id[1])) * 0.5 } else { mid(id[0]) };
-        (from + (0.92 - from) * (late(there, 3, 330) * 0.62 + own * 0.38)).min(0.95)
+        return (from + (0.92 - from) * (late(there, 3, 330) * 0.62 + own * 0.38)).min(0.95)
     };
     // Long cracks, and thin ones between them that come later.
     let (a, ia) = net(p + bend * 0.012, 5, 310);
@@ -397,7 +397,7 @@ fn wall(p: Vec2) -> [f32; 4] {
             }
         }
     }
-    [(crack / FAR).min(1.0), open, hole, comes]
+    return [(crack / FAR).min(1.0), open, hole, comes]
 }
 /// What:
 ///     `fn crystal(p: Vec2) -> [f32; 4]` gives the four channels of the crystal damage picture at position `p`:
@@ -419,10 +419,10 @@ fn wall(p: Vec2) -> [f32; 4] {
 /// when this splinter goes dull.
 fn crystal(p: Vec2) -> [f32; 4] {
     let (a, id) = net(p, 6, 350);
-    let own = |k: IVec2, s: u32| rand2(k.x, k.y, s);
+    let own = |k: IVec2, s: u32| return rand2(k.x, k.y, s);
     let open = (own(id[0] + id[1], 352) * 0.86).max(0.0);
     let dull = 0.10 + 0.88 * own(id[0], 353);
-    [(a / FAR).min(1.0), open, dull, own(id[0], 354)]
+    return [(a / FAR).min(1.0), open, dull, own(id[0], 354)]
 }
 
 /// What:
@@ -455,7 +455,7 @@ pub fn marks_image() -> Image {
                 });
             }
         });
-        mipped(px, N, N, TextureFormat::Rgba8Unorm)
+        return mipped(px, N, N, TextureFormat::Rgba8Unorm)
     };
     let (mut img, second) = (draw(wall), draw(crystal));
     if let (Some(a), Some(b)) = (&mut img.data, &second.data) {
@@ -464,7 +464,7 @@ pub fn marks_image() -> Image {
     img.texture_descriptor.size.depth_or_array_layers = 2;
     img.data_order = TextureDataOrder::LayerMajor;
     img.texture_view_descriptor = Some(TextureViewDescriptor { dimension: Some(TextureViewDimension::D2Array), ..default() });
-    img
+    return img
 }
 
 /// Import the tests of this file.

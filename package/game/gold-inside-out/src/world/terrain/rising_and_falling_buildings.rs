@@ -109,7 +109,7 @@ impl Terrain {
 
     /// Move a rising building to `k` between nothing (0) and done (1).
     pub fn set_rise(&mut self, site: usize, k: f32) {
-        let Some(at) = self.falling.iter().position(|f| f.site == site) else { return };
+        let Some(at) = self.falling.iter().position(|f| return f.site == site) else { return };
         let f = &self.falling[at];
         let tall = self.sites[site].tall;
         let rows = f.full.len() / f.w;
@@ -129,7 +129,7 @@ impl Terrain {
 
     /// Get a building ready to fall.
     pub fn start_fall(&mut self, site: usize) {
-        if self.falling.iter().any(|f| f.site == site) {
+        if self.falling.iter().any(|f| return f.site == site) {
             return;
         }
         self.state[site] = Built::Falls;
@@ -158,12 +158,12 @@ impl Terrain {
                 f.give.push((n.clamp(0.0, 1.0) * 255.0) as u8);
             }
         }
-        f
+        return f
     }
 
     /// Move a falling building to `k` between standing (0) and heap (1).
     pub fn set_fall(&mut self, site: usize, k: f32) {
-        let Some(at) = self.falling.iter().position(|f| f.site == site) else { return };
+        let Some(at) = self.falling.iter().position(|f| return f.site == site) else { return };
         let f = &self.falling[at];
         let q = self.sites[site];
         let rows = f.full.len() / f.w;
@@ -216,16 +216,16 @@ impl Terrain {
         // What lies in it, or is nearly the same, goes along.
         self.skies.retain(|b| {
             let both = [a[0].min(b[0]), a[1].max(b[1]), a[2].min(b[2]), a[3].max(b[3])];
-            let size = |a: &[usize; 4]| (a[1] - a[0]) * (a[3] - a[2]);
+            let size = |a: &[usize; 4]| return (a[1] - a[0]) * (a[3] - a[2]);
             let along = size(&both) <= size(&a) + size(b) / 2;
             if along {
                 a = both;
             }
-            !along
+            return !along
         });
         let pad = 11;
         let u = [(a[0] / CELLS).saturating_sub(pad), (a[1] / CELLS + pad).min(UNITS_W), (a[2] / CELLS).saturating_sub(pad), (a[3] / CELLS + pad).min(self.rows / CELLS)];
         self.open_sky(u[0], u[1], u[2], u[3]);
-        Some(u.map(|v| v * CELLS))
+        return Some(u.map(|v| return v * CELLS))
     }
 }

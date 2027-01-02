@@ -105,7 +105,7 @@ pub struct Shades {
 
 /// First row for a camera at this place.
 pub(super) fn shade_from(y: f32) -> i64 {
-    ((y + 8.0) * 2.0 / 32.0).floor() as i64 * 32
+    return ((y + 8.0) * 2.0 / 32.0).floor() as i64 * 32
 }
 /// What:
 ///     `fn shade_at` casts the terrain shadows for one moment and packs them into shade patches for the texture of that moment's parity.
@@ -130,7 +130,7 @@ pub(super) fn shade_at(moment: i64, heights: &[u16], from: i64) -> Vec<Patch> {
     all.drain(..BEFORE * MAP_W / 2);
     let mut out = Vec::new();
     Terrain::pack_shade(if moment % 2 == 0 { Tex::ShadeA } else { Tex::ShadeB }, all, from, &mut out);
-    out
+    return out
 }
 
 /// What:
@@ -154,16 +154,16 @@ pub(crate) fn shades(terrain: Res<Terrain>, view: Res<View>, look: Res<super::Fr
     s.y = view.pos.y;
     let heights = |y: f32| {
         let from = shade_from(y);
-        (terrain.half_heights(from - BEFORE as i64, SHADE_ROWS + BEFORE), from)
+        return (terrain.half_heights(from - BEFORE as i64, SHADE_ROWS + BEFORE), from)
     };
-    let mut send = |p: Vec<Patch>| up.0.extend(p.into_iter().map(|p| (tex.get(p.tex), p)));
+    let mut send = |p: Vec<Patch>| up.0.extend(p.into_iter().map(|p| return (tex.get(p.tex), p)));
     if !s.ready || moved.abs() > 30.0 || now < s.first as f64 || now > s.first as f64 + 6.0 {
         // Another place or another time: both at once.
         let (h, from) = heights(view.pos.y);
         let k = now.floor() as i64;
         let (a, b) = std::thread::scope(|sc| {
-            let a = sc.spawn(|| shade_at(k, &h, from));
-            (shade_at(k + 1, &h, from), a.join().unwrap())
+            let a = sc.spawn(|| return shade_at(k, &h, from));
+            return (shade_at(k + 1, &h, from), a.join().unwrap())
         });
         send(a);
         send(b);
@@ -175,7 +175,7 @@ pub(crate) fn shades(terrain: Res<Terrain>, view: Res<View>, look: Res<super::Fr
     // done yet, the shadows wait for it.
     let mut part = (now - s.first as f64) as f32;
     while part >= 1.0 {
-        if !s.job.as_ref().is_some_and(|j| j.is_finished()) {
+        if !s.job.as_ref().is_some_and(|j| return j.is_finished()) {
             part = 1.0;
             break;
         }
@@ -187,7 +187,7 @@ pub(crate) fn shades(terrain: Res<Terrain>, view: Res<View>, look: Res<super::Fr
         // It will be seen for the two moments after this one: work it out for where the camera is then.
         let (h, from) = heights(view.pos.y + s.speed * 0.45);
         let k = s.first + 2;
-        s.job = Some(AsyncComputeTaskPool::get().spawn(async move { shade_at(k, &h, from) }));
+        s.job = Some(AsyncComputeTaskPool::get().spawn(async move { return shade_at(k, &h, from) }));
     }
     s.blend = if s.first % 2 == 0 { part } else { 1.0 - part };
 }

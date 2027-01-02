@@ -121,7 +121,7 @@ pub struct Frame {
 /// What is on board as a share of the empty plane,
 /// with 1 added for the plane.
 pub fn weight(c: &Craft, fuel: f32, ammo: u32, bombs: u32) -> f32 {
-    1.0 + c.heavy.0 * fuel / t::FUEL + c.heavy.1 * ammo as f32 / c.rounds.max(1) as f32 + c.heavy.2 * bombs as f32 / c.bombs.max(1) as f32
+    return 1.0 + c.heavy.0 * fuel / t::FUEL + c.heavy.1 * ammo as f32 / c.rounds.max(1) as f32 + c.heavy.2 * bombs as f32 / c.bombs.max(1) as f32
 }
 
 /// How much of a plane's weight its wings carry at a speed;
@@ -129,7 +129,7 @@ pub fn weight(c: &Craft, fuel: f32, ammo: u32, bombs: u32) -> f32 {
 /// Tail first it is all of it.
 pub fn carry(speed: f32) -> f32 {
     let k = ((speed - t::WINGS_FROM) / (t::WINGS_ALL - t::WINGS_FROM)).clamp(0.0, 1.0);
-    k * k * (3.0 - 2.0 * k)
+    return k * k * (3.0 - 2.0 * k)
 }
 
 /// How far things settle in one step of a certain length.
@@ -178,13 +178,13 @@ impl Frame {
     /// }
     /// ```
     pub fn of(p: &Plane, up: &super::Upgrades) -> Self {
-        Self::new(p.kind.craft(), p.weight(), up.wings, p.fuel > 0.0)
+        return Self::new(p.kind.craft(), p.weight(), up.wings, p.fuel > 0.0)
     }
     /// `wings` counts the wing upgrades:
     /// better wings answer sooner.
     pub fn new(c: &Craft, weight: f32, wings: usize, engine: bool) -> Self {
         let agile = 1.0 + t::WINGS_STEP * wings as f32;
-        Frame {
+        return Frame {
             weight,
             engine,
             lag: t::ANSWER * c.lag * weight / agile,
@@ -198,20 +198,20 @@ impl Frame {
     }
     /// Seconds a plane takes to answer the stick.
     pub fn lag(&self) -> f32 {
-        self.lag
+        return self.lag
     }
     /// Fastest sideways.
     pub fn side(&self) -> f32 {
-        self.side
+        return self.side
     }
     /// Fastest up,
     /// and fastest down.
     pub fn climb(&self) -> (f32, f32) {
-        (self.up, self.down)
+        return (self.up, self.down)
     }
     /// Speed gained in a second at full throttle.
     pub fn push(&self) -> f32 {
-        self.push
+        return self.push
     }
     /// What:
     ///     `brake` is how much speed the plane loses in a second at full brake,
@@ -224,15 +224,15 @@ impl Frame {
     /// brake(): number { return this.brake; }
     /// ```
     pub fn brake(&self) -> f32 {
-        self.brake
+        return self.brake
     }
     /// Below this speed the wings of a gliding plane no longer carry it.
     pub fn stall(&self) -> f32 {
-        t::STALL * self.root
+        return t::STALL * self.root
     }
     /// The speed at which it glides farthest.
     pub fn best_glide(&self) -> f32 {
-        t::GLIDE_BEST * self.root
+        return t::GLIDE_BEST * self.root
     }
     /// What:
     ///     `pace` works out the shares by which sideways and climb speeds approach their targets in one step of `dt` seconds.
@@ -247,13 +247,13 @@ impl Frame {
     /// }
     /// ```
     pub fn pace(&self, dt: f32) -> Pace {
-        Pace { dt, side: (-dt / self.lag).expo(), climb: (-dt / (self.lag * 1.1)).expo() }
+        return Pace { dt, side: (-dt / self.lag).expo(), climb: (-dt / (self.lag * 1.1)).expo() }
     }
     /// Speed lost in a second to the air when gliding level at some speed,
     /// pulling `load` times its weight.
     fn drag(&self, speed: f32, load: f32) -> f32 {
         let q = (speed / self.best_glide()).max(0.12);
-        t::GRAVITY / t::GLIDE_RATIO * 0.5 * (q * q + load * load / (q * q))
+        return t::GRAVITY / t::GLIDE_RATIO * 0.5 * (q * q + load * load / (q * q))
     }
     /// One moment of flight.
     pub fn step(&self, a: &mut Air, stick: &Pilot, pace: &Pace) {
@@ -277,7 +277,7 @@ impl Frame {
         let dt = pace.dt;
         let steer = stick.steer.clamp(-1.0, 1.0);
         let climb = stick.climb.clamp(-1.0, 1.0);
-        let ease = |now: f32, want: f32, left: f32| want + (now - want) * left;
+        let ease = |now: f32, want: f32, left: f32| return want + (now - want) * left;
         let vx = ease(a.vel.x, steer * self.side, pace.side);
         let vz = ease(a.vel.z, climb * if climb > 0.0 { self.up } else { self.down }, pace.climb);
         let mut v = a.vel.y;
@@ -387,6 +387,6 @@ impl Frame {
                 break;
             }
         }
-        p.y
+        return p.y
     }
 }

@@ -79,6 +79,6 @@ pub(super) fn write_uploads(mut up: ResMut<Uploads>, images: Res<RenderAssets<Gp
             TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(p.w * bytes), rows_per_image: Some(p.h) },
             Extent3d { width: p.w, height: p.h, depth_or_array_layers: 1 },
         );
-        false
+        return false
     });
 }

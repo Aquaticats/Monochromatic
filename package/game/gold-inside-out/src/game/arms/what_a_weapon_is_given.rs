@@ -72,7 +72,7 @@ pub struct Aimed {
 impl From<&Seen> for Aimed {
     /// Copies the six fields of the seen enemy into a new `Aimed`.
     fn from(f: &Seen) -> Self {
-        Aimed { who: f.who, at: f.at, vel: f.vel, size: f.size, id: f.id, hull: f.hull }
+        return Aimed { who: f.who, at: f.at, vel: f.vel, size: f.size, id: f.id, hull: f.hull }
     }
 }
 
@@ -192,7 +192,7 @@ pub struct Spent {
 impl Gunner<'_> {
     /// The way for a shot that flies straight on.
     pub(super) fn line(&self, speed: f32, drop: f32, drag: f32, range: f32) -> Vec3 {
-        Gun { at: self.at, own: self.vel, speed, drop, drag, range, mid: self.mid, half: self.cone }.point(self.aim, self.list)
+        return Gun { at: self.at, own: self.vel, speed, drop, drag, range, mid: self.mid, half: self.cone }.point(self.aim, self.list)
     }
     /// A shot that leaves the plane at `way` and keeps the plane's own movement.
     pub(super) fn shoot(&mut self, from: Vec3, way: Vec3, sort: Sort, damage: f32, life: f32, drop: f32) {

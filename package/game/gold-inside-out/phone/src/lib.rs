@@ -119,7 +119,7 @@ fn main() {
 /// ```
 #[cfg(target_os = "android")]
 fn whole_screen(mut window: Query<(Entity, &mut Window)>, mut out: MessageWriter<bevy::window::WindowResized>) {
-    let Some(screen) = bevy::android::ANDROID_APP.get().and_then(|a| a.native_window()) else { return };
+    let Some(screen) = bevy::android::ANDROID_APP.get().and_then(|a| return a.native_window()) else { return };
     let (w, h) = (screen.width().max(0) as u32, screen.height().max(0) as u32);
     for (e, mut win) in &mut window {
         if w > 0 && h > 0 && (win.physical_width(), win.physical_height()) != (w, h) {
