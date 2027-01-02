@@ -38,6 +38,7 @@ giving way to another build,
 passing Ctrl-C on,
 keeping the output of something that runs while nobody looks.
 `mvm` keeps what it knows about machines and providers.
+What it knows of Git goes with [run-commit into a program of its own](run-commit-is-a-program-of-its-own-and-mvm-knows-no-git.md).
 
 A library that is not good enough is changed or cut anew,
 with all programs that use it moved along.
