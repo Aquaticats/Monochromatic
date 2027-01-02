@@ -11,8 +11,10 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
 import dev.monochromatic.musicplayer.generated.DeckLabels
@@ -111,6 +113,54 @@ internal class DeckLabelsHost(
             logicalPerPixel = 1f / density.density,
             spacingPerPixel = 1f / (density.density * density.fontScale),
         )
+    }
+
+    /** Breaks a headline into lines about equally long, as the hand-written first-start pane measures them (D150). */
+    fun evenHeadline(
+        text: String,
+        room: Float,
+        size: Float,
+        weight: Int,
+    ): String {
+        // Before layout the room and size are not known yet, so the headline stands as written, as an unwired
+        // preview leaves it; the binding runs again once the pane gives it a width.
+        if (text.isEmpty() || room.isNaN() || room <= 0f || size.isNaN() || size <= 0f) {
+            return text
+        }
+        /** Optical size of the headline after the system text scale, matching the drawn headline. */
+        val opsz: Float = with(density) { size.sp.toDp().value }
+        /** Style the headline is measured in: the drawn size and weight, with the even line break. */
+        val style = TextStyle(
+            fontFamily = robotoFlexFamily(listOf("opsz" to opsz, "GRAD" to 0f)),
+            fontSize = size.sp,
+            fontWeight = FontWeight(if (weight in 1..1000) weight else 400),
+            letterSpacing = 0.sp,
+            lineBreak = LineBreak.Heading,
+            textMotion = TextMotion.Animated,
+        )
+        /** Width the headline may take, in physical pixels. */
+        val roomPx: Int = (room * density.density).roundToInt()
+        if (roomPx <= 0) {
+            return text
+        }
+        /** Laid-out headline at the pane's width. */
+        val laidOut = measurer.measure(
+            text = text,
+            style = style,
+            overflow = TextOverflow.Clip,
+            softWrap = true,
+            maxLines = Int.MAX_VALUE,
+            constraints = Constraints(maxWidth = roomPx),
+            density = density,
+        )
+        if (laidOut.lineCount <= 1) {
+            return text
+        }
+        /** The lines the balanced layout chose, without the spaces at their soft breaks. */
+        val lines: List<String> = (0 until laidOut.lineCount).map { line ->
+            text.substring(laidOut.getLineStart(line), laidOut.getLineEnd(line, visibleEnd = true)).trimEnd()
+        }
+        return lines.joinToString(separator = "\n")
     }
 
     /** Cuts a Shuffle folder name in the middle around an ellipsis, keeping its prefix whole and both ends balanced. */
@@ -230,4 +280,5 @@ internal fun deckLabelAnswers(
     val labels = remember(measurer, density, widthBeforeLayout) { DeckLabelsHost(measurer, density, widthBeforeLayout) }
     DeckLabels.heading.f = labels::heading
     DeckLabels.splitShuffleLabel.f = labels::splitShuffleLabel
+    DeckLabels.evenHeadline.f = labels::evenHeadline
 }
