@@ -70,7 +70,7 @@ private const val CAPTURE_TITLE: String = "Bright Tide"
 private const val CAPTURE_MODIFIED_MS: Long = 1_710_690_000_000L
 
 /** Zero bytes of padding block that give the invented file a plain size. */
-private const val CAPTURE_PADDING_BYTES: Int = 130_000
+private const val CAPTURE_PADDING_BYTES: Int = 13_000_000
 
 /** Other invented file names in the same folder, standing in the dimmed list. */
 private val OTHER_FILES: List<String> = listOf(
