@@ -77,11 +77,27 @@ and the listeners inside test files themselves.
 
 The shared library the decision names,
 `package/connection-between-a-client-and-its-server`,
-does not hold these states today.
-Its accept loop leaves on the first error (`core-rust/src/connection_listener_on_unix.rs:389-392`),
-sends nothing when it accepts (`core-rust/src/connection_listener_on_unix.rs:389-397`),
-and runs the handler in the accepting thread (`core-rust/src/connection_listener_on_unix.rs:397`).
-Its README says Windows has nothing yet (`core-rust/README.md:15-16`).
+holds part of these states today.
+It answers each accepted client before any read,
+`served`,
+`full` at its handler limit,
+or `ending` from a stopping server,
+and runs each handler on a thread of its own
+(`core-rust/src/connection_listener_on_unix.rs:535-699`).
+With no open file left it keeps one open file in reserve through `package/open-file-kept-in-reserve/core-rust`
+(`core-rust/src/connection_listener_on_unix.rs:467-499`):
+on `EMFILE` or `ENFILE` it gives the reserved file up,
+accepts one client,
+answers it `full` and turns its own number into the next reserve
+(`:579-616`).
+When another open took the freed number before that accept,
+it asks again after 50 ms,
+and the next accept that succeeds refuses that waiting client in words and keeps its number as the reserve
+(`:561-570`,
+`:581-592`).
+Any other accept error still ends the loop with its error (`:617-621`).
+A client that says nothing is given no bound by the library,
+and its README says Windows has nothing yet (`core-rust/README.md:24-25`).
 So "move onto the shared library" below is one change once the library's loop and its check hold these states;
 for the Windows listeners a Windows side of the library is needed first.
 
@@ -455,7 +471,7 @@ binary `monochromatic-browser-selector-server`
 (`Cargo.toml:20-22`).
 It listens through the shared connection library on an abstract Unix socket on Linux
 (`src/picker_server.rs:479-480`;
-`package/connection-between-a-client-and-its-server/core-rust/src/connection_listener_on_unix.rs:329-353`).
+`package/connection-between-a-client-and-its-server/core-rust/src/connection_listener_on_unix.rs:467-499`).
 Users:
 `monochromatic-browser-selector`,
 the desktop's link handler
@@ -480,14 +496,16 @@ active (`package/browser-selector/desktop-app/README.md:1-10`).
   Each connection gets an unbounded thread (`:241-253`),
   so a silent client holds one forever and receives nothing,
   while the accept loop in the library goes on
-  (`core-rust/src/connection_listener_on_unix.rs:397`).
+  (`core-rust/src/connection_listener_on_unix.rs:554-558`).
 - No open file left:
-  an accept error leaves the library's `serve` with an error
-  (`core-rust/src/connection_listener_on_unix.rs:389-392`);
+  the shared library answers `full` and keeps its reserve
+  (`core-rust/src/connection_listener_on_unix.rs:579-616`),
+  while any other accept error still leaves its `serve` with an error
+  (`core-rust/src/connection_listener_on_unix.rs:617-621`);
   the picker logs "accepting failed" and asks the event loop to leave
   (`src/picker_server_conversations.rs:267-270`).
   It never asks again,
-  and the client that failed to connect gets no line.
+  and a client that met such an error gets no line.
 - No further thread:
   the accepting thread is started with `std::thread::Builder::spawn`
   and its error ends the program
