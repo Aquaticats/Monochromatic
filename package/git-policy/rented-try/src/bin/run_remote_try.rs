@@ -11,7 +11,7 @@ use monochromatic_empty_home as _;
 use clap::Parser;
 /// Import the try itself,
 /// which rents the machine and judges the log.
-use git_policy_cli_container_tests::remote_try_run::run_try;
+use git_policy_rented_try::remote_try_run::run_try;
 /// Import the owned path the log folder is kept in.
 use std::path::PathBuf;
 /// Import the exit status `main` answers,

@@ -16,44 +16,6 @@ Two worktrees belong to this work:
   branch `feat/pants-build-checks-run-through-pants-test`,
   for the checks through Pants
 
-## The hook service answers before Claude Code stops waiting
-
-Why:
-[what happened on the first morning](../decision/one-standing-program-answers-the-hooks-of-claude-code.md#the-first-morning).
-
-A writer builds the repair
-(run `a-question-never-waits-for-a-busy-hook-worker`,
-branch `fix/claude-code-plugin-hooks-service-a-question-never-waits-for-a-busy-worker`).
-It has to bring:
-
-- an answer at the latest two seconds before the `timeout` of the settings,
-  counted from the arrival of a question
-- another worker when a question waits,
-  and four that are always ready
-- more threads for files (`UV_THREADPOOL_SIZE`),
-  and limits of the unit measured for that
-
-Its base,
-`fix/agent-harness-shared-shell-command-analyzer-guards-read-only-regular-files`,
-is finished and not on `main`:
-the guards open no named pipe any more,
-and a runbook says how to show that renamed Rust code still does the same.
-
-Then:
-
-1.  Read the change,
-    build the bundles of `guardrail` and `hooks-answered-by-one-service` again,
-    land both together.
-2.  Install the unit with the install program,
-    because its text changes,
-    and ask the live service once.
-3.  Run the check the Git session wrote for it,
-    `the_hooks_service_takes_a_new_hook_in_every_state`
-    in `package/test-harness/a-server-always-takes-connections-rust`.
-    It is marked `#[ignore]` because of one state:
-    with no free file Node itself takes a client and closes it without a word.
-    Decide then whether more is needed than the unit's limit for open files.
-
 ## Every check through Pants
 
 Why and in which order:
@@ -63,18 +25,18 @@ The branch has the one-line checks of 365 packages,
 the checks of the root,
 and a workflow that rents one machine for all of them
 (`.github/workflows/checks-through-pants-test.yml`).
-`main` has moved on by some 800 commits since its last merge.
 The programs that write the check lines are on the branch,
 in `doc/handover/programs-that-write-the-checks-for-pants/`.
 
-It waits for a machine image that has the desktop packages,
-the pinned tools and the Android tools together.
-The session that works on the Git wrapper and `mvm` writes when it has seen one;
-no big machine is rented before.
+Since 2027-01-02T07:36-05:00 a rented machine can have the desktop packages and the pinned tools together.
+`main` of that morning is merged,
+and the check lines are written anew
+(1,721 checks).
+A small machine with all needs of the checks is tried first,
+the Android tools among them.
 Then:
 
-1.  Merge `main`,
-    write the check lines anew and run their guard test.
+1.  Look at what the small machine has.
 2.  Run everything once on a machine with 64 processors,
     and a second time unchanged:
     the second run may start no check again.
@@ -127,12 +89,13 @@ and [the steps](core-exec-is-split-by-job.md#the-music-players-part-does-not-mov
 It begins when the alpha planned for 2027-01-02 is out.
 On 2027-01-02T07:43-05:00 it was not.
 
-## Copied functions are named at the commit
+## The night run of the ZFS tests
 
-The owner chose on 2027-01-02 to say it at the commit and to stop nothing.
-The Git session builds it.
-When it is installed:
-run it over a day of commits and read whether what it says is right.
+On 2027-01-02 two of its parts got no machine,
+because their names were too long for Google.
+They are numbered since 08:03 of that day.
+The run of the next night has to show both:
+`underlay_entry_immutable_guest_tests` and `zfs_removal_force_guest_lock_and_changes`.
 
 ## To remove when their time has come
 

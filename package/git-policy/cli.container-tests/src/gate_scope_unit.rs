@@ -48,7 +48,7 @@ pub use crate::gate_verdict_constants::GATE_EXIT_STATUS_MARKER;
 /// ```ts
 /// String(value);
 /// ```
-use crate::rented_options_javascript_text::javascript_number_to_string;
+use git_policy_rented_try::rented_options_javascript_text::javascript_number_to_string;
 /// Re-export the shared mutation engine's program constants.
 ///
 /// What:

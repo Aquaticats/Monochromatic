@@ -16,14 +16,8 @@
 
 /// Import the full host command outcome so the last-line reader can tell a missing machine from an empty log.
 use crate::guest_execution_program_runner::GuestHostCommandOutcome;
-/// Import the backend words record that spells the guest's push destination and the shared folder.
-use crate::guest_script_backend_words::GuestScriptBackendWords;
 /// Import the chosen guest record naming the guest and host log folder every log command addresses.
 use crate::guest_script_chosen_run::GuestChosen;
-/// Import the POSIX base-name helper so the pushed file's destination keeps the captured name.
-use crate::guest_script_host_paths::basename_posix;
-/// Import the POSIX join helper so the host-side log path is built the captured way.
-use crate::guest_script_host_paths::join_posix;
 /// Import the two-look check and sentence for a machine `mvm` says no longer stands.
 use crate::guest_script_machine_gone::{
     MachineAnswer,
@@ -31,16 +25,22 @@ use crate::guest_script_machine_gone::{
     guest_host_no_machine_words,
     machine_gone_sentence,
 };
+/// Import the backend words record that spells the guest's push destination and the shared folder.
+use git_policy_rented_try::guest_script_backend_words::GuestScriptBackendWords;
+/// Import the POSIX base-name helper so the pushed file's destination keeps the captured name.
+use git_policy_rented_try::guest_script_host_paths::basename_posix;
+/// Import the POSIX join helper so the host-side log path is built the captured way.
+use git_policy_rented_try::guest_script_host_paths::join_posix;
 /// Import the guest driver refusal type returned when a guest log call fails.
-use crate::guest_script_refusal::GuestScriptRefusal;
+use git_policy_rented_try::guest_script_refusal::GuestScriptRefusal;
 /// Import the host command request record the last-line reader runs through the runner.
-use crate::guest_script_step_ending::GuestHostCommandRequest;
+use git_policy_rented_try::guest_script_step_ending::GuestHostCommandRequest;
 /// Import the quiet command request record the push and discard steps run through the runner.
-use crate::guest_script_step_ending::GuestQuietCommandRequest;
+use git_policy_rented_try::guest_script_step_ending::GuestQuietCommandRequest;
 /// Import the logged step command request the pull step runs through the runner.
-use crate::guest_script_step_ending::GuestStepCommandRequest;
+use git_policy_rented_try::guest_script_step_ending::GuestStepCommandRequest;
 /// Import the host command bound the guest log commands run under.
-use crate::guest_script_time_bounds::HOST_COMMAND_TIMEOUT_MS;
+use git_policy_rented_try::guest_script_time_bounds::HOST_COMMAND_TIMEOUT_MS;
 
 /// What the guest's own `test -e` answer says about holding a file.
 ///

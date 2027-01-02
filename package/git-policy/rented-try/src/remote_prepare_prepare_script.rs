@@ -110,7 +110,7 @@ fn git_make_words() -> String {
 /// ```ts
 /// function headLinesOf(): string[]
 /// ```
-pub(crate) fn head_lines_of() -> Vec<String> {
+pub fn head_lines_of() -> Vec<String> {
     let mut lines: Vec<String> = vec![
         String::from("set -eu"),
         String::from("export DEBIAN_FRONTEND=noninteractive"),
@@ -120,7 +120,7 @@ pub(crate) fn head_lines_of() -> Vec<String> {
 }
 
 /// How many lines at the start of `package_lines_of` are the exports of the homes.
-pub(crate) const PACKAGE_EXPORT_LINES: usize = 3;
+pub const PACKAGE_EXPORT_LINES: usize = 3;
 
 /// What:
 ///  `package_lines_of` returns the lines that set the account's homes
@@ -133,7 +133,7 @@ pub(crate) const PACKAGE_EXPORT_LINES: usize = 3;
 /// ```ts
 /// function packageLinesOf(): string[]
 /// ```
-pub(crate) fn package_lines_of() -> Vec<String> {
+pub fn package_lines_of() -> Vec<String> {
     // One space-separated word list for the shell's `for`.
     let package_words: String = RENTED_MACHINE_PACKAGES.join(" ");
     return vec![
@@ -174,7 +174,7 @@ pub(crate) fn package_lines_of() -> Vec<String> {
 /// ```ts
 /// function machineRootLinesOf(): string[]
 /// ```
-pub(crate) fn machine_root_lines_of() -> Vec<String> {
+pub fn machine_root_lines_of() -> Vec<String> {
     return vec![
         format!("mkdir --parents {RENTED_MACHINE_ROOT}"),
         format!("chown {RENTED_MACHINE_ACCOUNT}:{RENTED_MACHINE_ACCOUNT} {RENTED_MACHINE_ROOT}"),
@@ -190,7 +190,7 @@ pub(crate) fn machine_root_lines_of() -> Vec<String> {
 /// ```ts
 /// function btrfsLinesOf(): string[]
 /// ```
-pub(crate) fn btrfs_lines_of() -> Vec<String> {
+pub fn btrfs_lines_of() -> Vec<String> {
     let btrfs_edits: [String; 2] = [
         String::from("scripts/config --module BTRFS_FS"),
         String::from("scripts/config --enable BTRFS_FS_POSIX_ACL"),
@@ -306,7 +306,7 @@ pub(crate) fn btrfs_lines_of() -> Vec<String> {
 /// ```ts
 /// function gitLinesOf(collectBeforeTheRelink: string): string[]
 /// ```
-pub(crate) fn git_lines_of(collect_before_the_relink: &str) -> Vec<String> {
+pub fn git_lines_of(collect_before_the_relink: &str) -> Vec<String> {
     let make_words: String = git_make_words();
     return vec![
         format!(
@@ -360,7 +360,7 @@ pub(crate) fn git_lines_of(collect_before_the_relink: &str) -> Vec<String> {
 /// ```ts
 /// function endLinesOf(): string[]
 /// ```
-pub(crate) fn end_lines_of() -> Vec<String> {
+pub fn end_lines_of() -> Vec<String> {
     return vec![
         format!(
             "chown --recursive {RENTED_MACHINE_ACCOUNT}:{RENTED_MACHINE_ACCOUNT} {RENTED_ACCOUNT_HOME}"
