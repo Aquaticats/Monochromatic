@@ -1418,6 +1418,73 @@ no timing change was made in this run.
   support or example code;
   later mends name their commits and checks under their items.
 
+## The generated round button against the old round button, 2027-01-01
+
+Unapproved and non-final.
+Written by Pi (model Writer) on 2027-01-01.
+The conditions were drawn from `b08dc106515` for the hand-written button
+and from this branch for the generated button,
+with only the capture test added to each:
+light and dark,
+100 and 200 percent text,
+phone (411 dp),
+narrow (320 dp),
+wide (851 dp),
+right to left,
+resting,
+pressed,
+focused,
+playing and paused,
+halfway through the opening,
+and opened,
+with invented names `Harbour` and `Night Tide`.
+The old pictures were compared with the new ones pair by pair.
+At 100 percent text the disc stands at the same place and size in every condition
+(56 dp,
+16 dp from the end edge and the foot,
+mirrored in right to left,
+in the left pane when two panes show),
+the fill and ink colours match in both schemes,
+the paused mark is pixel for pixel the same,
+and the letters stand within 1 dp of the old places.
+Mended:
+a keyboard focus on the generated button drew no ring,
+where the hand-written button drew its square indication;
+the host now gives the shared focus rings the window's input mode,
+as the folder picker and Search hosts already did,
+and the ring hugs the disc round where the old indication was square
+(`DeckButtonWiringTest.aKeyboardFocusShowsTheRoundRingAroundTheButton`,
+red in `2a7c705a213`,
+green after `5afc09c2171`).
+Left for the owner,
+because they come from the shared file's own look:
+- At 200 percent text the disc grows to 92 dp against the old fixed 56 dp,
+  and its letters grow with it (ink 35 dp high against 21 dp),
+  because the shared button sizes itself by its letter box;
+  an existing test asks for the growth.
+  Picture (old left,
+  new right):
+  `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/round-button-old-left-new-right-disc-at-200-percent.webp`.
+- Halfway through the opening the shared card already stands clamped inside the window at its open place,
+  where the old deck travelled rigidly and was cut by its growing circle
+  (the visible deck starts at y 162 dp against the card top at y 135 dp in the same frame),
+  because the shared file keeps the card inside the window.
+  Picture (old left,
+  new right):
+  `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/round-button-old-left-new-right-halfway-through-opening.webp`.
+- A press tints the disc by the shared state layer
+  (the centre fill is darker by 25 in each channel),
+  where the old button drew no pressed tint in the capture,
+  and the resting shadow is softer and 2 dp wider;
+  both are the shared file's state layer and shadow.
+The opened card's top edge is the shared 1 dp outlineVariant line in both schemes,
+and its height follows the deck inside it,
+which the player panel comparison covers;
+at phone width the generated deck content stands 24 dp shorter (295 dp against 319 dp),
+at narrow width 55 dp taller (374 dp against 319 dp),
+and at 200 percent text its mode control stacks in one column
+where the old deck kept two rows and cut `Shuffle Harbour` to `Shuffle H...r`.
+
 ## Disagreement with the brief
 
 - The brief said the generator still refuses `AppWindow` because of Slint's logo.
