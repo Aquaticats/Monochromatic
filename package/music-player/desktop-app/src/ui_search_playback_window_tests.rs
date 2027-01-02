@@ -27,7 +27,6 @@ use std::time::{
 use i_slint_backend_testing::{
     AccessibleRole,
     ElementHandle,
-    ElementQuery,
 };
 use music_player::command::Update;
 use music_player::keymap::ShortcutAction;

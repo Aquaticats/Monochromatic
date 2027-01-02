@@ -604,8 +604,13 @@ fn scrolling_the_rail_by_hand_works_and_leaves_the_names_alone() {
 #[test]
 fn the_rail_cell_a_listener_meets_is_the_whole_48_px_cell() {
     let app = window_with_letters(SHORT_HEIGHT);
-    // Z stands on the rail of a short window while its folders are out of view.
-    let chosen: char = 'Z';
+    let before = drawn_state(&app);
+    let chosen = before
+        .cells
+        .keys()
+        .copied()
+        .find(|letter| return !before.letters_in_view.contains(letter))
+        .expect("a letter on the rail whose folders are out of view");
     let chosen_label = chosen.to_string();
     let spoken: Vec<(String, (f32, f32, f32, f32))> = with_role(&app, AccessibleRole::RadioButton)
         .iter()
