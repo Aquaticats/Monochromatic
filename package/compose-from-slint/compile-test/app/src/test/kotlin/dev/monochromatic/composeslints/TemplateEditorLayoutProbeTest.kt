@@ -57,14 +57,21 @@ class TemplateEditorLayoutProbeTest {
             }
         }
         composeTestRule.waitForIdle()
+        fun bound(tag: String) = composeTestRule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val before = sizes(state)
-        val supportBefore = composeTestRule.onNodeWithTag("support-area", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val supportBefore = bound("support-area")
+        val fieldFoldBefore = bound("field-fold")
+        val bodyBefore = bound("body")
+        val headingFoldBefore = bound("fields-heading-fold")
         val headingBefore = composeTestRule.onNodeWithText("Fields", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         composeTestRule.runOnIdle { state.hasHelp.set(true) }
         composeTestRule.waitForIdle()
         val after = sizes(state)
-        val supportAfter = composeTestRule.onNodeWithTag("support-area", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val supportAfter = bound("support-area")
+        val fieldFoldAfter = bound("field-fold")
+        val bodyAfter = bound("body")
+        val headingFoldAfter = bound("fields-heading-fold")
         val headingAfter = composeTestRule.onNodeWithText("Fields", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        throw AssertionError("BEFORE $before support=$supportBefore heading=$headingBefore\nAFTER $after support=$supportAfter heading=$headingAfter")
+        throw AssertionError("BEFORE $before support=$supportBefore fieldFold=$fieldFoldBefore body=$bodyBefore headingFold=$headingFoldBefore heading=$headingBefore\nAFTER $after support=$supportAfter fieldFold=$fieldFoldAfter body=$bodyAfter headingFold=$headingFoldAfter heading=$headingAfter")
     }
 }
