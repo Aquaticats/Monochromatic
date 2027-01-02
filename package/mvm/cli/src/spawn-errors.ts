@@ -222,6 +222,72 @@ export class CommandTimedOutError extends Error {
 
 //endregion Errors
 
+//region Recognizing a command too long for one argument
+
+/**
+ Error code the operating system reports when one process argument is longer
+ than it may be.
+ */
+const ARGUMENT_TOO_LONG_CODE = 'E2BIG';
+
+/**
+ A command's words are longer than the operating system passes as one process
+ argument.
+
+ @example
+ ```ts
+ try {
+   await runCommand({ args: [longWord], executable: 'ssh' });
+ }
+ catch (error) {
+   if (error instanceof CommandArgumentTooLongError) console.error(error.message);
+ }
+ ```
+ */
+export class CommandArgumentTooLongError extends Error {
+  /**
+   Builds the refusal for one command argument too long for the operating system.
+   */
+  constructor() {
+    super('the command is longer than one argument may be: the operating system refused to start it with an argument that long',);
+    this.name = 'CommandArgumentTooLongError';
+  }
+}
+
+/**
+ Checks whether a caught spawn failure means one process argument was too long.
+ Covers the error `node:child_process` emits and a `nano-spawn` error, which carries it as its cause.
+
+ @param error - Value caught from a failed spawn
+
+ @returns Whether the operating system refused an argument as too long
+
+ @example
+ ```ts
+ try {
+   await nanoSpawn('ssh', [longWord]);
+ }
+ catch (error) {
+   if (isArgumentTooLong(error)) throw new CommandArgumentTooLongError();
+ }
+ ```
+ */
+export function isArgumentTooLong(error: unknown,): boolean {
+  if (hasErrorCode({
+    error,
+    code: ARGUMENT_TOO_LONG_CODE,
+  },))
+    return true;
+  if (!isRecord(error,))
+    return false;
+  return hasErrorCode({
+    error: error.cause,
+    code: ARGUMENT_TOO_LONG_CODE,
+  },);
+}
+
+//endregion Recognizing a command too long for one argument
+
 //region Recognizing a missing executable
 
 /**

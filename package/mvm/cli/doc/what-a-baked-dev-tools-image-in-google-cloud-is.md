@@ -126,6 +126,9 @@ which is why the made-at time in the label is milliseconds and not an ISO timest
    it reads the folder's own file and says so.
    The CachyOS bake reads the checkout's own file,
    since its create compares recipe digests.
+   When a fresh stored image of the bake's system already carries that digest,
+   the bake logs one line saying no bake is needed and ends at once,
+   making no machine.
    An image baked before the daily lock update still holds the earlier releases
    until it expires,
    so a machine can find the Rust toolchain one day behind
@@ -160,7 +163,14 @@ which is why the made-at time in the label is milliseconds and not an ISO timest
    `/root/.ssh/authorized_keys`),
    and `cloud-init clean --logs --seed` when `cloud-init` is present,
    then runs `sync`.
-9. The clearing script's last line halts the guest
+9. The clearing script prints its start marker
+   (`mvm dev tools: clearing the bake machine`) before it clears anything.
+   A connection that closes after that marker may have closed
+   because the guest began to halt,
+   so the bake goes on to the halt wait below.
+   A connection that closes before that marker never reached the guest,
+   so the bake stops at once instead of waiting for a halt that cannot come.
+   The clearing script's last line halts the guest
    (`systemctl halt`),
    and the bake reads the first serial port
    (`gcloud compute instances get-serial-port-output <name> --port=1`)
@@ -305,7 +315,9 @@ Compute Engine deletes both at the end.
   so an image label such as `mvm-image-made-at` never stands on the disk.
   A refused stored image falls back to the plain family with one line and starts one bake;
   no image starts the detached `mvm-gcloud-stored-image-bake` unit,
-  and an image of another recipe starts one bake with a line saying why.
+  and an image of another recipe starts one bake with a line saying why,
+  that its guest preparation installs the missing dev tools on the machine,
+  and that the bake ends at once when a fresh stored image already carries the bake's own recipe.
   In its own zone a kept template disk still wins over any image.
   When that zone has no machine to rent,
   the machine in another zone starts from the stored image and builds no tools again.
@@ -559,3 +571,57 @@ with the recipe digest `83ff62a7a6a3…`:
   and a create and `update` are what removes an expired image.
   Both use the sweep that ran here;
   `update` itself met no expired image in this run.
+
+## The slow bakes of 2027-01-01 and when the clearing connection fails
+
+Status:
+read from the bake unit's journal (`mvm-gcloud-stored-image-bake.service`) for the runs of 2026-12-31 to 2027-01-01,
+masked as here (no project name,
+address or account);
+the code named is this checkout's.
+Every quoted time is that journal's own.
+
+No step of those runs waited out a 30-minute limit:
+no `timeout 1740` stands in the bake's code path,
+and the journal shows no 29-to-30-minute silent gap in any run.
+The two runs of about thirty minutes were slow work,
+not a wait:
+
+- the run of 2027-01-01T20:06:54-05:00 in one European zone
+  and the run of 2027-01-01T23:12:57-05:00 in the same zone are the two of about thirty minutes;
+  the fast runs beside them stood in North American and Asian zones;
+- in each of the two,
+  compiling Git took about twice as long
+  as in the fast run of 2027-01-01T20:48:13-05:00
+  (the same 570 `CC` lines in 463 and 449 seconds against 225 seconds),
+  and building `cargo-shadow` from `main` took 666 and 624 seconds against 418 seconds there;
+- the recipe itself,
+  not a wait after it,
+  fills those runs:
+  the gaps sit between the recipe's own step lines,
+  with `CC` lines arriving throughout,
+  so the guest was working,
+  only slower in that zone.
+
+The failed run of 2027-01-01T20:06:54-05:00 failed at the clearing step,
+and that failure is repaired:
+
+- its recipe finished at 20:33:08-05:00,
+  then the clearing step printed `Connection timed out during banner exchange` at 20:33:33-05:00,
+  before any clearing output,
+  so the script never reached the guest;
+- the bake still went on to wait for the halt
+  and gave up 189 seconds later (20:36:43)
+  with `did not report on its serial console that it had halted within 180000ms`:
+  a wait for a halt that could never come,
+  because nothing had told the guest to halt;
+- the repair is the start marker of step 9 above:
+  a clearing connection that closes before the marker now ends the bake at once with that sentence,
+  and only a connection that closes after the marker goes on to the halt wait.
+
+The successful run of 2027-01-01T23:12:57-05:00 (ended well at 23:43) saw the same clearing banner text
+(`WARNING:` about NumPy,
+then `Running as unit:`) and its halt wait ended in 8 seconds;
+no banner-exchange timeout stands in its journal.
+Whether only a real bake in that zone separates its slower processors from a neighbour's load is left open:
+no real bake was started for this finding.

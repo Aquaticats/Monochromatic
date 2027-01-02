@@ -260,6 +260,71 @@ await describe({
       },
     },),
     it({
+      name: 'the AWS bake ends at once with one line and bakes nothing when the newest stored image is already from its recipe',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          sandbox,
+          world: awsWorldOf(),
+        },);
+        /**
+         Time the stored image was made, an hour before now.
+         */
+        const madeAtMs = Date.now() - 3_600_000;
+        await putStandInAwsImage({
+          image: {
+            imageId: 'ami-fresh',
+            name: 'mvm-devtools-fresh',
+            snapshotIds: ['snap-fresh',],
+            state: 'available',
+            tags: imageTags(madeAtMs,),
+          },
+          region: 'us-east-1',
+          stateDirectory: made.state,
+        },);
+        /**
+         Worker run in its own process.
+         */
+        const child: ChildProcess = startProcess(
+          MVM_UNDER_TEST.program,
+          [
+            ...MVM_UNDER_TEST.words,
+            '--internal-aws-bake',
+            JSON.stringify({ region: 'us-east-1', },),
+          ],
+          {
+            env: checkedSandboxEnvironment({
+              env: made.env,
+              home: made.sandbox.home,
+            },),
+            stdio: [
+              'ignore',
+              'pipe',
+              'pipe',
+            ],
+          },
+        );
+        /**
+         Both streams the worker wrote.
+         */
+        let output = '';
+        child.stdout?.on('data', (chunk: Buffer,) => {
+          output += chunk.toString('utf8',);
+        },);
+        child.stderr?.on('data', (chunk: Buffer,) => {
+          output += chunk.toString('utf8',);
+        },);
+        const closed = once(child, 'close',);
+        const result: readonly unknown[] = await closed;
+        expect(result[0],).toBe(0,);
+        expect(output,).toContain('no bake is needed');
+        expect(await callsOperation(made, 'create-image',),).toEqual([],);
+        expect(
+          await filesIn(join(made.state, 'images', 'us-east-1',)),
+        ).toEqual(['ami-fresh',],);
+      },
+    },),
+    it({
       name: 'create boots the stored image of this recipe and starts no bake',
       fn: async () => {
         await using sandbox = await createSandbox({},);
