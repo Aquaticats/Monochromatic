@@ -240,10 +240,6 @@ pub(super) fn control_thread(
     //           open, or nothing when it could not be opened.
     // Why:      When the process reaches its open-file limit an accept fails; closing this
     //           descriptor frees room to accept one client and tell it the session is busy.
-    // What:     Open the reserve, close it, and open it again.
-    // Why:      Closing the low descriptor lowers the kernel's next-free-descriptor hint,
-    //           so a free number left below it by the launcher is allocated again.
-    drop(File::open("/dev/null"));
     let mut reserve: Option<File> = File::open("/dev/null").ok();
     loop {
         // What:     `listener.accept()` blockingly returns the next connection.
