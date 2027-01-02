@@ -142,6 +142,24 @@ import androidx.compose.ui.test.hasContentDescription
 // ```
 import androidx.compose.ui.test.hasText
 
+// What:     `import androidx.compose.ui.test.onAllNodesWithText` waits for the loading words to leave.
+// Why:      The notice read finishes only after the test completes its gate.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { onAllNodesWithText } from 'compose/ui/test';
+// ```
+import androidx.compose.ui.test.onAllNodesWithText
+
+// What:     `import androidx.compose.ui.test.onRoot` reads the whole drawn window picture.
+// Why:      The Licenses title's pixels are read from that picture before and after loading.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { onRoot } from 'compose/ui/test';
+// ```
+import androidx.compose.ui.test.onRoot
+
 // What:     `import androidx.compose.ui.test.junit4.v2.createComposeRule` runs each case in an empty activity.
 // Why:      The real player host is rendered through Compose under Robolectric.
 //
@@ -169,6 +187,33 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 // import { performClick } from 'compose/ui/test';
 // ```
 import androidx.compose.ui.test.performClick
+
+// What:     `import androidx.compose.ui.test.captureToImage` takes the drawn window picture of a case.
+// Why:      The cases compare the title region's pixels before and after the loading cover leaves.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { captureToImage } from 'compose/ui/test';
+// ```
+import androidx.compose.ui.test.captureToImage
+
+// What:     `import androidx.compose.ui.graphics.toArgb` turns a drawn pixel into one comparable integer.
+// Why:      The title region is compared pixel by pixel before and after the Licenses loading cover leaves.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { toArgb } from 'compose/ui/graphics';
+// ```
+import androidx.compose.ui.graphics.toArgb
+
+// What:     `import androidx.compose.ui.graphics.toPixelMap` reads the drawn picture as a grid of pixels.
+// Why:      Only the drawn picture shows whether the loading cover paints over the title's lower part.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { toPixelMap } from 'compose/ui/graphics';
+// ```
+import androidx.compose.ui.graphics.toPixelMap
 
 // What:     `import androidx.compose.ui.test.performScrollTo` scrolls the Settings list to a row below the fold.
 // Why:      The Licenses row stands at the foot of the list and may need scrolling at doubled text.
@@ -297,6 +342,16 @@ import dev.monochromatic.musicplayer.ReportingAudioEngine
 // ```
 import dev.monochromatic.musicplayer.SessionStore
 
+// What:     `import dev.monochromatic.musicplayer.core.LICENSES_LOADING_TEXT` names the words drawn while the notices
+//           are still read.
+// Why:      The test waits until those words leave after the notice read is let through.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { LICENSES_LOADING_TEXT } from 'dev.monochromatic.musicplayer/core';
+// ```
+import dev.monochromatic.musicplayer.core.LICENSES_LOADING_TEXT
+
 // What:     `import dev.monochromatic.musicplayer.core.TemplateKind` names the two template rows.
 // Why:      The case saves one template's text before the list is drawn.
 //
@@ -332,6 +387,25 @@ import dev.monochromatic.musicplayer.playerTheme
 // import { wholeWindowFromSlintIsOn } from 'dev.monochromatic.musicplayer';
 // ```
 import dev.monochromatic.musicplayer.wholeWindowFromSlintIsOn
+
+// What:     `import kotlinx.coroutines.CompletableDeferred` holds the Licenses notice read open until the test
+//           releases it.
+// Why:      The loading cover must be on the picture while the title's whole drawn pixels are checked.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { CompletableDeferred } from 'kotlinx/coroutines';
+// ```
+import kotlinx.coroutines.CompletableDeferred
+
+// What:     `import kotlin.math.roundToInt` rounds a measured dp edge to a picture pixel.
+// Why:      The title's whole box is converted to the picture grid before its pixels are read.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { roundToInt } from 'kotlin/math';
+// ```
+import kotlin.math.roundToInt
 
 // What:     `import org.junit.After` registers the hook that restores the window switch.
 // Why:      Other cases in the same process read the shared switch.
@@ -453,6 +527,24 @@ private const val EDGE_SLACK_DP: Float = 1f
 // ```
 private const val SETTINGS_TITLE: String = "Settings"
 
+// What:     `private const val FIXTURE_NOTICE` is the invented notice text the gated Licenses read returns.
+// Why:      The page has a notice to list once the loading cover leaves.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const FIXTURE_NOTICE = "Fixture notice for the title case.\n";
+// ```
+private const val FIXTURE_NOTICE: String = "Fixture notice for the title case.\n"
+
+// What:     `private const val LOADING_WAIT_MS` bounds how long the case waits for the notice read to finish.
+// Why:      The test gate completes on the test thread, and a lost wakeup must fail rather than hang.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const LOADING_WAIT_MS = 5000;
+// ```
+private const val LOADING_WAIT_MS: Long = 5_000L
+
 // What:     `private const val PAGE_TITLES` names the six pages a wide Settings window opens, in the order the cases
 //           press their rows.
 // Why:      Each page's title is checked beside the word Settings.
@@ -492,6 +584,9 @@ class WideSettingsPageTitlesWiringTest {
     /** View of the composition that receives the dispatched window insets. */
     private lateinit var view: View
 
+    /** Gate the Licenses notice read waits on, so the loading cover stays drawn while the test looks. */
+    private val noticesGate: CompletableDeferred<String> = CompletableDeferred()
+
     /** Switches the host to the generated window and saves the template its rows read. */
     @Before
     fun useTheGeneratedWindow() {
@@ -525,6 +620,7 @@ class WideSettingsPageTitlesWiringTest {
                         controller = controller,
                         feedback = FeedbackHostState(),
                         onChooseFolder = { },
+                        readLicenseNotices = { noticesGate.await() },
                     )
                 }
             }
@@ -582,6 +678,30 @@ class WideSettingsPageTitlesWiringTest {
     /** The vertical centre of [place] in dp. */
     private fun centreY(place: DpRect): Float = (place.top.value + place.bottom.value) / 2f
 
+    /** Reads the drawn pixels inside [place] from the window picture, in row order. */
+    private fun pixelsOf(place: DpRect): List<Int> {
+        /** Picture of the whole window the case draws. */
+        val picture = composeTestRule.onRoot().captureToImage().toPixelMap()
+        /** Device pixels per logical pixel of this window. */
+        val density: Float = composeTestRule.density.density
+        /** Left edge of the region in picture pixels. */
+        val left: Int = (place.left.value * density).roundToInt().coerceIn(0, picture.width - 1)
+        /** Top edge of the region in picture pixels. */
+        val top: Int = (place.top.value * density).roundToInt().coerceIn(0, picture.height - 1)
+        /** Right edge of the region in picture pixels, at least one column after the left edge. */
+        val right: Int = (place.right.value * density).roundToInt().coerceIn(left + 1, picture.width)
+        /** Bottom edge of the region in picture pixels, at least one row after the top edge. */
+        val bottom: Int = (place.bottom.value * density).roundToInt().coerceIn(top + 1, picture.height)
+        /** Every pixel of the region, in row order, as ARGB integers. */
+        val pixels: MutableList<Int> = mutableListOf()
+        for (y in top until bottom) {
+            for (x in left until right) {
+                pixels += picture[x, y].toArgb()
+            }
+        }
+        return pixels
+    }
+
     /**
      * Opens every page by its row and records why a page title fails beside Settings: not whole (clipped smaller than
      * unclipped), not on Settings' line, or with a status bar moved by another amount than the bar.
@@ -623,6 +743,23 @@ class WideSettingsPageTitlesWiringTest {
             val offLine: Float = centreY(whole) - settingsLine
             if (offLine > EDGE_SLACK_DP || offLine < -EDGE_SLACK_DP) {
                 problems += "$pageTitle title is not on Settings' line: ${describe("title", whole)}; ${describe("Settings", settingsWhole)}; off by $offLine dp"
+            }
+            if (pageTitle == "Licenses") {
+                composeTestRule.waitUntil(timeoutMillis = LOADING_WAIT_MS) {
+                    composeTestRule.onAllNodesWithText(LICENSES_LOADING_TEXT).fetchSemanticsNodes().isNotEmpty()
+                }
+                /** Pixels of the title box while the loading cover still stands over the page. */
+                val loadingPixels: List<Int> = pixelsOf(whole)
+                noticesGate.complete(FIXTURE_NOTICE)
+                composeTestRule.waitUntil(timeoutMillis = LOADING_WAIT_MS) {
+                    composeTestRule.onAllNodesWithText(LICENSES_LOADING_TEXT).fetchSemanticsNodes().isEmpty()
+                }
+                composeTestRule.waitForIdle()
+                /** Pixels of the same title box once the loading cover has left. */
+                val loadedPixels: List<Int> = pixelsOf(titleNode(pageTitle).getUnclippedBoundsInRoot())
+                if (loadingPixels != loadedPixels) {
+                    problems += "$pageTitle title is painted over while loading: ${describe("title", whole)} differs from the loaded picture"
+                }
             }
             dispatchStatusBar(0f)
             /** The same page title after the status bar is removed. */
