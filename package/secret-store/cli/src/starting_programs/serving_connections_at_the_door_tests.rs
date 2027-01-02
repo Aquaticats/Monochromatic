@@ -457,7 +457,7 @@ fn serves_as_the_door_with_no_free_file() {
     let (_pid_hold, pid_reader) = UnixStream::pair().expect("a pidfd stand-in is made");
     let pidfd: OwnedFd = pid_reader.into();
     thread::spawn(move || {
-        let _ = serve_the_door(port, listener, pidfd, channel_outer);
+        let _ = serve_the_door(port, listener, pidfd, channel_outer, A_PLACE_IS_WAITED_FOR);
     });
     thread::sleep(Duration::from_millis(100));
     let temporary = folder.join("ready.tmp");
@@ -592,6 +592,18 @@ const STATE_TEST_FOLDER_VARIABLE: &str = "SR_DOOR_STATE_TEST_FOLDER";
 /// const STATE_TEST_NAME_VARIABLE = 'SR_DOOR_STATE_TEST_STATE';
 /// ```
 const STATE_TEST_NAME_VARIABLE: &str = "SR_DOOR_STATE_TEST_STATE";
+
+/// What:
+/// How long the doors of these tests let a program wait for a free place.
+/// Why:
+/// The real bound would be waited out by the test of the full door,
+/// and this one is well below the time a client waits here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_PLACE_IS_WAITED_FOR = 1_000;
+/// ```
+const A_PLACE_IS_WAITED_FOR: Duration = Duration::from_secs(1);
 
 /// What:
 /// How many open files the child door allows itself in the capacity and open-file states.
@@ -925,7 +937,7 @@ fn serves_the_door_as_a_child_in_a_state() {
             let (_pid_hold, pid_reader) = UnixStream::pair().expect("a pidfd stand-in is made");
             let pidfd: OwnedFd = pid_reader.into();
             thread::spawn(move || {
-                let _ = serve_the_door(port, listener, pidfd, channel_outer);
+                let _ = serve_the_door(port, listener, pidfd, channel_outer, A_PLACE_IS_WAITED_FOR);
             });
             write_the_ready_file(&folder, port);
             loop {
@@ -940,7 +952,7 @@ fn serves_the_door_as_a_child_in_a_state() {
             let (_pid_hold, pid_reader) = UnixStream::pair().expect("a pidfd stand-in is made");
             let pidfd: OwnedFd = pid_reader.into();
             write_the_ready_file(&folder, port);
-            let _ = serve_the_door(port, listener, pidfd, channel_outer);
+            let _ = serve_the_door(port, listener, pidfd, channel_outer, A_PLACE_IS_WAITED_FOR);
         }
         "open-file" => {
             set_open_file_limit(STATE_TEST_OPEN_FILES);
@@ -950,7 +962,7 @@ fn serves_the_door_as_a_child_in_a_state() {
             let (_pid_hold, pid_reader) = UnixStream::pair().expect("a pidfd stand-in is made");
             let pidfd: OwnedFd = pid_reader.into();
             thread::spawn(move || {
-                let _ = serve_the_door(port, listener, pidfd, channel_outer);
+                let _ = serve_the_door(port, listener, pidfd, channel_outer, A_PLACE_IS_WAITED_FOR);
             });
             let steady_threads: usize = count_threads(std::process::id());
             let probe_address: SocketAddr = format!("127.0.0.1:{port}")
@@ -1017,7 +1029,7 @@ fn serves_the_door_as_a_child_in_a_state() {
             let (pid_hold, pid_reader) = UnixStream::pair().expect("a pidfd stand-in is made");
             let pidfd: OwnedFd = pid_reader.into();
             let served = thread::spawn(move || {
-                let _ = serve_the_door(port, listener, pidfd, channel_outer);
+                let _ = serve_the_door(port, listener, pidfd, channel_outer, A_PLACE_IS_WAITED_FOR);
             });
             write_the_ready_file(&folder, port);
             let mut byte = [0u8; 1];

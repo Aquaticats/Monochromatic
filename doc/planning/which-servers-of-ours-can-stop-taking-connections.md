@@ -197,9 +197,12 @@ active (`package/secret-store/cli/README.md:1-6`).
   so a stuck service task does not stop another client being accepted.
 - Silent or partial clients,
   and a full door:
-  the accept loop always polls its listener,
-  and a client beyond the bound of `most_connections` is taken and answered
-  `503 Service Unavailable` with the one plain line `REFUSAL_SENTENCE` and then closed
+  with every place of `most_connections` taken,
+  the next client waits in the listener's queue for a free place,
+  because a package manager opens many connections at once and a refused one fails its install.
+  After `FREE_PLACE_LIMIT` of 15 s without one
+  it is taken and answered `503 Service Unavailable`
+  with the one plain line `REFUSAL_SENTENCE` and then closed
   (`src/starting_programs/serving_connections_at_the_door.rs:452-456`,
   `src/starting_programs/a_request_at_the_door.rs:386-401`).
   A connected silent client is dropped with `400 Bad Request` only after the 10 s `read_headers` bound

@@ -126,6 +126,7 @@ use std::time::{
 /// ```
 use crate::starting_programs::limits_of_the_door::{
     ACCEPT_ERROR_PAUSE,
+    FREE_PLACE_PAUSE,
     REFUSED_REQUEST_LIMIT,
     WAITING_LIMIT,
     most_connections_at_once,
@@ -183,13 +184,14 @@ use crate::telling_the_person::lines_for_a_person::remark;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function serveTheDoor(port: number, listener: Server, pidfd: number, channel: Socket): Promise<void>;
+/// async function serveTheDoor(port: number, listener: Server, pidfd: number, channel: Socket, aPlaceIsWaitedFor: number): Promise<void>;
 /// ```
 pub(super) fn serve_the_door(
     port: u16,
     listener: TcpListener,
     pidfd: OwnedFd,
     channel: UnixStream,
+    a_place_is_waited_for: Duration,
 ) -> io::Result<()> {
     // What:
     // The address of the service on this computer.
@@ -306,6 +308,16 @@ pub(super) fn serve_the_door(
     // ```
     let mut next_connection: u64 = 0;
     // What:
+    // Since when a program waits while every place is taken.
+    // Why:
+    // The wait for a free place has a bound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let fullSince: number | undefined;
+    // ```
+    let mut full_since: Option<Instant> = None;
+    // What:
     // The two things the door waits for.
     // Why:
     // A new connection,
@@ -358,6 +370,26 @@ pub(super) fn serve_the_door(
             break;
         }
         if polls[0].revents & libc::POLLIN == 0 {
+            continue;
+        }
+        // What:
+        // With every place taken,
+        // the next program waits in the listener's queue until a place is free.
+        // Why:
+        // A package manager opens many connections at once,
+        // and a refused one fails its install while a waiting one only comes later.
+        // The wait has a bound,
+        // so nobody waits for ever.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (active < mostConnections) fullSince = undefined;
+        // else if (now - (fullSince ??= now) < aPlaceIsWaitedFor) { await sleep(FREE_PLACE_PAUSE); continue; }
+        // ```
+        if active.load(Ordering::SeqCst) < most_connections {
+            full_since = None;
+        } else if full_since.get_or_insert_with(Instant::now).elapsed() < a_place_is_waited_for {
+            std::thread::sleep(FREE_PLACE_PAUSE);
             continue;
         }
         // What:
@@ -443,16 +475,16 @@ pub(super) fn serve_the_door(
         };
         let _ = program.set_nodelay(true);
         // What:
-        // Whether all the door's places are taken.
+        // Whether every place is still taken after the whole wait.
         // Why:
-        // A client beyond the bound hears the door is full instead of waiting in silence.
+        // Then this program hears that,
+        // instead of waiting in silence.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const full = active >= mostConnections;
+        // if (fullSince !== undefined && active >= mostConnections) { refuse(program); continue; }
         // ```
-        let full: bool = active.load(Ordering::SeqCst) >= most_connections;
-        if full {
+        if full_since.is_some() && active.load(Ordering::SeqCst) >= most_connections {
             let _ = take_the_request_and_refuse(&mut program, REFUSED_REQUEST_LIMIT);
             continue;
         }

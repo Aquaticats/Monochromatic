@@ -74,6 +74,31 @@ pub(super) const LONGEST_SERVICE_ANSWER: usize = 16 * 1024;
 pub const WAITING_LIMIT: Duration = Duration::from_secs(10);
 
 /// What:
+/// How long a program waits for a place while every place of the door is taken.
+/// Why:
+/// A connection that says nothing gives its place back after `WAITING_LIMIT`,
+/// so waiting a little longer than that finds one,
+/// unless all of them are really used.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FREE_PLACE_LIMIT = WAITING_LIMIT + 5_000;
+/// ```
+pub(super) const FREE_PLACE_LIMIT: Duration = Duration::from_secs(WAITING_LIMIT.as_secs() + 5);
+
+/// What:
+/// How long the door sleeps between two looks for a free place.
+/// Why:
+/// It looks only while a program waits,
+/// and it still notices quickly that the container has ended.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FREE_PLACE_PAUSE = 20;
+/// ```
+pub(super) const FREE_PLACE_PAUSE: Duration = Duration::from_millis(20);
+
+/// What:
 /// How long the door pauses after an accept that failed for another reason than an interruption.
 /// Why:
 /// A connection that ended before it was accepted,
