@@ -1886,17 +1886,23 @@ stage holds now,
 under the source's own rules,
 each whole ignored directory as one name and each ignored file by itself,
 and whether the index equals `HEAD` and no tracked file differs from the index);
-then follow `git clean --force -d` (untracked files that no ignore rule covers,
+then follows `git clean --force -d -- :(top,literal)<path>` over exactly the untracked paths that listing named
+(untracked files that no ignore rule covers,
 and empty untracked directories,
 go;
 ignored files stay),
+one literal pathspec per path in as many starts as the command-line bound needs,
+and no clean starts at all when the listing named none,
 and `git read-tree --reset -u <new commit>` (the index and the tracked files become the new commit's tree,
 rewriting exactly the paths whose files or entries differ).
-`git clean` still runs and computes its own removal set;
-the listings above are not that set,
-because one collapses a wholly untracked folder,
-names no empty folder below one,
-and status drops a folder it could not read.
+The listing is not by itself the removal set below a collapsed folder,
+because it collapses a wholly untracked folder and names no empty folder below one;
+with that folder as the pathspec argument `git clean` walks the folder itself,
+removes its untracked files and its empty folders,
+and keeps an ignored file inside it and a repository inside it whole,
+so the tree it leaves is the same one a clean over everything leaves
+(control `a_restore_cleans_only_the_listed_paths_and_leaves_the_tree_a_whole_clean_leaves`
+beside a whole-tree clean on the same shapes).
 This does not promise a quicker add:
 over one worktree the file questions fell from 76,767 to 76,591 `newfstatat`;
 its gain is that a folder holding only ignored files is named by its file alone,

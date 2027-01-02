@@ -66,7 +66,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::{
     StageQuestions,
     arguments_in_stage,
-    stage_questions,
+    stage_status_questions,
 };
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_ladder_target::{
     Target,
@@ -295,11 +295,17 @@ pub(crate) fn restore_dirty_carrying(
     let questions: &StageQuestions = match questions_before {
         Some(found) => found,
         None => {
-            freshly_asked = stage_questions(context, target, stage)?;
+            let (ignored, tracked_agrees): (Vec<Vec<u8>>, bool) =
+                stage_status_questions(context, target, stage)?;
+            freshly_asked = StageQuestions {
+                untracked: Vec::new(),
+                ignored,
+                tracked_agrees,
+                asked_at: None,
+            };
             &freshly_asked
         }
     };
-    let _untracked: Vec<Vec<u8>> = questions.untracked.clone();
     let carried: Vec<Vec<u8>> = questions.ignored.clone();
     let tracked_agrees: bool = questions.tracked_agrees;
     // The `clean` carries no `--quiet`, and what it says ("Removing notes.txt" for each untracked file of the stage) is about
