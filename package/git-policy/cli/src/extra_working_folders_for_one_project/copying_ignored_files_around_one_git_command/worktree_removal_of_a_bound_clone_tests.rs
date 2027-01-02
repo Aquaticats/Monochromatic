@@ -4259,6 +4259,18 @@ fn git_starts_of(
 const STATS_OF_ONE_FILE_IN_THE_PROOF: usize = 4;
 
 /// What:
+///  The most Git programs one removal of a mounted clean clone starts:
+///  its own references,
+///  the objects behind them,
+///  the references of the repository,
+///  the commits none of them reaches,
+///  and the untracked files.
+/// Why:
+///  A start that comes back makes every removal slower,
+///  and one that goes away is an improvement and no fault.
+const MOST_GIT_STARTS_OF_ONE_CLEAN_REMOVAL: usize = 5;
+
+/// What:
 ///  A mounted clean clone's removal asks about each tracked file in one walk of the proof and once for untracked files,
 ///  with no audit status and no half-removed status asking again.
 #[test]
@@ -4355,9 +4367,9 @@ fn a_mounted_clean_clone_removal_asks_about_its_files_once() {
     if listing_starts != 1 {
         wrong.push(format!("the proof must start git ls-files once for the untracked question, and started it {listing_starts} times:\n{starts_text}"));
     }
-    if total_starts != 6 {
+    if total_starts > MOST_GIT_STARTS_OF_ONE_CLEAN_REMOVAL {
         wrong.push(format!(
-            "the removal started {total_starts} Git programs in all, not 6:\n{starts_text}"
+            "the removal started {total_starts} Git programs in all, more than {MOST_GIT_STARTS_OF_ONE_CLEAN_REMOVAL}:\n{starts_text}"
         ));
     }
     for name in ["counted-one.txt", "counted-two.txt"] {
