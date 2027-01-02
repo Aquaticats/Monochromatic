@@ -174,7 +174,7 @@ monochromatic-cargo-build-folder-copy = { path = "../../cargo-build-folder-copy/
 # The one spelling of a word inside every printed shell command, and the sentence a line gets where pwsh reads it
 # differently.
 monochromatic-quoting-a-word-for-every-shell = { path = "../../quoting-a-word-for-every-shell/core-rust", version = "=0.1.0-alpha.1" }
-# The copied-functions scanner and index the commit note reads: it finds functions in changed source bytes and answers which indexed places hold the same body.
+# The copied-functions scanner and index: the service writes the functions index of main and a commit reads it for the places holding the same body.
 monochromatic-copied-functions = { path = "../../copied-functions/core-rust", version = "=0.1.0-alpha.1" }
 # The dependent-version planner the `mono/dependent-version-bump` check reads: the policy-bound lifecycle, decision
 # and commit path stay in this crate, and the planning of a dependent's bump is round 11's third lift

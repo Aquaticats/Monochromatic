@@ -75,8 +75,16 @@ use crate::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plai
 /// function bytesNamed(gitDir: string): Buffer | undefined; // undefined when there is no file, throws when it is no plain file
 /// ```
 pub fn bytes_named(git_dir: &Path) -> std::io::Result<Option<Vec<u8>>> {
+    let path: PathBuf = git_dir.join("commondir");
+    // A missing `commondir` names no other directory without being opened, so the read counter of a control does not
+    //  count an open that never happened.
+    if let Err(error) = std::fs::symlink_metadata(path.as_path())
+        && error.kind() == std::io::ErrorKind::NotFound
+    {
+        return Ok(None);
+    }
     // `SMALL_FILE_LIMIT` is the bound the wrapper reads a small file to; this repository's registrations hold six bytes.
-    let read = read_plain_file(git_dir.join("commondir").as_path(), SMALL_FILE_LIMIT);
+    let read = read_plain_file(path.as_path(), SMALL_FILE_LIMIT);
     return match read {
         // The name holds a plain file this command read whole.
         Ok(bytes) => Ok(Some(bytes)),
