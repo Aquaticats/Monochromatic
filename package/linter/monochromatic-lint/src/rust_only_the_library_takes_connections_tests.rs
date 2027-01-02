@@ -267,6 +267,22 @@ fn allow_entries_suppress_listeners_and_report_dead_entries() {
             .expect("message")
             .contains("src/allowed.rs")
     );
+
+    write(
+        &fixture.path,
+        "monochromatic-lint.config.jsonc",
+        r#"[{ "files": ["**/*.rs"], "rules": { "rust/only-the-library-takes-connections": { "severity": "error", "allow": [{ "path": "src/missing.rs", "reason": "the shared library" }] } } }]"#,
+    );
+    let missing = run(&fixture.path, &[], "");
+    assert_eq!(missing.exit_code, 1, "{}", missing.stdout);
+    let found: Vec<serde_json::Value> = records(missing.stdout.as_str());
+    assert_eq!(codes(missing.stdout.as_str()), [String::from(RULE)]);
+    assert!(
+        found[0]["message"]
+            .as_str()
+            .expect("message")
+            .contains("src/missing.rs")
+    );
     assert!(
         found[0]["message"]
             .as_str()
