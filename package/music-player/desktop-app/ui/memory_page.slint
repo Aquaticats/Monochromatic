@@ -190,6 +190,8 @@ export component MemoryPage inherits Rectangle {
     in property <int> leave-tick: 0;
     // Changes when Reset to Automatic is pressed, so the open field drops its old draft.
     property <int> cancel-tick: 0;
+    // Changes when the host's Back while typing puts the open field's old number back, as Android's system Back does.
+    in property <int> cancel-tick-from-host: 0;
 
     // Applies any open number field's draft before the page leaves, as leaving the field does.
     public function commit-number-editing() {
@@ -203,6 +205,10 @@ export component MemoryPage inherits Rectangle {
     changed leave-tick => {
         root.commit-number-editing();
         root.back();
+    }
+    // A host cancel ends typing and drops the draft, as Escape does.
+    changed cancel-tick-from-host => {
+        root.cancel-number-editing();
     }
 
     // Fires with a step of -1 or 1 when a minus or plus button is pressed.

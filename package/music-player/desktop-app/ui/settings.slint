@@ -116,6 +116,10 @@ export component SettingsPage inherits Rectangle {
     callback open-text-size();
     // The line under the Memory for track levels row's title, stating Automatic or the chosen size.
     in property <string> memory-summary: "";
+    // The line under the Permissions row's title: the desktop words here, Android's own on Android.
+    in property <string> permissions-supporting: "What the player may access";
+    // The line under the Licenses row's title: the desktop words here, Android's own on Android.
+    in property <string> licenses-supporting: "Third-party notices";
     // Fires when the Memory for track levels row is clicked, or Space or Enter is pressed on it.
     callback open-memory();
     // Fires when the Permissions row is clicked, or Space or Enter is pressed on it.
@@ -650,6 +654,8 @@ export component SettingsPage inherits Rectangle {
                                         accessible-description: root.wide && !root.licenses-selected && !root.text-size-selected && !root.memory-selected && !root.permissions-selected && index == root.selected-index ? "Current page" : "";
                                         accessible-item-index: index;
                                         accessible-item-count: root.stop-count;
+                                        accessible-item-selected: root.wide && !root.licenses-selected && !root.text-size-selected && !root.memory-selected && !root.permissions-selected && index == root.selected-index;
+                                        accessible-item-selectable: root.wide && !root.licenses-selected && !root.text-size-selected && !root.memory-selected && !root.permissions-selected;
                                         accessible-action-default => { root.activate(index); }
                                         clicked => {
                                             Focus.ring-visible = false;
@@ -877,6 +883,8 @@ export component SettingsPage inherits Rectangle {
                                         accessible-description: root.wide && root.text-size-selected ? "Current page. " + root.text-size-spoken : root.text-size-spoken;
                                         accessible-item-index: root.size-index;
                                         accessible-item-count: root.stop-count;
+                                        accessible-item-selected: root.wide && root.text-size-selected;
+                                        accessible-item-selectable: root.wide;
                                         accessible-action-default => { root.activate(root.size-index); }
                                         clicked => {
                                             Focus.ring-visible = false;
@@ -968,6 +976,8 @@ export component SettingsPage inherits Rectangle {
                                         accessible-description: root.wide && root.memory-selected ? "Current page. " + root.memory-summary : root.memory-summary;
                                         accessible-item-index: root.memory-index;
                                         accessible-item-count: root.stop-count;
+                                        accessible-item-selected: root.wide && root.memory-selected;
+                                        accessible-item-selectable: root.wide;
                                         accessible-action-default => { root.activate(root.memory-index); }
                                         clicked => {
                                             Focus.ring-visible = false;
@@ -1027,7 +1037,7 @@ export component SettingsPage inherits Rectangle {
                                 text-height: permissions-row.text-height;
                                 permissions-row := SettingsListRow {
                                     label: "Permissions";
-                                    supporting: "What the player may access";
+                                    supporting: root.permissions-supporting;
                                     icon-path: root.shield-path;
                                     icon-background: SettingsColors.about;
                                     icon-color: SettingsColors.on-about;
@@ -1054,9 +1064,11 @@ export component SettingsPage inherits Rectangle {
                                         mouse-cursor: pointer;
                                         accessible-role: button;
                                         accessible-label: "Permissions";
-                                        accessible-description: root.wide && root.permissions-selected ? "Current page. What the player may access" : "What the player may access";
+                                        accessible-description: root.wide && root.permissions-selected ? "Current page. " + root.permissions-supporting : root.permissions-supporting;
                                         accessible-item-index: root.permissions-index;
                                         accessible-item-count: root.stop-count;
+                                        accessible-item-selected: root.wide && root.permissions-selected;
+                                        accessible-item-selectable: root.wide;
                                         accessible-action-default => { root.activate(root.permissions-index); }
                                         clicked => {
                                             Focus.ring-visible = false;
@@ -1078,7 +1090,7 @@ export component SettingsPage inherits Rectangle {
                                 text-height: licenses-row.text-height;
                                 licenses-row := SettingsListRow {
                                     label: "Licenses";
-                                    supporting: "Third-party notices";
+                                    supporting: root.licenses-supporting;
                                     icon-path: root.license-path;
                                     icon-background: SettingsColors.about;
                                     icon-color: SettingsColors.on-about;
@@ -1105,9 +1117,11 @@ export component SettingsPage inherits Rectangle {
                                         mouse-cursor: pointer;
                                         accessible-role: button;
                                         accessible-label: "Licenses";
-                                        accessible-description: root.wide && root.licenses-selected ? "Current page. Third-party notices" : "Third-party notices";
+                                        accessible-description: root.wide && root.licenses-selected ? "Current page. " + root.licenses-supporting : root.licenses-supporting;
                                         accessible-item-index: root.licenses-index;
                                         accessible-item-count: root.stop-count;
+                                        accessible-item-selected: root.wide && root.licenses-selected;
+                                        accessible-item-selectable: root.wide;
                                         accessible-action-default => { root.open-licenses(); }
                                         clicked => {
                                             Focus.ring-visible = false;

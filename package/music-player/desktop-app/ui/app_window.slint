@@ -309,6 +309,9 @@ export component AppWindow inherits Window {
     in property <string> memory-label: "Memory for track levels";
     // The line under the Memory for track levels row's title, stating Automatic or the chosen size.
     in property <string> memory-summary: "";
+    // The line under the Permissions and Licenses rows' titles: the desktop words here, Android's own on Android.
+    in property <string> permissions-row-supporting: "What the player may access";
+    in property <string> licenses-row-supporting: "Third-party notices";
     // Whole MB the Memory page shows, its limits and the step assistive technology reports.
     in property <int> memory-value: 0;
     in property <int> memory-minimum: 1;
@@ -326,6 +329,23 @@ export component AppWindow inherits Window {
     // True while a number stepper is being typed; the key handler then lets Escape reach the field instead of closing
     // the page.
     in-out property <bool> number-editing: false;
+    // Changes when the host's Back while typing puts the open number field's old number back, as Android's system Back
+    // does.
+    in property <int> cancel-number-editing-tick: 0;
+    // Spoken name of a Settings subpage's Back target: Back on the desktop, Back to Settings on Android.
+    in property <string> page-back-spoken-name: "Back";
+    // Words the Licenses page shows while the host reads the notices, and when the notices cannot be read: empty on
+    // the desktop, whose notices are in the program.
+    in property <string> licenses-loading-text: "";
+    in property <string> licenses-failure-text: "";
+    // True when the host ships Slint, whose Royalty-free licence asks for the mark on the Licenses page: Android
+    // says false and its page goes on without the mark as it does today (D213).
+    in property <bool> licenses-shows-about-slint: true;
+    // The Licenses page's text inset from each window edge: 24 px on the desktop, 16 px on Android.
+    in property <length> licenses-text-inset: 24px;
+    // True so Tab onto the Memory number starts typing at once; false leaves it at rest until a key opens it, as
+    // Android's row did.
+    in property <bool> memory-tab-starts-editing: true;
     // Changes when the Settings Back arrow is pressed beside a number page, so the page applies its draft and leaves.
     in-out property <int> number-page-leave-tick: 0;
     // What opens once a number page has applied its draft and leaves: 0 is the page's own way back, 1 Text size, 2 Memory,
@@ -530,6 +550,8 @@ export component AppWindow inherits Window {
     // Whether the Permissions page has its music row, which no desktop system asks for, and what it says.
     in property <bool> music-row: false;
     in property <string> music-status: "";
+    // The Permissions page's notification sentence from the host; empty keeps the shared desktop sentence.
+    in property <string> permissions-notifications-explanation: "";
     // The music row was pressed; a system that asks for the permission answers here.
     callback music-pressed();
     // Whether the Permissions page has its notification row (macOS and Windows), and what it says of the permission.
@@ -1064,6 +1086,8 @@ export component AppWindow inherits Window {
             text-size-summary: root.text-size-summary;
             text-size-spoken: root.text-size-spoken;
             memory-summary: root.memory-summary;
+            permissions-supporting: root.permissions-row-supporting;
+            licenses-supporting: root.licenses-row-supporting;
             keystore-notice: root.keystore-notice;
             keyring-waiting-line: root.keyring-waiting-line;
             unlock-keyring => { root.settings-unlock-keyring(); }
@@ -1123,8 +1147,14 @@ export component AppWindow inherits Window {
             horizontal-stretch: 1;
             min-width: 0px;
             embedded: root.unfolded;
+            embedded-start-inset: root.licenses-text-inset;
             opacity: root.page-enter;
             start-inset: root.unfolded ? root.pane-clearance : 0px;
+            back-spoken-name: root.page-back-spoken-name;
+            shows-about-slint: root.licenses-shows-about-slint;
+            text-inset: root.licenses-text-inset;
+            loading-text: root.licenses-loading-text;
+            failure-text: root.licenses-failure-text;
             blocks: root.licenses-blocks;
             back => { root.licenses-back(); }
         }
@@ -1139,8 +1169,10 @@ export component AppWindow inherits Window {
             embedded: root.unfolded;
             start-inset: root.unfolded ? root.pane-clearance : 0px;
             text-sizes-default: root.text-sizes-default;
+            back-spoken-name: root.page-back-spoken-name;
             number-editing <=> root.number-editing;
             leave-tick: root.number-page-leave-tick;
+            cancel-tick-from-host: root.cancel-number-editing-tick;
             step-text-size(index, step) => { root.settings-step-text-size(index, step); }
             set-text-size(index, value) => { root.settings-set-text-size(index, value); }
             reset-text-sizes => { root.settings-reset-text-sizes(); }
@@ -1167,8 +1199,11 @@ export component AppWindow inherits Window {
             can-increase: root.memory-can-increase;
             memory-chosen: root.memory-chosen;
             reset-line: root.memory-reset-line;
+            back-spoken-name: root.page-back-spoken-name;
+            tab-starts-editing: root.memory-tab-starts-editing;
             number-editing <=> root.number-editing;
             leave-tick: root.number-page-leave-tick;
+            cancel-tick-from-host: root.cancel-number-editing-tick;
             step-memory(step) => { root.settings-step-memory(step); }
             set-memory(value) => { root.settings-set-memory(value); }
             reset-memory => { root.settings-reset-memory(); }
@@ -1185,11 +1220,13 @@ export component AppWindow inherits Window {
             embedded: root.unfolded;
             start-inset: root.unfolded ? root.pane-clearance : 0px;
             back => { root.permissions-back(); }
+            back-spoken-name: root.page-back-spoken-name;
             music-row: root.music-row;
             music-status: root.music-status;
             press-music => { root.music-pressed(); }
             notifications-row: root.notifications-row;
             notifications-status: root.notifications-status;
+            notifications-explanation-override: root.permissions-notifications-explanation;
             press-notifications => { root.notifications-pressed(); }
             init => { root.permissions-page-shown(); }
         }

@@ -17,7 +17,12 @@ package dev.monochromatic.musicplayer
 // ```
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import dev.monochromatic.musicplayer.core.KEYSTORE_NOTICE_NO_KEYSTORE_TEXT
+import dev.monochromatic.musicplayer.core.LICENSES_ROW_SUPPORTING_TEXT
+import dev.monochromatic.musicplayer.core.PERMISSIONS_ROW_SUPPORTING_TEXT
+import dev.monochromatic.musicplayer.core.ReadOnlyFolderNotice
 import dev.monochromatic.musicplayer.core.TemplateKind
+import dev.monochromatic.musicplayer.core.appVolumePercentText
 import dev.monochromatic.musicplayer.core.autoPlayOnSelectSupportingText
 import dev.monochromatic.musicplayer.generated.S_SettingsTemplateRow
 
@@ -64,19 +69,45 @@ internal fun wholeWindowSettings(
     onAppVolumeCommit: () -> Unit,
     // Opens another page.
     onGo: (PlayerRoute) -> Unit,
+    // The notice of a music folder that cannot be written, standing in the list while it holds.
+    readOnlyFolderNotice: ReadOnlyFolderNotice?,
+    // Opens the help page the notice's Learn more action names.
+    onLearnMoreReadOnlyFolder: (String) -> Unit,
+    // Whether the settings-only no-keystore line stands in the list.
+    showNoKeystoreNotice: Boolean,
 ) {
     SideEffect {
         window.state.settingsRows.setIfChanged(slintSettingsRowsOf(templateLines))
         window.state.autoPlayOnSelect.setIfChanged(autoPlayOnSelect)
         window.state.autoPlayOnSelectText.setIfChanged(autoPlayOnSelectSupportingText(enabled = autoPlayOnSelect))
         window.state.appVolumePercent.setIfChanged(appVolumePercent)
-        window.state.appVolumeText.setIfChanged("$appVolumePercent%")
+        window.state.appVolumeText.setIfChanged(appVolumePercentText(appVolumePercent))
+        window.state.permissionsRowSupporting.setIfChanged(PERMISSIONS_ROW_SUPPORTING_TEXT)
+        window.state.licensesRowSupporting.setIfChanged(LICENSES_ROW_SUPPORTING_TEXT)
+        window.state.folderWriteNoticeSettingsLine.setIfChanged(readOnlyFolderNotice?.title.orEmpty())
+        window.state.folderWriteNoticeHelpUrl.setIfChanged(readOnlyFolderNotice?.helpPageUrl.orEmpty())
+        window.state.keystoreNotice.setIfChanged(
+            if (showNoKeystoreNotice) KEYSTORE_NOTICE_NO_KEYSTORE_TEXT else "",
+        )
         window.state.settingsToggleAutoPlay.f = { onToggleAutoPlay() }
         window.state.settingsVolumeChanged.f = { percent -> onAppVolumeChange(percent) }
         window.state.settingsVolumeCommitted.f = { _ -> onAppVolumeCommit() }
-        window.state.settingsOpenTextSize.f = { onGo(PlayerRoute.TextSize) }
-        window.state.settingsOpenMemory.f = { onGo(PlayerRoute.Memory) }
-        window.state.settingsOpenPermissions.f = { onGo(PlayerRoute.Permissions) }
-        window.state.settingsOpenLicenses.f = { onGo(PlayerRoute.Licenses) }
+        window.state.folderWriteNoticeLearnMore.f = { url -> onLearnMoreReadOnlyFolder(url) }
+        window.state.settingsOpenTextSize.f = {
+            window.state.settingsStartOnTextSize.setIfChanged(false)
+            onGo(PlayerRoute.TextSize)
+        }
+        window.state.settingsOpenMemory.f = {
+            window.state.settingsStartOnMemory.setIfChanged(false)
+            onGo(PlayerRoute.Memory)
+        }
+        window.state.settingsOpenPermissions.f = {
+            window.state.settingsStartOnPermissions.setIfChanged(false)
+            onGo(PlayerRoute.Permissions)
+        }
+        window.state.settingsOpenLicenses.f = {
+            window.state.settingsStartOnLicenses.setIfChanged(false)
+            onGo(PlayerRoute.Licenses)
+        }
     }
 }

@@ -49,10 +49,14 @@ export component PermissionsPage inherits Rectangle {
     property <bool> narrow: root.width < 480px;
     // The music row's sentence, in Android's words.
     property <string> music-explanation: "Shows this device's own music library. A folder you open works without this.";
+    // Overrides the notification row's sentence when the host words it; empty uses the sentence below.
+    in property <string> notifications-explanation-override: "";
     // The notification row's sentence: what the notifications are for and what goes without them, in Android's words.
-    property <string> notifications-explanation: root.narrow
-        ? "For measuring and problems. Optional."
-        : "Tell you about measuring and about problems, such as a missing folder or a file that can't be played. The player works without them.";
+    property <string> notifications-explanation: root.notifications-explanation-override != ""
+        ? root.notifications-explanation-override
+        : (root.narrow
+            ? "For measuring and problems. Optional."
+            : "Tell you about measuring and about problems, such as a missing folder or a file that can't be played. The player works without them.");
     // The music library icon, Material Symbols Outlined `library_music` on its 960 unit grid: the `d` attribute of
     // symbols/web/library_music/materialsymbolsoutlined/library_music_24px.svg from google/material-design-icons at
     // commit 49d4db35df873165d6bd6ba09b063c7dafbac2f4, Apache 2.0 (see LICENSES/Apache-2.0.txt).

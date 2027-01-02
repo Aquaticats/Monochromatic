@@ -718,6 +718,8 @@ fun playerHost(
     val textSizePageHolder: TextSizeAccess = remember { TextSizeAccess() }
     /** Holds the open Memory for track levels page's state so another Settings row can apply its open draft first. */
     val memoryPageHolder: MemoryAccess = remember { MemoryAccess() }
+    /** The generated window while the switch is on, kept as long as this host stands; null in the hand-written pages. */
+    val wholeWindowState: WholeWindow? = if (wholeWindowFromSlintIsOn) remember { WholeWindow() } else null
     /** Device memory in whole megabytes read from the system, remembered for this host composition. */
     val detectedDeviceMemoryMb: Int = remember { deviceMemoryMegabytes(context) }
     /** Device memory in whole megabytes that bounds the memory limit setting. */
@@ -2072,12 +2074,14 @@ fun playerHost(
     // ```ts
     // const keyContext = { route, menuOpen: menu != null, rootFocused, textFieldFocused, layout, mode };
     // ```
+    /** True while a number field of a Settings subpage is being typed in, in the generated window. */
+    val wholeWindowNumberEditing: Boolean = wholeWindowState?.state?.numberEditing?.value == true
     /** True while a number field of the Text size page is being typed in. */
     val textSizeEditing: Boolean = route == PlayerRoute.TextSize &&
-        (textSizePageHolder.page?.numberEditing?.value == true)
+        ((textSizePageHolder.page?.numberEditing?.value == true) || wholeWindowNumberEditing)
     /** True while the number field of the memory page is being typed in. */
     val memoryEditing: Boolean = route == PlayerRoute.Memory &&
-        (memoryPageHolder.page?.numberEditing?.value == true)
+        ((memoryPageHolder.page?.numberEditing?.value == true) || wholeWindowNumberEditing)
     /** Host state that the keyboard rules read for each key-down in this frame. */
     val keyContext = HostKeyContext(
         route = hostKeyRouteOf(route),
@@ -2485,7 +2489,7 @@ fun playerHost(
             // ```
             if (wholeWindowFromSlintIsOn) {
                 /** The generated window, kept as long as this host stands. */
-                val window: WholeWindow = remember { WholeWindow() }
+                val window: WholeWindow = checkNotNull(wholeWindowState)
                 wholeWindowDeck(window = window, deck = model.deck, actions = deckActions)
                 wholeWindowFirstStart(window = window, message = firstRunMessage.takeIf { state.queueSize == 0 })
                 wholeWindowFolders(window = window, model = model, pickerOpen = pickerOpen, actions = playerActions)
@@ -2507,10 +2511,15 @@ fun playerHost(
                     onAppVolumeChange = { percent -> changeAppVolume(percent) },
                     onAppVolumeCommit = { commitAppVolume() },
                     onGo = { next -> go(next) },
+                    readOnlyFolderNotice = MusicFolderSettingsLine.notice.value,
+                    onLearnMoreReadOnlyFolder = { url -> openReadOnlyFolderHelp(context, url) },
+                    showNoKeystoreNotice = keystoreDecision.noKeyring,
                 )
-                wholeWindowTextSizes(
+                wholeWindowSettingsPages(
                     window = window,
-                    sizes = textSizes,
+                    route = route,
+                    settingsIsWide = settingsIsWide,
+                    textSizes = textSizes,
                     onSizesChange = { next ->
                         if (next != textSizes) {
                             textSizes = next
@@ -2518,7 +2527,11 @@ fun playerHost(
                             Log.i(LOG_TAG, "text sizes saved $next")
                         }
                     },
-                    onBack = { go(PlayerRoute.Settings) },
+                    trackLevelMemoryLimit = trackLevelMemoryLimit,
+                    deviceMemoryMb = boundedDeviceMemoryMb,
+                    onChooseTrackLevelMemoryLimit = { next -> chooseTrackLevelMemoryLimit(next) },
+                    readLicenseNotices = { readLicenseNotices(context) },
+                    onGo = { next -> go(next) },
                 )
                 wholeWindowTracks(
                     window = window,

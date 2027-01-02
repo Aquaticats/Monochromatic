@@ -56,6 +56,8 @@ export component LicensesPage inherits Rectangle {
 
     // Text inset from each window edge, as the Settings headings, and room for the scrollbar's grab zone.
     in property <length> text-inset: 24px;
+    // Inset of the title when embedded in the right pane: 24 px here, 16 px on Android.
+    in property <length> embedded-start-inset: 24px;
     property <length> scrollbar-room: 16px;
     // The attribution band keeps today's 112 px height, holding the widget's logo and version line.
     property <length> about-height: 112px;
@@ -96,6 +98,7 @@ export component LicensesPage inherits Rectangle {
             header := SettingsPageHeader {
                 title: "Licenses";
                 embedded: root.embedded;
+                embedded-start-inset: root.embedded-start-inset;
                 start-inset: root.start-inset;
                 back-label: "licenses-back";
                 back-spoken-name: root.back-spoken-name;
