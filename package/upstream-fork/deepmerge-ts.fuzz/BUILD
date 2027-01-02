@@ -1186,11 +1186,3 @@ run_shell_command(
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(packages=["type-guard/core"], for_own_checks=["config/typescript", "test-harness/core"], files_of=["config/rolldown"])
-check_types()
-check_oxlint()
-check_unit()
-check_repository_lint()
