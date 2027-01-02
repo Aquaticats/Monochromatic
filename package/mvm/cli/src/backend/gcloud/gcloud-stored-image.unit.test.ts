@@ -38,6 +38,7 @@ import {
 import {
   BAKE_HELPER_MAX_RUN_SECONDS,
   bakeGcloudDevToolsImage,
+  clearBakeMachine,
   DELETE_TIMEOUT_MS,
   devToolsRecipeOf,
   GCLOUD_CREATE_TIMEOUT_MS,
@@ -48,6 +49,7 @@ import {
   MACHINE_CLEARING_SCRIPT,
   READY_PROBE_TIMEOUT_MS,
   gcloudBootImageOf,
+  type GcloudTarget,
   GCLOUD_BAKE_UNIT,
   GCLOUD_DEFAULT_IMAGE_FAMILY,
   GCLOUD_PLAIN_IMAGE_NAME,
@@ -2064,6 +2066,191 @@ await describe({
       },
     },),
     it({
+      name: 'ends at once with one line and bakes nothing when the newest stored image is already from this bake\'s recipe',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         Folder holding a repository whose main lock names the Rust release the bake reads.
+         */
+        const root = join(sandbox.state, 'repository',);
+        await repositoryBehindItsMain(root,);
+        /**
+         Folder holding only the lock on main names.
+         */
+        const expected = join(sandbox.state, 'expected-lock',);
+        await writeLockNamingRust({ folder: expected, rust: RUST_ON_MAIN, },);
+        /**
+         Digest of the recipe this bake makes from that lock.
+         */
+        const { digest, } = withVirtualizationTools({
+          recipe: await devToolsRecipeOf({ root: expected, },),
+          system: 'ubuntu',
+        },);
+        /**
+         Time both the image and the bake are aged against.
+         */
+        const nowMs = Date.now();
+        /**
+         State directory holding one fresh image of this bake's recipe.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            images: [devToolsImageOfAge({
+              ageMs: 3_600_000,
+              digest,
+              name: 'mvm-devtools-already-current',
+              nowMs,
+            },),],
+            machineTypes: MACHINE_TYPES,
+            project: 'blue-example-project',
+            zones: ZONES,
+          },
+        },);
+        /**
+         What the bake command printed.
+         */
+        const result = await runGcloudCli({
+          args: ['bake-stored-image',],
+          env: {
+            ...gcloudEnv({ state, }),
+            ...await hostKeyEnv({ sandbox, }),
+            MVM_GCLOUD_BAKE_ROOT: root,
+            MVM_GCLOUD_BAKE_ZONE: 'northamerica-northeast1-a',
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        /**
+         Lines of the bake's output saying no bake was needed.
+         */
+        const neededLines = `${result.stdout}${result.stderr}`.split('\n',)
+          .filter(function saysNoBake(line,) {
+            return line.includes('no bake is needed',);
+          },);
+        expect(neededLines,).toHaveLength(1,);
+        /**
+         Calls the stand-in recorded.
+         */
+        const calls = await gcloudCalls({ state, },);
+        expect(calls.some(function isInstanceCreate(call,) {
+          return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
+        },),).toBe(false,);
+        expect(calls.some(isImageCreateCall,),).toBe(false,);
+        expect((await readGcloudWorld({ state, },)).images
+          ?.map(function nameOf(image,) {
+            return image.name;
+          },),).toEqual(['mvm-devtools-already-current',],);
+      },
+    },),
+    it({
+      name: 'bakes as today when the newest stored image is of another recipe',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory holding one fresh image of another recipe.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            images: [devToolsImageOfAge({
+              ageMs: 3_600_000,
+              digest: DIGEST,
+              name: 'mvm-devtools-other-recipe',
+              nowMs: Date.now(),
+            },),],
+            machineTypes: MACHINE_TYPES,
+            project: 'blue-example-project',
+            zones: ZONES,
+          },
+        },);
+        /**
+         What the bake command printed.
+         */
+        const result = await runGcloudCli({
+          args: ['bake-stored-image',],
+          env: {
+            ...gcloudEnv({ state, }),
+            ...await hostKeyEnv({ sandbox, }),
+            MVM_GCLOUD_BAKE_ROOT: REPOSITORY_ROOT,
+            MVM_GCLOUD_BAKE_ZONE: 'northamerica-northeast1-a',
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect((await gcloudCalls({ state, },)).some(function isInstanceCreate(call,) {
+          return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
+        },),).toBe(true,);
+        expect((await readGcloudWorld({ state, },)).images,).toHaveLength(2,);
+      },
+    },),
+    it({
+      name: 'bakes as today when the newest stored image of this recipe is 24 hours old',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         Folder holding a repository whose main lock names the Rust release the bake reads.
+         */
+        const root = join(sandbox.state, 'repository',);
+        await repositoryBehindItsMain(root,);
+        /**
+         Folder holding only the lock on main names.
+         */
+        const expected = join(sandbox.state, 'expected-lock',);
+        await writeLockNamingRust({ folder: expected, rust: RUST_ON_MAIN, },);
+        /**
+         Digest of the recipe this bake makes from that lock.
+         */
+        const { digest, } = withVirtualizationTools({
+          recipe: await devToolsRecipeOf({ root: expected, },),
+          system: 'ubuntu',
+        },);
+        /**
+         State directory holding one image of this bake's recipe that is exactly 24 hours old.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            images: [devToolsImageOfAge({
+              ageMs: STORED_IMAGE_LIFETIME_MS,
+              digest,
+              name: 'mvm-devtools-expired',
+              nowMs: Date.now(),
+            },),],
+            machineTypes: MACHINE_TYPES,
+            project: 'blue-example-project',
+            zones: ZONES,
+          },
+        },);
+        /**
+         What the bake command printed.
+         */
+        const result = await runGcloudCli({
+          args: ['bake-stored-image',],
+          env: {
+            ...gcloudEnv({ state, }),
+            ...await hostKeyEnv({ sandbox, }),
+            MVM_GCLOUD_BAKE_ROOT: root,
+            MVM_GCLOUD_BAKE_ZONE: 'northamerica-northeast1-a',
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        /**
+         Calls the stand-in recorded.
+         */
+        const calls = await gcloudCalls({ state, },);
+        expect(calls.some(function isInstanceCreate(call,) {
+          return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
+        },),).toBe(true,);
+        expect(calls.some(isImageCreateCall,),).toBe(true,);
+        expect((await readGcloudWorld({ state, },)).images
+          ?.some(function isNewImage(image,) {
+            return image.name !== 'mvm-devtools-expired';
+          },),).toBe(true,);
+      },
+    },),
+    it({
       name: 'gives the bake machine an end that is the sum of the bounds of the steps it has to outlive',
       fn: async () => {
         /**
@@ -2184,6 +2371,62 @@ await describe({
           expect(outcome.state,).toBe('baked',);
         },
       },);
+    },),
+    it({
+      name: 'stops at once when the clearing connection never reached the guest',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose clearing connection fails before the script runs.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            clearingConnectionFails: 'Connection timed out during banner exchange',
+            images: [],
+            machineTypes: MACHINE_TYPES,
+            project: 'blue-example-project',
+            zones: ZONES,
+          },
+        },);
+        using _env = await withBakeEnvironment({ sandbox, state, },);
+        /**
+         Machine the clearing command was meant to reach.
+         */
+        const target: GcloudTarget = {
+          machine: {
+            acceleratorTypes: [],
+            attachedDiskNames: [],
+            fullName: 'mvm-bake-clearing',
+            labels: {},
+            machineType: 'e2-medium',
+            region: 'northamerica-northeast1',
+            status: 'RUNNING',
+            zone: 'northamerica-northeast1-a',
+          },
+          project: {
+            id: 'blue-example-project',
+            projectArgs: [],
+            shortForm: 'bl...',
+          },
+          route: 'external-ip',
+          zones: ['northamerica-northeast1-a',],
+        };
+        /**
+         What clearing the machine threw.
+         */
+        let caught: unknown;
+        try {
+          await clearBakeMachine({
+            rl: QUIET_LOG,
+            target,
+          },);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+        expect(String(caught,),).toContain('before the clearing script reached the guest',);
+      },
     },),
     ...([
       {

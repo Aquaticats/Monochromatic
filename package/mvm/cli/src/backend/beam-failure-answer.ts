@@ -6,7 +6,9 @@
 import { SubprocessError, } from 'nano-spawn';
 
 import {
+  CommandArgumentTooLongError,
   ExecutableNotFoundError,
+  isArgumentTooLong,
   isMissingExecutable,
 } from '../spawn-errors.ts';
 import { BEAM_REMEDY, } from './beam-configuration.ts';
@@ -36,6 +38,8 @@ export function beamFailureAnswer({
   readonly error: unknown;
   readonly executable: string;
 },): BeamAnswer {
+  if (isArgumentTooLong(error,))
+    throw new CommandArgumentTooLongError();
   if (isMissingExecutable(error,)) {
     throw new ExecutableNotFoundError({
       cause: error,
