@@ -18,7 +18,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 /// Import the existing outcome record shape used by the gate runner.
 pub use crate::release_smoke_running_a_command::CommandOutcome;
 /// Import the backend record and kind spelling.
-use crate::guest_options_backend::{
+use git_policy_rented_try::guest_options_backend::{
     GuestBackend,
     kind_word,
 };
@@ -29,7 +29,7 @@ use crate::remote_branch_error::RemoteBranchError;
 /// Import the task argument builder.
 use crate::remote_branch_task::rented_task_args;
 /// Import the existing commit source library's Git program and deadline.
-use crate::rented_commit_git_query::{
+use git_policy_rented_try::rented_commit_git_query::{
     GIT_DEADLINE_MILLISECONDS as COMMIT_GIT_DEADLINE_MILLISECONDS,
     GIT_PROGRAM,
 };
