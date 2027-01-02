@@ -466,6 +466,7 @@ dependencies = [
 name = "monochromatic-mvm-run-commit"
 version = "0.1.0-alpha.1"
 dependencies = [
+ "monochromatic-javascript-text",
  "serde_json",
  "sha2",
  "unicode-normalization",
