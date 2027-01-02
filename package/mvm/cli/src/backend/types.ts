@@ -678,6 +678,7 @@ export type Backend = {
     readonly addedNeeds?: readonly string[];
     readonly needs?: readonly VirtualMachineNeed[];
     readonly pull?: readonly string[];
+    readonly push?: readonly string[];
     readonly quietReport?: boolean;
     readonly words: readonly string[];
   },) => Promise<{

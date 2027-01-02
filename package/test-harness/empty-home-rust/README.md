@@ -79,6 +79,19 @@ Without it such a test finds no manager,
 and a suite that leaves such tests out stays green while it checks less:
 compare how many tests ran before and after a package takes this crate in.
 
+A test that needs a real program on `PATH`,
+such as `node`,
+calls `program_on_path(name)` or `node_on_path()`.
+The lookup answers the first regular file with at least one execute bit (any regular file on Windows),
+and panics when `PATH` or the program is missing:
+
+```rust monochromatic-lint-skip-rustdoc
+// package/<name>/<crate>/tests/example.rs
+use monochromatic_empty_home::node_on_path;
+
+let node = node_on_path();
+```
+
 A test that needs something real in the account home names it with:
 
 ```rust monochromatic-lint-skip-rustdoc
@@ -111,6 +124,7 @@ the folder a killed process leaves,
 inheritance by child processes,
 `--list` runs,
 `real_home_path`,
+finding a program on `PATH`,
 the real Git behind the wrapper,
 and `real_search_path`.
 

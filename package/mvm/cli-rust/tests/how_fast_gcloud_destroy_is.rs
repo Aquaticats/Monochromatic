@@ -15,6 +15,18 @@
 // Why:  the program under test and the stand-in server exist on Unix alone.
 #![cfg(unix)]
 
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
+/// Import the shared helper of this job.
+#[path = "stopping_a_test_server_on_drop/mod.rs"]
+mod stopping_a_test_server_on_drop;
+
+/// Import the shared helpers of this job.
+mod writing_a_gcloud_stand_in_answer;
+/// Import the shared helpers this file uses.
+use writing_a_gcloud_stand_in_answer::items_body;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -34,8 +46,6 @@ use monochromatic_speed_comparison_in_turns::judging_the_turns::{
 use serde_json::Value;
 /// Import the filesystem calls that build the case folder.
 use std::fs;
-/// Import `PermissionsExt` to test whether a `node` candidate is executable.
-use std::os::unix::fs::PermissionsExt as _;
 /// Import the owned path types.
 use std::path::{
     Path,
@@ -95,21 +105,6 @@ const MOST_TIMES_DIRECT: f64 = 1.25;
 /// Most the two control arms may differ before the run says nothing.
 const MOST_CONTROL_SPREAD: f64 = 2.0;
 
-/// Find Node on this test process's `PATH`.
-fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
-}
-
 /// The stand-in's per-run state.
 struct SpeedWorld {
     /// Whether the machine and its boot disk stand.
@@ -132,14 +127,7 @@ struct TestServer {
     world: Arc<Mutex<SpeedWorld>>,
 }
 
-impl Drop for TestServer {
-    fn drop(&mut self) {
-        self.stop.store(true, Ordering::SeqCst);
-        if let Some(handle) = self.handle.take() {
-            let _ = handle.join();
-        }
-    }
-}
+stopping_a_test_server_on_drop::stop_the_test_server_on_drop!();
 
 /// Start one stand-in server with the machine and disk standing.
 fn start_server() -> TestServer {
@@ -218,13 +206,6 @@ fn disk_json() -> Value {
     );
     record.insert("labels".to_owned(), Value::Object(labels));
     return Value::Object(record);
-}
-
-/// Build an items answer from a list.
-fn items_body(items: Vec<Value>) -> String {
-    let mut root = serde_json::Map::new();
-    root.insert("items".to_owned(), Value::Array(items));
-    return Value::Object(root).to_string();
 }
 
 /// Read one request and answer it from the speed world.

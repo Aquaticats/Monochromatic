@@ -101,9 +101,12 @@ export function keepMachineAskOf({
    */
   const {
     android,
+    java,
     npm,
     pinnedTools,
+    qml,
     rust,
+    windowsTarget,
   } = needs.reasons;
   /**
    Need names the command's reasons asked for.
@@ -111,12 +114,18 @@ export function keepMachineAskOf({
   const needNames: string[] = [];
   if (android.length > 0)
     needNames.push('android',);
+  if (java.length > 0)
+    needNames.push('java',);
   if (npm.length > 0)
     needNames.push('npm',);
   if (pinnedTools.length > 0)
     needNames.push('pinned-tools',);
+  if (qml.length > 0)
+    needNames.push('qml',);
   if (rust.length > 0)
     needNames.push('rust',);
+  if (windowsTarget.length > 0)
+    needNames.push('windows-target',);
   return {
     commandUser: asNormalUser === true ? RUN_COMMIT_NORMAL_ACCOUNT : 'root',
     image: image ?? DEFAULT_IMAGE,

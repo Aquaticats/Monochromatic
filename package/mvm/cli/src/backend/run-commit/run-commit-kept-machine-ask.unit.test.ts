@@ -34,21 +34,30 @@ import { it, } from '../../fixture.test-limits.ts';
  */
 function needsWith(reasons: {
   readonly android?: readonly string[];
+  readonly java?: readonly string[];
   readonly npm?: readonly string[];
   readonly pinnedTools?: readonly string[];
+  readonly qml?: readonly string[];
   readonly rust?: readonly string[];
+  readonly windowsTarget?: readonly string[];
 } = {},) {
   return {
     lockRoot: '/work',
     needsAndroidSdk: (reasons.android?.length ?? 0) > 0,
     needsCCompiler: (reasons.rust?.length ?? 0) > 0,
+    needsJava: (reasons.java?.length ?? 0) > 0,
+    needsQmlRuntime: (reasons.qml?.length ?? 0) > 0,
     needsToolchain: true,
+    needsWindowsTarget: (reasons.windowsTarget?.length ?? 0) > 0,
     needsWorkspace: (reasons.npm?.length ?? 0) > 0,
     reasons: {
       android: reasons.android ?? [],
+      java: reasons.java ?? [],
       npm: reasons.npm ?? [],
       pinnedTools: reasons.pinnedTools ?? [],
+      qml: reasons.qml ?? [],
       rust: reasons.rust ?? [],
+      windowsTarget: reasons.windowsTarget ?? [],
     },
   };
 }

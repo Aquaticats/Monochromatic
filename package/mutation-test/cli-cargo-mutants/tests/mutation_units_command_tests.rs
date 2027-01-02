@@ -7,31 +7,17 @@
 //!  and the captured corpus never starts a host program.
 
 use monochromatic_empty_home as _;
+/// Import the shared lookup of a system program on the test process `PATH`.
+use monochromatic_empty_home::program_on_path as find_program;
 
 use std::collections::BTreeMap;
 use std::env;
-use std::path::Path;
-use std::path::PathBuf;
 
 use monochromatic_mutation_test_cli_cargo_mutants::mutation_units_command::{
     CommandCall,
     CommandRunner,
     SharedCommandRunner,
 };
-
-/// Find one system program on the test process PATH.
-fn find_program(name: &str) -> PathBuf {
-    // What: Walk each PATH entry looking for an executable file.
-    // Why: Tests use native utilities without adding fixture scripts.
-    let path_text: String = env::var("PATH").expect("PATH is set");
-    for directory in path_text.split(':') {
-        let candidate: PathBuf = Path::new(directory).join(name);
-        if candidate.exists() {
-            return candidate;
-        }
-    }
-    panic!("program {name} exists on PATH");
-}
 
 /// Run one fixed inert command through the shared runner.
 async fn run_call(

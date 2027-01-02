@@ -124,6 +124,7 @@ use crate::scripts_that_run_in_the_machine::fetch_and_ignored_files::{
 use crate::scripts_that_run_in_the_machine::normal_user_lines::{
     normal_user_account_lines_of,
     normal_user_command_line_of,
+    normal_user_manager_lines_of,
     normal_user_ownership_lines_of,
 };
 
@@ -231,6 +232,7 @@ pub fn run_commit_script_of(checkout: CheckoutScriptOf) -> Result<String, String
             "export RUSTUP_HOME=\"${{RUSTUP_HOME:-{DEV_TOOLS_RUSTUP_HOME}}}\""
         ));
         lines.extend(normal_user_account_lines_of());
+        lines.extend(normal_user_manager_lines_of());
         lines.extend(normal_user_ownership_lines_of(
             checkout.repository_dir,
             format!("{}/.mvm/gitconfig", checkout.home).as_str(),
