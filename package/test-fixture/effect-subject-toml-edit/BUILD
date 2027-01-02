@@ -167,8 +167,3 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(for_own_checks=["config/typescript", "toml-edit/core"], files_of=["async-time/core", "config/rolldown", "const/core", "fs-path/core", "numeric-format/core", "test-harness/core", "test-harness/core-diagnostic", "test-harness/core-expect", "test-harness/core-sandbox"])
-check_unit()

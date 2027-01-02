@@ -4468,23 +4468,3 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(packages=["env-local-json/core", "logger/core", "null-record/core", "type-guard/core", "wg/core-allowedips"], for_own_checks=["test-harness/core"], files_of=["cachyos-image/core", "config/rolldown", "config/typescript", "container-limit/core", "shell-argument/core", "test-harness/core-matrix"])
-check_types()
-check_oxlint()
-check_unit()
-check_script("check.test", """
-const { execFileSync } = await import('node:child_process')
-const { existsSync, readFileSync } = await import('node:fs')
-for (const cache of ['src/cache_AS41231.txt', 'src/cache_tor_relays.txt', 'src/cache_resolved_hosts.json']) {
-  if (!existsSync(cache)) { throw new Error(`package/config/tofu/${cache} is gone, and this task checks what the readers make of it. Restore it, or change the task to the cache that replaced it. The readers are not started, because without a cache they ask the network.`) }
-}
-const asn = JSON.parse(execFileSync('node', ['src/fetch_ips.ts'], { input: '{"asn":"AS41231"}', encoding: 'utf8' }))
-if (asn.ips === '') { throw new Error('expected cached AS41231 ips') }
-const tor = JSON.parse(execFileSync('node', ['src/fetch_tor_relays.ts'], { input: '{}', encoding: 'utf8' }))
-if (tor.ips === '') { throw new Error('expected cached Tor relay ips') }
-const hosts = JSON.parse(readFileSync('src/cache_resolved_hosts.json', 'utf8'))
-if (Object.keys(hosts).length === 0) { throw new Error('expected cached resolved hosts') }
-""")

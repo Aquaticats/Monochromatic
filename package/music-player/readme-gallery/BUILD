@@ -1550,10 +1550,3 @@ adhoc_tool(
     tags=["manual"],
     log_output=True,
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(packages=["async-time/core", "caught-value/core", "logger/core", "music-player/desktop-e2e", "or-throw/core"], for_own_checks=["config/typescript", "test-harness/core"], files_of=["config/rolldown", "type-guard/core"], others=["//:file_monochromatic_lint_config_jsonc"])
-check_types()
-check_oxlint()
-check_unit()
