@@ -366,9 +366,7 @@ fn insert_or_refuse_wayland_client(
         // What:     Turn the refused client's descriptor into another reserve.
         // Why:      The client socket closes after the refusal while its place stays taken,
         //           so the next connection meets the full door instead of a fresh free place.
-        if let Some(reserve) = reserve_from_refused_client(taken_back, door.listener_fd) {
-            held.push(reserve);
-        }
+        held.extend(reserve_from_refused_client(taken_back, door.listener_fd));
     }
 }
 
@@ -633,9 +631,7 @@ fn refuse_when_no_file_is_left(
                 &stream,
                 "the nested compositor has no file descriptor left for a Wayland client",
             );
-            if let Some(reserve) = reserve_from_refused_client(stream, door.listener_fd) {
-                held.push(reserve);
-            }
+            held.extend(reserve_from_refused_client(stream, door.listener_fd));
         }
         Ok(None) => {}
         Err(error) => {
