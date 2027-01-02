@@ -66,15 +66,20 @@ use hyper::{
 };
 
 /// What:
-/// What fits `hyper` to `tokio`.
+/// What fits `hyper` to `tokio`,
+/// and the timer that bounds the headers of later requests.
 /// Why:
-/// A connection that leads somewhere is no request any more.
+/// A connection that leads somewhere is no request any more,
+/// and a connection that says nothing must not hold the service for ever.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Nothing alike: Node.js has only one kind.
+/// // Nothing alike: Node.js has only one kind and its own timer.
 /// ```
-use hyper_util::rt::TokioIo;
+use hyper_util::rt::{
+    TokioIo,
+    TokioTimer,
+};
 
 /// What:
 /// Network connections and copying between two of them.
@@ -118,15 +123,20 @@ use crate::passing_requests_on::bodies_on_the_way::{
 };
 
 /// What:
-/// A connection that counts as work for as long as it lasts.
+/// A connection that counts as work for as long as it lasts,
+/// and how long it may say nothing.
 /// Why:
-/// One that is only copied outlives the function that took it.
+/// One that is only copied outlives the function that took it,
+/// and a silent one must not hold it for ever.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { Begun } from './how_busy_it_is.ts';
+/// import { Begun, WAITING_LIMIT } from './how_busy_it_is.ts';
 /// ```
-use crate::passing_requests_on::how_busy_it_is::Begun;
+use crate::passing_requests_on::how_busy_it_is::{
+    Begun,
+    WAITING_LIMIT,
+};
 
 /// What:
 /// The site that a connection is for.
@@ -174,6 +184,22 @@ use crate::passing_requests_on::what_the_service_holds::Held;
 const ONLY_IN_THE_RULES: &str = "only-in-the-rules";
 
 /// What:
+/// Reading the first request head within a bound,
+/// and replaying its bytes to `hyper`.
+/// Why:
+/// A program that says nothing must hear one line and lose its place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Replayed, answerTooSlow, readFirstHead } from './first_request_within_a_bound.ts';
+/// ```
+use crate::passing_requests_on::first_request_within_a_bound::{
+    Replayed,
+    answer_too_slow,
+    read_first_head,
+};
+
+/// What:
 /// Adds the header that says the service understood which sites a connection wants.
 /// Why:
 /// The door knows from the header that the 200 and the 421 belong to its question.
@@ -206,7 +232,7 @@ fn understood(
 /// ```
 pub async fn answer_connection(
     held: Arc<Held>,
-    connection: TcpStream,
+    mut connection: TcpStream,
 ) {
     let _begun = held.work.begin();
     // Without this,
@@ -215,11 +241,37 @@ pub async fn answer_connection(
         remark(&format!("a program is already gone: {problem}"));
         return;
     }
+    // What:
+    // Waits for the first request head only for the bound every local connection has.
+    // Why:
+    // A program that says nothing or stops in the middle must hear one line and lose its place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const head = await Promise.race([readFirstHead(connection), timeout(WAITING_LIMIT)]);
+    // ```
+    let head: Vec<u8> =
+        match tokio::time::timeout(WAITING_LIMIT, read_first_head(&mut connection)).await {
+            Ok(Ok(head)) => head,
+            Ok(Err(problem)) => {
+                remark(&format!("a program is already gone: {problem}"));
+                return;
+            }
+            Err(_) => {
+                answer_too_slow(&mut connection).await;
+                return;
+            }
+        };
+    if head.is_empty() {
+        return;
+    }
     let answering = service_fn(move |request: Request<Incoming>| {
         return answer(Arc::clone(&held), request);
     });
     let result: Result<(), hyper::Error> = http1::Builder::new()
-        .serve_connection(TokioIo::new(connection), answering)
+        .header_read_timeout(WAITING_LIMIT)
+        .timer(TokioTimer::new())
+        .serve_connection(TokioIo::new(Replayed::new(head, connection)), answering)
         .with_upgrades()
         .await;
     if let Err(problem) = result {

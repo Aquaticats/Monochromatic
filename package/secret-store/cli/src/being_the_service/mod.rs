@@ -11,6 +11,7 @@
 //! - `answers_for_apps.rs`
 //! - `answers.rs`
 //! - `answering_the_command.rs`
+//! - `taking_connections_at_each_door.rs`
 //! - `from_start_to_end.rs`
 //!
 //! In TS you'd write (pseudocode):
@@ -20,6 +21,7 @@
 //! export * from './answers_for_apps';
 //! export * from './answers';
 //! export * from './answering_the_command';
+//! export * from './taking_connections_at_each_door';
 //! export * from './from_start_to_end';
 //! ```
 
@@ -40,6 +42,9 @@ pub mod answers;
 
 /// Takes a question from a connection and sends the answer back.
 pub mod answering_the_command;
+
+/// Takes connections at each door and answers a full service.
+pub mod taking_connections_at_each_door;
 
 /// Starts everything,
 /// and ends when there has been nothing to do for a while.

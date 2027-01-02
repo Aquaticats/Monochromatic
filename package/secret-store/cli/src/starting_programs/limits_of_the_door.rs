@@ -66,12 +66,13 @@ pub(super) const LONGEST_SERVICE_ANSWER: usize = 16 * 1024;
 /// Why:
 /// Both the program and the service are local and answer at once;
 /// a connection that says nothing for 10 seconds gives its place to another one.
+/// It is the same limit that the service keeps for every door.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const WAITING_LIMIT = 10_000;
+/// export { WAITING_LIMIT } from '../passing_requests_on/how_busy_it_is';
 /// ```
-pub const WAITING_LIMIT: Duration = Duration::from_secs(10);
+pub use crate::passing_requests_on::how_busy_it_is::WAITING_LIMIT;
 
 /// What:
 /// How long the door pauses after an accept that failed for another reason than an interruption.

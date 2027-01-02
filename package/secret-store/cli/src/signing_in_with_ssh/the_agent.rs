@@ -59,6 +59,17 @@ use tokio::{
 use crate::telling_the_person::lines_for_a_person::remark;
 
 /// What:
+/// How long a connection may say nothing before it is refused.
+/// Why:
+/// A program that says nothing must not hold its task and the service for ever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WAITING_LIMIT } from '../passing_requests_on/how_busy_it_is.ts';
+/// ```
+use crate::passing_requests_on::how_busy_it_is::WAITING_LIMIT;
+
+/// What:
 /// Everything that the service holds.
 /// Why:
 /// The rules and the keys are in it.
@@ -146,7 +157,21 @@ async fn answer_all(
     }
     loop {
         let mut length: [u8; LENGTH] = [0; LENGTH];
-        match connection.read_exact(&mut length).await {
+        // What:
+        // Waits for the length of the next message only for the bound every local connection has.
+        // Why:
+        // A program that says nothing or stops in the middle of the length must hear one message and lose its place.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const read = await Promise.race([readExact(connection, 4), timeout(WAITING_LIMIT)]);
+        // ```
+        let reading = tokio::time::timeout(WAITING_LIMIT, connection.read_exact(&mut length)).await;
+        let length_read: io::Result<usize> = match reading {
+            Ok(outcome) => outcome,
+            Err(_) => return refuse_for_silence(&mut connection).await,
+        };
+        match length_read {
             Ok(_) => {}
             Err(end) if end.kind() == io::ErrorKind::UnexpectedEof => return Ok(()),
             Err(problem) => return Err(problem),
@@ -156,16 +181,49 @@ async fn answer_all(
             return Err(io::Error::other("its message is too long"));
         }
         let mut message: Vec<u8> = Vec::new();
-        (&mut connection)
-            .take(u64::from(announced))
-            .read_to_end(&mut message)
-            .await?;
+        // What:
+        // Waits for the rest of the message only for the same bound.
+        // Why:
+        // A program that stops in the middle of a message must hear one message and lose its place.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const read = await Promise.race([readToEnd(take(connection, announced)), timeout(WAITING_LIMIT)]);
+        // ```
+        let reading_message = tokio::time::timeout(
+            WAITING_LIMIT,
+            (&mut connection)
+                .take(u64::from(announced))
+                .read_to_end(&mut message),
+        )
+        .await;
+        match reading_message {
+            Ok(Ok(_)) => {}
+            Ok(Err(problem)) => return Err(problem),
+            Err(_) => return refuse_for_silence(&mut connection).await,
+        }
         let for_thread: Arc<Held> = Arc::clone(held);
         let work = move || return answer(&for_thread, &read_request(&message));
         let reply: Vec<u8> = tokio::task::spawn_blocking(work).await?;
         connection.write_all(&length_of(reply.len())).await?;
         connection.write_all(&reply).await?;
     }
+}
+
+/// What:
+/// Tells an SSH program that its request arrived too slowly,
+/// and closes its connection.
+/// Why:
+/// A program understands the agent's refusal message instead of nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function refuseForSilence(connection: Socket): Promise<void>
+/// ```
+async fn refuse_for_silence(connection: &mut UnixStream) -> io::Result<()> {
+    connection.write_all(&length_of(NOT_POSSIBLE.len())).await?;
+    connection.write_all(&NOT_POSSIBLE).await?;
+    return connection.shutdown().await;
 }
 
 /// What:

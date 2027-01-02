@@ -291,8 +291,7 @@ const ANSWER_WITHIN: Duration = Duration::from_secs(5);
 /// ```ts
 /// const PROGRAMS_REQUEST = 'CONNECT localhost:443 HTTP/1.1\r\nHost: localhost:443\r\n\r\n';
 /// ```
-const PROGRAMS_REQUEST: &[u8] =
-    b"CONNECT localhost:443 HTTP/1.1\r\nHost: localhost:443\r\n\r\n";
+const PROGRAMS_REQUEST: &[u8] = b"CONNECT localhost:443 HTTP/1.1\r\nHost: localhost:443\r\n\r\n";
 
 /// What:
 /// Makes the files and folders that gather needs.
@@ -331,11 +330,8 @@ fn make_the_installed_folders(base: &Path) {
     )
     .expect("the authority certificate can be written");
     let number: u64 = fs::metadata(&files).expect("the folder exists").ino();
-    fs::write(
-        credentials.join("number-of-the-folder"),
-        number.to_string(),
-    )
-    .expect("the folder number can be written");
+    fs::write(credentials.join("number-of-the-folder"), number.to_string())
+        .expect("the folder number can be written");
     let runtime: PathBuf = base.join("runtime");
     fs::create_dir(&runtime).expect("the runtime folder can be made");
     let key: TheKey = TheKey::new_random();
@@ -421,8 +417,7 @@ impl RunningService {
             ssh_listener.as_raw_fd(),
         ];
         let stderr: PathBuf = base.join("service-stderr");
-        let stderr_file: fs::File =
-            fs::File::create(&stderr).expect("the error file can be made");
+        let stderr_file: fs::File = fs::File::create(&stderr).expect("the error file can be made");
         let mut command: Command = Command::new("unshare");
         command.args([
             "--user",
@@ -443,10 +438,7 @@ impl RunningService {
         ]);
         command
             .env_clear()
-            .env(
-                "PATH",
-                std::env::var_os("PATH").unwrap_or_default(),
-            )
+            .env("PATH", std::env::var_os("PATH").unwrap_or_default())
             .env("HOME", &base)
             .env("LANG", "C.UTF-8")
             .env("CREDENTIALS_DIRECTORY", &credentials)
@@ -754,7 +746,11 @@ fn expect_ssh_refusal(connection: &mut UnixStream) {
     connection
         .read_exact(&mut message)
         .expect("the SSH door answers a message");
-    assert_eq!(message, NOT_POSSIBLE.to_vec(), "the SSH door refused differently");
+    assert_eq!(
+        message,
+        NOT_POSSIBLE.to_vec(),
+        "the SSH door refused differently"
+    );
     expect_closed(connection);
 }
 
@@ -820,12 +816,24 @@ fn silent_and_partial_clients_hear_a_line_after_the_bound_on_every_door() {
             .saturating_duration_since(Instant::now())
             .max(Duration::from_millis(1));
     };
-    silent_command.set_read_timeout(Some(left())).expect("can be set");
-    partial_command.set_read_timeout(Some(left())).expect("can be set");
-    silent_programs.set_read_timeout(Some(left())).expect("can be set");
-    partial_programs.set_read_timeout(Some(left())).expect("can be set");
-    silent_ssh.set_read_timeout(Some(left())).expect("can be set");
-    partial_ssh.set_read_timeout(Some(left())).expect("can be set");
+    silent_command
+        .set_read_timeout(Some(left()))
+        .expect("can be set");
+    partial_command
+        .set_read_timeout(Some(left()))
+        .expect("can be set");
+    silent_programs
+        .set_read_timeout(Some(left()))
+        .expect("can be set");
+    partial_programs
+        .set_read_timeout(Some(left()))
+        .expect("can be set");
+    silent_ssh
+        .set_read_timeout(Some(left()))
+        .expect("can be set");
+    partial_ssh
+        .set_read_timeout(Some(left()))
+        .expect("can be set");
     expect_command_refusal(&mut silent_command);
     expect_command_refusal(&mut partial_command);
     expect_programs_timeout(&mut silent_programs);
@@ -867,9 +875,14 @@ fn a_new_client_is_answered_on_every_door_when_no_open_file_is_left() {
     programs_probe
         .set_read_timeout(Some(ANSWER_WITHIN))
         .expect("can be set");
-    let command_line: Vec<u8> = read_one_line(&mut command_probe)
-        .unwrap_or_else(|problem| panic!("the command door did not answer: {problem}; stderr: {}", service.stderr_text()));
-    let answer: Answer = from_line(&command_line).expect("the answer is one the command understands");
+    let command_line: Vec<u8> = read_one_line(&mut command_probe).unwrap_or_else(|problem| {
+        panic!(
+            "the command door did not answer: {problem}; stderr: {}",
+            service.stderr_text()
+        )
+    });
+    let answer: Answer =
+        from_line(&command_line).expect("the answer is one the command understands");
     assert!(
         matches!(answer, Answer::Refused { .. }),
         "the command probe got another answer: {answer:?}; stderr: {}",
