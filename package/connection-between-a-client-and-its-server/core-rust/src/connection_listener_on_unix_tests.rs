@@ -753,7 +753,9 @@ fn the_test_server() -> std::io::Result<()> {
         listener.reserve = None;
     }
     let _fillers = fill_descriptor_holes()?;
-    let ready = std::env::var(TEST_SERVER_READY_VARIABLE).expect("the test server's ready file");
+    let ready = PathBuf::from(
+        std::env::var(TEST_SERVER_READY_VARIABLE).expect("the test server's ready file"),
+    );
     let writing = ready.with_extension("writing");
     std::fs::write(&writing, b"ready")?;
     std::fs::rename(&writing, &ready)?;
