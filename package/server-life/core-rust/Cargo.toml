@@ -20,6 +20,8 @@ repository = "https://github.com/Aquaticats/Monochromatic.git"
 description = "Starts a server apart from the command that needs it, waits until it answers, and keeps its life above any one program."
 
 [dependencies]
+# The connection between a client and its server that every server accepts, answers and stops.
+connection-between-a-client-and-its-server = { path = "../../connection-between-a-client-and-its-server/core-rust", version = "=0.1.0" }
 # The fork, session, descriptor and signal calls a detached start needs and the standard library does not expose.
 libc = { workspace = true }
 # The program watch library the start and its wait keep using: the retried start that rides out a process shortage,
@@ -27,6 +29,8 @@ libc = { workspace = true }
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 
 [dev-dependencies]
+# The shared check that a server takes a new client and says something in each of six states.
+a-server-always-takes-connections = { path = "../../test-harness/a-server-always-takes-connections-rust", version = "=0.1.0-alpha.1" }
 # Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
 monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 # The fixture folders and child processes the controls throw away.
