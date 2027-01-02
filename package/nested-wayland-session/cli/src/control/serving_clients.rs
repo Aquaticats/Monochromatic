@@ -108,30 +108,28 @@ use crate::protocol::{
 };
 
 /// What:
-///      `pub(super) fn control_thread(listener: UnixListener, sender: Sender<ControlRequest>)`.
+///      `pub(super) fn control_thread(listener: UnixListener, sender: Sender<ControlRequest>, ending: Arc<AtomicBool>)`.
 ///  Owns the listening socket,
 ///  accepts every connection,
 ///  and hands it to a bounded conversation thread or answers a refusal line itself.
+///  Reads the shared ending flag so a new client hears the session is ending.
 /// Why:
 ///       Accepting stays separate from serving,
 ///  so a silent client or a stuck event loop never stops the door being opened or the refusal being said.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function controlThread(listener: UnixListener, sender: Sender<ControlRequest>): void
+/// function controlThread(listener: UnixListener, sender: Sender<ControlRequest>, ending: { value: boolean }): void
 /// ```
 pub(super) fn control_thread(
     listener: UnixListener,
     sender: Sender<ControlRequest>,
+    ending: Arc<AtomicBool>,
 ) {
     // What:     `let active = Arc::new(AtomicUsize::new(0));`. The number of conversations
     //           running now, shared with their threads.
     // Why:      Bounds the work done at once to `MAX_CONVERSATIONS`.
     let active: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
-    // What:     `let ending = Arc::new(AtomicBool::new(false));`. Whether a quit request has
-    //           begun ending the session, shared with every conversation.
-    // Why:      New clients are told the session is ending instead of sitting unanswered.
-    let ending: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     // What:     `let mut reserve = File::open("/dev/null").ok();`. One spare descriptor kept
     //           open, or nothing when it could not be opened.
     // Why:      When the process reaches its open-file limit an accept fails; closing this

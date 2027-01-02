@@ -1,0 +1,624 @@
+//! What:
+//!  The Wayland display socket's accepting thread,
+//!  the handoff of each accepted client to the event loop,
+//!  and the protocol error a refused client hears.
+//! Why:
+//!  Accepting stays off the event loop,
+//!  so a stuck loop does not leave a new Wayland client in front of a door nobody opens;
+//!  the thread takes a connection,
+//!  hands it to the loop within `EVENT_LOOP_WAIT_BOUND`,
+//!  and refuses a client the loop cannot take in a Wayland protocol error.
+
+/// What:
+///  Grouped `use` of the file descriptor accessor,
+///  writing,
+///  the socket and file types,
+///  shared flags and counters,
+///  and time.
+/// Why:
+///  The thread polls the listener,
+///  holds one spare descriptor for the file-full state,
+///  and writes the Wayland wire error itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import net from 'node:net'; import { writeSync, openSync } from 'node:fs'; import { AtomicBool } from 'node:atomic';
+/// ```
+use std::{
+    fs::File,
+    io::{
+        ErrorKind,
+        Write,
+    },
+    os::unix::{
+        io::{
+            AsRawFd,
+            RawFd,
+        },
+        net::UnixStream,
+    },
+    sync::{
+        Arc,
+        atomic::{
+            AtomicBool,
+            Ordering,
+        },
+    },
+    time::{
+        Duration,
+        Instant,
+    },
+};
+
+/// What:
+///  `use anyhow::{Context, Result};`.
+///  Error helpers.
+/// Why:
+///  Spawning the accepting thread returns `Result`.
+use anyhow::{
+    Context,
+    Result,
+};
+
+/// What:
+///  `use smithay::reexports::calloop::channel::Sender;`.
+///  The sending half of the calloop cross-thread channel to the event loop.
+/// Why:
+///  Each accepted client is handed to the loop on it.
+use smithay::reexports::calloop::channel::Sender;
+
+/// What:
+///  `use smithay::reexports::wayland_server::ListeningSocket;`.
+///  The Wayland server library's listening socket,
+///  which picks the `wayland-N` name and removes a stale path.
+/// Why:
+///  The accepting thread owns this socket in place of the event-loop source Smithay offered.
+use smithay::reexports::wayland_server::ListeningSocket;
+
+/// What:
+///  `use tracing::warn;`.
+///  Structured log macro.
+/// Why:
+///  Accept and refusal failures are logged without ending the session.
+use tracing::warn;
+
+/// What:
+///  The control module's constants the thread reuses.
+///  `ACCEPT_RETRY_PAUSE` is the pause after an accept error,
+///  `CLIENT_IO_BOUND` bounds one write,
+///  and `EVENT_LOOP_WAIT_BOUND` bounds the wait for the loop to take a client.
+/// Why:
+///  The compositor already states those bounds;
+///  one set of values keeps the doors consistent.
+use crate::control::{
+    ACCEPT_RETRY_PAUSE,
+    CLIENT_IO_BOUND,
+    EVENT_LOOP_WAIT_BOUND,
+};
+
+/// What:
+///  The per-client state the wayland-server library requires.
+/// Why:
+///  A handed-off stream is inserted into the display with this value.
+use crate::state::wayland_clients::ClientState;
+
+/// The Wayland protocol error code a server sends when it refuses a request or connection:
+/// 0 is invalid object,
+/// 1 is invalid method,
+/// 2 is no memory,
+/// and 3 is an implementation failure.
+///
+/// What:
+///  `const WAYLAND_ERROR_IMPLEMENTATION: u32 = 3;`.
+/// Why:
+///  A refused connection or an ending session is told in the protocol's own words with this code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WAYLAND_ERROR_IMPLEMENTATION = 3;
+/// ```
+const WAYLAND_ERROR_IMPLEMENTATION: u32 = 3;
+
+/// The Wayland wire format's alignment in bytes.
+///
+/// What:
+///  `const WAYLAND_WIRE_ALIGNMENT: usize = 4;`.
+/// Why:
+///  Every wire argument is padded to this boundary.
+const WAYLAND_WIRE_ALIGNMENT: usize = 4;
+
+/// The byte length of a Wayland message header
+///  (object id and size-and-opcode word).
+///
+/// What:
+///  `const WAYLAND_MESSAGE_HEADER_BYTES: usize = 8;`.
+/// Why:
+///  The event size field counts the header and its arguments.
+const WAYLAND_MESSAGE_HEADER_BYTES: usize = 8;
+
+/// The object id every new Wayland client knows as its display.
+///
+/// What:
+///  `const WL_DISPLAY_OBJECT_ID: u32 = 1;`.
+/// Why:
+///  The refusal event is sent on that object before the client bound anything.
+const WL_DISPLAY_OBJECT_ID: u32 = 1;
+
+/// The opcode of `wl_display.error` in the `wl_display` interface.
+///
+/// What:
+///  `const WL_DISPLAY_ERROR_OPCODE: u32 = 0;`.
+/// Why:
+///  The event header names it in its low sixteen bits.
+const WL_DISPLAY_ERROR_OPCODE: u32 = 0;
+
+/// How many bytes of a client's first request the thread reads before writing a refusal.
+///
+/// What:
+///  `const DRAIN_BYTES: usize = 65536;`.
+/// Why:
+///  A refusal written to a client whose request still lies unread can be lost,
+///  so the thread takes the request first,
+///  and this cap keeps a flooding client from holding the accepting thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DRAIN_BYTES = 65536;
+/// ```
+const DRAIN_BYTES: usize = 65536;
+
+/// The buffer size of one nonblocking read while draining a request.
+///
+/// What:
+///  `const DRAIN_CHUNK_BYTES: usize = 4096;`.
+/// Why:
+///  One stack buffer holds a typical first request in a single read.
+const DRAIN_CHUNK_BYTES: usize = 4096;
+
+/// How long the accepting thread sleeps in poll while a handed-off client still waits for the loop.
+///
+/// What:
+///  `const PENDING_POLL_PAUSE: Duration = Duration::from_millis(50);`.
+/// Why:
+///  The loop marks a client taken in a shared flag,
+///  and this pause is how soon the thread notices and drops its own copy;
+///  idle with no pending client the thread sleeps in poll with no timeout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PENDING_POLL_PAUSE_MS = 50;
+/// ```
+const PENDING_POLL_PAUSE: Duration = Duration::from_millis(50);
+
+/// One accepted client waiting for the event loop to take it.
+///
+/// What:
+///  `struct WaitingClient { stream: UnixStream, taken: Arc<AtomicBool>, deadline: Instant }`.
+///  The stream is the accepting thread's copy,
+///  `taken` is set by the loop when it inserted the client,
+///  and `deadline` is when the thread stops waiting and refuses.
+/// Why:
+///  The accepting thread keeps its copy until the loop takes the client,
+///  so it can write a refusal if the loop is stuck.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WaitingClient = { stream: UnixStream; taken: { value: boolean }; deadline: number };
+/// ```
+struct WaitingClient {
+    /// The accepting thread's copy of the client socket.
+    stream: UnixStream,
+    /// Set by the event loop when it inserted the client into the display.
+    taken: Arc<AtomicBool>,
+    /// The instant after which the thread refuses the client.
+    deadline: Instant,
+}
+
+/// One client handed across the channel to the event loop.
+///
+/// What:
+///  `struct HandedOffClient { stream: UnixStream, taken: Arc<AtomicBool> }`.
+///  The stream is the loop's copy of the socket,
+///  and `taken` tells the accepting thread the loop inserted it.
+/// Why:
+///  The loop inserts the client into the display on its own thread,
+///  where the display's state lives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type HandedOffClient = { stream: UnixStream; taken: { value: boolean } };
+/// ```
+pub(super) struct HandedOffClient {
+    /// The event loop's copy of the client socket.
+    pub(super) stream: UnixStream,
+    /// Set to true once the loop inserted the client into the display.
+    pub(super) taken: Arc<AtomicBool>,
+}
+
+/// The channel event source's callback:
+///  insert each handed-off client into the display and mark it taken.
+///
+/// What:
+///  `fn take_handed_off_client(event: Event<HandedOffClient>, _metadata: &mut (), state: &mut Compositor)`.
+///  A failure registering the client goes to `state.fail`,
+///  like the event-loop accept callback it replaces.
+/// Why:
+///  The display's handle is reached through the compositor state on the loop thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeHandedOffClient(event, _metadata, state) {
+///   if (event.kind === 'msg') {
+///     state.displayHandle.insertClient(event.client.stream, new ClientState());
+///     event.client.taken.value = true;
+///   }
+/// }
+/// ```
+pub(super) fn take_handed_off_client(
+    event: smithay::reexports::calloop::channel::Event<HandedOffClient>,
+    _metadata: &mut (),
+    state: &mut crate::state::Compositor,
+) {
+    if let smithay::reexports::calloop::channel::Event::Msg(client) = event {
+        let inserted = state
+            .display_handle
+            .insert_client(client.stream, Arc::new(ClientState::default()));
+        match inserted {
+            Ok(_registered) => {
+                client.taken.store(true, Ordering::Release);
+            }
+            Err(error) => {
+                state.fail(
+                    anyhow::Error::new(error).context(
+                        "registering a connecting Wayland client with the nested display failed",
+                    ),
+                );
+            }
+        }
+    }
+}
+
+/// Start the named accepting thread for the Wayland display socket.
+///
+/// What:
+///  `pub(super) fn start_accepting_wayland_clients(listener, sender, ending) -> Result<()>`.
+///  Spawns one thread that owns `listener`,
+///  hands accepted clients to `sender`,
+///  and reads `ending` to tell a new client the session is ending.
+/// Why:
+///  The listener must answer a new client whatever the event loop is doing,
+///  and the thread is started once at session start so the thread limit never stops it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startAcceptingWaylandClients(listener, sender, ending) {
+///   new Thread(() => acceptingLoop(listener, sender, ending)).start();
+/// }
+/// ```
+pub(super) fn start_accepting_wayland_clients(
+    listener: ListeningSocket,
+    sender: Sender<HandedOffClient>,
+    ending: Arc<AtomicBool>,
+) -> Result<()> {
+    std::thread::Builder::new()
+        .name("nws-wayland-accept".to_string())
+        .spawn(move || accepting_loop(listener, sender, ending))
+        .context("spawning the Wayland accept thread")?;
+    return Ok(());
+}
+
+/// The accepting thread's loop:
+///  wait for a connection,
+///  take it,
+///  and hand it to the event loop or refuse it when the loop cannot take it.
+///
+/// What:
+///  `fn accepting_loop(listener, sender, ending)`.
+///  Holds one spare descriptor for the file-full state and a list of clients still waiting for the loop.
+/// Why:
+///  It is the one place that owns the listening socket after startup.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function acceptingLoop(listener, sender) {
+///   const reserve = open('/dev/null', 'r');
+///   const waiting = [];
+///   while (true) { poll(...); acceptAll(...); }
+/// }
+/// ```
+fn accepting_loop(
+    listener: ListeningSocket,
+    sender: Sender<HandedOffClient>,
+    ending: Arc<AtomicBool>,
+) {
+    let mut reserve: Option<File> = File::open("/dev/null").ok();
+    let mut waiting: Vec<WaitingClient> = Vec::new();
+    let listener_fd: RawFd = listener.as_raw_fd();
+    loop {
+        drop_waiting_clients_that_were_taken_or_expired(&mut waiting);
+        let timeout_ms: libc::c_int = poll_timeout_of(&waiting);
+        let mut watched = libc::pollfd {
+            fd: listener_fd,
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        // SAFETY: `poll` reads the one local `pollfd` and writes only into its `revents`.
+        let polled = unsafe { libc::poll(&raw mut watched, 1, timeout_ms) };
+        if polled < 0 {
+            let error = std::io::Error::last_os_error();
+            if error.kind() == ErrorKind::Interrupted {
+                continue;
+            }
+            warn!("Wayland accept poll failed: {error}; retrying");
+            std::thread::sleep(ACCEPT_RETRY_PAUSE);
+            continue;
+        }
+        drop_waiting_clients_that_were_taken_or_expired(&mut waiting);
+        if polled == 0 {
+            continue;
+        }
+        accept_what_is_ready(&listener, &mut reserve, &mut waiting, &sender, &ending);
+    }
+}
+
+/// Accepts every connection the listener holds now and answers or hands each one on.
+///
+/// What:
+///  `fn accept_what_is_ready(&listener, reserve, waiting, sender, ending)`.
+///  Stops when the nonblocking listener says no connection is waiting.
+/// Why:
+///  One readiness wake can bring several connections.
+fn accept_what_is_ready(
+    listener: &ListeningSocket,
+    reserve: &mut Option<File>,
+    waiting: &mut Vec<WaitingClient>,
+    sender: &Sender<HandedOffClient>,
+    ending: &Arc<AtomicBool>,
+) {
+    loop {
+        match listener.accept() {
+            Ok(Some(stream)) => {
+                hand_off_client(stream, waiting, sender, ending);
+            }
+            Ok(None) => return,
+            Err(error) if error.raw_os_error() == Some(libc::EMFILE) => {
+                refuse_when_no_file_is_left(listener, reserve);
+            }
+            Err(error) => {
+                warn!("Wayland accept failed: {error}; retrying");
+                if error.kind() != ErrorKind::Interrupted {
+                    std::thread::sleep(ACCEPT_RETRY_PAUSE);
+                }
+                return;
+            }
+        }
+    }
+}
+
+/// Hands one fresh client to the event loop,
+///  or refuses it when the loop is already gone.
+///
+/// What:
+///  `fn hand_off_client(stream, waiting, sender, ending)`.
+/// Why:
+///  A client arriving after a quit request hears the session is ending,
+///  a client whose loop copy cannot be sent hears the compositor is shutting down,
+///  and a sent one waits for the loop on the waiting list.
+fn hand_off_client(
+    stream: UnixStream,
+    waiting: &mut Vec<WaitingClient>,
+    sender: &Sender<HandedOffClient>,
+    ending: &Arc<AtomicBool>,
+) {
+    if ending.load(Ordering::Relaxed) {
+        refuse_wayland_client(&stream, "the nested compositor is ending");
+        return;
+    }
+    let loop_copy = match stream.try_clone() {
+        Ok(copy) => copy,
+        Err(error) => {
+            warn!("copying a Wayland client socket for the event loop failed: {error}");
+            refuse_wayland_client(&stream, "the nested compositor could not take the connection");
+            return;
+        }
+    };
+    let taken: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
+    let handed = HandedOffClient {
+        stream: loop_copy,
+        taken: Arc::clone(&taken),
+    };
+    if sender.send(handed).is_err() {
+        refuse_wayland_client(&stream, "the nested compositor is shutting down");
+        return;
+    }
+    waiting.push(WaitingClient {
+        stream,
+        taken,
+        deadline: Instant::now() + EVENT_LOOP_WAIT_BOUND,
+    });
+}
+
+/// Removes clients the loop took and refuses clients whose wait ran out.
+///
+/// What:
+///  `fn drop_waiting_clients_that_were_taken_or_expired(waiting)`.
+/// Why:
+///  A taken client's copy is dropped so the display owns the only socket,
+///  and an unexpired waiting client stays until its bound.
+fn drop_waiting_clients_that_were_taken_or_expired(waiting: &mut Vec<WaitingClient>) {
+    let now: Instant = Instant::now();
+    let mut index: usize = 0;
+    while index < waiting.len() {
+        if waiting[index].taken.load(Ordering::Acquire) {
+            let _dropped: WaitingClient = waiting.swap_remove(index);
+            continue;
+        }
+        if now >= waiting[index].deadline {
+            let expired: WaitingClient = waiting.swap_remove(index);
+            refuse_wayland_client(
+                &expired.stream,
+                &format!(
+                    "the nested compositor did not take the connection within {EVENT_LOOP_WAIT_BOUND:?}; its event loop is busy or ending"
+                ),
+            );
+            continue;
+        }
+        index += 1;
+    }
+}
+
+/// How long the poll may wait before the next waiting client's deadline must be checked.
+///
+/// What:
+///  `fn poll_timeout_of(waiting) -> c_int`.
+///  `-1` with nothing waiting,
+///  otherwise the shortest of the nearest deadline and `PENDING_POLL_PAUSE`,
+///  in whole milliseconds rounded up.
+/// Why:
+///  `poll` takes a timeout in milliseconds,
+///  and it must wake in time to drop a client the loop took.
+fn poll_timeout_of(waiting: &[WaitingClient]) -> libc::c_int {
+    if waiting.is_empty() {
+        return -1;
+    }
+    let now: Instant = Instant::now();
+    let mut shortest: Duration = PENDING_POLL_PAUSE;
+    for client in waiting {
+        let left: Duration = client.deadline.saturating_duration_since(now);
+        if left < shortest {
+            shortest = left;
+        }
+    }
+    if shortest.subsec_nanos() % 1_000_000 != 0 || shortest.as_millis() == 0 {
+        let rounded_up: u128 = shortest.as_millis().saturating_add(1);
+        return libc::c_int::try_from(rounded_up).unwrap_or(libc::c_int::MAX);
+    }
+    return libc::c_int::try_from(shortest.as_millis()).unwrap_or(libc::c_int::MAX);
+}
+
+/// Frees the reserved descriptor to accept one client and tell it no descriptor is left.
+///
+/// What:
+///  `fn refuse_when_no_file_is_left(listener, reserve)`.
+///  Closes the reserve,
+///  accepts one waiting client,
+///  writes the refusal,
+///  closes that client,
+///  and opens the reserve again.
+/// Why:
+///  At the open-file limit accept fails;
+///  freeing one descriptor is the smallest way to say something to the client.
+fn refuse_when_no_file_is_left(
+    listener: &ListeningSocket,
+    reserve: &mut Option<File>,
+) {
+    let _removed: Option<File> = reserve.take();
+    match listener.accept() {
+        Ok(Some(stream)) => {
+            refuse_wayland_client(
+                &stream,
+                "the nested compositor has no file descriptor left for a Wayland client",
+            );
+        }
+        Ok(None) => {}
+        Err(error) => {
+            warn!("Wayland accept failed while no file descriptor was left: {error}");
+        }
+    }
+    *reserve = File::open("/dev/null").ok();
+    if reserve.is_none() {
+        std::thread::sleep(ACCEPT_RETRY_PAUSE);
+    }
+}
+
+/// Reads the client's first request and writes a Wayland protocol error on its display.
+///
+/// What:
+///  `fn refuse_wayland_client(stream, message)`.
+///  Drains the first unread request with nonblocking reads,
+///  writes `wl_display.error` with code 3 and `message`,
+///  and logs a write failure.
+/// Why:
+///  A refusal written to a client whose request still lies unread can be lost,
+///  and the Wayland protocol has this error event for a refusal.
+fn refuse_wayland_client(
+    stream: &UnixStream,
+    message: &str,
+) {
+    drain_first_request(stream.as_raw_fd());
+    if let Err(error) = stream.set_write_timeout(Some(CLIENT_IO_BOUND)) {
+        warn!("bounding the Wayland refusal write failed: {error}");
+    }
+    let mut writer: &UnixStream = stream;
+    if let Err(error) = writer.write_all(&display_error_bytes(message)) {
+        warn!("telling a refused Wayland client failed: {error}");
+    }
+}
+
+/// Takes the first request bytes already in the socket without blocking.
+///
+/// What:
+///  `fn drain_first_request(descriptor)`.
+///  Calls `recv` with `MSG_DONTWAIT` until the socket has no more bytes or `DRAIN_BYTES` were taken.
+/// Why:
+///  The accepting thread takes the client's request before writing a refusal,
+///  without changing the socket's blocking mode.
+fn drain_first_request(descriptor: RawFd) {
+    let mut buffer = [0u8; DRAIN_CHUNK_BYTES];
+    let mut total: usize = 0;
+    while total < DRAIN_BYTES {
+        let wanted: usize = buffer.len().min(DRAIN_BYTES - total);
+        // SAFETY: `recv` writes at most `wanted` bytes into the local buffer.
+        let got = unsafe {
+            libc::recv(
+                descriptor,
+                buffer.as_mut_ptr().cast(),
+                wanted,
+                libc::MSG_DONTWAIT,
+            )
+        };
+        let taken: usize = match usize::try_from(got) {
+            Ok(count) if count > 0 => count,
+            _ => return,
+        };
+        total += taken;
+    }
+}
+
+/// Builds the wire bytes of one `wl_display.error` event on object 1.
+///
+/// What:
+///  `fn display_error_bytes(message) -> Vec<u8>`.
+///  Object 1 is always `wl_display` on a new connection;
+///  the event carries object id 0,
+///  code 3 and the message as a NUL-terminated string padded to four bytes.
+/// Why:
+///  A refused client hears the refusal in the Wayland protocol's own error event.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function displayErrorBytes(message: string): Uint8Array { ... }
+/// ```
+fn display_error_bytes(message: &str) -> Vec<u8> {
+    let mut text: Vec<u8> = message.as_bytes().to_vec();
+    text.push(0);
+    while text.len() % WAYLAND_WIRE_ALIGNMENT != 0 {
+        text.push(0);
+    }
+    let mut payload: Vec<u8> = Vec::new();
+    payload.extend_from_slice(&0u32.to_ne_bytes());
+    payload.extend_from_slice(&WAYLAND_ERROR_IMPLEMENTATION.to_ne_bytes());
+    payload.extend_from_slice(&((message.len() + 1) as u32).to_ne_bytes());
+    payload.extend_from_slice(&text);
+    let size: usize = WAYLAND_MESSAGE_HEADER_BYTES + payload.len();
+    let mut bytes: Vec<u8> = Vec::new();
+    bytes.extend_from_slice(&WL_DISPLAY_OBJECT_ID.to_ne_bytes());
+    bytes.extend_from_slice(&(((size as u32) << 16) | WL_DISPLAY_ERROR_OPCODE).to_ne_bytes());
+    bytes.extend_from_slice(&payload);
+    return bytes;
+}
+
+/// Unit tests for the accept thread and the refusal bytes.
+#[cfg(test)]
+#[path = "accepting_wayland_clients_tests.rs"]
+mod tests;

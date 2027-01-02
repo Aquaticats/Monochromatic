@@ -164,6 +164,27 @@ fn wayland_socket(runtime: &Path) -> Option<PathBuf> {
     return None;
 }
 
+/// Removes a previous state's Wayland socket and lock files from `runtime`.
+///
+/// What:
+///  A killed server leaves `wayland-N` and its lock behind,
+///  and auto-picking would otherwise bind a new name.
+/// Why:
+///  Each state starts fresh on `wayland-1`,
+///  so the client and the connect probe find the same socket.
+fn clear_wayland_sockets(runtime: &Path) {
+    let entries = match fs::read_dir(runtime) {
+        Ok(entries) => entries,
+        Err(_) => return,
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        if name.to_string_lossy().starts_with("wayland-") {
+            let _ = fs::remove_file(entry.path());
+        }
+    }
+}
+
 /// The private runtime folder that holds the sockets and FIFO paths of one test.
 ///
 /// What:
@@ -305,6 +326,7 @@ fn the_wayland_socket_takes_a_new_client_in_each_of_the_six_states() {
     let work_directory = runtime.clone();
     let start_runtime = runtime.clone();
     let start = move || -> Command {
+        clear_wayland_sockets(&start_runtime);
         let mut command = Command::new(env!("CARGO_BIN_EXE_monochromatic-nested-wayland-session"));
         command
             .args([

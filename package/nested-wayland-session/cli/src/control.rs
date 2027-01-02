@@ -28,7 +28,11 @@
 /// ```
 use std::{
     path::Path,
-    sync::mpsc::SyncSender,
+    sync::{
+        Arc,
+        atomic::AtomicBool,
+        mpsc::SyncSender,
+    },
     time::Duration,
 };
 
@@ -87,7 +91,7 @@ use crate::{
 /// ```ts
 /// const ACCEPT_RETRY_PAUSE = 10; // ms
 /// ```
-const ACCEPT_RETRY_PAUSE: Duration = Duration::from_millis(10);
+pub(crate) const ACCEPT_RETRY_PAUSE: Duration = Duration::from_millis(10);
 
 /// How many control conversations run at once.
 ///
@@ -242,25 +246,49 @@ fn on_control_event(
     }
 }
 
-/// Bind the control socket,
-///  register the channel source,
-///  and spawn the control thread.
-///
 /// What:
 ///      `pub fn start(loop_handle: &LoopHandle<Compositor>, socket_path: &Path) -> Result<()>`.
 ///  Borrows the loop handle (to insert the channel source) and the socket path.
 ///  The loop-handle lifetime is elided,
 ///  matching `child.rs`.
 /// Why:
-///       One call from `run` wires the whole control API when a socket is requested.
+///       Keeps the released library entry point unchanged for callers outside this crate;
+///  the session itself starts it with the shared ending flag.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function start(loopHandle, socketPath): void { ... }
+/// function start(loopHandle, socketPath): void { return startWithEnding(loopHandle, socketPath, { value: false }); }
 /// ```
 pub fn start(
     loop_handle: &LoopHandle<Compositor>,
     socket_path: &Path,
+) -> Result<()> {
+    return start_with_ending(
+        loop_handle,
+        socket_path,
+        Arc::new(AtomicBool::new(false)),
+    );
+}
+
+/// Bind the control socket,
+///  register the channel source,
+///  and spawn the control thread with a shared session-ending flag.
+///
+/// What:
+///      `pub(crate) fn start_with_ending(loop_handle: &LoopHandle<Compositor>, socket_path: &Path, ending: Arc<AtomicBool>) -> Result<()>`.
+///  Same steps as `start`,
+///  and the flag is shared with the Wayland display socket's accepting thread.
+/// Why:
+///       Both doors tell a new client the session is ending when a quit request has been taken.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startWithEnding(loopHandle, socketPath, ending): void { ... }
+/// ```
+pub(crate) fn start_with_ending(
+    loop_handle: &LoopHandle<Compositor>,
+    socket_path: &Path,
+    ending: Arc<AtomicBool>,
 ) -> Result<()> {
     // What:     `let listener = bind_listener(socket_path)?;`. Create the listening socket.
     // Why:      The control thread accepts connections on it.
@@ -279,12 +307,12 @@ pub fn start(
     failed_error(inserted, "registering the control channel source failed")?;
 
     // What:     `std::thread::Builder::new().name("nws-control".to_string()).spawn(move ||
-    //           control_thread(listener, sender)).context(...)?;`. Spawn the named control
-    //           thread, moving the listener and sender into it.
+    //           control_thread(listener, sender, ending)).context(...)?;`. Spawn the named control
+    //           thread, moving the listener, sender and ending flag into it.
     // Why:      Keep blocking socket I/O off the event-loop thread.
     std::thread::Builder::new()
         .name("nws-control".to_string())
-        .spawn(move || control_thread(listener, sender))
+        .spawn(move || control_thread(listener, sender, ending))
         .context("spawning the control thread")?;
 
     // What:     `Ok(())`. Success.

@@ -193,12 +193,12 @@ pub fn run(config: Config) -> Result<i32> {
         failed_error(inserted, "registering the winit source failed")?;
     }
 
-    // What:     `if let Some(socket_path) = &config.control_socket { control::start(
-    //           &loop_handle, socket_path)?; }`. When a control socket was requested, bind
+    // What:     `if let Some(socket_path) = &config.control_socket { control::start_with_ending(
+    //           &loop_handle, socket_path, Arc::clone(&state.ending))?; }`. When a control socket was requested, bind
     //           it and spawn the control thread; `?` propagates a bind failure.
     // Why:      Enable the screenshot/input/resize control API only when asked.
     if let Some(socket_path) = &config.control_socket {
-        control::start(&loop_handle, socket_path)?;
+        control::start_with_ending(&loop_handle, socket_path, Arc::clone(&state.ending))?;
     }
 
     // What:     `register_exit_poll(&loop_handle);`. Insert the periodic child-exit poll.
