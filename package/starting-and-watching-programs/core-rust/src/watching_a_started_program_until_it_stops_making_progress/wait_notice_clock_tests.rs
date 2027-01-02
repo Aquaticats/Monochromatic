@@ -301,8 +301,14 @@ fn the_reporter_prints_nothing_inside_the_grace() {
     let base: Instant = Instant::now();
     let mut sink: Vec<u8> = Vec::new();
     {
-        let mut reporter: WaitReporter<'_> =
-            WaitReporter::start_at(Cadence { grace, interval: grace }, base, &mut sink);
+        let mut reporter: WaitReporter<'_> = WaitReporter::start_at(
+            Cadence {
+                grace,
+                interval: grace,
+            },
+            base,
+            &mut sink,
+        );
         for inside in [0_u64, 100, 250, 499] {
             assert!(
                 reporter

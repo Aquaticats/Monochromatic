@@ -52,14 +52,11 @@ fn a_child_kept_for_a_reaper_is_collected_when_it_ends() {
     let root: std::path::PathBuf =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("reaper-child");
     let gate: std::path::PathBuf = root.join("gate");
-    let child: Child = quiet(
-        format!("while [ ! -e '{}' ]; do sleep 0.01; done", gate.display()).as_str(),
-    );
+    let child: Child =
+        quiet(format!("while [ ! -e '{}' ]; do sleep 0.01; done", gate.display()).as_str());
     let pid: libc::pid_t = number_of(&child);
-    let (returned, return_waited): (
-        std::sync::mpsc::Sender<()>,
-        std::sync::mpsc::Receiver<()>,
-    ) = std::sync::mpsc::channel();
+    let (returned, return_waited): (std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>) =
+        std::sync::mpsc::channel();
     let reaping: std::thread::JoinHandle<()> = std::thread::spawn(move || {
         reap_soon(child);
         let _sent = returned.send(());
@@ -105,16 +102,13 @@ fn a_number_handed_to_a_reaper_is_collected_when_it_ends() {
     let root: std::path::PathBuf =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("reaper-number");
     let gate: std::path::PathBuf = root.join("gate");
-    let child: Child = quiet(
-        format!("while [ ! -e '{}' ]; do sleep 0.01; done", gate.display()).as_str(),
-    );
+    let child: Child =
+        quiet(format!("while [ ! -e '{}' ]; do sleep 0.01; done", gate.display()).as_str());
     let pid: libc::pid_t = number_of(&child);
     // The starter keeps no handle, which is exactly what a raw `fork` leaves behind.
     drop(child);
-    let (returned, return_waited): (
-        std::sync::mpsc::Sender<()>,
-        std::sync::mpsc::Receiver<()>,
-    ) = std::sync::mpsc::channel();
+    let (returned, return_waited): (std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>) =
+        std::sync::mpsc::channel();
     let reaping: std::thread::JoinHandle<()> = std::thread::spawn(move || {
         reap_soon_pid(pid);
         let _sent = returned.send(());

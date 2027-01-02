@@ -97,9 +97,8 @@ fn a_child_that_cannot_be_ended_is_left_running_and_says_so() {
     let gate: std::path::PathBuf = root.join("gate");
     // The child waits behind a gate this control opens only after the wait returned, so it cannot end
     // while the wait is supposed to hand it to a reaper.
-    let child: Child = quiet(
-        format!("while [ ! -e '{}' ]; do sleep 0.05; done", gate.display()).as_str(),
-    );
+    let child: Child =
+        quiet(format!("while [ ! -e '{}' ]; do sleep 0.05; done", gate.display()).as_str());
     let pid: u32 = child.id();
     let (answered, answer_waited): (
         std::sync::mpsc::Sender<(std::io::Error, Duration)>,

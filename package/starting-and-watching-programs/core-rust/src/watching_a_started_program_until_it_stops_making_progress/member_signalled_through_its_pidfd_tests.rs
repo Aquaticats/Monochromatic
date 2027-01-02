@@ -141,10 +141,7 @@ fn a_member_with_a_descriptor_is_signalled() {
     let member: TreeMember = member_of_the_sleeper(&sleeper);
     let delivered: Vec<Delivered> = kill_members(std::slice::from_ref(&member));
     // The signalled member has to end, so this wait gives up only at the hang limit.
-    let ended: Option<i32> = ended_within(
-        &mut sleeper,
-        monochromatic_waiting_in_tests::A_HANG,
-    );
+    let ended: Option<i32> = ended_within(&mut sleeper, monochromatic_waiting_in_tests::A_HANG);
     if ended.is_none() {
         sleeper.kill().expect("cleanup");
         // What: `wait_within` collects the killed sleeper under `STOP_GRACE`.

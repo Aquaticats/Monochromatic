@@ -642,8 +642,8 @@ fn answered_while_holder_held<T>(
         }
     });
     let value: T = answer();
-    let still_held: bool = !release.exists()
-        && !released_at_the_hang.load(std::sync::atomic::Ordering::SeqCst);
+    let still_held: bool =
+        !release.exists() && !released_at_the_hang.load(std::sync::atomic::Ordering::SeqCst);
     let _sent = finished.send(());
     guard.join().expect("the release guard ends");
     let _let_the_holder_go = std::fs::write(release, b"");
