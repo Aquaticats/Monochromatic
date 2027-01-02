@@ -17,6 +17,8 @@
  */
 
 import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
+import { dirname, } from 'node:path';
 
 import { closureBuildEnvironmentOf, } from './ci-push-checks-closure-build-folder.ts';
 import { warmedEnvironment, } from './ci-push-checks-closure-warmed-environment.ts';
@@ -27,40 +29,37 @@ import {
 import { WARM_MANIFEST_PATH, } from './lint-monochromatic-lint-warm.ts';
 
 /**
- Runs the linter once over the warm package so its shared closure library is built into the cache the workflow stores.
+ Lets the linter check the small package the driver is warmed with, so that the rule's library is built into the shared
+ folder the workflow stores. When it cannot, each package's check builds the library itself, which only takes longer.
 
- @param environment - the environment the warm step settled for the linter
+ @param environment - variables the warming settled on
  */
 async function warmSharedLibrary(environment: NodeJS.ProcessEnv,): Promise<void> {
-  return await new Promise(function run(function resolvePromise(resolve,) {
-    const child = spawn(
-      'monochromatic-lint',
-      [WARM_MANIFEST_PATH,],
-      {
-        cwd: process.cwd(),
-        env: environment,
-        stdio: [
-          'ignore',
-          'ignore',
-          'inherit',
-        ],
-      },
+  /**
+   The running linter.
+   */
+  const child = spawn(
+    'monochromatic-lint',
+    [dirname(WARM_MANIFEST_PATH,),],
+    {
+      env: environment,
+      stdio: [
+        'ignore',
+        'ignore',
+        'inherit',
+      ],
+    },
+  );
+  try {
+    await once(
+      child,
+      'exit',
     );
-    child.once(
-      'error',
-      function failed(error: Error,) {
-        say(`::notice::The shared closure library warm could not start the linter: ${String(error,)}`,);
-        resolve();
-      },
-    );
-    child.once(
-      'close',
-      function ended(status: number | null,) {
-        say(`Warmed the shared closure library: monochromatic-lint exited ${String(status,)}`,);
-        resolve();
-      },
-    );
-  },),);
+    say(`The linter that builds the closure rule's library ended with ${String(child.exitCode ?? child.signalCode,)}.`,);
+  }
+  catch (error) {
+    say(`::notice::The linter did not start, so the closure rule's library is not stored: ${String(error,)}`,);
+  }
 }
 
 await runStep(async function buildClosureTools(): Promise<void> {
@@ -69,6 +68,9 @@ await runStep(async function buildClosureTools(): Promise<void> {
    The runner's temporary folder, below which the check builds.
    */
   const { RUNNER_TEMP, } = process.env;
+  /**
+   Variables every Cargo of the check reads.
+   */
   const environment = await warmedEnvironment({
     cwd: process.cwd(),
     build: closureBuildEnvironmentOf({ runnerTemp: RUNNER_TEMP ?? '', },),
