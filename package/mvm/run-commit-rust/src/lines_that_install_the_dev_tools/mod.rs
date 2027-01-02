@@ -59,7 +59,7 @@
 //!   its base words
 //!   and its delivery names.
 //! - `lines_installing_a_compiled_program.rs`:
-//!   the lines that verify and extract a finished Git or OpenSSH archive.
+//!   the lines that verify and extract a finished Git archive.
 //!
 //! It also replaces `dev-tools-recipe-cargo-shadow.ts` and
 //! `dev-tools-compiled-program-key.ts` from `package/mvm/cli/src/`.
@@ -205,7 +205,6 @@ pub use paths_inside_a_dev_tools_image::{
     DEV_TOOLS_MANIFEST_PATH,
     DEV_TOOLS_NEXTEST_DIR,
     DEV_TOOLS_NODE_DIR,
-    DEV_TOOLS_OPENSSH_PREFIX,
     DEV_TOOLS_PANTS_DIR,
     DEV_TOOLS_PNPM_DIR,
     DEV_TOOLS_PODMAN_DIR,
@@ -353,7 +352,7 @@ mod compiled_program_key;
 ///     declared after the release pins,
 ///     the paths and the compiled-program key.
 /// Why:
-///     The recipe installs finished Git and OpenSSH archives with these lines.
+///     The recipe installs the finished Git archive with these lines.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -445,24 +444,12 @@ pub use dev_tools_release_pins::DevToolsRustPins;
 pub use recipe_pins_reading::dev_tools_pins_of;
 
 /// What:
-///     The compiled program line builders re-exported at the folder's face.
-/// Why:
-///     The recipe tool lines call them without naming the file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { gitCompiledLinesOf, opensshCompiledLinesOf } from './dev-tools-recipe-compiled-lines.ts';
-/// ```
-pub use lines_installing_a_compiled_program::git_compiled_lines_of;
-
-/// What:
-///     The OpenSSH compiled program line builder re-exported at the folder's
-///     face.
+///     The compiled program line builder re-exported at the folder's face.
 /// Why:
 ///     The recipe tool lines call it without naming the file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { opensshCompiledLinesOf } from './dev-tools-recipe-compiled-lines.ts';
+/// export { gitCompiledLinesOf } from './dev-tools-recipe-compiled-lines.ts';
 /// ```
-pub use lines_installing_a_compiled_program::openssh_compiled_lines_of;
+pub use lines_installing_a_compiled_program::git_compiled_lines_of;

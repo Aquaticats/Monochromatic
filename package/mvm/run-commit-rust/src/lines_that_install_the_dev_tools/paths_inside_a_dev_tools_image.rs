@@ -294,17 +294,6 @@ pub const DEV_TOOLS_SOPS_DIR: &str = "/opt/mvm-dev-tools/sops";
 pub const DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR: &str = "/root/mvm-dev-tools-cargo-binstall";
 
 /// What:
-///     The prefix OpenSSH is built and installed into.
-/// Why:
-///     Both the OpenSSH build and the compiled OpenSSH archive extract here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export const DEV_TOOLS_OPENSSH_PREFIX = `${DEV_TOOLS_ROOT}/openssh`;
-/// ```
-pub const DEV_TOOLS_OPENSSH_PREFIX: &str = "/opt/mvm-dev-tools/openssh";
-
-/// What:
 ///     The shared rustup home holding the Rust toolchain.
 /// Why:
 ///     rustup and cargo read this home for both preparation and the command.

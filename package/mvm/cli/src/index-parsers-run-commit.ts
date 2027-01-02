@@ -221,6 +221,22 @@ const needsVmOption = multiple(
 
 /**
  TODO: deprecate Optique
+ Option parser for `--write-machine-name FILE`, the file that holds the
+ ephemeral machine's name for `mvm exec`.
+ */
+const writeMachineNameOption = optional(
+  option(
+    '--write-machine-name',
+    string({ metavar: 'FILE', },),
+    {
+      description:
+        message`Write the ephemeral machine's name, as mvm exec takes it and nothing else, to this file: a file left from an earlier run is removed before anything is rented, the file's folder must already exist and be writable, the file appears by a rename once mvm exec can reach the machine, follows a replacement machine, and is removed when the machine is destroyed or stays when the machine is kept`,
+    },
+  ),
+);
+
+/**
+ TODO: deprecate Optique
  Option parser for repeatable `--pull PATH`: guest files to copy to the
  caller's working folder before the machine is destroyed.
  */
@@ -253,7 +269,7 @@ const pushOption = multiple(
 
 /**
  TODO: deprecate Optique
- Parser for `run-commit [--name NAME] [--location REGIONS] [--prefix WORDS] [--needs NEED]... [--vcpus COUNT] [--memory GIB] [--needs-vm NEED]... [--pull PATH]... [--push PATH]... -- <words...>`:
+ Parser for `run-commit [--name NAME] [--location REGIONS] [--prefix WORDS] [--needs NEED]... [--vcpus COUNT] [--memory GIB] [--needs-vm NEED]... [--write-machine-name FILE] [--pull PATH]... [--push PATH]... -- <words...>`:
  run a command line on a fresh machine in a checkout of the caller's pushed commit.
  */
 export const runCommitCmd: SubcommandParser = command(
@@ -303,6 +319,7 @@ export const runCommitCmd: SubcommandParser = command(
       vcpus: vcpusOption,
       memory: memoryOption,
       disk: runCommitDiskOption,
+      writeMachineName: writeMachineNameOption,
       pull: pullOption,
       push: pushOption,
       noRunReport: noRunReportOption,
@@ -332,6 +349,7 @@ export const runCommitCmd: SubcommandParser = command(
         ...(v.memory === undefined ? {} : { memoryGiB: v.memory, }),
         ...(v.disk === undefined ? {} : { diskGiB: v.disk, }),
         ...((v.noRunReport === true) ? { quietReport: true, } : {}),
+        ...(v.writeMachineName === undefined ? {} : { writeMachineName: v.writeMachineName, }),
         pull: v.pull,
         push: v.push,
       };

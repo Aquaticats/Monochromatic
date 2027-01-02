@@ -4435,6 +4435,10 @@
         "kind": "workspace",
         "path": "package/scratch/parent"
       },
+      "@monochromatic-dev/shell-argument-core": {
+        "kind": "workspace",
+        "path": "package/shell-argument/core"
+      },
       "@monochromatic-dev/terminal-recording-recorder": {
         "kind": "workspace",
         "path": "package/terminal-recording/recorder"
@@ -4504,6 +4508,10 @@
       "@monochromatic-dev/mvm-machine-traces": {
         "kind": "workspace",
         "path": "package/mvm/machine-traces"
+      },
+      "@monochromatic-dev/shell-argument-core": {
+        "kind": "workspace",
+        "path": "package/shell-argument/core"
       },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",

@@ -2,8 +2,7 @@
 //!  Install lines for the releases a rented machine downloads outside apt:
 //!  manual pages,
 //!  git-lfs,
-//!  pnpm,
-//!  Pants and OpenSSH.
+//!  pnpm and Pants.
 //! Why:
 //!  Every block checks whether its program is present,
 //!  verifies its archive against a digest and links it where the action scripts find it.
@@ -11,7 +10,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // gitManualPagesLinesOf(), gitLfsLinesOf(), pnpmLinesOf(release), pantsLinesOf(release), opensshLinesOf()
+//! // gitManualPagesLinesOf(), gitLfsLinesOf(), pnpmLinesOf(release), pantsLinesOf(release), pwshLinesOf(release)
 //! ```
 
 /// What:
@@ -20,7 +19,6 @@
 /// the module keeps each helper it reads named at its boundary.
 use crate::remote_prepare_dev_tools::{
     DEV_TOOLS_GIT_LFS_PREFIX,
-    DEV_TOOLS_OPENSSH_PREFIX,
     DEV_TOOLS_PANTS_DIR,
     DEV_TOOLS_PNPM_DIR,
     DEV_TOOLS_PWSH_DIR,
@@ -29,7 +27,6 @@ use crate::remote_prepare_dev_tools::{
 /// imports the Git,
 /// git-lfs,
 /// manual pages,
-/// OpenSSH,
 /// Pants and pnpm paths,
 /// releases,
 /// addresses and digests this module writes into shell lines.
@@ -44,11 +41,6 @@ use crate::remote_prepare_downloaded_release_constants::{
     RENTED_GIT_MANPAGES_TARBALL_SHA256,
     RENTED_GIT_MANPAGES_TARBALL_URL,
     RENTED_GIT_RELEASE,
-    RENTED_OPENSSH_PREFIX,
-    RENTED_OPENSSH_PRIVSEP_PATH,
-    RENTED_OPENSSH_RELEASE,
-    RENTED_OPENSSH_TARBALL_SHA256,
-    RENTED_OPENSSH_TARBALL_URL,
     RENTED_PANTS_PREFIX,
     RENTED_PNPM_PREFIX,
     RENTED_PWSH_PREFIX,
@@ -273,50 +265,5 @@ pub fn pwsh_lines_of(release: &DownloadedRelease) -> Vec<String> {
         String::from("fi"),
         format!("ln --force --symbolic {RENTED_PWSH_PREFIX}/pwsh /usr/local/bin/pwsh"),
         String::from("pwsh --version"),
-    ];
-}
-
-/// What:
-///  `openssh_lines_of` builds the OpenSSH release into its own prefix and prints both versions.
-/// Why:
-///  Four terminal controls need an sshd that accepts PerSourcePenalties,
-///  and the machine's own sshd must stay untouched.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function opensshLinesOf(): string[]
-/// ```
-pub fn openssh_lines_of() -> Vec<String> {
-    return vec![
-        format!("if dev_tools_has openssh {RENTED_OPENSSH_RELEASE}; then"),
-        String::from("  dev_tools_record_used openssh"),
-        format!("  rm --recursive --force {RENTED_OPENSSH_PREFIX}"),
-        format!("  ln --force --symbolic {DEV_TOOLS_OPENSSH_PREFIX} {RENTED_OPENSSH_PREFIX}"),
-        String::from("else"),
-        format!("if test ! -x {RENTED_OPENSSH_PREFIX}/sbin/sshd; then"),
-        format!(
-            "  echo \"RENTED-MACHINE: building OpenSSH {RENTED_OPENSSH_RELEASE} into {RENTED_OPENSSH_PREFIX}\""
-        ),
-        format!(
-            "  curl --fail --location --retry 2 --max-time 300 --output /root/openssh.tar.gz {RENTED_OPENSSH_TARBALL_URL}"
-        ),
-        format!(
-            "  printf '%s  %s\\n' {RENTED_OPENSSH_TARBALL_SHA256} /root/openssh.tar.gz | sha256sum --check --strict -"
-        ),
-        String::from("  tar --extract --gzip --file /root/openssh.tar.gz --directory /root"),
-        format!("  cd /root/openssh-{RENTED_OPENSSH_RELEASE}"),
-        format!(
-            "  ./configure --prefix={RENTED_OPENSSH_PREFIX} --with-privsep-path={RENTED_OPENSSH_PRIVSEP_PATH} --with-ssl-dir=/usr --with-zlib=/usr --without-pam --without-xauth"
-        ),
-        String::from("  make --jobs=\"$(nproc)\""),
-        String::from("  make install-nokeys"),
-        String::from("  cd /"),
-        String::from("  rm --force /root/openssh.tar.gz"),
-        format!("  rm --recursive --force /root/openssh-{RENTED_OPENSSH_RELEASE}"),
-        String::from("  dev_tools_record_installed openssh"),
-        String::from("fi"),
-        String::from("fi"),
-        format!("{RENTED_OPENSSH_PREFIX}/sbin/sshd -V"),
-        String::from("/usr/sbin/sshd -V"),
     ];
 }
