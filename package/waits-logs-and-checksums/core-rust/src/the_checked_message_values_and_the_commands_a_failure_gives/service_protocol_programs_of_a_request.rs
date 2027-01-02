@@ -33,7 +33,9 @@
 //! const programs = programsOf(value.programs); // PushPrograms, or a refusal
 //! ```
 
+/// Reads the request's JSON object and its field values.
 use serde_json::Value;
+/// Operating-system strings that hold environment names and values as bytes.
 use std::ffi::{
     OsStr,
     OsString,
@@ -251,6 +253,7 @@ fn last_value(
     return None;
 }
 
+/// The queries that test a carried list and build a child's environment from it.
 impl PushPrograms {
     /// What:
     ///  Whether this list names `name`,

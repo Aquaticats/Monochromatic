@@ -61,6 +61,7 @@
 //! await foldLog(gitDir, COMMIT_TIMING_LOG); // cli-git-commit-timing.jsonl is gone, its lines end the new log
 //! ```
 
+/// Syncs the log's folder after a rename or an append.
 use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_directory;
 /// The journal a fold holds,
 /// the round it records and the call that holds it.
@@ -76,6 +77,7 @@ use crate::which_release_is_newer_and_whether_a_writer_holds_a_file_open::file_o
 /// The rename that never replaces an existing name,
 /// and the sync that makes a folder's entries durable.
 use crate::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::rename_noreplace;
+/// The outcome type that says how the fold ended.
 use crate::adding_the_lines_of_an_earlier_log_to_the_current_log::the_lines_of_a_log_compared_and_appended::LogFold;
 /// The bytes of a log:
 /// whether it exists,
@@ -146,7 +148,9 @@ pub trait FoldSteps {
 /// The steps of a fold that is never stopped.
 pub struct NeverStopped;
 
+/// The never-stopped steps that let every step of a fold continue.
 impl FoldSteps for NeverStopped {
+    /// Always lets the fold continue to the next step.
     fn may_continue(
         &mut self,
         _step: &'static str,
@@ -294,6 +298,7 @@ pub fn fold_log(
     return Ok(LogFold::Folded);
 }
 
+/// Controls for folding the earlier log into the current log.
 #[cfg(test)]
 #[path = "earlier_log_lines_added_to_current_log_tests.rs"]
 mod tests;

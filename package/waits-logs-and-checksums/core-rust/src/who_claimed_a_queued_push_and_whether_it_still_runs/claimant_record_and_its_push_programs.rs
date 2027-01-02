@@ -212,6 +212,7 @@ static ANNOUNCED: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 pub fn process_tag() -> Option<&'static str> {
     // What: `OnceLock<Option<String>>` is set on the first call and read by every later one.
     // Why:  One process must keep one tag.
+    /// The once-set tag of this process or nothing when no identifier could be made.
     static TAG: OnceLock<Option<String>> = OnceLock::new();
     // What: `get_or_init` runs `new_tag` only the first time; `.as_deref()` lends the text out as `&str`.
     // Why:  Without a tag the claims are only judged by their lease.
@@ -379,6 +380,7 @@ pub struct PushProgram {
 /// function pushProgramStarting(): PushProgram
 /// ```
 pub fn push_program_starting() -> PushProgram {
+    /// The counter that numbers each program started for a push.
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let mut files: Vec<PathBuf> = Vec::new();
     // What: A command's own push announced nothing, so this loop does nothing there.
@@ -408,6 +410,7 @@ pub fn push_program_starting() -> PushProgram {
     };
 }
 
+/// The methods that record a started program's process in its files.
 impl PushProgram {
     /// What:
     ///  Writes the number of the started program into its records.
@@ -436,7 +439,9 @@ impl PushProgram {
     }
 }
 
+/// The cleanup that removes a push program's record files when it ends.
 impl Drop for PushProgram {
+    /// Removes every record file of this started push program.
     fn drop(&mut self) {
         for file in &self.files {
             let _removed = std::fs::remove_file(file.as_path());

@@ -34,6 +34,7 @@ use crate::environment_variables_for_git_children::environment_variables_for_git
 use crate::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// OS strings and paths.
 use std::ffi::OsString;
+/// The paths that name a Git executable and its cache file.
 use std::path::{
     Path,
     PathBuf,
@@ -133,7 +134,9 @@ pub struct BinaryIdentity {
 #[cfg(unix)]
 pub fn binary_identity(real_git: &Path) -> Option<BinaryIdentity> {
     // `Read` gives `read_exact`; `MetadataExt` gives the times, device and inode.
+    /// Reads the executable's first four bytes to check it is an ELF file.
     use std::io::Read;
+    /// Gives the executable's times and device and inode numbers.
     use std::os::unix::fs::MetadataExt;
     let canonical: PathBuf = std::fs::canonicalize(real_git).ok()?;
     if canonical.file_name()?.to_str()? != "git" {
@@ -234,6 +237,7 @@ fn cache_file(
     kind: &str,
 ) -> PathBuf {
     // The hashing traits give `.hash` and `.finish`.
+    /// The traits that hash the executable's path into its cache file name.
     use std::hash::{
         Hash,
         Hasher,
@@ -256,6 +260,7 @@ fn cache_file(
 #[cfg(unix)]
 fn is_private_file_of_this_user(path: &Path) -> bool {
     // `MetadataExt` gives the owner and the mode bits.
+    /// Brings `uid` and `mode` into scope for the privacy check.
     use std::os::unix::fs::MetadataExt;
     let Ok(metadata) = std::fs::symlink_metadata(path) else {
         return false;

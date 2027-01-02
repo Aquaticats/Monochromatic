@@ -111,15 +111,24 @@ pub enum OwnerLiveness {
 #[derive(Debug)]
 pub enum OwnerLivenessError {
     /// The existence probe was refused.
-    Probe(std::io::Error),
+    Probe(
+        /// The operating system's refusal to probe the owner.
+        std::io::Error,
+    ),
     /// The birth identity could not be read.
-    Identity(ProcessIdentityError),
+    Identity(
+        /// The error that says the owner's birth identity could not be read.
+        ProcessIdentityError,
+    ),
     /// The record names another PID namespace and is neither alive nor dead:
     /// its measured age is past the patience,
     /// or its own time cannot be trusted.
     /// The text is the error to stop with (`pid_namespace.rs`,
     /// `RefusedForeignRecord`).
-    ForeignRecordRefused(String),
+    ForeignRecordRefused(
+        /// The reason the foreign owner record stops recovery.
+        String,
+    ),
 }
 
 /// What:
@@ -323,6 +332,7 @@ pub enum Verdict {
     Blocked,
 }
 
+/// The word and the lookup that name a verdict in a record.
 impl Verdict {
     /// The word the record holds.
     ///
@@ -380,6 +390,7 @@ pub struct Holding {
     pub reason: String,
 }
 
+/// The empty holding that a record missing its fields starts from.
 impl Holding {
     /// A record that says nothing about its command or its verdict.
     ///
@@ -445,6 +456,7 @@ fn field_text(
         .to_owned();
 }
 
+/// Reads a holding from a record's JSON text leaving absent fields undecided.
 pub fn holding_in(text: &str) -> Holding {
     let Ok(value) = serde_json::from_str::<Value>(text) else {
         return Holding::undecided();

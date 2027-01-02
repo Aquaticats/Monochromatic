@@ -26,18 +26,25 @@
 //! endStep(entered);
 //! ```
 
+/// The recorder that keeps the steps and notes of the add being run.
 use crate::recording_where_worktree_add_spent_its_time::add_timing_record::Recorder;
+/// The per-thread cell that holds this thread's notice and no-clone reason.
 use std::cell::RefCell;
+/// The operating-system strings that Git step words arrive as.
 use std::ffi::{
     OsStr,
     OsString,
 };
+/// The repository common Git directory the recording belongs to.
 use std::path::PathBuf;
+/// The lock that guards the process's one active recording and worker work.
 use std::sync::Mutex;
+/// The counter that names each recording and the ordering that increments it.
 use std::sync::atomic::{
     AtomicU64,
     Ordering,
 };
+/// The times a step is measured against and the clock that stamps the add's start.
 use std::time::{
     Duration,
     Instant,
@@ -103,6 +110,7 @@ pub struct EnteredStep {
     frame: Option<u64>,
 }
 
+/// The query that reports whether a recording took this step.
 impl EnteredStep {
     /// Whether a recording took this step.
     #[cfg(any(test, feature = "test-only-switches"))]

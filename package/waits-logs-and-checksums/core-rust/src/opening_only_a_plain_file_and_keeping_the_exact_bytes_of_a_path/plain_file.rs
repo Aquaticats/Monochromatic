@@ -28,10 +28,12 @@
 //! writePlainFile(path, bytes);              // the same, for a name the wrapper writes
 //! ```
 
+/// The Unix option and mode extensions that open a plain file without blocking or following a link.
 use std::os::unix::fs::{
     OpenOptionsExt,
     PermissionsExt,
 };
+/// The path naming the plain file to read or write.
 use std::path::Path;
 
 /// How many bytes of a small file this reads:
@@ -233,6 +235,7 @@ pub fn open_plain_file_at(
     directory: impl std::os::fd::AsFd,
     relative: &Path,
 ) -> std::io::Result<std::fs::File> {
+    /// The low-level open flags and call that open a named entry relative to a folder.
     use rustix::fs::{
         Mode,
         OFlags,
@@ -566,6 +569,7 @@ pub fn write_plain_file(
     path: &Path,
     bytes: &[u8],
 ) -> std::io::Result<()> {
+    /// The trait that supplies `write_all` for the plain file.
     use std::io::Write as _;
     let mut file: std::fs::File = opened_for_writing(path)?;
     return file.write_all(bytes);

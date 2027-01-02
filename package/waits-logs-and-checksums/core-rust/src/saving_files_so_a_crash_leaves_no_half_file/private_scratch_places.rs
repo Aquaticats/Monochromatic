@@ -33,6 +33,7 @@
 //! await sweepOlderThan(scratch, 24 * 60 * 60 * 1000);
 //! ```
 
+/// The age after which a prepared scratch folder sweeps an entry.
 use crate::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER;
 /// The scratch names,
 /// the repository scratch preparation,
@@ -46,7 +47,9 @@ use crate::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places_r
 /// The tag this module's diagnostic lines carry,
 /// which the sweep's file defines.
 use crate::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::TAG;
+/// The check that a scratch folder is a private directory of this user.
 use crate::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::assert_private_directory;
+/// The sweep that removes a scratch folder's stale entries.
 use crate::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::sweep_stale;
 /// The private creation primitives shared by every durable record.
 use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::{
@@ -67,10 +70,12 @@ use crate::environment_variables_for_git_children::environment_variables_for_git
 /// OS strings,
 /// paths and time.
 use std::ffi::OsString;
+/// The path types that name the scratch folder and its entries.
 use std::path::{
     Path,
     PathBuf,
 };
+/// The time types whose ages the scratch sweep compares.
 use std::time::{
     Duration,
     SystemTime,

@@ -18,17 +18,23 @@
 //! const madeAhead: MadeAhead[] = [];
 //! ```
 
+/// The error the blocking job returns when it cannot run.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError;
+/// Runs the blocking job that makes one marker.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
+/// Reads a marker file's metadata and opens it with no-follow flags.
 use std::os::unix::fs::{
     MetadataExt,
     OpenOptionsExt as _,
 };
+/// The lock path a slot is for and the path of the marker file made for it.
 use std::path::{
     Path,
     PathBuf,
 };
+/// The flag a caller clears when a made-ahead marker is no longer wanted.
 use std::sync::atomic::AtomicBool;
+/// The handle that waits for the job making a slot's marker.
 use tokio::task::JoinHandle;
 /// What:
 ///  The fields of a marker file that no other file can share:
@@ -147,7 +153,9 @@ pub struct Prestaged {
 
 /// The marker being made or made for one lock path and one batch.
 pub struct Slot {
+    /// The lock path this marker is made for.
     pub lock: PathBuf,
+    /// The batch number the marker names.
     pub seq: u64,
     /// Whether the marker is still wanted:
     /// a caller that will not use it,
@@ -155,6 +163,7 @@ pub struct Slot {
     /// clears it,
     /// so the job makes no file and no thread waits for the making.
     pub wanted: std::sync::Arc<AtomicBool>,
+    /// The job making this marker and the result of that making.
     pub work: JoinHandle<Result<std::io::Result<Prestaged>, BlockingJobError>>,
 }
 

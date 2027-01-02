@@ -22,13 +22,18 @@
 //! });
 //! ```
 
+/// The switch value that names the socket a control binds.
 use crate::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE;
+/// The ordered map that holds one entry's fields and one line's pairs keyed by name.
 use std::collections::BTreeMap;
+/// The Linux extension that builds an abstract socket address from a name.
 use std::os::linux::net::SocketAddrExt;
+/// The datagram socket and its address type that the control binds and reads.
 use std::os::unix::net::{
     SocketAddr,
     UnixDatagram,
 };
+/// The read waits that bound a control's wait for an entry or for nothing.
 use std::time::Duration;
 
 /// What:

@@ -23,14 +23,20 @@
 //! const line = recorder.line(total, exitCode);
 //! ```
 
+/// Formats the add's start time as a UTC timestamp like JavaScript's.
 use crate::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+/// Quotes a JSON string field so a quote or newline in a word is escaped.
 use crate::text_time_and_records_written_like_javascript::compact_json_records::quote;
+/// Formats the recorded quiet-gap pairs as one JSON object.
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::longest_quiet_gaps::object_json;
+/// Names this release in the written record.
 use crate::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::RELEASE;
+/// The paths the recorder holds and checks while accounting steps.
 use std::path::{
     Path,
     PathBuf,
 };
+/// The unit of every step's recorded time.
 use std::time::Duration;
 
 /// The version of the record's fields;
@@ -258,6 +264,7 @@ pub struct Recorder {
     pub(crate) quiet: Vec<(String, Duration)>,
 }
 
+/// The recording methods that enter and leave steps and write the JSON line.
 impl Recorder {
     /// A recorder for an add in the repository whose common Git directory is `common_dir`.
     pub fn new(common_dir: PathBuf) -> Self {

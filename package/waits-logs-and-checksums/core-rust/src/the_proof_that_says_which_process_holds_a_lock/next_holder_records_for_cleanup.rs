@@ -12,6 +12,7 @@
 //! const records = readGroup(openFolder, limit, forCleanup);
 //! ```
 
+/// The directory listing and the stat call that reads one entry without following a link.
 use rustix::fs::{
     AtFlags,
     Dir,
@@ -20,14 +21,18 @@ use rustix::fs::{
     statat,
 };
 #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+/// The extended attribute calls that save and clear a cleanup position on the open folder.
 use rustix::fs::{
     XattrFlags,
     fgetxattr,
     fremovexattr,
     fsetxattr,
 };
+/// The owned name that carries an entry's bytes as the kernel gave them.
 use std::ffi::OsString;
+/// The open folder descriptor that every listing and attribute call uses.
 use std::fs::File;
+/// The Unix extension that builds an entry name from raw bytes.
 use std::os::unix::ffi::OsStringExt;
 
 /// A hint on the open record directory itself,
@@ -228,6 +233,7 @@ pub fn next_names(
     path: &std::path::Path,
     limit: usize,
 ) -> Option<Vec<OsString>> {
+    /// Opens the record directory as the folder a listing reads.
     use crate::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
     let folder = open_folder(path).ok()?;
     let names = listed_records(&folder, limit, Reading::Cleanup)?;

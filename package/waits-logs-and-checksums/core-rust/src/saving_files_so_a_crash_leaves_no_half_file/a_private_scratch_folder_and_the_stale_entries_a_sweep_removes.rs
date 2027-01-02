@@ -67,6 +67,7 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// The time types that give an entry's age and the sweep's clock.
 use std::time::{
     Duration,
     SystemTime,
@@ -241,6 +242,7 @@ pub fn may_go(
 #[cfg(unix)]
 pub(crate) fn assert_private_directory(path: &Path) -> std::io::Result<()> {
     // `MetadataExt` gives the owner and the mode bits.
+    /// The Unix extension that exposes the directory's owner and mode bits.
     use std::os::unix::fs::MetadataExt;
     // A control reads which paths were proved and which were never asked about
     //  (`scratch_location_privacy_proofs_test_support.rs`).
@@ -425,7 +427,9 @@ struct RemovalWithinCeiling {
     ceiling: Duration,
 }
 
+/// The sweep's removal body that removes one entry within its wait ceiling.
 impl SweepRemovalBody for RemovalWithinCeiling {
+    /// Removes one entry within this body's ceiling and hands back its outcome.
     fn remove(
         self,
         path: &Path,

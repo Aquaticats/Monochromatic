@@ -61,16 +61,21 @@
 //! const held = holdNameWhilePublishing(path, waitAtMost); try { checkThenRename(); } finally { held.release(); }
 //! ```
 
+/// The hasher that picks a claim slot from a path.
 use std::collections::hash_map::DefaultHasher;
+/// The traits that feed a path to the hasher and finish the hash.
 use std::hash::{
     Hash,
     Hasher,
 };
+/// The path whose hash picks a claim slot.
 use std::path::Path;
+/// The atomic claim word and the memory orderings of its compare-and-swap.
 use std::sync::atomic::{
     AtomicU32,
     Ordering,
 };
+/// The wait bound and the clock that checks it.
 use std::time::{
     Duration,
     Instant,
@@ -114,6 +119,7 @@ pub struct HeldName {
     slot: &'static AtomicU32,
 }
 
+/// The cleanup that gives a held name's claim back when its guard drops.
 impl Drop for HeldName {
     /// Gives the claim back,
     /// on every way out of the publish,
