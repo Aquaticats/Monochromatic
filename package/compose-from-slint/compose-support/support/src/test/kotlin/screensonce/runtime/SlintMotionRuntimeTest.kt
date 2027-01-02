@@ -441,6 +441,84 @@ class SlintMotionRuntimeTest {
         assertClose("tick 128", after128 - baseline, expected[2])
     }
 
+    // What: `animationTriggeredAfterIdleFramesMovesFromItsStartValue` checks a target change that lands
+    // after frames ran with no animation asking for them.
+    // Why: the drawn value must move over its duration from the old value, never jump at the end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('animation after idle frames moves from its start', () => { ... });
+    // ```
+    @Test
+    fun animationTriggeredAfterIdleFramesMovesFromItsStartValue() {
+        val target = mutableStateOf(0f)
+        val track = newTrack(
+            compute = { target.value },
+            spec = { SlintAnimationSpec(duration = 100f, easing = SlintEasing.Linear) },
+        )
+        track.initialize { target.value }
+        hostScreen {
+            Box(
+                Modifier
+                    .requiredSize(200.dp, 100.dp)
+                    .offset {
+                        val x = track.read()
+                        return@offset IntOffset(x.roundToInt(), 0)
+                    }
+                    .testTag("moving-after-idle"),
+            )
+        }
+        // Frames pass with nothing animating, then the target changes through the dependency path.
+        rule.mainClock.advanceTimeBy(200)
+        rule.waitForIdle()
+        rule.runOnIdle {
+            target.value = 100f
+            track.dependencyChanged(SlintMotionRuntime.nowNanos)
+        }
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(50, ignoreFrameDuration = true)
+        rule.waitForIdle()
+        val halfway = rule.runOnIdle { return@runOnIdle track.read() }
+        if (halfway <= 20f || halfway >= 80f) {
+            throw AssertionError("halfway after idle frames was $halfway, expected a value moving from 0 to 100")
+        }
+    }
+
+    // What: `animationOfAJustMadeTrackReadOutsideCompositionMovesFromItsStartValue` checks a track made
+    // and first read on the idle thread after the clock already advanced.
+    // Why: a property below an element that just appeared must still move over its duration.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('just-made track read outside composition moves from its start', () => { ... });
+    // ```
+    @Test
+    fun animationOfAJustMadeTrackReadOutsideCompositionMovesFromItsStartValue() {
+        hostScreen { }
+        // Frames pass before any track exists, as they do while a screen opens.
+        rule.mainClock.advanceTimeBy(200)
+        rule.waitForIdle()
+        val target = mutableStateOf(0f)
+        val track = newTrack(
+            compute = { target.value },
+            spec = { SlintAnimationSpec(duration = 100f, easing = SlintEasing.Linear) },
+        )
+        track.initialize { target.value }
+        // The first read is outside composition, right after the target changes.
+        rule.runOnIdle {
+            target.value = 100f
+            track.dependencyChanged(SlintMotionRuntime.nowNanos)
+            track.read()
+        }
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(50, ignoreFrameDuration = true)
+        rule.waitForIdle()
+        val halfway = rule.runOnIdle { return@runOnIdle track.read() }
+        if (halfway <= 20f || halfway >= 80f) {
+            throw AssertionError("halfway of a just-made track was $halfway, expected a value moving from 0 to 100")
+        }
+    }
+
     // What: `runningAnimationRecomposesNothing` counts composable calls while a rectangle moves.
     // Why: an animated value read where it is placed must invalidate layout only, never recompose.
     //

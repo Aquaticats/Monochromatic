@@ -197,6 +197,16 @@ class FlickableLiveProperty<T>(
     private var animation: SlintAnimationState<T>? = null
     // The target a running animation moves to.
     private var animationTarget: T? = null
+    // Whether the running animation was started while no frame loop read the clock, so it anchors on its first frame.
+    private var anchorsOnFirstFrame: Boolean = false
+    // The value the pending animation starts from.
+    private var pendingFrom: T? = null
+    // The animation settings evaluated when the value was assigned.
+    private var pendingSpec: SlintAnimationSpec? = null
+    // The clock time held when the pending animation started: no start time can precede it.
+    private var pendingEarliestNanos: Long = 0L
+    // The frame spacing held when the pending animation started, before the next tick replaces it.
+    private var pendingFrameStepNanos: Long = 0L
     // The frame listener object kept private so the public property exposes no internal type.
     private val animationListener = object : SlintFrameListener {
         override fun onFrame(nowNanos: Long) {
@@ -258,6 +268,19 @@ class FlickableLiveProperty<T>(
             return
         }
         animationTarget = newValue
+        // When no frame loop was reading the clock, it holds an old frame time: anchor on the first frame instead.
+        if (!SlintMotionRuntime.active) {
+            anchorsOnFirstFrame = true
+            pendingFrom = from
+            pendingSpec = spec
+            pendingEarliestNanos = SlintMotionRuntime.nowNanos
+            pendingFrameStepNanos = SlintMotionRuntime.lastFrameIntervalNanos
+            animation = null
+            acquireAnimation()
+            scheduleChangeIfNeeded()
+            return
+        }
+        anchorsOnFirstFrame = false
         animation = SlintAnimationState(from, newValue, spec, SlintMotionRuntime.nowNanos)
         acquireAnimation()
         scheduleChangeIfNeeded()
@@ -277,6 +300,20 @@ class FlickableLiveProperty<T>(
 
     // Moves the live value one animation frame and stops the clock when the target is reached.
     private fun onAnimationFrame(nowNanos: Long) {
+        // Give a pending animation the start time its first frame implies.
+        if (anchorsOnFirstFrame) {
+            anchorsOnFirstFrame = false
+            val from = pendingFrom
+            val target = animationTarget
+            val spec = pendingSpec
+            if (from != null && target != null && spec != null) {
+                val frameStep = if (pendingFrameStepNanos > 0L) pendingFrameStepNanos else SlintMotionRuntime.NOMINAL_FRAME_NANOS
+                val startNanos = maxOf(pendingEarliestNanos, nowNanos - frameStep * SlintMotionRuntime.FRAME_REGISTRATION_LAG_FRAMES)
+                animation = SlintAnimationState(from, target, spec, startNanos)
+                pendingFrom = null
+                pendingSpec = null
+            }
+        }
         val current = animation ?: return
         val sample = current.valueAt(nowNanos)
         snapWrite(sample.value)
@@ -291,6 +328,9 @@ class FlickableLiveProperty<T>(
     // Releases the frame clock when no animation is running.
     private fun stopAnimation() {
         animation = null
+        anchorsOnFirstFrame = false
+        pendingFrom = null
+        pendingSpec = null
         if (!SlintMotionRuntime.listensTo(animationListener)) return
         SlintMotionRuntime.release(animationListener)
     }

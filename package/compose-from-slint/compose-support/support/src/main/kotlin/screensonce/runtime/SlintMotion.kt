@@ -556,6 +556,13 @@ object SlintMotionRuntime {
     // Spacing between the last two observed frames, used to place a timer start on the frame its change applies.
     internal var lastFrameIntervalNanos: Long = 0L
 
+    // One frame at sixty frames a second, in nanoseconds: the step before any frame pairing was observed.
+    internal const val NOMINAL_FRAME_NANOS: Long = 16_000_000L
+
+    // Frames a restarted loop needs before its first tick reaches a listener: the frame that launches the
+    // loop effect and the next frame its awaiter resumes on.
+    internal const val FRAME_REGISTRATION_LAG_FRAMES: Long = 2L
+
     // Compose state mirror of the frame time so draw and layout readers invalidate on each frame.
     private val frameTime: MutableState<Long> = mutableStateOf(0L)
 
@@ -837,6 +844,17 @@ class SlintAnimatedValue<T>(
     private var lastValue: T? = null
     // Whether the target is being recomputed, guarding a dependency cycle.
     private var evaluating: Boolean = false
+    // Whether the running animation was started while no frame loop read the clock, so it anchors on its first
+    // frame instead of the stale clock time.
+    private var anchorsOnFirstFrame: Boolean = false
+    // The value the pending animation starts from.
+    private var pendingFrom: T? = null
+    // The animation settings evaluated when the target changed.
+    private var pendingSpec: SlintAnimationSpec? = null
+    // The clock time held when the pending animation started: no start time can precede it.
+    private var pendingEarliestNanos: Long = 0L
+    // The frame spacing held when the pending animation started, before the next tick replaces it.
+    private var pendingFrameStepNanos: Long = 0L
 
     // What: `fun initialize(compute)` computes the first target without animating.
     // Why: the first evaluation installs the binding's value, as Slint does before any change.
@@ -914,14 +932,16 @@ class SlintAnimatedValue<T>(
         dependencyChanged(SlintMotionRuntime.nowNanos)
     }
 
-    // What: `override fun onFrame(nowNanos)` lets the track notice its animation finished.
+    // What: `override fun onFrame(nowNanos)` anchors or advances the animation and notices its finish.
     // Why: once finished it releases the frame loop so an idle screen stops drawing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // onFrame(nowNanos: number): void { const a = this.animation; if (a == null) return; const s = a.valueAt(nowNanos); lastValue = s.value; if (s.finished) { animation = null; release(); } }
+    // onFrame(nowNanos: number): void { this.anchorIfNeeded(nowNanos); const a = this.animation; if (a == null) return; const s = a.valueAt(nowNanos); lastValue = s.value; if (s.finished) { animation = null; release(); } }
     // ```
     override fun onFrame(nowNanos: Long) {
+        // Give a pending animation the start time its first frame implies.
+        anchorPending(nowNanos)
         val currentAnimation = animation ?: return
         val sample = currentAnimation.valueAt(nowNanos)
         lastValue = sample.value
@@ -929,6 +949,33 @@ class SlintAnimatedValue<T>(
             animation = null
             release()
         }
+    }
+
+    // What: `private fun anchorPending(nowNanos)` gives a pending animation its start time from the first frame.
+    // Why: a clock with no frame loop holds an old frame time, while the loop needs frames before its first tick
+    // reaches this listener.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function anchorPending(nowNanos: number): void { if (!this.anchorsOnFirstFrame) return; this.anchorsOnFirstFrame = false; const from = this.pendingFrom as T; const spec = this.pendingSpec as SlintAnimationSpec; const start = nowNanos - (SlintMotionRuntime.lastFrameIntervalNanos > 0 ? SlintMotionRuntime.lastFrameIntervalNanos : SlintMotionRuntime.NOMINAL_FRAME_NANOS) * SlintMotionRuntime.FRAME_REGISTRATION_LAG_FRAMES; this.animation = new SlintAnimationState(from, this.target as T, spec, start); this.awaitingFrame = null; }
+    // ```
+    private fun anchorPending(nowNanos: Long) {
+        // A confirmed start needs no anchor.
+        if (!anchorsOnFirstFrame) return
+        anchorsOnFirstFrame = false
+        val from = pendingFrom
+        val spec = pendingSpec
+        val nextTarget = target
+        if (from == null || spec == null || nextTarget == null) return
+        val frameStep = if (pendingFrameStepNanos > 0L) {
+            pendingFrameStepNanos
+        } else {
+            SlintMotionRuntime.NOMINAL_FRAME_NANOS
+        }
+        val startNanos = maxOf(pendingEarliestNanos, nowNanos - frameStep * SlintMotionRuntime.FRAME_REGISTRATION_LAG_FRAMES)
+        animation = SlintAnimationState(from, nextTarget, spec, startNanos)
+        pendingFrom = null
+        pendingSpec = null
     }
 
     // What: `fun evaluateTarget()` evaluates the binding and records the props it read.
@@ -960,10 +1007,24 @@ class SlintAnimatedValue<T>(
         target = nextTarget
         if (!animationSpec.enabled || animationSpec.duration <= 0f || animationSpec.iterationCount == 0f) {
             animation = null
+            anchorsOnFirstFrame = false
             lastValue = nextTarget
             release()
             return
         }
+        // When no frame loop was reading the clock, the clock holds an old frame time: keep the start value and
+        // anchor the animation on its first frame instead.
+        if (!SlintMotionRuntime.active) {
+            anchorsOnFirstFrame = true
+            pendingFrom = from
+            pendingSpec = animationSpec
+            pendingEarliestNanos = nowNanos
+            pendingFrameStepNanos = SlintMotionRuntime.lastFrameIntervalNanos
+            animation = null
+            acquire()
+            return
+        }
+        anchorsOnFirstFrame = false
         animation = SlintAnimationState(from, nextTarget, animationSpec, nowNanos)
         acquire()
     }
@@ -978,6 +1039,13 @@ class SlintAnimatedValue<T>(
     private fun valueAt(nowNanos: Long): T {
         // Reading the frame state subscribes the caller to each frame tick.
         SlintMotionRuntime.nowNanosState.value
+        // A pending animation shows its start value until its first frame arrives.
+        if (anchorsOnFirstFrame) {
+            val pending = pendingFrom
+            if (pending != null) return pending
+            @Suppress("UNCHECKED_CAST")
+            return lastValue as T
+        }
         val currentAnimation = animation
         if (currentAnimation == null) {
             @Suppress("UNCHECKED_CAST")
