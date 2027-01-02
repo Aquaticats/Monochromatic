@@ -307,7 +307,8 @@ pub fn evidence_log_path(
 /// Build the container path of one control's edited file.
 ///
 /// What:
-///     `container_file` appends the control's relative file to the package container path.
+///     `container_file` places a path under `package/` at the image's `/work` root,
+///     and every other control's file under this crate's package folder.
 ///     Its sibling using the host's file path would address the wrong machine side.
 /// Why:
 ///     copy-out reads this path and copy-in replaces it inside the container.
@@ -317,6 +318,16 @@ pub fn evidence_log_path(
 /// `${containerSource}/${control.file}`
 /// ```
 pub fn container_file(control: &PlantedControl) -> String {
+    // What: Take the repository-relative path into the image's `/work` copy.
+    // Why:  A control may name a file of a lifted package, which stands at `/work/package`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (control.file.startsWith('package/')) return `/work/${control.file}`;
+    // ```
+    if control.file.starts_with("package/") {
+        return format!("/work/{}", control.file);
+    }
     // What: Join the container source folder and the control's relative file path.
     // Why:  Both Podman copies address this exact container path.
     //

@@ -157,7 +157,7 @@ pub fn planted_entry_controls() -> Vec<PlantedControl> {
         PlantedControl {
             name: String::from(r#"the hooks-off start switches the event hooks on"#),
             file: String::from(
-                r#"src/waits_logs_names_and_checksums_used_everywhere/the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run/hooks_off.rs"#,
+                r#"package/waits-logs-and-checksums/core-rust/src/the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run/hooks_off.rs"#,
             ),
             from: String::from(
                 r#"        result.push(OsString::from(format!("hook.{event}.enabled=false")));"#,
@@ -166,7 +166,7 @@ pub fn planted_entry_controls() -> Vec<PlantedControl> {
                 r#"        result.push(OsString::from(format!("hook.{event}.enabled=true")));"#,
             ),
             failing: String::from(
-                r#"waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::tests::the_options_follow_the_global_options_of_the_caller"#,
+                r#"running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::tests::a_watched_step_starts_with_every_hook_switched_off"#,
             ),
         },
         PlantedControl {

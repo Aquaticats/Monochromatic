@@ -118,10 +118,10 @@
       },
       {
         "name": "the hooks-off start switches the event hooks on",
-        "file": "src/waits_logs_names_and_checksums_used_everywhere/the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run/hooks_off.rs",
+        "file": "package/waits-logs-and-checksums/core-rust/src/the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run/hooks_off.rs",
         "from": "        result.push(OsString::from(format!(\"hook.{event}.enabled=false\")));",
         "to": "        result.push(OsString::from(format!(\"hook.{event}.enabled=true\")));",
-        "failing": "waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::tests::the_options_follow_the_global_options_of_the_caller"
+        "failing": "running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::tests::a_watched_step_starts_with_every_hook_switched_off"
       },
       {
         "name": "the shadow config leaves a hook event on",
@@ -439,10 +439,10 @@
       },
       {
         "name": "the hooks-off start switches the event hooks on",
-        "file": "src/waits_logs_names_and_checksums_used_everywhere/the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run/hooks_off.rs",
+        "file": "package/waits-logs-and-checksums/core-rust/src/the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run/hooks_off.rs",
         "from": "        result.push(OsString::from(format!(\"hook.{event}.enabled=false\")));",
         "to": "        result.push(OsString::from(format!(\"hook.{event}.enabled=true\")));",
-        "failing": "waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::tests::the_options_follow_the_global_options_of_the_caller"
+        "failing": "running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::tests::a_watched_step_starts_with_every_hook_switched_off"
       },
       {
         "name": "the shadow config leaves a hook event on",
@@ -762,8 +762,8 @@
         ]
       },
       "expected": [
-        "outside source: its file other/missing.rs is not under src/, where this crate's compiled sources stand",
-        "missing file: its file src/missing.rs does not stand in this crate",
+        "outside source: its file other/missing.rs is not under src/ of this crate or a lifted package",
+        "missing file: its file src/missing.rs does not stand in this crate or a lifted package",
         "zero matches: its text occurs 0 times in src/kept.rs",
         "two matches and no test: its text occurs 2 times in src/kept.rs",
         "two matches and no test: no test named module::missing_test"

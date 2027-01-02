@@ -24,7 +24,7 @@
           "testImageHint": "; run native:test:container first",
           "scratchBase": "/repo/package/git-policy/cli/node_modules/.monochromatic",
           "keyParts": [
-            "6bc97061fccc2e62092ba8e055717d75489338aeb02f079c90ab63c685e6a1a3",
+            "1019cb37dc12bbf1d0a52ce8f3f21be9812aacf468c4cf898831a6f4a21daee6",
             "cc64c038ef2d180c7c006a2332acdf1570300aa53ff5609743763bd790aeb7d7",
             "2147483648",
             "512"
@@ -139,7 +139,7 @@
           "testImageHint": "; run native:test:container first",
           "scratchBase": "/repo/package/git-policy/cli/node_modules/.monochromatic",
           "keyParts": [
-            "6bc97061fccc2e62092ba8e055717d75489338aeb02f079c90ab63c685e6a1a3",
+            "1019cb37dc12bbf1d0a52ce8f3f21be9812aacf468c4cf898831a6f4a21daee6",
             "cc64c038ef2d180c7c006a2332acdf1570300aa53ff5609743763bd790aeb7d7",
             "4294967296",
             "64"
@@ -252,7 +252,7 @@
           "testImageHint": "; run native:test:container first",
           "scratchBase": "/repo/package/git-policy/cli/node_modules/.monochromatic",
           "keyParts": [
-            "6bc97061fccc2e62092ba8e055717d75489338aeb02f079c90ab63c685e6a1a3",
+            "1019cb37dc12bbf1d0a52ce8f3f21be9812aacf468c4cf898831a6f4a21daee6",
             "cc64c038ef2d180c7c006a2332acdf1570300aa53ff5609743763bd790aeb7d7",
             "2147483648",
             "512"
@@ -393,7 +393,7 @@
           "testImageHint": "; run native:test:container first",
           "scratchBase": "/repo/package/git-policy/cli/node_modules/.monochromatic",
           "keyParts": [
-            "6bc97061fccc2e62092ba8e055717d75489338aeb02f079c90ab63c685e6a1a3",
+            "1019cb37dc12bbf1d0a52ce8f3f21be9812aacf468c4cf898831a6f4a21daee6",
             "cc64c038ef2d180c7c006a2332acdf1570300aa53ff5609743763bd790aeb7d7",
             "2147483648",
             "512"
@@ -552,7 +552,7 @@
           "testImageHint": "; run native:test:container first",
           "scratchBase": "/repo/package/git-policy/cli/node_modules/.monochromatic",
           "keyParts": [
-            "6bc97061fccc2e62092ba8e055717d75489338aeb02f079c90ab63c685e6a1a3",
+            "1019cb37dc12bbf1d0a52ce8f3f21be9812aacf468c4cf898831a6f4a21daee6",
             "cc64c038ef2d180c7c006a2332acdf1570300aa53ff5609743763bd790aeb7d7",
             "2147483648",
             "512"
