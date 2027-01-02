@@ -30,6 +30,7 @@ pub enum Priority {
     Info,
 }
 
+/// Turns each severity into the syslog number journald reads.
 impl Priority {
     /// The syslog number journald reads.
     pub fn number(self) -> u8 {

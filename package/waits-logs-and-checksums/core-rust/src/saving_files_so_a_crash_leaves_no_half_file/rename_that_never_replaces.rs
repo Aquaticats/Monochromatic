@@ -60,14 +60,14 @@ pub enum TheAnswerOfARename {
     /// An entry stood at the name,
     /// so nothing moved and both names stay,
     /// with the error that says so.
-    NameTaken(std::io::Error),
+    NameTaken(/** The error that names the entry already standing there. */ std::io::Error),
     /// The rename failed for another reason.
-    Failed(std::io::Error),
+    Failed(/** The operating system error of the failed rename. */ std::io::Error),
     /// The system refused the pool a thread,
     /// so the rename did not run,
     /// or the pool ran it after all:
     /// the refusal says which.
-    NoThreadToRunIt(BlockingJobError),
+    NoThreadToRunIt(/** The pool's refusal and whether the rename ran. */ BlockingJobError),
 }
 
 /// What:

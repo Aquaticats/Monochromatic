@@ -14,6 +14,8 @@
 //! const owner = accountOwningFolder(common); const standing = folderStanding(planFolder, owner); const record = recordStanding(metadata, owner);
 //! ```
 
+/// A borrowed filesystem path:
+/// the folder whose metadata is read.
 use std::path::Path;
 
 /// What:
@@ -33,9 +35,9 @@ pub enum FolderStanding {
     /// A path that is not a directory.
     NotADirectory,
     /// A directory whose mode is not `0700`.
-    Mode(u32),
+    Mode(/** The permission bits that are not `0700`. */ u32),
     /// A directory owned by another account than the expected one.
-    OwnedBy(u32),
+    OwnedBy(/** The user number that owns the directory. */ u32),
 }
 
 /// What:
@@ -55,6 +57,7 @@ pub fn account_owning_folder(folder: &Path) -> std::io::Result<u32> {
     let metadata: std::fs::Metadata = std::fs::metadata(folder)?;
     #[cfg(unix)]
     {
+        /// Adds the owner number to file metadata.
         use std::os::unix::fs::MetadataExt;
         return Ok(metadata.uid());
     }
@@ -89,6 +92,7 @@ pub fn folder_standing(
     }
     #[cfg(unix)]
     {
+        /// Adds the permission mode and owner number to file metadata.
         use std::os::unix::fs::MetadataExt;
         let mode: u32 = metadata.mode() & 0o777;
         if mode != 0o700 {
@@ -120,7 +124,7 @@ pub enum RecordStanding {
     /// The record's owner is the expected account.
     OwnedByTheFolder,
     /// The record is owned by another account.
-    OwnedBy(u32),
+    OwnedBy(/** The user number that owns the record. */ u32),
 }
 
 /// What:
@@ -140,6 +144,7 @@ pub fn record_standing(
 ) -> RecordStanding {
     #[cfg(unix)]
     {
+        /// Adds the owner number to file metadata.
         use std::os::unix::fs::MetadataExt;
         if metadata.uid() != owner {
             return RecordStanding::OwnedBy(metadata.uid());
