@@ -93,7 +93,7 @@ export async function hyperVBaseDigestOf(): Promise<string | typeof NO_LOCK_ROOT
 }
 
 /**
- Recipe with finished Git and OpenSSH archives one base bake installs, or the
+ Recipe with the finished Git archive one base bake installs, or the
  sentinel when no lock file stands.
 
  @returns recipe and archives, or {@link NO_LOCK_ROOT}
@@ -122,7 +122,7 @@ export async function hyperVBaseRecipeOf(): Promise<HyperVBaseRecipe | typeof NO
    */
   const pins = await devToolsPinsOf({ root, },);
   /**
-   Finished archives of Git and OpenSSH, built when absent.
+   Finished archive of Git, built when absent.
    */
   const compiled = await ensureDevToolsCompiledPrograms({
     programs: devToolsCompiledProgramInputsOf({

@@ -7,7 +7,7 @@
  @module
  */
 
-import { powerShellSingleQuoted, } from './maker-identity.ts';
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { HYPERV_WINDOWS_BASE_IMAGE_INDEX, } from './windows-base-facts.ts';
 
 //region Constants
@@ -104,12 +104,12 @@ export function buildWindowsBaseScript({
   return [
     '# mvm-windows-build',
     '$ErrorActionPreference = \'Stop\'',
-    `$mvmIso = ${powerShellSingleQuoted(isoPath,)}`,
-    `$mvmDisk = ${powerShellSingleQuoted(diskPath,)}`,
-    `$mvmWork = ${powerShellSingleQuoted(workFolder,)}`,
-    `$mvmEfi = ${powerShellSingleQuoted(efiFolder,)}`,
-    `$mvmWin = ${powerShellSingleQuoted(windowsFolder,)}`,
-    `$mvmAnswer = ${powerShellSingleQuoted(answerPath,)}`,
+    `$mvmIso = ${powerShellQuote(isoPath,)}`,
+    `$mvmDisk = ${powerShellQuote(diskPath,)}`,
+    `$mvmWork = ${powerShellQuote(workFolder,)}`,
+    `$mvmEfi = ${powerShellQuote(efiFolder,)}`,
+    `$mvmWin = ${powerShellQuote(windowsFolder,)}`,
+    `$mvmAnswer = ${powerShellQuote(answerPath,)}`,
     `$mvmIndex = ${String(HYPERV_WINDOWS_BASE_IMAGE_INDEX,)}`,
     `$mvmSizeBytes = ${String(WINDOWS_BASE_DISK_GIB,)}GB`,
     'function Write-MvmStep([string]$Name, $Watch) { Write-Output ("MVM_STEP " + $Name + " " + [math]::Round($Watch.Elapsed.TotalSeconds, 1)) }',

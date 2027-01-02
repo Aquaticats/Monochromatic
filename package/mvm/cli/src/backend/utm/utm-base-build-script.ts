@@ -7,8 +7,8 @@
  @module
  */
 
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { DEFAULT_LINUX_DISK_GIB, } from '../size-request.ts';
-import { posixQuote, } from './utmctl.ts';
 
 //region Tunables
 
@@ -81,9 +81,9 @@ export function utmBaseBuildScript({
   readonly qemuImgSourceSha256: string;
 },): string {
   return `set -e
-mkdir -p ${posixQuote(`${bundle}/Data`,)}
-cd ${posixQuote(folder,)}
-printf '%s\\t%s\\n' "$$" "$(ps -p $$ -o lstart= | sed 's/^ *//;s/ *$//')" > ${posixQuote(`${folder}/maker-process`,)}
+mkdir -p ${shellQuote(`${bundle}/Data`,)}
+cd ${shellQuote(folder,)}
+printf '%s\\t%s\\n' "$$" "$(ps -p $$ -o lstart= | sed 's/^ *//;s/ *$//')" > ${shellQuote(`${folder}/maker-process`,)}
 if [ ! -f ${imageName} ]; then
   curl -fL -o ${imageName} https://cloud-images.ubuntu.com/resolute/current/${imageName}
   curl -fL -o SHA256SUMS https://cloud-images.ubuntu.com/resolute/current/SHA256SUMS
@@ -106,7 +106,7 @@ fi
 if [ ! -f ${bundle}/Data/disk.raw ]; then
   ./qimg convert -f qcow2 -O raw -S 4k ${imageName} ${bundle}/Data/disk.raw
 fi
-disk=${posixQuote(`${bundle}/Data/disk.raw`,)}
+disk=${shellQuote(`${bundle}/Data/disk.raw`,)}
 wanted_bytes=${String(DEFAULT_LINUX_DISK_GIB * BYTES_PER_GIBIBYTE,)}
 current_bytes="$(stat -f %z "$disk")"
 if [ "$current_bytes" -lt "$wanted_bytes" ]; then

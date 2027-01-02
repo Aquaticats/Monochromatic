@@ -3,6 +3,13 @@
 version = 4
 
 [[package]]
+name = "a-server-always-takes-connections"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "ab_glyph"
 version = "0.2.33"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -596,6 +603,7 @@ dependencies = [
 name = "browser-selector"
 version = "0.1.0"
 dependencies = [
+ "a-server-always-takes-connections",
  "anyhow",
  "browser-selector-shared-by-client-and-server",
  "clap",

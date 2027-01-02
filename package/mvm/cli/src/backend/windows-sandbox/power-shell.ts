@@ -5,6 +5,8 @@
  @module
  */
 
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+
 //region Constants
 
 /**
@@ -68,26 +70,6 @@ export const SANDBOX_READ_BINARY_MARKER: string = '# mvm-sandbox-read-binary ';
 //endregion Constants
 
 //region Quoting
-
-/**
- Quotes text as one PowerShell single-quoted string.
-
- @param text - text to quote
-
- @returns the quoted literal
-
- @example
- ```ts
- powerShellSingleQuoted('a b'); // "'a b'"
- ```
- */
-export function powerShellSingleQuoted(text: string,): string {
-  return `'${text.replaceAll(
-    "'",
-    "''",
-  )}'`;
-}
-
 //endregion Quoting
 
 //region Paths

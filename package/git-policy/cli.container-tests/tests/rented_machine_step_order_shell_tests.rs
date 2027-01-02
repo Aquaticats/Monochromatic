@@ -84,7 +84,6 @@ const BESIDE_THE_PREPARATION: &[&str] = &[
     "commit-fetch",
     "git-manual-pages",
     "pants",
-    "openssh",
     "rust-toolchain",
     "container-engine",
     "node",
@@ -221,7 +220,6 @@ case \"$url\" in
   *git-manpages*) step=git-manual-pages ;;
   */pants.*) step=pants ;;
   *powershell*) step=pwsh ;;
-  *openssh-*) step=openssh ;;
   *rustup-init*) step=rust-toolchain ;;
   *podman-linux*) step=container-engine ;;
   *node-v*) step=node ;;
@@ -451,7 +449,7 @@ fn a_step_that_fails_beside_the_others_names_itself_and_ends_the_preparation_wit
     let world = prepare_world(
         "steps-fail-",
         &Behaviour {
-            fails: Some("openssh"),
+            fails: Some("pwsh"),
             slow: Some(("linter", "hand-over")),
             ..Behaviour::default()
         },
@@ -459,7 +457,7 @@ fn a_step_that_fails_beside_the_others_names_itself_and_ends_the_preparation_wit
     let (status, said, events) = prepared(&world);
     assert_eq!(status, 22, "{said}");
     assert!(
-        said.contains("RENTED-MACHINE: step openssh failed with status 22"),
+        said.contains("RENTED-MACHINE: step pwsh failed with status 22"),
         "{said}"
     );
     assert!(!said.contains("RENTED-MACHINE: prepared"), "{said}");
@@ -475,7 +473,7 @@ fn a_step_that_fails_beside_the_others_names_itself_and_ends_the_preparation_wit
             .join("home/ubuntu/git-policy-cli-rented/rented-timeline.log"),
     )
     .expect("timeline reads");
-    assert!(timeline.contains(" step-ended openssh 22\n"), "{timeline}");
+    assert!(timeline.contains(" step-ended pwsh 22\n"), "{timeline}");
 }
 
 #[test]
@@ -516,7 +514,7 @@ fn an_early_fetch_that_fails_leaves_the_answer_to_the_calls_own_fetch_step() {
 fn output_that_ends_without_a_newline_does_not_join_the_next_line() {
     let world = prepare_world("steps-newline-", &Behaviour::default());
     write_program(
-        world.root.join("usr/sbin/sshd").as_path(),
+        world.programs.join("mandb").as_path(),
         "#!/bin/sh\nprintf 'no newline at the end'\n",
     );
     let (status, said, _events) = prepared(&world);

@@ -35,7 +35,7 @@ use super::run_commit_needs::RunCommitNeeds;
 /// ```ts
 /// const ADD_NEED_HINT = 'Add missing needs with --needs rust, npm, android, pinned-tools or a package folder';
 /// ```
-const ADD_NEED_HINT: &str = "Add missing needs with --needs rust, npm, android, pinned-tools, java, windows-target, qml or a package folder";
+const ADD_NEED_HINT: &str = "Add missing needs with --needs rust, npm, android, pinned-tools, java, windows-target, qml, desktop or a package folder";
 
 /// What:
 ///     The lines that say what the machine will carry for the command and why.
@@ -90,6 +90,12 @@ pub fn lines_of_machine_carries(needs: &RunCommitNeeds) -> Vec<String> {
         carried.push(format!(
             "the Windows Rust target and its linker (asked by {})",
             needs.reasons.windows_target.join(", "),
+        ));
+    }
+    if !needs.reasons.desktop.is_empty() {
+        carried.push(format!(
+            "the desktop packages (asked by {})",
+            needs.reasons.desktop.join(", "),
         ));
     }
     if carried.is_empty() {

@@ -3,7 +3,8 @@
  process.
  */
 
-import { powerShellSingleQuoted, } from './maker-identity.ts';
+
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 
 /**
  Milliseconds a relay bounds its own connection attempt to the guest: the guest
@@ -281,7 +282,7 @@ export function relayScript({
     "$ErrorActionPreference = 'Stop'",
     `$mvmSource = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${sourceBase64}'))`,
     'Add-Type -TypeDefinition $mvmSource',
-    `[void][MvmRelay]::Run(${powerShellSingleQuoted(guestAddress,)}, ${String(guestPort,)})`,
+    `[void][MvmRelay]::Run(${powerShellQuote(guestAddress,)}, ${String(guestPort,)})`,
   ]
     .join('\n',);
 }

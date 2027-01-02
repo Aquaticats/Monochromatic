@@ -136,16 +136,54 @@ on the shared branch or on branches based on it:
     an agent writes its page
     (`docs/troubleshooting-compose-forgets-a-layout-that-reads-a-derived-state-while-states-are-written`).
   What is left:
-  - **Search is slower than in the old app** (found 2027-01-02T03:44 on the tablet).
-    Each letter typed takes 37 to 428 ms until its slowest frame is done,
-    against 17 to 49,
-    and a typical frame while the matches scroll takes 14 ms against 9.
-    The time goes into building and measuring the rows of matches;
-    the alpha waits for its repair;
-  - the other lists and pages have not been timed beside the old app yet:
-    folders,
-    Settings,
-    opening a page and turning the screen.
+  - **What a person does in the new window takes longer than in the old app** (found 2027-01-02T03:44 on the tablet).
+    Only the song list had been timed before.
+    The alpha waits for this.
+    Slowest frame in milliseconds,
+    two rounds in turns,
+    at `36c0548cd4f`,
+    then at `e91d41f5e0c`,
+    then in the old app:
+    - opening Settings:
+      875 to 1,450,
+      319 to 393,
+      67 to 128;
+    - turning the screen:
+      652 to 737,
+      336 to 454,
+      74 to 148;
+    - choosing a folder:
+      227 to 259,
+      100 to 117,
+      44 to 72;
+    - opening the song menu:
+      164 to 173,
+      108 to 114,
+      40 to 54;
+    - a letter typed into Search:
+      37 to 428,
+      not measured yet,
+      17 to 49;
+  - the cause was that every size and every property was worked out anew,
+    or kept by Compose at a cost that grows with the square of the elements.
+    A layout works each of them out once for each of its passes now,
+    parts being composed share the kept sizes of an element,
+    and a placed element reads its place while it is measured
+    (`904ce1bfb0c` to `e91d41f5e0c`);
+  - no single cause is left.
+    Five agents work on one action each,
+    based on `e91d41f5e0c`:
+    - `perf/music-player-android-app-each-song-row-is-composed-once-when-a-folder-is-chosen`;
+    - `perf/compose-from-slint-hover-layers-and-focus-rings-cost-nothing-while-they-do-not-show`;
+    - `perf/music-player-android-app-opening-settings-measures-and-composes-each-part-once`;
+    - `perf/music-player-android-app-a-letter-typed-into-search-builds-only-what-changed`;
+    - `perf/music-player-android-app-turning-the-screen-lays-the-window-out-once`;
+  - `WholeWindowActionCountsWiringTest.kt` counts what each action composes,
+    measures and reads.
+    It has no limits yet:
+    each agent adds one for its action;
+  - the page about Android's recorder is ready to merge
+    (`docs/troubleshooting-androids-method-recorder-stops-the-app-at-short-intervals`).
   Scrolling the songs took 19 ms a frame on the tablet against 8 to 14 in the old app;
   since `1f525fd0246` a typical frame is level with it (14,
     9 and 14 ms against 9,

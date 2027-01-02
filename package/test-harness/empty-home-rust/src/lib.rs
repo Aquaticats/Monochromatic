@@ -469,6 +469,22 @@ mod test_process_number;
 pub use real_git_on_the_search_path::real_search_path;
 
 /// What:
+///  `FIXTURE_GLOBAL_CONFIG` is the path of the global Git configuration file
+///  every fixture Git reads through `GIT_CONFIG_GLOBAL`.
+/// Why:
+///  It turns automatic maintenance off,
+///  so a fixture's Git starts no detached maintenance child that outlives the fixture.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const FIXTURE_GLOBAL_CONFIG = join(import.meta.dirname, 'the_global_git_configuration_of_every_fixture.gitconfig');
+/// ```
+pub const FIXTURE_GLOBAL_CONFIG: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/src/the_global_git_configuration_of_every_fixture.gitconfig"
+);
+
+/// What:
 ///  `mod finding_a_program_on_the_search_path` declares the sibling file that finds a program,
 ///  such as `node`,
 ///  on `PATH`.

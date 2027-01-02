@@ -218,7 +218,7 @@ pub(super) fn camera(mut view: ResMut<View>, scroll: Res<Scroll>, planes: Query<
     let want = scroll.speed * 0.10;
     bits.swell += (want - bits.swell) * (1.0 - (-dt * 2.2).exp());
     // Slide forward a little over a climbing plane, so it stays off the top of the screen.
-    if let Some((_, b)) = planes.iter().find(|(p, _)| p.lead && p.status != Status::Lost) {
+    if let Some((_, b)) = planes.iter().find(|(p, _)| return p.lead && p.status != Status::Lost) {
         let want = t::behind(b.prev.z + (b.pos.z - b.prev.z) * k);
         let lag = if bits.back == 0.0 || (want - bits.back).abs() < 0.6 { 1.0 } else { 1.0 - (-dt * 5.0).exp() };
         bits.back += (want - bits.back) * lag;
@@ -244,7 +244,7 @@ pub(super) fn drift(time: Res<Time>, mode: Res<State<Mode>>, terrain: Res<Terrai
         return;
     }
     let dt = time.delta_secs().min(0.1);
-    let home = planes.iter().find(|(p, _)| p.lead && p.status != Status::Lost).map(|(_, b)| b.pos);
+    let home = planes.iter().find(|(p, _)| return p.lead && p.status != Status::Lost).map(|(_, b)| return b.pos);
     let bits = &mut *bits;
 
     // Dust rolls out while a building comes down.
@@ -270,7 +270,7 @@ pub(super) fn drift(time: Res<Time>, mode: Res<State<Mode>>, terrain: Res<Terrai
             bits.rocks(at, 1.0, 2, 20.0, 1.5, Vec3::ONE, Vec3::ZERO);
         }
     }
-    ruins.retain(|r| r.age < t::FALL_TIME);
+    ruins.retain(|r| return r.age < t::FALL_TIME);
     bits.ruins = ruins;
 
     // Burning trees, only where they can be seen.
@@ -302,7 +302,7 @@ pub(super) fn drift(time: Res<Time>, mode: Res<State<Mode>>, terrain: Res<Terrai
             bits.add(p);
         }
     }
-    fires.retain(|f| f.age < f.life);
+    fires.retain(|f| return f.age < f.life);
     if fires.len() > 160 {
         let n = fires.len() - 160;
         fires.drain(..n);
@@ -310,9 +310,9 @@ pub(super) fn drift(time: Res<Time>, mode: Res<State<Mode>>, terrain: Res<Terrai
     bits.fires = fires;
 
     // Planes of both sides that will not take much more throw sparks from their torn skin.
-    let ours = planes.iter().filter(|(p, _)| p.flying()).map(|(p, b)| (b.pos, p.air.vel, p.turn(), t::PLANE_SIZE, p.hull / full_hull(p.kind, &up)));
-    let theirs = foes.iter().filter(|(f, _)| f.kind.flies() && f.kind != FoeKind::Seeker).map(|(f, b)| (b.pos, f.vel, Quat::from_rotation_z(f.yaw), f.stats().size, f.hull / f.stats().hull));
-    let torn: Vec<_> = ours.chain(theirs).filter(|x| x.4 < 0.28 && x.4 > 0.0).collect();
+    let ours = planes.iter().filter(|(p, _)| return p.flying()).map(|(p, b)| return (b.pos, p.air.vel, p.turn(), t::PLANE_SIZE, p.hull / full_hull(p.kind, &up)));
+    let theirs = foes.iter().filter(|(f, _)| return f.kind.flies() && f.kind != FoeKind::Seeker).map(|(f, b)| return (b.pos, f.vel, Quat::from_rotation_z(f.yaw), f.stats().size, f.hull / f.stats().hull));
+    let torn: Vec<_> = ours.chain(theirs).filter(|x| return x.4 < 0.28 && x.4 > 0.0).collect();
     for (at, vel, turn, size, left) in torn {
         if (-40.0..170.0).contains(&(at.y - scroll.y)) && bits.roll() < dt * (5.0 + 45.0 * (0.28 - left)) {
             let from = at + turn * Vec3::new(bits.within(-0.75, 0.75), bits.within(-0.4, 0.3), 0.06) * size;
@@ -370,7 +370,7 @@ pub(super) fn drift(time: Res<Time>, mode: Res<State<Mode>>, terrain: Res<Terrai
         }
         let up = |x: f32, y: f32, z: f32| {
             let (sn, cs) = at.rot.sin_cos();
-            (at.pos + Vec2::new(x * cs - y * sn, x * sn + y * cs) * at.r).extend(at.base + at.tall * z)
+            return (at.pos + Vec2::new(x * cs - y * sn, x * sn + y * cs) * at.r).extend(at.base + at.tall * z)
         };
         match at.kind {
             Built::TankWorks => {
@@ -403,7 +403,7 @@ pub(super) fn drift(time: Res<Time>, mode: Res<State<Mode>>, terrain: Res<Terrai
     // Ruins smoke for the rest of the game.
     for (i, s) in sites.list.iter().enumerate() {
         let at = terrain.sites[i];
-        if s.fall.is_none_or(|f| f < 1.0) || !(-30.0..210.0).contains(&(at.pos.y - scroll.y)) || bits.roll() > dt * (1.6 + 3.0 * s.heat) {
+        if s.fall.is_none_or(|f| return f < 1.0) || !(-30.0..210.0).contains(&(at.pos.y - scroll.y)) || bits.roll() > dt * (1.6 + 3.0 * s.heat) {
             continue;
         }
         let r = at.r * 0.45;
@@ -454,21 +454,21 @@ pub(super) fn drift(time: Res<Time>, mode: Res<State<Mode>>, terrain: Res<Terrai
             }
         }
     }
-    list.retain(|b| b.age < b.life);
+    list.retain(|b| return b.age < b.life);
     list.append(&mut bits.list);
     bits.list = list;
     for f in &mut bits.flashes {
         f.age += dt;
     }
-    bits.flashes.retain(|f| f.age < f.life);
+    bits.flashes.retain(|f| return f.age < f.life);
     for a in &mut bits.arcs {
         a.age += dt;
     }
-    bits.arcs.retain(|a| a.age < 0.11);
+    bits.arcs.retain(|a| return a.age < 0.11);
     for b in &mut bits.beams {
         b.age += dt;
     }
-    bits.beams.retain(|b| b.age < BEAM_TIME);
+    bits.beams.retain(|b| return b.age < BEAM_TIME);
 }
 /// What:
 ///     `bits_off` returns the small steady offset a coin's glow gets from its seed:
@@ -484,5 +484,5 @@ pub(super) fn drift(time: Res<Time>, mode: Res<State<Mode>>, terrain: Res<Terrai
 /// }
 /// ```
 fn bits_off(s: f32) -> Vec3 {
-    Vec3::new((s * 9.0).sin() * 2.0, (s * 5.0).cos() * 2.0, 0.5)
+    return Vec3::new((s * 9.0).sin() * 2.0, (s * 5.0).cos() * 2.0, 0.5)
 }

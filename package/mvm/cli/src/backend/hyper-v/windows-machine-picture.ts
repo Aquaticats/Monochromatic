@@ -11,8 +11,8 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { runHostPowerShell, } from './operations.ts';
-import { powerShellSingleQuoted, } from './maker-identity.ts';
 import { hyperVDataDir, } from './local-paths.ts';
 
 //region Keeping a stall picture
@@ -44,7 +44,7 @@ export async function readHostFileBytes({
    */
   const answer = await runHostPowerShell({
     alias,
-    script: `# mvm-host-read-binary\n[Console]::Out.Write([Convert]::ToBase64String([System.IO.File]::ReadAllBytes(${powerShellSingleQuoted(path,)})))`,
+    script: `# mvm-host-read-binary\n[Console]::Out.Write([Convert]::ToBase64String([System.IO.File]::ReadAllBytes(${powerShellQuote(path,)})))`,
   },);
   if (answer.status !== 0)
     throw new Error(`reading ${path} on host ${alias} failed with status ${String(answer.status,)}: ${answer.stderr
