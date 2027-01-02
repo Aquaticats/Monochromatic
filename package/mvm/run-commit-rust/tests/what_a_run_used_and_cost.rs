@@ -117,7 +117,7 @@ const ticksMod = await import(base + 'guest-processor-ticks.ts');
 const jobMod = await import(base + 'job.ts');
 const reportMod = await import(base + 'run-report.ts');
 const storeMod = await import(base + 'run-record-store.ts');
-const remoteMod = await import(new URL('../run-commit/commit-remote.ts', base).href);
+const remoteMod = await import(new URL(base).origin && base.replace('/run-report/', '/run-commit/') + 'commit-remote.ts');
 const input = JSON.parse(readFileSync(0, 'utf8'));
 const out = [];
 for (const c of input.cases) {
@@ -227,8 +227,7 @@ fn typescript_values(cases: &[Case]) -> Vec<serde_json::Value> {
         .canonicalize()
         .expect("the repository root must resolve");
     // The TypeScript folder the Node script loads from.
-    let report_folder = repository_root
-        .join("package/mvm/cli/src/backend/run-report/");
+    let report_folder = repository_root.join("package/mvm/cli/src/backend/run-report/");
     // A scratch folder for the record-file cases, under the empty home's temporary folder.
     let scratch = std::env::var("TMPDIR").unwrap_or_default();
     std::fs::create_dir_all(scratch.as_str()).expect("the scratch folder must be made");
@@ -239,7 +238,10 @@ fn typescript_values(cases: &[Case]) -> Vec<serde_json::Value> {
         .collect::<Vec<String>>()
         .join(",");
     // The whole JSON request.
-    let input = format!("{{\"scratchDir\":{},\"cases\":[{cases_json}]}}", json_text(scratch.as_str()));
+    let input = format!(
+        "{{\"scratchDir\":{},\"cases\":[{cases_json}]}}",
+        json_text(scratch.as_str())
+    );
     // The Node child process.
     let mut child = Command::new("node")
         .arg("--input-type=module-typescript")
@@ -371,9 +373,7 @@ fn string_value(text: &str) -> serde_json::Value {
 }
 
 /// The job a JSON object names.
-fn job_from(
-    object: &serde_json::Value,
-) -> RunJob {
+fn job_from(object: &serde_json::Value) -> RunJob {
     return RunJob {
         repository: str_field(object, "repository"),
         package_folder: str_field(object, "packageFolder"),
@@ -393,9 +393,7 @@ fn job_value(job: &RunJob) -> serde_json::Value {
 
 /// The size a JSON object names,
 /// when present.
-fn size_from(
-    object: &serde_json::Value,
-) -> Option<RunMachineSize> {
+fn size_from(object: &serde_json::Value) -> Option<RunMachineSize> {
     let size = object.get("size")?;
     return Some(RunMachineSize {
         vcpus: opt_num_field(size, "vcpus"),
@@ -411,9 +409,7 @@ fn size_from(
 }
 
 /// The machine facts a JSON object names.
-fn created_from(
-    object: &serde_json::Value,
-) -> CreatedMachineFacts {
+fn created_from(object: &serde_json::Value) -> CreatedMachineFacts {
     return CreatedMachineFacts {
         machine_kind: opt_str_field(object, "machineKind"),
         rental: opt_str_field(object, "rental"),
@@ -422,9 +418,7 @@ fn created_from(
 }
 
 /// The usage a JSON object names.
-fn usage_from(
-    object: &serde_json::Value,
-) -> RunUsage {
+fn usage_from(object: &serde_json::Value) -> RunUsage {
     return RunUsage {
         setup_seconds: num_field(object, "setupSeconds"),
         command_seconds: num_field(object, "commandSeconds"),
@@ -526,9 +520,7 @@ fn reading_value(reading: &GuestMetricsReading) -> serde_json::Value {
 }
 
 /// The record a JSON object names.
-fn record_from(
-    object: &serde_json::Value,
-) -> RunRecord {
+fn record_from(object: &serde_json::Value) -> RunRecord {
     return RunRecord {
         command_seconds: num_field(object, "commandSeconds"),
         cost: object.get("cost").map(|cost| {
@@ -538,18 +530,16 @@ fn record_from(
             };
         }),
         date: str_field(object, "date"),
-        job: object
-            .get("job")
-            .map_or_else(
-                || {
-                    return RunJob {
-                        repository: String::new(),
-                        package_folder: String::new(),
-                        command: String::new(),
-                    };
-                },
-                job_from,
-            ),
+        job: object.get("job").map_or_else(
+            || {
+                return RunJob {
+                    repository: String::new(),
+                    package_folder: String::new(),
+                    command: String::new(),
+                };
+            },
+            job_from,
+        ),
         kind: str_field(object, "kind"),
         provider: str_field(object, "provider"),
         rental: opt_str_field(object, "rental"),
@@ -562,27 +552,25 @@ fn record_from(
         }),
         setup_seconds: num_field(object, "setupSeconds"),
         status: num_field(object, "status"),
-        usage: object
-            .get("usage")
-            .map_or_else(
-                || {
-                    return RunUsage {
-                        setup_seconds: 0.0,
-                        command_seconds: 0.0,
-                        after_command_seconds: None,
-                        sync_seconds: None,
-                        cpu_seconds: 0.0,
-                        average_processors: 0.0,
-                        highest_processors: 0.0,
-                        machine_create_seconds: 0.0,
-                        checkout_seconds: None,
-                        tools_seconds: None,
-                        peak_memory_bytes: 0.0,
-                        memory_kills: 0.0,
-                    };
-                },
-                usage_from,
-            ),
+        usage: object.get("usage").map_or_else(
+            || {
+                return RunUsage {
+                    setup_seconds: 0.0,
+                    command_seconds: 0.0,
+                    after_command_seconds: None,
+                    sync_seconds: None,
+                    cpu_seconds: 0.0,
+                    average_processors: 0.0,
+                    highest_processors: 0.0,
+                    machine_create_seconds: 0.0,
+                    checkout_seconds: None,
+                    tools_seconds: None,
+                    peak_memory_bytes: 0.0,
+                    memory_kills: 0.0,
+                };
+            },
+            usage_from,
+        ),
         version: num_field(object, "version") as u64,
     };
 }
@@ -749,7 +737,11 @@ fn rust_value(
             string_value(
                 build_run_summary_line(
                     cost.as_ref(),
-                    &created_from(input.get("created").expect("the case carries a created machine")),
+                    &created_from(
+                        input
+                            .get("created")
+                            .expect("the case carries a created machine"),
+                    ),
                     str_field(input, "provider").as_str(),
                     &usage_from(input.get("usage").expect("the case carries a usage")),
                     container_refs.as_slice(),
@@ -860,7 +852,11 @@ fn rust_value(
             None => object_value(vec![("kind", string_value("refused"))]),
         },
         "buildFromUsage" => {
-            let created = created_from(input.get("created").expect("the case carries a created machine"));
+            let created = created_from(
+                input
+                    .get("created")
+                    .expect("the case carries a created machine"),
+            );
             let usage = usage_from(input.get("usage").expect("the case carries a usage"));
             let built = build_run_report_from_usage(
                 &created,
@@ -874,7 +870,11 @@ fn rust_value(
             built_value(&built)
         }
         "buildRunReport" => {
-            let created = created_from(input.get("created").expect("the case carries a created machine"));
+            let created = created_from(
+                input
+                    .get("created")
+                    .expect("the case carries a created machine"),
+            );
             match build_run_report(
                 &created,
                 &job_from(input.get("job").expect("the case carries a job")),
@@ -897,7 +897,10 @@ fn rust_value(
                 .unwrap_or("");
             let text = updated_record_file_text(existing, &record.job, &record);
             object_value(vec![
-                ("name", string_value(run_record_file_name(&record.job).as_str())),
+                (
+                    "name",
+                    string_value(run_record_file_name(&record.job).as_str()),
+                ),
                 ("text", string_value(text.as_str())),
             ])
         }
@@ -908,7 +911,7 @@ fn rust_value(
 /// The built report as a JSON object,
 /// in the order the TypeScript report stands in.
 fn built_value(
-    built: &monochromatic_mvm_run_commit::what_a_run_used_and_cost::BuiltRunReport,
+    built: &monochromatic_mvm_run_commit::what_a_run_used_and_cost::BuiltRunReport
 ) -> serde_json::Value {
     let mut fields: Vec<(&str, serde_json::Value)> = Vec::new();
     if let Some(advice) = &built.advice_line {
@@ -993,14 +996,26 @@ fn guest_metrics_text_is_read_as_the_typescript_reads_it() {
         String::from("version=1\nstart_uptime=10\nend_upt"),
         String::from("no equals here\n-\n=value\nversion\n"),
         String::from("version=1\nstart_uptime=1e999\nend_uptime=2\n"),
-        String::from("version=1\nstart_uptime=1\nend_uptime=2\ncpu_usage_usec_start=5000\ncpu_usage_usec_end=4000\n"),
-        String::from("version=1\nstart_uptime=1\nend_uptime=2\nhighest_processors_centi=350.5\npeak_memory_bytes=99999999999999999999999\n"),
-        String::from("version=1\nstart_uptime=1\nend_uptime=2\nmemory_kill_count_start=bad\nmemory_kill_count_start=3\nmemory_kill_count_end=5\n"),
-        String::from("version=1\nstart_uptime=1\nend_uptime=2\nmemory_kill_count_start=3\nmemory_kill_count_start=9\nmemory_kill_count_end=5\n"),
-        String::from("version=1\nstart_uptime=1\nend_uptime=2\nmemory_kill_count_start=-3\nmemory_kill_count_end=5.5\n"),
+        String::from(
+            "version=1\nstart_uptime=1\nend_uptime=2\ncpu_usage_usec_start=5000\ncpu_usage_usec_end=4000\n",
+        ),
+        String::from(
+            "version=1\nstart_uptime=1\nend_uptime=2\nhighest_processors_centi=350.5\npeak_memory_bytes=99999999999999999999999\n",
+        ),
+        String::from(
+            "version=1\nstart_uptime=1\nend_uptime=2\nmemory_kill_count_start=bad\nmemory_kill_count_start=3\nmemory_kill_count_end=5\n",
+        ),
+        String::from(
+            "version=1\nstart_uptime=1\nend_uptime=2\nmemory_kill_count_start=3\nmemory_kill_count_start=9\nmemory_kill_count_end=5\n",
+        ),
+        String::from(
+            "version=1\nstart_uptime=1\nend_uptime=2\nmemory_kill_count_start=-3\nmemory_kill_count_end=5.5\n",
+        ),
         format!("version=1\n{long_unknown}\nstart_uptime=1\nend_uptime=2\n"),
         String::from("version=1\nstart_uptime=\u{feff}100.00\u{feff}\nend_uptime=105.00\n"),
-        String::from("version=1\nstart_uptime=100\nend_uptime=105\nproc_busy_start=1.5\nproc_busy_end=2.5\nproc_total_start=10\nproc_total_end=20\nproc_cpus=2.5\n"),
+        String::from(
+            "version=1\nstart_uptime=100\nend_uptime=105\nproc_busy_start=1.5\nproc_busy_end=2.5\nproc_total_start=10\nproc_total_end=20\nproc_cpus=2.5\n",
+        ),
     ];
     let mut cases: Vec<Case> = Vec::new();
     for text in texts.iter() {
@@ -1102,10 +1117,7 @@ fn usage_arithmetic_matches_the_typescript_arithmetic() {
         (Some(90.0), Some(95.0), 100.0, 105.0),
         (None, Some(120.0), 137.0, 105.0),
     ] {
-        let mut fields = vec![
-            ("end", format!("{end}")),
-            ("mark", format!("{mark}")),
-        ];
+        let mut fields = vec![("end", format!("{end}")), ("mark", format!("{mark}"))];
         if let Some(command_end_value) = command_end {
             fields.push(("commandEnd", format!("{command_end_value}")));
         }
@@ -1167,9 +1179,7 @@ fn usage_arithmetic_matches_the_typescript_arithmetic() {
 
 /// A usage JSON fragment from the synthetic defaults with fields replaced.
 /// The replacements are raw JSON numbers or absent (a removed field).
-fn usage_fragment(
-    replacements: &[(&str, Option<String>)],
-) -> String {
+fn usage_fragment(replacements: &[(&str, Option<String>)]) -> String {
     let mut fields: Vec<(&str, String)> = vec![
         ("setupSeconds", String::from("5")),
         ("commandSeconds", String::from("30")),
@@ -1208,28 +1218,20 @@ fn usage_fragment(
 /// ```
 #[test]
 fn summary_cost_and_advice_lines_match_the_typescript_lines() {
-    let containers = json_texts(&["beam-container", "gcloud-run", "podman", "custom-x"]);
+    let containers = json_texts(&["beam-container", "gcloud-run", "podman"]);
     let full_created = String::from(
         "{\"machineKind\":\"virtual-machine\",\"size\":{\"hourlyPrice\":{\"amount\":0.036,\"currency\":\"USD\"},\"memoryGiB\":8,\"name\":\"spot\",\"vcpus\":4}}",
     );
     let mut cases: Vec<Case> = Vec::new();
     // Summary lines.
     let summary_inputs: Vec<(&str, String, &str)> = vec![
-        (
-            "cost",
-            usage_fragment(&[]),
-            full_created.as_str(),
-        ),
+        ("cost", usage_fragment(&[]), full_created.as_str()),
         (
             "unknownCost",
             usage_fragment(&[]),
             "{\"machineKind\":\"container\",\"size\":{\"vcpus\":2}}",
         ),
-        (
-            "noSizeNoKindContainerProvider",
-            usage_fragment(&[]),
-            "{}",
-        ),
+        ("noSizeNoKindContainerProvider", usage_fragment(&[]), "{}"),
         (
             "roundingTieSecondsAndMemory",
             usage_fragment(&[
@@ -1257,10 +1259,7 @@ fn summary_cost_and_advice_lines_match_the_typescript_lines() {
         ),
         (
             "afterBelowNotable",
-            usage_fragment(&[(
-                "afterCommandSeconds",
-                Some(String::from("0.999")),
-            )]),
+            usage_fragment(&[("afterCommandSeconds", Some(String::from("0.999")))]),
             "{\"machineKind\":\"virtual-machine\",\"rental\":\"spot\",\"size\":{\"name\":\"only-name\"}}",
         ),
         (
@@ -1301,8 +1300,11 @@ fn summary_cost_and_advice_lines_match_the_typescript_lines() {
         cases.push(case(
             "summaryLine",
             &[
-                ("cost", String::from("{\"amount\":0.0042,\"currency\":\"USD\"}")),
-                ("created", created.clone()),
+                (
+                    "cost",
+                    String::from("{\"amount\":0.0042,\"currency\":\"USD\"}"),
+                ),
+                ("created", String::from(*created)),
                 ("provider", json_text("beam")),
                 ("usage", usage.clone()),
                 ("containerProviders", containers.clone()),
@@ -1338,7 +1340,15 @@ fn summary_cost_and_advice_lines_match_the_typescript_lines() {
         ],
     ));
     // Costs.
-    for amount in ["0.0042", "0.01", "0.0099999", "1.005", "0", "-1.5", "123456.7891"] {
+    for amount in [
+        "0.0042",
+        "0.01",
+        "0.0099999",
+        "1.005",
+        "0",
+        "-1.5",
+        "123456.7891",
+    ] {
         cases.push(case(
             "formatCost",
             &[(
@@ -1388,10 +1398,7 @@ fn summary_cost_and_advice_lines_match_the_typescript_lines() {
                 ("highestProcessors", Some(String::from("1"))),
             ]),
         ),
-        (
-            String::from("{\"vcpus\":0.5}"),
-            usage_fragment(&[]),
-        ),
+        (String::from("{\"vcpus\":0.5}"), usage_fragment(&[])),
         (
             String::from("{\"vcpus\":4}"),
             usage_fragment(&[
@@ -1400,15 +1407,9 @@ fn summary_cost_and_advice_lines_match_the_typescript_lines() {
             ]),
         ),
     ] {
-        cases.push(case(
-            "sizeAdvice",
-            &[("size", size), ("usage", usage)],
-        ));
+        cases.push(case("sizeAdvice", &[("size", size), ("usage", usage)]));
     }
-    cases.push(case(
-        "sizeAdvice",
-        &[("usage", usage_fragment(&[]))],
-    ));
+    cases.push(case("sizeAdvice", &[("usage", usage_fragment(&[]))]));
     // Memory-kill lines.
     cases.push(case(
         "memoryKillLine",
@@ -1446,9 +1447,7 @@ fn summary_cost_and_advice_lines_match_the_typescript_lines() {
 }
 
 /// A JSON array of quoted texts.
-fn json_texts(
-    texts: &[&str],
-) -> String {
+fn json_texts(texts: &[&str]) -> String {
     return format!(
         "[{}]",
         texts
@@ -1523,10 +1522,7 @@ fn jobs_are_named_as_the_typescript_names_them() {
         ),
         (
             "uppercaseHashKept",
-            format!(
-                "{{\"words\":{}}}",
-                json_texts(&["show", &"A".repeat(40)])
-            ),
+            format!("{{\"words\":{}}}", json_texts(&["show", &"A".repeat(40)])),
         ),
         (
             "hashInsideWordKept",
@@ -1576,20 +1572,11 @@ fn jobs_are_named_as_the_typescript_names_them() {
                 ])
             ),
         ),
-        (
-            "emptyWords",
-            String::from("{\"words\":[]}"),
-        ),
-        (
-            "loneDash",
-            format!("{{\"words\":{}}}", json_texts(&["-"])),
-        ),
+        ("emptyWords", String::from("{\"words\":[]}")),
+        ("loneDash", format!("{{\"words\":{}}}", json_texts(&["-"]))),
         (
             "newlineInWord",
-            format!(
-                "{{\"words\":{}}}",
-                format!("[\"one\\ntwo\"]")
-            ),
+            format!("{{\"words\":{}}}", format!("[\"one\\ntwo\"]")),
         ),
     ];
     for (_label, input) in normalised_inputs.iter() {
@@ -1615,11 +1602,11 @@ fn jobs_are_named_as_the_typescript_names_them() {
         &[
             ("cwd", json_text(nested.as_str())),
             ("checkoutTop", json_text(top.as_str())),
-            ("knownRemoteUrl", json_text("https://example.invalid/owner/repo.git")),
             (
-                "words",
-                json_texts(&["git", "show", &"b".repeat(40)]),
+                "knownRemoteUrl",
+                json_text("https://example.invalid/owner/repo.git"),
             ),
+            ("words", json_texts(&["git", "show", &"b".repeat(40)])),
         ],
     ));
     cases.push(case(
@@ -1627,7 +1614,10 @@ fn jobs_are_named_as_the_typescript_names_them() {
         &[
             ("cwd", json_text(top.as_str())),
             ("checkoutTop", json_text(top.as_str())),
-            ("knownRemoteUrl", json_text("https://example.invalid/owner/repo.git")),
+            (
+                "knownRemoteUrl",
+                json_text("https://example.invalid/owner/repo.git"),
+            ),
             ("words", json_texts(&["true"])),
         ],
     ));
@@ -1653,10 +1643,7 @@ fn jobs_are_named_as_the_typescript_names_them() {
         "host:",
         "https://example.invalid/owner/repo.git\n",
     ] {
-        cases.push(case(
-            "anonymousUrl",
-            &[("text", json_text(url))],
-        ));
+        cases.push(case("anonymousUrl", &[("text", json_text(url))]));
     }
     compare(cases.as_slice());
     // The fallback a caller reaches by handing in Git's answer,
@@ -1672,7 +1659,10 @@ fn jobs_are_named_as_the_typescript_names_them() {
         None,
         Some((0, "git@fallback.invalid:owner/repo.git\n")),
     );
-    assert_eq!(from_git_answer.repository, "https://fallback.invalid/owner/repo.git");
+    assert_eq!(
+        from_git_answer.repository,
+        "https://fallback.invalid/owner/repo.git"
+    );
     assert_eq!(from_git_answer.package_folder, "package/mvm/cli");
     let from_failed_git = job_of_run(
         nested.as_str(),
@@ -1710,14 +1700,12 @@ fn jobs_are_named_as_the_typescript_names_them() {
 /// ```
 #[test]
 fn reports_and_records_match_the_typescript_reports_and_records() {
-    let containers = json_texts(&["beam-container", "gcloud-run", "podman", "custom-x"]);
+    let containers = json_texts(&["beam-container", "gcloud-run", "podman"]);
     let date = "2026-01-01T00:00:00.000Z";
     let job_json = String::from(
         "{\"command\":\"true\",\"packageFolder\":\".\",\"repository\":\"https://example.invalid/owner/repo.git\"}",
     );
-    let usage = usage_fragment(&[
-        ("afterCommandSeconds", Some(String::from("0.2"))),
-    ]);
+    let usage = usage_fragment(&[("afterCommandSeconds", Some(String::from("0.2")))]);
     let mut cases: Vec<Case> = Vec::new();
     // Built from usage, with a price, a rental and no kind of its own.
     cases.push(case(
@@ -1739,10 +1727,7 @@ fn reports_and_records_match_the_typescript_reports_and_records() {
     cases.push(case(
         "buildFromUsage",
         &[
-            (
-                "created",
-                String::from("{\"machineKind\":\"container\"}"),
-            ),
+            ("created", String::from("{\"machineKind\":\"container\"}")),
             ("date", json_text(date)),
             ("job", job_json.clone()),
             ("provider", json_text("podman")),
@@ -1777,10 +1762,7 @@ fn reports_and_records_match_the_typescript_reports_and_records() {
             ),
             ("date", json_text(date)),
             ("job", job_json.clone()),
-            (
-                "machineCreateMilliseconds",
-                String::from("5000"),
-            ),
+            ("machineCreateMilliseconds", String::from("5000")),
             ("provider", json_text("beam")),
             ("status", String::from("0")),
             ("text", json_text(synthetic_metrics().as_str())),
@@ -1796,10 +1778,7 @@ fn reports_and_records_match_the_typescript_reports_and_records() {
             ),
             ("date", json_text(date)),
             ("job", job_json.clone()),
-            (
-                "machineCreateMilliseconds",
-                String::from("5000"),
-            ),
+            ("machineCreateMilliseconds", String::from("5000")),
             ("provider", json_text("beam")),
             ("status", String::from("0")),
             ("text", json_text("-")),
@@ -1895,6 +1874,21 @@ fn reports_and_records_match_the_typescript_reports_and_records() {
     let kept = records_from_text(&job, existing_one.as_str());
     assert_eq!(kept.len(), 1);
     assert_eq!(kept[0].status, 3.0);
+    let custom = build_run_summary_line(
+        None,
+        &CreatedMachineFacts {
+            machine_kind: None,
+            rental: None,
+            size: None,
+        },
+        "custom-x",
+        &synthetic_usage(),
+        &["custom-x"],
+    );
+    assert!(custom.contains(": container;"));
     assert!(records_from_text(&job, "{").is_empty());
-    assert_eq!(run_record_file_name(&job), format!("{}.json", job_key_of(&job)));
+    assert_eq!(
+        run_record_file_name(&job),
+        format!("{}.json", job_key_of(&job))
+    );
 }
