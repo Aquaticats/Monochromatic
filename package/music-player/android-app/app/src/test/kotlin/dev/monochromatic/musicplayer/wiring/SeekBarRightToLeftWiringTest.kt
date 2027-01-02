@@ -57,6 +57,21 @@ private const val ARROW_STEP_SEC: Int = 5
 /** Pixels of tolerance for a drawn place, a few device pixels at the cover density. */
 private const val PLACE_SLACK_PX: Float = 6f
 
+/** Fraction across the bar near the elapsed clock in right-to-left reading. */
+private const val NEAR_ELAPSED_FRACTION: Float = 0.9f
+
+/** Fraction across the bar near the total clock in right-to-left reading. */
+private const val NEAR_TOTAL_FRACTION: Float = 0.1f
+
+/** Gap in dp between the end dot and the track's reading end edge. */
+private const val END_DOT_GAP_DP: Float = 6f
+
+/** Diameter of the end dot in dp. */
+private const val END_DOT_SIZE_DP: Float = 4f
+
+/** Pixels inside a track edge sampled for its colour, between the edge and any rounded corner. */
+private const val EDGE_PROBE_PX: Float = 2f
+
 /** Shows the player over a fake engine in right-to-left reading, with the invented song paused at its place. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -156,7 +171,8 @@ class SeekBarRightToLeftWiringTest {
             (unfilled.left - slider.left).let { gap -> gap >= -PLACE_SLACK_PX && gap <= PLACE_SLACK_PX },
         )
         // The handle stands mirrored: at this place its centre is the fraction in from the right edge.
-        val expectedCentre = slider.right - thumb.width / 2 - (slider.width - thumb.width) * (ELAPSED_SEC / LENGTH_SEC).toFloat()
+        val expectedCentre = slider.right - thumb.width / 2
+            - (slider.width - thumb.width) * (ELAPSED_SEC / LENGTH_SEC).toFloat()
         assertTrue(
             "the handle centre ${thumb.center.x} stands at the mirrored place $expectedCentre in slider $slider",
             (thumb.center.x - expectedCentre).let { diff -> diff >= -PLACE_SLACK_PX && diff <= PLACE_SLACK_PX },
@@ -169,17 +185,17 @@ class SeekBarRightToLeftWiringTest {
         assertEquals(
             "the track's left edge draws the unfilled colour",
             unfilledColour,
-            pixelAt(slider.left + 2f, trackY),
+            pixelAt(slider.left + EDGE_PROBE_PX, trackY),
         )
         assertEquals(
             "the end dot draws the filled colour just inside the left edge",
             filledColour,
-            pixelAt(slider.left + PIXELS_PER_DP * 8f, trackY),
+            pixelAt(slider.left + PIXELS_PER_DP * (END_DOT_GAP_DP + END_DOT_SIZE_DP / 2f), trackY),
         )
         assertEquals(
             "the track's right edge draws the filled colour",
             filledColour,
-            pixelAt(slider.right - 3f, trackY),
+            pixelAt(slider.right - EDGE_PROBE_PX, trackY),
         )
     }
 
@@ -190,8 +206,8 @@ class SeekBarRightToLeftWiringTest {
         val slider = composeTestRule
             .onNodeWithContentDescription("Track position", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
-        /** Finger place nine tenths across the bar from its left edge, near the elapsed clock in right-to-left reading. */
-        val nearElapsed = Offset(slider.width * 0.9f, slider.height / 2)
+        /** Finger place near the elapsed clock, nine tenths across the bar from its left edge. */
+        val nearElapsed = Offset(slider.width * NEAR_ELAPSED_FRACTION, slider.height / 2)
         composeTestRule.onNodeWithContentDescription("Track position", useUnmergedTree = true)
             .performTouchInput { click(nearElapsed) }
         composeTestRule.waitUntil(WAIT_LIMIT_MS) { spokenElapsedSec() != ELAPSED_SEC.toInt() }
@@ -199,8 +215,8 @@ class SeekBarRightToLeftWiringTest {
             "a finger near the right edge seeks near the song's start, speaking ${sliderSpeech()}",
             spokenElapsedSec() < ELAPSED_SEC.toInt(),
         )
-        /** Finger place a tenth across the bar from its left edge, near the total clock in right-to-left reading. */
-        val nearTotal = Offset(slider.width * 0.1f, slider.height / 2)
+        /** Finger place near the total clock, a tenth across the bar from its left edge. */
+        val nearTotal = Offset(slider.width * NEAR_TOTAL_FRACTION, slider.height / 2)
         composeTestRule.onNodeWithContentDescription("Track position", useUnmergedTree = true)
             .performTouchInput { click(nearTotal) }
         composeTestRule.waitUntil(WAIT_LIMIT_MS) { spokenElapsedSec() > ELAPSED_SEC.toInt() }
