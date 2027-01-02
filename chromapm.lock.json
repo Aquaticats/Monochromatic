@@ -1722,6 +1722,7 @@
         "androidPackages": [
           "platforms/android-37.2",
           "build-tools/37.0.0",
+          "build-tools/36.0.0",
           "platform-tools"
         ]
       },
@@ -1833,5 +1834,5 @@
       }
     }
   },
-  "digest": "sha256:6435005829015d9f3c4889f46a572c07710bf9ec82b77ba14f16762a71efdd50"
+  "digest": "sha256:94c9efe06909bf9534006fbf9e4787f1b25d69731fa675beae0d19d794f6a00f"
 }

@@ -275,8 +275,8 @@ pub(super) fn receive(mut msgs: MessageReader<Fx>, mut bits: ResMut<Bits>, terra
                 for _ in 0..2 {
                     let v = *vel + b.way() * 7.0 + Vec3::Z * 3.0;
                     let s = size * b.within(0.7, 1.1);
-                    let at = *at + b.way() * *size * 0.4;
-                    let p = Bit::new(Look::Flame { heat: 1.25, hue: HUES[*hot as usize] }, at, v, b.within(0.18, 0.36), (s, s * 1.5), SOOT);
+                    let place = *at + b.way() * *size * 0.4;
+                    let p = Bit::new(Look::Flame { heat: 1.25, hue: HUES[*hot as usize] }, place, v, b.within(0.18, 0.36), (s, s * 1.5), SOOT);
                     b.add(p);
                 }
             }

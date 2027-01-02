@@ -24,6 +24,11 @@ import {
   STRICT_REQUIRES_SAVE_CODE,
 } from './update.ts';
 
+// Keep tagged log records off standard output, where a failing run must leave it empty;
+// an explicit MONOCHROMATIC_LOG_CONSOLE value still wins.
+process.env
+  .MONOCHROMATIC_LOG_CONSOLE ??= 'stderr';
+
 /**
  Entry logger.
  */
@@ -80,41 +85,55 @@ export class PnpmUpdateError extends Error {
  */
 const root = resolve('.',);
 
-/**
- Result of the real update.
- */
-const outcome = await runUpdate({
-  cwd: root,
-  command: 'pnpm',
-  commandArgs: [],
-},);
-
-if (!outcome.ok) {
-  if (!outcome.stderr
-    .includes(STRICT_REQUIRES_SAVE_CODE,))
-    throw new PnpmUpdateError(outcome,);
-  l.info(`${STRICT_REQUIRES_SAVE_CODE}: diagnosing which versions are too new`,);
+try {
   /**
-   Diagnosis modules loaded only here, so a successful update does not load them.
+   Result of the real update.
    */
-  const [
-    { diagnoseImmaturePicks, },
-    { formatImmatureReport, },
-    { runPnpm, },
-  ] = await Promise.all([
-    import('./diagnose.ts',),
-    import('./report.ts',),
-    import('./pnpm.ts',),
-  ],);
-  /**
-   Blocked picks and configured age.
-   */
-  const diagnosis = await diagnoseImmaturePicks({
-    root,
-    runPnpm,
-    fetchImpl: fetch,
+  const outcome = await runUpdate({
+    cwd: root,
+    command: 'pnpm',
+    commandArgs: [],
   },);
-  throw new ImmaturePicksError(formatImmatureReport(diagnosis,),);
+
+  if (!outcome.ok) {
+    if (!outcome.stderr
+      .includes(STRICT_REQUIRES_SAVE_CODE,))
+      throw new PnpmUpdateError(outcome,);
+    l.info(`${STRICT_REQUIRES_SAVE_CODE}: diagnosing which versions are too new`,);
+    /**
+     Diagnosis modules loaded only here, so a successful update does not load them.
+     */
+    const [
+      { diagnoseImmaturePicks, },
+      { formatImmatureReport, },
+      { runPnpm, },
+    ] = await Promise.all([
+      import('./diagnose.ts',),
+      import('./report.ts',),
+      import('./pnpm.ts',),
+    ],);
+    /**
+     Blocked picks and configured age.
+     */
+    const diagnosis = await diagnoseImmaturePicks({
+      root,
+      runPnpm,
+      fetchImpl: fetch,
+    },);
+    throw new ImmaturePicksError(formatImmatureReport(diagnosis,),);
+  }
+}
+catch (error) {
+  /**
+   Whether the caught error is one whose message is printed alone.
+   */
+  const isReportedError = (error instanceof PnpmUpdateError)
+    || (error instanceof ImmaturePicksError);
+  if (!isReportedError)
+    throw error;
+  process.stderr
+    .write(`${error.message}\n`,);
+  process.exitCode = 1;
 }
 
 //endregion Main

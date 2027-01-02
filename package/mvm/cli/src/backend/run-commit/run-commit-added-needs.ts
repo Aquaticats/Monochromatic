@@ -105,6 +105,14 @@ export async function applyAddedNeeds({
       reasons
         .android
         .add(`--needs ${value}`,);
+    else if (value === 'android-ndk') {
+      reasons
+        .android
+        .add(`--needs ${value}`,);
+      reasons
+        .androidNdk
+        .add(`--needs ${value}`,);
+    }
     else if (value === 'pinned-tools')
       reasons
         .pinnedTools

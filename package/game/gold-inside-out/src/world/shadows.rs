@@ -168,9 +168,9 @@ fn sweep(h: &[f32], w: usize, side: f32, along: f32, up: f32) -> Vec<f32> {
             *o = (a + (b - a) * f - sunk).max(0.0);
         }
         // This row's heights, moved onto the rays.
-        let h = &h[row..][..w];
-        (here[0], here[w]) = (h[0], h[w - 1]);
-        for ((o, a), b) in here[1..w].iter_mut().zip(h).zip(&h[1..]) {
+        let row_heights = &h[row..][..w];
+        (here[0], here[w]) = (row_heights[0], row_heights[w - 1]);
+        for ((o, a), b) in here[1..w].iter_mut().zip(row_heights).zip(&row_heights[1..]) {
             *o = b + (a - b) * f;
         }
         for (e, v) in edge[at..][..w + 1].iter_mut().zip(&here) {

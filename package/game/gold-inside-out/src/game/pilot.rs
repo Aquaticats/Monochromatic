@@ -271,7 +271,7 @@ impl Mind {
             self.site = i;
             self.back_to = None;
             self.over = false;
-            self.spent = (0.0, i.map_or(0.0, |i| return sites.list[i].hull));
+            self.spent = (0.0, i.map_or(0.0, |site| return sites.list[site].hull));
         }
     }
     /// Is it getting anywhere with its building?

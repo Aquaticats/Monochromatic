@@ -261,6 +261,41 @@ await describe({
       },
     },),
     it({
+      name: 'a Beam run whose template cannot be saved says why in its end line',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const state = await prepareBeamWorld({
+          machines: {},
+          sandbox,
+          scenario: { templateCreateFails: 'template store is full', },
+        },);
+        const copied = await copyGitRepository({ root: join(sandbox.home, 'fixture',), });
+        await appendFile(
+          join(sandbox.home, 'global-gitconfig',),
+          `[url "${copied.bare}"]\n\tinsteadOf = https://example.invalid/owner/repo.git\n`,
+        );
+        const env = {
+          ...beamEnv({ state, }),
+          GIT_CONFIG_GLOBAL: join(sandbox.home, 'global-gitconfig',),
+          GIT_CONFIG_NOSYSTEM: '1',
+          PATH: `${sandbox.bin}:/usr/bin`,
+        };
+        const result = await runCli({
+          args: ['run-commit', '--', 'true',],
+          backendWords: ['--backend', 'beam',],
+          cwd: copied.work,
+          env,
+          sandbox: { ...sandbox, },
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stderr,).toContain(
+          'kept nothing from this run on the beam provider, because the template could not be saved: the beam command for saving template',
+        );
+        expect(result.stderr,).toContain('template store is full',);
+        expect(Object.keys((await readBeamWorld({ state, })).templates ?? {},),).toEqual([],);
+      },
+    },),
+    it({
       name: 'an Amazon run starts from nothing and keeps nothing because Amazon keeps no new template',
       fn: async () => {
         await using sandbox = await createSandbox({},);

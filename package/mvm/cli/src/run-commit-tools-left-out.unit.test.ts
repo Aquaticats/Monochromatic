@@ -137,12 +137,11 @@ await describe({
         /**
          Pins and digest of the repository lock.
          */
-        const { androidDigest, pins, } = await readToolchainPins({
+        const { pins, } = await readToolchainPins({
           root: REPOSITORY_ROOT,
         },);
         expect(
           await runCommitPreparationScriptOf({
-            androidDigest,
             needsAndroidSdk: added.needsAndroidSdk,
             needsWorkspace: added.needsWorkspace,
             pins,
@@ -150,7 +149,6 @@ await describe({
           },),
         ).toEqual(
           await runCommitPreparationScriptOf({
-            androidDigest,
             needsAndroidSdk: recognized.needsAndroidSdk,
             needsWorkspace: recognized.needsWorkspace,
             pins,

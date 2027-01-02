@@ -276,14 +276,14 @@ fn write(f: Res<Finish>, mut way: ResMut<Way>, device: Res<RenderDevice>, queue:
 /// }
 /// ```
 fn draw(screen: ViewQuery<(&ViewTarget, &ExtractedCamera), With<ScreenCamera>>, world: Query<&ViewTarget, (With<WorldCamera>, Without<ScreenCamera>)>, way: Res<Way>, cache: Res<PipelineCache>, watch: Option<ResMut<Watch>>, mut ctx: RenderContext) {
-    let (screen, camera) = screen.into_inner();
-    let (Ok(world), Some(pipeline), Some(numbers)) = (world.single(), way.pipelines.iter().find(|p| return p.0 == screen.main_texture_format()).and_then(|p| return cache.get_render_pipeline(p.1)), way.numbers.binding()) else { return };
-    let group = ctx.render_device().create_bind_group("finish", &cache.get_bind_group_layout(&way.layout), &BindGroupEntries::sequential((world.main_texture_view(), &way.smp, numbers)));
+    let (screen_target, camera) = screen.into_inner();
+    let (Ok(world_target), Some(pipeline), Some(numbers)) = (world.single(), way.pipelines.iter().find(|p| return p.0 == screen_target.main_texture_format()).and_then(|p| return cache.get_render_pipeline(p.1)), way.numbers.binding()) else { return };
+    let group = ctx.render_device().create_bind_group("finish", &cache.get_bind_group_layout(&way.layout), &BindGroupEntries::sequential((world_target.main_texture_view(), &way.smp, numbers)));
     let e = ctx.command_encoder();
     if let Some(mut w) = watch {
         w.stamp(e, Stage::Finish);
     }
-    let mut p = e.begin_render_pass(&RenderPassDescriptor { label: Some("finish"), color_attachments: &[Some(screen.get_color_attachment())], ..default() });
+    let mut p = e.begin_render_pass(&RenderPassDescriptor { label: Some("finish"), color_attachments: &[Some(screen_target.get_color_attachment())], ..default() });
     // Between bars the picture takes only a part of the window.
     if let Some(v) = &camera.viewport {
         p.set_viewport(v.physical_position.x as f32, v.physical_position.y as f32, v.physical_size.x as f32, v.physical_size.y as f32, 0.0, 1.0);
