@@ -18,7 +18,9 @@ package dev.monochromatic.musicplayer
 // import { AppWindowState } from './generated';
 // ```
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.withFrameNanos
 import dev.monochromatic.musicplayer.core.HostKeyZone
 
 // What:     `internal fun wholeWindowFocus(window)` tells the generated window how the app-drawn lists and focus zones
@@ -49,6 +51,22 @@ internal fun wholeWindowFocus(
     // Reports a list focus change from the window to the host's key state.
     reportZone: (HostKeyZone, Boolean) -> Unit,
 ) {
+    // What:     `LaunchedEffect(window)` waits for the Settings page state the window makes when Settings opens and
+    //           sets its Tab behaviour once.
+    // Why:      On Android Tab moves the keyboard position from row to row in Settings (as in the hand-written
+    //           list), while the desktop list is one Tab stop; the shared page calls that difference
+    //           `tab-moves-rows`, false by default.
+    LaunchedEffect(window) {
+        while (true) {
+            /** The Settings page state, made by the window while it draws the page, or null until then. */
+            val page = window.state.scope_AppWindow_settingsPageState
+            if (page != null) {
+                page.tabMovesRows.setIfChanged(true)
+                break
+            }
+            withFrameNanos { }
+        }
+    }
     SideEffect {
         // What:     Shown from the desk's `app_window.slint`, `host-track-list` tells the window that the app draws the
         //           song list, so the stop round `TrackListPane` is a Tab stop and reports the track zone.
