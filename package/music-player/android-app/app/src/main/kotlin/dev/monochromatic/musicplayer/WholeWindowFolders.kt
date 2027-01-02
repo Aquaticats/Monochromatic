@@ -244,8 +244,11 @@ internal fun wholeWindowFolders(
         window.state.pickerOpen.setIfChanged(pickerOpen)
         window.state.folderTitle.setIfChanged(model.folderTitle)
         /** Name the narrow header shows, the opened folder's own name or the library's while no folder is open. */
-        val foldedName: String =
-            if (model.sections.isNotEmpty()) model.folderTitle else model.libraryName.takeIf { model.folderOpen }.orEmpty()
+        val foldedName: String = if (model.sections.isNotEmpty()) {
+            model.folderTitle
+        } else {
+            model.libraryName.takeIf { model.folderOpen }.orEmpty()
+        }
         window.state.foldedTitle.setIfChanged(foldedName)
         window.state.foldedTitleProbe.setIfChanged(foldedName.ifEmpty { Environment.DIRECTORY_MUSIC })
         window.state.foldedTriggerShown.setIfChanged(model.sections.isNotEmpty() || model.folderOpen)

@@ -234,7 +234,7 @@ class PlayerWithoutTracksWiringTest {
                 .any { spoken -> spoken.startsWith(ROUND_BUTTON_NAME) }
         }
 
-    /** Scrolls [label] into its scrollable viewport like a screen reader's scroll action, and returns its new bounds. */
+    /** Scrolls [label] into its viewport like a screen reader's scroll action, and returns its new bounds. */
     private fun scrollIntoView(label: String): DpRect {
         val node: SemanticsNode = composeTestRule.onNodeWithContentDescription(label).fetchSemanticsNode()
         var parent: SemanticsNode? = node.parent
