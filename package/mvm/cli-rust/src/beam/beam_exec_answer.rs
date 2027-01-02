@@ -222,8 +222,7 @@ use crate::beam::beam_streamed_stderr::{
 ///     `beam_script_with_end_marker` wraps the guest script,
 ///     `beam_client_ends_with_gone_words` spots Beam's gone line,
 ///     `gone_machine_sentence`,
-/// `connection_broke_while_running_sentence` and
-///     `connection_broke_unanswered_sentence` word the three failures,
+///     `connection_broke_while_running_sentence` and `connection_broke_unanswered_sentence` word the three failures,
 ///     and the two `RUN_COMMIT_` constants carry their exit statuses.
 ///     Their sibling is the listing this answer asks after a client end.
 /// Why:
