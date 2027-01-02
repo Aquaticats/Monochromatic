@@ -1,8 +1,62 @@
 //! How long one large picture takes both ways,
 //! and how far they are apart.
+//!
+//! What:
+//!     A small command line program that draws every model at one chosen side twice,
+//!     once with the careful `draw` and once with the quick `draw_fast`,
+//!     and prints both times,
+//!     their ratio and how far apart the two pictures are.
+//! Why:
+//!     The game draws larger pictures while you fly with the quick way,
+//!     so this program checks what the quick way saves and what it changes.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // node speed.ts [size=768]
+//! // times the careful and the quick pictogram drawing for every model
+//! ```
+
+/// What:
+///     `bake` is the game's own crate that holds the shapes of everything that moves,
+///     in the folder `bake` of the game package.
+///     `draw` draws one picture with the same care for every pixel,
+///     `draw_fast` draws it several times as fast by letting neighbours share the way to the shape,
+///     and `models::*` brings the `Model` type,
+///     the `Views` enum and `all()`,
+///     which lists every model the game draws.
+/// Why:
+///     The program loops over `all()` and times both ways of drawing on the same model at the same side.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { draw, drawFast } from '../src/lib';
+/// import { all, Model, Views } from '../src/models';
+/// ```
 use bake::{draw, draw_fast, models::*};
+/// What:
+///     `main` is where the program starts.
+///     It reads an optional side length in pixels from the first argument,
+///     or uses 768,
+///     draws every model at one chosen side with `draw` and with `draw_fast` on four threads,
+///     and prints the times,
+///     their ratio and how far off the quick picture is.
+/// Why:
+///     The game draws larger close-up pictures with `draw_fast`,
+///     so this program measures what that choice costs and gains against the careful `draw`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function main(): void {
+///   const size = Number(process.argv[2] ?? 768);
+///   for (const model of all()) {
+///     const slow = timed(() => draw(model, i, j, size, 3));
+///     const fast = timed(() => drawFast(model, i, j, size));
+///     console.log(model.name, slow, fast, compare(slow.pixels, fast.pixels));
+///   }
+/// }
+/// ```
 fn main() {
-    let size: usize = std::env::args().nth(1).map_or(768, |a| a.parse().unwrap());
+    let size: usize = std::env::args().nth(1).map_or(768, |a| return a.parse().unwrap());
     let all = all();
     let t0 = std::sync::Mutex::new((0.0, 0.0));
     let jobs = std::sync::Mutex::new(all.iter());

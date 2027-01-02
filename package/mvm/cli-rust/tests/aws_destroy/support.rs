@@ -20,6 +20,9 @@ mod stopping_a_test_server_on_drop;
 /// Import the shared helpers of this job.
 #[path = "../snapshotting_a_folder/mod.rs"]
 mod snapshotting_a_folder;
+/// Import the shared helpers of this job.
+#[path = "../waiting_for_a_program_no_longer_than_a_bound/mod.rs"]
+mod waiting_for_a_program_no_longer_than_a_bound;
 /// Import the shared helpers this file uses.
 use snapshotting_a_folder::walk_entries;
 
@@ -55,6 +58,7 @@ use std::path::{
 use std::process::{
     Command,
     Output,
+    Stdio,
 };
 /// Import the mutex and atomic types that share the stand-in world and stop flag.
 use std::sync::{
@@ -101,6 +105,16 @@ const SESSION_TOKEN: &str = "made-up-session-token";
 
 /// Made-up expiration that stays fresh for the whole test.
 pub const FRESH_EXPIRATION: &str = "2999-01-01T00:00:00Z";
+
+/// Milliseconds one program of a case may run before the case calls it a hang.
+/// What:
+///     Milliseconds,
+///     as the bound `wait_bounded` takes them.
+/// Why:
+///     A wait that never stops must make its case red;
+///     the bound is far past any case here,
+///     which end in seconds however slow the machine is.
+const HANG_BOUND_MS: u128 = 300_000;
 
 /// Made-up expiration that is already stale.
 pub const STALE_EXPIRATION: &str = "2000-01-01T00:00:00Z";
@@ -1384,7 +1398,11 @@ fn run_one(
 ) -> Snapshot {
     prepare(sandbox, world, initial, setup, expiration);
     server.clear_requests();
-    let output: Output = program_command(
+    // What: the started program,
+    // with the streams of one case to read its answer from.
+    // Why:  `wait_bounded` waits for it and ends it at `HANG_BOUND_MS`,
+    // where `Output` alone would wait for a hang forever.
+    let child = program_command(
         program,
         leading,
         args,
@@ -1392,8 +1410,13 @@ fn run_one(
         server.api_url.as_str(),
         extra_env,
     )
-    .output()
+    .stdin(Stdio::null())
+    .stdout(Stdio::piped())
+    .stderr(Stdio::piped())
+    .spawn()
     .expect("the program must start");
+    let output: Output =
+        waiting_for_a_program_no_longer_than_a_bound::wait_bounded(child, HANG_BOUND_MS);
     let mut aws_calls: Vec<String> = fs::read_to_string(sandbox.aws_log.as_path())
         .unwrap_or_default()
         .lines()

@@ -331,7 +331,7 @@ export function lineOfARunThatStoppedOnItsDeadline({
  */
 export type WhatStoppedTheRebuild = {
   /**
-   How many paths under the folders a bundle is made from hold changes no commit covers, absent when the run did not ask.
+   How many paths that the plugins are made from hold changes no commit covers, absent when the run did not ask.
    */
   readonly changedPaths?: number;
 
@@ -377,8 +377,8 @@ export function linesOfWhatAPersonCanDo({
   const lines: string[] = [];
   if ((stopping.changedPaths ?? 0) > 0) {
     lines.push(
-      `pi plugins: the working tree of ${mainCheckout} holds ${String(stopping.changedPaths,)} changed path(s) under package,`
-        + ' pnpm-lock.yaml or pnpm-workspace.yaml that no commit covers, so the rebuild built nothing: commit or discard them,'
+      `pi plugins: the working tree of ${mainCheckout} holds ${String(stopping.changedPaths,)} changed path(s) that the plugins are made from`
+        + ' and no commit covers, so the rebuild built nothing: commit or discard them,'
         + ` and the next move of main rebuilds; to rebuild now, run ${rebuildNow} in that checkout`,
     );
   }

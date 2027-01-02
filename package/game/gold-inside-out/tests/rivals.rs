@@ -15,7 +15,7 @@ use common::Game;
 const HIGH: f32 = t::CEILING - 22.0;
 
 fn rivals() -> impl Iterator<Item = Kind> {
-    KINDS.into_iter().filter(|k| k.copied())
+    return KINDS.into_iter().filter(|k| return k.copied())
 }
 
 #[test]
@@ -35,7 +35,7 @@ fn a_rival_hurts_a_plane_that_hangs_still_and_glows_before_it_fires() {
             }
             if i % 15 == 0 && std::env::var("MISSILES").is_ok() {
                 let me = g.pos(e);
-                for (s, b) in g.w().query::<(&Shot, &Body)>().iter(g.w()).filter(|(s, _)| matches!(s.sort, Sort::Missile { .. })).map(|(s, b)| (*s, *b)).collect::<Vec<_>>() {
+                for (s, b) in g.w().query::<(&Shot, &Body)>().iter(g.w()).filter(|(s, _)| matches!(s.sort, Sort::Missile { .. })).map(|(s, b)| return (*s, *b)).collect::<Vec<_>>() {
                     println!("   missiles in the air at {:.2}: {:.0?} from you, v {:.0?}, {:?}", i as f32 / 60.0, b.pos - me, s.vel, s.sort);
                 }
             }
@@ -49,7 +49,7 @@ fn a_rival_hurts_a_plane_that_hangs_still_and_glows_before_it_fires() {
         }
         let harm = (100_000.0 - g.plane(e).hull) / 20.0;
         println!("rival {kind:?}: first hit after {first:?} s, {harm:.1} harm a second");
-        assert!(first.is_some_and(|s| s < 9.0), "{kind:?} {first:?}");
+        assert!(first.is_some_and(|s| return s < 9.0), "{kind:?} {first:?}");
         assert!(dark >= t::RIVAL_CHARGE - 0.05, "{kind:?} glowed {dark} s");
         assert!((2.0..25.0).contains(&harm), "{kind:?} {harm}");
     }
@@ -83,12 +83,12 @@ fn red_flames_burn_your_plane_and_leave_the_enemy_alone() {
     let now = p.hull;
     g.run(1.0);
     assert!(g.plane(e).hull < now - 2.0, "it burns on");
-    assert_eq!(g.w().get::<Foe>(other).map(|f| f.hull), Some(hull));
+    assert_eq!(g.w().get::<Foe>(other).map(|f| return f.hull), Some(hull));
 }
 
 #[test]
 fn hangars_build_rivals_last_and_those_pay_nothing() {
-    let all = |s: f32| (0..12).flat_map(|n| next(Built::Hangar, s, n).iter().copied()).collect::<Vec<_>>();
+    let all = |s: f32| return (0..12).flat_map(|n| return next(Built::Hangar, s, n).iter().copied()).collect::<Vec<_>>();
     assert!(!all(t::STRONGEST_FROM + 1.0).iter().any(|k| matches!(k, FoeKind::Rival(_))));
     let late = all(t::RIVALS_FROM + 1.0);
     for kind in rivals() {
@@ -130,7 +130,7 @@ fn longest_quiet(kind: Kind, from: Vec3, high: f32, moving: bool) -> (f32, Vec3)
         }
         was = now;
     }
-    worst
+    return worst
 }
 
 #[test]
@@ -170,14 +170,14 @@ fn time_to_beat(kind: Kind, from: Vec3) -> f32 {
         g.w().get_mut::<Body>(e).unwrap().jump(vec3(-46.0, 1690.0, HIGH));
         g.with(k, |p| (p.fuel, p.ammo) = (60.0, 200));
         g.0.update();
-        if g.w().get::<Foe>(r).is_none_or(|f| f.hull <= 0.0) {
+        if g.w().get::<Foe>(r).is_none_or(|f| return f.hull <= 0.0) {
             return i as f32 / 60.0;
         }
-        if g.w().get::<gold_inside_out::game::planes::Plane>(k).is_none_or(|p| !p.flying()) {
+        if g.w().get::<gold_inside_out::game::planes::Plane>(k).is_none_or(|p| return !p.flying()) {
             return 99.0;
         }
     }
-    60.0
+    return 60.0
 }
 
 #[test]
@@ -199,8 +199,8 @@ fn a_plane_that_flies_itself_beats_a_copy_from_every_side() {
 #[test]
 #[ignore = "only to look at one case: set SHOW, KIND, FROM and HIGH"]
 fn show_one() {
-    let v = |n: &str, or: &str| std::env::var(n).unwrap_or(or.into());
-    let kind = rivals().find(|k| k.name() == v("KIND", "Scythe")).unwrap();
-    let f: Vec<f32> = v("FROM", "-12,-45,0").split(',').map(|x| x.parse().unwrap()).collect();
+    let v = |n: &str, or: &str| return std::env::var(n).unwrap_or(or.into());
+    let kind = rivals().find(|k| return k.name() == v("KIND", "Scythe")).unwrap();
+    let f: Vec<f32> = v("FROM", "-12,-45,0").split(',').map(|x| return x.parse().unwrap()).collect();
     println!("{:?}", longest_quiet(kind, vec3(f[0], f[1], f[2]), v("HIGH", "56").parse().unwrap(), v("MOVING", "") != ""));
 }
