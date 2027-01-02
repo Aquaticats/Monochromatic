@@ -413,10 +413,24 @@ fn the_copy_just_saved_survives_a_pass_that_would_otherwise_remove_it() {
 /// so every save of four is met by hundreds of passes.
 const SAVES: usize = 4;
 
+/// How long the writer and the passes wait for each other's signal:
+/// a wait the control states for itself,
+/// never a bound the program owes,
+/// so it only has to outlast a loaded host waking a thread.
+const WRITER_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
+
 /// A writer that saves copies while a pass runs loses nothing:
 /// every save is a young directory,
 /// which neither cut reaches,
 /// so a pass never meets a save still being made and removes it.
+/// The writer waits after each save until a pass has run,
+/// so the passes are arranged,
+/// never raced:
+/// a loop that polls whether the writer has finished can poll zero times,
+/// when the writer finishes before the first look,
+/// and then the old directory stands and no pass is at fault.
+/// Run 53217003543 met that order by chance,
+/// and the red run of 948551b35a4 showed `passes: 0, problems: []`.
 #[test]
 fn a_writer_saving_during_a_pass_loses_no_copy() {
     let root: PathBuf = fixture("prune-concurrent");
@@ -440,6 +454,29 @@ fn a_writer_saving_during_a_pass_loses_no_copy() {
             return i64::try_from(elapsed.as_millis()).unwrap_or(0);
         });
     let mut places: Vec<PathBuf> = Vec::new();
+    let mut passes: usize = 0;
+    let mut problems: Vec<crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discarded_prune_problems::Problem> =
+        Vec::new();
+    // What: the signal a save has landed, in the order the saves were made.
+    // Why:  the writer tells the passes about each save before it makes the next,
+    //       so a pass is arranged with that save standing in the folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const saved = channel<void>();
+    // ```
+    let (saved_tx, saved_rx) = std::sync::mpsc::channel::<()>();
+    // What: the signal a pass has run, answering `saved`.
+    // Why:  the writer stands still until the pass has run,
+    //       so it cannot finish before the first pass, which a poll for its end cannot promise.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ran = channel<void>();
+    // ```
+    let (ran_tx, ran_rx) = std::sync::mpsc::channel::<()>();
+    // A receiver alone cannot be shared with the writer thread; the lock lets it be.
+    let ran_rx = std::sync::Mutex::new(ran_rx);
     std::thread::scope(|scope| {
         let writer = scope.spawn(|| {
             let mut made: Vec<PathBuf> = Vec::new();
@@ -456,12 +493,20 @@ fn a_writer_saving_during_a_pass_loses_no_copy() {
                 )
                 .expect("moved");
                 made.push(place);
+                saved_tx.send(()).expect("the pass thread is listening");
+                let waiting = ran_rx.lock().expect("the channel is not poisoned");
+                waiting
+                    .recv_timeout(WRITER_WAIT)
+                    .expect("a pass ran while this save stood");
             }
             return made;
         });
-        // The pass runs over and over until the writer is done, with the tightest limits there are.
-        while !writer.is_finished() {
-            let _removed = prune(
+        // One pass for each save, with the tightest limits there are.
+        for _save in 0..saves {
+            saved_rx
+                .recv_timeout(WRITER_WAIT)
+                .expect("the writer landed a save");
+            let outcome = prune(
                 common.as_path(),
                 now,
                 Limits {
@@ -470,6 +515,9 @@ fn a_writer_saving_during_a_pass_loses_no_copy() {
                 },
                 None,
             );
+            passes += 1;
+            problems.extend(outcome.problems);
+            ran_tx.send(()).expect("the writer is listening");
         }
         places = writer.join().expect("the writer finished");
     });
@@ -488,7 +536,8 @@ fn a_writer_saving_during_a_pass_loses_no_copy() {
     // The passes did run and did remove what is within reach, so the saves above survived them and not an idle pass.
     assert!(
         !ancient.exists(),
-        "the positive control: the old directory went"
+        "the positive control: the old directory went (passes: {passes}, problems: {problems:?}, ancient: {})",
+        ancient.display()
     );
     remove(root.as_path());
 }
