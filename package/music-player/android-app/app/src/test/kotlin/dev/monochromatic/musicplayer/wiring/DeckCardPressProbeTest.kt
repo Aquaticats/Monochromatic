@@ -53,7 +53,16 @@ class DeckCardPressProbeTest {
             hasText(titleOf(0)) or hasContentDescription(titleOf(0), substring = true),
             useUnmergedTree = true,
         )
-        val nodes = rows.fetchSemanticsNodes()
+        val beforeClick = rows.fetchSemanticsNodes().indexOfFirst { node -> node.layoutInfo.isPlaced }
+        rows[beforeClick].performClick()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
+        info.append("afterClick currentIndex=").append(controller.uiState.currentIndex).append("\n")
+        val afterRows = rule.onAllNodes(
+            hasText(titleOf(0)) or hasContentDescription(titleOf(0), substring = true),
+            useUnmergedTree = true,
+        )
+        val nodes = afterRows.fetchSemanticsNodes()
         info.append("matching title nodes=").append(nodes.size).append("\n")
         for ((i, node) in nodes.withIndex()) {
             info.append("node ").append(i).append(" placed=").append(node.layoutInfo.isPlaced)
