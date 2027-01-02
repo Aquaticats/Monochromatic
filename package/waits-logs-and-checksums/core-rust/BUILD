@@ -1182,7 +1182,7 @@ adhoc_tool(
 adhoc_tool(
     name="test",
     runnable="//:cargo",
-    args=["nextest", "run"],
+    args=["nextest", "run", "--features", "test-only-switches"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
