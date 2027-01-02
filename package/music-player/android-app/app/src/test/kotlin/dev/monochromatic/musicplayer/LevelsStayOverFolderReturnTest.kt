@@ -6,8 +6,12 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.core.FolderWalkResult
 import dev.monochromatic.musicplayer.core.TemplateKind
@@ -42,6 +46,9 @@ private const val IO_THREADS: Int = 64
 
 /** What every row's second line holds once the folder's levels are known. */
 private const val LINE_UNIT: String = "dBTP"
+
+/** Test tag of a song row's drawn second line in the generated list. */
+private const val SUPPORTING_TEXT_TAG: String = "supporting-text"
 
 private const val TRACKS: Int = 3
 
@@ -123,10 +130,27 @@ class LevelsStayOverFolderReturnTest {
 
     private fun linesShown(): Int = shownWith(LINE_UNIT)
 
+    /**
+     * Rows whose drawn second line holds [text]. A song row says one name now and its drawn texts are no longer
+     * texts of their own in the semantics tree, so the count reads each drawn `supporting-text` node's own
+     * layout instead of searching for a text node.
+     */
     private fun shownWith(text: String): Int = composeTestRule
-        .onAllNodesWithText(text, substring = true, useUnmergedTree = true)
+        .onAllNodesWithTag(SUPPORTING_TEXT_TAG, useUnmergedTree = true)
         .fetchSemanticsNodes()
-        .count { node -> node.layoutInfo.isPlaced }
+        .count { node -> node.layoutInfo.isPlaced && drawnTextOf(node).contains(text) }
+
+    /** The characters a drawn text node lays out, or empty when it reports no layout. */
+    private fun drawnTextOf(node: SemanticsNode): String {
+        /** Results the node's layout action fills. */
+        val results: MutableList<TextLayoutResult> = mutableListOf()
+        /** The node's layout action, which every generated measured text reports. */
+        val action = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: return ""
+        if (!action.invoke(results)) {
+            return ""
+        }
+        return results.firstOrNull()?.layoutInput?.text?.text.orEmpty()
+    }
 
     /** Opens the folder in the player and waits until every row shows the level the folder answered with. */
     private fun showTheFolder() {

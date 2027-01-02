@@ -163,15 +163,6 @@ import androidx.compose.ui.test.hasText
 // import { onAllNodesWithText } from "compose/ui/test";
 // ```
 
-// What:     `import androidx.compose.ui.test.onNodeWithText` finds one node by its text.
-// Why:      The Settings row and the File details menu entry are pressed by their labels.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { onNodeWithText } from "compose/ui/test";
-// ```
-import androidx.compose.ui.test.onNodeWithText
-
 // What:     `import androidx.compose.ui.test.performClick` presses the node it is called on.
 // Why:      Search, Settings rows and File details open through a press on their controls.
 //
@@ -572,8 +563,8 @@ class UnfoldedLeftHalfStaysWiringTest {
         showHost()
         /** Left-half nodes of the player page before its menu opens. */
         val before: List<LeftHalfNode> = leftHalfNodesFrom(root = pageRoot(), controlsOnly = false)
-        /** Row node the finger rests on. */
-        val row = composeTestRule.onNodeWithText(titleOf(0))
+        /** Row node the finger rests on, found by the one spoken name the generated row says. */
+        val row = composeTestRule.onNode(rowNamed(titleOf(0)) and hasClickAction())
         row.performTouchInput { down(center) }
         composeTestRule.waitForIdle()
         composeTestRule.mainClock.advanceTimeBy(ViewConfiguration.getLongPressTimeout().toLong() + 100L)

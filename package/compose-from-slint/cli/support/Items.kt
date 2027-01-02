@@ -965,8 +965,24 @@ open class TextState : ItemState() {
     val fontFamily = Prop("")
     // The written OpenType variation settings, empty to use the enclosing window's default.
     val fontVariations = Prop<List<String>>(emptyList())
-    // The host-resolved family with its variation axes, installed by the text composable and observed for the same reason.
-    var resolvedFontFamily: FontFamily? by mutableStateOf(null)
+    // The family the text composable installed, kept as the fallback when no host answers a request.
+    private var installedFontFamily: FontFamily? by mutableStateOf(null)
+    // What: `var resolvedFontFamily` reads the host's family for this text's written name and variations.
+    // Why: a parent layout measures this text before its composable runs, and that measurement must use the
+    // drawn font instead of the metrics base style's family; a family the composable installed still answers
+    // when the metrics carry no host.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // get resolvedFontFamily(): FontFamily | null {
+    //   return this.metrics?.resolve(this.fontFamily, this.fontVariations) ?? this.installedFontFamily;
+    // }
+    // ```
+    var resolvedFontFamily: FontFamily?
+        get() = metrics?.fontFamilyResolver(fontFamily.value, fontVariations.value) ?: installedFontFamily
+        set(value) {
+            installedFontFamily = value
+        }
     // Horizontal alignment inside the text's box.
     val horizontalAlignment = Prop(HorizontalAlignment.Left)
     // Vertical alignment inside the text's box.

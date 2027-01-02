@@ -36,6 +36,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
@@ -583,6 +584,9 @@ class TrackMenuWiringTest {
     fun atTwoHundredPercentTextTheCardGrowsAndStaysUsable() {
         RuntimeEnvironment.setFontScale(2f)
         showHost()
+        // The rows grow with the text, so the chosen song may start below the window: scroll it into view first.
+        composeTestRule.onNodeWithTag(TRACK_LIST_TAG).performScrollToIndex(CHOSEN)
+        composeTestRule.waitForIdle()
         openByLongPress()
         val view = popupView()
         val widthDp = view.width / density()

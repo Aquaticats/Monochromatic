@@ -44,6 +44,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 // ```
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
 
 // What: `data class SlintFontAxis` is one OpenType axis tag and its numeric value.
@@ -295,17 +296,8 @@ fun rememberSlintFontFamily(
     if (effectiveFamily.isEmpty() && effectiveVariations.isEmpty()) return null
     // The device density turns an optical size in text pixels into its drawn logical size.
     val density = LocalDensity.current
-    // What: `resolvedAxes` scales an `opsz` axis the way the drawn text size grows with the device text scale.
-    // Why: Slint's source derives the optical size from the font size, which follows the non-linear text table.
-    val resolvedAxes = parseSlintFontVariations(effectiveVariations).map { axis ->
-        if (axis.tag.equals("opsz", ignoreCase = true)) {
-            SlintFontAxis(axis.tag, with(density) { axis.value.sp.toDp().value })
-        } else {
-            axis
-        }
-    }
     // The request whose name and resolved axes identify the family.
-    val request = SlintFontRequest(effectiveFamily, resolvedAxes)
+    val request = SlintFontRequest(effectiveFamily, resolveOpsz(effectiveVariations, density))
     // The cache shared by the screen, or one remembered here when used outside a window.
     val inheritedCache = LocalSlintFontFamilyCache.current
     // A cache of our own for a standalone caller.
@@ -314,4 +306,57 @@ fun rememberSlintFontFamily(
     val cache = inheritedCache ?: ownCache
     // Keep the made family while the request values stay the same.
     return remember(cache, request) { cache.familyFor(request) }
+}
+
+// What: `fun resolveOpsz(variations, density)` scales each `opsz` axis to its drawn logical size.
+// Why: Slint's optical size follows the text size, which the device text scale changes.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function resolveOpsz(variations: string[], density: Density): SlintFontAxis[] {
+//   return parseSlintFontVariations(variations).map((axis) =>
+//     axis.tag.toLowerCase() === 'opsz' ? { ...axis, value: density.toDp(axis.value) } : axis);
+// }
+// ```
+private fun resolveOpsz(
+    // The written variation settings, such as `"'opsz' 16"`.
+    variations: List<String>,
+    // The density whose text scale scales the optical size.
+    density: Density,
+): List<SlintFontAxis> = parseSlintFontVariations(variations).map { axis ->
+    if (axis.tag.equals("opsz", ignoreCase = true)) {
+        SlintFontAxis(axis.tag, with(density) { axis.value.sp.toDp().value })
+    } else {
+        axis
+    }
+}
+
+// What: `fun resolveSlintFontFamily(name, variations, density, host, cache)` asks a host, off composition.
+// Why: a layout measures a text before its composable ran, and must still use the drawn font, not the base style's.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function resolveSlintFontFamily(familyName, variations, density, host, cache): FontFamily | null {
+//   if (host === null) return null;
+//   if (familyName === '' && variations.length === 0) return null;
+//   return cache.familyFor({ family: familyName, axes: resolveOpsz(variations, density) });
+// }
+// ```
+internal fun resolveSlintFontFamily(
+    // The text's effective written family name, empty when it names none.
+    familyName: String,
+    // The text's effective written variation settings, such as `"'opsz' 16"`.
+    variations: List<String>,
+    // The density whose text scale scales the optical size.
+    density: Density,
+    // The host that answers the family request, or null when no app supplied one.
+    host: SlintFontHost?,
+    // The cache that keeps one family per name and axes.
+    cache: SlintFontFamilyCache?,
+): FontFamily? {
+    if (host == null) return null
+    if (familyName.isEmpty() && variations.isEmpty()) return null
+    val familyCache = cache ?: SlintFontFamilyCache(host)
+    val request = SlintFontRequest(familyName, resolveOpsz(variations, density))
+    return familyCache.familyFor(request)
 }
