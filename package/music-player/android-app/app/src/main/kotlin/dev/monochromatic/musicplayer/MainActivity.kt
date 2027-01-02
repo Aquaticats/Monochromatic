@@ -1148,13 +1148,14 @@ class MainActivity : ComponentActivity() {
                 }
                 // What:     `Surface(modifier, color, contentColor) { ... }` calls the `Surface` composable with a
                 //           `Modifier.fillMaxSize()` chain (occupy the whole screen) and a trailing-lambda child.
-                // Why:      It hands the theme's text color to the content. It paints nothing itself: the window and the
-                //           generated screen in it both have the canvas color, and a third coat over the whole screen in
-                //           each frame costs a tablet's graphics chip time that a scrolling list needs.
+                // Why:      It hands the theme's text color to the content. It paints nothing itself: the window and
+                //           the generated screen in it both have the canvas color, and a third coat over the whole
+                //           screen in each frame costs a tablet's graphics chip time that a scrolling list needs.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // <Surface modifier={Modifier.fillMaxSize()} color="transparent" contentColor={theme.onSurface}> ... </Surface>
+                // <Surface modifier={Modifier.fillMaxSize()} color="transparent"
+                //     contentColor={theme.onSurface}> ... </Surface>
                 // ```
                 Surface(
                     modifier = Modifier.fillMaxSize(),
