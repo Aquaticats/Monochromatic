@@ -27,24 +27,6 @@ import androidx.compose.runtime.derivedStateOf
 // ```
 import androidx.compose.runtime.neverEqualPolicy
 
-// What: `import androidx.compose.runtime.structuralEqualityPolicy` is the usual rule: equal content is the same value.
-// Why: a layout is measured again only when a size really differs.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { structuralEqualityPolicy } from '@compose/runtime';
-// ```
-import androidx.compose.runtime.structuralEqualityPolicy
-
-// What: `import androidx.compose.runtime.SnapshotMutationPolicy` is the type of such a rule.
-// Why: the function that makes a kept value takes the rule as an argument.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { SnapshotMutationPolicy } from '@compose/runtime';
-// ```
-import androidx.compose.runtime.SnapshotMutationPolicy
-
 // What: `import androidx.compose.runtime.snapshots.Snapshot` is one consistent view of every value Compose watches.
 // Why: its `PreexistingSnapshotId` marks a record that every view may read, however old the view is.
 //
@@ -63,7 +45,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 // ```
 import androidx.compose.runtime.snapshots.StateObject
 
-// What: `private fun <T> derivedStateOfAnyAge(policy, compute)` makes a value that is worked out again only when something it read has
+// What: `private fun <T> derivedStateOfAnyAge(compute)` makes a value that is worked out again only when something it read has
 // changed, and that every snapshot can read, also one that started before the value was made.
 // Why: Compose numbers a new snapshot before it tells its observers what changed. An observer may ask for a value at that
 // moment, and the composition that starts in the snapshot then meets a value it must not see: reading it throws.
@@ -72,52 +54,47 @@ import androidx.compose.runtime.snapshots.StateObject
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function derivedStateOfAnyAge<T>(policy: SnapshotMutationPolicy<T>, compute: () => T): State<T> {
-//   const state = derivedStateOf(policy, compute);
+// function derivedStateOfAnyAge<T>(compute: () => T): State<T> {
+//   const state = derivedStateOf(neverEqualPolicy(), compute);
 //   state.firstRecord = state.firstRecord.copyFor(Snapshot.PreexistingSnapshotId);
 //   return state;
 // }
 // ```
 private fun <T> derivedStateOfAnyAge(
-    // Says whether a value worked out anew counts as the old one.
-    policy: SnapshotMutationPolicy<T>,
     // Works the value out from the properties it reads.
     compute: () -> T,
 ): State<T> {
-    val state = derivedStateOf(policy, compute)
+    val state = derivedStateOf(neverEqualPolicy(), compute)
     val records = state as StateObject
     records.prependStateRecord(records.firstStateRecord.create(Snapshot.PreexistingSnapshotId.toLong()))
     return state
 }
 
-// What: `private class KeptValue<T>(compute) : State<T>` keeps one value and shows it with two faces: to a layout that
-// measures, and to everybody else, which is a part being composed.
-// Why: for a layout, a value that comes out equal is no change, which saves most of the measuring. A part being composed
-// must not be told "no change": Compose 1.13.1 then drops its other reasons to compose again with it
-// (`doc/troubleshooting/compose-1-13-1-loses-a-change-for-a-part-that-reads-plain-and-derived-states.md`). The label on
-// the template field stayed on the wrong side, and the field stayed too low for its text, because of that (2027-01-02).
+// What: `private class KeptValue<T>(compute) : State<T>` keeps one value for the parts being composed, and works it out on the
+// spot for a layout that measures.
+// Why: a layout must not read a value Compose keeps. Compose 1.13.1 forgets a layout that read one while states are written
+// (`doc/troubleshooting/compose-1-13-1-forgets-a-layout-that-reads-a-derived-state-while-states-are-written.md`), and it
+// walks its whole table of readers for each. A part being composed is told of every change, also when the value comes out
+// equal: Compose 1.13.1 otherwise drops the part's other reasons to compose again
+// (`doc/troubleshooting/compose-1-13-1-loses-a-change-for-a-part-that-reads-plain-and-derived-states.md`).
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // class KeptValue<T> implements State<T> {
 //   constructor(private compute: () => T) {}
-//   get value(): T { return isMeasuring() ? this.forLayouts.value : this.forComposing.value; }
+//   get value(): T { return isMeasuring() ? this.compute() : this.forComposing.value; }
 // }
 // ```
 private class KeptValue<T>(
     // Works the value out from the properties it reads.
-    compute: () -> T,
+    private val compute: () -> T,
 ) : State<T> {
-    // The kept value itself. Whatever it reads in turn, it reads as a layout does, so one size is worked out once for both.
-    private val forLayouts: State<T> = derivedStateOfAnyAge(structuralEqualityPolicy()) {
-        SlintLayoutReads.whileReading(compute)
-    }
-
-    // The same value for a part being composed, made when the first one asks.
+    // The value kept for parts being composed, made when the first one asks.
     private var forComposing: State<T>? = null
 
-    // What: `override val value: T` hands out the face that fits the reader.
-    // Why: callers read one property and need not know who they are.
+    // What: `override val value: T` answers each kind of reader in its own way.
+    // Why: callers read one property and need not know who they are. Inside the kept value everything is read as a layout
+    // reads it, so no kept value stands inside another.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -126,9 +103,9 @@ private class KeptValue<T>(
     override val value: T
         get() {
             if (SlintLayoutReads.isReading) {
-                return forLayouts.value
+                return compute()
             }
-            val state = forComposing ?: derivedStateOfAnyAge(neverEqualPolicy<T>()) { forLayouts.value }.also {
+            val state = forComposing ?: derivedStateOfAnyAge { SlintLayoutReads.whileReading(compute) }.also {
                 forComposing = it
             }
             return state.value

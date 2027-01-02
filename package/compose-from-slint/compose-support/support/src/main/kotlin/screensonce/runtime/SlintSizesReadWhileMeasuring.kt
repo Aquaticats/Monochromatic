@@ -34,9 +34,55 @@ object SlintLayoutReads {
     // How many such readings are going on, one inside the other.
     private var depth: Int = 0
 
+    // Number of the pass over the sizes that goes on now, and 0 when none does.
+    private var pass: Int = 0
+
+    // How many passes there have been, which gives each its own number.
+    private var passesBegun: Int = 0
+
+    // What: `var statesMade` counts the values Compose watches that our elements have made. `private set` lets only this
+    // object change it.
+    // Why: Compose reports no change of a value that is written in the same snapshot it was made in. A layout that made one
+    // while reading has to look again itself.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // #statesMade = 0; get statesMade(): number { return this.#statesMade; }
+    // ```
+    var statesMade: Int = 0
+        private set
+
     // True while a layout reads the sizes of its cells.
     val isReading: Boolean
         get() = depth > 0
+
+    // Number of the pass that goes on now, and 0 when none does.
+    val currentPass: Int
+        get() = pass
+
+    // Counts one value made by an element.
+    fun aStateWasMade() {
+        statesMade += 1
+    }
+
+    // What: `fun <R> inItsOwnPass(block)` runs `block` as one pass over the sizes and answers what it answers.
+    // Why: an element remembers its size for the pass in which it was worked out. Compose notes what each reader has read,
+    // so a size remembered for one reader would hide from the next what it depends on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // inItsOwnPass<R>(block: () => R): R { const outer = this.pass; this.pass = ++this.passesBegun; try { return block(); } finally { this.pass = outer; } }
+    // ```
+    fun <R> inItsOwnPass(block: () -> R): R {
+        val outer = pass
+        passesBegun += 1
+        pass = passesBegun
+        try {
+            return block()
+        } finally {
+            pass = outer
+        }
+    }
 
     // What: `fun <R> whileReading(block)` runs `block` as a layout's reading and answers what it answers.
     // Why: `finally` takes the mark back also when a size cannot be worked out and throws.
@@ -48,10 +94,64 @@ object SlintLayoutReads {
     fun <R> whileReading(block: () -> R): R {
         depth += 1
         try {
-            return block()
+            return inItsOwnPass(block)
         } finally {
             depth -= 1
         }
+    }
+}
+
+// What: `class SlintSizesOfOnePass` remembers the sizes one element has worked out in the pass that goes on, one for each
+// width or height it was offered.
+// Why: the elements around it ask for the same size several times in a pass, and each answer asks everything inside.
+// A value kept by Compose (`derivedStateOf`) did this before. Compose walks its whole table of readers for each of those,
+// so a page of some hundred elements took a second to open on a Snapdragon 835.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class SlintSizesOfOnePass { #pass = 0; #infos = new Map<number, LayoutInfo>(); find(offered: number): LayoutInfo | undefined; keep(offered: number, info: LayoutInfo): void; }
+// ```
+class SlintSizesOfOnePass {
+    // Number of the pass the sizes belong to.
+    private var pass: Int = 0
+
+    // How many sizes are remembered.
+    private var count: Int = 0
+
+    // What was offered each time, as raw bits, because `NaN` stands for "nothing offered" and is not equal to itself.
+    private var offers: IntArray = IntArray(USUAL_OFFERS)
+
+    // The size worked out for the offer at the same position.
+    private var infos: Array<LayoutInfo?> = arrayOfNulls(USUAL_OFFERS)
+
+    // Answers the size worked out for `offered` in this pass, or null when there is none.
+    fun find(offered: Float): LayoutInfo? {
+        if (pass != SlintLayoutReads.currentPass) return null
+        val bits = offered.toRawBits()
+        for (position in 0 until count) {
+            if (offers[position] == bits) return infos[position]
+        }
+        return null
+    }
+
+    // Remembers `info` as the size for `offered`, and forgets the sizes of an earlier pass.
+    fun keep(offered: Float, info: LayoutInfo) {
+        if (pass != SlintLayoutReads.currentPass) {
+            pass = SlintLayoutReads.currentPass
+            count = 0
+        }
+        if (count == offers.size) {
+            offers = offers.copyOf(count * 2)
+            infos = infos.copyOf(count * 2)
+        }
+        offers[count] = offered.toRawBits()
+        infos[count] = info
+        count += 1
+    }
+
+    private companion object {
+        // An element is offered nothing first and its real width or height after that.
+        const val USUAL_OFFERS: Int = 2
     }
 }
 
@@ -107,10 +207,12 @@ internal fun measureAgain() {
 // In TS you'd write (pseudocode):
 // ```ts
 // function readSizesThenMeasure<R>(read: () => SlintSolvedCells, measure: (solved: SlintSolvedCells) => R): R {
-//   const before = Snapshot.current.snapshotId;
+//   const before = Snapshot.current.snapshotId, madeBefore = SlintLayoutReads.statesMade;
 //   const solved = SlintLayoutReads.whileReading(read);
+//   const madeOne = SlintLayoutReads.statesMade !== madeBefore;
 //   const result = measure(solved);
-//   if (Snapshot.current.snapshotId !== before && !equals(SlintLayoutReads.whileReading(read), solved)) measureAgain();
+//   const mayMiss = madeOne || Snapshot.current.snapshotId !== before;
+//   if (mayMiss && !equals(SlintLayoutReads.whileReading(read), solved)) measureAgain();
 //   return result;
 // }
 // ```
@@ -122,9 +224,13 @@ internal inline fun <R> readSizesThenMeasure(
 ): R {
     // Number of the snapshot the sizes are read in.
     val before = Snapshot.current.snapshotId
+    val madeBefore = SlintLayoutReads.statesMade
     val solved = SlintLayoutReads.whileReading(read)
+    // A value made while reading and written by a child goes unreported in the same snapshot.
+    val madeOne = SlintLayoutReads.statesMade != madeBefore
     val result = measure(solved)
-    if (Snapshot.current.snapshotId != before && SlintLayoutReads.whileReading(read) != solved) {
+    val mayMissAChange = madeOne || Snapshot.current.snapshotId != before
+    if (mayMissAChange && SlintLayoutReads.whileReading(read) != solved) {
         measureAgain()
     }
     return result

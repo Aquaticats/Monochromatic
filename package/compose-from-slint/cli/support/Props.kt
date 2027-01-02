@@ -257,10 +257,11 @@ val LocalSlintContext = compositionLocalOf { SlintContext() }
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function slintMutableStateOf<T>(value: T) { SlintMeasurement.recordMutableState(); return mutableStateOf(value); }
+// function slintMutableStateOf<T>(value: T) { SlintMeasurement.recordMutableState(); SlintLayoutReads.aStateWasMade(); return mutableStateOf(value); }
 // ```
 internal fun <T> slintMutableStateOf(value: T) = run {
     SlintMeasurement.recordMutableState()
+    SlintLayoutReads.aStateWasMade()
     mutableStateOf(value)
 }
 
@@ -476,6 +477,24 @@ object SlintLateWrites {
     var version: Int by slintMutableStateOf(0)
         // Only `bump` changes the version.
         private set
+
+    // Number of the pass over the sizes that has read the version already.
+    private var heededInPass: Int = 0
+
+    // What: `fun heed()` reads the version for whoever reads a property, once for each pass over the sizes.
+    // Why: Compose notes every read for its reader, and one pass reads some thousand properties for one and the same
+    // layout. A part being composed is in no pass and reads the version each time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // heed(): void { const pass = SlintLayoutReads.currentPass; if (pass !== 0 && pass === this.#heededInPass) return; this.#heededInPass = pass; this.version; }
+    // ```
+    fun heed() {
+        val pass = SlintLayoutReads.currentPass
+        if (pass != 0 && pass == heededInPass) return
+        heededInPass = pass
+        check(version >= 0) { "The version only grows." }
+    }
 
     // What: `fun bump()` tells every reader of a plain property that a late write changed what it shows.
     // Why: a reader of a plain property subscribed to this one shared version instead of a per-property cell.
@@ -984,7 +1003,7 @@ class Prop<T>(
             SlintPropTracking.recordRead(owner)
             // Every read subscribes to one shared state so every later write that lacks a cell of its own wakes it.
             SlintMeasurement.recordStateRead()
-            SlintLateWrites.version
+            SlintLateWrites.heed()
             // A plain stored property needs no external, animation or binding lookup.
             if (!owner.hasBinding && !owner.hasAnimatedTrack && owner.externalRead == null) {
                 return owner.readStored()

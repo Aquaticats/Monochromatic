@@ -518,17 +518,17 @@ open class ItemState : SlintLayoutInfoSource {
     // What: `var slintTextMetrics: SlintTextMetrics?` is the measurer the composable installed for this state and its rows.
     // Why: a layout size read outside the row's own composable needs the same font metrics the row draws with.
     internal var slintTextMetrics: SlintTextMetrics? = null
-    // What: `private var derivedLayoutInfoH: HashMap<Int, State<LayoutInfo>>?` caches horizontal info per requested height.
+    // What: `private var sizesHOfOnePass: SlintSizesOfOnePass?` remembers the horizontal sizes of the pass that goes on.
     // Why: a layout inside passes the height it was asked with to its own children, so each height has its own answer.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let derivedLayoutInfoH: Map<number, State<LayoutInfo>> | undefined = undefined;
+    // let sizesHOfOnePass: SlintSizesOfOnePass | undefined = undefined;
     // ```
-    private var derivedLayoutInfoH: HashMap<Int, State<LayoutInfo>>? = null
-    // What: `private var derivedLayoutInfoV: HashMap<Int, State<LayoutInfo>>?` caches vertical info per assigned width.
+    private var sizesHOfOnePass: SlintSizesOfOnePass? = null
+    // What: `private var sizesVOfOnePass: SlintSizesOfOnePass?` remembers the vertical sizes of the pass that goes on.
     // Why: a height-for-width layout asks for several assigned widths, and each one must compute once.
-    private var derivedLayoutInfoV: HashMap<Int, State<LayoutInfo>>? = null
+    private var sizesVOfOnePass: SlintSizesOfOnePass? = null
 
     // What: `open fun applyTextMetrics` installs the composition's text measurer on this state and everything below it.
     // Why: the generated state classes override it to reach their child states and row states before a layout asks sizes.
@@ -628,27 +628,31 @@ open class ItemState : SlintLayoutInfoSource {
     fun layoutInfoH(ownHeight: Float = Float.NaN): LayoutInfo {
         // A test may ask for every size to be worked out anew.
         if (!SlintPropEvaluations.keepsLayoutInfo) return computeLayoutInfoH(ownHeight)
-        // The height as raw bits lets NaN compare equal to itself.
-        val bits = java.lang.Float.floatToRawIntBits(ownHeight)
-        // Create the per-height table on first use.
-        var states = derivedLayoutInfoH
-        if (states == null) {
-            states = HashMap<Int, State<LayoutInfo>>()
-            derivedLayoutInfoH = states
+        // A part being composed asks outside of any pass, so its question is a pass of its own.
+        if (SlintLayoutReads.currentPass == 0) {
+            return SlintLayoutReads.inItsOwnPass { layoutInfoHOfThisPass(ownHeight) }
         }
-        // Compute this height's budget once and reuse it while its inputs stay equal.
-        val kept = states.getOrPut(bits) {
-            // Count the derived state this element creates while measuring.
-            SlintMeasurement.recordDerivedState()
-            keptDerivedState { computeLayoutInfoH(ownHeight) }
-        }
-        // Count the state read that subscribes the caller to this cached budget.
-        SlintMeasurement.recordStateRead()
-        return kept.value
+        return layoutInfoHOfThisPass(ownHeight)
+    }
+
+    // What: `private fun layoutInfoHOfThisPass(ownHeight)` answers the size this pass has worked out already, or works it out.
+    // Why: the elements around this one ask several times in a pass, and every answer asks all elements inside.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // #layoutInfoHOfThisPass(ownHeight: number): LayoutInfo { return this.#sizesH.find(ownHeight) ?? this.#sizesH.keep(ownHeight, this.#computeLayoutInfoH(ownHeight)); }
+    // ```
+    private fun layoutInfoHOfThisPass(ownHeight: Float): LayoutInfo {
+        val sizes = sizesHOfOnePass ?: SlintSizesOfOnePass().also { sizesHOfOnePass = it }
+        val known = sizes.find(ownHeight)
+        if (known != null) return known
+        val info = computeLayoutInfoH(ownHeight)
+        sizes.keep(ownHeight, info)
+        return info
     }
 
     // What: `private fun computeLayoutInfoH(ownHeight)` calculates one horizontal content budget.
-    // Why: the derived state calls it again only when a property it read has changed.
+    // Why: each pass over the sizes calls it once for each size offered.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -683,27 +687,31 @@ open class ItemState : SlintLayoutInfoSource {
     fun layoutInfoV(assignedWidth: Float): LayoutInfo {
         // A test may ask for every size to be worked out anew.
         if (!SlintPropEvaluations.keepsLayoutInfo) return computeLayoutInfoV(assignedWidth)
-        // The width as raw bits lets NaN compare equal to itself.
-        val bits = java.lang.Float.floatToRawIntBits(assignedWidth)
-        // Create the per-width table on first use.
-        var states = derivedLayoutInfoV
-        if (states == null) {
-            states = HashMap<Int, State<LayoutInfo>>()
-            derivedLayoutInfoV = states
+        // A part being composed asks outside of any pass, so its question is a pass of its own.
+        if (SlintLayoutReads.currentPass == 0) {
+            return SlintLayoutReads.inItsOwnPass { layoutInfoVOfThisPass(assignedWidth) }
         }
-        // Compute this width's budget once and reuse it while its inputs stay equal.
-        val kept = states.getOrPut(bits) {
-            // Count the derived state that caches this width's vertical budget while measuring.
-            SlintMeasurement.recordDerivedState()
-            keptDerivedState { computeLayoutInfoV(assignedWidth) }
-        }
-        // Count the state read that subscribes the caller to this width's cached budget.
-        SlintMeasurement.recordStateRead()
-        return kept.value
+        return layoutInfoVOfThisPass(assignedWidth)
+    }
+
+    // What: `private fun layoutInfoVOfThisPass(assignedWidth)` answers the size this pass has worked out already, or works it out.
+    // Why: the elements around this one ask several times in a pass, and every answer asks all elements inside.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // #layoutInfoVOfThisPass(assignedWidth: number): LayoutInfo { return this.#sizesV.find(assignedWidth) ?? this.#sizesV.keep(assignedWidth, this.#computeLayoutInfoV(assignedWidth)); }
+    // ```
+    private fun layoutInfoVOfThisPass(assignedWidth: Float): LayoutInfo {
+        val sizes = sizesVOfOnePass ?: SlintSizesOfOnePass().also { sizesVOfOnePass = it }
+        val known = sizes.find(assignedWidth)
+        if (known != null) return known
+        val info = computeLayoutInfoV(assignedWidth)
+        sizes.keep(assignedWidth, info)
+        return info
     }
 
     // What: `private fun computeLayoutInfoV(assignedWidth)` calculates one vertical content budget.
-    // Why: the derived state calls it again only when a property it read has changed.
+    // Why: each pass over the sizes calls it once for each size offered.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -928,6 +936,55 @@ open class RectangleState : ItemState() {
     val dropShadowColor = Prop(Color.Transparent)
 }
 
+// What: `data class PlainTextKey` names everything the size of a text without a line limit depends on. `data` makes two of
+// them equal when every field is.
+// Why: a pass over the sizes asks for it again and again, and only different inputs are worth laying the text out again.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type PlainTextKey = { metrics, text, fontSize, fontWeight, letterSpacing, wrap, fontItalic, maxLines, fontFamily, overflow, lineHeightFactor, offeredBits };
+// ```
+private data class PlainTextKey(
+    // The shared text measurer, density and base style.
+    val metrics: SlintTextMetrics,
+    // The characters drawn.
+    val text: String,
+    // The font size in sp at the default text scale.
+    val fontSize: Float,
+    // The font weight from 100 to 900.
+    val fontWeight: Int,
+    // Extra letter spacing in sp.
+    val letterSpacing: Float,
+    // Whether the text wraps at word boundaries.
+    val wrap: Boolean,
+    // Whether the text draws in the italic face.
+    val fontItalic: Boolean,
+    // Most lines to show; zero or less shows every line.
+    val maxLines: Int,
+    // The host-resolved family with its variation axes, or null for the base style's family.
+    val fontFamily: FontFamily?,
+    // How text too long for its box is cut.
+    val overflow: TextOverflow,
+    // Slint's line-height-factor.
+    val lineHeightFactor: Float,
+    // The width offered, as raw bits.
+    val offeredBits: Int,
+)
+
+// What: `class MeasuredPlainText` holds one measured size beside everything it depends on.
+// Why: the two belong together, and one field for both cannot get out of step.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type MeasuredPlainText = { asked: PlainTextKey; info: LayoutInfo };
+// ```
+private class MeasuredPlainText(
+    // What the size depends on.
+    val asked: PlainTextKey,
+    // The size.
+    val info: LayoutInfo,
+)
+
 // What: `data class NaturalTextKey` names the inputs of one natural-width text layout.
 // Why: a text state computes the same natural layout once for horizontal info and for a one-line drawing.
 //
@@ -1066,6 +1123,42 @@ open class TextState : ItemState() {
     val lineHeightFactor = Prop(1f)
     // Most lines to show; zero or less shows every line.
     val maxLines = Prop(0)
+
+    // Width of a text without a line limit, as it was measured last.
+    private var plainWidth: MeasuredPlainText? = null
+
+    // Height of such a text, as it was measured last.
+    private var plainHeight: MeasuredPlainText? = null
+
+    // The height measured before that: a text is asked once without a width and once with its real one.
+    private var plainHeightBefore: MeasuredPlainText? = null
+
+    // What: `private fun plainTextKey(installed, offered)` reads everything the size of a text without a line limit
+    // depends on. `toRawBits()` turns the offer into a whole number, because `NaN` is not equal to itself.
+    // Why: laying a text out is the dearest step of working out a size, and every pass over the sizes asks for it. Equal
+    // inputs give an equal size, and reading them here also tells Compose what the asking layout depends on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // #plainTextKey(installed: SlintTextMetrics, offered: number): PlainTextKey { ... }
+    // ```
+    private fun plainTextKey(
+        installed: SlintTextMetrics,
+        offered: Float,
+    ): PlainTextKey = PlainTextKey(
+        metrics = installed,
+        text = text.value,
+        fontSize = fontSize.value,
+        fontWeight = fontWeight.value,
+        letterSpacing = letterSpacing.value,
+        wrap = wrap.value != TextWrap.NoWrap,
+        fontItalic = fontItalic.value,
+        maxLines = maxLines.value,
+        fontFamily = resolvedFontFamily,
+        overflow = overflow.value,
+        lineHeightFactor = lineHeightFactor.value,
+        offeredBits = offered.toRawBits(),
+    )
 
     // What: `private var naturalTextKey` names the inputs of the cached natural layout.
     // Why: a horizontal budget is asked more than once with different heights, and the natural layout is the same.
@@ -1314,17 +1407,22 @@ open class TextState : ItemState() {
         if (drawsMaxLinesElided) {
             return maxLinesNatural(installed).info
         }
-        return textInfoH(
+        // A width does not depend on the offer, so every width is kept under "nothing offered".
+        val asked = plainTextKey(installed, Float.NaN)
+        plainWidth?.let { kept -> if (kept.asked == asked) return kept.info }
+        val info = textInfoH(
             metrics = installed,
-            text = text.value,
-            fontSize = fontSize.value,
-            fontWeight = fontWeight.value,
-            letterSpacing = letterSpacing.value,
-            wrap = wrap.value != TextWrap.NoWrap,
-            fontItalic = fontItalic.value,
-            fontFamily = resolvedFontFamily,
-            overflow = overflow.value,
+            text = asked.text,
+            fontSize = asked.fontSize,
+            fontWeight = asked.fontWeight,
+            letterSpacing = asked.letterSpacing,
+            wrap = asked.wrap,
+            fontItalic = asked.fontItalic,
+            fontFamily = asked.fontFamily,
+            overflow = asked.overflow,
         )
+        plainWidth = MeasuredPlainText(asked, info)
+        return info
     }
 
     // What: `override fun baseInfoV(assignedWidth)` measures the text's height at the width its parent assigned.
@@ -1356,19 +1454,25 @@ open class TextState : ItemState() {
                 origin = "height",
             ).info
         }
-        return textInfoV(
+        val asked = plainTextKey(installed, assignedWidth)
+        plainHeight?.let { kept -> if (kept.asked == asked) return kept.info }
+        plainHeightBefore?.let { kept -> if (kept.asked == asked) return kept.info }
+        val info = textInfoV(
             metrics = installed,
-            text = text.value,
-            fontSize = fontSize.value,
+            text = asked.text,
+            fontSize = asked.fontSize,
             assignedWidth = assignedWidth,
-            fontWeight = fontWeight.value,
-            letterSpacing = letterSpacing.value,
-            wrap = wrap.value != TextWrap.NoWrap,
-            fontItalic = fontItalic.value,
-            maxLines = maxLines.value,
-            fontFamily = resolvedFontFamily,
-            lineHeightFactor = lineHeightFactor.value,
+            fontWeight = asked.fontWeight,
+            letterSpacing = asked.letterSpacing,
+            wrap = asked.wrap,
+            fontItalic = asked.fontItalic,
+            maxLines = asked.maxLines,
+            fontFamily = asked.fontFamily,
+            lineHeightFactor = asked.lineHeightFactor,
         )
+        plainHeightBefore = plainHeight
+        plainHeight = MeasuredPlainText(asked, info)
+        return info
     }
 }
 
