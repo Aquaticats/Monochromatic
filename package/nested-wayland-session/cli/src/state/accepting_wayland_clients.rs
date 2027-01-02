@@ -400,6 +400,10 @@ fn accepting_loop(
     //           so a free number left below it by the launcher is allocated again.
     drop(File::open("/dev/null"));
     let mut reserve: Option<File> = File::open("/dev/null").ok();
+    // What:     Keep one more `/dev/null` descriptor for this thread's lifetime.
+    // Why:      It fills every descriptor number below the kernel's next-free hint,
+    //           so all four places the open-file check leaves above the highest open one are usable.
+    let _filler_reserve: Option<File> = File::open("/dev/null").ok();
     let mut waiting: Vec<WaitingClient> = Vec::new();
     let listener_fd: RawFd = listener.as_raw_fd();
     loop {
