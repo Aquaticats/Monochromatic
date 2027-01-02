@@ -94,7 +94,7 @@ pub(crate) fn queued_push_line(
             format!("a push you make of {reference} sends it"),
         ),
     };
-    let long: String = match waited > crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER {
+    let long: String = match waited > monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER {
         true => format!(", and this record has waited {}", waited_words(waited)),
         false => String::new(),
     };
@@ -164,7 +164,7 @@ fn moment_words(moment: std::time::SystemTime) -> String {
         .map_or(0, |elapsed| {
             return i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX);
         });
-    return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::format_iso_milliseconds(millis);
+    return monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::format_iso_milliseconds(millis);
 }
 
 /// What:

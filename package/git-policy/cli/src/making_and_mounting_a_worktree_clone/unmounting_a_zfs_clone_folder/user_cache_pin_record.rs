@@ -209,7 +209,7 @@ fn pin_number(
     object: &serde_json::Map<String, serde_json::Value>,
     key: &'static str,
 ) -> Result<u64, PinRefusal> {
-    let Some(text) = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::string_field(object, key) else {
+    let Some(text) = monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::string_field(object, key) else {
         return Err(PinRefusal::Malformed {
             said: format!(
                 "`{key}` is missing or has the wrong type. Use a quoted decimal string"
@@ -235,14 +235,14 @@ fn pin_number(
 /// const pin = userCachePinFromText(text);
 /// ```
 pub fn pin_from_text(text: &str) -> Result<UserCachePin, PinRefusal> {
-    let Some(object) = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::parse_object(text) else {
+    let Some(object) = monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::parse_object(text) else {
         return Err(PinRefusal::Malformed {
             said: String::from("the text is not one JSON object"),
         });
     };
     let version: &str =
-        crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::string_field(&object, "version").unwrap_or("");
-    let kind: &str = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::string_field(&object, "kind").unwrap_or("");
+        monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::string_field(&object, "version").unwrap_or("");
+    let kind: &str = monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::string_field(&object, "kind").unwrap_or("");
     if version != PIN_VERSION || kind != PIN_KIND {
         return Err(PinRefusal::Malformed {
             said: format!(
@@ -251,7 +251,7 @@ pub fn pin_from_text(text: &str) -> Result<UserCachePin, PinRefusal> {
         });
     }
     let source: &str =
-        crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::string_field(&object, "source").unwrap_or("");
+        monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::string_field(&object, "source").unwrap_or("");
     if source.is_empty() {
         return Err(PinRefusal::Malformed {
             said: String::from("`source` is absent or empty"),
@@ -277,7 +277,7 @@ pub fn pin_from_text(text: &str) -> Result<UserCachePin, PinRefusal> {
 /// ```
 pub fn read_pin(path: &Path) -> Result<UserCachePin, PinRefusal> {
     let bytes: Vec<u8> =
-        match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(path, MAXIMUM_PIN_BYTES) {
+        match monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(path, MAXIMUM_PIN_BYTES) {
             Ok(bytes) => bytes,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
                 return Err(PinRefusal::Missing {
@@ -291,7 +291,7 @@ pub fn read_pin(path: &Path) -> Result<UserCachePin, PinRefusal> {
                 });
             }
         };
-    let Some(text) = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::decode_fatal(bytes.as_slice()) else {
+    let Some(text) = monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::decode_fatal(bytes.as_slice()) else {
         return Err(PinRefusal::Malformed {
             said: String::from("the file is not UTF-8 text"),
         });

@@ -21,7 +21,7 @@
 //! const receipt = parseReceipt(text); // throws ReceiptRefusal
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::instant_of_iso;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::instant_of_iso;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::{
     ABSENT_WORD,
@@ -111,7 +111,7 @@ pub fn parse_receipt(text: &str) -> Result<CloneMountReceipt, ReceiptRefusal> {
     let said: Option<String> = read_said(&lines, 13, RECEIPT_KEYS[13])?;
     check_outcome_words(outcome, &failed_step, &errno, &said)?;
     let boot: &str = value_of(&lines, 14, RECEIPT_KEYS[14])?;
-    if !crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::is_canonical_uuid(boot) {
+    if !monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::random_names::is_canonical_uuid(boot) {
         return Err(ReceiptRefusal::Value {
             key: RECEIPT_KEYS[14],
             shown: String::from(boot),

@@ -45,7 +45,7 @@ use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_
     Received,
     receive_for_at_most_awaiting,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{

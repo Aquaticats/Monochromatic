@@ -248,7 +248,7 @@ fn a_hold_that_outlasts_the_ceiling_ends_the_wait_and_stays() {
     let index: PathBuf = index_in(root.as_path());
     let lock: PathBuf = lock_path_of(index.as_path());
     let identity: String =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity().expect("identity");
+        monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity().expect("identity");
     std::fs::write(
         &lock,
         format!("{LOCK_MARKER}9 {} {identity}\n", std::process::id()),
@@ -281,7 +281,7 @@ fn where_no_watch_can_be_set_the_services_hold_is_polled_for() {
     let index: PathBuf = index_in(root.as_path());
     let lock: PathBuf = lock_path_of(index.as_path());
     let identity: String =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity().expect("identity");
+        monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity().expect("identity");
     std::fs::write(
         &lock,
         format!("{LOCK_MARKER}9 {} {identity}\n", std::process::id()),
@@ -324,7 +324,7 @@ fn a_holder_the_mark_proves_to_run_is_waited_for_until_it_lets_go() {
     let index: PathBuf = index_in(root.as_path());
     let lock: PathBuf = lock_path_of(index.as_path());
     let identity: String =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity().expect("identity");
+        monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity().expect("identity");
     std::fs::write(
         &lock,
         format!("{LOCK_MARKER}9 {} {identity}\n", std::process::id()),
@@ -485,7 +485,7 @@ fn a_hold_whose_process_runs_is_not_stale_by_age() {
     let index: PathBuf = index_in(root.as_path());
     let lock: PathBuf = lock_path_of(index.as_path());
     let identity: String =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity().expect("identity");
+        monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity().expect("identity");
     std::fs::write(
         &lock,
         format!("{LOCK_MARKER}8 {} {identity}\n", std::process::id()),
@@ -623,7 +623,7 @@ fn a_hold_of_another_pid_namespace_is_neither_gone_nor_proven() {
     let index: PathBuf = index_in(root.as_path());
     let lock: PathBuf = lock_path_of(index.as_path());
     let identity: String =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity().expect("identity");
+        monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity().expect("identity");
     let parts: Vec<&str> = identity.split('#').collect();
     // A process number nothing runs under here, in a namespace this process is not in.
     std::fs::write(

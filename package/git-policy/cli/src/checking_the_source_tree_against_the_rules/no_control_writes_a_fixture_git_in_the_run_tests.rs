@@ -47,7 +47,6 @@ use super::process_wide_fact_readers_tests::{
     Requirement,
     findings_in_text,
 };
-use crate::checking_the_source_tree_against_the_rules::source_scan_tests::source_root;
 
 /// What:
 ///  `FIXTURE_WRITES` is each call a control of this module reaches its fixture Git's write descriptor by,
@@ -107,7 +106,7 @@ const IN_A_CHILD_OF_ITS_OWN: &str = "run_the_body_in_a_child_of_its_own(";
 /// const THE_SYSTEM_CONFIG_FILE = 'reading_what_git_saved_on_disk/asking_the_real_git_which_settings_files_it_reads/git_system_config_tests.rs';
 /// ```
 const THE_GIT_VERSION_FILE: &str = "running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_version_tests.rs";
-const THE_VERSION_CACHE_FILE: &str = "waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/git_version_cache_tests.rs";
+const THE_VERSION_CACHE_FILE: &str = "package/waits-logs-and-checksums/core-rust/src/the_chain_of_starts_and_the_cached_git_version/git_version_cache_tests.rs";
 const THE_SYSTEM_CONFIG_FILE: &str = "reading_what_git_saved_on_disk/asking_the_real_git_which_settings_files_it_reads/git_system_config_tests.rs";
 
 /// What:
@@ -201,14 +200,7 @@ const THE_BANS: &[(&str, &Requirement)] = &[
 /// function theFile(path: string): string { return readFileSync(join(sourceRoot(), path), 'utf8'); }
 /// ```
 fn the_file(path: &str) -> String {
-    let file: std::path::PathBuf = source_root().join(path);
-    let read: std::io::Result<String> = std::fs::read_to_string(&file);
-    return read.unwrap_or_else(|error| {
-        panic!(
-            "the ban reads {path}, and {} cannot be read: {error}",
-            file.display()
-        )
-    });
+    return crate::checking_the_source_tree_against_the_rules::source_scan_tests::source_text(path);
 }
 
 /// No control of the version cache or of the system config reader writes its fixture Git in the run's own process.

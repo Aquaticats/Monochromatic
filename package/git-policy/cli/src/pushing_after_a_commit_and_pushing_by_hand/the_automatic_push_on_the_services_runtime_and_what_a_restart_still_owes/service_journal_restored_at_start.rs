@@ -81,7 +81,7 @@ pub fn restored_within(
             #[cfg(test)]
             {
                 let held_point: String = read_at_a_start_point(plan_of_the_read.as_path());
-                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::run_on_any_thread(held_point.as_str());
+                monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::run_on_any_thread(held_point.as_str());
             }
             let retries: PushRetries =
                 PushRetries::restored_from_environment(plan_of_the_read.as_path());

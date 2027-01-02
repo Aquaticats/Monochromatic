@@ -111,7 +111,7 @@ pub(super) fn complete_lines(text: &[u8]) -> Vec<&[u8]> {
     let mut lines: Vec<&[u8]> = Vec::new();
     let mut rest: &[u8] = text;
     while let Some(end) = rest.iter().position(
-        crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte,
+        monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte,
     ) {
         lines.push(&rest[..=end]);
         rest = &rest[end + 1..];

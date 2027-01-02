@@ -15,7 +15,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_install_entry::InstalledPath;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_journal::{
     adopt_journal,
@@ -1175,7 +1175,7 @@ fn incumbent_written_journal_is_recovered_natively() {
     }
     let text: String = INCUMBENT_JOURNAL.replace("@BASE@", base.as_str());
     let path: PathBuf = journal_root.join("6ff4c81f-f579-4616-b5d7-4c0694f77b6c.json");
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(path.as_path(), text.as_bytes())
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(path.as_path(), text.as_bytes())
         .expect("incumbent journal");
     let pending: Vec<PendingJournal> = read_pending_journals(common.as_path()).expect("read");
     assert_eq!(pending.len(), 1);
@@ -1346,7 +1346,7 @@ fn a_journal_of_another_namespace_older_than_the_patience_stops_recovery_and_cha
         &CopySelection::Ignored,
     )
     .expect("staged");
-    let foreign = crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner {
+    let foreign = monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner {
         pid: 31337,
         birth_identity: String::from("linux:1"),
         pid_namespace: Some(String::from("pid:[1]")),
@@ -1360,7 +1360,7 @@ fn a_journal_of_another_namespace_older_than_the_patience_stops_recovery_and_cha
         .expect("open")
         .set_modified(
             std::time::SystemTime::now()
-                - crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::FOREIGN_OWNER_PATIENCE
+                - monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::process_numbers_in_other_containers::FOREIGN_OWNER_PATIENCE
                 - std::time::Duration::from_secs(300),
         )
         .expect("age");
@@ -1398,7 +1398,7 @@ fn an_expired_foreign_journal_after_a_dead_one_stops_recovery_before_the_dead_on
     let root: PathBuf = fixture("recovery-foreign-after-dead");
     let (source, topic) = linked_source(root.as_path());
     let common: PathBuf = std::fs::canonicalize(source.join(".git")).expect("common");
-    let foreign = crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner {
+    let foreign = monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner {
         pid: 31337,
         birth_identity: String::from("linux:1"),
         pid_namespace: Some(String::from("pid:[1]")),
@@ -1432,7 +1432,7 @@ fn an_expired_foreign_journal_after_a_dead_one_stops_recovery_before_the_dead_on
         .expect("open")
         .set_modified(
             std::time::SystemTime::now()
-                - crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::FOREIGN_OWNER_PATIENCE
+                - monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::process_numbers_in_other_containers::FOREIGN_OWNER_PATIENCE
                 - std::time::Duration::from_secs(300),
         )
         .expect("age");
@@ -1462,7 +1462,7 @@ fn an_expired_foreign_stage_claim_stops_recovery_before_a_dead_journal_is_touche
     let common: PathBuf = std::fs::canonicalize(source.join(".git")).expect("common");
     let dead: PendingJournal = staged_journal(source.as_path(), topic.as_path());
     let dead_stage: PathBuf = PathBuf::from(dead.journal.stage_container.as_path());
-    let foreign = crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner {
+    let foreign = monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner {
         pid: 31337,
         birth_identity: String::from("linux:1"),
         pid_namespace: Some(String::from("pid:[1]")),
@@ -1489,7 +1489,7 @@ fn an_expired_foreign_stage_claim_stops_recovery_before_a_dead_journal_is_touche
         .expect("open")
         .set_modified(
             std::time::SystemTime::now()
-                - crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::FOREIGN_OWNER_PATIENCE
+                - monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::process_numbers_in_other_containers::FOREIGN_OWNER_PATIENCE
                 - std::time::Duration::from_secs(300),
         )
         .expect("age");

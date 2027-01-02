@@ -309,10 +309,10 @@ async fn background(mut jobs: UnboundedReceiver<Job>) {
                 // A control holds this point, so a batch of the landings' syncs is a state the service's exit can meet;
                 // the release executable reaches nothing here (`service_fault_hooks_test_support.rs`).
                 #[cfg(test)]
-                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::await_on_any_thread(BEFORE_A_BATCHES_SYNCS)
+                monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::await_on_any_thread(BEFORE_A_BATCHES_SYNCS)
                     .await;
                 #[cfg(test)]
-                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::await_on_any_thread(BEFORE_A_BATCHES_SYNCS_FULL)
+                monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::await_on_any_thread(BEFORE_A_BATCHES_SYNCS_FULL)
                     .await;
                 let outcome = run_blocking_job(move || {
                     sync_batch(batch);

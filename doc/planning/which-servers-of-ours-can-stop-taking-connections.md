@@ -550,30 +550,50 @@ active (`package/git-policy/cli/README.md:1-6`).
 
 - All work stuck:
   the acceptor has a thread and a runtime of its own
-  (`w/service_server_accept_connections_as_tasks.rs:126-128`,
-  `:151-179`),
-  so it still accepts and writes `Welcome` (`w/service_server_connection_handling.rs:116-123`).
+  (`w/service_server_accept_connections_as_tasks.rs:260-273`,
+  `:297-313`),
+  so it still accepts and writes `Welcome` (`w/service_server_connection_handling.rs:117-127`).
   A queued commit is beaten every second by `HEARTBEAT_EVERY`
   (`w/service_server_connection_handling_the_wait_of_a_commit.rs:136-138`;
-  `src/waits_logs_names_and_checksums_used_everywhere/the_checked_message_values_and_the_commands_a_failure_gives/service_protocol_messages_and_name_checks.rs:73`),
+  `package/waits-logs-and-checksums/core-rust/src/the_checked_message_values_and_the_commands_a_failure_gives/service_protocol_messages_and_name_checks.rs:81`),
   beside the check that could be stuck (`w/service_server_connection_handling_the_wait_of_a_commit.rs:138`).
-  A connection from another user is told nothing at all (`w/service_server_connection_handling.rs:112-114`).
+  A connection from another user is told nothing at all (`w/service_server_connection_handling.rs:113-115`).
 - Silent or partial clients:
   each connection becomes a task of the acceptor's runtime
-  (`w/service_server_accept_connections_as_tasks.rs:244-252`),
-  which writes `Welcome` before reading (`w/service_server_connection_handling.rs:116-139`).
+  (`w/service_server_accept_connections_as_tasks.rs:403-420`),
+  which writes `Welcome` before reading (`w/service_server_connection_handling.rs:117-140`).
   A request line must end within the 10 s `REQUEST_READ_TIMEOUT`
   (`w/service_server_connection_handling.rs:61`,
-  `:139-143`);
+  `:140-147`);
   the client has already had a byte.
 - No open file left:
-  an accept error logs a line and sleeps 100 ms before asking again
-  (`w/service_server_accept_connections_as_tasks.rs:253-258`).
-  Clients wait in the socket queue with no greeting while it repeats.
+  the acceptor keeps one open file in reserve through `package/open-file-kept-in-reserve/core-rust`
+  (`w/service_server_accept_connections_as_tasks.rs:387-398`,
+  `:131-209`).
+  When an accept fails with `EMFILE` or `ENFILE`,
+  it gives the reserve up,
+  takes the waiting client,
+  writes `Welcome` and `Failed` `Unavailable`
+  (`w/service_server_accept_connections_as_tasks.rs:421-444`,
+  `:480-505`),
+  and turns the refused connection's own number into the next reserve with `dup2` of the file that always stands open,
+  so that number never stands free for another thread's open
+  (`w/service_server_accept_connections_as_tasks.rs:506-519`,
+  `package/open-file-kept-in-reserve/core-rust/src/lib.rs:259-354`).
+  When another open took the freed number before the accept ran,
+  it wins the reserve back by ending the longest silent connection
+  (`w/service_server_accept_connections_as_tasks.rs:146-209`,
+  `:445-451`,
+  `package/open-file-kept-in-reserve/core-rust/src/lib.rs:370-468`),
+  and a connection task marks itself once it has read a request byte
+  (`w/service_server_connection_handling.rs:140-146`).
+  The client hears the greeting and the refusal within a second,
+  and the control is `a_client_hears_the_service_when_it_has_no_open_file_left`
+  (`package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_service_answers_when_full_or_ending_tests.rs:545`).
 - No further thread:
   a refused acceptor thread or runtime ends the service with a plain line and status 4
-  (`w/service_server_accept_connections_as_tasks.rs:126-138`,
-  `:192-207`).
+  (`w/service_server_accept_connections_as_tasks.rs:228-274`,
+  `:316-342`).
   With socket activation the manager keeps the socket,
   so a connection is taken into its queue and waits until the manager starts the service again or gives up.
 - Just started:
@@ -583,21 +603,30 @@ active (`package/git-policy/cli/README.md:1-6`).
   a connection accepted during recovery is greeted and beaten
   (`w/service_server.rs:216-226`;
   `w/service_server_beats_while_recovering_tests.rs:1-5`).
-  The name and the version are in the greeting (`w/service_server_connection_handling.rs:116-123`).
+  The name and the version are in the greeting (`w/service_server_connection_handling.rs:117-127`).
 - Ending while waiting:
   on a stop the shutdown task waits up to `SETTLE_CEILING` for work in flight
   and then ends the process by the signal
   (`src/the_background_commit_helper/what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends/service_server_shutdown_after_a_stop.rs:120-158`).
   The acceptor thread keeps accepting and greeting while that runs,
   and a `Work` request is answered `Unavailable` because `is_stopping` is true
-  (`w/service_server_connection_handling_one_message.rs:135-136`).
-  A `Commit` that arrives after the stop is queued and skipped by the loop
-  (`w/service_server_connection_handling_one_message.rs:111-128`;
-  `w/service_server.rs:405-407`),
-  so that client has a greeting and no answer until the process ends.
+  (`w/service_server_connection_handling_one_message.rs:139-140`).
+  A `Commit` that arrives after the stop is answered `Unavailable` at once
+  (`w/service_server_connection_handling_one_message.rs:111-133`),
+  not queued and skipped,
+  so the client hears the refusal and the command goes on as it does then;
+  the control is `a_commit_arriving_while_the_service_is_ending_is_told_unavailable_at_once`
+  (`package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_service_answers_when_full_or_ending_tests.rs:939`).
 - Smallest change:
-  keep the existing greeting and add a reserved descriptor for the accept error;
-  then move the accept and connection handling onto the shared library's check.
+  done:
+  the reserve kept through `package/open-file-kept-in-reserve/core-rust`
+  with `dup2` of the connection's number
+  and a win back over the longest silent connection,
+  and the `Unavailable` answer for a commit while ending;
+  moving the accept and connection handling onto the shared library's check remains.
+  The shared test check on main runs this server in all six states in
+  `the_commit_service_takes_connections_in_every_state_the_shared_check_names`
+  (`package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_service_answers_when_full_or_ending_tests.rs:790`).
 
 ## `wfwc-svc` Windows service pipes
 

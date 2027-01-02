@@ -20,7 +20,7 @@
 //! ```
 
 use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::kept_names_in_the_git_directories::data_folder_for_reading;
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file;
 use std::path::{
     Path,
     PathBuf,
@@ -140,7 +140,7 @@ fn copy_plain_file(
             ));
         }
     };
-    if let Err(error) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_open_bytes_by_reading_and_writing(&mut source, &mut destination) {
+    if let Err(error) = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_open_bytes_by_reading_and_writing(&mut source, &mut destination) {
         return Err(format!(
             "its copy at {} could not be written: {error}",
             to.display()

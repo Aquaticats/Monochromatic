@@ -31,6 +31,8 @@ use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index_retry::initialize_retry_index;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index_named_worktree_entries::StagedNamedFiles;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_selection_staging_failure::SelectionStagingFailure;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::service_commit_args_editor_opening::opens_editor;
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_commit_input_notes_and_embedded_commit::arguments_after_subcommand;
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::{
     CommitInvocation,
     TransactionResult,
@@ -48,7 +50,7 @@ use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::service_replay_conclusion::the_same_conclusion;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_verdicts::Merged as MergedFile;
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::PolicyEvent;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::path::Path;
 
 /// What:
@@ -206,6 +208,13 @@ pub(crate) fn the_commit_index(
         // ```ts
         // const staged = await initializeCommitIndex({...}); // or the ending the refusal comes to
         // ```
+        // What: whether the private index marks its base-equal entries assume-unchanged.
+        // Why:  a commit that may open an editor shows its status template from this private index, and a mark hides
+        //  worktree changes there, so the mark is written only when no editor opens.
+        let mark_unchanged: bool = !opens_editor(arguments_after_subcommand(
+            invocation.arguments,
+            invocation.subcommand_index,
+        ));
         staged = match initialize_commit_index(
             context,
             cwd,
@@ -213,6 +222,7 @@ pub(crate) fn the_commit_index(
             capture.layout.real_index_path.as_path(),
             indexes,
             index_selection,
+            mark_unchanged,
         ) {
             Ok(written) => written,
             Err(stop) => {

@@ -223,7 +223,7 @@ pub(crate) fn the_failed_acts_receipt_sentence(ask: &TheActsReceiptAsAPersonRead
     // const quotedSlot = shellQuote(Path.from(slot));
     // ```
     let quoted_slot: String =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(std::path::Path::new(slot));
+        monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(std::path::Path::new(slot));
     return format!(
         "the forced removal of the slot `{slot}` did not finish: its child's answer, filed under the clone GUID `{receipt}`, says `{outcome}` {at}{errno}.{lines} The word `{step}` is the act's own name for the step that stopped it, and this build's child files `holder-unendable` for every step of a detached act that did not finish. The destruction plan that still stands is what this line is read from, and a removal of this slot resumes it. Ways forward: `git worktree remove -- {quoted_slot}` resumes that plan, proves every name it records again, and carries what the act already destroyed into its report, and a removal that carries fewer than two forces ends no holder, so a clone that is still held needs `--force --force` given before that `--` and the slot; `git monochromatic-git-policy-cli cancel-worktree-removal -- {quoted_slot}` puts the clone back at its slot where the plan records nothing destroyed, and neither command restores a process the act ended. Every command that reads this slot says this line again until that plan is gone, and nothing was written, moved or rewritten to say it.",
         receipt = ask.receipt.dataset.file_name(),
@@ -267,7 +267,7 @@ pub(crate) fn the_receipt_that_could_not_be_read(ask: &AReceiptNobodyCouldRead<'
     // const quotedSlot = shellQuote(Path.from(slot));
     // ```
     let quoted_slot: String =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(std::path::Path::new(slot));
+        monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(std::path::Path::new(slot));
     return format!(
         "the slot `{slot}` has a file where a forced removal's receipt is filed, and it cannot be read as one: {said} This line stops nothing: the plan that stands is what a removal of this slot resumes (`git worktree remove -- {quoted_slot}`), and `git monochromatic-git-policy-cli cancel-worktree-removal -- {quoted_slot}` puts the clone back at its slot. Nothing was written, moved or rewritten to say it."
     );

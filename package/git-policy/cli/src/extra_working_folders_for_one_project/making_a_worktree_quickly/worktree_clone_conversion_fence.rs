@@ -34,8 +34,8 @@
 //! `worktree_clone_conversion_fence_write.rs`.
 //!
 
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_change_a_rung_cannot_serve::ChangeNotServed;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_change_a_rung_cannot_serve::WhyNotServed;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_decline::{

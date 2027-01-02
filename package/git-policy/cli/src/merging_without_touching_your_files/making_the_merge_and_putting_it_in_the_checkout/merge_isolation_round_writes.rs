@@ -24,7 +24,7 @@
 //! ```
 
 /// Diagnostics for the log.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The merge another command left open in this checkout,
 /// beside which this merge's result is saved instead of applied.
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_a_merge_that_is_open::AnOpenMerge;
@@ -41,9 +41,9 @@ use crate::merging_without_touching_your_files::reading_the_checkout_where_a_mer
 /// The mode and object of each titled path in a tree.
 use crate::what_a_landed_commit_owes_the_index::owed_index_entries::tree_entries;
 /// Why a Git question could not be answered.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
 /// A run of Git and its finished bytes.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput;
 /// Maps from the worktree's paths to their mode and object in a tree.
 use std::collections::BTreeMap;
 /// The record of that work in the paths the merge changes.
@@ -86,9 +86,9 @@ use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_wo
 /// The word-level second pass over the conflicts of the merge tree.
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_verdicts::Merged;
 /// The number this command is known by in the journal.
-use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::writing_to_the_system_journal::CLIENT_IDENTIFIER;
+use monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::writing_to_the_system_journal::CLIENT_IDENTIFIER;
 /// Real Git.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 /// The rule that warns about a closing word before an issue reference in a merge message.

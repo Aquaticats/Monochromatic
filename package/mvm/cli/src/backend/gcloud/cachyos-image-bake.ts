@@ -35,7 +35,6 @@ import {
   LIST_TIMEOUT_MS,
 } from './config.ts';
 import { GCLOUD_CREATE_TIMEOUT_MS, } from './create-limits.ts';
-import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import {
   runGcloud,
@@ -285,23 +284,13 @@ export async function bakeGcloudCachyosImage({
       step,
     },);
   }
-  /**
-   Network route the backend uses.
-   */
-  const route = gcloudNetworkRoute();
+  // Refuses the removed iap-nat route before any machine is made.
+  gcloudNetworkRoute();
   /**
    Host public key the small machine accepts.
    */
   const publicKey = await readGcloudPublicKey();
-  progress.zone = await chooseBakeZone({
-    gate: await createGcloudIapNatGate({
-      project,
-      route,
-      rl,
-    },),
-    project,
-    zones,
-  },);
+  progress.zone = chooseBakeZone({ zones, },);
   checkpoint('choosing a zone',);
   rl.info(`CachyOS image: starting the small spot machine ${fullName} in ${progress.zone}`,);
   progress.machineCreated = true;
@@ -314,7 +303,6 @@ export async function bakeGcloudCachyosImage({
         fullName,
         project,
         publicKey,
-        route,
         zone: progress.zone,
       },),
       `--create-disk=name=${diskName},device-name=${TARGET_DEVICE_NAME},size=${String(CACHYOS_DISK_SIZE_GB,)}GB,type=pd-balanced,auto-delete=yes`,

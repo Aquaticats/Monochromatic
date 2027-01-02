@@ -9,7 +9,7 @@ use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of
     parse_full_index,
 };
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::stat_fields_of_an_entry::StatData;
-use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1;
+use monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1;
 
 /// An entry for `path` with the given extended flags.
 fn entry(

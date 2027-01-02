@@ -56,6 +56,18 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::the_output_a_captured_query_gives::MetadataOutput;
 /// `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
+/// `HashMap<K, V>` is a key-to-value table (siblings:
+/// `BTreeMap`,
+/// which keeps keys sorted,
+/// and `Vec` of pairs).
+/// Why:
+///  The base-side objects of changed paths are looked up by pathname and never listed in order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const previousObjects = new Map<string, bigint>();
+/// ```
+use std::collections::HashMap;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths of raw OS bytes.
 use std::path::{
     Path,
@@ -125,6 +137,12 @@ pub struct CandidateStore {
     /// `Some(None)` for a recorded unborn branch,
     /// `None` for live `HEAD`.
     baseline: Option<Option<ObjectId>>,
+    /// The base-side object of each modified path in the last changed-path listing,
+    /// by pathname.
+    /// Why:
+    ///  The copy note compares a changed file's functions with its parent version
+    ///  without starting another Git process for that version.
+    pub(crate) previous_objects: HashMap<Vec<u8>, ObjectId>,
 }
 
 /// What:
@@ -191,6 +209,7 @@ impl CandidateStore {
             versions: Vec::new(),
             listed: None,
             baseline: None,
+            previous_objects: HashMap::new(),
         };
     }
 
@@ -385,6 +404,42 @@ impl CandidateStore {
     }
 
     /// What:
+    ///  The base-side object of one modified path,
+    ///  when the last changed-path listing kept it.
+    ///  `&mut self` is not needed because the record was written by that listing.
+    /// Why:
+    ///  The copy note reads a modified file's parent version from this object through the open reader.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// previousObject(path: Uint8Array): bigint | undefined
+    /// ```
+    pub(crate) fn previous_object(
+        &self,
+        path: &[u8],
+    ) -> Option<&ObjectId> {
+        return self.previous_objects.get(path);
+    }
+
+    /// What:
+    ///  The exact bytes of one object read through this store's reader.
+    ///  `Result<Rc<[u8]>, CandidateError>` is the shared bytes or the read failure.
+    /// Why:
+    ///  A parent version's blob is read through the same process as every candidate,
+    ///  so the copy note adds no Git start for it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// objectBytes(object: bigint): Promise<Uint8Array>
+    /// ```
+    pub(crate) fn object_bytes(
+        &mut self,
+        object: &ObjectId,
+    ) -> Result<Rc<[u8]>, CandidateError> {
+        return self.reader()?.blob(object);
+    }
+
+    /// What:
     /// A version of the current generation built from records the caller derived.
     ///       `Vec<CandidateRecord>` is taken by value:
     /// the records move into the version.
@@ -528,6 +583,7 @@ impl CandidateStore {
     /// ```
     pub fn invalidate(&mut self) {
         self.versions.clear();
+        self.previous_objects.clear();
         self.generation += 1;
     }
 }

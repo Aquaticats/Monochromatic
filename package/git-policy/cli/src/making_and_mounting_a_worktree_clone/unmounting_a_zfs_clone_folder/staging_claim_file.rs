@@ -31,7 +31,7 @@ use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::entry_metadata_at;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_file_at;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::{CopyOwner,token_owner_is_dead};
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::{CopyOwner,token_owner_is_dead};
 use std::io::Write;
 
 /// A claim file refusal naming its path and reason.
@@ -259,7 +259,7 @@ pub fn read_claim(
             bound: MAXIMUM_CLAIM_BYTES,
         });
     }
-    let Some(text) = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::decode_fatal(bytes.as_slice()) else {
+    let Some(text) = monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::decode_fatal(bytes.as_slice()) else {
         return Err(ClaimRefusal::Malformed {
             said: String::from("the file is not UTF-8 text"),
         });

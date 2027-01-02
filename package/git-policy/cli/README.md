@@ -370,6 +370,10 @@ run the real Git unchanged.
    and only then does the commit service of the worktree land it on the real index and branch by compare-and-swap.
   That private index is a copy of the real index,
   so the `git commit` built from it reads no file whose entry it copied;
+  an explicit-path commit marks every entry the base shares unchanged assume-unchanged in that private copy,
+  unless its command line may open an editor;
+  so neither Git nor the wrapper looks at a tracked file the commit did not name,
+  and a commit that opens an editor keeps its status template as it is today,
    an intent-to-add entry copies as it is and carries no stat data to lose,
    and an assume-unchanged or skip-worktree entry sends the build to the preparation base instead
    (`SPEC.md`,
@@ -8729,6 +8733,52 @@ none is waited out or retried on the moved head yet:
   has the owner's words of 2026-11-03 and how the service stages and commits those files.
 
 ### Output and exit status
+
+A commit that brings a function whose body stands word for word somewhere else in the repository still lands,
+and its standard error carries one warning line for each such copy:
+`` `seek` in package/a/src/x.rs:1 is the same, word for word, as `seek` in package/b/src/y.rs:1. Use the one that is there, or move it into a package both use. ``
+The warning is a JSONL `warning` event with code `commit/copied-functions`.
+It names at most ten copies,
+then one line says how many more the commit brings,
+`2 more copied functions are in this commit.` It never stops the commit and never changes its exit status,
+and each place it names is checked in the committer's tree first.
+
+The note comes only for a commit that changes a `.rs` or `.ts` file outside a `doc/` folder
+and brings a function of at least five code lines whose body is not in that file's parent version.
+A function written again in other words is not found.
+A merge commit,
+a commit another policy refuses,
+and a function whose body already stood in its file before the commit say nothing.
+
+The search uses an index of the functions on `main`
+that the commit service keeps under the common Git directory.
+A missing index is quiet,
+an index that cannot be read is named in the service log and contributes no place,
+and every place an old index names is checked in the committer's tree before it is printed.
+Two copies in one commit are still named without an index,
+because the commit's changed files are compared with each other too.
+
+The look costs a commit little.
+Measured on a rented machine on 2027-01-02 with commits that each copy indexed functions,
+in turns without and with the index
+(`the_copied_functions_index_cost_measurement` in `binary_copied_function_notes_tests.rs`):
+a commit of one file used 31.3 to 33.4 milliseconds of processor time,
+a commit of ten files 36.8 to 39.6 milliseconds,
+and a commit of two hundred files 71.5 to 83.8 milliseconds.
+With the index those times were 0.94 to 1.07 times the time without it.
+A one-file commit's time with the index was no larger than without it;
+a ten-file commit's was larger by 0.7 to 2.4 milliseconds,
+and a two-hundred-file commit's by 1.3 to 5.7 milliseconds,
+far below the five-second floor of the commit bound.
+A commit that names one file opens the index once and the one indexed file it names once,
+and starts no more Git processes because of this.
+Bringing the index up to date on this repository's own tree read 33,536 source files and 329,346,921 bytes,
+built a 6,497,600-byte index in 19.7 seconds,
+and took 4 milliseconds when `main` had not moved
+(`the_copied_functions_index_update_cost_measurement` in `service_work_functions_index_tests.rs`).
+The index is refused above `MAX_FIXED_BYTES` (67,108,864 bytes),
+and this repository's index uses 9.7 percent of that bound,
+leaving 60,611,264 bytes below it.
 
 Policy events of a wrapped command are JSON lines on standard error,
 one object per line,

@@ -50,7 +50,7 @@
 //! ```
 
 /// The diagnostic log of the wrapper.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 /// How reference locks are judged.
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::judging_one_reference_lock::Judge;
 /// The judgement and conditional removal of the reference locks below some Git directories.

@@ -33,7 +33,7 @@ use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_
 /// The failure type of the auto-push coordination.
 use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::one_push_attempt_and_its_failure::SingleFlightError;
 /// The deadline a push may show nothing for.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::push_deadline;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::push_deadline;
 /// The cap of the output a query keeps.
 use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::push_wait_until_done::MAX_PUSH_OUTPUT;
 /// Owned OS strings of the child environment.

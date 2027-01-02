@@ -16,8 +16,8 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::CleanRefusalKind;
-use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
+use monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
 use std::path::{
     Path,
     PathBuf,
@@ -146,7 +146,7 @@ fn each_change_gits_own_removal_refuses_is_not_clean() {
             "stock Git's own removal refuses a worktree with a {case}: {:?}",
             String::from_utf8_lossy(removed.stderr.as_slice())
         );
-        let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+        let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
             git_context();
         let reading = TheLiveCleanliness {
             context: &context,
@@ -192,7 +192,7 @@ fn each_change_gits_own_removal_refuses_is_not_clean() {
 fn a_worktree_with_changes_is_not_clean() {
     let (root, worktree, registration) = a_repository_and_its_worktree("cleanliness-changes");
     let common: PathBuf = root.join("repo/.git");
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let reading = TheLiveCleanliness {
         context: &context,

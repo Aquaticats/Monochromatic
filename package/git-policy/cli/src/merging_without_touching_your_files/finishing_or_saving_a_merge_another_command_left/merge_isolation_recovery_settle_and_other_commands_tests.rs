@@ -181,7 +181,7 @@ fn place_with_git(
     world: &World,
     shim: PathBuf,
 ) -> RecoveryPlace {
-    let mut context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let mut context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     context.real_git = shim;
     return RecoveryPlace {
@@ -234,7 +234,7 @@ fn a_branch_that_could_not_be_put_back_is_never_reported_as_put_back() {
     );
     let place: RecoveryPlace = place_with_git(&world, shim);
     let repository: PathBuf = world.repo.clone();
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::set(
         "before-the-branch-write",
         std::rc::Rc::new(move || {
             git(
@@ -245,7 +245,7 @@ fn a_branch_that_could_not_be_put_back_is_never_reported_as_put_back() {
     );
     let mut said: Vec<u8> = Vec::new();
     let attempted = recover_interrupted_merges(&place, world.git_dir.as_path(), &mut said);
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::clear();
     let refused = attempted.expect_err("a branch that could not be put back stops the command");
     assert!(
         !refused.0.contains("The branch was put back where it was"),
@@ -385,7 +385,7 @@ fn a_merge_another_command_landed_before_the_write_is_not_a_failure() {
     let removed: PathBuf = record.clone();
     let old_oid: String = world.old_oid.clone();
     let new_oid: String = world.new_oid.clone();
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::set(
         "before-the-branch-write",
         std::rc::Rc::new(move || {
             git(
@@ -402,7 +402,7 @@ fn a_merge_another_command_landed_before_the_write_is_not_a_failure() {
     );
     let mut said: Vec<u8> = Vec::new();
     let attempted = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said);
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::clear();
     let outcomes =
         attempted.expect("a merge that landed must not fail the command that finds it landed");
     assert_eq!(outcomes[0].action, MergeRecoveryAction::Completed);

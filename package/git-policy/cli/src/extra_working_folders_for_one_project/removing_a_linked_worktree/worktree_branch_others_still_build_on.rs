@@ -26,7 +26,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 };
 
 /// What every Git question is asked with.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 
 /// The names of finished branches,
 /// asked once per branch that contains the tip.

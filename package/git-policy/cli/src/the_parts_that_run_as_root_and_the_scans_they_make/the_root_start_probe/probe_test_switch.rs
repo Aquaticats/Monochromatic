@@ -92,7 +92,7 @@ pub fn parse_test_switch(value: Option<&str>) -> TestSwitch {
 /// which a release build never reads.
 pub fn test_switch_from_environment() -> TestSwitch {
     // The switch a control set, or nothing in every shipped build.
-    let word: Option<String> = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(TEST_SWITCH_VARIABLE);
+    let word: Option<String> = monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(TEST_SWITCH_VARIABLE);
     return parse_test_switch(word.as_deref());
 }
 
@@ -107,7 +107,7 @@ pub fn keep_descriptor_from_words(value: Option<&str>) -> bool {
 pub fn keep_descriptor_from_environment() -> bool {
     // The value a control set, or nothing in every shipped build.
     let word: Option<String> =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(KEEP_DESCRIPTOR_VARIABLE);
+        monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(KEEP_DESCRIPTOR_VARIABLE);
     return keep_descriptor_from_words(word.as_deref());
 }
 

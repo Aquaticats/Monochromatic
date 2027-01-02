@@ -92,6 +92,9 @@ type ProcessEntry = {
    Any other name fails the way libvirt answers for a domain it does not hold.
  - `stopFailure`: standard-error text making `destroy` of a defined domain fail
    instead of stopping it, as a domain libvirt could not end does.
+ - `stopFailures`: map from domain name to standard-error text that makes
+   `destroy` of that domain fail while another domain still follows
+   `stopFailure`.
  - `undefineFailure`: standard-error text making `undefine` of a defined domain fail.
    Unset, an `undefine` removes the definition and reports success.
  - `undefineDropsDefinition`: when true, an `undefine` that fails with
@@ -1499,6 +1502,46 @@ function declaredState({
 }
 
 /**
+ Text the scenario makes a domain command fail with, when it asks for a failure.
+
+ @param domain - domain name as the call named it
+
+ @param scenario - scenario for this invocation
+
+ @param subcommand - the command word
+
+ @returns failure text when the scenario asks for a failure
+
+ @example
+ ```ts
+ const failure = scriptedFailureOf({ domain: 'mvm-dev', scenario, subcommand: 'destroy' });
+ ```
+ */
+function scriptedFailureOf({
+  domain,
+  scenario,
+  subcommand,
+}: {
+  readonly domain: string;
+  readonly scenario: Scenario;
+  readonly subcommand: string;
+},): unknown {
+  if (subcommand !== 'destroy')
+    return scenario.undefineFailure;
+  /**
+   Stop failures the scenario names per domain.
+   */
+  const stopFailures = isRecord(scenario.stopFailures,) ? scenario.stopFailures : undefined;
+  /**
+   Text this exact domain's stop fails with, when the scenario names one.
+   */
+  const domainStopFailure = stopFailures?.[domain];
+  if ((typeof domainStopFailure) === 'string')
+    return domainStopFailure;
+  return scenario.stopFailure;
+}
+
+/**
  Handles `destroy <domain>` and `undefine <domain> [--remove-all-storage]`, which
  answer for a missing domain, a domain libvirt will not stop, and a domain it will
  not undefine the way libvirt does.
@@ -1514,9 +1557,9 @@ function declaredState({
 
  @param domain - Domain name as the call named it
 
- @param scenario - Scenario for this invocation, whose `stopFailure` and
- `undefineFailure` make the call fail and whose `undefineDropsDefinition` says a
- failed `undefine` still removed the definition
+ @param scenario - Scenario for this invocation, whose `stopFailure`,
+ `stopFailures` and `undefineFailure` make the call fail and whose
+ `undefineDropsDefinition` says a failed `undefine` still removed the definition
 
  @param state - Simulator state, which records what this call did
 
@@ -1549,7 +1592,11 @@ async function runDomainCommand({
   /**
    Text the scenario makes this call fail with, when it asks for a failure.
    */
-  const scripted = (subcommand === 'destroy') ? scenario.stopFailure : scenario.undefineFailure;
+  const scripted = scriptedFailureOf({
+    domain,
+    scenario,
+    subcommand,
+  },);
   if ((typeof scripted) === 'string') {
     if ((subcommand === 'undefine') && (scenario.undefineDropsDefinition === true)) {
       await editState({

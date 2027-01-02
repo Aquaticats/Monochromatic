@@ -16,8 +16,8 @@
 //! const advice = inService ? 'end the service with `git monochromatic-git-policy-cli service stop`, set VARIABLE for the command that starts it, and the next commit starts a service with it' : 'set VARIABLE';
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_messages_what_a_failure_gives_a_person::STOP_THE_SERVICE_COMMAND;
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_messages_what_a_failure_gives_a_person::STOP_THE_SERVICE_COMMAND;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE;
 use std::sync::atomic::{
     AtomicBool,
     Ordering,
@@ -66,7 +66,7 @@ pub(crate) fn notices_writer() -> Box<dyn std::io::Write + Send> {
     // return process.stderr;
     // ```
     if runs_in_service() {
-        return Box::new(crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_stream_writer::StreamWriter::stderr());
+        return Box::new(monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_stream_writer::StreamWriter::stderr());
     }
     return Box::new(std::io::stderr());
 }

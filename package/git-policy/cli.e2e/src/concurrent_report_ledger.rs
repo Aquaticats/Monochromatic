@@ -42,7 +42,7 @@ use crate::concurrent_report_ledger_model::{
 /// ```ts
 /// createHash('sha256').update(bytes).digest('hex')
 /// ```
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::{
+use monochromatic_waits_logs_and_checksums::{
     sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256,
     text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes,
 };
@@ -57,7 +57,7 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::{
 /// ```ts
 /// JSON.stringify(text); JSON.stringify(items)
 /// ```
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::{
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::{
     quote,
     string_array,
 };

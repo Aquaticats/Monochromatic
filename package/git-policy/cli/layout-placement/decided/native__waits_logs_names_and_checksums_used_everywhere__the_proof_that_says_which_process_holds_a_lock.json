@@ -1,24 +1,24 @@
 {
   "native/waits_logs_names_and_checksums_used_everywhere/the_proof_that_says_which_process_holds_a_lock/which_namespaces_this_process_stands_in.rs": {
-    "crate": "cli",
+    "crate": "waits-logs-and-checksums",
     "folder": "the_proof_that_says_which_process_holds_a_lock",
     "file": "which_namespaces_this_process_stands_in",
     "why": "It reads which user and process namespace this process stands in, which the commit service and a forwarded command ask before they judge by the process table whether a lock is still held."
   },
   "native/waits_logs_names_and_checksums_used_everywhere/the_proof_that_says_which_process_holds_a_lock/lock_holder_record_reads.rs": {
-    "crate": "cli",
+    "crate": "waits-logs-and-checksums",
     "folder": "the_proof_that_says_which_process_holds_a_lock",
     "file": "lock_holder_record_reads",
     "why": "The reads of the holder records stand with the lock-holder proof so both lock folders use them without a loop."
   },
   "native/waits_logs_names_and_checksums_used_everywhere/the_proof_that_says_which_process_holds_a_lock/boots_a_person_says_are_over.rs": {
-    "crate": "cli",
+    "crate": "waits-logs-and-checksums",
     "folder": "the_proof_that_says_which_process_holds_a_lock",
     "file": "boots_a_person_says_are_over",
     "why": "The boots a person says are over are read beside the holder proof that judges a record with them."
   },
   "native/waits_logs_names_and_checksums_used_everywhere/the_proof_that_says_which_process_holds_a_lock/next_holder_records_for_cleanup.rs": {
-    "crate": "cli",
+    "crate": "waits-logs-and-checksums",
     "folder": "the_proof_that_says_which_process_holds_a_lock",
     "file": "next_holder_records_for_cleanup",
     "why": "Bounded listing of holder records stands beside the reads that use it."

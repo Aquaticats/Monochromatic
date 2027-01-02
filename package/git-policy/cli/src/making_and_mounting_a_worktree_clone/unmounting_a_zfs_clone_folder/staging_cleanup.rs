@@ -263,7 +263,7 @@ pub(super) fn clear_inherited_group_bit(
         PermissionsExt,
     };
 
-    use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names;
+    use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names;
 
     let held: std::fs::File = open_directory_at(cache, name)?;
     let facts: std::fs::Metadata = held.metadata()?;

@@ -40,12 +40,12 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_gi
     step_failure,
 };
 /// Shadow path.
-use crate::waits_logs_names_and_checksums_used_everywhere::naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it::shadow_git::shadow_repository_path;
+use monochromatic_waits_logs_and_checksums::naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it::shadow_git::shadow_repository_path;
 /// What a tree must be for this invocation,
 /// which is the question a claim and a hand-out both ask.
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool_member::refusal;
 /// Process context and the failure of a step.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
 };
@@ -329,7 +329,7 @@ fn a_shadow_from_the_handed_tree(
     let Some(held) = crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::HandedShadow::hold(
         drawn.to_path_buf(),
     ) else {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "shadowDrawn",
             format!(
                 "the drawn shadow {} is being removed, so this commit takes another tree",
@@ -349,20 +349,20 @@ fn a_shadow_from_the_handed_tree(
     // Why:  A tree that goes here decides whether the commit lands in it or in a tree of its own, and no other instant of a
     //       commit can be held at that point. Nothing arms this marker in a run.
     crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_pruned::reach_service_phase(
-        crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase::ShadowHanded,
+        monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase::ShadowHanded,
     )
     .map_err(phase_marker_failure)?;
     match refusal(template, drawn) {
         Ok(None) => {}
         Ok(Some(reason)) => {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "shadowDrawn",
                 format!("refused the drawn shadow {}: {reason}", drawn.display()).as_str(),
             );
             return Ok(None);
         }
         Err(error) => {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "shadowDrawn",
                 format!("refused the drawn shadow {}: {error}", drawn.display()).as_str(),
             );
@@ -392,7 +392,7 @@ fn a_shadow_from_the_handed_tree(
             ) {
                 return Err(error);
             }
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "shadowDrawn",
                 format!(
                     "the drawn shadow {} went before this commit wrote into it: {error}",
@@ -417,7 +417,7 @@ fn a_shadow_from_the_handed_tree(
 /// function phaseMarkerFailure(error: Error): GitFailure; // new GitFailure(`...`)
 /// ```
 fn phase_marker_failure(
-    error: crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PhaseMarkerError
+    error: monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PhaseMarkerError
 ) -> GitFailure {
     return GitFailure(format!(
         "the handed shadow's test-only phase marker could not be reached: {error}"

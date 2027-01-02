@@ -14,7 +14,7 @@ fn the_verification_workspace_is_private_and_independent() {
 /// The helper must call the exact Git wrapper release it was built with.
 #[test]
 fn the_service_words_use_the_same_shipped_command() {
-    use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMAND_WORD;
+    use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMAND_WORD;
     use git_policy_cli::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_main::SERVICE_WORDS;
     assert_eq!(SERVICE_WORDS.first(), Some(&COMMAND_WORD.current));
 }

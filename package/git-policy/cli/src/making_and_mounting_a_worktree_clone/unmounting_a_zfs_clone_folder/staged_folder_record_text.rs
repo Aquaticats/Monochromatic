@@ -20,8 +20,8 @@
 use super::staged_folder_error::StagedFolderRefusal;
 use super::staged_folder_identity::StagedFolderIdentity;
 use super::staging_folder_name::staging_folder_name;
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::{
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::{
     parse_object,
     string_field,
 };

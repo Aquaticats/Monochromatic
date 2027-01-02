@@ -296,12 +296,12 @@ fn a_record_alone_cannot_authorize_a_new_folder() {
 /// How long the live owner child sleeps unless the control ends it first.
 const LIVE_OWNER_HOLD_SECONDS: &str = "60";
 
-fn a_live_process() -> (std::process::Child, crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner){
+fn a_live_process() -> (std::process::Child, monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner){
     let mut command = std::process::Command::new("sleep");
     command.arg(LIVE_OWNER_HOLD_SECONDS);
     let child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::spawn_owned_quiet(&mut command)
         .expect("the live owner process starts");
-    let owner = crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::copy_owner_of_process(child.id())
+    let owner = monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::copy_owner_of_process(child.id())
         .expect("the live owner's process identity reads");
     return (child, owner);
 }
@@ -372,7 +372,7 @@ fn a_claim_whose_attempt_is_still_at_work_is_not_taken() {
         .prepare()
         .expect("write the claim of a first attempt");
     let claims = open_claims(&places.common, false).expect("the claim folder opens");
-    let owner = crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner()
+    let owner = monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner()
         .expect("this process's identity");
     let mut claim = places.read().expect("the fixture claim");
     claim.owner = owner.token();

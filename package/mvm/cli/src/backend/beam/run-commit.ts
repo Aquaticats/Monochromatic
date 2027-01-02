@@ -14,7 +14,6 @@ import { runCommitWithPorts, } from '../run-commit/run-commit-core.ts';
 import { validateBeamName, } from './config.ts';
 import type { VirtualMachineNeed, } from '../machine-kind.ts';
 import type { RentalKind, } from '../rental-kind.ts';
-import { refuseANeedTheProviderLacks, } from '../which-providers-meet-a-need.ts';
 import { refuseDiskSizeOnProvider, } from '../disk-size-providers.ts';
 import type { RunCommitAttempt, } from '../run-commit/port.ts';
 import type { RunCommitAttemptsInput, } from '../run-commit/run-commit-plan.ts';
@@ -121,10 +120,6 @@ export async function beamRunCommit({
   readonly exitCode: number;
   readonly machineGone: boolean;
 }> {
-  refuseANeedTheProviderLacks({
-    ...(needs === undefined ? {} : { needs, }),
-    provider: 'beam',
-  },);
   refuseDiskSizeOnProvider({
     ...((diskGiB === undefined) ? {} : { diskGiB, }),
     provider: 'beam',

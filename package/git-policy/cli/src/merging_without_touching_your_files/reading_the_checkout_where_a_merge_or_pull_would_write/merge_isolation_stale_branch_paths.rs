@@ -23,7 +23,7 @@ use crate::running_the_real_git_program::the_merge_command_line_its_values_and_t
     TAG,
 };
 /// Lines for the log of a person who asks for them.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Reading the word-level result of a three-way text merge.
 use crate::combining_two_versions_of_the_same_file::merging_text_by_line_and_by_word::word_merge::{
     WordMerge,
@@ -32,7 +32,7 @@ use crate::combining_two_versions_of_the_same_file::merging_text_by_line_and_by_
 /// Reading the entries a tree holds at named paths.
 use crate::what_a_landed_commit_owes_the_index::owed_index_entries::tree_entries;
 /// The request and its answer.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// The Git answers about history,
 /// index,
 /// disk and tree objects.

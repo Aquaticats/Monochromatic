@@ -19,8 +19,8 @@
 //! const begun = begunIdentity(commonDir, id); // string | undefined
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 use std::path::{
     Path,
     PathBuf,
@@ -76,7 +76,7 @@ pub(crate) fn record_begun(
 ) {
     let folder: PathBuf = common_dir.join(BEGUN_FOLDER);
     if let Err(error) =
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(folder.as_path())
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(folder.as_path())
     {
         warn(TAG, format!("the removal of {id} is not recorded as begun, so a service killed in it leaves a worktree Git refuses: {error}").as_str());
         return;
@@ -124,7 +124,7 @@ pub(crate) fn begun_identity(
 ) -> Option<String> {
     // The begun record is this program's own, so a name that holds a named pipe answers as no record at once.
     let text: String =
-        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(&common_dir.join(BEGUN_FOLDER).join(id))
+        monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(&common_dir.join(BEGUN_FOLDER).join(id))
             .ok()?;
     let identity: &str = text.trim_end();
     if identity.is_empty() {

@@ -88,7 +88,7 @@ fn marker(
 /// ```
 pub(crate) fn the_making_waits_where_a_control_says() {
     // Where a control holds the making, which a release build never reads.
-    let Some(named) = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(PARK_VARIABLE) else {
+    let Some(named) = monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(PARK_VARIABLE) else {
         return;
     };
     let where_the_control_holds_it: PathBuf = PathBuf::from(named);

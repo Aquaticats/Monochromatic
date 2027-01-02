@@ -47,7 +47,7 @@ use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a
     the_bounded_holder_scan_where_only_a_writer_counts,
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_git_writer_look::live_git_writer_in_repository;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path;
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::stale_ref_lock_names::pid_file_beside;
 use std::os::unix::fs::MetadataExt;
 use std::path::{
@@ -204,7 +204,7 @@ fn start_ticks_of(pid: i64) -> Option<i64> {
     #[cfg(target_os = "linux")]
     {
         let path: PathBuf = PathBuf::from(format!("/proc/{pid}/stat"));
-        let stat: String = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text_at(path.as_path(), 4096).ok()?;
+        let stat: String = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text_at(path.as_path(), 4096).ok()?;
         let (state, ticks) = monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::parse_linux_stat(stat.as_str())?;
         if state == "Z" {
             return None;

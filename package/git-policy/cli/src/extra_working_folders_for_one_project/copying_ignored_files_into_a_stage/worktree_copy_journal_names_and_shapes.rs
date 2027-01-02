@@ -19,7 +19,7 @@
 //! const journalPath = join(commonDir, JOURNAL_PARENT_NAME, JOURNAL_VERSION_NAME, `${id}.${owner}${JOURNAL_SUFFIX}`);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::WORKTREE_COPY_RECORD_FOLDER;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::WORKTREE_COPY_RECORD_FOLDER;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_install_entry::InstalledPath;
 use std::path::{
     Path,

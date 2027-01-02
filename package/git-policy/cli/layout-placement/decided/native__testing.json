@@ -24,7 +24,7 @@
     "why": "It is test-only support that uses the program's check of a file only root may write, so it stays with the program."
   },
   "native/testing/a_journal_socket_of_a_control.rs": {
-    "crate": "cli",
+    "crate": "waits-logs-and-checksums",
     "folder": "sending_log_entries_to_the_system_journal",
     "file": "a_journal_socket_of_a_control",
     "why": "Binds the socket `TEST_SOCKET_VARIABLE` names, which a shipped call sends its journal entry to, so it goes beside the journal door that call writes through."
@@ -162,7 +162,7 @@
     "why": "Writes a fixture file under a new inode and reads whether two names reach one object: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
   },
   "native/testing/fixture_notice_sinks.rs": {
-    "crate": "text-time-and-log-line-formats",
+    "crate": "waits-logs-and-checksums",
     "folder": "lines_printed_for_the_person",
     "file": "fixture_notice_sinks",
     "why": "It is test-only support that stands in for this library's writers of diagnostic lines, and the test-folders library stands below every library and may use none of them."
@@ -360,7 +360,7 @@
     "why": "The program's Git fixture hub builds the transaction's `GitContext` with the step record `CurrentStepRecord`, and turns the `Notice` of a failed backup push into the words a person reads, so it stays with the program."
   },
   "native/testing/test_support_dead_copy_owner.rs": {
-    "crate": "cli",
+    "crate": "waits-logs-and-checksums",
     "folder": "the_failure_and_the_item_names_of_ignored_file_copies",
     "file": "the_copy_owner_of_a_process_that_was_killed",
     "why": "Builds a `CopyOwner` (`worktree_copy_owner`) whose process really started and was then killed, so it goes beside the owner it builds in the bottom folder."

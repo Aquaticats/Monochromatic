@@ -4446,7 +4446,8 @@
             "fix-packages-after-copying-a-folder",
             "git-policy-test-fixtures",
             "parallel-work-within-a-budget",
-            "starting-and-watching-programs"
+            "starting-and-watching-programs",
+            "waits-logs-and-checksums"
           ],
           "CONFIGURATION_FILE": "monochromatic-lint.config.jsonc"
         }
