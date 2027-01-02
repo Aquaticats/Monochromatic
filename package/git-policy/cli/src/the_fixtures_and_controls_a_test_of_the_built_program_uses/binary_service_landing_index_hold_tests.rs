@@ -291,26 +291,34 @@ struct LandingCounts {
     tracked_files_asked: usize,
 }
 
-/// Opens and stats of tracked files in the whole trace,
+/// The distinct tracked files asked about in the whole trace,
 ///  by the service and by every Git process it starts.
 fn tracked_files_asked_in(trace: &str) -> usize {
-    let mut asked: usize = 0;
+    let mut files: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     for line in trace.lines() {
         // Each line starts with the thread's number; what follows it names the call.
         let call: &str = line.split_once(' ').map_or("", |(_thread, rest)| {
             return rest.trim_start();
         });
-        // A tracked file's path ends `.txt`, whether the call names it directly or through an open folder's descriptor.
-        if (call.starts_with("openat")
+        if !(call.starts_with("openat")
             || call.starts_with("statx(")
             || call.starts_with("newfstatat("))
-            && (call.contains(".txt\"") || call.contains(".txt>"))
         {
-            eprintln!("TRACKED ASK {call}");
-            asked += 1;
+            continue;
+        }
+        // A tracked file's path under `many/` ends `.txt`, whether the call names it directly or through a descriptor.
+        let mut rest: &str = call;
+        while let Some(at) = rest.find("many/") {
+            let from: &str = &rest[at..];
+            let Some(found) = from.find(".txt") else {
+                break;
+            };
+            let end: usize = found + ".txt".len();
+            files.insert(from[..end].to_string());
+            rest = &from[end..];
         }
     }
-    return asked;
+    return files.len();
 }
 
 /// The counts under the lock and during the whole landing for one wrapped commit of `repo` through a traced service of
