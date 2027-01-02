@@ -192,6 +192,21 @@ fn default_names(arg: &Arg) -> String {
     return values.join("|");
 }
 
+/// The subcommand names only the Rust program has.
+/// What:
+///     `COMMANDS_ONLY_IN_RUST` names `shutdown`,
+///     which today's parser does not have.
+/// Why:
+///     Only the Rust program starts the account's server,
+///     so only it ends one;
+///     `shutdown` stays out of today's parser and its records stay out of this comparison.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const COMMANDS_ONLY_IN_RUST = ['shutdown'];
+/// ```
+const COMMANDS_ONLY_IN_RUST: &[&str] = &["shutdown"];
+
 /// Build the records clap's own description answers.
 /// What:
 ///     `fn clap_records() -> BTreeSet<String>` calls `build` on the root command and reads every
@@ -237,6 +252,9 @@ fn clap_records() -> BTreeSet<String> {
         text_or_dash(root.get_after_help(),),
     ));
     for subcommand in root.get_subcommands() {
+        if COMMANDS_ONLY_IN_RUST.contains(&subcommand.get_name()) {
+            continue;
+        }
         if !subcommand.is_hide_set() {
             records.insert(format!(
                 "root-visible\t{}\t{}",
@@ -258,6 +276,9 @@ fn clap_records() -> BTreeSet<String> {
     }
     for subcommand in root.get_subcommands() {
         let command_name: &str = subcommand.get_name();
+        if COMMANDS_ONLY_IN_RUST.contains(&command_name) {
+            continue;
+        }
         records.insert(format!(
             "about\t{command_name}\t{}",
             text_or_dash(subcommand.get_about(),),
