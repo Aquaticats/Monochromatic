@@ -666,14 +666,16 @@ impl RecordedStandInHost {
             Some(position) => &destination[position + 1..],
             None => "",
         };
-        // What: Refuse a destination outside the package prefix.
-        // Why:  The stand-in accepts only package-relative control files.
+        // What: Refuse a destination outside this crate's folder or the image root.
+        // Why:  The stand-in accepts only control files of the tested image copy.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (!containerPath.startsWith(prefix)) return failure(`unexpected container destination path ${containerPath}\n`);
+        // if (!containerPath.startsWith(prefix) && !containerPath.startsWith('/work/')) return failure(`unexpected container destination path ${containerPath}\n`);
         // ```
-        if !container_path.starts_with(CONTAINER_PACKAGE_PREFIX) {
+        if !container_path.starts_with(CONTAINER_PACKAGE_PREFIX)
+            && !container_path.starts_with(CONTAINER_ROOT_PREFIX)
+        {
             return Ok(refusal_outcome(
                 format!("unexpected container destination path {container_path}\n").as_str(),
             ));
