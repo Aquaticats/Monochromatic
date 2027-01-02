@@ -61,13 +61,15 @@ pub use super::changes::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { allowedButRefusedScreen, emptyWordScreen, firewallOffScreen, firewallPolicyScreen,
-///   noSetupCommandScreen, notAsSeenScreen, openPortBlockedProgramScreen, openPortConflictScreen,
-///   otherRulesEmptyScreen, serviceNotAnsweringScreen, stillSearchingFoundScreen,
-///   stillSearchingScreen, terminalWordMissingScreen, yesRequiredScreen } from './command_states.ts';
+/// export { allowedButRefusedScreen, changeOutcomeUnknownScreen,
+///   emptyWordScreen, firewallOffScreen, firewallPolicyScreen, noSetupCommandScreen,
+///   notAsSeenScreen, openPortBlockedProgramScreen, openPortConflictScreen, otherRulesEmptyScreen,
+///   serviceNotAnsweringScreen, stillSearchingFoundScreen,
+///   stillSearchingScreen, stillWorkingScreen, terminalWordMissingScreen, yesRequiredScreen } from './command_states.ts';
 /// ```
 pub use super::command_states::{
     allowed_but_refused_screen,
+    change_outcome_unknown_screen,
     empty_word_screen,
     firewall_off_screen,
     firewall_policy_screen,
@@ -79,6 +81,7 @@ pub use super::command_states::{
     service_not_answering_screen,
     still_searching_found_screen,
     still_searching_screen,
+    still_working_screen,
     terminal_word_missing_screen,
     yes_required_screen,
 };
