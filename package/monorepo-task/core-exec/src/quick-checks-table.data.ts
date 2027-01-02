@@ -546,7 +546,24 @@ export const QUICK_CHECKS: readonly QuickCheck[] = [
   {
     // On 2027-01-02 a new package landed with the version of a library the catalogue had moved on from that night.
     name: 'the committed files that file-enforcer writes against what it writes today',
-    calledBy: catalogueReads('committed-file-drift',),
+    // GitHub asks at every push. Here it is asked for the files it reads and writes, as its configuration names them.
+    calledBy: [
+      'file-enforcer.config.jsonc',
+      '.config/file-enforcer/',
+      'rust-catalog.toml',
+      '**/Cargo.toml',
+      '**/package.json',
+      'AGENTS.md',
+      'CLAUDE.md',
+      'LICENSE',
+      'LICENSES/',
+      '.agents/skills/',
+      '.claude/skills/',
+      '.claude/settings.json',
+      '.factory/skills/',
+      '.browserslistrc',
+      'browserslist-data.lock.json',
+    ],
     runs: [[
       PANTS,
       '--no-pantsd',
