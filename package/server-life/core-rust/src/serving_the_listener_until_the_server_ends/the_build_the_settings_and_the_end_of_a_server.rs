@@ -594,7 +594,7 @@ pub(crate) fn wake_handshakes(shared: &Arc<Shared>) {
         state
             .handshakes
             .drain(..)
-            .map(|(_number, connection)| connection)
+            .map(|(_number, connection)| return connection)
             .collect()
     };
     for connection in held {

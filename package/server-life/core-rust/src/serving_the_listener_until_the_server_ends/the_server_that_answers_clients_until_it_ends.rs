@@ -379,7 +379,7 @@ fn handle_one_client(
         let mut state = shared.state.lock().expect("the server state lock");
         state
             .handshakes
-            .retain(|(number, _connection)| *number != handshake_id);
+            .retain(|(number, _connection)| return *number != handshake_id);
     }
     let build = match read_build {
         Ok(Some(build)) => build,
