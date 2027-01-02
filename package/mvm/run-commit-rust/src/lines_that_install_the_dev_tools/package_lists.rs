@@ -34,7 +34,10 @@
 ///     and `bubblewrap`,
 ///     `catatonit`,
 ///     `dbus` and `sqlite3`,
-///     which several crates' Rust tests start.
+///     which several crates' Rust tests start,
+///     and `dbus-user-session` and `libpam-systemd`,
+///     which give a normal account a systemd user manager that
+///     `run-commit --as-normal-user` starts.
 ///     The apt `git-lfs` package stays out because the recipe installs its
 ///     pinned release and that package's post-install `git config --system`
 ///     fails inside a rootless Podman build.
@@ -59,6 +62,7 @@ pub const DEV_TOOLS_PACKAGES: &[&str] = &[
     "curl",
     "dash",
     "dbus",
+    "dbus-user-session",
     "desktop-file-utils",
     "dwarves",
     "fish",
@@ -83,6 +87,7 @@ pub const DEV_TOOLS_PACKAGES: &[&str] = &[
     "libgbm1",
     "libicu-dev",
     "libinput10",
+    "libpam-systemd",
     "libssl-dev",
     "libtirpc-dev",
     "libtool",
