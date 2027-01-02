@@ -1419,7 +1419,10 @@ await describe({
         expect(sshCall,).toBeDefined();
         expect(sshCall,).toContain('ubuntu@mvm-dev',);
         expect(sshCall,).toContain('--zone=northamerica-northeast1-a',);
-        expect(sshCall,).toContain('--command=uname -a',);
+        // A typed exec sends its line behind a question for the file a run-commit left on its machine.
+        expect((sshCall ?? []).some(function commandIsLast(word,) {
+          return word.startsWith('--command=',) && word.endsWith('; uname -a',);
+        },),).toBe(true,);
         expect(sshCall,).toContain('--plain',);
         expect(sshCall,).toContain('--tunnel-through-iap',);
         expect(sshCall,).toContain('--ssh-flag=-F',);
