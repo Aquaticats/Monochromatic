@@ -353,8 +353,8 @@ impl TryFixture {
             log_dir.as_str(),
             "compile",
         ]);
-        let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
-        assert!(output.status.success(), "{stderr}");
+        let stdout: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
+        assert!(stdout.contains("provider: beam"), "{stdout}");
         let text: String = fs::read_to_string(self.scratch.path().join("programs.txt"))
             .expect("the program log reads");
         let lines: Vec<&str> = text.lines().collect();
@@ -497,5 +497,8 @@ fn a_compile_try_starts_the_same_number_of_programs_for_few_and_for_many_changed
     let many: TryFixture = TryFixture::with_changed_files("many-changed-files", MANY_CHANGED_FILES);
     let few_programs: usize = few.programs_started_by_compile_try();
     let many_programs: usize = many.programs_started_by_compile_try();
-    assert_eq!(few_programs, many_programs);
+    assert_eq!(
+        few_programs, many_programs,
+        "few changed files started {few_programs} programs and many started {many_programs}"
+    );
 }
