@@ -14,31 +14,6 @@
  */
 
 import type { Backend, } from '../types.ts';
-import { gcloudClone, } from './clone.ts';
-import { gcloudCreate, } from './create.ts';
-import {
-  gcloudDestroy,
-  gcloudDestroyAll,
-  gcloudLeftovers,
-  gcloudList,
-} from './destroy-and-list.ts';
-import { gcloudRemoveNetwork, } from './remove-network.ts';
-import { gcloudRemoveCommitTemplate, } from './remove-template.ts';
-import { gcloudRemoveStoredImage, } from './remove-image.ts';
-import { bakeGcloudDevToolsImage, } from './stored-image-bake.ts';
-import { gcloudRun, } from './run.ts';
-import { gcloudRunCommit, } from './run-commit.ts';
-import {
-  pullFileFromGcloudMachine,
-  pushFileToGcloudMachine,
-} from './gcloud-guest-file-transfer.ts';
-import { gcloudSizes, } from './sizes.ts';
-import {
-  gcloudExec,
-  gcloudShell,
-} from './ssh.ts';
-import { gcloudUpdate, } from './update.ts';
-import { devToolsSystemFromEnvironment, } from '../../dev-tools-image.ts';
 
 /**
  Google Cloud backend implementing the full {@link Backend} contract.
@@ -50,8 +25,8 @@ import { devToolsSystemFromEnvironment, } from '../../dev-tools-image.ts';
  ```
  */
 export const gcloudBackend: Backend = {
-  clone: gcloudClone,
-  create: gcloudCreate,
+  clone: async function clone(args,) { return (await import('./clone.ts')).gcloudClone(args,); },
+  create: async function create(args,) { return (await import('./create.ts')).gcloudCreate(args,); },
   async bakeStoredImage(): Promise<void> {
     /**
      Abort signal the bake watches so a signal removes what it made before exit.
@@ -88,35 +63,49 @@ export const gcloudBackend: Backend = {
         );
       },
     };
+    /**
+     Module baking the stored image, loaded only when a bake runs.
+     */
+    const { bakeGcloudDevToolsImage, } = await import('./stored-image-bake.ts');
+    /**
+     Module naming the system in the environment, loaded only when a bake runs.
+     */
+    const { devToolsSystemFromEnvironment, } = await import('../../dev-tools-image.ts');
     // The create that started this unit names the system in the environment.
     await bakeGcloudDevToolsImage({
       signal: abort.signal,
       system: devToolsSystemFromEnvironment(),
     },);
   },
-  destroy: gcloudDestroy,
-  destroyAll: gcloudDestroyAll,
-  exec: gcloudExec,
-  leftovers: gcloudLeftovers,
-  list: gcloudList,
+  destroy: async function destroy(args,) { return (await import('./destroy-and-list.ts')).gcloudDestroy(args,); },
+  destroyAll: async function destroyAll() { return (await import('./destroy-and-list.ts')).gcloudDestroyAll(); },
+  exec: async function exec(args,) { return (await import('./ssh.ts')).gcloudExec(args,); },
+  leftovers: async function leftovers() { return (await import('./leftovers.ts')).gcloudLeftovers(); },
+  list: async function list() { return (await import('./list-gcloud-machines.ts')).gcloudList(); },
   pullFile: async function pullFile(args,) {
-    return await pullFileFromGcloudMachine({
+    return (await import('./gcloud-guest-file-transfer.ts')).pullFileFromGcloudMachine({
       ...args,
       project: '',
     },);
   },
   pushFile: async function pushFile(args,) {
-    return await pushFileToGcloudMachine({
+    return (await import('./gcloud-guest-file-transfer.ts')).pushFileToGcloudMachine({
       ...args,
       project: '',
     },);
   },
-  removeImage: gcloudRemoveStoredImage,
-  removeNetwork: gcloudRemoveNetwork,
-  removeTemplate: gcloudRemoveCommitTemplate,
-  run: gcloudRun,
-  runCommit: gcloudRunCommit,
-  shell: gcloudShell,
-  sizes: gcloudSizes,
-  update: gcloudUpdate,
+  removeImage: async function removeImage(args,) {
+    return (await import('./remove-image.ts')).gcloudRemoveStoredImage(args,);
+  },
+  removeNetwork: async function removeNetwork(args,) {
+    return (await import('./remove-network.ts')).gcloudRemoveNetwork(args,);
+  },
+  removeTemplate: async function removeTemplate(args,) {
+    return (await import('./remove-template.ts')).gcloudRemoveCommitTemplate(args,);
+  },
+  run: async function run(args,) { return (await import('./run.ts')).gcloudRun(args,); },
+  runCommit: async function runCommit(args,) { return (await import('./run-commit.ts')).gcloudRunCommit(args,); },
+  shell: async function shell(args,) { return (await import('./ssh.ts')).gcloudShell(args,); },
+  sizes: async function sizes(args,) { return (await import('./sizes.ts')).gcloudSizes(args,); },
+  update: async function update() { return (await import('./update.ts')).gcloudUpdate(); },
 };

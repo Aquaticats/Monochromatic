@@ -10,7 +10,6 @@
  @module
  */
 
-import { beamRunCommitAttempt, } from './run-commit-port.ts';
 import { runCommitWithPorts, } from '../run-commit/run-commit-core.ts';
 import { validateBeamName, } from './config.ts';
 import type { VirtualMachineNeed, } from '../machine-kind.ts';
@@ -29,7 +28,11 @@ import type { RunCommitAttemptsInput, } from '../run-commit/run-commit-plan.ts';
 
  @returns the single Beam attempt
  */
-function beamAttempts(input: RunCommitAttemptsInput,): readonly RunCommitAttempt[] {
+async function beamAttempts(input: RunCommitAttemptsInput,): Promise<readonly RunCommitAttempt[]> {
+  /**
+   Beam port and attempts, loaded only when the first machine is asked for.
+   */
+  const { beamRunCommitAttempt, } = await import('./run-commit-port.ts');
   /**
    Effective arguments for this attempt.
    */

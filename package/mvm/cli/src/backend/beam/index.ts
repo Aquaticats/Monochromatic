@@ -19,28 +19,7 @@ import type {
   CreatedMachine,
 } from '../types.ts';
 import { refuseANeedTheProviderLacks, } from '../which-providers-meet-a-need.ts';
-import {
-  beamDestroy,
-  beamDestroyAll,
-  beamLeftovers,
-  beamList,
-} from './destroy-and-list.ts';
-import {
-  beamExec,
-  beamPull,
-  beamPush,
-  beamRun,
-  beamShell,
-} from './exec.ts';
-import { beamClone, } from './clone.ts';
-import { beamCreate, } from './create.ts';
-import { beamRemoveCommitTemplate, } from './remove-template.ts';
-import { beamRemoveStoredImage, } from './remove-image.ts';
-import { beamRunCommit, } from './run-commit.ts';
-import { beamSizes, } from './sizes.ts';
-import { bakeBeamDevToolsImage, } from './stored-image-bake.ts';
 import { beamImageRefusal, } from './image-refusal.ts';
-import { beamUpdate, } from './update.ts';
 
 /**
  Beam backend implementing the full {@link Backend} contract.
@@ -52,13 +31,13 @@ import { beamUpdate, } from './update.ts';
  ```
  */
 export const beamBackend: Backend = {
-  clone: beamClone,
+  clone: async function clone(args,) { return (await import('./clone.ts')).beamClone(args,); },
   async create(args,): Promise<CreatedMachine> {
     refuseANeedTheProviderLacks({
       ...((args.needs === undefined) ? {} : { needs: args.needs, }),
       provider: 'beam',
     },);
-    return await beamCreate(args,);
+    return await (await import('./create.ts')).beamCreate(args,);
   },
   async bakeStoredImage(): Promise<void> {
     /**
@@ -96,21 +75,25 @@ export const beamBackend: Backend = {
         );
       },
     };
-    await bakeBeamDevToolsImage({ signal: abort.signal, },);
+    await (await import('./stored-image-bake.ts')).bakeBeamDevToolsImage({ signal: abort.signal, },);
   },
-  destroy: beamDestroy,
-  destroyAll: beamDestroyAll,
+  destroy: async function destroy(args,) { return (await import('./destroy-and-list.ts')).beamDestroy(args,); },
+  destroyAll: async function destroyAll() { return (await import('./destroy-and-list.ts')).beamDestroyAll(); },
   imageRefusal: beamImageRefusal,
-  exec: beamExec,
-  leftovers: beamLeftovers,
-  list: beamList,
-  pullFile: beamPull,
-  removeImage: beamRemoveStoredImage,
-  removeTemplate: beamRemoveCommitTemplate,
-  runCommit: beamRunCommit,
-  pushFile: beamPush,
-  run: beamRun,
-  shell: beamShell,
-  sizes: beamSizes,
-  update: beamUpdate,
+  exec: async function exec(args,) { return (await import('./exec.ts')).beamExec(args,); },
+  leftovers: async function leftovers() { return (await import('./destroy-and-list.ts')).beamLeftovers(); },
+  list: async function list() { return (await import('./destroy-and-list.ts')).beamList(); },
+  pullFile: async function pullFile(args,) { return (await import('./beam-pull.ts')).beamPull(args,); },
+  removeImage: async function removeImage(args,) {
+    return (await import('./remove-image.ts')).beamRemoveStoredImage(args,);
+  },
+  removeTemplate: async function removeTemplate(args,) {
+    return (await import('./remove-template.ts')).beamRemoveCommitTemplate(args,);
+  },
+  runCommit: async function runCommit(args,) { return (await import('./run-commit.ts')).beamRunCommit(args,); },
+  pushFile: async function pushFile(args,) { return (await import('./beam-push.ts')).beamPush(args,); },
+  run: async function run(args,) { return (await import('./exec.ts')).beamRun(args,); },
+  shell: async function shell(args,) { return (await import('./exec.ts')).beamShell(args,); },
+  sizes: async function sizes(args,) { return (await import('./sizes.ts')).beamSizes(args,); },
+  update: async function update() { return (await import('./update.ts')).beamUpdate(); },
 };
