@@ -605,21 +605,21 @@ active (`package/windows-firewall/command-app/README.md:1-10`).
   the raised copy runs each action's blocking work on a worker thread
   (`src/win/elevation_raised_work.rs:173-196`) while its main thread sends `Heartbeat` frames every 2 s
   (`:88`,
-  `:202-224`;
-  `src/win/elevation_raised.rs:192-246`,
-  `:277-317`).
+  `:202-230`;
+  `src/win/elevation_raised.rs:192-251`,
+  `:277-315`).
   The console reads each frame with the shared service message bound of 10 s
   (`src/raised_copy_answer_wait.rs:81`,
-  `:247-256`;
+  `:243-253`;
   `src/win/elevation.rs:329-334`;
-  `src/win/elevation_pipe_io.rs:111-178`),
+  `src/win/elevation_pipe_io.rs:111-179`),
   skips heartbeats for a change or removal
   (`src/win/elevation.rs:347-356`) and paints them for setup (`src/win/elevation_setup_session.rs:221-224`).
   A raised copy that stops answering therefore ends after the bound:
-  its silence becomes `RaisedError::Silent` (`src/raised_copy_answer_wait.rs:247-256`),
+  its silence becomes `RaisedError::Silent` (`src/raised_copy_answer_wait.rs:243-253`),
   the command shows a plain line that says it may have changed something
   and names `wfwc rules` and `wfwc` to look (`:141-145`,
-  `:158-173`;
+  `:158-170`;
   `src/win/elevation_setup_session.rs:201-204`;
   `src/win/host_setup.rs:346`),
   and the pipe has one instance so another client only finds it busy during an exchange.
@@ -628,7 +628,7 @@ active (`package/windows-firewall/command-app/README.md:1-10`).
   whose id is checked (`src/win/elevation_pipe.rs:225-235`).
   A silent or partial client that is not that process is refused and the pipe closes;
   the raised process sends heartbeats while long rule or removal work runs
-  (`src/win/elevation_raised_work.rs:202-224`) and its silence ends the command at the bound above.
+  (`src/win/elevation_raised_work.rs:202-230`) and its silence ends the command at the bound above.
 - No open file left:
   creating the pipe fails before a door exists,
   and a failed wait event closes it before accepting,
@@ -659,7 +659,7 @@ active (`package/windows-firewall/command-app/README.md:1-10`).
   A raised copy waiting in `read_frame` sees the closed pipe and returns 0
   (`src/win/elevation_raised.rs:174-176`),
   one writing a result or heartbeat fails that write and returns
-  (`src/win/elevation_raised_work.rs:202-224`),
+  (`src/win/elevation_raised_work.rs:202-230`),
   and one stuck elsewhere is left running when the command stops waiting.
 - Smallest change:
   done:
