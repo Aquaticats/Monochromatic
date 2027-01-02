@@ -284,7 +284,13 @@ class TemplateEditorWindowWiringTest {
         val unmergedNode = composeTestRule.onNode(hasSetTextAction(), useUnmergedTree = true).fetchSemanticsNode()
         /** The text that unmerged node holds. */
         val unmergedText = unmergedNode.config.getOrNull(SemanticsProperties.EditableText)?.text
-        assertEquals("PROBE editable=${fieldText()} unmerged=$unmergedText layout=$finalLayoutText nodes=${composeTestRule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size}", EDITED_TEMPLATE, fieldText())
+        /** The field text before sending pending snapshot notifications. */
+        val beforeNotify = fieldText()
+        composeTestRule.runOnIdle { androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }
+        composeTestRule.waitForIdle()
+        /** The field text after sending pending snapshot notifications. */
+        val afterNotify = fieldText()
+        assertEquals("PROBE before=$beforeNotify after=$afterNotify editable=${fieldText()} unmerged=$unmergedText layout=$finalLayoutText nodes=${composeTestRule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size}", EDITED_TEMPLATE, afterNotify)
         fieldNode().requestFocus()
         composeTestRule.waitForIdle()
         probeStep("after refocus")
