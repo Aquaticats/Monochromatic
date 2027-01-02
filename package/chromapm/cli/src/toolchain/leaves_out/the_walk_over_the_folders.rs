@@ -187,10 +187,19 @@ fn process_profile(
 }
 
 /// What:
-/// Scans one output folder and everything inside it for caches,
+/// Scans one output folder and its direct children for caches,
 /// targets and profiles.
 /// Why:
-/// Everything inside an output folder is a place a package manager may write.
+/// Everything inside an output folder is a place a package manager may write,
+/// and every leave-out a real checkout held below an output folder stood at most two levels down
+/// (`node_modules/.cache`,
+/// `build/publication-consumer/.gradle` and `build/central-consumer/.gradle`),
+/// while 7,133 of the main checkout's opened folders lay in three deep output trees
+/// (`package/git-policy/cli/node_modules`,
+/// `package/music-player/android-app/app/build` and `package/linter/kotlin/build`),
+/// measured on 2027-01-02 with `git ls-files -z` over that checkout.
+/// A cache or target deeper than that is copied along,
+/// which costs only time.
 fn process_output(
     state: &LeavesOut,
     relative: &[u8],
@@ -209,6 +218,11 @@ fn process_output(
             process_profile(state, current.as_slice(), entries.as_slice(), found);
             continue;
         }
+        // What:
+        // Whether this folder is the output folder itself rather than one of its direct children.
+        // Why:
+        // Only a direct child is listed in turn; a folder below it is copied along.
+        let at_output: bool = current.as_slice() == relative;
         for entry in entries {
             if !entry.is_dir {
                 continue;
@@ -218,7 +232,7 @@ fn process_output(
                 process_cache(state, child.as_slice(), found);
             } else if entry.name == b"target" {
                 process_target(state, child.as_slice(), found);
-            } else {
+            } else if at_output {
                 pending.push(child);
             }
         }

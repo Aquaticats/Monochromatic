@@ -1740,7 +1740,9 @@ llama-cpu-cli \
   local package build folders and lock-dropped package and unit folders;
   a tracked `.cargo/config.toml` also names its `target-dir` and `build-dir` folders.
   A cache or build folder no tracked package or configuration file names is copied along,
-  so the copy is slower and loses nothing.
+  so the copy is slower and loses nothing;
+  so is a cache or target more than two levels below an output folder,
+  which costs only time.
   A Cargo `target` folder stays in the copy and only the parts named inside it are left out,
   unless `--whole-build-folders` asks for each Cargo build folder itself
   (still never one holding a tracked file):
