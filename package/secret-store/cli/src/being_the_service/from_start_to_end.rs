@@ -159,13 +159,24 @@ use crate::being_the_service::answering_the_command::refuse;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { DoorsToServe, Reserve, takeEveryDoor } from './taking_connections_at_each_door.ts';
+/// import { DoorsToServe, takeEveryDoor } from './taking_connections_at_each_door.ts';
+/// import { OpenFileInReserve } from '@monochromatic-dev/open-file-kept-in-reserve/ts';
 /// ```
 use crate::being_the_service::taking_connections_at_each_door::{
     DoorsToServe,
-    Reserve,
     take_every_door,
 };
+
+/// What:
+///  The shared crate that keeps one open file in reserve for a full table.
+/// Why:
+///  The doors give it up for one accept and win it back by ending the longest silent connection.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OpenFileInReserve } from '@monochromatic-dev/open-file-kept-in-reserve/ts';
+/// ```
+use monochromatic_open_file_kept_in_reserve::OpenFileInReserve;
 
 /// What:
 /// What an answer needs besides the secrets.
@@ -231,7 +242,10 @@ use crate::passing_requests_on::{
         Problem,
         with_causes,
     },
-    how_busy_it_is::Work,
+    how_busy_it_is::{
+        WAITING_LIMIT,
+        Work,
+    },
     http3_connections,
     terminals_that_are_open::OpenTerminals,
     the_outside::Outside,
@@ -398,7 +412,7 @@ pub fn serve(start: &Start) -> Result<(), Problem> {
 /// ```
 async fn serve_until_quiet(start: &Start) -> Result<(), Problem> {
     let doors: Doors = take_doors()?;
-    let reserve: Arc<Reserve> = Arc::new(Reserve::open()?);
+    let reserve: Arc<OpenFileInReserve> = Arc::new(OpenFileInReserve::open()?);
     let around: Arc<Around> = Arc::new(Around {
         person: start.person,
         group_of_the_command: start.group_of_the_command,
@@ -464,8 +478,11 @@ async fn explain_for_a_moment(
     loop {
         tokio::select! {
             asked = doors.for_the_command.accept() => {
-                if let Ok((connection, _)) = asked {
-                    answering.spawn(refuse(connection, format!("the service cannot work: {why}")));
+                if let Ok((mut connection, _)) = asked {
+                    let reason: String = format!("the service cannot work: {why}");
+                    answering.spawn(async move {
+                        refuse(&mut connection, reason, WAITING_LIMIT).await;
+                    });
                 }
             }
             // Taking a connection and letting it go closes it.

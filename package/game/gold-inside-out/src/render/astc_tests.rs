@@ -78,8 +78,8 @@ fn a_sheet_packs_quickly() {
     /// import * as bevyImage from 'bevy/image';
     /// ```
     use bevy::image::*;
-    let sheet = std::fs::read("assets/pictures/colour_0.webp").unwrap();
-    let i = Image::from_buffer(&sheet, ImageType::Extension("webp"), CompressedImageFormats::NONE, true, ImageSampler::Default, Default::default()).unwrap();
+    let sheet = std::fs::read("assets/pictures/colour_0.webp").expect("the picture sheet assets/pictures/colour_0.webp ships with the game");
+    let i = Image::from_buffer(&sheet, ImageType::Extension("webp"), CompressedImageFormats::NONE, true, ImageSampler::Default, Default::default()).expect("the game ships colour_0.webp as a WebP picture Image reads");
     let (w, px) = (i.width() as usize, i.data.unwrap());
     let time = |f: &dyn Fn() -> Vec<u8>| {
         let t = std::time::Instant::now();
@@ -90,7 +90,7 @@ fn a_sheet_packs_quickly() {
     println!("{} blocks in {ms:.0} ms, for a computer in {other:.0} ms", packed.len() / 16);
     assert_eq!(packed.len(), px.len() / 4);
     if let Ok(f) = std::env::var("OUT") {
-        std::fs::write(format!("{f}.raw"), &px).unwrap();
-        std::fs::write(format!("{f}.astc"), &packed).unwrap();
+        std::fs::write(format!("{f}.raw"), &px).expect("OUT names a place this test can write its raw picture");
+        std::fs::write(format!("{f}.astc"), &packed).expect("OUT names a place this test can write its packed picture");
     }
 }

@@ -200,7 +200,7 @@ impl Gunner<'_> {
     }
     /// Harm something in the air at once.
     pub(super) fn strike(&mut self, who: Entity, amount: f32, at: Vec3) {
-        let amount = amount * self.force;
-        self.hits.push(if self.foe { Hit::Plane { who, amount, cause: Cause::Shots } } else { Hit::Foe { who, amount, at, lead: self.lead } });
+        let scaled = amount * self.force;
+        self.hits.push(if self.foe { Hit::Plane { who, amount: scaled, cause: Cause::Shots } } else { Hit::Foe { who, amount: scaled, at, lead: self.lead } });
     }
 }

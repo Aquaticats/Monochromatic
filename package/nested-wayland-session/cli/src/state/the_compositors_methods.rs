@@ -7,7 +7,13 @@
 //! Split out of `state.rs` to keep that file under the code-line limit.
 
 /// The Wayland socket name the constructor hands back.
-use std::ffi::OsString;
+use std::{
+    ffi::OsString,
+    sync::{
+        Arc,
+        atomic::AtomicBool,
+    },
+};
 
 /// Context turns a failed startup step into an error that names the step,
 ///  so the process reports it and exits nonzero instead of panicking.
@@ -47,9 +53,13 @@ use smithay::{
             EventLoop,
             Interest,
             Mode,
+            channel::channel,
             generic::Generic,
         },
-        wayland_server::Display,
+        wayland_server::{
+            Display,
+            ListeningSocket,
+        },
     },
     utils::{
         Logical,
@@ -61,7 +71,6 @@ use smithay::{
         selection::data_device::DataDeviceState,
         shell::xdg::XdgShellState,
         shm::ShmState,
-        socket::ListeningSocketSource,
     },
 };
 
@@ -75,10 +84,17 @@ use super::{
     DEFAULT_REPEAT_RATE,
 };
 
-/// The two event-loop callbacks the listening socket and the display source take.
-use super::wayland_clients::{
-    dispatch_display_clients,
-    on_new_client,
+/// The Wayland accept thread's start and the handoff callback the event loop source takes.
+use super::accepting_wayland_clients::{
+    start_accepting_wayland_clients,
+    take_handed_off_client,
+};
+/// The display source's event-loop callback.
+use super::wayland_clients::dispatch_display_clients;
+/// Error text built only when a startup step fails.
+use crate::lazy_error_text::{
+    failed_error,
+    option_or_error,
 };
 /// Constructors and helpers for the compositor state.
 ///
@@ -224,12 +240,16 @@ impl Compositor {
         // Why:      `render_output` needs it to compute per-frame damage.
         let damage_tracker = OutputDamageTracker::from_output(&pieces.output);
 
+        // Whether a quit request has begun ending the session,
+        // shared by the control server and the Wayland accept thread.
+        let ending: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
+
         // What:     `let socket_name = Self::init_wayland_listener(display, event_loop);`.
         //           Consumes the display (moves it into the client-dispatch source) and
         //           returns the chosen socket name.
         // Why:      Start accepting Wayland client connections; capture the name for the
         //           child's `WAYLAND_DISPLAY`.
-        let socket_name = Self::init_wayland_listener(display, event_loop)?;
+        let socket_name = Self::init_wayland_listener(display, event_loop, Arc::clone(&ending))?;
 
         // What:     `let loop_signal = event_loop.get_signal();`. A handle to stop the
         //           loop later.
@@ -253,6 +273,7 @@ impl Compositor {
         // ```
         return Ok(Self {
             start_time,
+            ending,
             socket_name,
             display_handle: dh,
             space,
@@ -336,15 +357,15 @@ impl Compositor {
     ///  returning the socket name.
     ///
     /// What:
-    ///      `fn init_wayland_listener(display: Display<Compositor>, event_loop:
-    ///           &mut EventLoop<Compositor>) -> Result<OsString>`.
+    ///      `fn init_wayland_listener(display, event_loop, ending) -> Result<OsString>`.
     ///  Private helper;
     ///  consumes the display (moves it into a loop source),
-    ///  returns the chosen socket name.
+    ///  starts the accepting thread that owns the socket,
+    ///  and returns the chosen socket name.
     /// Why:
     ///       Wayland needs two event sources:
-    ///  one accepting new client connections,
-    ///           one dispatching existing clients' requests.
+    ///  the accepting thread that answers a new client whatever the loop does,
+    ///  and the display source that dispatches existing clients' requests.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -353,44 +374,47 @@ impl Compositor {
     fn init_wayland_listener(
         display: Display<Compositor>,
         event_loop: &mut EventLoop<Compositor>,
+        ending: Arc<AtomicBool>,
     ) -> Result<OsString> {
-        // What:     `let source = ListeningSocketSource::new_auto().context(...)?;`.
+        // What:     `let listener = ListeningSocket::bind_auto("wayland", 1..33).context(...)?;`.
         //           Creates a listening Unix socket, auto-picking the next free
         //           `wayland-N` name in `$XDG_RUNTIME_DIR`. `.context(...)?` returns the
         //           failure (no runtime dir) to `run`.
         // Why:      This is the socket the hosted child connects to.
-        let source = ListeningSocketSource::new_auto().context(
+        let listener = ListeningSocket::bind_auto("wayland", 1..33).context(
             "creating the Wayland listening socket wayland-N in XDG_RUNTIME_DIR failed; \
              set XDG_RUNTIME_DIR to an existing directory you can write to, such as /run/user/<your user id>",
         )?;
 
-        // What:     `let socket_name = source.socket_name().to_os_string();`.
-        //           `.socket_name()` borrows the name as `&OsStr`; `.to_os_string()`
-        //           copies it into an owned `OsString`.
-        // Why:      Return an owned name that outlives the source.
-        let socket_name = source.socket_name().to_os_string();
+        // What:     `let socket_name = option_or_error(listener.socket_name(), ...)?.to_os_string();`.
+        //           `.socket_name()` borrows the name as `Option<&OsStr>`;
+        //           `.to_os_string()` copies it into an owned `OsString`.
+        // Why:      Return an owned name that outlives the socket now moved into the accept thread.
+        let socket_name = option_or_error(
+            listener.socket_name(),
+            format_args!("the Wayland listening socket was bound without a socket name"),
+        )?
+        .to_os_string();
 
         // What:     `let handle = event_loop.handle();`. A cloneable handle used to
         //           register sources.
-        // Why:      Needed to insert both sources below.
+        // Why:      Needed to insert the channel source below.
         let handle = event_loop.handle();
 
-        // What:     `handle.insert_source(source, move |stream, _, state| { ... })`.
-        //           Registers the listening socket; the `move` closure takes ownership
-        //           of nothing here but captures by move per calloop's requirement. On
-        //           each new connection it receives the client `stream`, the source
-        //           metadata (`_`, ignored), and `&mut Compositor` (`state`).
-        // Why:      Insert every arriving client into the display with its per-client data.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // handle.insertSource(source, (stream, _, state) => {
-        //   state.displayHandle.insertClient(stream, new ClientState());
-        // });
-        // ```
-        handle
-            .insert_source(source, on_new_client)
-            .expect("failed to register the Wayland listening socket");
+        // What:     `let (sender, channel) = channel::<HandedOffClient>();`.
+        //           A calloop cross-thread channel whose sender the accept thread keeps.
+        // Why:      Every accepted client is inserted into the display on the loop thread.
+        let (sender, channel) = channel::<super::accepting_wayland_clients::HandedOffClient>();
+        let inserted = handle.insert_source(channel, take_handed_off_client);
+        failed_error(
+            inserted,
+            "registering the Wayland client handoff channel failed",
+        )?;
+
+        // What:     `start_accepting_wayland_clients(listener, sender, ending)?;`.
+        //           Spawns the thread that owns the socket and hands each new client over.
+        // Why:      A stuck event loop must not stop the door being opened or a refusal said.
+        start_accepting_wayland_clients(listener, sender, ending)?;
 
         // What:     `handle.insert_source(Generic::new(display, Interest::READ,
         //           Mode::Level), |_, display, state| { ... })`. Wraps the display's

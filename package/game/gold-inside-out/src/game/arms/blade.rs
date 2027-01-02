@@ -293,8 +293,8 @@ impl Blade {
     fn scrapes(terrain: &Terrain, sites: &Sites, up: &Upgrades, at: Vec3, long: f32, want: Option<usize>) -> bool {
         let half = t::SWING_HALF[up.of(Kind::Scythe)[2]].min(170.0);
         return (-7..8).any(|a| {
-            let a = (a as f32 / 7.0 * half).to_radians();
-            let way = Vec2::new(a.sine(), a.cosine());
+            let angle = (a as f32 / 7.0 * half).to_radians();
+            let way = Vec2::new(angle.sine(), angle.cosine());
             return (0..6).any(|k| {
                 let q = at.truncate() + way * (long * (0.45 + 0.11 * k as f32));
                 return at.z < terrain.surface(q) && terrain.site_at(q).is_some_and(|i| return sites.standing(i) && want.is_none_or(|w| return w == i))
@@ -519,10 +519,10 @@ impl Arm for Blade {
     /// ```
     fn post(&self, l: &Look, x: &Target) -> Vec2 {
         if let Some((_, g)) = Self::known(l, x) {
-            let s = l.side_of(x, x.r + 12.0);
-            let s = if g[(s > 0.0) as usize].is_some() { s } else { -s };
-            if let Some((away, mid, _)) = g[(s > 0.0) as usize] {
-                return Vec2::new(x.at.x + s * away, mid);
+            let side = l.side_of(x, x.r + 12.0);
+            let chosen_side = if g[(side > 0.0) as usize].is_some() { side } else { -side };
+            if let Some((away, mid, _)) = g[(chosen_side > 0.0) as usize] {
+                return Vec2::new(x.at.x + chosen_side * away, mid);
             }
         }
         // In from the side, as high as it is. While the arm comes back: away again.
@@ -565,8 +565,8 @@ impl Arm for Blade {
             let d = f.at + f.vel * soon - l.at - l.vel() * soon;
             let up = d.z.arctan2(d.truncate().length()).to_degrees().clamp(-self.cone(l.up), self.cone(l.up));
             // A little inside its reach, to be sure.
-            let s = Swing { tilt: up, long: s.long - 2.0, ..s.clone() };
-            if s.meets(d, f.size * 0.6, Vec3::Y, -s.half, s.half) {
+            let swing = Swing { tilt: up, long: s.long - 2.0, ..s.clone() };
+            if swing.meets(d, f.size * 0.6, Vec3::Y, -swing.half, swing.half) {
                 return Some(Vec3::new(0.0, up.to_radians().cosine(), up.to_radians().sine()));
             }
         }

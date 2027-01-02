@@ -175,8 +175,8 @@ impl Terrain {
                     continue;
                 }
                 let sink = drop * (0.75 + f.give[n] as f32 / 255.0 * 0.9);
-                let v = (f.full[n] as f32 - sink).max(0.0) as u16;
-                let v = v.max(f.left[n]);
+                let dropped = (f.full[n] as f32 - sink).max(0.0) as u16;
+                let v = dropped.max(f.left[n]);
                 self.h[(f.y0 + j) * MAP_W + f.x0 + i] = if k >= 1.0 { f.left[n] } else { v };
             }
         }
@@ -216,7 +216,7 @@ impl Terrain {
         // What lies in it, or is nearly the same, goes along.
         self.skies.retain(|b| {
             let both = [a[0].min(b[0]), a[1].max(b[1]), a[2].min(b[2]), a[3].max(b[3])];
-            let size = |a: &[usize; 4]| return (a[1] - a[0]) * (a[3] - a[2]);
+            let size = |area: &[usize; 4]| return (area[1] - area[0]) * (area[3] - area[2]);
             let along = size(&both) <= size(&a) + size(b) / 2;
             if along {
                 a = both;

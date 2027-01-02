@@ -433,6 +433,9 @@ mod rust_inferred_constants;
 /// Cargo-manifest facts that need no compiler front end.
 #[doc(hidden)]
 pub mod rust_manifest;
+/// Report every listener outside tests that bypasses the shared connection library.
+#[doc(hidden)]
+pub mod rust_only_the_library_takes_connections;
 /// Typed Rust rule selection from validated merged JSONC.
 #[doc(hidden)]
 pub mod rust_rule_settings;

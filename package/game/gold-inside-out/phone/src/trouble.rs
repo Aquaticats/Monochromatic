@@ -179,9 +179,9 @@ fn file() -> Option<PathBuf> {
 fn keep(line: &str) {
     if LINES.fetch_add(1, Relaxed) < 12
         && let Some(f) = file()
-        && let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(f)
+        && let Ok(mut out) = std::fs::OpenOptions::new().create(true).append(true).open(f)
     {
-        let _ = writeln!(f, "{}", line.chars().take(1500).collect::<String>());
+        let _ = writeln!(out, "{}", line.chars().take(1500).collect::<String>());
     }
 }
 
@@ -351,9 +351,9 @@ pub fn over(time: Res<Time<Real>>, chip: Option<Res<RenderAdapterInfo>>, (mut fr
     *frames += 1;
     if *frames == 1
         && let (Some(c), Some(f)) = (&chip, file())
-        && let Ok(mut f) = std::fs::OpenOptions::new().append(true).open(f)
+        && let Ok(mut out) = std::fs::OpenOptions::new().append(true).open(f)
     {
-        let _ = writeln!(f, "Graphics: {} {}", c.name, c.driver_info);
+        let _ = writeln!(out, "Graphics: {} {}", c.name, c.driver_info);
     }
     if !*done && *frames >= 120 && time.elapsed_secs() > 3.0 {
         *done = true;
