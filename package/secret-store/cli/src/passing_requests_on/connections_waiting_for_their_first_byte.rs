@@ -279,7 +279,19 @@ pub enum FirstByte {
     /// ```ts
     /// // { evicted: ack }
     /// ```
-    Evicted(Option<Sender<()>>),
+    Evicted(
+        /// What:
+        ///  The channel that reports the connection's file closed,
+        ///  when the task can still receive it.
+        /// Why:
+        ///  The accept loop waits for that report before looking for a free place.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// // ack | undefined
+        /// ```
+        Option<Sender<()>>,
+    ),
     /// What:
     ///  Reading the socket failed for another reason.
     /// Why:
@@ -289,7 +301,18 @@ pub enum FirstByte {
     /// ```ts
     /// // { problem: Error }
     /// ```
-    Problem(io::Error),
+    Problem(
+        /// What:
+        ///  The input or output error the wait met.
+        /// Why:
+        ///  It is logged so the connection's end can be explained.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// // Error
+        /// ```
+        io::Error,
+    ),
 }
 
 /// What:

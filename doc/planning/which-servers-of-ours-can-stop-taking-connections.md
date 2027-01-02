@@ -112,12 +112,12 @@ active (`package/secret-store/cli/README.md:1-6`).
 
 - All work stuck:
   the doors are served by one task of the multi-thread runtime
-  (`src/being_the_service/from_start_to_end.rs:382-386`,
-  `:428-440`);
+  (`src/being_the_service/from_start_to_end.rs:394-401`,
+  `:439-455`);
   with its workers stuck nothing accepts,
   so clients wait in the systemd-held sockets and hear nothing,
-  and no code of ours sends a greeting (`src/being_the_service/answering_the_command.rs:200-210`).
-  A question whose disk work is held waits in `spawn_blocking` (`src/being_the_service/answering_the_command.rs:202-203`)
+  and no code of ours sends a greeting (`src/being_the_service/answering_the_command.rs:189-226`).
+  A question whose disk work is held waits in `spawn_blocking` (`src/being_the_service/answering_the_command.rs:275`)
   with nothing written until the answer exists.
 - Silent or partial clients:
   every door now waits for a request at most `WAITING_LIMIT` (10 s,
@@ -148,24 +148,36 @@ active (`package/secret-store/cli/README.md:1-6`).
   (`src/signing_in_with_ssh/keys_for_ssh.rs:187-190`).
 - No open file left:
   one accepting task takes all three doors
-  (`src/being_the_service/taking_connections_at_each_door.rs:277-357`)
-  and keeps one descriptor in reserve for the whole service
-  (`:166-240`).
-  On `EMFILE` or `ENFILE` it closes the reserve,
-  accepts one client
-  (`:297-313`,
-  `:319-333`,
-  `:339-353`),
+  (`src/being_the_service/taking_connections_at_each_door.rs:215-263`)
+  and keeps one open file in reserve through `package/open-file-kept-in-reserve/core-rust`
+  (`src/being_the_service/from_start_to_end.rs:412`).
+  On `EMFILE` or `ENFILE` it gives the reserve up,
+  accepts one client,
+  reads a program's request for at most `REFUSED_REQUEST_LIMIT` before writing its refusal
+  (`src/passing_requests_on/the_go_between.rs:342-394`),
   writes one refusal in that door's words
   (JSON `Refused`,
   HTTP `503 Service Unavailable`,
-  SSH `SSH_AGENT_FAILURE`) and opens the reserve again
-  (`src/being_the_service/answering_the_command.rs:277-295`,
-  `src/being_the_service/taking_connections_at_each_door.rs:385-430`).
-  One descriptor is enough because only one accept can use the freed slot at a time;
-  one per door would spend two more descriptors and gain nothing.
+  SSH `SSH_AGENT_FAILURE`),
+  and turns the accepted connection's own number into the next reserve with `dup2` of the file that always stands open,
+  so the number never stands free for another thread's open
+  (`src/being_the_service/taking_connections_at_each_door.rs:327-448`,
+  `package/open-file-kept-in-reserve/core-rust/src/lib.rs:256-344`).
+  When another open took the freed number before the accept,
+  the service wins the reserve back by ending the connection that has not sent a byte longest
+  and telling it why,
+  waiting for its file to close and never waiting for a client to leave
+  (`src/passing_requests_on/connections_waiting_for_their_first_byte.rs:411-468`,
+  `src/being_the_service/taking_connections_at_each_door.rs:280-323`,
+  `src/passing_requests_on/how_busy_it_is.rs:196-224`).
   Other accept errors log a line and sleep 100 ms before asking again
-  (`:442-445`).
+  (`src/being_the_service/taking_connections_at_each_door.rs:527-530`).
+  The control that makes the race happen on purpose is `package/open-file-kept-in-reserve/core-rust/src/lib_tests.rs`
+  (`a_new_client_is_answered_and_the_reserve_survives_when_another_open_takes_the_freed_number`),
+  red with the close,
+  accept,
+  close,
+  open-again sequence and green with the kept number.
 - No further thread:
   the runtime build returns its refusal,
   so the service ends before taking a door
