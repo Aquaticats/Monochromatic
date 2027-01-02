@@ -8,6 +8,19 @@
 //! // package/mvm/cli/src/backend/gcloud/kept-machine-types.ts
 //! ```
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment and home folder.
+///     Its sibling is this process's own value for commands not moved yet.
+/// Why:
+///     The cache folder holding the kept file comes from who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the machine-type record the listing uses.
 /// What:
 ///     `GcloudMachineType` holds a type's name,
@@ -36,7 +49,7 @@ use crate::gcloud::gcloud_list_reading::GcloudMachineType;
 /// import { CACHE_DIR } from '../../config.ts';
 /// ```
 use crate::files_and_records_of_this_computer::clock_and_cache_folders::{
-    cache_dir,
+    cache_dir_for,
     system_clock_ms,
 };
 
@@ -108,11 +121,12 @@ fn from_kept_type(
 /// function keptTypesForWanted({ project, wanted, zones }) { ... }
 /// ```
 pub(crate) fn kept_types_for_wanted(
+    who: &WhoAsked,
     project: &str,
     wanted: &[(String, String)],
     zones: &[String],
 ) -> Option<Vec<GcloudMachineType>> {
-    let cache: std::path::PathBuf = cache_dir()?;
+    let cache: std::path::PathBuf = cache_dir_for(who)?;
     let kept_dir: std::path::PathBuf = cache.join(KEPT_MACHINE_TYPES_DIR_NAME);
     let kept_path: std::path::PathBuf =
         kept_answer_path(kept_dir.as_path(), project, KEPT_SHAPE, "");

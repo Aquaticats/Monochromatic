@@ -100,7 +100,7 @@ pub(super) fn end_machine(
 ) -> Result<Option<String>, String> {
     // What: the note's attempt folder, checked to lie below mvm's folder on the Mac.
     // Why:  clean-up removes only what mvm made under its own root.
-    let folder: String = assert_attempt_folder(note.folder.as_str())?;
+    let folder: String = assert_attempt_folder(&host.who, note.folder.as_str())?;
     // What: the identifier UTM knows the machine by, when the note carries one.
     // Why:  a making note has none and ends only by its folder.
     let uuid: Option<&str> = note.machine_id.as_deref();

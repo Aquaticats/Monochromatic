@@ -62,7 +62,14 @@ pub(super) fn send_over_kept(
     args.push(String::from("-T"));
     args.push(alias.to_owned());
     args.extend_from_slice(words);
-    return run_ssh(&host.settings, args.as_slice(), deadline_ms, folder, input);
+    return run_ssh(
+        &host.who,
+        &host.settings,
+        args.as_slice(),
+        deadline_ms,
+        folder,
+        input,
+    );
 }
 
 /// The words and bounds one direct call uses after the reach probe.
@@ -165,6 +172,7 @@ pub(super) fn send_directly(
 ) -> Result<HostCommandAnswer, HostError> {
     let parts: DirectCallParts = direct_call_parts(host, alias, words, deadline_ms)?;
     let direct: HostSshAnswer = run_ssh(
+        &host.who,
         &host.settings,
         parts.args.as_slice(),
         parts.remaining_ms,

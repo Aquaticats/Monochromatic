@@ -1377,7 +1377,7 @@ fn an_unmount_the_slot_refuses_after_a_persons_lock_went_prints_the_lock_and_the
         "the acts come before the step's own sentence: {said}"
     );
     assert!(
-        said.contains("did not prove the clone absent"),
+        said.contains("could not unmount the worktree"),
         "the step's own sentence is the one a person reads: {said}"
     );
     assert_eq!(

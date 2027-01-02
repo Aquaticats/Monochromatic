@@ -12,6 +12,19 @@
 //! // package/mvm/cli/src/backend/gcloud/remove-template.ts
 //! ```
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment.
+///     Its sibling is this process's own value for commands not moved yet.
+/// Why:
+///     A warning about an incomplete listing uses the caller's logger settings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the thread handle type of the machines listing.
 /// What:
 ///     `JoinHandle` is the handle of a spawned thread;
@@ -181,6 +194,7 @@ pub(crate) fn unprefixed_name(full_name: &str) -> String {
 /// function machinesFromListing(listed, warnings): GcloudMachine[] { if ('error' in listed) throw listed.error; return requireWholeGcloudListing(listed.machines); }
 /// ```
 pub(crate) fn machines_from_listing(
+    who: &WhoAsked,
     listed: Result<MachinesRead, String>,
     warnings: &mut Vec<String>,
 ) -> Result<Vec<GcloudMachine>, SizesAnswer> {
@@ -188,7 +202,7 @@ pub(crate) fn machines_from_listing(
         Ok(found) => found,
         Err(message) => return Err(refused(message)),
     };
-    return match require_whole(&read, warnings) {
+    return match require_whole(who, &read, warnings) {
         Ok(machines) => Ok(machines),
         Err(message) => Err(refused_with_warnings(warnings.as_slice(), message)),
     };
@@ -245,12 +259,13 @@ pub(crate) fn attached_refusal(
 /// async function nothingToRemoveAnswer({ name, project, zones, warnings }): Promise<SizesAnswer> { ... }
 /// ```
 pub(crate) fn nothing_to_remove_answer(
+    who: &WhoAsked,
     name: &str,
     all_disks: &[GcloudDisk],
     machines_listed: Result<MachinesRead, String>,
     warnings: &mut Vec<String>,
 ) -> SizesAnswer {
-    let machines: Vec<GcloudMachine> = match machines_from_listing(machines_listed, warnings) {
+    let machines: Vec<GcloudMachine> = match machines_from_listing(who, machines_listed, warnings) {
         Ok(found) => found,
         Err(answer) => return answer,
     };

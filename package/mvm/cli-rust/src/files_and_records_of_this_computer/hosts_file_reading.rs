@@ -12,18 +12,19 @@
 //! // package/mvm/cli/src/backend/hosts/config.ts
 //! ```
 
-/// Import the environment reader for the hosts-file override and home folder.
+/// Import who asked for a command.
 /// What:
-///     `std::env::var` reads one variable's text value.
-///     Its sibling `var_os` reads a value that need not be UTF-8 text.
+///     `WhoAsked` holds the caller's environment,
+///working folder and home folder.
+///     Its sibling is this process's own value for providers not moved yet.
 /// Why:
-///     `MVM_HOSTS_FILE` and `HOME` name the file and the fallback folder.
+///     Each command reads its hosts file from the caller it serves.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.env.
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::env;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the filesystem reader for the hosts file.
 /// What:
@@ -398,18 +399,23 @@ fn parse_hosts_file(text: &str) -> Result<Vec<HostEntry>, HostsSelection> {
 /// ```ts
 /// function hostsFilePath() { const override = (process.env.MVM_HOSTS_FILE ?? '').trim(); return override === '' ? join(homedir(), '.config/mvm/hosts.jsonc') : resolve(override); }
 /// ```
-fn hosts_file_path() -> Option<PathBuf> {
-    let override_text: String = env::var(HOSTS_FILE_ENV).unwrap_or_default();
-    let trimmed: &str = trim_javascript(override_text.as_str());
+fn hosts_file_path_for(who: &WhoAsked) -> Option<PathBuf> {
+    let override_text: &str = who.environment_text(HOSTS_FILE_ENV).unwrap_or_default();
+    let trimmed: &str = trim_javascript(override_text);
     if !trimmed.is_empty() {
-        return std::path::absolute(Path::new(trimmed)).ok();
+        let override_path: &Path = Path::new(trimmed);
+        if override_path.is_absolute() {
+            return Some(override_path.to_path_buf());
+        }
+        let working_folder: &Path = who.working_folder()?;
+        return Some(working_folder.join(override_path));
     }
-    let home: String = env::var("HOME").ok()?;
+    let home: &str = who.home()?.to_str()?;
     if home.is_empty() {
         return None;
     }
     return Some(
-        Path::new(home.as_str())
+        Path::new(home)
             .join(".config")
             .join("mvm")
             .join("hosts.jsonc"),
@@ -427,8 +433,8 @@ fn hosts_file_path() -> Option<PathBuf> {
 /// ```ts
 /// async function readHostsFile() { ... }
 /// ```
-fn read_hosts_file() -> Result<Vec<HostEntry>, HostsSelection> {
-    let Some(path) = hosts_file_path() else {
+fn read_hosts_file_for(who: &WhoAsked) -> Result<Vec<HostEntry>, HostsSelection> {
+    let Some(path) = hosts_file_path_for(who) else {
         return Err(HostsSelection::HandOver);
     };
     let path_text: String = path.to_string_lossy().into_owned();
@@ -450,24 +456,24 @@ fn read_hosts_file() -> Result<Vec<HostEntry>, HostsSelection> {
     return parse_hosts_file(String::from_utf8_lossy(bytes.as_slice()).as_ref());
 }
 
-/// Pick the hosts one backend call asks.
+/// Pick the hosts one backend call asks for who asked.
 /// What:
-///     `pub(crate) fn select_hosts(backend: &str, host: Option<&str>) -> HostsSelection` answers the named host,
-///     or every host offering the backend when none was named,
+///     `select_hosts_for` reads the hosts file of who asked and answers the named host or every host offering the backend,
 ///     with today's refusals for unknown aliases and missing offerings.
 ///     Its sibling is today's `hostsForBackend` with `askAll: true`.
 /// Why:
-///     A listing asks every host the file names for its backend.
+///     Two commands in one server read their own hosts files and folders.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function hostsForBackend({ askAll: true, backend, host }) { ... }
+/// function hostsForBackendFor(who, backend, host) { ... }
 /// ```
-pub(crate) fn select_hosts(
+pub(crate) fn select_hosts_for(
+    who: &WhoAsked,
     backend: &str,
     host: Option<&str>,
 ) -> HostsSelection {
-    let hosts: Vec<HostEntry> = match read_hosts_file() {
+    let hosts: Vec<HostEntry> = match read_hosts_file_for(who) {
         Ok(entries) => entries,
         Err(outcome) => return outcome,
     };

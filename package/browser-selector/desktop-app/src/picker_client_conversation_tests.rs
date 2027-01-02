@@ -280,7 +280,8 @@ fn converse(server: Scripted) -> (Result<(), String>, usize, Vec<Report>) {
     };
     // `|| ...` is an arrow function without parameters; `&server.address` lends the address.
     let outcome = have_the_picker_shown(&request, || {
-        return connection::connect(&server.address).map_err(|error| return error.to_string());
+        return connection::connect(&server.address, std::time::Duration::from_secs(10))
+            .map_err(|error| return error.to_string());
     });
     server.stop.stop_and_wait();
     // `.iter().count()` reads every value the channel holds until its senders are gone.

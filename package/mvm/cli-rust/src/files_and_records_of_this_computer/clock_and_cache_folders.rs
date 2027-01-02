@@ -8,8 +8,18 @@
 //! // const now = Date.now(); const cache = join(homedir(), '.cache', 'mvm');
 //! ```
 
-/// Import the environment reader for the cache and price-list variables.
-use std::env;
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment and home folder.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     The cache and price-list folders come from the caller's environment and home.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the borrowed and owned path types.
 use std::path::{
@@ -64,13 +74,32 @@ pub(crate) fn system_clock_ms() -> i64 {
 /// }
 /// ```
 pub(crate) fn cache_dir() -> Option<PathBuf> {
-    let home_text: String = env::var("HOME").ok()?;
+    return cache_dir_for(&WhoAsked::of_this_process());
+}
+
+/// Read the account's mvm cache folder of who asked.
+/// What:
+///     `cache_dir_for` answers `$XDG_CACHE_HOME/mvm` when that variable holds an absolute path,
+///     else `$HOME/.cache/mvm`,
+///     and nothing when who asked has no home.
+///     Its sibling `cache_dir` keeps the process value for providers not moved yet.
+/// Why:
+///     Two commands in one server read their own cache folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function cacheDirFor(who) { const home = who.home; const xdg = who.environment.get('XDG_CACHE_HOME') ?? ''; return join(isAbsolute(xdg) ? xdg : join(home, '.cache'), 'mvm'); }
+/// ```
+pub(crate) fn cache_dir_for(who: &WhoAsked) -> Option<PathBuf> {
+    // What: the caller's home folder as text.
+    // Why:  the cache folder stands under it when the XDG variable names no absolute path.
+    let home_text: &str = who.home()?.to_str()?;
     // What: the XDG cache folder when it is an absolute path.
     // Why:  the XDG rules ignore a relative value and fall back to the home folder.
     //
     // In TS you'd write (pseudocode):
     // const xdg = process.env.XDG_CACHE_HOME ?? '';
-    let xdg_cache: String = env::var("XDG_CACHE_HOME").unwrap_or_default();
+    let xdg_cache: &str = who.environment_text("XDG_CACHE_HOME").unwrap_or_default();
     let base: PathBuf = if xdg_cache.starts_with('/') {
         PathBuf::from(xdg_cache)
     } else {
@@ -96,7 +125,28 @@ pub(crate) fn cache_dir() -> Option<PathBuf> {
 /// }
 /// ```
 pub(crate) fn price_lists_dir(cache: &Path) -> PathBuf {
-    let override_text: String = env::var(PRICE_LISTS_DIR_ENV).unwrap_or_default();
+    return price_lists_dir_for(&WhoAsked::of_this_process(), cache);
+}
+
+/// Read the folder holding dated price copies for who asked.
+/// What:
+///     `price_lists_dir_for` answers the caller's `MVM_PRICE_LISTS_DIR` when it names a folder,
+///     else `price-lists` under the cache folder.
+///     Its sibling `price_lists_dir` keeps the process value for providers not moved yet.
+/// Why:
+///     Two commands in one server read their own price-list folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function priceListsDirFor(who, cache) { const override = (who.environment.get('MVM_PRICE_LISTS_DIR') ?? '').trim(); return override !== '' ? override : join(cache, 'price-lists'); }
+/// ```
+pub(crate) fn price_lists_dir_for(
+    who: &WhoAsked,
+    cache: &Path,
+) -> PathBuf {
+    let override_text: &str = who
+        .environment_text(PRICE_LISTS_DIR_ENV)
+        .unwrap_or_default();
     let trimmed: &str = override_text.trim();
     if !trimmed.is_empty() {
         return PathBuf::from(trimmed);
