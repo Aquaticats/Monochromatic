@@ -208,8 +208,8 @@ pub fn materialize_plant_repository(repository: &Path) {
         .join("git-policy")
         .join("cli")
         .join("Cargo.toml");
-    let manifest_text: String = fs::read_to_string(wrapper_manifest.as_path())
-        .expect("fixture wrapper manifest reads");
+    let manifest_text: String =
+        fs::read_to_string(wrapper_manifest.as_path()).expect("fixture wrapper manifest reads");
     let waits_dependency: &str = "[target.'cfg(unix)'.dependencies.waits-logs-and-checksums]\npath = \"../../waits-logs-and-checksums/core-rust\"\n";
     let manifest_with_waits: String = format!("{manifest_text}{waits_dependency}");
     if let Err(error) = fs::write(wrapper_manifest.as_path(), manifest_with_waits.as_bytes()) {
@@ -224,7 +224,10 @@ pub fn materialize_plant_repository(repository: &Path) {
         .join("core-rust");
     let waits_src: PathBuf = waits_crate.join("src");
     if let Err(error) = fs::create_dir_all(waits_src.as_path()) {
-        panic!("create fixture waits crate src {}: {error}", waits_src.display());
+        panic!(
+            "create fixture waits crate src {}: {error}",
+            waits_src.display()
+        );
     }
     for (name, text) in [
         (
