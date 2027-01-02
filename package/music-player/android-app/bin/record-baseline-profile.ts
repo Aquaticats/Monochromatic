@@ -135,10 +135,30 @@ async function startRecording(name: string,): Promise<void> {
   await pause(500,);
 }
 
+/**
+ Longest wait for Android to finish writing one trace.
+ The Search trace was still empty three seconds after its recording had stopped,
+ on a Samsung Galaxy Tab S4 on 2027-01-02.
+ */
+const TRACE_WRITTEN_DEADLINE_MILLISECONDS = 60_000;
+
+/** Waits until Android has written a trace whole: the file holds something and has stopped growing. */
+async function waitUntilWritten(name: string,): Promise<void> {
+  const deadline = Date.now() + TRACE_WRITTEN_DEADLINE_MILLISECONDS;
+  let sizeBefore = 0;
+  while (Date.now() < deadline) {
+    await pause(1000,);
+    const size = Number(shell(`stat -c %s ${guestTrace(name,)}`,).trim(),);
+    if (size > 0 && size === sizeBefore) return;
+    sizeBefore = size;
+  }
+  throw new Error(`Android did not finish writing the ${name} trace; its last size was ${String(sizeBefore,)} bytes.`,);
+}
+
 /** Stops the running recording, waits for the file, and copies it back. */
 async function stopRecording(name: string,): Promise<string> {
   shell(`am profile stop ${APP_ID}`,);
-  await pause(3000,);
+  await waitUntilWritten(name,);
   const hostPath = join(traceDirectory(), `${name}.hrf`,);
   const serial = process.env.ANDROID_SERIAL;
   const pullArgs = serial === undefined
