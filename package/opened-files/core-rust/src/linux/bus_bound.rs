@@ -8,7 +8,21 @@
 //! every connect and every call races the zruntime timer of the calling thread,
 //! and every connection also carries `method_timeout`,
 //! so a call ends in `ErrorKind::TimedOut` at the same bound.
+//! A runtime that cannot start the helper thread which keeps a connection answering
+//! ends the step with an error instead of a panic.
 
+/// Imports the type under which a caught panic's payload arrives.
+/// What:
+///     `Any` lets a value of unknown type be checked for the type it really has.
+/// Why:
+///     A caught panic carries either a borrowed text or an owned `String`,
+///     and the error a start answers names the text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `unknown`, checked with `typeof`.
+/// ```
+use std::any::Any;
 /// Imports the future trait that a bounded step drives to completion.
 /// What:
 ///     `Future` is a value that is awaited and later resolves to a value or an error.
@@ -35,6 +49,22 @@ use std::future::Future;
 use std::io::{
     Error as IoError,
     ErrorKind,
+};
+/// Imports the panic catcher and the wrapper that lets it hold any closure.
+/// What:
+///     `catch_unwind` runs a closure and hands back its answer or the panic it raised;
+///     `AssertUnwindSafe` states that catching the panic leaves no state the caller reuses unsafely.
+/// Why:
+///     zruntime's helper thread start panics when the system gives it no thread,
+///     and a start must answer alone within its bound instead of ending the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// try { return work(); } catch (error) { return error; }
+/// ```
+use std::panic::{
+    AssertUnwindSafe,
+    catch_unwind,
 };
 /// Imports the length of time that bounds each step.
 /// What:
@@ -145,6 +175,86 @@ pub(crate) async fn within<T>(
 }
 
 /// What:
+///     `panic_text` reads the text the caught panic carries.
+/// Why:
+///     The error a start answers keeps the runtime's own words about what it could not start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function panicText(payload: unknown): string { return typeof payload === 'string' ? payload : String(payload); }
+/// ```
+fn panic_text(payload: &(dyn Any + Send)) -> &str {
+    // What:     `downcast_ref::<&str>()` checks for a borrowed text and lends it, or yields nothing.
+    // Why:      Most panics carry a literal message, as the runtime's missing thread does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const borrowed = typeof payload === 'string' ? payload : undefined;
+    // ```
+    if let Some(text) = payload.downcast_ref::<&str>() {
+        return text;
+    }
+    // What:     `downcast_ref::<String>()` checks for an owned text,
+    //           the result of a formatted panic message.
+    // Why:      A formatted message is owned and does not arrive as a borrowed text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const owned = payload instanceof Error ? payload.message : undefined;
+    // ```
+    if let Some(text) = payload.downcast_ref::<String>() {
+        return text.as_str();
+    }
+    // What:     A text when the panic carried neither form.
+    // Why:      The error needs some words, and this names the one case left.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return 'a panic without a text';
+    // ```
+    return "a panic without a text";
+}
+
+/// What:
+///     `answered` runs `work` to completion on this thread with `zbus::block_on`,
+///     answering its result or an error when a panic interrupted it.
+/// `T` is whatever the step answers.
+/// Why:
+///     zruntime starts the helper thread that keeps a connection answering between calls with an `.expect`,
+///     so the system giving it no further thread panics the start.
+///     The start answers with an error instead and goes on alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function answered<T>(work: Promise<T>): T | Error { try { return blockOn(work); } catch (error) { return error; } }
+/// ```
+fn answered<T>(work: impl Future<Output = zbus::Result<T>>) -> zbus::Result<T> {
+    // What:     `catch_unwind` runs the block_on call inside the closure and catches any panic.
+    // Why:      The panic value is turned into the error the caller logs before going on alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const outcome = catchUnwind(() => blockOn(work));
+    // ```
+    let outcome = catch_unwind(AssertUnwindSafe(move || return zbus::block_on(work)));
+    // What:     `match` returns a finished step or wraps the caught panic's text in `zbus::Error::Failure`.
+    // Why:      Every caller of `step` and `connect` handles that one error shape.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (outcome.ok) return outcome.value;
+    // throw new Error(`the D-Bus connection could not start the thread that keeps it answering: ${panicText(outcome.error)}`);
+    // ```
+    return match outcome {
+        Ok(result) => result,
+        Err(payload) => Err(zbus::Error::Failure(format!(
+            "the D-Bus connection could not start the thread that keeps it answering: {}",
+            panic_text(payload.as_ref())
+        ))),
+    };
+}
+
+/// What:
 ///     `step` runs `work` to completion on the calling thread,
 ///     ending it with a `TimedOut` error after `bound`.
 /// Why:
@@ -152,7 +262,8 @@ pub(crate) async fn within<T>(
 ///     `zbus::block_on` returns only when its future does.
 ///
 /// # Errors
-/// As `within`.
+/// As `within`,
+/// or a failure when the runtime's helper thread could not be started.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -162,14 +273,14 @@ pub(crate) fn step<T>(
     bound: Duration,
     work: impl Future<Output = zbus::Result<T>>,
 ) -> zbus::Result<T> {
-    // What:     `zbus::block_on` drives the runtime on this thread until the bounded future resolves.
+    // What:     `answered` drives `within(bound, work)` on this thread and catches a panic at its end.
     // Why:      A synchronous caller gets the value or the error without an async runtime of its own.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return blockOn(within(bound, work));
+    // return answered(within(bound, work));
     // ```
-    return zbus::block_on(within(bound, work));
+    return answered(within(bound, work));
 }
 
 /// What:
@@ -191,12 +302,13 @@ pub(crate) fn connect(
     builder: Builder<'_>,
     bound: Duration,
 ) -> zbus::Result<Connection> {
-    // What:     `builder.method_timeout(bound).build()` is the async connect with the reply bound set.
-    // Why:      A later call on this connection that waits for a reply times out at the same bound.
+    // What:     `answered` drives the bounded build on this thread and catches a panic at its end.
+    // Why:      A later call on this connection that waits for a reply times out at the same bound,
+    //           and a refused helper thread becomes an error this start goes on alone after.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return blockOn(within(bound, builder.withMethodTimeout(bound).build()));
+    // return answered(within(bound, builder.withMethodTimeout(bound).build()));
     // ```
-    return zbus::block_on(within(bound, builder.method_timeout(bound).build()));
+    return answered(within(bound, builder.method_timeout(bound).build()));
 }
