@@ -9,6 +9,22 @@
 //! // create.ts and beam-command-runner.ts: one call with a deadline and an abort signal.
 //! ```
 
+/// Import who asked for this command and its ending request.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+///     working folder and ending request.
+///     Its sibling is the library's `AskedToEnd`,
+/// which holds the ending request alone.
+/// Why:
+///     A started program gets the caller's environment and working folder,
+///     and its wait watches that caller's ending request rather than this process's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the standard-input and stream kinds.
 /// What:
 ///     `Stdio::null` gives the child an empty input and `Stdio::piped` opens a stream.
@@ -58,9 +74,10 @@ use super::waiting_for_a_started_program::{
 /// Run one program with its words,
 /// a deadline and the ending signal that may end it first.
 /// What:
-///     `pub(crate) fn run_program_ending_on_a_signal` starts `executable` with `leading` and `args`,
+///     `pub(crate) fn run_program_ending_on_a_signal` starts `executable` with `leading` and `args`
+///     in who asked's environment and working folder,
 ///     gives it no input and reads both output streams,
-///     waits with the deadline and the ending signal,
+///     waits with the deadline and who asked's ending signal,
 ///     and answers the wait's kept output and ending signal,
 ///     or the operating system's start error.
 ///     Its sibling is today's `runPodman` with an abort signal.
@@ -69,9 +86,10 @@ use super::waiting_for_a_started_program::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function runProgramEndingOnASignal(executable, leading, args, deadlineMs): Promise<WaitAnswer> { ... }
+/// async function runProgramEndingOnASignal(who, executable, leading, args, deadlineMs): Promise<WaitAnswer> { ... }
 /// ```
 pub(crate) fn run_program_ending_on_a_signal(
+    who: &WhoAsked,
     executable: &str,
     leading: &[String],
     args: &[&str],
@@ -87,6 +105,15 @@ pub(crate) fn run_program_ending_on_a_signal(
     let mut command: Command = Command::new(executable);
     command.args(leading);
     command.args(args);
+    // What: this command's own environment rather than this process's.
+    // Why:  a server starts each command's program with that caller's environment.
+    command.env_clear();
+    command.envs(who.environment_entries().iter());
+    // What: this command's working folder when one is known.
+    // Why:  relative paths passed to the program resolve against the caller's folder.
+    if let Some(folder) = who.working_folder() {
+        command.current_dir(folder);
+    }
     command.stdin(Stdio::null());
     command.stdout(Stdio::piped());
     command.stderr(Stdio::piped());
@@ -145,7 +172,7 @@ pub(crate) fn run_program_ending_on_a_signal(
             waited,
             child_number,
             Some(deadline_ms),
-            true,
+            Some(who),
         )
         .await);
     });

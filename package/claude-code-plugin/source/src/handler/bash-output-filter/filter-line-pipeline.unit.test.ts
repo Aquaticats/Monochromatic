@@ -16,14 +16,21 @@ import {
 import { join, } from 'node:path';
 
 import {
-  CWD_PREFIX,
   DEDUP_THRESHOLD,
-  HOME_DIR,
   MAX_LINE_LENGTH,
   MAX_REPEATED_CHARS,
   PATH_PREFIX_ABSENT,
+  pathCollapseContextOf,
 } from './filter-patterns.ts';
 import { filterOutput, } from './filter-line-pipeline.ts';
+
+/**
+ Path context of this test process, the folder and home the filter reads.
+ */
+const PATH_CONTEXT = await pathCollapseContextOf({
+  cwd: process.cwd(),
+  ...(process.env.HOME === undefined ? {} : { home: process.env.HOME, }),
+},);
 
 await describe({
   name: filterOutput.name,
@@ -31,7 +38,7 @@ await describe({
     it({
       name: 'returns the empty string for empty input',
       fn: async () => {
-        expect(filterOutput('',),).toBe('',);
+        expect(filterOutput({ input: '', context: PATH_CONTEXT }),).toBe('',);
       },
     },),
     it({
@@ -46,7 +53,7 @@ await describe({
             return 'hello';
           },
         ).join('\n',);
-        expect(filterOutput(repeated,),).toBe(repeated,);
+        expect(filterOutput({ input: repeated, context: PATH_CONTEXT }),).toBe(repeated,);
       },
     },),
     it({
@@ -61,14 +68,14 @@ await describe({
             return 'hello';
           },
         ).join('\n',);
-        expect(filterOutput(repeated,),)
+        expect(filterOutput({ input: repeated, context: PATH_CONTEXT }),)
           .toBe(`hello (x${String(DEDUP_THRESHOLD,)} repeated lines)`,);
       },
     },),
     it({
       name: 'keeps a single occurrence of a line',
       fn: async () => {
-        expect(filterOutput('hello',),).toBe('hello',);
+        expect(filterOutput({ input: 'hello', context: PATH_CONTEXT }),).toBe('hello',);
       },
     },),
     it({
@@ -78,14 +85,14 @@ await describe({
          Blank run exactly at the collapse threshold.
          */
         const blankRun = '\n'.repeat(DEDUP_THRESHOLD - 1,);
-        expect(filterOutput(blankRun,),)
+        expect(filterOutput({ input: blankRun, context: PATH_CONTEXT }),)
           .toBe(` (x${String(DEDUP_THRESHOLD,)} repeated lines)`,);
       },
     },),
     it({
       name: 'keeps a run that is interrupted before the threshold',
       fn: async () => {
-        expect(filterOutput('a\na\nb\na\na',),).toBe('a\na\nb\na\na',);
+        expect(filterOutput({ input: 'a\na\nb\na\na', context: PATH_CONTEXT }),).toBe('a\na\nb\na\na',);
       },
     },),
     it({
@@ -114,7 +121,7 @@ await describe({
             },
           ),
         ].join('\n',);
-        expect(filterOutput(twoRuns,),)
+        expect(filterOutput({ input: twoRuns, context: PATH_CONTEXT }),)
           .toBe(`${marker('a',)}\n${marker('b',)}`,);
       },
     },),
@@ -131,7 +138,7 @@ await describe({
             return ' create mode 100644 foo.ts';
           },
         ).join('\n',);
-        expect(filterOutput(`${noiseRun}\nreal output`,),)
+        expect(filterOutput({ input: `${noiseRun}\nreal output`, context: PATH_CONTEXT }),)
           .toBe('real output',);
       },
     },),
@@ -139,14 +146,15 @@ await describe({
       name: 'trims trailing whitespace before comparing lines',
       fn: async () => {
         expect(
-          filterOutput(
-            Array.from(
+          filterOutput({
+            input: Array.from(
               { length: DEDUP_THRESHOLD, },
               function paddedLine(): string {
                 return 'hello   ';
               },
             ).join('\n',),
-          ),
+            context: PATH_CONTEXT,
+          },),
         ).toBe(`hello (x${String(DEDUP_THRESHOLD,)} repeated lines)`,);
       },
     },),
@@ -157,29 +165,29 @@ await describe({
          Single output line one character over the truncation limit.
          */
         const overLong = 'x'.repeat(MAX_LINE_LENGTH + 1,);
-        expect(filterOutput(overLong,),)
+        expect(filterOutput({ input: overLong, context: PATH_CONTEXT }),)
           .toBe(`${'x'.repeat(MAX_LINE_LENGTH,)}... [${String(MAX_LINE_LENGTH + 1,)} chars]`,);
       },
     },),
     it({
       name: 'collapses a line-initial working-directory path',
       fn: async () => {
-        if (CWD_PREFIX === PATH_PREFIX_ABSENT) {
+        if (PATH_CONTEXT.cwdPrefix === PATH_PREFIX_ABSENT) {
           // Nothing to collapse here; the filter must then pass the line through.
-          expect(filterOutput('/repo/src/index.ts',),).toBe('/repo/src/index.ts',);
+          expect(filterOutput({ input: '/repo/src/index.ts', context: PATH_CONTEXT }),).toBe('/repo/src/index.ts',);
           return;
         }
-        expect(filterOutput(`${CWD_PREFIX}src/index.ts`,),).toBe('src/index.ts',);
+        expect(filterOutput({ input: `${PATH_CONTEXT.cwdPrefix}src/index.ts`, context: PATH_CONTEXT }),).toBe('src/index.ts',);
       },
     },),
     it({
       name: 'collapses a line-initial home path',
       fn: async () => {
-        if (HOME_DIR === PATH_PREFIX_ABSENT) {
-          expect(filterOutput('/elsewhere/notes.md',),).toBe('/elsewhere/notes.md',);
+        if (PATH_CONTEXT.homePrefix === PATH_PREFIX_ABSENT) {
+          expect(filterOutput({ input: '/elsewhere/notes.md', context: PATH_CONTEXT }),).toBe('/elsewhere/notes.md',);
           return;
         }
-        expect(filterOutput(`${HOME_DIR}/notes.md`,),).toBe('~/notes.md',);
+        expect(filterOutput({ input: `${PATH_CONTEXT.homePrefix}/notes.md`, context: PATH_CONTEXT }),).toBe('~/notes.md',);
       },
     },),
     it({
@@ -189,7 +197,7 @@ await describe({
          Run of a non-word character long enough for the character collapse.
          */
         const separator = '='.repeat(MAX_LINE_LENGTH,);
-        expect(filterOutput(separator,),)
+        expect(filterOutput({ input: separator, context: PATH_CONTEXT }),)
           .toBe(`${'='.repeat(MAX_REPEATED_CHARS,)} (x${String(MAX_LINE_LENGTH,)} repeated characters)`,);
       },
     },),

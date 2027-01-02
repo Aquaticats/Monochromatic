@@ -1,9 +1,9 @@
 //! What:
 //!  Every release call that replaces this process with another program puts back the action this process had for
 //!  `SIGPIPE` when the replacement fails,
-//!  in the wrapper and in the program library it starts programs through
-//!  (`package/starting-and-watching-programs/core-rust`),
-//!  which holds the replacements the wrapper asks for.
+//!  in the wrapper and in the libraries it starts programs through
+//!  (`package/starting-and-watching-programs/core-rust` and `package/server-life/core-rust`),
+//!  which hold the replacements the wrapper asks for.
 //! Why:
 //!  `Command::exec` returns only when nothing was replaced,
 //!  and before it tries it sets `SIGPIPE` to the kernel's default in the process that called it,
@@ -54,6 +54,18 @@ use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
 const THE_PROGRAM_LIBRARY_SOURCES: &str = "../../../starting-and-watching-programs/core-rust/src";
 
 /// What:
+///  The sources of the server life library,
+///  from this crate's `src`.
+/// Why:
+///  The detached server start that replaces a process with the server lives there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_SERVER_LIFE_SOURCES = '../../../server-life/core-rust/src';
+/// ```
+const THE_SERVER_LIFE_SOURCES: &str = "../../../server-life/core-rust/src";
+
+/// What:
 ///  The release sources of the program library,
 ///  each as a path below `root`,
 ///  which is this crate's `src`.
@@ -68,13 +80,15 @@ const THE_PROGRAM_LIBRARY_SOURCES: &str = "../../../starting-and-watching-progra
 /// function programLibrarySources(root: string): string[]
 /// ```
 fn program_library_sources(root: &Path) -> Result<Vec<String>, String> {
-    let library: PathBuf = root.join(THE_PROGRAM_LIBRARY_SOURCES);
     let mut found: Vec<String> = Vec::new();
-    for path in discover(library.as_path())? {
-        if path.ends_with("_tests.rs") || path.ends_with("test_support.rs") {
-            continue;
+    for sources in [THE_PROGRAM_LIBRARY_SOURCES, THE_SERVER_LIFE_SOURCES] {
+        let library: PathBuf = root.join(sources);
+        for path in discover(library.as_path())? {
+            if path.ends_with("_tests.rs") || path.ends_with("test_support.rs") {
+                continue;
+            }
+            found.push(format!("{sources}/{path}"));
         }
-        found.push(format!("{THE_PROGRAM_LIBRARY_SOURCES}/{path}"));
     }
     return Ok(found);
 }

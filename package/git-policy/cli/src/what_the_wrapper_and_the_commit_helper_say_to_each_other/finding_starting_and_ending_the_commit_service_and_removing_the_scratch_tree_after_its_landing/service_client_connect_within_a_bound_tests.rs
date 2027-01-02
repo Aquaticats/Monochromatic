@@ -16,6 +16,28 @@ use std::time::Instant;
 /// so a broken bound fails it instead of holding the run.
 const PATIENCE: Duration = Duration::from_secs(60);
 
+/// What:
+///  How long this thread has run on a processor so far,
+///  or zero where the kernel does not say so.
+/// Why:
+///  A wait that asks again and again keeps a processor busy,
+///  which the clock on the wall does not show.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const processorTime = () => process.cpuUsage().user;
+/// ```
+fn processor_time_of_this_thread() -> Duration {
+    // The first word of `schedstat` is the time on a processor in nanoseconds; only Linux has the file.
+    let text: String = std::fs::read_to_string("/proc/thread-self/schedstat").unwrap_or_default();
+    let nanoseconds: u64 = text
+        .split_whitespace()
+        .next()
+        .and_then(|word| return word.parse().ok())
+        .unwrap_or(0);
+    return Duration::from_nanos(nanoseconds);
+}
+
 /// A directory whose path is short enough for a socket name.
 fn short_directory(name: &str) -> std::path::PathBuf {
     let home: std::path::PathBuf =
@@ -51,7 +73,7 @@ struct FullQueue {
     _held: Vec<std::os::unix::net::UnixStream>,
     /// The listener itself,
     /// which is what the queue belongs to.
-    _listener: UnixListener,
+    listener: UnixListener,
 }
 
 impl Drop for FullQueue {
@@ -130,7 +152,7 @@ fn a_full_queue(name: &str) -> FullQueue {
         directory,
         socket,
         _held: held,
-        _listener: listener,
+        listener,
     };
 }
 
@@ -173,10 +195,16 @@ fn a_socket_that_accepts_takes_the_connection() {
 fn a_queue_nothing_accepts_ends_the_wait_at_its_bound() {
     let full: FullQueue = a_full_queue("full-queue");
     let given: Duration = Duration::from_millis(200);
+    let busy_before: Duration = processor_time_of_this_thread();
     let began: Instant = Instant::now();
     let refused: std::io::Result<std::os::unix::net::UnixStream> =
         connect_within_for(&Bind::Path(full.socket.clone()), given);
     let took: Duration = began.elapsed();
+    let busy: Duration = processor_time_of_this_thread().saturating_sub(busy_before);
+    assert!(
+        busy < given / 4,
+        "the wait sleeps while the queue is full, and used {busy:?} of a processor in {given:?}"
+    );
     let error: std::io::Error = refused.expect_err("a queue nothing accepts takes no connection");
     assert_eq!(
         error.kind(),
@@ -199,6 +227,62 @@ fn a_queue_nothing_accepts_ends_the_wait_at_its_bound() {
     assert!(
         words.contains("took no connection within 200 ms"),
         "the failure names the wait: {words}"
+    );
+}
+
+/// What:
+///  A connect into a full queue that is given room while it waits takes the connection at once.
+/// Why:
+///  The kernel wait must wake when the listener accepts one connection,
+///  and must not spend a processor while the queue stays full.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const waiting = connectWithinFor(address, 2_000); // waits
+/// acceptOneConnection(); // room comes
+/// await waiting; // connected at once, with no processor spent waiting
+/// ```
+#[test]
+fn a_connect_takes_the_connection_when_room_comes_while_it_waits() {
+    let full: FullQueue = a_full_queue("room-comes");
+    let given: Duration = Duration::from_secs(2);
+    let (sender, receiver) = std::sync::mpsc::channel();
+    let socket: std::path::PathBuf = full.socket.clone();
+    let waiting = std::thread::spawn(move || {
+        let busy_before: Duration = processor_time_of_this_thread();
+        let began: Instant = Instant::now();
+        let outcome: std::io::Result<()> =
+            connect_within_for(&Bind::Path(socket), given).map(|_connected| ());
+        let busy: Duration = processor_time_of_this_thread().saturating_sub(busy_before);
+        let _sent = sender.send((outcome, busy, began.elapsed()));
+    });
+    // The queue is full, so the connect waits; pause so it is waiting before the listener makes room.
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(
+        matches!(
+            receiver.try_recv(),
+            Err(std::sync::mpsc::TryRecvError::Empty)
+        ),
+        "the connect waits while the queue is full"
+    );
+    let room: Instant = Instant::now();
+    let _accepted = full
+        .listener
+        .accept()
+        .expect("the listener accepts one connection and frees a slot");
+    let (outcome, busy, waited) = receiver
+        .recv_timeout(PATIENCE)
+        .expect("the connect ends once room comes");
+    let after_room: Duration = room.elapsed();
+    waiting.join().expect("the connect thread ends");
+    outcome.expect("the connect succeeds once room comes");
+    assert!(
+        after_room < Duration::from_secs(1),
+        "the connect takes the room it is given at once: {after_room:?}"
+    );
+    assert!(
+        busy < Duration::from_millis(50),
+        "the wait sleeps while the queue is full, and used {busy:?} of a processor in {waited:?}"
     );
 }
 

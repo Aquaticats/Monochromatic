@@ -272,7 +272,7 @@ pub fn run_capped(
     // ```
     let mut command: Command = vetted.command();
     command.args(arguments);
-    mark_start(&mut command, StartMode::Spawn, name);
+    mark_start(&mut command, StartMode::Spawn, name, crate::own_identity());
     // What:     `streams_in_flight(capped)` gives each stream the decision capped a pipe of the shadow's own, and gives
     // the other stream the caller's descriptor unchanged.
     // Why:      A stream the cap does not count must reach the caller as the tool wrote it,

@@ -93,10 +93,8 @@ use pnpm_shadow::constants::{
     SHADOWED_NAME,
 };
 /// The path lookup and the built program's versioned identity.
-use pnpm_shadow::shadow_identity::{
-    own_identity,
-    shadow_behind,
-};
+use pnpm_shadow::own_identity;
+use pnpm_shadow::shadow_identity::shadow_behind;
 /// Imports the file-system module,
 /// which opens the program a test holds open for writing and reads the mode of another.
 /// Why:

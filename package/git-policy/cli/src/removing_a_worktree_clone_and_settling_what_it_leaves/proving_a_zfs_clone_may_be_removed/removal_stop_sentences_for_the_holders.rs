@@ -49,7 +49,7 @@ pub(super) fn the_holders_sentence(stop: &RemovalStop) -> String {
 /// ```
 pub(super) fn the_holder_the_handler_named(said: &str) -> String {
     return format!(
-        "The root handler found another mount of the clone before its first mount call. The handler stopped and the clone stays at its slot.\n{said}\nCheck which job keeps the mount. Let it finish or save its work and stop it, then run the removal again. With two forces the removal can end tasks selected by a fresh scan. Unsaved work can be lost. If a private mount remains, even two forces stop here."
+        "The root handler found another mount of the worktree before its first mount call. The handler stopped and the worktree stays where it is.\n{said}\nCheck which program keeps the mount. Let it finish or save its work and stop it, then run the removal again. With two forces the removal can end programs selected by a fresh scan. Unsaved work can be lost. If a private mount remains, even two forces stop here."
     );
 }
 

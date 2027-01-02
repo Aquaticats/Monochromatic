@@ -11,18 +11,19 @@
 //! // package/mvm/cli/src/backend/gcloud/gcloud-access-token.ts and gcloud-configuration.ts
 //! ```
 
-/// Import the environment reader for the local test API address.
+/// Import who asked for a command.
 /// What:
-///     `std::env::var` reads one variable's text value.
-///     Its sibling `var_os` reads a value that need not be UTF-8 text.
+///     `WhoAsked` holds the caller's environment and home folder.
+///     Its sibling is this process's own value for commands not moved yet.
 /// Why:
-///     The local test API address comes from the same variable today's program reads.
+///     The local API address,
+/// token database folder and the gcloud command come from who asked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.env.
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::env;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the shared synchronous mutex and reference-counted pointer for the token pool.
 /// What:
@@ -129,9 +130,11 @@ use crate::gcloud::gcloud_configuration::{
     read_gcloud_core_configuration,
 };
 
-/// Import the shared bounded program runner.
+/// Import the shared bounded program runner for who asked.
 /// What:
-///     `run_program` starts a program with its words and optional deadline and answers its streams and status.
+///     `run_program_for` starts a program with who asked's environment and folder,
+/// its words and optional deadline,
+/// and answers its streams and status.
 ///     Its sibling is today's `spawn`,
 /// which trims and raises typed errors.
 /// Why:
@@ -141,7 +144,7 @@ use crate::gcloud::gcloud_configuration::{
 /// ```ts
 /// import { runProviderCommand } from '../run-provider-command.ts';
 /// ```
-use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::run_program;
+use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::run_program_for;
 
 /// Import the RFC 3339 moment parser for a stored token expiry.
 /// What:
@@ -277,6 +280,8 @@ pub(crate) struct GcloudReadContext {
     pub(crate) deadline_at_ms: i64,
     /// Whether requests go to a local test server.
     pub(crate) local: bool,
+    /// The asker whose environment and folder the token command runs with.
+    who: WhoAsked,
     /// The current token and every token used by this read.
     state: Arc<Mutex<TokenState>>,
 }
@@ -308,6 +313,7 @@ impl GcloudReadContext {
             deadline_ms,
             deadline_at_ms: system_clock_ms() + i64::try_from(deadline_ms).unwrap_or(i64::MAX),
             local: self.local,
+            who: self.who.clone(),
             state: Arc::clone(&self.state),
         };
     }
@@ -379,7 +385,7 @@ impl GcloudReadContext {
         let token: String = if self.local {
             GCLOUD_LOCAL_TEST_TOKEN.to_owned()
         } else {
-            gcloud_print_access_token()?
+            gcloud_print_access_token(&self.who)?
         };
         state.token = Some(token.clone());
         if !state.used.iter().any(|used| return used == &token) {
@@ -397,10 +403,11 @@ impl GcloudReadContext {
 /// function positiveVariable(name: string, fallback: number): number { ... }
 /// ```
 pub(crate) fn positive_milliseconds(
+    who: &WhoAsked,
     variable: &str,
     fallback: u64,
 ) -> u64 {
-    let raw: String = env::var(variable).unwrap_or_default();
+    let raw: &str = who.environment_text(variable).unwrap_or_default();
     let parsed: Result<u64, _> = raw.trim().parse::<u64>();
     return match parsed {
         Ok(value) if value > 0 => value,
@@ -480,10 +487,14 @@ fn http_agent() -> Agent {
 /// ```ts
 /// function readContext(deadlineMs: number): ReadContext | undefined { ... }
 /// ```
-pub(crate) fn read_context(deadline_ms: u64) -> Option<GcloudReadContext> {
+pub(crate) fn read_context(
+    deadline_ms: u64,
+    who: &WhoAsked,
+) -> Option<GcloudReadContext> {
     // What: the trimmed local API address, empty when unset.
     // Why:  an empty address names Google's real API.
-    let api_url: String = env::var(GCLOUD_COMPUTE_API_URL_ENV)
+    let api_url: String = who
+        .environment_text(GCLOUD_COMPUTE_API_URL_ENV)
         .unwrap_or_default()
         .trim()
         .to_owned();
@@ -498,7 +509,7 @@ pub(crate) fn read_context(deadline_ms: u64) -> Option<GcloudReadContext> {
         (
             String::from(COMPUTE_API_URL),
             false,
-            initial_access_token()?,
+            initial_access_token(who)?,
         )
     };
     // What: the token record with its first token remembered for redaction.
@@ -513,6 +524,7 @@ pub(crate) fn read_context(deadline_ms: u64) -> Option<GcloudReadContext> {
         deadline_ms,
         deadline_at_ms: system_clock_ms() + i64::try_from(deadline_ms).unwrap_or(i64::MAX),
         local,
+        who: who.clone(),
         state,
     });
 }
@@ -530,17 +542,17 @@ pub(crate) fn read_context(deadline_ms: u64) -> Option<GcloudReadContext> {
 /// ```ts
 /// async function firstToken() { const { account } = await readGcloudCoreConfiguration(); return readGcloudCachedAccessToken({ account }).token ?? await runGcloudPrintAccessToken(); }
 /// ```
-fn initial_access_token() -> Option<String> {
+fn initial_access_token(who: &WhoAsked) -> Option<String> {
     // What: the account gcloud is configured with, empty when config cannot be read.
     // Why:  today's cached token row is keyed by that account.
-    let account: String = match read_gcloud_core_configuration() {
+    let account: String = match read_gcloud_core_configuration(who) {
         Some(configuration) => configuration.account,
         None => String::new(),
     };
-    if let Some(token) = cached_access_token(account.as_str(), system_clock_ms()) {
+    if let Some(token) = cached_access_token(account.as_str(), system_clock_ms(), who) {
         return Some(token);
     }
-    return gcloud_print_access_token();
+    return gcloud_print_access_token(who);
 }
 
 /// Read gcloud's cached access token from its read-only token database.
@@ -561,13 +573,14 @@ fn initial_access_token() -> Option<String> {
 fn cached_access_token(
     account: &str,
     now_ms: i64,
+    who: &WhoAsked,
 ) -> Option<String> {
     if account.is_empty() {
         return None;
     }
     // What: gcloud's configuration folder, or nothing when HOME is unset.
     // Why:  the token database sits there.
-    let folder: std::path::PathBuf = gcloud_configuration_folder()?;
+    let folder: std::path::PathBuf = gcloud_configuration_folder(who)?;
     // What: the token database path.
     // Why:  SQLite opens this file without writing a journal.
     let path: std::path::PathBuf = folder.join("access_tokens.db");
@@ -672,10 +685,11 @@ fn token_expiry_ms(value: ValueRef<'_>) -> Option<i64> {
 /// ```ts
 /// async function runGcloudPrintAccessToken(): Promise<string> { ... }
 /// ```
-fn gcloud_print_access_token() -> Option<String> {
+fn gcloud_print_access_token(who: &WhoAsked) -> Option<String> {
     // What: the command's answer, or its start failure.
     // Why:  the shared runner bounds it and captures both streams.
-    let answer = run_program(
+    let answer = run_program_for(
+        who,
         "gcloud",
         &[],
         &["auth", "print-access-token"],

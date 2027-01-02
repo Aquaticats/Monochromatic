@@ -101,6 +101,7 @@ fn changed_paths_of<G: GitQueries + ?Sized>(
         &[
             "diff",
             "--name-only",
+            "-z",
             "--no-renames",
             base.as_str(),
             commit,
@@ -114,12 +115,11 @@ fn changed_paths_of<G: GitQueries + ?Sized>(
         ));
     }
     // What: the changed paths Git printed.
-    // Why:  blank lines name no file.
+    // Why:  empty entries name no file.
     let mut changed_paths: Vec<String> = Vec::new();
-    for line in diff_outcome.stdout.lines() {
-        // What: one path without surrounding whitespace.
-        // Why:  Git prints one path per line.
-        let path: &str = line.trim();
+    for path in diff_outcome.stdout.split('\0') {
+        // What: one path as Git prints it.
+        // Why:  NUL separators keep spaces in a file name whole.
         if !path.is_empty() {
             changed_paths.push(path.to_owned());
         }
@@ -130,18 +130,51 @@ fn changed_paths_of<G: GitQueries + ?Sized>(
     return Ok(changed_paths);
 }
 
+/// Read every manifest path present at one commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function manifestPathsOf(git: GitQueries, worktree: string, commit: string): Set<string> | Error
+/// ```
+fn manifest_paths_of<G: GitQueries + ?Sized>(
+    git: &G,
+    worktree: &str,
+    commit: &str,
+) -> Result<BTreeSet<String>, String> {
+    // What: Git's answer for every path in the tested commit.
+    // Why:  one question names every manifest instead of one question per changed file.
+    let outcome: GitQueryOutcome =
+        git.query(worktree, &["ls-tree", "-r", "--name-only", "-z", commit]);
+    if outcome.status != 0 {
+        return Err(format!(
+            "could not read the package manifests at {commit}: git ls-tree exited {}",
+            outcome.status
+        ));
+    }
+    // What: the ending of a nested manifest path.
+    // Why:  the tree paths have no leading separator to match against.
+    let manifest_suffix: String = format!("/{CARGO_MANIFEST}");
+    // What: the manifest paths found, each once.
+    // Why:  a changed file asks whether its folder holds one of them.
+    let mut manifests: BTreeSet<String> = BTreeSet::new();
+    for path in outcome.stdout.split('\0') {
+        if path == CARGO_MANIFEST || path.ends_with(manifest_suffix.as_str()) {
+            manifests.insert(path.to_owned());
+        }
+    }
+    return Ok(manifests);
+}
+
 /// The nearest Rust package folder that holds one changed path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function packageOfChangedPath(worktreeRoot: string, changedPath: string): string | undefined
+/// function packageOfChangedPath(worktreeRoot: string, changedPath: string, manifests: Set<string>): string | undefined
 /// ```
-fn package_of_changed_path<G: GitQueries + ?Sized>(
-    git: &G,
-    worktree: &str,
+fn package_of_changed_path(
     worktree_root: &Path,
-    commit: &str,
     changed_path: &str,
+    manifests: &BTreeSet<String>,
 ) -> Option<String> {
     // What: the changed path joined onto the worktree.
     // Why:  its parent folder is where the walk starts.
@@ -154,9 +187,8 @@ fn package_of_changed_path<G: GitQueries + ?Sized>(
         // Why:  the guest script runs commands from the repository root.
         let relative: &Path = current.strip_prefix(worktree_root).ok()?;
         let folder: String = relative.to_string_lossy().replace('\\', "/");
-        let manifest: String = format!("{commit}:{folder}/{CARGO_MANIFEST}");
-        let outcome: GitQueryOutcome = git.query(worktree, &["cat-file", "-e", manifest.as_str()]);
-        if outcome.status == 0 {
+        let manifest: String = format!("{folder}/{CARGO_MANIFEST}");
+        if manifests.contains(manifest.as_str()) {
             return Some(folder);
         }
         // What: the folder above this one.
@@ -211,15 +243,18 @@ pub fn changed_packages_of<G: GitQueries + ?Sized>(
     // What: every path the commit changed since the merge base.
     // Why:  each changed path names the package whose manifest stands above it.
     let changed_paths: Vec<String> = changed_paths_of(git, worktree, commit)?;
+    // What: every manifest path present at the tested commit.
+    // Why:  the packages are named from the commit and not the dirty worktree.
+    let manifest_paths: BTreeSet<String> = manifest_paths_of(git, worktree, commit)?;
     // What: the tree root the paths are resolved against.
-    // Why:  the manifest question is asked of the tested commit.
+    // Why:  the changed paths are relative to the worktree root.
     let worktree_root: &Path = Path::new(tree_root);
     // What: the packages found, each once in sorted order.
     // Why:  two changed files of one package name it once.
     let mut packages: BTreeSet<String> = BTreeSet::new();
     for changed_path in changed_paths {
         if let Some(package) =
-            package_of_changed_path(git, worktree, worktree_root, commit, changed_path.as_str())
+            package_of_changed_path(worktree_root, changed_path.as_str(), &manifest_paths)
         {
             packages.insert(package);
         }

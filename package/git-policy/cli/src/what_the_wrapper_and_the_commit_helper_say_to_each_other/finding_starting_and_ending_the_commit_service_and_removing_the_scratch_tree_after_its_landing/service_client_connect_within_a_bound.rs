@@ -20,6 +20,7 @@ use super::service_server_socket_address::Bind;
 use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::CONNECT_CEILING;
 use std::io::ErrorKind;
 use std::os::fd::{
+    AsRawFd,
     FromRawFd,
     RawFd,
 };
@@ -125,8 +126,11 @@ impl Address {
     /// and gives up when the socket takes nothing within the bound.
     /// Why:
     ///   A connect that waits for a queue nothing empties is the wait this file exists to bound,
-    /// so it is asked on a socket that does not block and waited for here,
-    /// where the clock is.
+    /// so the socket blocks with a send timeout that the kernel's connect keeps to,
+    /// and the kernel ends that wait by itself.
+    /// Asking again after a poll would keep a processor busy for the whole wait:
+    /// `poll` calls a socket without a connection writable at once,
+    /// measured on 2027-01-01 as 177,011 answers in half a second.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -134,131 +138,63 @@ impl Address {
     /// ```
     fn connect(self) -> std::io::Result<UnixStream> {
         // SAFETY: `socket` takes three integers and touches no memory of this process.
-        let descriptor: RawFd = unsafe {
-            libc::socket(
-                libc::AF_UNIX,
-                libc::SOCK_STREAM | libc::SOCK_CLOEXEC | libc::SOCK_NONBLOCK,
-                0,
-            )
-        };
+        let descriptor: RawFd =
+            unsafe { libc::socket(libc::AF_UNIX, libc::SOCK_STREAM | libc::SOCK_CLOEXEC, 0) };
         if descriptor < 0 {
             return Err(refused(&self.named, std::io::Error::last_os_error()));
         }
-        if let Err(error) = self.ask(descriptor) {
-            close(descriptor);
-            return Err(error);
-        }
-        // The wait is over, so the socket is put back in the blocking mode the steps after this one write in: a request asks
-        //  its own bound for every send it makes, and a line that a whole `write_all` carries waits in the kernel with no end
-        //  on a socket that blocks.
-        if let Err(error) = set_blocking(descriptor, &self.named) {
-            close(descriptor);
-            return Err(error);
-        }
-        // SAFETY: the descriptor is a connected socket this function owns, and it is handed to the stream alone.
-        return Ok(unsafe { UnixStream::from_raw_fd(descriptor) });
-    }
-
-    /// What:
-    ///  The connect itself,
-    ///  and the wait for the socket to take it,
-    ///  retried while the queue of a listening socket has no room.
-    /// Why:
-    ///   On a socket that does not block,
-    ///  a connect into a queue nothing accepts returns `EAGAIN` and does not happen at all,
-    ///  and a peer that stops accepting leaves the poll that follows reporting the socket as writable:
-    /// asking the kernel whether a peer is there is what keeps an unconnected socket from being handed on as connected
-    /// (the control `a_queue_nothing_accepts_ends_the_wait_at_its_bound` caught exactly that).
-    /// So the connect is asked again after each wait,
-    ///  and the answer is proved by `getpeername` before it is given.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// while (true) { const rc = connect(); if (rc === 0) return proveConnected(); if (!retryable(errno)) throw refused(); if (expired()) throw timedOut(); await poll(POLLOUT, left) }
-    /// ```
-    fn ask(
-        &self,
-        descriptor: RawFd,
-    ) -> std::io::Result<()> {
-        let until: Instant = Instant::now() + self.within.max(SHORTEST_WAIT);
+        // SAFETY: the descriptor is a socket this function owns, and it is handed to the stream alone.
+        let stream: UnixStream = unsafe { UnixStream::from_raw_fd(descriptor) };
+        // `until` is when the wait ends.
+        let until: Instant = Instant::now() + self.within;
+        // `loop` repeats only after a signal, with what is left of the bound.
         loop {
-            // SAFETY: `descriptor` is an open socket, and the structure with its length is one address the call reads and does
+            // `saturating_duration_since` answers zero once the bound is spent.
+            let left: Duration = until.saturating_duration_since(Instant::now());
+            // `set_write_timeout` is the send timeout, which the kernel's connect keeps to as well; it takes no zero.
+            stream.set_write_timeout(Some(if self.within.is_zero() {
+                SHORTEST_WAIT
+            } else {
+                left.max(SHORTEST_WAIT)
+            }))?;
+            // SAFETY: `stream` is an open socket, and the structure with its length is one address the call reads and does
             //  not write.
             let asked: libc::c_int = unsafe {
-                libc::connect(descriptor, (&raw const self.structure).cast(), self.length)
+                libc::connect(
+                    stream.as_raw_fd(),
+                    (&raw const self.structure).cast(),
+                    self.length,
+                )
             };
             if asked == 0 {
-                return self.proved(descriptor);
+                break;
             }
             let error: std::io::Error = std::io::Error::last_os_error();
             match error.raw_os_error() {
                 // A second connect of a socket that is already connected says so.
-                Some(libc::EISCONN) => return self.proved(descriptor),
-                // A zero budget is a single attempt. A ZFS retry may not poll a full queue.
+                Some(libc::EISCONN) => break,
+                // A zero budget is a single attempt. A ZFS retry may not wait for room in a full queue.
                 _ if self.within.is_zero() => return Err(error),
-                // No room in the queue, a connect under way, or a signal that came first: each is waited for below, and the
-                //  ask is made again, because a connect into a full queue has connected nothing.
-                Some(libc::EAGAIN | libc::EINPROGRESS | libc::EALREADY | libc::EINTR) => {}
+                // A signal ended the wait early, and nothing is connected yet: go on with what is left.
+                Some(libc::EINTR) if !left.is_zero() => continue,
+                // `AGAIN` is how the kernel says that the send timeout ended the wait.
+                Some(libc::EAGAIN | libc::EINTR) => {
+                    return Err(std::io::Error::new(
+                        ErrorKind::TimedOut,
+                        format!(
+                            "the socket at {} took no connection within {} ms, so nothing there is accepting connections",
+                            self.named,
+                            self.within.as_millis()
+                        ),
+                    ));
+                }
+                // Any other refusal is final and names the address.
                 _ => return Err(refused(&self.named, error)),
             }
-            let left: Duration = until.saturating_duration_since(Instant::now());
-            if left.is_zero() {
-                return Err(std::io::Error::new(
-                    ErrorKind::TimedOut,
-                    format!(
-                        "the socket at {} took no connection within {} ms, so nothing there is accepting connections",
-                        self.named,
-                        self.within.as_millis()
-                    ),
-                ));
-            }
-            let mut waiting: libc::pollfd = libc::pollfd {
-                fd: descriptor,
-                events: libc::POLLOUT,
-                revents: 0,
-            };
-            let millis: libc::c_int =
-                libc::c_int::try_from(left.as_millis().max(1)).unwrap_or(libc::c_int::MAX);
-            // SAFETY: `waiting` is one valid `pollfd` for the call, which reads and writes only that.
-            let ready: libc::c_int = unsafe { libc::poll(&raw mut waiting, 1, millis) };
-            if ready < 0 {
-                let failed: std::io::Error = std::io::Error::last_os_error();
-                if failed.kind() == ErrorKind::Interrupted {
-                    continue;
-                }
-                return Err(refused(&self.named, failed));
-            }
-            // Ready or not, the connect is asked again: only it can say whether a peer took this socket.
         }
-    }
-
-    /// What:
-    ///  Says that the socket has a peer,
-    ///  or fails naming the address.
-    /// Why:
-    ///   A socket that was bound and never connected has no peer,
-    /// and handing one on would make every later step fail with a message about a connection that was never made.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// getpeername(fd).errno === 0 ? ok() : throw refused()
-    /// ```
-    fn proved(
-        &self,
-        descriptor: RawFd,
-    ) -> std::io::Result<()> {
-        // SAFETY: `sockaddr_un` is a plain structure of integers and a byte array, for which all zero bytes are a valid value;
-        //  this call only writes it, with the length it was given.
-        let mut peer: libc::sockaddr_un = unsafe { std::mem::zeroed() };
-        let mut length: libc::socklen_t =
-            libc::socklen_t::try_from(size_of::<libc::sockaddr_un>()).unwrap_or(0);
-        // SAFETY: the two pointers are this function's own variables, and the length passed is their size.
-        let asked: libc::c_int =
-            unsafe { libc::getpeername(descriptor, (&raw mut peer).cast(), &raw mut length) };
-        if asked < 0 {
-            return Err(refused(&self.named, std::io::Error::last_os_error()));
-        }
-        return Ok(());
+        // `None` takes the timeout away again: how long a write may take is the caller's business.
+        stream.set_write_timeout(None)?;
+        return Ok(stream);
     }
 }
 
@@ -283,7 +219,7 @@ pub(crate) fn connect_within(address: &Bind) -> std::io::Result<UnixStream> {
 /// What:
 ///  `connect_within`,
 ///  waiting no longer than `within`.
-///  Zero offers the socket one attempt without polling.
+///  Zero offers the socket one attempt and no second.
 /// Why:
 ///   A caller whose own answer is waited for with a shorter bound (a status command) connects within that bound,
 /// and a control gives a bound of milliseconds so it ends in seconds.
@@ -321,32 +257,6 @@ fn refused(
         error.kind(),
         format!("the socket at {named} refused the connection: {error}"),
     );
-}
-
-/// Closes a descriptor this file opened and did not hand on.
-fn close(descriptor: RawFd) {
-    // SAFETY: `close` takes one descriptor and touches no memory of this process.
-    let _closed = unsafe { libc::close(descriptor) };
-}
-
-/// Puts a connected socket back in the blocking mode,
-/// so a step that writes a whole line at once keeps the behaviour it had.
-fn set_blocking(
-    descriptor: RawFd,
-    named: &str,
-) -> std::io::Result<()> {
-    // SAFETY: `fcntl` with `F_GETFL` takes a descriptor and returns its flags without touching memory.
-    let flags: libc::c_int = unsafe { libc::fcntl(descriptor, libc::F_GETFL) };
-    if flags < 0 {
-        return Err(refused(named, std::io::Error::last_os_error()));
-    }
-    // SAFETY: as above, with `F_SETFL` and a flag word.
-    let set: libc::c_int =
-        unsafe { libc::fcntl(descriptor, libc::F_SETFL, flags & !libc::O_NONBLOCK) };
-    if set < 0 {
-        return Err(refused(named, std::io::Error::last_os_error()));
-    }
-    return Ok(());
 }
 
 /// Controls of the bound stay out of the release executable.

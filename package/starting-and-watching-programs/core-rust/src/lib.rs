@@ -40,16 +40,6 @@ pub mod naming_a_signal_from_its_number;
 /// that the kernel has not released it.
 pub mod reaping_a_step_that_a_kill_signal_did_not_end;
 
-/// Starts a server that keeps running after the command that needed it has ended:
-/// as a process of its own with its output in a file,
-/// or,
-/// where there is a service manager that can be asked,
-/// as something that manager looks after;
-/// and,
-/// in one call,
-/// waits until the server answers.
-pub mod starting_a_background_server_apart_from_the_command_that_needs_it;
-
 /// Starts children,
 /// relays signals and keeps their output in files.
 pub mod starting_programs_catching_signals_and_keeping_their_output;

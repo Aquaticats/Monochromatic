@@ -104,8 +104,10 @@ function changeOf(paths: readonly string[],): Change {
     base: BASE,
     head: '2222222222222222222222222222222222222222',
     paths,
-    textAt: async function noText() {
-      return ['', '',];
+    textsAt: async function noText(asked: readonly string[],) {
+      return new Map(asked.map(function entryOf(path: string,): [string, readonly string[]] {
+        return [path, ['', '',],];
+      },),);
     },
   };
 }

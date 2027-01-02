@@ -19,7 +19,7 @@
 /// ```ts
 /// import type { RunCommitMachineGoneReason } from './machine-gone.ts';
 /// ```
-use super::machine_gone::RunCommitMachineGoneReason;
+use monochromatic_mvm_command_and_machine::sentences_and_exit_statuses::RunCommitMachineGoneReason;
 
 /// What:
 ///     One machine its provider took away during a run.
