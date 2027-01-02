@@ -7,6 +7,9 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `configuring_a_started_program.rs`:
+//!   Gives a started program the environment and working folder of who asked,
+//!   and splits a variable of who asked into path folders.
 //! - `running_a_program_with_a_deadline.rs`:
 //!   Reads a program command from its environment variable,
 //!   and runs one program with its words,

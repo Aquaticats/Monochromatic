@@ -58,12 +58,12 @@ use crate::names_kept_from_the_earlier_release::talking_to_the_running_commit_se
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_who_listens::address_holder;
 /// `BackgroundServer` is what the program library's start of a server is handed.
-use monochromatic_starting_and_watching_programs::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_as_a_process_of_its_own::BackgroundServer;
+use monochromatic_server_life::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_as_a_process_of_its_own::BackgroundServer;
 /// The program library's one start of a server,
 /// which asks a manager first and falls back to the plain start,
 /// what it asks its caller about the server,
 /// and what its waiting came to.
-use monochromatic_starting_and_watching_programs::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_that_waits_until_the_server_answers::{
+use monochromatic_server_life::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_that_waits_until_the_server_answers::{
     HowTheWaitEnded,
     ServerTheCallerKnows,
     start_and_wait_until_it_answers,

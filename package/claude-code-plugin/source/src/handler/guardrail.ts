@@ -290,7 +290,10 @@ async function guardrailHandler(
       if (waitsOnProcessName(command,))
         return PROCESS_NAME_WAIT_DENY_OUTPUT;
 
-      if (await invokesMutatingGitThroughRealGitPath({ command, },))
+      if (await invokesMutatingGitThroughRealGitPath({
+        command,
+        cwd: event.cwd,
+      },))
         return REAL_GIT_MUTATION_DENY_OUTPUT;
 
       /**

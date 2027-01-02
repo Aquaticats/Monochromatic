@@ -11,19 +11,6 @@
 //! // package/mvm/cli/src/backend/hosts/host-files.ts and host-note-files.ts
 //! ```
 
-/// Import the environment reader for the host root override.
-/// What:
-///     `std::env::var` reads one variable's text value.
-///     Its sibling `var_os` reads a value that need not be UTF-8 text.
-/// Why:
-///     `MVM_HOST_ROOT_FOLDER` moves mvm's folder on throwaway hosts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: process.env.
-/// ```
-use std::env;
-
 /// Import JavaScript's own whitespace trim.
 /// What:
 ///     `trim_javascript` removes the whitespace `String.prototype.trim` removes from both ends.
@@ -36,6 +23,19 @@ use std::env;
 /// const text = value.trim();
 /// ```
 use monochromatic_javascript_text::trim_javascript;
+
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     The host root override belongs to the caller of this command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the one spelling of a word inside a shell command.
 /// What:
@@ -140,21 +140,25 @@ pub(crate) enum HostOs {
     Macos,
 }
 
-/// Root folder of mvm's own files on the host,
+/// Root folder of mvm's own files on the host for who asked,
 /// or the override.
 /// What:
-///     `pub(crate) fn host_root_folder(os: HostOs) -> String` reads the trimmed override or that host's default.
-///     Its sibling is today's `hostRootFolder(os)`.
+///     `host_root_folder_for` reads the trimmed override from who asked or answers that host's default.
 /// Why:
-///     Notes and attempt folders live under it.
+///     Two commands in one server keep their notes under their own host roots.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function hostRootFolder(os) { const override = (process.env.MVM_HOST_ROOT_FOLDER ?? '').trim(); return override === '' ? (os === 'macos' ? '/Volumes/MacData/mvm' : String.raw`C:\ProgramData\mvm`) : override; }
+/// function hostRootFolderFor(who, os) { ... }
 /// ```
-pub(crate) fn host_root_folder(os: HostOs) -> String {
-    let override_text: String = env::var(HOST_ROOT_FOLDER_ENV).unwrap_or_default();
-    let trimmed: String = trim_javascript(override_text.as_str()).to_owned();
+pub(crate) fn host_root_folder_for(
+    who: &WhoAsked,
+    os: HostOs,
+) -> String {
+    let override_text: &str = who
+        .environment_text(HOST_ROOT_FOLDER_ENV)
+        .unwrap_or_default();
+    let trimmed: &str = trim_javascript(override_text);
     if trimmed.is_empty() {
         return if os == HostOs::Macos {
             String::from(DEFAULT_MACOS_ROOT)
@@ -162,7 +166,7 @@ pub(crate) fn host_root_folder(os: HostOs) -> String {
             String::from(DEFAULT_WINDOWS_ROOT)
         };
     }
-    return trimmed;
+    return trimmed.to_owned();
 }
 
 /// Join one child path onto a host folder with its own separator.
@@ -235,22 +239,22 @@ pub(crate) fn note_path(
     return host_folder_child_path(format!("{attempt}.json").as_str(), folder);
 }
 
-/// Path of one attempt's note file under today's notes folder.
+/// Path of one attempt's note file for who asked.
 /// What:
-///     `pub(crate) fn note_file_path(os: HostOs, attempt: &str) -> String` joins the attempt's file onto the notes folder under the host root.
-///     Its sibling is today's `hostNotePath` with `os: 'windows'`.
+///     `note_file_path_for` joins the attempt's file onto the notes folder under the caller's host root.
 /// Why:
-///     An ended machine's note is removed at this path by both the listing clean-up and the destroy.
+///     Two commands in one server remove notes under their own host roots.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// hostNotePath({ attempt, os: 'windows' });
+/// hostNotePathFor(who, { attempt, os });
 /// ```
-pub(crate) fn note_file_path(
+pub(crate) fn note_file_path_for(
+    who: &WhoAsked,
     os: HostOs,
     attempt: &str,
 ) -> String {
-    let root: String = host_root_folder(os);
+    let root: String = host_root_folder_for(who, os);
     let folder: String = notes_folder_path(root.as_str());
     return note_path(folder.as_str(), attempt);
 }

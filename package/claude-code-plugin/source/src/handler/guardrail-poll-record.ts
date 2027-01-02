@@ -13,7 +13,10 @@
  */
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import { createHash, } from 'node:crypto';
+import {
+  createHash,
+  randomUUID,
+} from 'node:crypto';
 import {
   mkdir,
   readdir,
@@ -422,7 +425,8 @@ async function writePreviousCall({
   /**
    Temporary file this writer fills before the rename that publishes it.
    */
-  const temporary = `${path}.${process.pid}.tmp`;
+  // A standing service judges two calls of one thread in different workers, so the process id alone can name one temporary file twice.
+  const temporary = `${path}.${process.pid}.${randomUUID()}.tmp`;
   await writeFile(
     temporary,
     JSON.stringify(call,),

@@ -141,7 +141,7 @@ fn a_client_of_another_build_ends_the_server_once_its_windows_are_closed() {
     let address =
         connection::address_for(SERVER_PROGRAM_NAME, &server.runtime).expect("an address");
     assert!(
-        connection::connect(&address).is_err(),
+        connection::connect(&address, std::time::Duration::from_secs(10)).is_err(),
         "the server still listens"
     );
     assert!(

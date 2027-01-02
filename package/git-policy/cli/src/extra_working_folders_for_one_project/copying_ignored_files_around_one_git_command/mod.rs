@@ -152,6 +152,10 @@
 //! - `worktree_removal_checking_under_the_claim.rs`:
 //!   the check a typed removal makes again under the slot's claim after a wait,
 //!   and the removal that runs after the order's before-removal seam.
+//! - `the_plain_removal_answer.rs`:
+//!   what a removal keeps in its own log,
+//!   the verbose switch that shows it all,
+//!   and the sentence a refusal prints.
 //! - `worktree_removal_of_a_bound_clone.rs`:
 //!   what a `git worktree remove` of a slot a whole managed clone is bound to does:
 //!   the removal,
@@ -370,6 +374,9 @@ mod a_bound_slots_removal_refusals;
 /// and the removal that runs after the order's before-removal seam.
 #[cfg(unix)]
 pub(crate) mod worktree_removal_checking_under_the_claim;
+
+/// What a worktree removal keeps in its own log and the sentence a stop prints.
+pub mod the_plain_removal_answer;
 
 /// What a `git worktree remove` of a slot a whole managed clone is bound to does,
 /// with the slot's state printed beside it.

@@ -21,6 +21,7 @@ import {
   filterOutput,
   loggerForFilter,
 } from './filter-line-pipeline.ts';
+import { pathCollapseContextOf, } from './filter-patterns.ts';
 import {
   isAllowed,
   shouldSkip,
@@ -91,7 +92,7 @@ function isBashToolInput(input: Readonly<Record<string, unknown>>,): input is Ba
  answerToAFinishedCommand(event);
  ```
  */
-function answerToAFinishedCommand(event: ReadonlyDeep<PostToolUseInput>,): PostToolUseOutput {
+async function answerToAFinishedCommand(event: ReadonlyDeep<PostToolUseInput>,): Promise<PostToolUseOutput> {
   if ((event.tool_name !== 'Bash') || (!isBashToolInput(event.tool_input,)))
     return {};
   /**
@@ -108,9 +109,22 @@ function answerToAFinishedCommand(event: ReadonlyDeep<PostToolUseInput>,): PostT
     return {};
   try {
     /**
+     Prefixes of this call's own folder and home, read per event so a standing service answers another session's folder too.
+     */
+    const pathContext = await pathCollapseContextOf({
+      cwd: event.cwd,
+      ...(process.env
+        .HOME
+        === undefined ? {} : { home: process.env
+          .HOME, }),
+    },);
+    /**
      Output without what wastes tokens.
      */
-    const stdout = filterOutput(result.stdout,);
+    const stdout = filterOutput({
+      input: result.stdout,
+      context: pathContext,
+    },);
     return (stdout === result.stdout)
       ? {}
       : {

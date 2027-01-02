@@ -13,6 +13,21 @@
 //! // package/mvm/cli/src/backend/gcloud/{ssh,kept-ssh-connection,target}.ts
 //! ```
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+/// home folder and streams.
+///     Its sibling is this process's own value for commands not moved yet.
+/// Why:
+///     The ssh command,
+/// socket and verbose switch come from who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import clap's parsed option values of the `exec` command.
 use clap::ArgMatches;
 
@@ -31,9 +46,9 @@ use crate::reading_words_and_printing::command_argument_flags::{
 use crate::gcloud::gcloud_exec_ssh::{
     SshAnswer,
     kept_connection_answers,
+    kept_connection_folder,
+    kept_connection_socket,
     send_over_kept,
-    socket_folder,
-    socket_path,
     ssh_command,
     was_never_sent,
 };
@@ -103,6 +118,7 @@ fn exec_result(
 pub(crate) fn answer(
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> SizesAnswer {
     let Some(name) = matches.get_one::<String>("name") else {
         return SizesAnswer::HandOver;
@@ -113,7 +129,7 @@ pub(crate) fn answer(
     if names_verbose(raw_words) || names_host(raw_words) {
         return SizesAnswer::HandOver;
     }
-    if std::env::var("MONOCHROMATIC_VERBOSE").as_deref() == Ok("true") {
+    if who.environment_text("MONOCHROMATIC_VERBOSE") == Some("true") {
         return SizesAnswer::HandOver;
     }
     let words: Vec<String> = match matches.get_many::<String>("command") {
@@ -123,24 +139,25 @@ pub(crate) fn answer(
     if words.is_empty() {
         return SizesAnswer::HandOver;
     }
-    let Some(program) = ssh_command() else {
+    let Some(program) = ssh_command(who) else {
         return SizesAnswer::HandOver;
     };
-    let Some(folder) = socket_folder() else {
+    let Some(folder) = kept_connection_folder(who) else {
         return SizesAnswer::HandOver;
     };
-    let Some(socket_file) = socket_path(name.as_str(), folder.as_path()) else {
+    let Some(socket_file) = kept_connection_socket(who, name.as_str(), folder.as_path()) else {
         return SizesAnswer::HandOver;
     };
     if !host_connection_stands(socket_file.as_path()) {
         return SizesAnswer::HandOver;
     }
     let socket: String = socket_file.to_string_lossy().into_owned();
-    if !kept_connection_answers(&program, socket.as_str(), folder.as_path()) {
+    if !kept_connection_answers(who, &program, socket.as_str(), folder.as_path()) {
         return SizesAnswer::HandOver;
     }
     let command: String = typed_exec_shell_line_from_words(words.as_slice());
     let sent: Result<SshAnswer, String> = send_over_kept(
+        who,
         &program,
         socket.as_str(),
         command.as_str(),

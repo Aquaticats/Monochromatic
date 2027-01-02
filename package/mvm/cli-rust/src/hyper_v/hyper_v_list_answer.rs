@@ -44,6 +44,25 @@ use clap::ArgMatches;
 /// ```ts
 /// export type { SizesAnswer } from './gcloud-sizes-settings.ts';
 /// ```
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's words,
+///environment,
+///working folder,
+///home and output streams.
+///     Its sibling is this process's own value for other providers not moved yet.
+/// Why:
+///     Each Hyper-V listing reads its records,
+///hosts,
+///settings and rows for who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
+/// Import the answer type shared with the command line dispatcher.
 use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 
 /// Import the shared host listing flow.
@@ -58,7 +77,7 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 /// ```ts
 /// import { printListing } from './list-command.ts';
 /// ```
-use crate::answering_host_commands::host_list_answering::answer_host_listing;
+use crate::answering_host_commands::host_list_answering::answer_host_listing_for;
 
 /// Import the machine data the row printer reads.
 /// What:
@@ -210,6 +229,13 @@ fn list_machines_on_host(
 pub(crate) fn answer(
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> SizesAnswer {
-    return answer_host_listing(matches, raw_words, HYPER_V_PROVIDER, list_machines_on_host);
+    return answer_host_listing_for(
+        who,
+        matches,
+        raw_words,
+        HYPER_V_PROVIDER,
+        list_machines_on_host,
+    );
 }

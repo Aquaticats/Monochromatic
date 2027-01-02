@@ -14,12 +14,11 @@
 /// Import the wait and its answer under test.
 use super::wait_for_a_started_program_to_end;
 
-/// Import the signal record the signal case installs and reads.
-use super::super::the_signal_that_came::{
-    signal_name,
-    signal_that_came,
-    watch_ending_signals,
-};
+/// Import the program entry's signal name for the ending line.
+use crate::ending_this_process::the_signal_that_ended_this_process::signal_name;
+
+/// Import who asked for a command and its ending request.
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the process builder that starts the stand-in shell.
 use tokio::process::Command;
@@ -125,8 +124,13 @@ fn the_deadline_keeps_what_the_program_wrote_and_ends_what_it_started() {
         let child: tokio::process::Child = start_shell(script.as_str());
         let child_number: Option<u32> = child.id();
         let waited = child.wait_with_output();
-        return wait_for_a_started_program_to_end(waited, child_number, Some(DEADLINE_MS), false)
-            .await;
+        return wait_for_a_started_program_to_end(
+            waited,
+            child_number,
+            Some(DEADLINE_MS),
+            Option::None,
+        )
+        .await;
     });
     assert!(answer.timed_out, "the deadline must end the stand-in");
     assert_eq!(answer.signal, None, "no signal was sent");
@@ -157,7 +161,9 @@ fn the_deadline_keeps_what_the_program_wrote_and_ends_what_it_started() {
 /// ```
 #[test]
 fn an_ending_signal_ends_the_wait_and_the_first_signal_stays_the_answer() {
-    watch_ending_signals().expect("the handler installs in this test process");
+    let who: WhoAsked = WhoAsked::of_this_process();
+    who.watch_for_ending()
+        .expect("the handler installs in this test process");
     let script: String = format!("printf '%s' '{WRITTEN}'; exec /bin/sleep 600");
     let runtime: tokio::runtime::Runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -174,7 +180,8 @@ fn an_ending_signal_ends_the_wait_and_the_first_signal_stays_the_answer() {
             }
         });
         let waited = child.wait_with_output();
-        return wait_for_a_started_program_to_end(waited, child_number, Option::None, true).await;
+        return wait_for_a_started_program_to_end(waited, child_number, Option::None, Some(&who))
+            .await;
     });
     assert!(!answer.timed_out, "no deadline was given");
     assert_eq!(
@@ -193,7 +200,7 @@ fn an_ending_signal_ends_the_wait_and_the_first_signal_stays_the_answer() {
         libc::raise(libc::SIGINT);
     }
     assert_eq!(
-        signal_that_came(),
+        who.ending_signal(),
         Some(libc::SIGTERM),
         "the first signal stays the answer"
     );
