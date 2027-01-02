@@ -31,6 +31,7 @@ use crate::running_a_program_with_a_deadline::{
     command_from_variable,
     missing_program_sentence,
     run_program,
+    run_program_that_ends_when_asked,
 };
 
 /// Import the shared streaming runner and its plain standard-error reader.
@@ -185,13 +186,62 @@ pub(crate) fn run_with(
     ) {
         // Podman answered; its streams and status are ready for today's readers.
         Ok(answer) => Ok(answer),
-        // A missing program gets today's missing-program sentence.
-        Err(error) if error.kind() == ErrorKind::NotFound => Err(missing_program_sentence(
-            command_words.executable.as_str(),
-            PODMAN_REMEDY,
-        )),
-        // Any other start failure keeps the operating system's own words.
-        Err(error) => Err(error.to_string()),
+        // A start failure gets today's sentence for a missing program or the operating system's words.
+        Err(error) => Err(start_failure_sentence(command_words, &error)),
+    };
+}
+
+/// Turn one Podman start failure into today's sentence.
+/// What:
+///     `fn start_failure_sentence` answers today's missing-program sentence for `NotFound`
+///     and the operating system's own words for any other error.
+/// Why:
+///     Every captured Podman call words its start failure the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startFailureSentence(command, error) { return error.code === 'ENOENT' ? missingProgramSentence(command.executable, PODMAN_REMEDY) : error.message; }
+/// ```
+fn start_failure_sentence(
+    command_words: &PodmanCommand,
+    error: &std::io::Error,
+) -> String {
+    if error.kind() == ErrorKind::NotFound {
+        return missing_program_sentence(command_words.executable.as_str(), PODMAN_REMEDY);
+    }
+    return error.to_string();
+}
+
+/// Run one Podman call that ends when a signal asks it to stop.
+/// What:
+///     `pub(crate) fn run_with_stop` runs the same call as `run_with`
+///     and answers the answer with whether the stop check ended it.
+///     Its sibling is `run_with`,
+/// which never asks.
+/// Why:
+///     A create that is stopped must kill Podman's call and then clean up what it made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function runWithStop(commandWords, args, deadlineMs, stop) { return await runPodman({ args, deadlineMs, signal }); }
+/// ```
+pub(crate) fn run_with_stop(
+    command_words: &PodmanCommand,
+    args: &[&str],
+    deadline_ms: u64,
+    stop: fn() -> bool,
+) -> Result<(ProgramAnswer, bool), String> {
+    return match run_program_that_ends_when_asked(
+        command_words.executable.as_str(),
+        command_words.leading.as_slice(),
+        args,
+        stop,
+        Some(deadline_ms),
+    ) {
+        // Podman answered or was stopped; its status and streams are ready for today's readers.
+        Ok(found) => Ok(found),
+        // A start failure gets today's sentence for a missing program or the operating system's words.
+        Err(error) => Err(start_failure_sentence(command_words, &error)),
     };
 }
 

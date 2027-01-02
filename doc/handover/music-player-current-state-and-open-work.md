@@ -1,6 +1,6 @@
 # Music player: current state and open work
 
-State of 2027-01-01T17:46:54-05:00.
+State of 2027-01-01T19:23:36-05:00.
 Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
@@ -84,11 +84,16 @@ What is still missing for the alpha,
 on the shared branch or on branches based on it:
 
 - **The whole Android window from the desktop's files** ([plan](../planning/compose-screens-from-slint-files.md)).
-  On the shared branch every page but Settings is drawn from the desktop's `.slint` files,
+  Every page is drawn from the desktop's `.slint` files,
+  Settings too,
   each in a hand-written frame,
   and the old drawings are deleted.
-  Settings has its last red tests with an agent
-  (`feat/music-player-android-app-the-last-settings-tests-pass-on-the-generated-page`).
+  The newest joined state is the branch `feat/music-player-android-app-the-screens-joined-and-under-test`:
+  the shared branch gets it once the desktop compiles there.
+  Its whole Android suite ran at 19:17 without the two classes that never ended
+  (`LicensesWiringTest`,
+  `SettingsPaneTabWiringTest`):
+  60 of 2,908 tests failed.
   The window itself,
   `AppWindow` of `app_window.slint`,
   stands behind a switch that is off (`wholeWindowFromSlintIsOn` in `WholeWindow.kt`):
@@ -107,6 +112,7 @@ on the shared branch or on branches based on it:
   the song list;
   the song menu and File details;
   the folder list;
+  the player panel and the round button;
   the order for TalkBack and the Tab key;
   the first start,
   the messages and the notification question.
@@ -115,43 +121,40 @@ on the shared branch or on branches based on it:
   (`PlayerContent.kt`,
   the bars,
   `DeckButtonStage.kt` and the pages' own hosts).
-- Small faults of the joined screens,
-  each with an agent of its own:
-  the song rows' name for TalkBack,
-  their heights and long press;
-  the Search field's speech;
-  the template page on a half-folded phone and its field above the keyboard;
-  the last folder list tests;
-  a row that keeps its old height when the text size changes;
-  the host's answers before the first layout.
-- The pictures of old and new beside each other.
-  The record of [the screens drawn by Compose and by Slint](../audit/compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01.md)
-  says how near the two are.
-  Beside it an agent for each page compares the new drawing with the old one in the app,
-  mends what nobody wanted
-  and leaves what comes from the shared look for one batch of questions to the owner.
+- Each of the 60 red tests has an agent since 19:20 at the latest:
+  the player panel and the round button,
+  which is half of them;
+  a loading circle that is there before the wait is over;
+  a player without songs whose buttons leave the list area at the largest text;
+  the template page's heading under its help line;
+  rows that the tests look for by their old texts;
+  the focus after Search;
+  Search's rows at 200 percent text.
+- **The last row of Settings cannot be scrolled into view beside an open page**,
+  so those two classes never end
+  (`fix/compose-from-slint-the-last-row-of-a-scrolled-page-can-be-reached`).
+- The desktop's letter strip,
+  Search and text sizes have 11 red tests on the shared screens
+  (`fix/music-player-desktop-app-the-letter-strip-search-and-text-sizes-pass-on-the-shared-screens`).
+- The folder title at the top is cut in the middle and its button shortens in steps,
+  in both apps (D226 on the joined branch;
+  `feat/music-player-the-folder-title-is-cut-in-the-middle-and-its-button-shortens-in-steps`).
 - **Measuring on the tablet** once the shared branch is green:
   the time each page needs to open
   (the first message took 271 ms against 48 in a test before the mends),
   how the song list scrolls,
   and the profile for compiling ahead
   (`node bin/record-baseline-profile.ts --keep-app-data`).
-- On the shared branch,
-  not on `main`:
-  the pages open with far fewer state cells,
-  a generator that refuses what Slint refuses,
-  texts that end in dots as in Slint,
-  letters that keep their width after a change of the text size,
-  a restored song that shows its length at once,
-  and Settings pages that start at the edge of their heading.
 - The folder links `uses/` that the generator's crate needs are missing;
   they wait until the open branches of that crate are merged,
   because they move code between folders.
 
 Questions for the owner,
-to be asked with pictures when the screens are ready:
-the line height of Android or the desktop's;
+to be asked on one page with pictures:
+the letter strip's lines between alphabets across the whole strip and light,
+or short and darker;
 the card of File details tinted as Android had it or plain with an outline as on the desktop;
+whether a tap on a message's words reaches the song under it;
 whether `monochromatic-nested-wayland-session` gets a release,
 which the keyboard checks at GitHub need to be green.
 

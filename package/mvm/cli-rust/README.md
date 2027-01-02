@@ -63,6 +63,39 @@ a disk size,
 named server type or location is refused in today's words without Node.
 No request to Beam is written here.
 
+### `beam create`
+
+`--backend beam create <name>` is answered here for the plain case:
+no `--image` other than the plain one (absent,
+`ubuntu` or `ubuntu-plain`),
+no `--from`,
+`--screen`,
+`--needs-vm`,
+`--end-with-process`,
+`--network`,
+`--location` or `--server-type`,
+no `chromapm.lock.json` found for the dev-tools recipe (a kept template or bake is today's work),
+a valid Beam name,
+a fresh kept Beam price list,
+plain logging and no sweep line or ended run-owned record waiting.
+The program asks Beam for the template listing,
+sweeps expired dev-tools templates and may boot a fresh one when no recipe lock is found,
+then asks `beam vm new` on Beam's spot,
+shared and performance tiers with today's words and deadlines,
+waits for room on the account processor quota,
+and removes any machine a failed or interrupted create left before ending with the signal that stopped it.
+`--disk-gib` and `--delete-after` are refused in today's words before Beam is asked.
+In this repository a plain create is always handed whole to today's TypeScript program,
+because a `chromapm.lock.json` stands at the repository root and the search climbs from wherever you type the command.
+
+A missing or stale price list (whose refresh talks to Beam's website),
+an image other than the plain one,
+a graphics card or other need,
+a clone,
+a process-owned record,
+a host alias or named size,
+an invalid name and another logger level or destination are handed over whole before anything is asked.
+
 ### `beam list`
 
 `--backend beam list` and its `ls` alias are answered here from one `beam vm list` call with the same words,
@@ -187,6 +220,35 @@ One sentence differs from the TypeScript program:
 a Podman listing answer that is not JSON,
 on `list` or during a destroy's gone confirmation,
 prints `mvm: podman ps printed no JSON: <excerpt>` instead of Node's `JSON.parse` message.
+
+### `podman create`
+
+`--backend podman create <name>` is answered here for the plain image and `--vcpus`/`--memory` when no `chromapm.lock.json` stands above the lock root (or `--image ubuntu-plain`):
+the same `podman ps`,
+`podman create` with the shared disk-weight options,
+and `podman start` calls,
+no files left,
+the same note on standard error,
+and removal of the container when start fails or a signal stops the create.
+Images other than the plain one,
+a lock file's dev-tools choice,
+`--from`,
+`--server-type`,
+`--delete-after`,
+`--end-with-process`,
+`--location`,
+`--needs-vm`,
+`--network`,
+`--quota-wait-seconds`,
+`--rental`,
+`--screen`,
+`--disk-gib`,
+`--verbose`,
+`--host`,
+other logging,
+a malformed command variable or a sweep's records are handed over whole before Podman runs.
+The questions,
+lines and cleanup order are in [`doc/what-podman-create-asks-and-leaves.md`](doc/what-podman-create-asks-and-leaves.md).
 
 ### `podman destroy`
 
