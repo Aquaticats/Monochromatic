@@ -525,9 +525,9 @@ class AutoPlaySettingWiringTest {
         val resultRow = hasClickAction() and !hasSetTextAction() and
             (hasText(title, substring = true) or hasContentDescription(title, substring = true))
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodes(resultRow).fetchSemanticsNodes().isNotEmpty()
+            composeTestRule.firstOnScreen(resultRow) != null
         }
-        composeTestRule.onAllNodes(resultRow)[0].performClick()
+        composeTestRule.firstOnScreen(resultRow)!!.performClick()
         composeTestRule.waitForIdle()
     }
 
@@ -556,10 +556,10 @@ class AutoPlaySettingWiringTest {
         val resultRow = hasClickAction() and !hasSetTextAction() and
             (hasText(title, substring = true) or hasContentDescription(title, substring = true))
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodes(resultRow).fetchSemanticsNodes().isNotEmpty()
+            composeTestRule.firstOnScreen(resultRow) != null
         }
         // The generated row puts its action word last in the single spoken label it gives TalkBack.
-        val label = composeTestRule.onAllNodes(resultRow)[0].fetchSemanticsNode()
+        val label = composeTestRule.firstOnScreen(resultRow)!!.fetchSemanticsNode()
             .config[SemanticsActions.OnClick].label.orEmpty()
         return label.substringAfterLast(", ")
     }

@@ -164,6 +164,24 @@ internal fun rowNameHolds(text: String): SemanticsMatcher = SemanticsMatcher("ro
     names.any { name -> name.contains(text) }
 } and inTrackList()
 
+// What:     `fun ComposeContentTestRule.firstOnScreen(matcher)` adds a function to the test rule. `isPlaced` is true for a
+//           node the layout gave a place, and false for one that stays composed without being on the screen.
+// Why:      The generated window keeps the player's own rows composed while another page covers them, so a case that
+//           looks for a row by its name has to take the one a person can reach.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function firstOnScreen(rule: Rule, matches: (node: Node) => boolean): Node | undefined { return rule.all(matches).find((node) => node.isPlaced); }
+// ```
+/** Returns the first node for [matcher] that has a place on the screen, or null while there is none. */
+internal fun ComposeContentTestRule.firstOnScreen(matcher: SemanticsMatcher): SemanticsNodeInteraction? {
+    /** Every node that matches, on the screen or not. */
+    val all = onAllNodes(matcher)
+    /** Place of the first one the layout placed, or -1. */
+    val index: Int = all.fetchSemanticsNodes().indexOfFirst { node -> node.layoutInfo.isPlaced }
+    return if (index < 0) null else all[index]
+}
+
 /** Count of rows in the track list whose one spoken name is [title] or starts with it and its second line. */
 internal fun ComposeContentTestRule.rowsTitled(title: String): Int =
     onAllNodes(rowTitled(title), useUnmergedTree = true).fetchSemanticsNodes().size
