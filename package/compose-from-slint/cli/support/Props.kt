@@ -421,6 +421,34 @@ object SlintPropEvaluations {
     }
 }
 
+// What: `object SlintLaterParts` says whether the state being built belongs to a part that is made while its window already
+//       stands: an `if`, a row of a `for`, a popup or a tip.
+// Why: a property of such a part starts with the value that holds when the part appears. A property of the window itself
+//      starts with its written default, because the window is made before the app hands it anything.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SlintLaterParts = { depth: 0, get isMakingOne() { return this.depth > 0; }, begins() { this.depth++; }, ends() { this.depth--; } };
+// ```
+object SlintLaterParts {
+    // How many such parts are being made, one inside the other.
+    private var depth: Int = 0
+
+    // True while the state of a later part is built.
+    internal val isMakingOne: Boolean
+        get() = depth > 0
+
+    // Called as the first step of such a part's state.
+    fun begins() {
+        depth += 1
+    }
+
+    // Called as the last step of such a part's state.
+    fun ends() {
+        depth -= 1
+    }
+}
+
 // What: `object SlintLateWrites` wakes generated screens when a property without its own Compose state is written.
 // Why: a property that no written code binds or changes keeps no state cell, and an unexpected later write still
 // reaches the screen that read it.
@@ -654,6 +682,22 @@ class Prop<T>(
     // private changeBaselinePending = false;
     // ```
     private var changeBaselinePending: Boolean = false
+
+    // What: `private fun startWithFirstValueInALaterPart()` makes the first value read the baseline of the changed callback,
+    //       when this property belongs to a part that is made while its window already stands.
+    // Why: a page that opens takes the values that hold then, and none of them is a change. The window itself is made
+    //      before the app hands it anything, so there the first value from the app is a change, as on the desktop:
+    //      the seek row takes the time of a song that is already chosen from its changed callback.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private startWithFirstValueInALaterPart() { if (this.hasChangeBaseline && !this.hasBeenRead && SlintLaterParts.isMakingOne) this.changeBaselinePending = true; }
+    // ```
+    private fun startWithFirstValueInALaterPart() {
+        if (hasChangeBaseline && !hasBeenRead && SlintLaterParts.isMakingOne) {
+            changeBaselinePending = true
+        }
+    }
 
     // What: `private var changePending: Boolean = false` says whether a queued change check still waits.
     // Why: several assignments before the queued run collapse into one callback.
@@ -1008,9 +1052,7 @@ class Prop<T>(
         owner.binding = compute
         owner.hasBinding = true
         // A binding installed on an unread property with a changed callback makes its first bound value the baseline.
-        if (owner.hasChangeBaseline && !owner.hasBeenRead) {
-            owner.changeBaselinePending = true
-        }
+        owner.startWithFirstValueInALaterPart()
         if (owner.animationVersionState != null) {
             owner.bumpAnimationVersion()
         }
@@ -1060,9 +1102,7 @@ class Prop<T>(
         // Point the left side at the right side, so every property linked to either shares the right side's state.
         left.delegate = right
         // A link installed on an unread property with a changed callback makes the linked value its baseline.
-        if (left.hasChangeBaseline && !left.hasBeenRead) {
-            left.changeBaselinePending = true
-        }
+        left.startWithFirstValueInALaterPart()
         // A link installed after a read wakes the readers of the left side.
         if (left.hasBeenRead || right.hasBeenRead) {
             SlintLateWrites.bump()
@@ -1095,9 +1135,7 @@ class Prop<T>(
         owner.delegate = null
         owner.bumpAnimationVersion()
         // A link installed on an unread property with a changed callback makes the list's value its baseline.
-        if (owner.hasChangeBaseline && !owner.hasBeenRead) {
-            owner.changeBaselinePending = true
-        }
+        owner.startWithFirstValueInALaterPart()
         // Readers of the plain property before the link must follow the list's version cell from now on.
         if (owner.hasBeenRead) {
             SlintLateWrites.bump()
@@ -1131,9 +1169,7 @@ class Prop<T>(
         owner.animatedTrack = SlintAnimatedProp(compute, spec)
         owner.hasAnimatedTrack = true
         // An animation installed on an unread property with a changed callback makes its first value the baseline.
-        if (owner.hasChangeBaseline && !owner.hasBeenRead) {
-            owner.changeBaselinePending = true
-        }
+        owner.startWithFirstValueInALaterPart()
         owner.bumpAnimationVersion()
         // Readers of the plain or bound value before the animation must follow the version cell from now on.
         if (owner.hasBeenRead) {

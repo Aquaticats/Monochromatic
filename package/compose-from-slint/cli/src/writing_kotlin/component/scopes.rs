@@ -215,6 +215,8 @@ impl Writer {
                 .expect("writing into a String cannot fail");
         }
         writeln!(out, ") : ItemState() {{").expect("writing into a String cannot fail");
+        // The state says that it is a later part before its children are built, so their first values are no changes.
+        out.push_str("    init {\n        SlintLaterParts.begins()\n    }\n");
         for (field_name, field_state_class, element) in child_fields {
             let call = self.state_constructor_call(&field_state_class, &element);
             writeln!(out, "    val {field_name} = {call}")
@@ -257,7 +259,7 @@ impl Writer {
         if kind == ScopeKind::PopupContent && is_popup_window(&owner) {
             self.emit_popup_element_init_callback(&owner, ctx, out, "        ");
         }
-        out.push_str("    }\n");
+        out.push_str("        SlintLaterParts.ends()\n    }\n");
         out.push_str("}\n\n");
         // Write the view composable that draws the content children.
         writeln!(
@@ -373,6 +375,8 @@ impl Writer {
                 .expect("writing into a String cannot fail");
         }
         writeln!(out, ") : {super_call} {{").expect("writing into a String cannot fail");
+        // The state says that it is a later part before its children are built, so their first values are no changes.
+        out.push_str("    init {\n        SlintLaterParts.begins()\n    }\n");
         // Declare the inline properties written on the scope's root element.
         self.emit_declared_fields(&owner.borrow(), &mut *out, "    ", true);
         // Write every function declared on the scope's root element.
@@ -414,7 +418,7 @@ impl Writer {
         self.emit_change_callbacks_for_scope(ctx, scope_index, out, "        ");
         self.emit_init_callbacks_for_scope(ctx, scope_index, out, "        ");
         self.emit_absolute_position_readers(ctx, scope_index, out, "        ");
-        out.push_str("    }\n");
+        out.push_str("        SlintLaterParts.ends()\n    }\n");
         out.push_str("}\n\n");
         // Write the view composable that draws the scope's root element and its children.
         writeln!(
