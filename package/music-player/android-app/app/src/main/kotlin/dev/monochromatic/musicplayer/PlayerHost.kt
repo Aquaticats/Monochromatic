@@ -959,7 +959,9 @@ fun playerHost(
     // In TS you'd write (pseudocode):
     // ```ts
     // useEffect(() => {
-    //   const flow = snapshotFlow(() => buildStartableTracks(controller.uiState, latestPageTracks, visibleTrackIndices.value, visibleSearchIndices));
+    //   const flow = snapshotFlow(() => buildStartableTracks(
+    //     controller.uiState, visibleTrackIndices.value, visibleSearchIndices,
+    //   ));
     //   flow.distinctUntilChanged().collectLatest((request) => TruePeakGain.setStartableTracks(request));
     // }, [controller]);
     // ```

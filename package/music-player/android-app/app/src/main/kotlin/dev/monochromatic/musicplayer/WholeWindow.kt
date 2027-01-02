@@ -76,9 +76,14 @@ internal fun <T> Prop<T>.setIfChanged(next: T) {
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function useHandToWindow(part: string, write: () => void): void { useState(() => write()); useEffect(() => write()); }
+// function useHandToWindow(part: string, write: () => void): void {
+//   useState(() => write());
+//   useEffect(() => write());
+// }
 // ```
-/** Writes what the window shows, before its first frame and after each change, under [part]'s name for a test count. */
+/**
+ * Writes what the window shows, before its first frame and after each change, under [part]'s name for a test count.
+ */
 @Composable
 internal fun handToWindow(part: String, write: () -> Unit) {
     /** The block with its run counted under the part's name while a test measures compositions. */
