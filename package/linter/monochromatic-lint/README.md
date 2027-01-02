@@ -1125,7 +1125,10 @@ A file or package that still listens by itself stands in the rule's `allow` list
       "rust/only-the-library-takes-connections": {
         "severity": "error",
         "allow": [
-          { "path": "package/connection-between-a-client-and-its-server/core-rust", "reason": "the shared connection library itself" }
+          {
+            "path": "package/connection-between-a-client-and-its-server/core-rust",
+            "reason": "the shared connection library itself"
+          }
         ]
       }
     }

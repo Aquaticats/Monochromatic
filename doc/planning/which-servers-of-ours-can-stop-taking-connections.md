@@ -78,12 +78,16 @@ and the listeners inside test files themselves.
 The shared library the decision names,
 `package/connection-between-a-client-and-its-server`,
 does not hold these states today.
-Its accept loop leaves on the first error (`core-rust/src/connection_listener_on_unix.rs:389-392`),
-sends nothing when it accepts (`core-rust/src/connection_listener_on_unix.rs:389-397`),
-and runs the handler in the accepting thread (`core-rust/src/connection_listener_on_unix.rs:397`).
-Its README says Windows has nothing yet (`core-rust/README.md:15-16`).
+Its accept loop leaves on the first error (`core-rust/src/connection_listener_on_unix.rs:416-419`),
+sends nothing when it accepts (`core-rust/src/connection_listener_on_unix.rs:416-424`),
+and runs the handler in the accepting thread (`core-rust/src/connection_listener_on_unix.rs:424`).
+Its README says Windows has nothing yet (`core-rust/README.md:24-25`).
 So "move onto the shared library" below is one change once the library's loop and its check hold these states;
 for the Windows listeners a Windows side of the library is needed first.
+The repository linter's `rust/only-the-library-takes-connections` rule
+now reports every listener outside tests that bypasses this library,
+and the root `monochromatic-lint.config.jsonc` tolerates today's servers in its `allow` list,
+one reason each, so an entry that matches no listener is a finding.
 
 ## Package states
 
