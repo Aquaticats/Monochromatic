@@ -2333,10 +2333,8 @@ await describe({
             expect(machineNames.filter(function isPrefixed(name: string,): boolean {
               return isEphemeralMachineName(name, 'mvm-qk-e',);
             },),).toHaveLength(1,);
-            /**
-             Invalid prefix refuses before any Beam call.
-             */
-            const callsBeforeInvalid = calls.length;
+            // An invalid prefix refuses before a machine is made. The cleanup the runs started asks Beam in the background
+            // too, so only the calls that make a machine are counted.
             const invalid = await runCli({
               args: ['run-commit', '--prefix', '!!', '--', 'true',],
               backendWords: ['--backend', 'beam',],
@@ -2346,7 +2344,9 @@ await describe({
             },);
             expect(invalid.exitCode,).toBe(1,);
             expect(invalid.stderr,).toContain('needs words of lowercase letters and digits',);
-            expect(await beamCalls({ state, },),).toHaveLength(callsBeforeInvalid,);
+            expect((await beamCalls({ state, },)).filter(function isNewMachine(call,) {
+              return subcommandOf(call,)[0] === 'new';
+            },),).toHaveLength(machineNames.length,);
           },
         },),
         it({

@@ -25,6 +25,25 @@ account or setting at Google or Amazon was changed,
 no code of the plan is written,
 and the idle number and the cap this page proposes are not yet the owner's.
 
+## Where it is built since 2027-01-01
+
+**Written by Claude** on 2027-01-01 at 22:28 -05:00.
+Pieces 2 and 4 are on `main`.
+The record with its claim file (piece 1) and the keeper (piece 6) are not built:
+`mvm` gets one server for each account
+([the decision](../decision/mvm-has-one-server-for-each-account-like-bazel.md)),
+and that server knows by itself who holds a machine and since when it is idle.
+The option starts working when the server does `create`,
+`exec` and `destroy`
+([the steps](mvm-client-and-server.md)).
+
+Until then a task holds one machine with `run-commit --no-spot` and a `sleep`,
+and works in it with `mvm exec`,
+which starts in the run's checkout since the same evening.
+The words and what was measured stand in
+[the rules every Pi brief carries](../../package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md),
+"Running heavy work on Beam".
+
 ## What is settled
 
 The owner decided on 2027-01-01:

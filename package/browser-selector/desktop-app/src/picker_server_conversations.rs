@@ -51,72 +51,6 @@ use browser_selector::identity_of_this_build::BUILD_ID;
 /// import * as pickerWindow from '@monochromatic-dev/browser-selector/picker-window';
 /// ```
 use browser_selector::picker_window;
-/// One end of a conversation.
-/// What:
-///     `Connection` of the library's connection module.
-/// Why:
-///     Requests are read from it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Connection } from '@monochromatic-dev/browser-selector/connection';
-/// ```
-use browser_selector_shared_by_client_and_server::connection_between_client_and_server::Connection;
-/// The server's listening socket.
-/// What:
-///     `Listener` of the connection module.
-/// Why:
-///     The accepting thread serves it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Listener } from '@monochromatic-dev/browser-selector/connection';
-/// ```
-use browser_selector_shared_by_client_and_server::connection_between_client_and_server::Listener;
-/// The handle that stops the accepting.
-/// What:
-///     `Stop` of the connection module.
-/// Why:
-///     A request of another build stops it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Stop } from '@monochromatic-dev/browser-selector/connection';
-/// ```
-use browser_selector_shared_by_client_and_server::connection_between_client_and_server::Stop;
-/// A program's own lines.
-/// What:
-///     `write_line` writes to standard error.
-/// Why:
-///     A conversation that goes wrong says so there.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { writeLine } from '@monochromatic-dev/browser-selector/lines';
-/// ```
-use browser_selector_shared_by_client_and_server::lines_written_to_standard_error::write_line;
-/// Read one message.
-/// What:
-///     `read_message` of the message format.
-/// Why:
-///     Requests and reports arrive as messages.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readMessage } from '@monochromatic-dev/browser-selector/messages';
-/// ```
-use browser_selector_shared_by_client_and_server::messages_between_client_and_server::read_message;
-/// Write one message.
-/// What:
-///     `write_message` of the message format.
-/// Why:
-///     The two refusals are written here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { writeMessage } from '@monochromatic-dev/browser-selector/messages';
-/// ```
-use browser_selector_shared_by_client_and_server::messages_between_client_and_server::write_message;
 /// The answers.
 /// What:
 ///     `Answer` of the shared module of names and fields.
@@ -161,6 +95,72 @@ use browser_selector_shared_by_client_and_server::requests_and_answers_of_client
 /// import { isOfBuild } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
 use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::is_of_build;
+/// One end of a conversation.
+/// What:
+///     `Connection` of the library's connection module.
+/// Why:
+///     Requests are read from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Connection } from '@monochromatic-dev/browser-selector/connection';
+/// ```
+use connection_between_a_client_and_its_server::connection::Connection;
+/// The server's listening socket.
+/// What:
+///     `Listener` of the connection module.
+/// Why:
+///     The accepting thread serves it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Listener } from '@monochromatic-dev/browser-selector/connection';
+/// ```
+use connection_between_a_client_and_its_server::connection::Listener;
+/// The handle that stops the accepting.
+/// What:
+///     `Stop` of the connection module.
+/// Why:
+///     A request of another build stops it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Stop } from '@monochromatic-dev/browser-selector/connection';
+/// ```
+use connection_between_a_client_and_its_server::connection::Stop;
+/// A program's own lines.
+/// What:
+///     `write_line` writes to standard error.
+/// Why:
+///     A conversation that goes wrong says so there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeLine } from '@monochromatic-dev/browser-selector/lines';
+/// ```
+use connection_between_a_client_and_its_server::lines_written_to_standard_error::write_line;
+/// Read one message.
+/// What:
+///     `read_message` of the message format.
+/// Why:
+///     Requests and reports arrive as messages.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readMessage } from '@monochromatic-dev/browser-selector/messages';
+/// ```
+use connection_between_a_client_and_its_server::messages::read_message;
+/// Write one message.
+/// What:
+///     `write_message` of the message format.
+/// Why:
+///     The two refusals are written here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeMessage } from '@monochromatic-dev/browser-selector/messages';
+/// ```
+use connection_between_a_client_and_its_server::messages::write_message;
 
 /// The events of the windows,
 /// from the file beside this one.

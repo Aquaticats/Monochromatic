@@ -27,14 +27,19 @@
 /// ```
 use super::systems_the_recipe_prepares::DevToolsArchitecture;
 
-/// Import the download row shape of the lock reading folder,
-/// because one pinned release has the same three fields there.
+/// Import the download row shape of the lock reading folder and the x64
+/// podman pin it already holds,
+/// because the recipe's x64 podman row is that same release and digest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import type { DownloadedRelease } from './backend/run-commit/toolchain-lock-read.ts';
 /// ```
-use crate::tool_releases_from_the_lock::DownloadedRelease;
+use crate::tool_releases_from_the_lock::{
+    DownloadedRelease,
+    PODMAN_RELEASE,
+    PODMAN_TARBALL_SHA256,
+};
 
 /// What:
 ///     The Git release the image builds from source,
@@ -128,29 +133,6 @@ const OPENSSH_RELEASE: &str = "10.6p2";
 /// ```
 const OPENSSH_TARBALL_SHA256: &str =
     "9ae44872090cf2f06b3cf9ff147e7f16f309671340763ed2f99248398ae29d5b";
-
-/// What:
-///     The static podman release the image installs.
-/// Why:
-///     Both architecture archive addresses carry this version word.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PODMAN_RELEASE = '6.2.1';
-/// ```
-const PODMAN_RELEASE: &str = "6.2.1";
-
-/// What:
-///     The sha256 of the x64 static podman archive.
-/// Why:
-///     The x64 recipe checks the downloaded archive against this digest.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PODMAN_TARBALL_SHA256 = 'e954...';
-/// ```
-const PODMAN_TARBALL_SHA256: &str =
-    "e95435d3ad37be41ec00a6b10ea5063563c9f8b485da47fbb1cbc21eb102464f";
 
 /// What:
 ///     The sha256 of the arm64 static podman archive.

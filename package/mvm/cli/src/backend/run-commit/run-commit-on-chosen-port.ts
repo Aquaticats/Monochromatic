@@ -277,8 +277,8 @@ export async function runOnChosenPort({
   const reasonGone = goneAfterPull ?? commandGoneReason;
   commandEnd.machineTakenAway = ((goneAfterPull !== undefined)
     || (commandWasLost && (commandExitCode === RUN_COMMIT_MACHINE_GONE_EXIT_STATUS)))
-    // Google Cloud writes a machine down as taken away only when its operation says it preempted the machine.
-    && ((provider !== 'gcloud') || (reasonGone?.kind === 'spot-taken-back'));
+    // Google Cloud's operation names a deleted machine; a machine gone without a known reason counts against Google too.
+    && ((provider !== 'gcloud') || (reasonGone?.kind !== 'because'));
   if (interrupted.flag) {
     templateState.saved = false;
     templateState.noKeepReason ??= 'a signal ended the run';

@@ -227,6 +227,65 @@ fn rented_task_runs_the_branch_worktree_script_with_the_backend_word_and_variabl
 }
 
 #[test]
+fn rented_destroy_task_runs_mvm_destroy_with_the_backend_word_and_variable() {
+    let temp = scratch_root("rented-destroy");
+    let worktree: PathBuf = temp.path().join("worktree");
+    fs::create_dir_all(worktree.as_path()).expect("the fixture worktree folder is made");
+    let program_directory: PathBuf = temp.path().join("program");
+    fs::create_dir_all(program_directory.as_path()).expect("the program folder is made");
+    std::os::unix::fs::symlink(
+        env!("CARGO_BIN_EXE_remote_branch_cargo_stand_in"),
+        program_directory.join("mvm").as_path(),
+    )
+    .expect("the mvm stand-in link is made");
+    let record_path: PathBuf = temp.path().join("destroy-record.json");
+    let mut environment: BranchEnvironment = BranchEnvironment::empty();
+    environment.insert(
+        "PATH",
+        format!("{}:/usr/bin:/bin", program_directory.to_string_lossy()),
+    );
+    environment.insert("MVM_BACKEND", "beam");
+    environment.insert(
+        "REMOTE_BRANCH_CARGO_STAND_IN_RECORD",
+        record_path.to_string_lossy().into_owned(),
+    );
+    let request = RentedTaskRequest {
+        worktree: worktree.to_string_lossy().into_owned(),
+        backend: guest_backend_of(GuestBackendKind::AsksEachPlaceInTurn),
+        action: String::from("destroy"),
+        slot: MachineSlot::R1,
+        machine: String::from("qa-r1"),
+        filter_words: Vec::new(),
+        environment,
+    };
+    let commands: PlainRemoteBranchCommands = PlainRemoteBranchCommands::new();
+    let answer = commands
+        .rented_task(&request)
+        .expect("the rented destroy runs");
+    assert_eq!(
+        answer.status, 0,
+        "the stand-in mvm exits zero: {}",
+        answer.stderr
+    );
+    let record_text: String =
+        fs::read_to_string(record_path.as_path()).expect("the stand-in record is written");
+    let recorded: Value =
+        serde_json::from_str(record_text.as_str()).expect("the stand-in record is JSON");
+    let recorded_args: Vec<String> = recorded["args"]
+        .as_array()
+        .expect("recorded args are a list")
+        .iter()
+        .map(|word| return word.as_str().expect("argument text").to_owned())
+        .collect();
+    assert_eq!(recorded_args, ["--backend", "auto", "destroy", "qa-r1"]);
+    assert_eq!(recorded["MVM_BACKEND"], Value::String(String::from("auto")));
+    assert_eq!(
+        recorded["cwd"],
+        Value::String(worktree.to_string_lossy().into_owned())
+    );
+}
+
+#[test]
 fn unsupported_pattern_construct_is_refused() {
     let error: RemoteBranchError = KnownPattern::compile("^a.*b$").expect_err("unsupported regex");
     assert_eq!(error.name(), "RentedMachineError");
