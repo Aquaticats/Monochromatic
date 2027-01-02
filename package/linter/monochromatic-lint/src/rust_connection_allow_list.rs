@@ -93,6 +93,7 @@ use std::{
         BTreeMap,
         BTreeSet,
     },
+    io::ErrorKind,
     path::{
         Path,
         PathBuf,
@@ -222,6 +223,63 @@ fn path_matches(
 }
 
 /// What:
+///  Whether an allow entry's path is missing or the run read every Rust file below it.
+/// Why:
+///  A partial run has not read the whole entry and must not call it dead,
+///  while a path that does not exist is dead in every run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function entryIsMissingOrReadWhole(entry: Path, planned: Set<Path>): boolean;
+/// ```
+fn entry_is_missing_or_read_whole(
+    entry: &Path,
+    planned: &BTreeSet<PathBuf>,
+) -> bool {
+    let metadata = match std::fs::metadata(entry) {
+        Ok(value) => value,
+        Err(error) => {
+            // What: a path nothing exists at is reported in every run, while another error cannot tell.
+            // Why: a partial run must never blame an entry just because the walk could not read it.
+            return error.kind() == ErrorKind::NotFound || error.kind() == ErrorKind::NotADirectory;
+        }
+    };
+    if metadata.is_file() {
+        // What: a file entry counts as read when it is not Rust or this run planned it.
+        // Why: every Rust file below a single file is that file alone.
+        return entry.extension().and_then(|value| value.to_str()) != Some("rs")
+            || planned.contains(entry);
+    }
+    if !metadata.is_dir() {
+        return true;
+    }
+    let mut pending: Vec<PathBuf> = vec![entry.to_path_buf()];
+    while let Some(folder) = pending.pop() {
+        let Ok(entries) = std::fs::read_dir(&folder) else {
+            return false;
+        };
+        for item in entries {
+            let Ok(item) = item else {
+                return false;
+            };
+            let Ok(kind) = item.file_type() else {
+                return false;
+            };
+            let path: PathBuf = item.path();
+            if kind.is_dir() {
+                pending.push(path);
+            } else if kind.is_file()
+                && path.extension().and_then(|value| value.to_str()) == Some("rs")
+                && !planned.contains(&path)
+            {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+/// What:
 ///  Drop findings that the allow list tolerates and report entries that matched no listener.
 /// Why:
 ///  The list tolerates today's servers and must keep shrinking as servers move.
@@ -235,8 +293,12 @@ pub(crate) fn apply_allow_list(
     outcomes: &mut [FileOutcome],
     cwd: &Path,
 ) -> Vec<Diagnostic> {
-    let mut known: BTreeMap<(PathBuf, String), (Severity, ConnectionAllow)> =
-        BTreeMap::<(PathBuf, String), (Severity, ConnectionAllow)>::new();
+    let mut planned: BTreeSet<PathBuf> = BTreeSet::<PathBuf>::new();
+    for plan in plans {
+        planned.insert(plan.absolute.clone());
+    }
+    let mut known: BTreeMap<(PathBuf, String), (Severity, ConnectionAllow, PathBuf)> =
+        BTreeMap::<(PathBuf, String), (Severity, ConnectionAllow, PathBuf)>::new();
     let mut used: BTreeSet<(PathBuf, String)> = BTreeSet::<(PathBuf, String)>::new();
     for (index, plan) in plans.iter().enumerate() {
         let RootRules::Rust {
@@ -257,7 +319,7 @@ pub(crate) fn apply_allow_list(
             let resolved: PathBuf = lexical_normal(&plan.config.base.join(allow.path.as_str()));
             let key: (PathBuf, String) = (plan.config.path.clone(), allow.path.clone());
             if !known.contains_key(&key) {
-                known.insert(key, (rule.severity, allow.clone()));
+                known.insert(key, (rule.severity, allow.clone(), resolved.clone()));
             }
             entries.push((allow, resolved));
         }
@@ -292,9 +354,11 @@ pub(crate) fn apply_allow_list(
         outcome.findings = kept;
     }
     let mut dead: Vec<Diagnostic> = Vec::<Diagnostic>::new();
-    for ((config_path, entry_path), (severity, allow)) in known {
+    for ((config_path, entry_path), (severity, allow, resolved)) in known {
         let entry_key: (PathBuf, String) = (config_path.clone(), entry_path);
-        if used.contains(&entry_key) {
+        if used.contains(&entry_key)
+            || !entry_is_missing_or_read_whole(resolved.as_path(), &planned)
+        {
             continue;
         }
         let filename: String = display_name(config_path.as_path(), cwd);

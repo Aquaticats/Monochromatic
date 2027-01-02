@@ -30,8 +30,7 @@ fn config_for(path: &str) -> String {
 }
 
 /// A listener already in the fixture, so the entry is not dead when read.
-const LISTENER: &str =
-    "fn f() { let _ = std::net::TcpListener::bind(\"127.0.0.1:0\"); }\n";
+const LISTENER: &str = "fn f() { let _ = std::net::TcpListener::bind(\"127.0.0.1:0\"); }\n";
 
 /// A run over one file,
 /// over several files of one package
