@@ -72,14 +72,17 @@ use std::path::Path;
 /// What:
 ///  The fewest code lines a function needs to count,
 ///  as the decision sets it for the commit check.
+///  The commit note and its hit check share this one value,
+///  as the service's index of `main` uses the same five-line floor.
 /// Why:
-///  Shorter helpers are not the copies the note is about.
+///  Shorter helpers are not the copies the note is about,
+///  and two sides that counted different floors would disagree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const FEWEST_CODE_LINES = 5;
 /// ```
-const FEWEST_CODE_LINES: usize = 5;
+pub(super) const FEWEST_CODE_LINES: usize = 5;
 
 /// What:
 ///  The language of a path by its extension,

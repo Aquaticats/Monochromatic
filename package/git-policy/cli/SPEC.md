@@ -24471,6 +24471,30 @@ and `Refs #N` as the form that names it without closing it.
 One warning is emitted for each closing word found,
 on the command's standard error.
 
+For a commit that brings a function whose body stands word for word somewhere else in the repository,
+`code` is `commit/copied-functions`.
+Each `message` names both places and asks the person to use the function that is there or to move it into a package both use:
+`` `seek` in package/a/src/x.rs:1 is the same, word for word, as `seek` in package/b/src/y.rs:1. Use the one that is there, or move it into a package both use. ``
+A function counts from five code lines on,
+in `.rs` and `.ts` files outside any `doc/` folder,
+and only when its body checksum was not already in that file's parent version.
+A commit prints at most ten such lines,
+then one line `{n} more copied functions are in this commit.` counting the rest.
+A merge commit,
+a commit another policy refuses,
+and a commit with no changed `.rs` or `.ts` file outside `doc/` say nothing.
+The commit service writes the index of the functions on `main` at
+`<common Git directory>/monochromatic-git-policy-cli/functions-index`,
+through `functions_index_path` in
+`monochromatic-waits-logs-and-checksums`.
+The commit preparation reads only that one file,
+checks every indexed place in the committer's tree before printing it,
+and compares the changed files with each other too,
+so a missing or unreadable index still names two copies within one commit.
+A missing index is quiet;
+a damaged or unreadable one writes why it was skipped to the service log and contributes no place.
+The warning never stops a commit and never changes its exit status.
+
 ### Stream and exit contract
 
 Wrapper policy events use stderr.

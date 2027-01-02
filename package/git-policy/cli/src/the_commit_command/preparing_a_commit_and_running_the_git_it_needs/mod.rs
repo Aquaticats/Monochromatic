@@ -273,8 +273,8 @@
 //!   the commit's own index,
 //!   from the change a retry captured or from the working copy the command line selects.
 //! - `copied_function_index_file.rs`:
-//!   a copied-functions index file read at a place,
-//!   and the query of one index for the commit's functions.
+//!   the repository's one functions index read at its place,
+//!   and the query of that index for the commit's functions.
 //! - `copied_function_verification.rs`:
 //!   checking one indexed place in the committer's own tree,
 //!   and wording the sentence for one copy.
@@ -548,7 +548,7 @@ pub mod service_prepare_the_ready_shape;
 /// The policies a preparation runs over the commit's own index.
 pub mod service_prepare_the_policies;
 
-/// A copied-functions index file read at a place.
+/// The repository's one functions index read at its place.
 pub mod copied_function_index_file;
 
 /// Checking one indexed place in the committer's tree and wording one note.

@@ -4,7 +4,7 @@
 //!  The note is a promise about the built program:
 //!  only changed `.rs` and `.ts` files outside `doc/` count,
 //!  only functions new against their parent version are asked about,
-//!  both index files are optional,
+//!  the repository's one index file is optional,
 //!  each hit is checked in the committer's own tree,
 //!  a merge or refused commit and an unreadable index say nothing,
 //!  and the note costs a one-file commit no extra Git process.
@@ -66,10 +66,9 @@ const MORE_PHRASE: &str = "more copied functions are in this commit.";
 /// The line of the log an unreadable index is written to.
 const UNREADABLE_LOG_PHRASE: &str = "could not read the copied-functions index";
 
-/// The path of the main index and of the worktree's short list under a repository.
-fn index_paths(repo: &Path) -> (PathBuf, PathBuf) {
-    let folder: PathBuf = repo.join(".git/monochromatic-copied-functions");
-    return (folder.join("main.index"), folder.join("worktree.index"));
+/// The path of the repository's one functions index under its common Git directory.
+fn index_path(repo: &Path) -> PathBuf {
+    return repo.join(".git/monochromatic-git-policy-cli/functions-index");
 }
 
 /// Write one index file with its parent folder made.
@@ -216,7 +215,7 @@ fn a_new_function_that_matches_an_indexed_place_is_named_and_the_commit_lands() 
         "repo",
         &[("package/b/src/y.rs", other_source.as_str())],
     );
-    let (main_index, _worktree_index): (PathBuf, PathBuf) = index_paths(repo.as_path());
+    let main_index: PathBuf = index_path(repo.as_path());
     let place: IndexedFile = indexed_place(
         "package/b/src/y.rs",
         Language::Rust,
@@ -265,7 +264,7 @@ fn a_function_in_its_parent_version_and_a_file_under_doc_are_not_news() {
             ("package/a/src/changed.rs", changed_before.as_str()),
         ],
     );
-    let (main_index, _worktree_index): (PathBuf, PathBuf) = index_paths(repo.as_path());
+    let main_index: PathBuf = index_path(repo.as_path());
     let mut places: Vec<IndexedFile> = Vec::new();
     for function in functions_in(old_source.as_bytes(), Language::Rust, 5) {
         places.push(IndexedFile {
@@ -327,7 +326,7 @@ fn a_typescript_function_is_looked_up_and_named() {
         "repo",
         &[("package/b/src/y.ts", other_source.as_str())],
     );
-    let (main_index, _worktree_index): (PathBuf, PathBuf) = index_paths(repo.as_path());
+    let main_index: PathBuf = index_path(repo.as_path());
     let place: IndexedFile = indexed_place(
         "package/b/src/y.ts",
         Language::TypeScript,
@@ -349,28 +348,29 @@ fn a_typescript_function_is_looked_up_and_named() {
     remove_settled(&fixture);
 }
 
-/// Either index file alone serves,
-/// and with both missing two copies within one commit still count.
+/// A missing index still compares two copies within one commit,
+/// while an index at the old worktree place is not read.
 #[test]
-fn either_index_file_alone_serves_and_missing_files_still_compare_one_commit() {
-    let worktree_fixture: Fixture = fixture("copied-function-worktree-only");
+fn a_missing_index_still_compares_one_commit_and_no_worktree_index_is_read() {
+    let old_fixture: Fixture = fixture("copied-function-old-worktree-place");
     let other_source: String = rust_function("seek", 3);
     let repo: PathBuf = repository_with_base(
-        &worktree_fixture,
-        "worktree-only",
+        &old_fixture,
+        "old-worktree-place",
         &[("package/b/src/y.rs", other_source.as_str())],
     );
-    let (main_index, worktree_index): (PathBuf, PathBuf) = index_paths(repo.as_path());
-    assert!(!main_index.exists());
+    assert!(!index_path(repo.as_path()).exists());
     let place: IndexedFile = indexed_place(
         "package/b/src/y.rs",
         Language::Rust,
         "seek",
         other_source.as_str(),
     );
-    write_index(worktree_index.as_path(), &[place], b"worktree");
+    let old_worktree_index: PathBuf =
+        repo.join(".git/monochromatic-copied-functions/worktree.index");
+    write_index(old_worktree_index.as_path(), &[place], b"worktree");
     let observed: Observed = commit_new_file(
-        &worktree_fixture,
+        &old_fixture,
         repo.as_path(),
         "package/a/src/x.rs",
         rust_function("seek", 3).as_str(),
@@ -378,14 +378,13 @@ fn either_index_file_alone_serves_and_missing_files_still_compare_one_commit() {
     );
     let said: String = stderr_of(&observed);
     assert_eq!(observed.code, Some(0), "{said}");
-    assert_eq!(copy_lines(said.as_str()).len(), 1, "{said}");
-    assert!(said.contains("package/b/src/y.rs"), "{said}");
-    remove_settled(&worktree_fixture);
+    assert_eq!(copy_lines(said.as_str()).len(), 0, "{said}");
+    remove_settled(&old_fixture);
 
     let fixture_two: Fixture = fixture("copied-function-both-missing");
     let repo_two: PathBuf = repository_with_base(&fixture_two, "both-missing", &[]);
-    let (missing_main, missing_worktree): (PathBuf, PathBuf) = index_paths(repo_two.as_path());
-    assert!(!missing_main.exists() && !missing_worktree.exists());
+    let missing_main: PathBuf = index_path(repo_two.as_path());
+    assert!(!missing_main.exists());
     write_file(
         repo_two.as_path(),
         "package/a/src/first.rs",
@@ -454,7 +453,7 @@ fn a_hit_absent_from_the_committers_tree_is_not_named() {
     commit_directly(&fixture, repo.as_path(), "side");
     git(&fixture, repo.as_path(), &["switch", "main"]);
     assert!(!repo.join("package/b/src/side_only.rs").exists());
-    let (main_index, _worktree_index): (PathBuf, PathBuf) = index_paths(repo.as_path());
+    let main_index: PathBuf = index_path(repo.as_path());
     let good: IndexedFile = indexed_place(
         "package/b/src/y.rs",
         Language::Rust,
@@ -520,7 +519,7 @@ fn ten_copy_lines_are_named_and_one_line_counts_the_rest() {
         "repo",
         &[("package/b/src/all.rs", other_source.as_str())],
     );
-    let (main_index, _worktree_index): (PathBuf, PathBuf) = index_paths(repo.as_path());
+    let main_index: PathBuf = index_path(repo.as_path());
     write_index(main_index.as_path(), places.as_slice(), b"main");
     let observed: Observed = commit_new_file(
         &fixture,
@@ -552,7 +551,7 @@ fn a_merge_commit_says_nothing_about_copies() {
         "repo",
         &[("package/b/src/y.rs", other_source.as_str())],
     );
-    let (main_index, _worktree_index): (PathBuf, PathBuf) = index_paths(repo.as_path());
+    let main_index: PathBuf = index_path(repo.as_path());
     let place: IndexedFile = indexed_place(
         "package/b/src/y.rs",
         Language::Rust,
@@ -627,7 +626,7 @@ fn a_refused_commit_says_nothing_about_copies() {
             ("monochromatic-git-policy-cli.config.jsonc", config.as_str()),
         ],
     );
-    let (main_index, _worktree_index): (PathBuf, PathBuf) = index_paths(repo.as_path());
+    let main_index: PathBuf = index_path(repo.as_path());
     let place: IndexedFile = indexed_place(
         "package/b/src/y.rs",
         Language::Rust,
@@ -676,7 +675,7 @@ fn an_unreadable_index_says_nothing_and_is_written_to_the_log() {
         "repo",
         &[("package/b/src/y.rs", other_source.as_str())],
     );
-    let (main_index, _worktree_index): (PathBuf, PathBuf) = index_paths(repo.as_path());
+    let main_index: PathBuf = index_path(repo.as_path());
     std::fs::create_dir_all(main_index.parent().expect("index folder")).expect("index folder");
     std::fs::write(main_index.as_path(), b"not an index at all").expect("corrupt index");
     let observed: Observed = commit_new_file(
@@ -755,7 +754,7 @@ fn a_one_file_commit_opens_its_indices_once_and_starts_no_more_git() {
         "repo",
         &[("package/b/src/y.rs", other_source.as_str())],
     );
-    let (main_index, worktree_index): (PathBuf, PathBuf) = index_paths(with_repo.as_path());
+    let main_index: PathBuf = index_path(with_repo.as_path());
     let place: IndexedFile = indexed_place(
         "package/b/src/y.rs",
         Language::Rust,
@@ -763,7 +762,6 @@ fn a_one_file_commit_opens_its_indices_once_and_starts_no_more_git() {
         other_source.as_str(),
     );
     write_index(main_index.as_path(), std::slice::from_ref(&place), b"main");
-    write_index(worktree_index.as_path(), &[place], b"worktree");
     write_file(
         with_repo.as_path(),
         "package/a/src/x.rs",
@@ -825,17 +823,9 @@ fn a_one_file_commit_opens_its_indices_once_and_starts_no_more_git() {
     );
     let main_opens: usize = with_text
         .lines()
-        .filter(|line| return line.contains(" openat(") && line.contains("main.index"))
+        .filter(|line| return line.contains(" openat(") && line.contains("functions-index"))
         .count();
-    let worktree_opens: usize = with_text
-        .lines()
-        .filter(|line| return line.contains(" openat(") && line.contains("worktree.index"))
-        .count();
-    assert_eq!(main_opens, 1, "the main index is opened once:\n{with_text}");
-    assert_eq!(
-        worktree_opens, 1,
-        "the worktree index is opened once:\n{with_text}"
-    );
+    assert_eq!(main_opens, 1, "the index is opened once:\n{with_text}");
     // The checked place's file is read once by the wrapper, and Git never opens it.
     let hit_opens: usize = with_text
         .lines()

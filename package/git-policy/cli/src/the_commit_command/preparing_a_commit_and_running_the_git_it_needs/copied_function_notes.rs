@@ -2,7 +2,7 @@
 //!  The note lines a commit earns for bringing functions whose bodies stand word for word elsewhere:
 //!  which files count,
 //!  which functions are new against their parent version,
-//!  the two optional index files,
+//!  the repository's one functions index,
 //!  and verifying each hit in the committer's own tree.
 //! Why:
 //!  The decision says the note never stops a commit,
@@ -11,7 +11,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const notes = copiedFunctionNotes(content, lifecycle, facts, root, changedPaths, mainIndex, worktreeIndex);
+//! const notes = copiedFunctionNotes(content, lifecycle, facts, root, changedPaths, mainIndex);
 //! ```
 
 /// What:
@@ -24,20 +24,24 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { copiedFunctionIndexPaths, copiesInIndex } from './index.ts';
+/// import { copiesInIndex } from './index.ts';
 /// import { copySentence, languageOfPath, verifiedFunctionAt } from './verification.ts';
 /// ```
 use super::copied_function_index_file::copies_in_index;
 /// What:
-///  The verification of one indexed place in the committer's tree and the sentence wording.
+///  The verification of one indexed place in the committer's tree,
+///  the shared five-line floor,
+///  and the sentence wording.
 /// Why:
-///  Both the tree check and the wording stay in one file of their own.
+///  The tree check,
+///  the floor and the wording stay in one file of their own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { copySentence, languageOfPath, verifiedFunctionAt } from './copied_function_verification.ts';
+/// import { FEWEST_CODE_LINES, copySentence, languageOfPath, verifiedFunctionAt } from './copied_function_verification.ts';
 /// ```
 use super::copied_function_verification::{
+    FEWEST_CODE_LINES,
     copy_sentence,
     language_of_path,
     verified_function_at,
@@ -105,7 +109,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { BTreeMap, BTreeSet } from './sorted-collections.ts';
+/// import { BTreeMap, BTreeSet, HashSet } from './sorted-collections.ts';
 /// ```
 use std::collections::{
     BTreeMap,
@@ -113,19 +117,15 @@ use std::collections::{
     HashSet,
 };
 /// What:
-///  The shared immutable byte list and the filesystem path types.
+///  The borrowed filesystem path type.
 /// Why:
-///  Candidate bytes are shared with the verification step without copying.
+///  The repository root is borrowed from the invocation's capture.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Rc } from './shared-handle.ts';
-/// import { Path, PathBuf } from './path.ts';
+/// type Path = string;
 /// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::Path;
 /// What:
 ///  The shared handle to one heap value,
 ///  counted so it lives while any holder remains.
@@ -150,18 +150,6 @@ use std::rc::Rc;
 pub(crate) const COPIED_FUNCTION_WARNING_CODE: &str = "commit/copied-functions";
 
 /// What:
-///  The fewest code lines a function needs to count,
-///  as the decision sets it.
-/// Why:
-///  Short helpers are not the copies the note names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const FEWEST_CODE_LINES = 5;
-/// ```
-const FEWEST_CODE_LINES: usize = 5;
-
-/// What:
 ///  The most copy sentences one commit prints before counting the rest.
 /// Why:
 ///  The decision limits the note to ten lines then one line with the count.
@@ -171,30 +159,6 @@ const FEWEST_CODE_LINES: usize = 5;
 /// const AT_MOST_COPY_LINES = 10;
 /// ```
 const AT_MOST_COPY_LINES: usize = 10;
-
-/// What:
-///  The two index paths the note reads:
-///  the shared index of `main` under the common Git directory,
-///  and the worktree's short list under its own Git directory.
-/// Why:
-///  The caller hands these two paths to the check,
-///  and the service half later replaces this one place with the paths it keeps.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const copiedFunctionIndexPaths = (commonDir: Path, gitDir: Path): [PathBuf, PathBuf] => [join(commonDir, 'monochromatic-copied-functions/main.index'), join(gitDir, 'monochromatic-copied-functions/worktree.index')];
-/// ```
-pub(crate) fn copied_function_index_paths(
-    common_dir: &Path,
-    git_dir: &Path,
-) -> (PathBuf, PathBuf) {
-    let main_folder: PathBuf = common_dir.join("monochromatic-copied-functions");
-    let worktree_folder: PathBuf = git_dir.join("monochromatic-copied-functions");
-    return (
-        main_folder.join("main.index"),
-        worktree_folder.join("worktree.index"),
-    );
-}
 
 /// What:
 ///  Whether a path lies below a folder named `doc` in any of its directory segments.
@@ -227,7 +191,7 @@ fn below_doc(path: &[u8]) -> bool {
 ///  and one other place's path,
 ///  line and checksum.
 /// Why:
-///  The set dedups a pair reported by both index files or by one index and the batch comparison.
+///  The set dedups a pair reported by the index and by the batch comparison.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -250,26 +214,19 @@ struct CopyPair {
 }
 
 /// What:
-///  Adds every copy of one index query into the pair set and the incoming-name table.
+///  Adds every copy of one query into the pair set.
 /// Why:
-///  Both index files and the empty batch comparison feed the same deduplicated answer.
+///  The index and the empty-batch comparison feed the same deduplicated answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function collectCopies(copies: FunctionCopy[], pairs: Set<CopyPair>, names: Map<string, string>): void
+/// function collectCopies(copies: FunctionCopy[], pairs: Set<CopyPair>): void
 /// ```
 fn collect_copies(
     copies: Vec<FunctionCopy>,
     pairs: &mut BTreeSet<CopyPair>,
-    names: &mut BTreeMap<(Vec<u8>, usize, u64), String>,
 ) {
     for copy in copies {
-        let key = (
-            copy.path.clone(),
-            copy.function.first_line,
-            copy.function.body_checksum,
-        );
-        names.entry(key).or_insert(copy.function.name.clone());
         for place in copy.other_places {
             pairs.insert(CopyPair {
                 incoming_path: copy.path.clone(),
@@ -294,7 +251,7 @@ fn collect_copies(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function copiedFunctionNotes(content, lifecycle, facts, root, changedPaths, mainIndex, worktreeIndex): string[]
+/// function copiedFunctionNotes(content, lifecycle, facts, root, changedPaths, mainIndex): string[]
 /// ```
 pub(crate) fn copied_function_notes<F: RepositoryFacts>(
     content: &mut ContentState,
@@ -303,8 +260,14 @@ pub(crate) fn copied_function_notes<F: RepositoryFacts>(
     root: &Path,
     changed_paths: &[Vec<u8>],
     main_index: &Path,
-    worktree_index: &Path,
 ) -> Vec<String> {
+    // What: `match` picks the prepared candidate version, or leaves the commit without a note.
+    // Why:  A failure to prepare candidates is logged and never stops the commit.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let version; try { version = content.version(lifecycle, facts); } catch { warn(...); return []; }
+    // ```
     let version = match content.version(lifecycle, facts) {
         Ok(Some(found)) => found,
         Ok(None) => return Vec::new(),
@@ -318,17 +281,28 @@ pub(crate) fn copied_function_notes<F: RepositoryFacts>(
     let changed_set: BTreeSet<Vec<u8>> = changed_paths.iter().cloned().collect();
     let mut incoming_files: Vec<IndexedFile> = Vec::new();
     let mut new_bytes: BTreeMap<Vec<u8>, Rc<[u8]>> = BTreeMap::new();
+    let mut names: BTreeMap<(Vec<u8>, usize, u64), String> = BTreeMap::new();
     for candidate in version.candidates() {
-        if candidate.change == CandidateChange::Deleted
-            || below_doc(candidate.path.as_slice())
-            || language_of_path(candidate.path.as_slice()).is_none()
-        {
+        if candidate.change == CandidateChange::Deleted || below_doc(candidate.path.as_slice()) {
             continue;
         }
-        let language = match language_of_path(candidate.path.as_slice()) {
-            Some(found) => found,
-            None => continue,
+        // What: `let Some(..) = .. else { .. }` picks the language from the path, or skips another file type.
+        // Why:  Only `.rs` and `.ts` files outside `doc/` are scanned, as the service's index holds them.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const language = languageOfPath(candidate.path); if (!language) continue;
+        // ```
+        let Some(language) = language_of_path(candidate.path.as_slice()) else {
+            continue;
         };
+        // What: `match` reads the candidate's commit bytes, or skips one they cannot be read from.
+        // Why:  A candidate whose bytes cannot be read has no functions the note can name.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let bytes; try { bytes = content.bytes(candidate); } catch { continue; }
+        // ```
         let bytes = match content.bytes(candidate) {
             Ok(read) => read,
             Err(_outcome) => continue,
@@ -341,6 +315,13 @@ pub(crate) fn copied_function_notes<F: RepositoryFacts>(
         {
             old_bytes = store.object_bytes(&object).ok();
         }
+        // What: `let mut parent_checksums` is the set of body checksums the parent version already held.
+        // Why:  A function whose body already stood in the same file is not a function the commit brings.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const parentChecksums = new Set<bigint>();
+        // ```
         let mut parent_checksums: HashSet<u64> = HashSet::new();
         if let Some(old) = old_bytes {
             for function in functions_in(old.as_ref(), language, FEWEST_CODE_LINES) {
@@ -352,6 +333,14 @@ pub(crate) fn copied_function_notes<F: RepositoryFacts>(
             if parent_checksums.contains(&function.body_checksum) {
                 continue;
             }
+            names.insert(
+                (
+                    candidate.path.clone(),
+                    function.first_line,
+                    function.body_checksum,
+                ),
+                function.name.clone(),
+            );
             functions.push(function);
         }
         if functions.is_empty() {
@@ -366,24 +355,28 @@ pub(crate) fn copied_function_notes<F: RepositoryFacts>(
         return Vec::new();
     }
     let mut pairs: BTreeSet<CopyPair> = BTreeSet::new();
-    let mut names: BTreeMap<(Vec<u8>, usize, u64), String> = BTreeMap::new();
     let mut any_index_read: bool = false;
-    for path in [main_index, worktree_index] {
-        match copies_in_index(path, incoming_files.as_slice()) {
-            Ok(None) => {}
-            Ok(Some(copies)) => {
-                any_index_read = true;
-                collect_copies(copies, &mut pairs, &mut names);
-            }
-            Err(reason) => {
-                warn(
-                    format!(
-                        "could not read the copied-functions index {}: {reason}; nothing is named from it",
-                        path.display()
-                    )
-                    .as_str(),
-                );
-            }
+    // What: `match` reads the one repository index, or logs the reason it was skipped.
+    // Why:  A missing index is ordinary and quiet, while a damaged one is named in the log.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { const answer = copiesInIndex(mainIndex, incomingFiles); if (answer.kind === 'copies') { anyIndexRead = true; collectCopies(answer.copies, pairs); } } catch (reason) { warn(...); }
+    // ```
+    match copies_in_index(main_index, incoming_files.as_slice()) {
+        Ok(None) => {}
+        Ok(Some(copies)) => {
+            any_index_read = true;
+            collect_copies(copies, &mut pairs);
+        }
+        Err(reason) => {
+            warn(
+                format!(
+                    "could not read the copied-functions index {}: {reason}; nothing is named from it",
+                    main_index.display()
+                )
+                .as_str(),
+            );
         }
     }
     if !any_index_read {
@@ -391,11 +384,14 @@ pub(crate) fn copied_function_notes<F: RepositoryFacts>(
         if let Ok(mut empty_index) = open_index(empty_bytes.as_slice())
             && let Ok(copies) = empty_index.find_copies(incoming_files.as_slice())
         {
-            collect_copies(copies, &mut pairs, &mut names);
+            collect_copies(copies, &mut pairs);
         }
     }
     let mut sentences: Vec<String> = Vec::new();
     for pair in pairs {
+        if below_doc(pair.other_path.as_slice()) {
+            continue;
+        }
         let Some((other_name, other_line)) = verified_function_at(
             pair.other_path.as_slice(),
             pair.other_checksum,

@@ -2,7 +2,7 @@
 //!  A caller's index file read at a place,
 //!  as `IndexBytes` asks for its bytes.
 //! Why:
-//!  The copy note opens both index files without reading either whole:
+//!  The copy note opens the repository's index file without reading it whole:
 //!  each binary search asks for the header,
 //!  the commit and the few place and path records it needs.
 //!
@@ -26,6 +26,30 @@ use monochromatic_copied_functions::{
     IndexedFile,
     open_index,
 };
+/// What:
+///  The plain-file opener that refuses a pipe,
+///  a device,
+///  a directory or a symbolic link without waiting.
+/// Why:
+///  An index another process can replace or point elsewhere must not hold the commit open,
+///  and its type is taken from the open handle.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openPlainFile } from '@monochromatic-dev/waits-logs-and-checksums';
+/// ```
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file;
+/// What:
+///  The largest file the program accepts.
+/// Why:
+///  A damaged or planted index larger than any file the program reads is refused before its bytes are read,
+///  so it cannot make a commit wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MAX_FIXED_BYTES } from '@monochromatic-dev/waits-logs-and-checksums';
+/// ```
+use monochromatic_waits_logs_and_checksums::the_largest_fixed_file_the_wrapper_accepts::max_fixed_bytes::MAX_FIXED_BYTES;
 /// What:
 ///  The file handle and its length as a 64-bit byte count.
 ///  `File` is the operating system's open file (its sibling `Vec<u8>` would hold every byte).
@@ -62,7 +86,7 @@ use std::io::{
 ///  A borrowed filesystem path.
 ///  `Path` is the slice form (its sibling `PathBuf` owns one).
 /// Why:
-///  The index paths come from the caller as borrowed paths.
+///  The index path comes from the caller as a borrowed path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -118,7 +142,7 @@ impl IndexBytes for FileIndexBytes {
 }
 
 /// What:
-///  The copies one index file names for `incoming`,
+///  The copies the one index file names for `incoming`,
 ///  or nothing when the file is absent,
 ///  or the text of why the file could not be read.
 ///  `Result<Option<Vec<FunctionCopy>>, String>` is the query's answer or the unreadable reason.
@@ -135,15 +159,42 @@ pub(crate) fn copies_in_index(
     path: &Path,
     incoming: &[IndexedFile],
 ) -> Result<Option<Vec<FunctionCopy>>, String> {
-    let metadata = match std::fs::metadata(path) {
-        Ok(found) => found,
+    // What: `match` picks the opened plain file, or handles the operating system's refusal.
+    // Why:  A missing file is the quiet state; every other refusal is a reason the caller logs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let file; try { file = openPlainFile(path); } catch (error) { if (error.code === 'ENOENT') return { kind: 'missing' }; return { kind: 'unreadable', reason: String(error) }; }
+    // ```
+    let file = match open_plain_file(path) {
+        Ok(opened) => opened,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(error.to_string()),
     };
-    let file = match std::fs::File::open(path) {
-        Ok(opened) => opened,
+    // What: `match` reads the opened handle's own length, or returns why it could not be read.
+    // Why:  The header checks this length against the file's actual byte count before any record is read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let metadata; try { metadata = file.statSync(); } catch (error) { return { kind: 'unreadable', reason: String(error) }; }
+    // ```
+    let metadata = match file.metadata() {
+        Ok(found) => found,
         Err(error) => return Err(error.to_string()),
     };
+    // What: `if` refuses a file past the program's fixed byte bound before opening its reader.
+    // Why:  A planted or damaged index larger than any record the program reads cannot make the commit wait.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (metadata.size > MAX_FIXED_BYTES) return { kind: 'unreadable', reason: `the file is ${metadata.size} bytes, over the ${MAX_FIXED_BYTES} bytes bound` };
+    // ```
+    if metadata.len() > MAX_FIXED_BYTES as u64 {
+        return Err(format!(
+            "the file is {} bytes, over the {MAX_FIXED_BYTES} bytes bound",
+            metadata.len()
+        ));
+    }
     let reader = FileIndexBytes {
         file,
         length: metadata.len(),

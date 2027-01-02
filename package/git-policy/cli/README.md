@@ -8723,6 +8723,32 @@ none is waited out or retried on the moved head yet:
 
 ### Output and exit status
 
+A commit that brings a function whose body stands word for word somewhere else in the repository
+still lands,
+and its standard error carries one warning line for each such copy:
+`` `seek` in package/a/src/x.rs:1 is the same, word for word, as `seek` in package/b/src/y.rs:1. Use the one that is there, or move it into a package both use. ``
+The warning is a JSONL `warning` event with code `commit/copied-functions`.
+It names at most ten copies,
+then one line says how many more the commit brings,
+`2 more copied functions are in this commit.`
+It never stops the commit and never changes its exit status,
+and each place it names is checked in the committer's tree first.
+
+The note comes only for a commit that changes a `.rs` or `.ts` file outside a `doc/` folder
+and brings a function of at least five code lines whose body is not in that file's parent version.
+A function written again in other words is not found.
+A merge commit,
+a commit another policy refuses,
+and a function whose body already stood in its file before the commit say nothing.
+
+The search uses an index of the functions on `main`
+that the commit service keeps under the common Git directory.
+A missing index is quiet,
+an index that cannot be read is named in the service log and contributes no place,
+and every place an old index names is checked in the committer's tree before it is printed.
+Two copies in one commit are still named without an index,
+because the commit's changed files are compared with each other too.
+
 Policy events of a wrapped command are JSON lines on standard error,
 one object per line,
 with `schemaVersion` 1.
