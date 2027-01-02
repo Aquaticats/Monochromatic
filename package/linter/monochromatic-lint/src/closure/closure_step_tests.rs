@@ -23,6 +23,7 @@ use crate::run_failure::PROCESSING_FAILURE;
 use crate::{
     closure::closure_driver::DriverSite,
     closure::closure_manifest::PREREQUISITES_FILE,
+    closure::closure_shared::SHARED_UNAVAILABLE_PREFIX,
     closure::closure_stub_support::{
         Scenario,
         scenario,
@@ -703,7 +704,10 @@ fn a_current_driver_lets_the_package_run() {
     let rustup = toolchain_stub();
     let outcome = run_at(&fixture, &stub, &driver_site(&stub, &rustup));
     assert!(outcome.findings.is_empty() && outcome.skips.is_empty());
-    assert_eq!(kinds(&stub), vec!["dylint-version", "metadata", "dylint"]);
+    assert_eq!(
+        kinds(&stub),
+        vec!["dylint-version", "metadata", "build", "dylint"]
+    );
     assert!(
         !stub.calls()[1].contains("driver-probe-"),
         "{:?}",
@@ -723,13 +727,75 @@ fn a_stale_driver_with_a_warm_cache_lets_the_package_run() {
     assert!(outcome.findings.is_empty() && outcome.skips.is_empty());
     assert_eq!(
         kinds(&stub),
-        vec!["dylint-version", "metadata", "metadata", "dylint"]
+        vec![
+            "dylint-version",
+            "metadata",
+            "metadata",
+            "build",
+            "dylint",
+            "dylint"
+        ]
     );
     assert!(
         stub.calls()[1].contains("driver-probe-"),
         "{:?}",
         stub.calls()
     );
+}
+
+/// A stale driver is built once for every package of one run.
+/// Why:
+///  `cargo-dylint` builds a driver before it copies it,
+///  so concurrent runs on a new compiler each built one;
+///  the second version check inside the per-compiler lock sees the first build
+///  and later packages of the run never warm it again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a stale driver is built once for the packages of one run', () => { ... });
+/// ```
+#[test]
+fn a_stale_driver_is_built_once_for_the_packages_of_one_run() {
+    let fixture: Fixture = fixture();
+    write(&fixture.path, "second/Cargo.toml", "[package]\n");
+    write(&fixture.path, "second/src/lib.rs", SOURCE);
+    let stub = scenario(&[VERSIONED, CHECKED]);
+    let driver: std::path::PathBuf = stub
+        .directory
+        .join("drivers")
+        .join("nightly-fixture")
+        .join("dylint-driver");
+    write(
+        &stub.directory,
+        "warm-driver.path",
+        driver.to_string_lossy().as_ref(),
+    );
+    write(
+        &stub.directory,
+        "warm-driver.version",
+        "dylint-driver 6.3.0\n",
+    );
+    install_driver(&stub, "dylint-driver 6.2.0\n");
+    let rustup = toolchain_stub();
+    let selected = vec![
+        plan(&fixture.path, "my pkg/src/lib.rs"),
+        plan(&fixture.path, "second/src/lib.rs"),
+    ];
+    let outcome = run_closure_step_at(
+        selected.as_slice(),
+        &fixture.path,
+        false,
+        &stub.cargo,
+        &driver_site(&stub, &rustup),
+    );
+    assert!(outcome.findings.is_empty() && outcome.skips.is_empty());
+    let mut warm_calls: usize = 0;
+    for call in stub.calls() {
+        if call.starts_with("dylint|") && call.contains(" --help") {
+            warm_calls += 1;
+        }
+    }
+    assert_eq!(warm_calls, 1, "{:?}", stub.calls());
 }
 
 /// A version that cannot be read,
@@ -807,7 +873,10 @@ fn a_run_that_printed_no_record_is_a_processing_failure() {
         "{}",
         finding.message
     );
-    assert_eq!(kinds(&stub), vec!["dylint-version", "metadata", "dylint"]);
+    assert_eq!(
+        kinds(&stub),
+        vec!["dylint-version", "metadata", "build", "dylint"]
+    );
 }
 
 /// The answer the installed `rustup show active-toolchain` gives in a directory whose toolchain file
@@ -968,6 +1037,67 @@ fn a_missing_cache_directory_and_a_silent_run_is_a_failure() {
     assert_eq!(kinds(&stub), vec!["dylint-version", "metadata", "dylint"]);
 }
 
+/// An unavailable shared cache falls back to the old `--path` way,
+///  says so once for the whole run,
+///  and keeps every finding and status the package's check had.
+/// Why:
+///  The shared place is an optimization only;
+///  a cache that cannot be made must never fail or duplicate the note per package.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('no writable cache leads to the old way with one sentence', () => { ... });
+/// ```
+#[test]
+fn an_unwritable_shared_cache_falls_back_to_the_old_way_with_one_sentence() {
+    let fixture: Fixture = fixture();
+    write(&fixture.path, "second/Cargo.toml", "[package]\n");
+    write(&fixture.path, "second/src/lib.rs", SOURCE);
+    let stub = scenario(&[VERSIONED, CHECKED]);
+    install_driver(&stub, "dylint-driver 6.3.0\n");
+    let rustup = toolchain_stub();
+    let blocked: std::path::PathBuf = stub.directory.join("not-a-folder");
+    std::fs::write(&blocked, "a file where the cache root would be\n")
+        .expect("the blocked cache path is a file");
+    let site = DriverSite {
+        scratch: Some(blocked),
+        ..driver_site(&stub, &rustup)
+    };
+    let selected = vec![
+        plan(&fixture.path, "my pkg/src/lib.rs"),
+        plan(&fixture.path, "second/src/lib.rs"),
+    ];
+    let outcome = run_closure_step_at(
+        selected.as_slice(),
+        &fixture.path,
+        false,
+        &stub.cargo,
+        &site,
+    );
+    assert!(
+        outcome.findings.is_empty() && outcome.skips.is_empty(),
+        "{:?} {:?}",
+        outcome.findings,
+        outcome.skips
+    );
+    let mut sentences: usize = 0;
+    for note in &outcome.notes {
+        if note.starts_with(SHARED_UNAVAILABLE_PREFIX) {
+            sentences += 1;
+        }
+    }
+    assert_eq!(sentences, 1, "{:?}", outcome.notes);
+    let mut dylint_calls: usize = 0;
+    for call in stub.calls() {
+        if call.starts_with("dylint|") {
+            dylint_calls += 1;
+            assert!(call.contains("--path "), "{call}");
+            assert!(!call.contains("--lib-path "), "{call}");
+        }
+    }
+    assert_eq!(dylint_calls, 2, "{:?}", stub.calls());
+}
+
 //endregion
 
 //region The compiler check
@@ -1016,7 +1146,10 @@ fn a_compiler_that_cannot_answer_is_named_by_a_run_that_prints_no_record() {
         "{:?}",
         outcome.notes
     );
-    assert_eq!(kinds(&stub), vec!["dylint-version", "metadata", "dylint"]);
+    assert_eq!(
+        kinds(&stub),
+        vec!["dylint-version", "metadata", "build", "dylint"]
+    );
 }
 
 /// A replacement `cargo` stands for the whole toolchain,
@@ -1035,7 +1168,10 @@ fn a_replacement_cargo_leaves_the_compiler_unasked() {
         &driver_site(&stub, &rustup),
     );
     assert!(outcome.findings.is_empty() && outcome.skips.is_empty());
-    assert_eq!(kinds(&stub), vec!["dylint-version", "metadata", "dylint"]);
+    assert_eq!(
+        kinds(&stub),
+        vec!["dylint-version", "metadata", "build", "dylint"]
+    );
 }
 
 //endregion

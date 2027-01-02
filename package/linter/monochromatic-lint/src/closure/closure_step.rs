@@ -45,11 +45,11 @@ use crate::{
     closure::closure_driver::{
         DriverGaps,
         DriverSite,
-        driver_gaps,
         driver_site_from_environment,
         gaps_hold_library,
         unknown_reason,
     },
+    closure::closure_driver_gaps::driver_gaps,
     closure::closure_findings::{
         RULE,
         Targets,
@@ -59,6 +59,7 @@ use crate::{
         ClosurePackage,
         group_packages,
     },
+    closure::closure_shared::shared_cache_root,
     diagnostic::Diagnostic,
     run_plan::FilePlan,
 };
@@ -330,7 +331,7 @@ pub fn run_closure_step_at_with(
         probe.unwrap_or_default().as_str(),
         cwd,
     );
-    outcome.notes.extend(gaps.notes);
+    outcome.notes.extend(gaps.notes.iter().cloned());
     for gap in &gaps.gaps {
         let affected: Vec<&ClosurePackage> =
             packages_of_library(grouping.packages.as_slice(), &gap.library);
@@ -353,6 +354,11 @@ pub fn run_closure_step_at_with(
     }
     let targets: Targets = targets_of(plans);
     let search: OsString = std::env::var_os("PATH").unwrap_or_default();
+    let shared_root: Option<PathBuf> = match site.scratch.as_ref() {
+        Some(scratch) => Some(shared_cache_root(scratch)),
+        None => None,
+    };
+    let mut shared_noted: bool = false;
     for package in &grouping.packages {
         if gaps_hold_library(gaps.gaps.as_slice(), &package.library) {
             continue;
@@ -376,6 +382,9 @@ pub fn run_closure_step_at_with(
                 cwd,
                 compiler_sentence.as_deref(),
                 unchecked.as_deref(),
+                gaps.toolchain_for(&package.library),
+                shared_root.as_deref(),
+                &mut shared_noted,
             ),
         );
     }
