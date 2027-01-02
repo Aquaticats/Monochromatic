@@ -235,6 +235,9 @@ class WholeWindowFoldersWiringTest {
         composeTestRule.onNode(hasText("B"), useUnmergedTree = true).performClick()
         composeTestRule.waitForIdle()
         println("WOFTEST bounds=${composeTestRule.onNode(hasText("B folder 000"), useUnmergedTree = true).getUnclippedBoundsInRoot()} root=${composeTestRule.onRoot().getUnclippedBoundsInRoot()}")
+        println("WOFTEST a000=${composeTestRule.onAllNodes(hasText("A folder 000"), useUnmergedTree = true).fetchSemanticsNodes().map { composeTestRule.onNode(hasText("A folder 000"), useUnmergedTree = true).getUnclippedBoundsInRoot() }}")
+        println("WOFTEST railB=${composeTestRule.onNode(hasText("B"), useUnmergedTree = true).getUnclippedBoundsInRoot()}")
+        println("WOFTEST scrollNode=${composeTestRule.onAllNodes(hasScrollToIndexAction(), useUnmergedTree = true).fetchSemanticsNodes().map { node -> node.config.getOrNull(SemanticsProperties.CollectionInfo) }}")
         println("WOFTEST visibleTexts=${composeTestRule.onAllNodes(hasText("B folder 000"), useUnmergedTree = true).fetchSemanticsNodes().size} a000=${composeTestRule.onAllNodes(hasText("A folder 000"), useUnmergedTree = true).fetchSemanticsNodes().size}")
         composeTestRule.onNode(hasText("B folder 000"), useUnmergedTree = true).assertIsDisplayed()
     }
