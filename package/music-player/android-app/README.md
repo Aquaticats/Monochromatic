@@ -3385,6 +3385,12 @@ which passes the playback snapshot and actions,
 seeds the root width before the first frame,
 moves the deck by a lying fold's strip,
 and answers the deck's heading and Shuffle-cut callbacks through `DeckLabelsHost.kt`.
+It hands the reading direction to the shared deck,
+and the generated window hands the same direction to its deck,
+so in right-to-left reading the seek bar fills from the elapsed clock on,
+its handle and end dot stand on that side,
+a finger reads its place from that edge,
+and the Left and Right keys follow the direction.
 The shared `SongRow` and `HeadingRow` take their drawn font sizes through the same `Sp` table
 and keep each Material role's line-to-size ratio,
 so the rows and their letters scale as one.
