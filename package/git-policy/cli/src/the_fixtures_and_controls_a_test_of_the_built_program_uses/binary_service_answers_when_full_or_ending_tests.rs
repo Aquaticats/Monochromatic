@@ -417,7 +417,7 @@ fn start_built_service(
     let mut line: String = String::new();
     let read: std::io::Result<usize> = BufReader::new(stream).read_line(&mut line);
     assert!(
-        read.is_ok_and(|read| read > 0)
+        read.is_ok_and(|count| return count > 0)
             && matches!(
                 decode_service(line.trim_end_matches('\n')),
                 Ok(ServiceMessage::Welcome { .. })
@@ -436,7 +436,7 @@ fn line_within(
     let _timeout = reader.get_ref().set_read_timeout(Some(bound));
     let mut line: String = String::new();
     let read: std::io::Result<usize> = reader.read_line(&mut line);
-    if !read.is_ok_and(|read| read > 0) {
+    if !read.is_ok_and(|count| return count > 0) {
         return None;
     }
     return decode_service(line.trim_end_matches('\n')).ok();
@@ -823,7 +823,7 @@ fn the_commit_service_takes_connections_in_every_state_the_shared_check_names() 
             let pid: libc::pid_t = text
                 .trim()
                 .parse()
-                .map_err(|_| std::io::Error::other("the service's process number"))?;
+                .map_err(|_| return std::io::Error::other("the service's process number"))?;
             // SAFETY: `kill` takes a process number and a signal number and touches no memory of this process.
             if unsafe { libc::kill(pid, libc::SIGTERM) } != 0 {
                 return Err(std::io::Error::last_os_error());
