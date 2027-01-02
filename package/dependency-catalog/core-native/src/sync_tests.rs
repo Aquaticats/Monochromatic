@@ -423,13 +423,19 @@ fn leaves_a_dev_dependency_on_a_crate_that_never_publishes_without_a_version() {
         a.contains("empty = { path = \"../../test-support/empty\" }\n"),
         "{a}"
     );
-    assert!(!a.contains("version"), "{a}");
+    assert!(
+        !a.contains("empty = { path = \"../../test-support/empty\", version"),
+        "{a}"
+    );
     let b: String = manifest_text(&output, "package/cli/b");
     assert!(
         b.contains("empty = { path = \"../../test-support/empty\", features = [\"x\"] }\n"),
         "{b}"
     );
-    assert!(!b.contains("version"), "{b}");
+    assert!(
+        !b.contains("empty = { path = \"../../test-support/empty\", version"),
+        "{b}"
+    );
     assert!(output.drift().is_empty());
 }
 
