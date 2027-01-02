@@ -130,7 +130,11 @@ class WholeWindowFoldersWiringTest {
     /** Count of nodes that show [text] or speak it, since a generated button draws no separate text node. */
     private fun countSpoken(text: String): Int =
         composeTestRule.onAllNodes(
-            hasText(text) or androidx.compose.ui.test.hasContentDescription(text),
+            SemanticsMatcher("shows or speaks $text") { node ->
+                val texts = node.config.getOrNull(SemanticsProperties.Text)?.map { item -> item.text }.orEmpty()
+                val spoken = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                texts.any { line -> line == text } || spoken.any { line -> line.contains(text) }
+            },
             useUnmergedTree = true,
         ).fetchSemanticsNodes().size
 
@@ -173,10 +177,7 @@ class WholeWindowFoldersWiringTest {
         assertTrue("the folder names show, found Beta", countText("Beta") >= 1)
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
         composeTestRule.waitForIdle()
-        /** Configs of nodes that mention the song, for a readable failure. */
-        val found = composeTestRule.onAllNodes(SemanticsMatcher("any") { true }, useUnmergedTree = true)
-            .fetchSemanticsNodes().map { node -> node.config.toString() }.filter { text -> text.contains("Track 00") }
-        assertTrue("the songs are back once Back closed the list, found=$found", countSpoken(titleOf(0)) >= 1)
+        assertTrue("the songs are back once Back closed the list", countSpoken(titleOf(0)) >= 1)
     }
 
     /** Tapping a folder name in the open list selects its folder and closes the list. */
