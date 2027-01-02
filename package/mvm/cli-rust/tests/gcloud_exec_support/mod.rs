@@ -10,6 +10,21 @@
 //! // gcloud-exec.test.ts: start a local HTTP server, write stand-in ssh and gcloud scripts, run both programs.
 //! ```
 
+/// Import the helper that finds Node on this test process's `PATH`.
+pub(crate) use monochromatic_empty_home::node_on_path;
+
+/// Import the shared helper of this job.
+#[path = "../stopping_a_test_server_on_drop/mod.rs"]
+mod stopping_a_test_server_on_drop;
+
+/// Import the shared helpers of this job.
+#[path = "../writing_a_gcloud_stand_in_answer/mod.rs"]
+mod writing_a_gcloud_stand_in_answer;
+/// Import the shared helpers this file uses.
+use writing_a_gcloud_stand_in_answer::error_body;
+use writing_a_gcloud_stand_in_answer::items_body;
+use writing_a_gcloud_stand_in_answer::zone_of_path;
+
 /// Gives the helper access to the real home folder path for a short runtime folder.
 use monochromatic_empty_home::real_home_path;
 /// Import the JSON value type that writes the stand-in world.
@@ -98,16 +113,7 @@ pub(crate) struct TestServer {
     /// The world the stand-in holds.
     pub(crate) world: Arc<Mutex<World>>,
 }
-
-/// Stops the stand-in server's accept loop when it goes out of scope.
-impl Drop for TestServer {
-    fn drop(&mut self) {
-        self.stop.store(true, Ordering::SeqCst);
-        if let Some(handle) = self.handle.take() {
-            let _ = handle.join();
-        }
-    }
-}
+stopping_a_test_server_on_drop::stop_the_test_server_on_drop!();
 
 /// Build one instance record the listing carries.
 pub(crate) fn instance_value(
@@ -155,35 +161,6 @@ pub(crate) fn instance_value(
 /// The ordinary instance record a case starts with.
 pub(crate) fn ordinary_instance() -> Value {
     return instance_value(FULL_NAME, ZONE, "RUNNING", INSTANCE_ID, &[("mvm", "true")]);
-}
-
-/// Read the zone named in a Compute Engine resource path.
-fn zone_of_path(path: &str) -> String {
-    let parts: Vec<&str> = path.split('/').collect();
-    for (index, part) in parts.iter().enumerate() {
-        if *part == "zones"
-            && let Some(zone) = parts.get(index + 1)
-        {
-            return (*zone).to_owned();
-        }
-    }
-    return String::new();
-}
-
-/// Build an items answer from a list.
-fn items_body(items: Vec<Value>) -> String {
-    let mut root = serde_json::Map::new();
-    root.insert("items".to_owned(), Value::Array(items));
-    return Value::Object(root).to_string();
-}
-
-/// Build a JSON error body with one message.
-fn error_body(message: &str) -> String {
-    let mut error = serde_json::Map::new();
-    error.insert("message".to_owned(), Value::from(message));
-    let mut root = serde_json::Map::new();
-    root.insert("error".to_owned(), Value::Object(error));
-    return Value::Object(root).to_string();
 }
 
 /// Read one request and answer it from the stand-in world.
@@ -306,21 +283,6 @@ pub(crate) fn start_server(instances: Vec<Value>) -> TestServer {
         handle: Some(handle),
         world,
     };
-}
-
-/// Find Node on this test process's `PATH`.
-pub(crate) fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
 }
 
 /// The stand-in `ssh`,

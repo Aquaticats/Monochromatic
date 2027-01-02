@@ -18,6 +18,14 @@
 // Why:  the trap script and the stand-in's execute bit are Unix calls.
 #![cfg(unix)]
 
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
+/// Import the shared helpers of this job.
+mod the_checkout_program_path;
+/// Import the shared helpers this file uses.
+use the_checkout_program_path::cli_path_text;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 /// Import the real home folder helper for a short runtime folder.
@@ -260,40 +268,6 @@ struct World {
     /// The provider's call log,
     /// when its text compares alike between two sandboxes.
     provider_log: Option<PathBuf>,
-}
-
-/// Find Node on this test process's `PATH`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const nodeOnPath = () => process.env.PATH.split(':').map(f => join(f, 'node')).find(isExecutable);
-/// ```
-fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
-}
-
-/// The checkout's TypeScript program path as text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const cliPath = () => realpathSync(join(import.meta.dirname, '../cli/src/cli.ts'));
-/// ```
-fn cli_path_text() -> String {
-    return fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"))
-        .expect("the checkout's TypeScript program must resolve")
-        .to_str()
-        .expect("the checkout path must be UTF-8")
-        .to_owned();
 }
 
 /// Build one empty world with a trap `node` on `PATH`.
