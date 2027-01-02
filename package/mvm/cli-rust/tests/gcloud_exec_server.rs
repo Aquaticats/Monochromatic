@@ -304,6 +304,45 @@ fn sigterm_of_the_client_ends_the_command() {
     assert!(!done, "the guest command must not finish after SIGTERM");
 }
 
+/// A client that is simply gone ends its command in the server.
+#[test]
+fn a_client_that_is_gone_ends_the_command() {
+    let node: PathBuf = node_on_path();
+    let server: TestServer = start_server(vec![ordinary_instance()]);
+    let sandbox: Sandbox = make_sandbox("mvm-gcloud-exec-server-gone-", node.as_path());
+    open_kept_connection(&sandbox, &server, node.as_path());
+    let command: &str = "printf started > started; while [ ! -e hold-release ]; do sleep 0.05; done; printf done > done";
+    let args: [&str; 4] = ["exec", NAME, "--", command];
+    let mut child: Child = program_command(
+        Path::new(BIN),
+        &[],
+        args.as_slice(),
+        &sandbox,
+        &server,
+        &server_environment(),
+    )
+    .stdout(Stdio::null())
+    .stderr(Stdio::null())
+    .spawn()
+    .expect("the exec client must start");
+    let guest: PathBuf = sandbox.state.join("guest");
+    assert!(
+        wait_for_path(guest.join("started").as_path(), Duration::from_secs(30)),
+        "the guest command must start before the client is killed"
+    );
+    let result = unsafe { libc::kill(child.id() as i32, libc::SIGKILL) };
+    assert_eq!(result, 0, "the kill must reach the started client");
+    let status: ExitStatus = wait_for_exit(&mut child, Duration::from_secs(10));
+    assert_eq!(status.signal(), Some(libc::SIGKILL));
+    thread::sleep(Duration::from_millis(500));
+    fs::write(guest.join("hold-release").as_path(), "").expect("the release file must be writable");
+    thread::sleep(Duration::from_millis(500));
+    assert!(
+        !guest.join("done").exists(),
+        "the guest command must not finish after its client is gone"
+    );
+}
+
 /// The status and both streams are the command's answer given by the server.
 #[test]
 fn the_status_and_streams_are_the_commands_through_the_server() {
