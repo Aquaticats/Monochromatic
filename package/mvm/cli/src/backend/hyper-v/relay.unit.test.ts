@@ -35,6 +35,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
+  guestSshOptions,
   NO_RELAY_LISTENING,
   parseRelayListening,
   relayScript,
@@ -290,6 +291,8 @@ async function runPowerShellCase({ folder, nofileLimit, script, }: {
    Standard error text.
    */
   let stderr = '';
+  if ((child.stdout === null) || (child.stderr === null))
+    throw new Error('pwsh case has no pipes for its streams',);
   child.stdout.on('data', function got(chunk: Buffer,): void {
     stdout += chunk.toString('utf8',);
   },);
@@ -442,6 +445,14 @@ await describe({
           await guest.close();
           await rm(folder, { force: true, recursive: true, },);
         }
+      },
+    },),
+    it({
+      name: 'guest ssh sends keepalives so a quiet live connection keeps bytes flowing',
+      fn: async () => {
+        const options = guestSshOptions({ alias: 'a-host', port: 51234, },);
+        expect(options,).toContain('ServerAliveInterval=5',);
+        expect(options,).toContain('ServerAliveCountMax=3',);
       },
     },),
     it({
