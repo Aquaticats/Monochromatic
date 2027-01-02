@@ -9,6 +9,19 @@
 //! // package/mvm/cli/src/backend/beam/create-failure.ts: discardFailedCreate, accountQuotaRefusalText
 //! ```
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment and output streams.
+///     Its sibling is this process's own value for commands not moved yet.
+/// Why:
+///     Cleanup reads the caller's environment and logs to its output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the Beam command and its listing call.
 /// What:
 ///     `BeamCommand` holds the configured command,
@@ -133,7 +146,7 @@ use crate::beam::beam_destroy_waiting::wait_until_gone;
 /// ```ts
 /// // Built in: import { name } from './module.ts';
 /// ```
-use crate::checking_and_wording_a_destroy::destroy_text::say_info_line;
+use crate::checking_and_wording_a_destroy::destroy_text::say_info_line_for;
 
 /// Import one Beam command answer.
 /// What:
@@ -161,10 +174,13 @@ use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::Program
 /// ```ts
 /// async function listBeamMachines() { return machinesFromListAnswer({ answer: await runBeam({ args: ['vm', 'list'], deadlineMs: 60_000 }) }); }
 /// ```
-fn read_listing_machines(command: &BeamCommand) -> Result<Vec<Machine>, String> {
+fn read_listing_machines(
+    who: &WhoAsked,
+    command: &BeamCommand,
+) -> Result<Vec<Machine>, String> {
     // What: Beam's listing answer, or the missing-program sentence.
     // Why:  both failures become today's caught error text.
-    let answer: ProgramAnswer = run_with(command, &["vm", "list"], list_timeout_ms())?;
+    let answer: ProgramAnswer = run_with(who, command, &["vm", "list"], list_timeout_ms(who))?;
     return listing_machines(&answer);
 }
 
@@ -183,6 +199,7 @@ fn read_listing_machines(command: &BeamCommand) -> Result<Vec<Machine>, String> 
 /// async function discardBeamMachine({ fullName, rl }) { ... }
 /// ```
 fn discard_beam_machine(
+    who: &WhoAsked,
     command: &BeamCommand,
     full_name: &str,
 ) -> (bool, String) {
@@ -191,7 +208,7 @@ fn discard_beam_machine(
     let name: &str = full_name.strip_prefix("mvm-").unwrap_or(full_name);
     // What: Beam's machines now, or the failure that kept them from being read.
     // Why:  an unread listing cannot say the name is absent.
-    let machines: Vec<Machine> = match read_listing_machines(command) {
+    let machines: Vec<Machine> = match read_listing_machines(who, command) {
         Ok(found) => found,
         Err(detail) => {
             return (false, format!("the listing could not be read ({detail})"));
@@ -209,16 +226,18 @@ fn discard_beam_machine(
     if !present {
         return (false, String::new());
     }
-    say_info_line(
+    say_info_line_for(
+        who,
         "beamCreate",
         format!("removing {full_name}, which the failed create left"),
     );
     // What: what `beam vm rm` answered, or the missing-program sentence.
     // Why:  a failed or unanswered delete is reported as an unconfirmed removal.
-    let answer: ProgramAnswer = match run_with(command, &["vm", "rm", full_name], rm_timeout_ms()) {
-        Ok(found) => found,
-        Err(sentence) => return (false, sentence),
-    };
+    let answer: ProgramAnswer =
+        match run_with(who, command, &["vm", "rm", full_name], rm_timeout_ms(who)) {
+            Ok(found) => found,
+            Err(sentence) => return (false, sentence),
+        };
     if answer.timed_out || answer.status != Some(0) {
         // What: both streams trimmed as JavaScript trims and masked.
         // Why:  no provider identifier or address may reach the sentence.
@@ -233,7 +252,7 @@ fn discard_beam_machine(
     }
     // What: whether the gone wait confirmed the machine left Beam's listing.
     // Why:  a removal is not reported done until two reads omit it.
-    return match wait_until_gone(command, name, full_name) {
+    return match wait_until_gone(who, command, name, full_name) {
         Ok(()) => (true, String::new()),
         Err(failure) => (false, failure),
     };
@@ -241,7 +260,7 @@ fn discard_beam_machine(
 
 /// Build the clause a create appends about what became of its failed machine.
 /// What:
-///     `fn discard_failed_create` removes any left machine and answers today's clause beginning with a space,
+///     `fn discard_failed_create(who, command, full_name, name)` removes any left machine and answers today's clause beginning with a space,
 ///     or empty text when the listing held none.
 ///     Its sibling is today's `discardFailedCreate`.
 /// Why:
@@ -252,11 +271,12 @@ fn discard_beam_machine(
 /// async function discardFailedCreate({ fullName, name, rl }) { ... }
 /// ```
 pub(crate) fn discard_failed_create(
+    who: &WhoAsked,
     command: &BeamCommand,
     full_name: &str,
     name: &str,
 ) -> String {
-    let (removed, failure) = discard_beam_machine(command, full_name);
+    let (removed, failure) = discard_beam_machine(who, command, full_name);
     if failure.is_empty() {
         if removed {
             return format!(" {full_name} was removed, so nothing is left billed.");
@@ -270,7 +290,7 @@ pub(crate) fn discard_failed_create(
 
 /// Build the sentence of an account quota refusal with both processor counts.
 /// What:
-///     `fn account_quota_refusal_text` removes what the refusal left,
+///     `fn account_quota_refusal_text(who, command, answer, full_name, name)` removes what the refusal left,
 ///     reads the listing for running counts and builds the full sentence.
 ///     Its sibling is today's `accountQuotaRefusalText`.
 /// Why:
@@ -281,6 +301,7 @@ pub(crate) fn discard_failed_create(
 /// async function accountQuotaRefusalText({ answer, fullName, name, rl }) { ... }
 /// ```
 pub(crate) fn account_quota_refusal_text(
+    who: &WhoAsked,
     command: &BeamCommand,
     answer: &ProgramAnswer,
     full_name: &str,
@@ -294,10 +315,10 @@ pub(crate) fn account_quota_refusal_text(
     let prefix: String = caller_prefix_of(name);
     // What: what removing any machine this refusal left came to.
     // Why:  the sentence names it after the counts.
-    let removed: String = discard_failed_create(command, full_name, name);
+    let removed: String = discard_failed_create(who, command, full_name, name);
     // What: Beam's machine listing, or why it could not be counted.
     // Why:  an unread listing is named in the reason clause.
-    let (machines, listing_failure) = match read_listing_machines(command) {
+    let (machines, listing_failure) = match read_listing_machines(who, command) {
         Ok(found) => (found, String::new()),
         Err(detail) => (
             Vec::new(),

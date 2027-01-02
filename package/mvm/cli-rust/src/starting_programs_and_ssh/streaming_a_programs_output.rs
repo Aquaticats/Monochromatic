@@ -350,20 +350,9 @@ pub(crate) fn append_and_keep_tail(
     }
 }
 
-/// Write one run of bytes to standard error and flush it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function writeStderrBytes(bytes: Buffer): void { target.write(bytes); }
-/// ```
-pub(crate) fn write_stderr_bytes(bytes: &[u8]) {
-    return write_stderr_bytes_for(&WhoAsked::of_this_process(), bytes);
-}
-
 /// Write one run of bytes to standard error of who asked and flush it.
 /// What:
 ///     `write_stderr_bytes_for` writes the bytes to the caller's error stream and ignores a failure.
-///     Its sibling `write_stderr_bytes` keeps the process value for providers not moved yet.
 /// Why:
 ///     Two commands in one server forward errors to their own rooms.
 ///
