@@ -142,7 +142,7 @@ name = "monochromatic-mvm-command-and-machine"
 version = "0.1.0-alpha.1"
 
 [[package]]
-name = "monochromatic-mvm-run-commit"
+name = "monochromatic-run-commit"
 version = "0.1.0-alpha.1"
 dependencies = [
  "monochromatic-empty-home",

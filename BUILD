@@ -6685,7 +6685,7 @@ files(
 )
 
 files(
-    name="external_inputs_package_mvm_run-commit-rust",
+    name="external_inputs_package_run-commit_core-rust",
     sources=[
         "package/mvm/dev-tools-recipe/src/**/*.ts",
         "package/mvm/machine-traces/src/**",

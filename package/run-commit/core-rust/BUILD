@@ -9,12 +9,12 @@ rust_reads = [
     "README.md",
     "src/**",
     "tests/**",
-    "../cli/src/**",
-    "../command-and-machine-rust/Cargo.lock",
-    "../command-and-machine-rust/Cargo.toml",
-    "../command-and-machine-rust/LICENSES/**",
-    "../command-and-machine-rust/README.md",
-    "../command-and-machine-rust/src/**",
+    "../../mvm/cli/src/**",
+    "../../mvm/command-and-machine-rust/Cargo.lock",
+    "../../mvm/command-and-machine-rust/Cargo.toml",
+    "../../mvm/command-and-machine-rust/LICENSES/**",
+    "../../mvm/command-and-machine-rust/README.md",
+    "../../mvm/command-and-machine-rust/src/**",
     "../../test-harness/empty-home-rust/Cargo.lock",
     "../../test-harness/empty-home-rust/Cargo.toml",
     "../../test-harness/empty-home-rust/LICENSES/**",
@@ -45,7 +45,7 @@ rust_reads = [
     "../../oxlint-plugin/*/tsconfig.json",
 ]
 
-# task //package/mvm/run-commit-rust:lock:generate
+# task //package/run-commit/core-rust:lock:generate
 # Workspace: formats or generates files in the checkout, so it is never cached or replayed
 adhoc_tool(
     name="lock.generate",
@@ -61,7 +61,7 @@ adhoc_tool(
     log_output=True,
 )
 
-# task //package/mvm/run-commit-rust:build
+# task //package/run-commit/core-rust:build
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="build",
@@ -78,7 +78,7 @@ adhoc_tool(
     log_output=True,
 )
 
-# task //package/mvm/run-commit-rust:lint
+# task //package/run-commit/core-rust:lint
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="lint",
@@ -95,7 +95,7 @@ adhoc_tool(
     log_output=True,
 )
 
-# task //package/mvm/run-commit-rust:lint:types
+# task //package/run-commit/core-rust:lint:types
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="lint.types",
@@ -112,7 +112,7 @@ adhoc_tool(
     log_output=True,
 )
 
-# task //package/mvm/run-commit-rust:lint:clippy
+# task //package/run-commit/core-rust:lint:clippy
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="lint.clippy",
@@ -129,7 +129,7 @@ adhoc_tool(
     log_output=True,
 )
 
-# task //package/mvm/run-commit-rust:buildAndLint:types
+# task //package/run-commit/core-rust:buildAndLint:types
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="_buildAndLint.types_step_0",
@@ -176,7 +176,7 @@ adhoc_tool(
     log_output=True,
 )
 
-# task //package/mvm/run-commit-rust:format:rust
+# task //package/run-commit/core-rust:format:rust
 # Workspace: formats or generates files in the checkout, so it is never cached or replayed
 adhoc_tool(
     name="format.rust",
@@ -192,7 +192,7 @@ adhoc_tool(
     log_output=True,
 )
 
-# task //package/mvm/run-commit-rust:format:rust:check
+# task //package/run-commit/core-rust:format:rust:check
 # Workspace: Cargo reads the package in the checkout; it changes no file
 adhoc_tool(
     name="format.rust.check",
@@ -208,7 +208,7 @@ adhoc_tool(
     log_output=True,
 )
 
-# task //package/mvm/run-commit-rust:test
+# task //package/run-commit/core-rust:test
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="test",
