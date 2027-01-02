@@ -447,16 +447,16 @@ active (`package/file-enforcer/core-rust/README.md:1-6`).
   so a refused handler thread is answered with
   `full` and the server keeps guarding its worktree.
 - Just started:
-  the socket is bound before permissions are set (`src/server.rs:245-276`),
+  the socket is bound before permissions are set (`src/server.rs:245-271`),
   the monitor thread starts (`src/server.rs:287-300`),
   and the shared listener serves and greets each connection it accepts
   (`package/connection-between-a-client-and-its-server/core-rust/src/connection_listener_on_unix.rs:627-647`).
   A client that connects before the listener begins waits in the kernel queue
   and is greeted when accepting starts;
-  the first handshake reply comes only after a client line (`src/server_connection.rs:272-303`).
+  the first handshake reply comes only after a client line (`src/server_connection.rs:272-306`).
   Open:
   the socket file is created before its 0600 mode is set
-  (`src/server.rs:246-265`).
+  (`src/server.rs:246-263`).
 - Ending while waiting:
   when `shared.shutdown` is set or the idle time or a changed worktree root stops the server,
   the monitor thread calls `stop_and_wait` (`src/server.rs:288-297`).
@@ -1364,8 +1364,16 @@ Pi helper and relay are reached only on their own platforms or rare events.
     put the accept loops and their connection reads under the shared check,
     and hold a first client's question while `gather` runs by answering it or refusing it.
 2.  `monochromatic-file-enforcer` server:
-    move its accept loop onto the shared check,
-    removing the disk check from the accepting loop and greeting before any read.
+    done:
+    the server uses the shared listening door's path address,
+    greeting and handler threads,
+    with a monitor thread for the idle,
+    worktree and shutdown checks;
+    open:
+    a run waiting on the run lock has no beat,
+    a silent client holds a handler thread with no timeout,
+    the server passes no handler cap below the thread limit,
+    and the socket file is created before its 0600 mode is set.
 3.  `monochromatic-browser-selector-server`:
     fix the shared library's accept loop to greet,
     retry an accept error and handle a silent client in its own bound,

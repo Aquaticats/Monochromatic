@@ -332,7 +332,7 @@ A socket path over 100 bytes fails with `socket-path-too-long`.
 - Listening door:
   the server listens through `package/connection-between-a-client-and-its-server`,
   which sends a one-field message when it takes a connection (`served`),
-  turns away a connection when no handler thread can start (`full`),
+  turns away a connection when no handler thread can start or no descriptor is left (`full`),
   and tells a connection that arrives while the server stops (`ending`);
   the client consumes that answer before it sends the handshake line.
 - Handshake:
