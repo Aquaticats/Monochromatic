@@ -3,19 +3,19 @@
 //! answers them when no open file is left,
 //! and keeps one descriptor in reserve for that moment.
 //! Why:
-//! One task per door accepts without end,
-//! and a full file table must still answer a new client on every door.
+//! One task accepts for all three doors,
+//! so no other door can take the slot that the reserve frees for a refusal.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // For each door: accept(); spawn(handler); on EMFILE free one slot and refuse one client.
+//! // select([command.accept(), programs.accept(), ssh.accept()]); on EMFILE free one slot and refuse one client.
 //! ```
 
 /// What:
 /// Files and folders,
 /// and the one descriptor in reserve.
 /// Why:
-/// The reserved descriptor is an open file under a lock all three doors share.
+/// The reserved descriptor is an open file that the one accepting task uses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -27,7 +27,7 @@ use std::fs;
 /// A value that several owners share,
 /// and a value one task at a time may change.
 /// Why:
-/// The three doors share the one reserved descriptor.
+/// The reserved descriptor is made once and refilled after every refusal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -183,7 +183,7 @@ pub(super) struct Reserve {
 /// What:
 /// Taking the reserved descriptor and opening it again.
 /// Why:
-/// The doors share this one place for the moment the table is full.
+/// The one accepting task uses it when the table is full.
 impl Reserve {
     /// What:
     /// Opens one descriptor for the service.
@@ -240,123 +240,118 @@ impl Reserve {
 }
 
 /// What:
-/// Answers questions of the command,
-/// one task for each.
+/// The three doors and what answers them.
 /// Why:
-/// It never ends by itself.
+/// One call takes them all as one record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// server.on('connection', connection => answerQuestion(held, around, connection));
+/// type DoorsToServe = { held: Held; around: Around; person: number; forTheCommand: Server; forPrograms: Server; forSsh: Server; reserve: Reserve };
 /// ```
-pub(super) async fn take_questions(
-    held: &Arc<Held>,
-    around: &Arc<Around>,
-    door: &UnixListener,
-    reserve: &Arc<Reserve>,
-) {
+pub(super) struct DoorsToServe<'a> {
+    /// Everything the service holds.
+    pub held: &'a Arc<Held>,
+    /// What a question needs besides the secrets.
+    pub around: &'a Arc<Around>,
+    /// The person whose keys the SSH door serves.
+    pub person: u32,
+    /// Where questions arrive.
+    pub for_the_command: &'a UnixListener,
+    /// Where programs arrive.
+    pub for_programs: &'a TcpListener,
+    /// Where SSH programs arrive.
+    pub for_ssh: &'a UnixListener,
+    /// The one descriptor kept for a full table.
+    pub reserve: &'a Arc<Reserve>,
+}
+
+/// What:
+/// Takes connections on every door and starts one task for each.
+/// Why:
+/// One accepting task keeps the freed slot of a full table for its own refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function takeEveryDoor(doors: DoorsToServe): Promise<void>
+/// ```
+pub(super) async fn take_every_door(doors: DoorsToServe<'_>) {
+    let DoorsToServe {
+        held,
+        around,
+        person,
+        for_the_command,
+        for_programs,
+        for_ssh,
+        reserve,
+    } = doors;
     loop {
-        match door.accept().await {
-            Ok((connection, _)) => {
-                tokio::spawn(answer_question(
-                    Arc::clone(held),
-                    Arc::clone(around),
-                    connection,
-                ));
-            }
-            Err(problem) => {
-                if no_open_file_is_left(&problem)
-                    && let Some(freed) = reserve.take()
-                {
-                    drop(freed);
-                    match door.accept().await {
-                        Ok((connection, _)) => {
-                            refuse_now(connection, String::from(NO_OPEN_FILE_LEFT)).await;
+        tokio::select! {
+            asked = for_the_command.accept() => match asked {
+                Ok((connection, _)) => {
+                    tokio::spawn(answer_question(
+                        Arc::clone(held),
+                        Arc::clone(around),
+                        connection,
+                    ));
+                }
+                Err(problem) => {
+                    if no_open_file_is_left(&problem)
+                        && let Some(freed) = reserve.take()
+                    {
+                        drop(freed);
+                        match tokio::time::timeout(BREATHER, for_the_command.accept()).await {
+                            Ok(Ok((connection, _))) => {
+                                refuse_now(connection, String::from(NO_OPEN_FILE_LEFT)).await;
+                            }
+                            Ok(Err(again)) => remark(&format!("a connection has to wait: {again}")),
+                            Err(_) => remark("a connection did not wait for the freed slot"),
                         }
-                        Err(again) => remark(&format!("a connection has to wait: {again}")),
+                        reserve.refill();
+                    } else {
+                        take_a_breather(&problem).await;
                     }
-                    reserve.refill();
-                    continue;
                 }
-                take_a_breather(&problem).await;
-            }
-        }
-    }
-}
-
-/// What:
-/// Answers SSH programs,
-/// one task for each.
-/// Why:
-/// It never ends by itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// server.on('connection', connection => answerSsh(held, person, connection));
-/// ```
-pub(super) async fn take_ssh_programs(
-    held: &Arc<Held>,
-    person: u32,
-    door: &UnixListener,
-    reserve: &Arc<Reserve>,
-) {
-    loop {
-        match door.accept().await {
-            Ok((connection, _)) => {
-                tokio::spawn(answer_ssh(Arc::clone(held), person, connection));
-            }
-            Err(problem) => {
-                if no_open_file_is_left(&problem)
-                    && let Some(freed) = reserve.take()
-                {
-                    drop(freed);
-                    match door.accept().await {
-                        Ok((connection, _)) => refuse_full_ssh(connection).await,
-                        Err(again) => remark(&format!("a connection has to wait: {again}")),
+            },
+            asked = for_programs.accept() => match asked {
+                Ok((connection, _)) => {
+                    tokio::spawn(answer_connection(Arc::clone(held), connection));
+                }
+                Err(problem) => {
+                    if no_open_file_is_left(&problem)
+                        && let Some(freed) = reserve.take()
+                    {
+                        drop(freed);
+                        match tokio::time::timeout(BREATHER, for_programs.accept()).await {
+                            Ok(Ok((connection, _))) => refuse_full_programs(connection).await,
+                            Ok(Err(again)) => remark(&format!("a connection has to wait: {again}")),
+                            Err(_) => remark("a connection did not wait for the freed slot"),
+                        }
+                        reserve.refill();
+                    } else {
+                        take_a_breather(&problem).await;
                     }
-                    reserve.refill();
-                    continue;
                 }
-                take_a_breather(&problem).await;
-            }
-        }
-    }
-}
-
-/// What:
-/// Answers connections of programs,
-/// one task for each.
-/// Why:
-/// It never ends by itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// server.on('connection', connection => answerConnection(held, connection));
-/// ```
-pub(super) async fn take_connections(
-    held: &Arc<Held>,
-    door: &TcpListener,
-    reserve: &Arc<Reserve>,
-) {
-    loop {
-        match door.accept().await {
-            Ok((connection, _)) => {
-                tokio::spawn(answer_connection(Arc::clone(held), connection));
-            }
-            Err(problem) => {
-                if no_open_file_is_left(&problem)
-                    && let Some(freed) = reserve.take()
-                {
-                    drop(freed);
-                    match door.accept().await {
-                        Ok((connection, _)) => refuse_full_programs(connection).await,
-                        Err(again) => remark(&format!("a connection has to wait: {again}")),
+            },
+            asked = for_ssh.accept() => match asked {
+                Ok((connection, _)) => {
+                    tokio::spawn(answer_ssh(Arc::clone(held), person, connection));
+                }
+                Err(problem) => {
+                    if no_open_file_is_left(&problem)
+                        && let Some(freed) = reserve.take()
+                    {
+                        drop(freed);
+                        match tokio::time::timeout(BREATHER, for_ssh.accept()).await {
+                            Ok(Ok((connection, _))) => refuse_full_ssh(connection).await,
+                            Ok(Err(again)) => remark(&format!("a connection has to wait: {again}")),
+                            Err(_) => remark("a connection did not wait for the freed slot"),
+                        }
+                        reserve.refill();
+                    } else {
+                        take_a_breather(&problem).await;
                     }
-                    reserve.refill();
-                    continue;
                 }
-                take_a_breather(&problem).await;
-            }
+            },
         }
     }
 }

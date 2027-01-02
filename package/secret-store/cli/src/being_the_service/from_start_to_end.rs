@@ -159,13 +159,12 @@ use crate::being_the_service::answering_the_command::refuse;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Reserve, takeConnections, takeQuestions, takeSshPrograms } from './taking_connections_at_each_door.ts';
+/// import { DoorsToServe, Reserve, takeEveryDoor } from './taking_connections_at_each_door.ts';
 /// ```
 use crate::being_the_service::taking_connections_at_each_door::{
+    DoorsToServe,
     Reserve,
-    take_connections,
-    take_questions,
-    take_ssh_programs,
+    take_every_door,
 };
 
 /// What:
@@ -428,9 +427,15 @@ async fn serve_until_quiet(start: &Start) -> Result<(), Problem> {
     // ```
     tokio::select! {
         () = held.work.nothing_for(QUIET) => return Ok(()),
-        () = take_questions(&held, &around, &doors.for_the_command, &reserve) => {},
-        () = take_connections(&held, &doors.for_programs, &reserve) => {},
-        () = take_ssh_programs(&held, start.person, &doors.for_ssh, &reserve) => {}
+        () = take_every_door(DoorsToServe {
+            held: &held,
+            around: &around,
+            person: start.person,
+            for_the_command: &doors.for_the_command,
+            for_programs: &doors.for_programs,
+            for_ssh: &doors.for_ssh,
+            reserve: &reserve,
+        }) => {},
         ended = http3 => ended?,
     }
     return Err(Problem::from("the service stopped answering"));
