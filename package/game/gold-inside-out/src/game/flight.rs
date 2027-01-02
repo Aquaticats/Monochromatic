@@ -9,10 +9,70 @@
 //! the autopilot and
 //! every look ahead go through the same `step`,
 //! so nobody guesses wrong about what a plane does.
+/// What:
+///     `use super::Pilot;` brings the `Pilot` resource from `src/game/mod.rs`,
+///     the stick and trigger input for one plane.
+/// Why:
+///     `Frame::step` reads the stick from a `Pilot` to steer the plane,
+///     and gliding uses its default as no input.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Pilot } from '.';
+/// ```
 use super::Pilot;
+/// What:
+///     `use super::planes::Plane;` brings the `Plane` component from `src/game/planes.rs`,
+///     the state of one plane with its kind,
+///     air,
+///     fuel and weight.
+/// Why:
+///     `Frame::of` reads a plane's craft,
+///     weight,
+///     wing upgrades and fuel to build the numbers for its flight step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Plane } from './planes';
+/// ```
 use super::planes::Plane;
+/// What:
+///     `use crate::maths::Same;` brings the `Same` trait from `src/maths.rs`,
+///     the deterministic `expo`,
+///     `power` and other curve functions of the game.
+/// Why:
+///     Flight steps use `expo` and `power` to ease speeds,
+///     so every computer flies the same.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Same } from '../maths';
+/// ```
 use crate::maths::Same;
+/// What:
+///     `use crate::tuning::{self as t, Craft};` brings the tuning module as `t`,
+///     and the `Craft` record type that holds one kind of plane's numbers.
+/// Why:
+///     Flight reads each kind's lag,
+///     thrust and heaviness from its `Craft`,
+///     and uses shared limits such as top speed and gravity from `t`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as t from '../tuning';
+/// import type { Craft } from '../tuning';
+/// ```
 use crate::tuning::{self as t, Craft};
+/// What:
+///     `use bevy::prelude::*;` brings the Bevy prelude names,
+///     including the `Vec2` and `Vec3` vector types.
+/// Why:
+///     The flight code stores movement and speeds in `Vec3` and uses `Vec2` for gliding drag.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Vec2, Vec3 } from 'bevy';
+/// ```
 use bevy::prelude::*;
 
 /// The movement of a plane.
@@ -37,11 +97,22 @@ pub struct Frame {
     pub weight: f32,
     /// Fuel left to burn.
     pub engine: bool,
+    /// Seconds the plane takes to answer a change of stick.
     lag: f32,
+    /// Fastest sideways speed,
+    /// in game units a second.
     side: f32,
+    /// Fastest climb,
+    /// in game units a second.
     up: f32,
+    /// Fastest dive,
+    /// in game units a second.
     down: f32,
+    /// Acceleration at full throttle,
+    /// in game units a second squared.
     push: f32,
+    /// Deceleration at full brake,
+    /// in game units a second squared.
     brake: f32,
     /// Square root of the weight.
     root: f32,
@@ -64,12 +135,48 @@ pub fn carry(speed: f32) -> f32 {
 /// How far things settle in one step of a certain length.
 #[derive(Clone, Copy, Debug)]
 pub struct Pace {
+    /// Length of the step,
+    /// in seconds.
     dt: f32,
+    /// Share of the old sideways speed kept after the step,
+    /// from 0 to 1.
     side: f32,
+    /// Share of the old climb speed kept after the step,
+    /// from 0 to 1.
     climb: f32,
 }
 
+/// What:
+///     The `Frame` methods work out a plane's flight numbers for one moment and step it forward.
+/// Why:
+///     Every system that moves a plane uses the same `Frame` and `step`,
+///     so the pilot,
+///     the autopilot and the look ahead all agree on what a plane does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Frame {
+///   static of(p: Plane, up: Upgrades): Frame { ... }
+///   new(c: Craft, weight: number, wings: number, engine: boolean): Frame { ... }
+///   step(a: Air, stick: Pilot, pace: Pace): void { ... }
+///   reach(z: number, air: Air, floor: number): number { ... }
+/// }
+/// ```
 impl Frame {
+    /// What:
+    ///     `of` builds the frame of a plane that is flying now:
+    ///     its craft,
+    ///     current weight,
+    ///     wing upgrades and whether it still has fuel to burn.
+    /// Why:
+    ///     The movement systems ask for a plane's frame without knowing how weight is made from its load.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static of(p: Plane, up: Upgrades): Frame {
+    ///   return Frame.new(p.kind.craft(), p.weight(), up.wings, p.fuel > 0);
+    /// }
+    /// ```
     pub fn of(p: &Plane, up: &super::Upgrades) -> Self {
         Self::new(p.kind.craft(), p.weight(), up.wings, p.fuel > 0.0)
     }
@@ -106,6 +213,16 @@ impl Frame {
     pub fn push(&self) -> f32 {
         self.push
     }
+    /// What:
+    ///     `brake` is how much speed the plane loses in a second at full brake,
+    ///     in game units a second squared.
+    /// Why:
+    ///     The pilot uses it to work out how fast it may still fly when it wants to slow down.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// brake(): number { return this.brake; }
+    /// ```
     pub fn brake(&self) -> f32 {
         self.brake
     }
@@ -117,6 +234,18 @@ impl Frame {
     pub fn best_glide(&self) -> f32 {
         t::GLIDE_BEST * self.root
     }
+    /// What:
+    ///     `pace` works out the shares by which sideways and climb speeds approach their targets in one step of `dt` seconds.
+    /// Why:
+    ///     `powered` eases speeds with these shares,
+    ///     so the response follows the plane's lag and never jumps.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// pace(dt: number): Pace {
+    ///   return { dt, side: Math.exp(-dt / this.lag), climb: Math.exp(-dt / (this.lag * 1.1)) };
+    /// }
+    /// ```
     pub fn pace(&self, dt: f32) -> Pace {
         Pace { dt, side: (-dt / self.lag).expo(), climb: (-dt / (self.lag * 1.1)).expo() }
     }
@@ -131,6 +260,19 @@ impl Frame {
         if self.engine { self.powered(a, stick, pace) } else { self.glide(a, stick, pace.dt) }
     }
 
+    /// What:
+    ///     `powered` advances one moment of flight with the engine running:
+    ///     the stick sets sideways and climb speeds,
+    ///     the throttle sets forward speed,
+    ///     and height for speed and turns both cost a little speed.
+    /// Why:
+    ///     `step` calls this whenever the plane still has fuel,
+    ///     and every plane the player or computer flies moves through it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// powered(a: Air, stick: Pilot, pace: Pace): void { ... }
+    /// ```
     fn powered(&self, a: &mut Air, stick: &Pilot, pace: &Pace) {
         let dt = pace.dt;
         let steer = stick.steer.clamp(-1.0, 1.0);
