@@ -138,22 +138,6 @@ use std::os::unix::fs::PermissionsExt;
 const GUARD_VARIABLE: &str = "MONOCHROMATIC_REAL_HOME";
 
 /// What:
-///  The name of the variable that carries the process number of the test process this binary is.
-///  Its sibling is `GUARD_VARIABLE`,
-///  which is inherited unchanged and marks a child process rather than this one.
-/// Why:
-///  A rule that must run only inside a test binary reads this number and compares it with its own,
-///  so a program the test starts,
-///  which inherits the test's number,
-///  is told apart from the test itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const TEST_PROCESS_VARIABLE = 'MONOCHROMATIC_EMPTY_HOME_PROCESS';
-/// ```
-const TEST_PROCESS_VARIABLE: &str = "MONOCHROMATIC_EMPTY_HOME_PROCESS";
-
-/// What:
 ///  The longest Unix socket path in bytes,
 ///  measured from the `sun_path` field of a Unix socket address (108 bytes including its terminating zero).
 ///  Its sibling is the 128-byte BSD limit,
@@ -491,6 +475,20 @@ static INITIALIZE_ENVIRONMENT: extern "C" fn() = isolate_environment;
 /// import * as realGitOnTheSearchPath from './real_git_on_the_search_path.ts';
 /// ```
 mod real_git_on_the_search_path;
+
+/// What:
+///  `mod test_process_number` declares the sibling file that records this test process's number before main.
+///  Its sibling is `real_git_on_the_search_path`,
+///  which finds the real Git behind the wrapper.
+/// Why:
+///  The fresh environment and the test-only rule that tells a test binary from a program it starts need the number,
+///  and keeping it beside `lib.rs` keeps this file under its line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as testProcessNumber from './test_process_number.ts';
+/// ```
+mod test_process_number;
 
 /// What:
 ///  `pub use real_git_on_the_search_path::real_search_path` keeps the public name in this crate's root.
@@ -1245,30 +1243,15 @@ fn refuse_to_run_in_the_real_home(missing: &str) -> ! {
 /// function isolateEnvironment(): void { ... }
 /// ```
 extern "C" fn isolate_environment() {
-    // What: `std::process::id()` is this process's number, unique among live processes.
-    // Why:  the fresh root's short name keeps two processes' fresh folders apart, and the variable below tells a rule
-    //  that this is a test process.
+    // What: `test_process_number::record(std::process::id())` records this process's number and answers it.
+    // Why:  the fresh root's short name keeps two processes' fresh folders apart, and the variable tells a rule that
+    //  this is a test process.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const processId = process.pid;
+    // const processId = recordTestProcess(process.pid);
     // ```
-    let process_id: u32 = std::process::id();
-    // SAFETY: the loader calls this constructor on the process's one thread before main.
-    // Another thread cannot read or write the environment concurrently, and nothing below can panic before the
-    // environment is written.
-    unsafe {
-        // What: `env::set_var(TEST_PROCESS_VARIABLE, process_id.to_string())` records this process's number under the
-        // variable a test-only rule reads.
-        // Why:  a test binary sets its own number, while a program started by a test inherits its parent's number and so
-        // is told apart from it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // process.env.MONOCHROMATIC_EMPTY_HOME_PROCESS = String(processId);
-        // ```
-        env::set_var(TEST_PROCESS_VARIABLE, process_id.to_string());
-    }
+    let process_id: u32 = test_process_number::record(std::process::id());
     // What: `env::var_os(GUARD_VARIABLE)` is present when a parent test process already isolated this child.
     // Why:  a child, including this same test binary started again, inherits its test's home and makes none of its own.
     //
