@@ -149,6 +149,37 @@ class SlintFontFamilyCache(
     // ```
     fun familyFor(request: SlintFontRequest): FontFamily =
         families.getOrPut(request) { host.familyFor(request) }
+
+    // The text measuring tools in use, each with what it was made for, oldest first.
+    private val measuringTools = ArrayList<Pair<SlintTextMetricsInputs, SlintTextMetrics>>()
+
+    // What: `fun metricsFor(inputs, make)` returns the one measuring tool for these inputs.
+    // Why: every part of a window asks for a tool. When each part had one of its own, a text was handed one after the
+    // other, from the window, its page and its row, and each new one made it be measured and composed again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // metricsFor(inputs, make) { return this.tools.find((t) => isEqual(t.inputs, inputs))?.tool ?? this.keep(inputs, make()); }
+    // ```
+    internal fun metricsFor(
+        inputs: SlintTextMetricsInputs,
+        make: () -> SlintTextMetrics,
+    ): SlintTextMetrics {
+        for ((madeFor, tool) in measuringTools) {
+            if (madeFor == inputs) return tool
+        }
+        // The tool for inputs nobody has asked for lately.
+        val made = make()
+        if (measuringTools.size == MEASURING_TOOLS_KEPT) measuringTools.removeAt(0)
+        measuringTools.add(inputs to made)
+        return made
+    }
+
+    private companion object {
+        // Enough for what stands at one time: the window's own, one of a part with another text style, and both again
+        // for the text size that was just left.
+        const val MEASURING_TOOLS_KEPT: Int = 4
+    }
 }
 
 // What: `val LocalSlintFontFamilyCache` shares one cache across the screen's composables.

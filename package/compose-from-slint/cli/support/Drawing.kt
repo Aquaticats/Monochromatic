@@ -789,6 +789,24 @@ internal fun slintTextAlign(alignment: HorizontalAlignment): TextAlign = when (a
     HorizontalAlignment.Right -> TextAlign.Right
 }
 
+// What: `@Composable fun rememberTextMetricsFor(state)` returns the measuring tool for a part and everything below it.
+// Why: a window asks before its own default font holds for what is inside it. Asking with that font already gives it the
+//      same tool as its pages, so no text changes tools when its page is composed.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const rememberTextMetricsFor = (state: ItemState) => rememberSlintTextMetrics(undefined, state.defaultFontFamily, state.defaultFontVariations);
+// ```
+@Composable
+fun rememberTextMetricsFor(state: ItemState): SlintTextMetrics {
+    // The root of a component, which may be a window with a default font of its own.
+    val root = state as? SlintRootState
+    return rememberSlintTextMetrics(
+        windowFamily = root?.defaultFontFamily?.value.orEmpty(),
+        windowVariations = root?.defaultFontVariations?.value ?: emptyList(),
+    )
+}
+
 // What: `@Composable fun Text(state, modifier, extraSemantics)` draws a text element with its font, colour, alignment and wrap.
 // Why: a text's properties come from the `.slint` file; an explicit `accessible-role: none` speaks nothing, and extra semantics adds a role such as a heading.
 //

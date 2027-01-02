@@ -36,15 +36,16 @@ import androidx.compose.runtime.remember
 // import { LocalDensity } from '@compose/ui';
 // ```
 import androidx.compose.ui.platform.LocalDensity
-// What: `androidx.compose.ui.text.TextMeasurer` and `rememberTextMeasurer` measure text without drawing it.
+import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.platform.LocalLayoutDirection
+// What: `androidx.compose.ui.text.TextMeasurer` measures text without drawing it.
 // Why: Slint's info functions need text width and height before Compose lays out the cell.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { TextMeasurer, rememberTextMeasurer } from '@compose/ui/text';
+// import { TextMeasurer } from '@compose/ui/text';
 // ```
 import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.rememberTextMeasurer
 // What: `androidx.compose.ui.text.TextLayoutResult` holds a measured text's lines and sizes.
 // Why: the height info and the drawing reuse one layout result, so the cached value needs its type.
 //
@@ -101,6 +102,7 @@ import androidx.compose.ui.text.style.TextOverflow as ComposeTextOverflow
 // ```
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 // What: `kotlin.math.ceil` rounds a fractional length up to the next whole number.
@@ -348,26 +350,34 @@ class SlintTextMetrics(
 // ```
 val LocalSlintTextMetrics = compositionLocalOf<SlintTextMetrics?> { null }
 
-// What: `fun rememberSlintTextMetrics(fontFamily)` returns the one text metrics object for a composition.
-// Why: the measurer caches text layouts and must stay across frames while following the current density and style.
+// What: `fun rememberSlintTextMetrics(fontFamily, windowFamily, windowVariations)` returns the measuring tool that holds here:
+//       the one a list shares with its rows, or the one the window's font cache keeps for these inputs.
+// Why: a tool of its own for every part handed each text one after the other, and each made it be measured and composed
+//      again: opening Settings composed every text of the page three times.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// @Composable function rememberSlintTextMetrics(fontFamily?: FontFamily): SlintTextMetrics {
+// @Composable function rememberSlintTextMetrics(fontFamily?: FontFamily, windowFamily = '', windowVariations: string[] = []): SlintTextMetrics {
 //   const shared = useContext(LocalSlintTextMetrics);
-//   if (fontFamily == null && shared != null) return shared;
-//   const measurer = rememberTextMeasurer(); const density = LocalDensity.current; const style = LocalTextStyle.current;
-//   return remember(measurer, density, style, fontFamily) { new SlintTextMetrics(measurer, density, style); };
+//   if (fontFamily === undefined && shared !== null) return shared;
+//   const inputs = { fontResolver, direction, density, style, defaultFamily, defaultVariations };
+//   return useMemo(() => familyCache?.metricsFor(inputs, make) ?? make(), Object.values(inputs));
 // }
 // ```
 @Composable
-fun rememberSlintTextMetrics(fontFamily: FontFamily? = null): SlintTextMetrics {
+fun rememberSlintTextMetrics(
+    // A family that replaces the one of the text style, or null to keep that.
+    fontFamily: FontFamily? = null,
+    // The default family and variations of a window that asks before its own defaults hold; empty keeps the inherited ones.
+    windowFamily: String = "",
+    windowVariations: List<String> = emptyList(),
+): SlintTextMetrics {
     // The host that answers family names and axes, or null when no app supplied one.
     val host: SlintFontHost? = LocalSlintFontHost.current
     // The default family and variations a text without its own request inherits.
-    val defaultFamily: String = LocalSlintDefaultFontFamily.current
+    val defaultFamily: String = windowFamily.ifEmpty { LocalSlintDefaultFontFamily.current }
     // The default variation settings of the window.
-    val defaultVariations: List<String> = LocalSlintDefaultFontVariations.current
+    val defaultVariations: List<String> = windowVariations.ifEmpty { LocalSlintDefaultFontVariations.current }
     // The cache that keeps one family per name and axes.
     val familyCache: SlintFontFamilyCache? = rememberSlintFontFamilyCache()
     // The local density and font scale.
@@ -408,8 +418,10 @@ fun rememberSlintTextMetrics(fontFamily: FontFamily? = null): SlintTextMetrics {
             return shared
         }
     }
-    // The cached Compose text measurer.
-    val measurer = rememberTextMeasurer()
+    // What Compose's own text measurer is made of.
+    val fontResolver = LocalFontFamilyResolver.current
+    // The reading direction a text starts with.
+    val direction = LocalLayoutDirection.current
     // The local text style carrying the app's font and line settings.
     val inheritedStyle = LocalTextStyle.current
     // What: `style` is the inherited style with the requested font family, when one is given.
@@ -422,10 +434,35 @@ fun rememberSlintTextMetrics(fontFamily: FontFamily? = null): SlintTextMetrics {
     val style = remember(inheritedStyle, fontFamily) {
         if (fontFamily == null) inheritedStyle else inheritedStyle.copy(fontFamily = fontFamily)
     }
-    return remember(measurer, density, style, resolveFamily) {
-        SlintTextMetrics(measurer, density, style, resolveFamily)
+    return remember(fontResolver, direction, style, resolveFamily) {
+        val make = { SlintTextMetrics(TextMeasurer(fontResolver, density, direction), density, style, resolveFamily) }
+        // Everything the tool depends on beside the host, whose cache keeps it.
+        val inputs = SlintTextMetricsInputs(fontResolver, direction, density, style, defaultFamily, defaultVariations)
+        familyCache?.metricsFor(inputs, make) ?: make()
     }
 }
+
+// What: `data class SlintTextMetricsInputs` is everything a measuring tool depends on beside its font host.
+// Why: two parts of a window whose inputs are equal measure alike, so they share one tool.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type SlintTextMetricsInputs = { fontResolver: FontResolver; direction: 'ltr' | 'rtl'; density: Density; style: TextStyle; defaultFamily: string; defaultVariations: string[] };
+// ```
+internal data class SlintTextMetricsInputs(
+    // Turns a family into the typefaces of the device.
+    val fontResolver: FontFamily.Resolver,
+    // The reading direction a text starts with.
+    val direction: LayoutDirection,
+    // The pixel density and text scale.
+    val density: Density,
+    // The style whose font a text without a request of its own inherits.
+    val style: TextStyle,
+    // The window's default family.
+    val defaultFamily: String,
+    // The window's default variation settings.
+    val defaultVariations: List<String>,
+)
 
 // What: `data class SlintNaturalText` holds a text's natural-width layout and its horizontal layout info.
 // Why: a text row can reuse the same natural layout for its width, height and drawing when it fits on one line.
