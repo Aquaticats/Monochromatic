@@ -44,20 +44,95 @@ profile,
 secret or unit name:
 a caller hands in every word of its own.
 
+`src/serving_the_listener_until_the_server_ends/`:
+
+Serves one listener until the server ends in exactly one of three ways:
+idle time without a client or work,
+a request to stop,
+or a client of another build.
+`serve_until_end` takes the listener,
+a `ServerSettings` with the build and every limit,
+a `WorkInFlight` and a handler for each taken connection.
+The first message of a client is its `Build` of a protocol number and identity bytes,
+and the server answers one message with `same` or `give-way`.
+The top text of the module states what never changes in those two messages:
+the field count,
+field order,
+the literal words and the decimal protocol number,
+so an older server understands a newer client.
+A connection of another build is answered `give-way` at once;
+the server then takes nobody new,
+finishes the work it has and ends.
+A client that meets the end is either taken before the end was decided,
+answered `give-way`,
+or sees its connection end without an answer,
+which is no server answering.
+Handshake reads run on at most `most_connections` threads,
+each bounded by `handshake_limit`,
+so a silent or half-spoken client holds up neither another client nor the end.
+One dispatch thread calls the handler in turn,
+so no lock is held while the caller's work runs,
+and a `RunningServer` handle asks a running server to give way or stop.
+A connection handed to the handler keeps `handshake_limit` as its read limit,
+because the connection crate offers no call to clear a read limit.
+An accepted connection that the connection crate's own stop drops before the answer
+is seen by its client as no answer at all.
+
 ## What comes here later
 
-The connection package is being written beside this crate.
-Once it stands,
-the call that connects or starts the server (`connect_or_start`),
-the call that serves until the server ends (`serve_until_end`),
-and the idle end wait move here and use it.
+The call that connects or starts the server (`connect_or_start`)
+and the idle end wait move here and use the same module.
+
+## What the two existing servers do that this does not
+
+The commit service of `package/git-policy/cli` and the picker server of
+`package/browser-selector/desktop-app` were read and are not changed.
+
+What each does that `serve_until_end` leaves to its caller:
+
+- The commit service owns its address and unit:
+one service for each worktree,
+started by the wrapper or a systemd socket unit.
+`serve_until_end` takes a listener the caller already bound.
+- The commit service lands commits in batches,
+keeps its journal and markers,
+replays by request id,
+and does its after-commit work.
+`serve_until_end` hands each connection to the caller and knows no request after the build answer.
+- The commit service's stop is a signal and its shutdown waits a bounded settle time,
+starts and asks a marker sweep within a bound,
+and ends by that signal with a last-resort alarm.
+`serve_until_end` has no signal handling,
+no settle or sweep,
+and waits for `WorkInFlight::is_running` to say false with no ceiling.
+- The commit service retires on a client's retire message,
+stops its socket unit when retired before serving,
+and watches whether its worktree is still there.
+`serve_until_end` knows no unit,
+worktree or retire message,
+only the build answer and the handle a caller keeps.
+- The picker server ends on an idle limit,
+three hours by default and zero to never end idle,
+measured from its start and from the closing of its last window,
+and stops the timer while a window is open.
+`serve_until_end` measures idle from its start and from taken clients and work,
+and takes readiness of a connection from the caller's work.
+- The picker server answers another build with its own `Answer::OtherVersion`,
+stops accepting and asks its Slint event loop to leave once no window is open,
+while open windows stay until they close.
+`serve_until_end` answers `give-way`,
+takes nobody new and waits for the caller's work in flight.
+- The picker server starts a thread for each connection with no bound,
+and runs windows and their state on one event loop.
+`serve_until_end` bounds first-message threads by `most_connections`,
+has no event loop and runs the handler on one dispatch thread.
 
 ## What it does not do
 
-It starts no program by itself and writes no line to a terminal:
-a caller hands it what to start and where the output goes,
-and reads the log lines it says through `tracing`,
-whose output layer the program that links it installs.
+It starts no program by itself and writes no line to a terminal.
+The caller starts the server,
+supplies its listener,
+and reads whatever the program's own logs show.
 
 ## Standing alone
 

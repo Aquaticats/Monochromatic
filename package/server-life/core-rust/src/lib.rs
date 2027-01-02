@@ -5,9 +5,10 @@
 //!  A crate needs one root,
 //!  and the library keeps each server's life above any one program.
 //!  What every program with a client and a server shares stands here:
-//!  the start of the server and the wait until it answers today,
-//!  and later the connection,
-//!  the serving until its end and the idle end.
+//!  the start of the server,
+//!  the wait until it answers,
+//!  and the serving of its listener until the server ends idle,
+//!  is asked to stop or meets a client of another build.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -27,3 +28,25 @@ use monochromatic_empty_home as _;
 /// in one call,
 /// waits until the server answers.
 pub mod starting_a_background_server_apart_from_the_command_that_needs_it;
+
+/// Serves a listener until the server ends:
+/// idle time without a client or work,
+/// a request to stop,
+/// or a client of another build,
+/// after which it takes nobody new and finishes the work it has.
+pub mod serving_the_listener_until_the_server_ends;
+
+/// The build a client announces first,
+/// the settings of a server,
+/// what counts as work in flight,
+/// the handle that ends a running server,
+/// the three ways it ends,
+/// and the call that serves its listener.
+pub use serving_the_listener_until_the_server_ends::{
+    Build,
+    RunningServer,
+    ServerEnd,
+    ServerSettings,
+    WorkInFlight,
+    serve_until_end,
+};
