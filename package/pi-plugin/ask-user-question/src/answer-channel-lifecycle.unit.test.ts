@@ -1,10 +1,29 @@
 import { once, } from 'node:events';
-import { createConnection, } from 'node:net';
+import { createConnection, type Socket, } from 'node:net';
 import { setTimeout as wait, } from 'node:timers/promises';
 
 import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 
 import { createAnswerChannel, } from '../dist/final/node/index.mjs';
+
+//region Constants
+
+/**
+ Pending silent candidates allowed before the oldest is closed; matches the package bound.
+ */
+const WAITING_CANDIDATE_BOUND = 16;
+
+/**
+ A real helper behind silent candidates must finish within this part of one candidate timeout.
+ */
+const AT_ONCE_MS = 1_000;
+
+/**
+ The oldest silent candidate must close promptly when the waiting bound is exceeded.
+ */
+const EVICTION_MS = 1_000;
+
+//endregion Constants
 
 //region Startup cancellation
 
@@ -71,6 +90,118 @@ await describe({
         expect(await completion,).toEqual({ status: 'cancelled', },);
       },
     },),),
+    it({
+      name: 'takes the real helper at once behind many silent candidates',
+      timeout: 9_000,
+      fn: async () => {
+        await using channel = await createAnswerChannel();
+        const controller = new AbortController();
+        const completion = channel.wait({ signal: controller.signal, },);
+        const settled = Promise.allSettled([completion,],);
+        const sockets: Socket[] = [];
+        await using cleanup = {
+          async [Symbol.asyncDispose](): Promise<void> {
+            controller.abort();
+            for (const socket of sockets)
+              socket.destroy();
+            await settled;
+          },
+        };
+        for (let index = 0; index < WAITING_CANDIDATE_BOUND; index += 1) {
+          const silent = createConnection({ host: channel.host, port: channel.port, },);
+          sockets.push(silent,);
+          silent.resume();
+          await once(silent, 'connect',);
+        }
+        const wrong = createConnection({ host: channel.host, port: channel.port, },);
+        sockets.push(wrong,);
+        const wrongReceived = { text: '', };
+        wrong.setEncoding('utf8',);
+        wrong.on('data', function captureWrongData(chunk: string,): void {
+          wrongReceived.text += chunk;
+        },);
+        const wrongClosed = once(wrong, 'close',);
+        await once(wrong, 'connect',);
+        wrong.end('wrong-token\n',);
+        const helper = createConnection({ host: channel.host, port: channel.port, },);
+        sockets.push(helper,);
+        helper.resume();
+        await once(helper, 'connect',);
+        helper.end(`${channel.token}\n{"status":"cancelled"}`,);
+        const outcome = await Promise.race([
+          completion.then(function completed(): string {
+            return 'completed';
+          },),
+          wait(AT_ONCE_MS,).then(function timedOut(): string {
+            return 'timed out';
+          },),
+        ],);
+        expect(outcome,).toBe('completed',);
+        expect(await completion,).toEqual({ status: 'cancelled', },);
+        await wrongClosed;
+        expect(wrongReceived.text,).toBe('',);
+      },
+    },),
+    it({
+      name: 'closes the oldest silent candidate when the waiting bound is full',
+      timeout: 9_000,
+      fn: async () => {
+        await using channel = await createAnswerChannel();
+        const controller = new AbortController();
+        const completion = channel.wait({ signal: controller.signal, },);
+        const settled = Promise.allSettled([completion,],);
+        const sockets: Socket[] = [];
+        await using cleanup = {
+          async [Symbol.asyncDispose](): Promise<void> {
+            controller.abort();
+            for (const socket of sockets)
+              socket.destroy();
+            await settled;
+          },
+        };
+        const first = createConnection({ host: channel.host, port: channel.port, },);
+        sockets.push(first,);
+        first.resume();
+        await once(first, 'connect',);
+        const firstClosed = once(first, 'close',);
+        for (let index = 1; index < WAITING_CANDIDATE_BOUND; index += 1) {
+          const silent = createConnection({ host: channel.host, port: channel.port, },);
+          sockets.push(silent,);
+          silent.resume();
+          await once(silent, 'connect',);
+        }
+        expect(first.destroyed,).toBe(false,);
+        const overflow = createConnection({ host: channel.host, port: channel.port, },);
+        sockets.push(overflow,);
+        overflow.resume();
+        await once(overflow, 'connect',);
+        const evicted = await Promise.race([
+          firstClosed.then(function closed(): string {
+            return 'closed';
+          },),
+          wait(EVICTION_MS,).then(function stillOpen(): string {
+            return 'still open';
+          },),
+        ],);
+        expect(evicted,).toBe('closed',);
+        expect(overflow.destroyed,).toBe(false,);
+        const helper = createConnection({ host: channel.host, port: channel.port, },);
+        sockets.push(helper,);
+        helper.resume();
+        await once(helper, 'connect',);
+        helper.end(`${channel.token}\n{"status":"cancelled"}`,);
+        const outcome = await Promise.race([
+          completion.then(function completed(): string {
+            return 'completed';
+          },),
+          wait(AT_ONCE_MS,).then(function timedOut(): string {
+            return 'timed out';
+          },),
+        ],);
+        expect(outcome,).toBe('completed',);
+        expect(await completion,).toEqual({ status: 'cancelled' },);
+      },
+    },),
     it({
       name: 'disposes unauthenticated sockets without hanging shutdown',
       fn: async () => {
