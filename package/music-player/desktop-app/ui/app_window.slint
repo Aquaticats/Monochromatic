@@ -1031,7 +1031,8 @@ export component AppWindow inherits Window {
             band-top: Fold.band-top(root.width, root.height);
             band-bottom: Fold.band-bottom(root.width, root.height);
         }
-        // The condition says when the pane is hidden: with `visible` on it Slint placed it in the left column.
+        // The condition says when the pane is hidden: with `visible` on it Slint placed it in the left column
+        // (doc/troubleshooting/slint-flexbox-conditional-child-visible-loses-layout-order.md).
         if root.first-run-state != 0 && (root.route == 0 || root.covered-pane-stays-accessible) : FirstRunPane {
             accessible-role: groupbox;
             accessible-item-index: 2;
