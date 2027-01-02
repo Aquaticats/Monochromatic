@@ -132,13 +132,14 @@ use crate::starting_programs_and_ssh::streaming_a_programs_output::{
 /// ```ts
 /// function spawnSending({ executable, leading, remedy, args, deadlineMs, readStderr }): Promise<StreamingAnswer>
 /// ```
-pub(crate) fn run_streaming(
+pub(crate) fn run_streaming_with_first_output(
     executable: &str,
     leading: &[String],
     remedy: &str,
     args: &[String],
     deadline_ms: u64,
     read_stderr: fn(ChildStderr, &ReaderProgress) -> StreamedStderr,
+    on_first_output: Option<&mut dyn FnMut()>,
 ) -> Result<StreamingAnswer, String> {
     return run_streaming_for(
         &WhoAsked::of_this_process(),
@@ -148,6 +149,7 @@ pub(crate) fn run_streaming(
         args,
         deadline_ms,
         move |pipe, progress| return read_stderr(pipe, progress),
+        on_first_output,
     );
 }
 
@@ -155,13 +157,15 @@ pub(crate) fn run_streaming(
 /// What:
 ///     `run_streaming_for` starts the program with the caller's environment and working folder,
 ///     forwards its standard output to the caller's output and reads its error through `read_stderr`.
+///     `on_first_output` is called once when the first byte of output arrives,
+///     and `Option::None` asks for no such call.
 ///     Its sibling `run_streaming` keeps the process value for providers not moved yet.
 /// Why:
 ///     Two commands in one server stream to their own outputs with their own environments.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runStreamingFor(who, executable, leading, remedy, args, deadlineMs, readStderr) { ... }
+/// function runStreamingFor(who, executable, leading, remedy, args, deadlineMs, readStderr, onFirstOutput) { ... }
 /// ```
 pub(crate) fn run_streaming_for<F>(
     who: &WhoAsked,
@@ -171,6 +175,7 @@ pub(crate) fn run_streaming_for<F>(
     args: &[String],
     deadline_ms: u64,
     read_stderr: F,
+    on_first_output: Option<&mut dyn FnMut()>,
 ) -> Result<StreamingAnswer, String>
 where
     F: Fn(ChildStderr, &ReaderProgress) -> StreamedStderr + Send + Sync + 'static,
@@ -202,6 +207,7 @@ where
         deadline_ms: Some(deadline_ms),
         quiet_wait_ms: Option::None,
         abort: Option::None,
+        on_first_output,
         stdout: StdoutSink::ForwardTo(who.clone()),
         stderr: StderrSink::Parsed(Arc::new(read_stderr)),
     });
@@ -224,4 +230,35 @@ where
         stdout_tail: answer.stdout.tail,
         stdout_write_error: answer.stdout.write_error,
     });
+}
+
+/// Start one streaming program call and answer its streams and status.
+/// What:
+///     `pub(crate) fn run_streaming` calls `run_streaming_with_first_output`
+///     without a first-output place.
+///     Its sibling is `run_streaming_with_first_output`.
+/// Why:
+///     Podman's exec and Beam's plain exec need no first-output signal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function spawnSending({ executable, leading, remedy, args, deadlineMs, readStderr }): Promise<StreamingAnswer> { ... }
+/// ```
+pub(crate) fn run_streaming(
+    executable: &str,
+    leading: &[String],
+    remedy: &str,
+    args: &[String],
+    deadline_ms: u64,
+    read_stderr: fn(ChildStderr, &ReaderProgress) -> StreamedStderr,
+) -> Result<StreamingAnswer, String> {
+    return run_streaming_with_first_output(
+        executable,
+        leading,
+        remedy,
+        args,
+        deadline_ms,
+        read_stderr,
+        Option::None,
+    );
 }
