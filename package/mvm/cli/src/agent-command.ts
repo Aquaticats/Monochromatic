@@ -367,6 +367,37 @@ const ANSWER_TOO_LARGE = 'Unable to encode message payload';
 const VIRSH_MARGIN_SECONDS = 30;
 
 /**
+ Environment variable overriding one guest agent request's deadline, in
+ milliseconds, for a test that cannot wait a real ninety seconds; invalid or
+ non-positive values keep the computed bound.
+ */
+export const VIRSH_AGENT_TIMEOUT_ENV = 'MVM_VIRSH_AGENT_TIMEOUT_MS';
+
+/**
+ Reads the deadline of one guest agent request from
+ {@link VIRSH_AGENT_TIMEOUT_ENV} or the request's timeout plus
+ {@link VIRSH_MARGIN_SECONDS}.
+
+ @param timeoutSeconds - seconds libvirt waits for the agent's answer
+
+ @returns milliseconds
+
+ @example
+ ```ts
+ agentDeadlineMs(60); // 90_000 without the variable
+ ```
+ */
+export function agentDeadlineMs(timeoutSeconds: number,): number {
+  /**
+   Milliseconds the variable holds, or NaN when it holds anything else.
+   */
+  const configured = Math.trunc(Number(process.env[VIRSH_AGENT_TIMEOUT_ENV] ?? '',),);
+  return ((Number.isFinite(configured,)) && (configured > 0))
+    ? configured
+    : (timeoutSeconds + VIRSH_MARGIN_SECONDS) * MS_PER_SECOND;
+}
+
+/**
  Sends one command to the guest agent of a domain and returns its `return` value.
 
  @param domain - Prefixed libvirt domain name the agent runs in
@@ -426,7 +457,7 @@ export async function agentCommand({
             ...(parameters === undefined ? {} : { arguments: parameters, }),
           },),
         ],
-        deadlineMs: (timeoutSeconds + VIRSH_MARGIN_SECONDS) * MS_PER_SECOND,
+        deadlineMs: agentDeadlineMs(timeoutSeconds,),
       },);
     }
     catch (error) {
