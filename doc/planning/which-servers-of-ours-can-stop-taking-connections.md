@@ -1106,8 +1106,9 @@ active (`package/nested-wayland-session/cli/README.md:1-6`).
 
 - All work stuck:
   the listener thread keeps accepting and each connection runs its own `serve_connection` thread.
-  The handshake callback sends `AtDriverEvent::Connected` with a one-shot acknowledgement,
-  waits at most `EVENT_LOOP_WAIT_BOUND` for `on_event` to record the connection,
+  The handshake callback sends `AtDriverEvent::Connected` with a one-shot acknowledgement;
+  it is `Opening::on_request` in `src/at_driver/websocket_connection.rs`.
+  It waits at most `EVENT_LOOP_WAIT_BOUND` for `on_event` to record the connection,
   and refuses the opening with `503 Service Unavailable` through `http_refusal` when the loop does not take it.
 - Silent or partial clients:
   each accepted connection gets a thread (`accept_loop`).
@@ -1115,25 +1116,30 @@ active (`package/nested-wayland-session/cli/README.md:1-6`).
   and starts `CONNECTION_IO_TIMEOUT` with the first byte of a message,
   so a silent client stays connected until it speaks.
   A partial opening request ends as `HandshakeError::Interrupted` and hears an HTTP `408 Request Timeout`
-  through `write_http_refusal`;
+  through `write_http_refusal`.
   The WebSocket message loop starts `CONNECTION_IO_TIMEOUT` at the first byte of a frame,
-  and closes an incomplete message with code `1002`.
+  and closes an incomplete message with code `1002`;
+  it is `connection_loop` in `src/at_driver/connection_message_loop.rs`.
 - No open file left:
   `accept_loop` keeps one descriptor from `open_reserve`.
   On `EMFILE` or `ENFILE`,
   `refuse_when_no_file_is_left` closes the reserve,
   accepts one waiting client,
-  has `refuse_connection` read its request and answer `503 Service Unavailable`,
+  has `refuse_connection` (`src/at_driver/websocket_connection.rs`) read its request through the shared
+  `opening_handshake` and answer `503 Service Unavailable`,
   and keeps that client's descriptor as the next reserve,
   so another thread cannot take the freed slot before the reserve is kept again.
-  Other accept errors log and pause ten milliseconds before retrying.
+  A `WouldBlock` accept pauses ten milliseconds,
+  `Interrupted` retries at once,
+  and any other accept error logs and pauses ten milliseconds before retrying.
 - No further thread:
   `spawn_listener` starts the accepting thread,
   and its refusal fails the session start.
   When a connection thread cannot be started,
   `accept_loop` calls `refuse_connection` itself,
   which reads the request and answers `503 Service Unavailable`.
-  Both refusal paths call `guard_request` first,
+  Both refusal paths share `opening_handshake`;
+  its `Opening::on_request` calls `guard_request` first,
   so the secret path and origin policy hold while the door is under pressure.
 - Just started:
   the listener binds in `AtDriver::start` before the event loop runs
