@@ -246,8 +246,9 @@ export component MiddleLayoutGrows inherits Window {
 // The page's field block shape: a fold row holds a field block whose support area follows a hidden help layout.
 component PageShapeBody inherits Rectangle {
     in-out property <bool> grown: false;
+    in-out property <[string]> items: [];
     background: white;
-    property <length> supporting-text-height: root.grown ? 73px : 0px;
+    property <length> supporting-text-height: root.grown ? help-block.preferred-height : 0px;
     property <length> supporting-height: max(64px, root.supporting-text-height);
     property <length> field-text-height: root.supporting-height;
     flick := Flickable {
@@ -262,6 +263,10 @@ component PageShapeBody inherits Rectangle {
             y: 0px;
             width: root.width;
             spacing: 0px;
+            for item in root.items : Rectangle {
+                height: 20px;
+                background: #DDDDDD;
+            }
             SlotRow {
                 tracks-place: true;
                 text-height: root.field-text-height;
