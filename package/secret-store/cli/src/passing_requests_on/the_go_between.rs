@@ -72,7 +72,7 @@ use hyper::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Nothing alike: Node.js has only one kind.
+/// // Nothing alike: Node.js has only one kind and its own timer.
 /// ```
 use hyper_util::rt::TokioIo;
 
@@ -118,15 +118,20 @@ use crate::passing_requests_on::bodies_on_the_way::{
 };
 
 /// What:
-/// A connection that counts as work for as long as it lasts.
+/// A connection that counts as work for as long as it lasts,
+/// and how long it may say nothing.
 /// Why:
-/// One that is only copied outlives the function that took it.
+/// One that is only copied outlives the function that took it,
+/// and a silent one must not hold it for ever.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { Begun } from './how_busy_it_is.ts';
+/// import { Begun, WAITING_LIMIT } from './how_busy_it_is.ts';
 /// ```
-use crate::passing_requests_on::how_busy_it_is::Begun;
+use crate::passing_requests_on::how_busy_it_is::{
+    Begun,
+    WAITING_LIMIT,
+};
 
 /// What:
 /// The site that a connection is for.
@@ -174,6 +179,22 @@ use crate::passing_requests_on::what_the_service_holds::Held;
 const ONLY_IN_THE_RULES: &str = "only-in-the-rules";
 
 /// What:
+/// Reading the first request head within a bound,
+/// and replaying its bytes to `hyper`.
+/// Why:
+/// A program that says nothing must hear one line and lose its place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Replayed, answerTooSlow, readFirstHead } from './first_request_within_a_bound.ts';
+/// ```
+use crate::passing_requests_on::first_request_within_a_bound::{
+    Replayed,
+    answer_too_slow,
+    read_first_head,
+};
+
+/// What:
 /// Adds the header that says the service understood which sites a connection wants.
 /// Why:
 /// The door knows from the header that the 200 and the 421 belong to its question.
@@ -206,7 +227,7 @@ fn understood(
 /// ```
 pub async fn answer_connection(
     held: Arc<Held>,
-    connection: TcpStream,
+    mut connection: TcpStream,
 ) {
     let _begun = held.work.begin();
     // Without this,
@@ -215,11 +236,51 @@ pub async fn answer_connection(
         remark(&format!("a program is already gone: {problem}"));
         return;
     }
+    // What:
+    // Waits for the first byte without a bound,
+    // and then for the whole first request head only for the bound every local connection has.
+    // Why:
+    // A browser opens connections before it needs them,
+    // and an answer nobody asked for would be read as the answer to its first request.
+    // A request that has begun is whole at once,
+    // and a program that stops in the middle must hear one line and lose its place.
+    // The pause between two requests has no bound for the same reason:
+    // `hyper`'s own `header_read_timeout` counts that pause too,
+    // and would close the connection just as the next request comes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (await peek(connection) === 0) return;
+    // const head = await Promise.race([readFirstHead(connection), timeout(WAITING_LIMIT)]);
+    // ```
+    match connection.peek(&mut [0; 1]).await {
+        Ok(0) => return,
+        Ok(_) => {}
+        Err(problem) => {
+            remark(&format!("a program is already gone: {problem}"));
+            return;
+        }
+    }
+    let head: Vec<u8> =
+        match tokio::time::timeout(WAITING_LIMIT, read_first_head(&mut connection)).await {
+            Ok(Ok(head)) => head,
+            Ok(Err(problem)) => {
+                remark(&format!("a program is already gone: {problem}"));
+                return;
+            }
+            Err(_) => {
+                answer_too_slow(&mut connection).await;
+                return;
+            }
+        };
+    if head.is_empty() {
+        return;
+    }
     let answering = service_fn(move |request: Request<Incoming>| {
         return answer(Arc::clone(&held), request);
     });
     let result: Result<(), hyper::Error> = http1::Builder::new()
-        .serve_connection(TokioIo::new(connection), answering)
+        .serve_connection(TokioIo::new(Replayed::new(head, connection)), answering)
         .with_upgrades()
         .await;
     if let Err(problem) = result {
