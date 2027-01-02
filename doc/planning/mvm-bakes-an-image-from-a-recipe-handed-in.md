@@ -631,17 +631,17 @@ and answers of the owner settle each of them.
 None was asked;
 the owner can change any of them.
 
-1.  **The default image name covers every system and backend.**
+1.  The default image name covers every system and backend.
     The recipe is "a file of this repository" and mvm "can do that for any other repository too"
     ([the decision][decision]).
     If only Linux machines took it,
     our recipe for Windows and for Podman would stay inside mvm.
-2.  **Every stored image counts as old after 24 hours,
-    also one on this computer.**
+2.  Every stored image counts as old after 24 hours,
+    also one on this computer.
     "We make every such image expire in 24h - this is also to ensure the image never gets too stale."
     An old image on this computer still serves while the new one is baked,
     so no create waits and none falls back to a plain machine.
-3.  **Two accounts that share a cloud project do not share a bake.**
+3.  Two accounts that share a cloud project do not share a bake.
     Each account has a server of its own
     ([the decision][server-decision]),
     and nobody shares a project today,
