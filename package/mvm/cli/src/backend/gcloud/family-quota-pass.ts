@@ -8,7 +8,7 @@
  belong to that full quota and are left out for the rest of the pass. A metric
  naming preemptible CPUs covers spot options only; the metric decides that, not
  a table of machine families. A refusal whose limit is zero leaves out every
- option of that family and region whatever its size or model, and stays refused
+ option of that family and region whatever its size, and stays refused
  across later passes of the same command, because no wait can free it. Every
  other refusal is forgotten after a wait, so a wait asks those options again.
 
@@ -51,7 +51,7 @@ export type GcloudRefusedFamilyQuota = {
   readonly wholeRegion: boolean;
   /**
    Whether the refusal named a limit of zero, which leaves out every option of
-   that family in that region whatever its size or model and lasts for the rest
+   that family in that region whatever its size and lasts for the rest
    of the command, because no wait can free it.
    */
   readonly zeroLimit: boolean;
@@ -219,13 +219,11 @@ export function optionIsLeftOutByGcloudFamilyQuota({
     return true;
   if (gcloudMachineFamilyOf(attempt.machineType,) !== refused.family)
     return false;
-  if (refused.zeroLimit)
-    return true;
-  if (attempt.vcpus < refused.vcpus)
-    return false;
   if (refused.spotOnly && (option.model !== 'SPOT'))
     return false;
-  return true;
+  if (refused.zeroLimit)
+    return true;
+  return attempt.vcpus >= refused.vcpus;
 }
 
 /**

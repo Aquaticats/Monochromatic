@@ -278,6 +278,51 @@ await describe({
       },
     },),
     it({
+      name: 'a spot quota of zero leaves the machines in that Google keeps',
+      fn: () => {
+        /**
+         Pass holding one refusal of a spot quota with a limit of zero.
+         */
+        const pass = emptyGcloudFamilyQuotaPass();
+        /**
+         The refused machine, as a spot one and as one Google keeps.
+         */
+        const wanted = {
+          machineType: 'c3-highcpu-4',
+          memoryGiB: 8,
+          region: 'us-central1',
+          vcpus: 4,
+          zone: 'us-central1-a',
+        } as const;
+        recordGcloudFamilyQuotaRefused({
+          attempt: optionOf({
+            ...wanted,
+            model: 'SPOT',
+          },).attempt,
+          pass,
+          quota: {
+            metric: 'PREEMPTIBLE_CPUS',
+            region: 'us-central1',
+            zeroLimit: true,
+          },
+        },);
+        expect(gcloudFamilyQuotaLeavesOptionOut({
+          option: optionOf({
+            ...wanted,
+            model: 'SPOT',
+          },),
+          refused: pass.refused,
+        },),).toBe(true,);
+        expect(gcloudFamilyQuotaLeavesOptionOut({
+          option: optionOf({
+            ...wanted,
+            model: 'STANDARD',
+          },),
+          refused: pass.refused,
+        },),).toBe(false,);
+      },
+    },),
+    it({
       name: 'goes to the next option at once without waiting when a create is refused by the graphics-card family quota of zero',
       fn: async () => {
         await using sandbox = await createSandbox({},);
