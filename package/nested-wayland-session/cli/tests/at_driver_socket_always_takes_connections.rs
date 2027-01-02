@@ -670,11 +670,11 @@ fn the_at_driver_door_takes_a_new_client_in_each_of_the_six_states() {
                 }
                 let log = fs::read_to_string(entry.path()).unwrap_or_default();
                 let lines: Vec<&str> = log.lines().collect();
-                let start = lines.len().saturating_sub(20);
-                logs.push((name, lines[start..].join("\n")));
+                let first_shown = lines.len().saturating_sub(20);
+                logs.push((name, lines[first_shown..].join("\n")));
             }
         }
-        logs.sort_by(|left, right| left.0.cmp(&right.0));
+        logs.sort_by(|left, right| return left.0.cmp(&right.0));
         let mut tails: String = String::new();
         for (name, tail) in logs {
             tails.push_str(&format!("--- {name}\n{tail}\n"));
