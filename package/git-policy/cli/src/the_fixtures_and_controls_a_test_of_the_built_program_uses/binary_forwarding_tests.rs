@@ -900,8 +900,7 @@ fn the_control_never_signals_a_number_that_is_not_the_wrappers_child() {
 fn wait_until_git(child: &Child) {
     let link: PathBuf = PathBuf::from(format!("/proc/{}/exe", child.id()));
     let became_git: bool = wait_until(&|| {
-        return std::fs::read_link(&link)
-            .is_ok_and(|target| return target == Path::new(REAL_GIT));
+        return std::fs::read_link(&link).is_ok_and(|target| return target == Path::new(REAL_GIT));
     });
     assert!(became_git, "process {} never became {REAL_GIT}", child.id());
 }
