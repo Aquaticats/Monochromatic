@@ -305,6 +305,7 @@ impl TheProgramsOwnPartOfARepair for TheRepairServedByThisProgram {
                 tools: named,
                 // Every worktree an add creates is a linked worktree, proved by its pointer and registration.
                 proof: RelinkProof::LinkedWorktree,
+                same_allowance_as: None,
             };
             return match hand_over_the_record(request, &entry, steps).await {
                 Told::Taken {

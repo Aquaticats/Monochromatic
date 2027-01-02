@@ -247,7 +247,8 @@ fn the_code_of_a_file(text: &str) -> String {
 /// ```ts
 /// const code = theCodeOfAFile(read('add_route_run_end.rs'));
 /// const call = code.indexOf('=the_line_about_the_watches(');
-/// expect(code.indexOf('repair_copied_folder(')).toBeLessThan(call);
+/// expect(code).not.toContain('repair_copied_folder(');
+/// expect(code.indexOf('hand_over_new_worktree_packages(')).toBeLessThan(call);
 /// expect(call).toBeLessThan(code.indexOf('record.phase=Phase::Filled'));
 /// expect(code.slice(call, code.indexOf(';', call))).not.toContain('?');
 /// expect(code).toContain('->Option<String>');
@@ -262,8 +263,12 @@ fn the_finish_says_the_line_after_the_repair_and_never_fails_the_add_for_it() {
         .find("repair_the_worktree(steps)")
         .expect("the finish supplies package repair to the hand-over");
     assert!(
-        code.contains("repair_copied_folder("),
-        "the callback must invoke the package repair"
+        !code.contains("repair_copied_folder("),
+        "the callback hands the worktree to chromapm and runs no relink of its own"
+    );
+    assert!(
+        code.contains("hand_over_new_worktree_packages("),
+        "the callback hands the worktree to chromapm"
     );
     let phase: usize = code
         .find("record.phase=Phase::Filled")
