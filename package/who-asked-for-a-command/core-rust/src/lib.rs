@@ -46,6 +46,21 @@ use monochromatic_empty_home as _;
 /// ```
 use std::io::Write;
 
+/// Import the reader trait for a caller's open standard input.
+/// What:
+///     `Read` is the standard library's trait for reading bytes,
+///     and `Read + Send` lets such a reader cross into a command's thread.
+///     Its sibling `Write` sends bytes instead of reading them.
+/// Why:
+///     A command that forwards standard input reads it from who asked,
+///     never from the server process's own input.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Node's Readable stream.
+/// ```
+use std::io::Read;
+
 /// Import the mutex that guards one output destination written from several threads.
 /// What:
 ///     `Mutex` lets only one thread write to its destination at a time.
@@ -724,6 +739,8 @@ pub struct WhoAsked {
     output: Arc<OutputDestination>,
     /// Where the command's standard error goes.
     error: Arc<OutputDestination>,
+    /// Where the command reads its standard input.
+    input: Option<Arc<Mutex<Box<dyn Read + Send>>>>,
     /// Whether the caller asked this command to end.
     ending: AskedToEnd,
 }
@@ -819,6 +836,7 @@ impl WhoAsked {
             home: parts.home,
             output: Arc::new(output),
             error: Arc::new(error),
+            input: Option::None,
             ending: parts.ending,
         };
     }
@@ -1103,8 +1121,13 @@ fn build_who_asked_of_this_process() -> WhoAsked {
         error: Box::new(std::io::stderr()),
         output_columns,
         ending: AskedToEnd::of_this_process(),
-    });
+    })
+    .with_standard_input(Box::new(std::io::stdin()));
 }
+
+/// Declare the input reader and attacher for who asked.
+#[path = "who_asked_input.rs"]
+mod who_asked_input;
 
 /// Controls for the values made from parts and from this process.
 #[cfg(test)]
