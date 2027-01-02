@@ -38,7 +38,7 @@ use crate::gate_profile_ordered_json::GateProfileJson;
 /// ```ts
 /// String(number)
 /// ```
-use crate::rented_options_javascript_text::javascript_number_to_string;
+use git_policy_rented_try::rented_options_javascript_text::javascript_number_to_string;
 
 /// Return the JavaScript array-index key a string spells,
 /// or none.

@@ -27,7 +27,7 @@ use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_json
 /// Import the conversion of Git's pathname bytes to a path.
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_metadata::path_from_git_bytes;
 /// Import the bounded read of a plain file.
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
 /// Import the linter configuration file name.
 use monochromatic_lint::config_lookup::CONFIG_NAME;
 /// Import the repository linter configuration parser.

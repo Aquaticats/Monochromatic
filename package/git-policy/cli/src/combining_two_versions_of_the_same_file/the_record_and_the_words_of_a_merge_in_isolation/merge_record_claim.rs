@@ -22,30 +22,30 @@
 //! ```
 
 /// Diagnostics for the log.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Whether an owner record still names a live process.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal_owner_liveness::owner_liveness_of;
 /// Exclusive,
 /// private files and directories.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::{
     rename_noreplace,
     write_private_file_unsynced,
 };
 /// The fail-closed recovery failure.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::{
     RecoveryError,
     io_failure,
 };
 /// The plain-file reader,
 /// so a named pipe at a claim's name cannot hold a command.
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file,
 };
 /// The owner of one finisher,
 /// its record text,
 /// and the liveness rule that decides whether another may take its claim.
-use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
+use monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::{
     OwnerLiveness,
     TransactionOwner,
     current_transaction_owner,
@@ -53,9 +53,9 @@ use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transactio
     parse_transaction_owner,
 };
 /// A fresh transaction identifier for a claim.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 /// An ISO 8601 time for a claim's owner record.
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,

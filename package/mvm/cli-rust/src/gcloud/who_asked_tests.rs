@@ -43,6 +43,19 @@ use crate::answering_commands::command_line_answer::{
     answer as answer_command_line,
 };
 
+/// Import the Google Cloud route reader.
+/// What:
+///     `network_route` reads the route a Google Cloud machine reaches the network on.
+///     Its sibling is today's `gcloudNetworkRoute`.
+/// Why:
+///     Both programs must accept the same routes and refuse a removed one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gcloudNetworkRoute } from './config.ts';
+/// ```
+use crate::gcloud::gcloud_exec_ssh::network_route;
+
 /// Import the map that holds one command's environment.
 use std::collections::HashMap;
 
@@ -133,6 +146,77 @@ fn who_for_sizes(machine_type: &str) -> WhoAsked {
         output_columns: Option::None,
         ending: AskedToEnd::new(),
     });
+}
+
+/// Make who asked for one command with only a network route in its environment.
+/// What:
+///     `who_with_route` builds the words and environment for one `exec` command.
+///     Its sibling is the process's own caller.
+/// Why:
+///     The route reader reads the route from the caller's environment alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whoWithRoute(route: string): WhoAsked { ... }
+/// ```
+fn who_with_route(route: &str) -> WhoAsked {
+    // What: the environment of this one command.
+    // Why:  its route variable names the route the reader must judge.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const environment = new Map([['MVM_GCLOUD_NETWORK', route]]);
+    // ```
+    let mut environment: HashMap<OsString, OsString> = HashMap::new();
+    environment.insert(OsString::from("MVM_GCLOUD_NETWORK"), OsString::from(route));
+    // What: the command's caller with the exec words and its own environment.
+    // Why:  the route reader reads only this value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return WhoAsked.fromParts({ words: ['--backend', 'gcloud', 'exec', 'dev', '--', 'true'], environment, ... });
+    // ```
+    return WhoAsked::from_parts(WhoAskedParts {
+        words: vec![
+            OsString::from("--backend"),
+            OsString::from("gcloud"),
+            OsString::from("exec"),
+            OsString::from("dev"),
+            OsString::from("--"),
+            OsString::from("true"),
+        ],
+        environment,
+        working_folder: Option::None,
+        home: Option::None,
+        output: Box::new(std::io::sink()),
+        error: Box::new(std::io::sink()),
+        output_columns: Option::None,
+        ending: AskedToEnd::new(),
+    });
+}
+
+/// The route reader accepts only the two external-address routes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('only iap-external-ip and external-ip are routes', () => { ... });
+/// ```
+#[test]
+fn network_route_accepts_only_the_two_external_address_routes() {
+    assert_eq!(
+        network_route(&who_with_route("")),
+        Some(String::from("iap-external-ip")),
+    );
+    assert_eq!(
+        network_route(&who_with_route("iap-external-ip")),
+        Some(String::from("iap-external-ip")),
+    );
+    assert_eq!(
+        network_route(&who_with_route("external-ip")),
+        Some(String::from("external-ip")),
+    );
+    assert_eq!(network_route(&who_with_route("iap-nat")), Option::None);
+    assert_eq!(network_route(&who_with_route("not-a-route")), Option::None);
 }
 
 /// Run one command line in this process and answer its streams and status.

@@ -16,12 +16,12 @@
 //! ```
 
 /// The private modes a plan folder and its record file carry.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::{
     PRIVATE_DIRECTORY_MODE,
     PRIVATE_FILE_MODE,
 };
 /// The wrapper folder name a plan sits below in the common Git directory.
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
 /// The folder name the destruction plans are filed under.
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::CLONE_DESTRUCTION_PLANS_FOLDER;
 /// The descriptor walk that refuses every link and mount boundary.

@@ -46,7 +46,7 @@ use super::add_proof_fallback_safe_checkout::{
     entries_beside_the_pointer,
     finish_the_checkout_keeping_files,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
 use std::path::{
     Path,
     PathBuf,

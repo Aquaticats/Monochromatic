@@ -154,7 +154,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 /// ```ts
 /// import { readPlainFile } from './plainFile';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
 /// Import the writers of a private folder and a private file.
 /// What:
 ///     `create_private_directory_all` makes a folder only this account may read;
@@ -166,8 +166,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
 /// ```ts
 /// import { createPrivateDirectoryAll, replacePrivateFileUnsynced } from './privateStorage';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
 /// Import the list of what stood when the removal was allowed.
 /// What:
 ///     `keep_what_stands` writes it and `forget_what_stood` removes it.
@@ -193,7 +193,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 /// ```ts
 /// import { warn } from './standardErrorLines';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 /// Import the extension that gives a path's metadata its Unix fields.
 /// What:
 ///     `MetadataExt` adds `blocks()`,

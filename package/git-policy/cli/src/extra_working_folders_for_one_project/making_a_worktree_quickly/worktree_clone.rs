@@ -62,7 +62,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     clone_in_slices,
     clone_worker_count,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::message_when_a_step_on_a_path_fails::subject_failure;
+use monochromatic_waits_logs_and_checksums::lines_about_worktrees_and_large_files::message_when_a_step_on_a_path_fails::subject_failure;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::SnapshotSource;
 use std::collections::HashMap;
 #[cfg(any(test, feature = "measurement-routes"))]

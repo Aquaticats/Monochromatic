@@ -278,7 +278,7 @@ fn a_real_runner(
     program: &Path
 ) -> impl FnMut(
     &GitStep<'_>,
-) -> Result<GitStatus, crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError>
+) -> Result<GitStatus, monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError>
 + '_{
     return move |step: &GitStep<'_>| {
         let GitStep::Other {
@@ -287,7 +287,7 @@ fn a_real_runner(
         } = step
         else {
             return Err(
-                crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError(String::from(
+                monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError(String::from(
                     "the tree difference runs its own step",
                 )),
             );
@@ -326,7 +326,7 @@ fn a_real_runner(
 /// const part = cloneThroughTheFence(dirty); // the worktree is proven before this returns
 /// ```
 fn clone_through_the_fence(dirty: &Dirty) -> PartCloned {
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let target: Target = target_of(dirty);
     let held_fence: AttributeFence =
@@ -841,7 +841,7 @@ fn a_path_staged_after_the_source_check_is_refused() {
     settle_the_index(repo.as_path());
     let destination: PathBuf = std::fs::canonicalize(root.join("topic")).expect("destination");
     let admin: PathBuf = repo.join(".git/worktrees/topic");
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let source: SnapshotSource =
         source_or_dirty(&context, &main_identity(repo.as_path())).expect("a source with changes");
@@ -960,7 +960,7 @@ fn a_split_that_leaves_git_more_paths_than_the_cut_is_refused_before_any_copy() 
     );
     let destination: PathBuf = std::fs::canonicalize(root.join("topic")).expect("destination");
     let admin: PathBuf = repo.join(".git/worktrees/topic");
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let source: SnapshotSource =
         source_or_dirty(&context, &main_identity(repo.as_path())).expect("a source with changes");
@@ -1051,7 +1051,7 @@ fn a_new_head_that_differs_is_brought_in_after_the_clones() {
         dirty.repo.as_path(),
         &["update-ref", "refs/heads/topic", commit.as_str()],
     );
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let mut target: Target = target_of(&dirty);
     target.commit = commit;
@@ -1162,7 +1162,7 @@ fn a_staged_addition_reaches_no_destination_in_the_one_turn_arm_the_runtime_refu
             return;
         };
         let dirty: Dirty = repository_for_the_one_turn_arm(root.as_path());
-        let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+        let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
             git_context();
         let source: SnapshotSource =
             source_or_dirty(&context, &main_identity(dirty.repo.as_path()))

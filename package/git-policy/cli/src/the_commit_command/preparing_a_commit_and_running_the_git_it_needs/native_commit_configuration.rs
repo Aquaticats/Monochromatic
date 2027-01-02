@@ -30,7 +30,7 @@
 use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::ConfigSnapshot;
 /// The bytes of a path,
 /// for a value that is not text.
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes;
 /// Owned argument text.
 use std::ffi::OsString;
 /// The directory the carried file is written into,
@@ -167,7 +167,7 @@ fn native_commit_configuration_text(found: &ConfigSnapshot) -> Vec<u8> {
         }
         // A setting the format cannot state is left out rather than written as a file Git refuses:
         // a commit that runs without that setting is the outcome the person can still use.
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
             "nativeCommitConfiguration",
             format!("the setting {} cannot be written into the configuration the native commit reads, so it is left out", entry.key).as_str(),
         );

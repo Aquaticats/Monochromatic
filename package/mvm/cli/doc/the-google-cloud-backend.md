@@ -32,7 +32,7 @@ with one line saying why:
 `instances get-serial-port-output`,
 `images create` and `images delete`,
 `snapshots create` and `snapshots delete`,
-Cloud Router and NAT creates and deletes,
+Cloud Router and NAT deletes,
 and an `instances create` that asks for a custom machine type,
 accelerator,
 nested virtualization,
@@ -73,61 +73,22 @@ other commands ask each time.
   ([why](../../../../doc/decision/google-machines-have-their-own-address-instead-of-cloud-nat.md)).
   Google allows a few such addresses at once in a region;
   a region without a free one is left out and the next one is asked.
-- `iap-nat`:
-  no external address,
-  the same tunnel,
-  and every download through Cloud NAT,
-  which bills each GiB.
 - `external-ip`:
   SSH straight to the external address,
   which needs port 22 open to this computer.
 
+The `iap-nat` route is gone:
+`MVM_GCLOUD_NETWORK=iap-nat` refuses in one sentence and names `iap-external-ip`.
+
 `MVM_GCLOUD_MACHINE_TYPE` and `--server-type` name a machine type outright and refuse a floor beside them,
 naming both ways.
 
-With the `iap-nat` route,
-before mvm makes a machine in a region it reads the project's routers,
-the standing router and public NAT pair's settings,
-and the project's `ROUTERS-per-project` quota through `gcloud quotas info describe ROUTERS-per-project`.
-When the region has no router with a public NAT on `default`,
-mvm creates `mvm-iap-router-<region>` and `mvm-iap-nat-<region>` with the standing pair's settings copied at run time,
-says so in one line,
-and keeps both;
-later runs find them.
-The names are the claim:
-two runs that pick the same new region at once both treat an `already exists` answer as success,
-with no lock of mvm's.
-When the project's router quota leaves no room,
-mvm leaves out the region,
-says which region it left out and that the quota can be raised,
-and takes its cheapest fitting option in a region that already has a NAT.
-That line is no sign of a wait:
-Google is asked for no router then.
-Traced on 2026-12-31,
-the time after it went into the disk and the machine:
-in one first call Google took 26.8 s for the disk and 5.6 s for the machine,
-in another 0.6 s and 5.8 s.
-Asking regions with a router first was written and left out,
-because the quota is small,
-idle pairs stay until somebody removes them,
-and the router had cost no time.
-
-An idle pair costs nothing for the Cloud Router,
-which Google's price list says is provided free of charge
-([Cloud Router pricing](https://cloud.google.com/network-connectivity/pricing?hl=en#:~:text=Cloud%20Router%20is%20provided%20free%20of%20charge)),
-and a public NAT gateway bills per VM assigned to it at 0.0014 USD per hour each up to 32 VMs,
-0.045 USD per GiB processed in either direction,
-and 0.005 USD per hour for each external address it holds
-([Cloud NAT pricing](https://cloud.google.com/nat/pricing?hl=en#:~:text=Up%20to%2032%20VM%20instances))
-around the clock,
-so an idle pair with no address held costs 0 USD.
-The [decision on the router and Cloud NAT](../../../../doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md#mvm-makes-the-router-and-cloud-nat-a-region-lacks-and-keeps-them)
-records the measured quota and the owner's choice;
-mvm reads that quota at run time and never types the number.
-`mvm --backend gcloud leftovers` names every kept `mvm-` Cloud Router and its public Cloud NAT as kept on purpose,
-separate from leftovers,
-ending each line with `mvm --backend gcloud remove-network <router name>`;
-that command deletes the NATs first and then the router,
+Cloud Router and Cloud NAT pairs that earlier versions of mvm made for the removed `iap-nat` route are no longer created,
+read before a machine,
+listed as `leftovers` or kept on purpose.
+`mvm --backend gcloud remove-network <router name>` still finds one by its router name,
+deletes its NATs first and then the router,
+confirms the router is gone,
 and refuses any name that does not start `mvm-`.
 
 The backend's host SSH keypair lives under `MVM_GCLOUD_DATA_DIR`
@@ -491,7 +452,7 @@ and a create goes on unless the name may stand in that zone.
 A listing or create also removes the folders under the vms directory named for
 Google Cloud machines the listing no longer carries,
 as a destroy does,
-while kept Cloud Router and NAT pairs stay as a destroy leaves them.
+while Cloud Router and NAT pairs earlier versions made stay as a destroy leaves them.
 `mvm --backend gcloud destroy <name>` searches every zone,
 deletes each machine of the name,
 and returns only once two listing reads an interval apart find the machine and its boot disk gone;
@@ -500,14 +461,12 @@ a destroy that cannot confirm it says so and names `mvm --backend gcloud list` a
 `mvm --backend gcloud leftovers` names folders under the vms directory that no Google Cloud machine is behind,
 any kept `run-commit` template disk with its zone,
 label and age,
-every stored dev-tools image with its age,
-and every kept `mvm-` Cloud Router and NAT pair as kept on purpose,
-apart from those leftovers;
+and every stored dev-tools image with its age;
 each line ends with the command that really removes that kind of thing
 (`mvm --backend gcloud destroy <name>` for a folder,
 `mvm --backend gcloud remove-template <template name>` for a template disk,
-`mvm --backend gcloud remove-image <name>` for a stored image,
-`mvm --backend gcloud remove-network <router name>` for a kept pair).
+`mvm --backend gcloud remove-image <name>` for a stored image).
+Cloud Router and Cloud NAT pairs that earlier versions made are removed with `mvm --backend gcloud remove-network <router name>`.
 `mvm --backend gcloud sizes` reads the real machine types offered in the selected zones,
 filters them to the floors of 4 vCPUs and 8 GiB when neither number is written,
 or to 2 GiB of memory for each named `--vcpus` when only `--vcpus` is written,

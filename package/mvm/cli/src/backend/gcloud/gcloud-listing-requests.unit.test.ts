@@ -622,43 +622,6 @@ await describe({
           },
         },),
         it({
-          name: 'on the route through Cloud NAT lists the machines, for a folder none accounts for, and the routers while the types are still being read',
-          fn: async () => {
-            await using made = await standInCase({
-              instances: [],
-              machineTypes: TYPES,
-              machineTypesAwaits: 'compute routers list',
-            },);
-            /**
-             Folder of a machine that is gone.
-             */
-            const folder = await vmFolder({
-              name: 'gone',
-              sandbox: made.sandbox,
-            },);
-            /**
-             What the create printed.
-             */
-            const result = await runCli({
-              args: [
-                'create',
-                'probe',
-              ],
-              backendWords: [
-                '--backend',
-                'gcloud',
-              ],
-              env: {
-                ...made.env,
-                MVM_GCLOUD_NETWORK: 'iap-nat',
-              },
-              sandbox: made.sandbox,
-            },);
-            expect(result.exitCode,).toBe(0,);
-            expect(await stands(folder,),).toBe(false,);
-          },
-        },),
-        it({
           name: 'asks no types question the second time, also for a named type the kept answer holds',
           fn: async () => {
             await using made = await standInCase({

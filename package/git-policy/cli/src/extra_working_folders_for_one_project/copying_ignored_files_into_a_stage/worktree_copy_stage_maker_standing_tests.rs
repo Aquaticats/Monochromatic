@@ -5,11 +5,11 @@ use monochromatic_starting_and_watching_programs::which_programs_are_running_and
     BOOT_SEPARATOR,
     current_boot_id,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace;
+use monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner;
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_claim::claim_stage_for_add_as;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_maker_record::maker_record_beside_claim;
@@ -102,7 +102,7 @@ fn identity_with(
 #[test]
 fn the_process_a_record_names_and_that_runs_is_running() {
     let (root, common, destination) = scene("maker-standing-runs");
-    let owner: crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner =
+    let owner: monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner =
         current_copy_owner().expect("owner");
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
@@ -216,7 +216,7 @@ fn a_record_of_another_boot_of_this_machine_is_gone() {
         THIS_MACHINE,
     );
     let (root, common, destination) = scene("maker-standing-other-boot");
-    let owner: crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner =
+    let owner: monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner =
         current_copy_owner().expect("owner");
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
@@ -271,7 +271,7 @@ fn a_record_of_another_boot_that_names_no_machine_is_not_judged() {
 #[test]
 fn a_record_of_another_namespace_is_not_judged() {
     let (root, common, destination) = scene("maker-standing-other-namespace");
-    let owner: crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner =
+    let owner: monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner =
         current_copy_owner().expect("owner");
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
@@ -346,7 +346,7 @@ fn a_record_another_release_wrote_is_decided_by_the_number_and_the_start() {
 #[test]
 fn an_earlier_releases_claim_naming_a_live_process_is_running() {
     let (root, common, destination) = scene("maker-standing-earlier-release-live");
-    let owner: crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner =
+    let owner: monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner =
         current_copy_owner().expect("owner");
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
@@ -406,7 +406,7 @@ fn a_claim_that_names_no_process_is_not_judged() {
 #[test]
 fn a_record_of_another_folder_is_not_judged() {
     let (root, claim) = claim_with_its_maker("maker-standing-another-folder");
-    let elsewhere: String = crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(Path::new(
+    let elsewhere: String = monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(Path::new(
         "/somewhere/.cli-git-worktree-copy-01234567-89ab-cdef-0123-456789abcdef",
     ));
     let text: String =
@@ -540,7 +540,7 @@ fn claim_whose_record_names(
     identity: &str,
 ) -> (PathBuf, PathBuf) {
     let (root, common, destination) = scene(name);
-    let owner: crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner =
+    let owner: monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner =
         current_copy_owner().expect("owner");
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
@@ -641,9 +641,9 @@ fn a_record_whose_namespace_is_not_the_kind_of_text_a_namespace_is_not_judged() 
 #[test]
 fn a_claim_that_names_no_namespace_is_not_judged() {
     let (root, common, destination) = scene("maker-standing-no-scope");
-    let dead: crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner = dead_copy_owner();
-    let owner: crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner {
+    let dead: monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner = dead_copy_owner();
+    let owner: monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner =
+        monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner {
             pid: dead.pid,
             birth_identity: dead.birth_identity,
             pid_namespace: None,
@@ -675,7 +675,7 @@ fn a_claim_that_names_no_namespace_is_not_judged() {
 /// so nothing is proved about the maker here.
 #[test]
 fn a_reader_whose_proc_does_not_agree_with_it_is_not_judged() {
-    let owner: crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner =
+    let owner: monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner =
         current_copy_owner().expect("owner");
     let (root, common, destination) = scene("maker-standing-procfs-disagrees");
     let claim: StageClaim =

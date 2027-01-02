@@ -436,7 +436,7 @@ fn a_service_started_with_a_removal_waiting_picks_it_up_without_a_wake() {
     // ```ts
     // const ended = service.settleTheServiceLog(LOOK_AGAIN_AFTER * 3);
     // ```
-    let bound: std::time::Duration = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER * 3;
+    let bound: std::time::Duration = monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER * 3;
     let ended: bool = service.settle_the_service_log(bound);
     let log: String = crate::support_fixture_service_log::service_log(fixture.root.as_path());
     service.stop_all();

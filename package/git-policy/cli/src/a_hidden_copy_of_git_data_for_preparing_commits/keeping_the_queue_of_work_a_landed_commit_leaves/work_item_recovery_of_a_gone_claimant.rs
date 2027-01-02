@@ -65,7 +65,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 /// ```ts
 /// import { claimantOf, forgetEndedClaimants } from './claimant_record_and_its_push_programs';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::{
+use monochromatic_waits_logs_and_checksums::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::{
     Claimant,
     claimant_of,
     forget_ended_claimants,

@@ -17,7 +17,7 @@
 //! await entryMatchesStamped({ expectedRoot, actualRoot, entry, stamp });
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::{
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::{
     WorktreeCopyError,
     raw_failure,
     raw_failure_of,
@@ -80,7 +80,7 @@ pub(crate) const COMPARE_BUFFER_BYTES: usize = 64 * 1_024;
 /// const openedSide = (path) => { try { return openPlainFile(path); } catch (e) { if (e.code === 'EINVAL') return undefined; throw e; } };
 /// ```
 fn opened_regular_file(path: &Path) -> Result<Option<std::fs::File>, WorktreeCopyError> {
-    return match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(path) {
+    return match monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(path) {
         Ok(file) => Ok(Some(file)),
         // The plain-file reader refuses a path that is not a plain file with `InvalidInput` and the words the person reads,
         //  and a link it may not follow with `ELOOP`; neither holds a regular file's bytes.

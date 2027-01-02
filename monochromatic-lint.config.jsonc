@@ -98,12 +98,14 @@
       },
     },
   },
-  // The part of mvm that knows no provider: both layout rules from the start
-  // (AGENTS.md rules LYD, LYL and LYF).
+  // What one run-commit decides, sends and says: both layout rules from the start
+  // (AGENTS.md rules LYD, LYL and LYF). The name does not begin with `layout-`: the Git
+  // wrapper's tests read every block of that name over a `core-rust` folder as a package
+  // lifted out of the wrapper, which has allow lists of its own.
   {
-    "name": "layout-mvm-run-commit-rust",
+    "name": "folder-and-file-order-of-run-commit-core-rust",
     "files": [
-      "package/mvm/run-commit-rust/**/*.rs",
+      "package/run-commit/core-rust/**/*.rs",
     ],
     "rules": {
       "rust/folder-uses-links": {
@@ -539,6 +541,24 @@
       "rust/file-order-in-folder": {
         "severity": "error",
         "allow": "package/cargo-build-folder-copy/core-rust/layout-allow-list/file-rule.txt",
+      },
+    },
+  },
+  // The waits, logs, names and checksums package was lifted out of the wrapper's crate as the bottom shelf's own
+  // package, so its files carry the same two layout rules in a block of their own, with allow lists of their own.
+  {
+    "name": "layout-waits-logs-and-checksums",
+    "files": [
+      "package/waits-logs-and-checksums/core-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+        "allow": "package/waits-logs-and-checksums/core-rust/layout-allow-list/folder-rule.txt",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+        "allow": "package/waits-logs-and-checksums/core-rust/layout-allow-list/file-rule.txt",
       },
     },
   },

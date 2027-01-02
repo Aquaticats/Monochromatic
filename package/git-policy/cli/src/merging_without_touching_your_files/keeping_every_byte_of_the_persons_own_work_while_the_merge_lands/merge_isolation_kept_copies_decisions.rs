@@ -91,7 +91,7 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
     may_remove_the_copy_awaiting,
 };
 /// Real Git.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// Writing the lines a person reads.
 use std::io::Write;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
@@ -170,7 +170,7 @@ pub(crate) async fn settle_kept_copy_awaiting<W: Write + ?Sized>(
         Ok(answers) => answers,
         // A look the pool never made cannot say the copy is gone, so it is kept and named instead of forgotten.
         Err(refused) => {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "settleKeptCopy",
                 format!(
                     "{} could not be looked at, so it stays where it is: {refused}",

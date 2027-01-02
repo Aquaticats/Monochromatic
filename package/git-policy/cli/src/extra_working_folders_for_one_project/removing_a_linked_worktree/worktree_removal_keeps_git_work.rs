@@ -72,7 +72,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 // ```ts
 // import type { GitContext } from '../transaction/transaction_git';
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 // What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_the_lines_of_a_reflog::the_same_object_name;` imports the comparison Git
 //           makes of two object names.
 // Why:      The reading of a reflog line moved to a file of its own, and this module still compares the names it read

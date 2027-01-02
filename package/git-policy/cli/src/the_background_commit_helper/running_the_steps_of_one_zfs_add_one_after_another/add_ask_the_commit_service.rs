@@ -68,7 +68,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 /// ```ts
 /// createHash('sha1').update(text).digest();
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1;
+use monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1;
 /// Import the hexadecimal text of bytes.
 /// What:
 ///  Each byte as two digits.
@@ -79,7 +79,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_
 /// ```ts
 /// bytes.toString('hex');
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
 /// Import the time stamp.
 /// What:
 ///  The time as text,
@@ -91,7 +91,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 /// ```ts
 /// new Date().toISOString();
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso_never_the_same_twice;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso_never_the_same_twice;
 /// Import what one Git call is made with.
 /// What:
 ///  `GitContext` names the Git program and the environment laid over its own.
@@ -102,7 +102,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 /// ```ts
 /// type GitContext = { realGit: string; overlay: [string, string][] };
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// Import the standard path type.
 /// What:
 ///  `Path` is a borrowed path.
@@ -232,7 +232,7 @@ pub(crate) fn queue_a_try_again(
         // What: the point a control holds before this try's record is written.
         // Why: a second look can then write its record first and show whether two pending records stand.
         let held_point: String = before_a_try_record_is_written_point(common_dir, slot);
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::run_on_any_thread(held_point.as_str());
+        monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::run_on_any_thread(held_point.as_str());
     }
     let _enqueued: Result<Enqueued, String> =
         enqueue_unfinished_add_try_again(work.as_path(), &item, pause);
@@ -241,7 +241,7 @@ pub(crate) fn queue_a_try_again(
         // What: the point a control holds after the record is published with its pause already set.
         // Why: a drain can look at the published record while the look still holds this point.
         let held_point: String = after_a_try_record_is_published_point(common_dir, slot);
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::run_on_any_thread(held_point.as_str());
+        monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::run_on_any_thread(held_point.as_str());
     }
 }
 

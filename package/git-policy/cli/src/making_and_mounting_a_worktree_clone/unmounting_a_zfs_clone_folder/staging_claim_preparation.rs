@@ -39,7 +39,7 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner;
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner;
 use std::ffi::OsStr;
 use std::fs::File;
 use std::io::{Error, ErrorKind};
@@ -431,7 +431,7 @@ impl Drop for StagingClaimAttempt {
             self.owner.as_str(),
             self.attempt.as_str(),
         ) {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
                 "stagingClaimAttempt",
                 format!("the staging claim attempt could not be given back: {said}").as_str(),
             );

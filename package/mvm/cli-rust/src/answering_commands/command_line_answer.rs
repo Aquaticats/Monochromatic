@@ -128,6 +128,29 @@ use crate::answering_commands::spot_providers_answer::answer as spot_providers_a
 /// ```
 use crate::answering_commands::which_backend_answers_a_command::answer_of_the_backend;
 
+/// Import the client's server door and its stream handles.
+/// What:
+///     `ClientStreams` lends the open output and error and names the built program,
+///     `asked_for_the_server` reads the switch,
+///     `answer_on_server` finds or starts the server and answers its result,
+///     `ServerAnswer` names whether it answered,
+///     did not take the command or lost it after taking,
+///     and `SERVER_LOST_SENTENCE` is the one sentence for the lost answer.
+/// Why:
+///     One command of one provider goes through the account's server when the switch asks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ClientStreams, SERVER_LOST_SENTENCE, ServerAnswer, answerOnServer, askedForTheServer } from './server-client-answer.js';
+/// ```
+use crate::answering_commands::server_client_answer::{
+    ClientStreams,
+    SERVER_LOST_SENTENCE,
+    ServerAnswer,
+    answer_on_server,
+    asked_for_the_server,
+};
+
 /// Import the auto backend's answer.
 /// What:
 ///     `answer` answers an exec from the ready provider record of its machine,
@@ -284,6 +307,26 @@ struct IssuedCommandLine {
 /// function answer(args: readonly OsString[]): Answer { ... }
 /// ```
 pub(crate) fn answer(who: &WhoAsked) -> Answer {
+    return answer_with_server(who, None);
+}
+
+/// Answer one issued command line,
+/// or ask the account's server when the caller supplied its open streams and switch.
+/// What:
+///     `answer_with_server` is the command line reader with an optional server door.
+///     Its sibling `answer` answers inside this process alone.
+/// Why:
+///     `main` hands the client's open output and error here,
+///     and the server's own handler calls `answer` so it never asks another server.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function answerWithServer(who, serverStreams) { ... }
+/// ```
+pub(crate) fn answer_with_server(
+    who: &WhoAsked,
+    server_streams: Option<ClientStreams<'_>>,
+) -> Answer {
     // What: `read(who.words())?` gives the text words and returns nothing for a non-UTF-8 argument.
     // Why:  a word that is not UTF-8 names no option or command, so it is handed over.
     //
@@ -418,7 +461,31 @@ pub(crate) fn answer(who: &WhoAsked) -> Answer {
                     },
                     // A sizes or Beam listing call answered here was answered here,
                     // and anything else stays handed over unchanged.
-                    None => command_answer_of(&issued, &matches, who).unwrap_or(Answer::HandOver),
+                    None => {
+                        if let Some(streams) = server_streams
+                            && asked_for_the_server(who)
+                            && names_gcloud_list(&issued, &matches, who)
+                        {
+                            match answer_on_server(who, streams) {
+                                ServerAnswer::Answered(status) => {
+                                    return Answer::Answered {
+                                        stdout: String::new(),
+                                        stderr: String::new(),
+                                        status,
+                                    };
+                                }
+                                ServerAnswer::LostAfterTaking => {
+                                    return Answer::Answered {
+                                        stdout: String::new(),
+                                        stderr: format!("{SERVER_LOST_SENTENCE}\n"),
+                                        status: 1,
+                                    };
+                                }
+                                ServerAnswer::NotTaken => {}
+                            }
+                        }
+                        command_answer_of(&issued, &matches, who).unwrap_or(Answer::HandOver)
+                    }
                 },
             };
         }
@@ -477,13 +544,7 @@ fn command_answer_of(
 ) -> Option<Answer> {
     // What: the backend word the call names, the flag winning over the environment variable.
     // Why:  the kept files belong to the backend this call names.
-    let mut backend_word: String = issued.backend_value.clone();
-    if backend_word.is_empty() {
-        backend_word = who
-            .environment_text("MVM_BACKEND")
-            .unwrap_or_default()
-            .to_owned();
-    }
+    let backend_word: String = backend_word_of(issued, who);
     // What: the parsed command word and its options, or nothing for any other command.
     // Why:  only `sizes`, the Beam listing and the Beam destroy are answered here without Node.
     let subcommand = matches.subcommand()?;
@@ -523,6 +584,53 @@ fn command_answer_of(
             status,
         }),
     };
+}
+
+/// The backend word one call names.
+/// What:
+///     `backend_word_of` reads the flag's value,
+/// or `MVM_BACKEND` when the flag is empty.
+/// Why:
+///     Both the server door and the command answer decide from the one backend word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const backendWordOf = (issued, who) => issued.backendValue === '' ? who.environment.get('MVM_BACKEND') ?? '' : issued.backendValue;
+/// ```
+fn backend_word_of(
+    issued: &IssuedCommandLine,
+    who: &WhoAsked,
+) -> String {
+    let mut backend_word: String = issued.backend_value.clone();
+    if backend_word.is_empty() {
+        backend_word = who
+            .environment_text("MVM_BACKEND")
+            .unwrap_or_default()
+            .to_owned();
+    }
+    return backend_word;
+}
+
+/// Whether one parsed call is `mvm --backend gcloud list` or its `ls` alias.
+/// What:
+///     `names_gcloud_list` checks the backend word and the subcommand name.
+/// Why:
+///     Only this command and provider goes through the server in this cut.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namesGcloudList = (issued, matches, who) => backendWordOf(issued, who) === 'gcloud' && (matches.subcommandName === 'list' || matches.subcommandName === 'ls');
+/// ```
+fn names_gcloud_list(
+    issued: &IssuedCommandLine,
+    matches: &clap::ArgMatches,
+    who: &WhoAsked,
+) -> bool {
+    let backend_word: String = backend_word_of(issued, who);
+    let Some(subcommand) = matches.subcommand() else {
+        return false;
+    };
+    return backend_word == "gcloud" && (subcommand.0 == "list" || subcommand.0 == "ls");
 }
 
 /// Read one issued command line,

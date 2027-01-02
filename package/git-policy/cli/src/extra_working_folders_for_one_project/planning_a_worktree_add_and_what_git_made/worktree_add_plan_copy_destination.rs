@@ -19,7 +19,7 @@
 /// which every form Git's option parser accepts names the same way.
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::worktree_add_arguments::copy_add_operands;
 /// Import the questions about a path that the destination asks.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::questions_about_a_path_or_a_byte::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::questions_about_a_path_or_a_byte::{
     is_slash,
     is_symbolic_link,
     nearest_existing_ancestor,

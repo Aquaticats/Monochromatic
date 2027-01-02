@@ -122,7 +122,7 @@ fn a_stalled_query_is_reported_instead_of_waited_for() {
     let mut git = push_git(&root);
     git.real_git = fake;
     git.environment.push((
-        OsString::from(crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE),
+        OsString::from(monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE),
         OsString::from("1"),
     ));
     let failure = git_output(&git, &argv(&["rev-parse", "HEAD"])).expect_err("stalls");
@@ -212,7 +212,7 @@ fn a_stalled_awaited_query_is_reported_and_lets_other_tasks_run() {
     let mut git = push_git(&root);
     git.real_git = fake;
     git.environment.push((
-        OsString::from(crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE),
+        OsString::from(monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE),
         OsString::from("1"),
     ));
     let (failure, ticks): (Result<String, SingleFlightError>, u32) =

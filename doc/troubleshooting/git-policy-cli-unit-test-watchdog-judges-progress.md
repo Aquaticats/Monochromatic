@@ -1,7 +1,7 @@
 # The wrapper's unit-test watchdog ended tests that were waiting for the disk
 
 Note 2026-12-16T23:25:58-05:00:
-`package/git-policy/cli/src/native/foundation/private_storage.rs` is now `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/saving_private_files.rs`,
+`package/git-policy/cli/src/native/foundation/private_storage.rs` is now `package/waits-logs-and-checksums/core-rust/src/saving_files_so_a_crash_leaves_no_half_file/saving_private_files.rs`,
 moved 2026-12-08 in `0438c730a8`,
 then 2026-12-10 in `681e11f752`.
 `package/git-policy/cli/src/native/lfs/lfs_upload_tests.rs` is now `package/git-policy/cli/src/uploading_large_files/running_the_large_file_upload_before_a_push/lfs_upload_tests.rs`,

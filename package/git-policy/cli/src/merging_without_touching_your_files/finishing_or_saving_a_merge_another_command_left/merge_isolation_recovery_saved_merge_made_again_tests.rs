@@ -644,7 +644,7 @@ fn a_saved_merge_over_the_persons_own_bytes_stays_on_its_side_ref() {
 #[test]
 fn a_saved_merge_that_captured_the_persons_work_stays_on_its_side_ref() {
     let world: World = world("merge-recovery-made-again-capture");
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     std::fs::write(world.repo.join("f.txt"), b"the person's own line\n")
         .expect("the person's file");
@@ -961,7 +961,7 @@ fn a_saved_merge_waits_when_a_git_process_cannot_start() {
         saved_beside_an_open_merge_of(&world, A_CONTROLS_MERGE, THE_SIDE_REF, THE_TYPED_REF, true);
     let _concluded: String = a_conclusion_on(&world, "z.txt");
     let at = place(&world);
-    let mut git: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext = at.git.clone();
+    let mut git: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext = at.git.clone();
     git.real_git = world.parent.join("no-git-program");
     let environment: Vec<(OsString, OsString)> = Vec::new();
     let where_it_is: WhereTheSavedMergesAre<'_> = WhereTheSavedMergesAre {

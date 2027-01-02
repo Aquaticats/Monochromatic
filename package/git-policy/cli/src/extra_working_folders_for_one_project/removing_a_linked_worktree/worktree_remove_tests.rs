@@ -35,7 +35,7 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::RemovePlan;
 use std::path::{
     Path,
@@ -1322,7 +1322,7 @@ fn btrfs_a_resume_writes_no_warning_that_its_pass_is_not_recorded() {
     for tracked in ["tracked.txt", ".gitignore"] {
         std::fs::remove_file(worktree.join(tracked)).expect("an entry the pass removed");
     }
-    let _ = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+    let _ = monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
     let outcome: RemoveOutcome = remove_subvolume_worktree(&RemoveRequest {
         context: &git_context(),
         plan: &plan,
@@ -1330,7 +1330,7 @@ fn btrfs_a_resume_writes_no_warning_that_its_pass_is_not_recorded() {
         last_look: None,
         remote_fetch_is_no_reason: false,
     });
-    let written: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
+    let written: String = monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
     assert!(
         matches!(outcome, RemoveOutcome::RemovedAround(_)),
         "the resume finishes the removal: {outcome:?}"

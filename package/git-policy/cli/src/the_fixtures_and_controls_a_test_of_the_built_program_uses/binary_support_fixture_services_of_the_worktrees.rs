@@ -228,7 +228,7 @@ impl FixtureService {
             // The road of the service's own entries to the journal's native socket, which is this machine's path and
             //  not the fixture's: an address nothing listens at is where they go instead (issue 6385).
             .env(
-                git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+                monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
                 journal_nobody_listens_at(),
             )
             .stdin(Stdio::null())

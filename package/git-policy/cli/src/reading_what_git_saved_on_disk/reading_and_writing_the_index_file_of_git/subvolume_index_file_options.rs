@@ -14,7 +14,7 @@
 //! const options: RefreshOptions = { lock: 'acquire', references: [], hashLength: repositoryHashLength(gitDir) };
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file,
 };
@@ -187,14 +187,14 @@ pub(crate) fn copied_index_proof(
     name: &Path,
 ) -> std::io::Result<(bool, [u8; 32])> {
     // Read a single component under the same open directory as the tree walk.
-    let bytes = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file_at(
+    let bytes = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file_at(
         folder,
         name,
         INDEX_FILE_LIMIT,
     )?;
     // The checksum kind and retained bytes distinguish the two object formats.
     let normalized = index_without_refresh_data(&bytes);
-    let digest = crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(
+    let digest = monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(
         normalized.as_deref().unwrap_or(&bytes),
     );
     return Ok((normalized.is_some(), digest));

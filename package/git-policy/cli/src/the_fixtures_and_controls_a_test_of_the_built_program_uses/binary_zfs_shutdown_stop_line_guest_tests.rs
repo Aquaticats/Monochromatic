@@ -53,7 +53,7 @@
 /// ```ts
 ///  const time = nowIso(); // '2026-12-05T04:11:07-05:00'
 /// ```
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 /// What:
 ///  `output_of_within_bound` runs one command under a ceiling of this arm's own,
 ///  and answers its status and both streams.

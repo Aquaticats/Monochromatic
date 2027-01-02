@@ -58,7 +58,7 @@ use super::add_proof_watching_every_folder::ChangeTime;
 /// ```ts
 /// import { testOnlySwitches } from './test_only_switches';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches;
+use monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::give_way_if_asked;
 
 /// The switch a guest control sets so that the pool is not asked and the walk answers.

@@ -30,7 +30,7 @@ use crate::running_the_real_git_program::reading_every_git_setting_once_and_look
 /// The ref storage backend named by one Git report answer.
 use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::git_report_answers::ref_format_of;
 /// A reference name as the bytes Git printed it.
-use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName;
+use monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName;
 /// The empty tree's name per object format,
 /// known without a Git process.
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::empty_tree::empty_tree_name;
@@ -38,7 +38,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_gi
 ///  the context a question is asked in,
 ///  the failure its answer is reported as,
 ///  and the output it prints.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitOutput,

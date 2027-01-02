@@ -20,11 +20,11 @@
 //! The ceilings themselves:
 //!  `wait_ceilings.rs`.
 
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::{
     LADDER_CHECKOUT_CEILING,
     LADDER_READ_TREE_CEILING,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::parsing_the_words_of_a_git_step::transaction_git_step_words::subcommand_of;
+use monochromatic_waits_logs_and_checksums::parsing_the_words_of_a_git_step::transaction_git_step_words::subcommand_of;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::checkout_workers::is_fallback_checkout;
 use std::ffi::OsString;
 use std::time::Duration;

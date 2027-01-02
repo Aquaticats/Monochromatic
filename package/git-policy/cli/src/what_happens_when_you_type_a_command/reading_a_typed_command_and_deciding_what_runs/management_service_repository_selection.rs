@@ -14,7 +14,7 @@
 
 /// One pathname from the bytes Git printed for it,
 ///  and one answer without its terminating line feed.
-use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::{
+use monochromatic_waits_logs_and_checksums::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::{
     path_answer,
     without_the_terminator,
 };
@@ -130,13 +130,13 @@ pub(crate) fn status_git_dir(
     asking.env("LC_ALL", "C").stdin(std::process::Stdio::null());
     // This start of the real Git says so too, like every other (`started_as_git.rs`), and it is a start of the wrapper's own
     //  reading: nothing of the person's runs under it.
-    crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::started_as_git::mark_real_git_start(
+    monochromatic_waits_logs_and_checksums::the_chain_of_starts_and_the_cached_git_version::started_as_git::mark_real_git_start(
         &mut asking,
-        crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::start_marker::StartMode::Query,
+        monochromatic_waits_logs_and_checksums::the_chain_of_starts_and_the_cached_git_version::start_marker::StartMode::Query,
     );
     let asked = monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound(
         &mut asking,
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING,
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING,
     );
     let output = match asked {
         Ok(found) => found,

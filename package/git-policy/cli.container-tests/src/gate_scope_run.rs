@@ -88,7 +88,7 @@ use crate::gate_verdict_error::NativeGateError;
 /// ```ts
 /// import { lastLines } from './native-release-host-control-requirements.ts';
 /// ```
-use crate::guest_script_step_ending::last_lines;
+use git_policy_rented_try::guest_script_step_ending::last_lines;
 /// Import process types for shell-free starts.
 ///
 /// What:

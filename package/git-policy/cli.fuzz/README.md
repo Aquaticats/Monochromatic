@@ -190,7 +190,7 @@ names,
 records and stat lines built from the input.
 A copy's journal,
 stage claim and temporary file name their owner in the file name
-(`package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/the_failure_and_the_item_names_of_ignored_file_copies/worktree_copy_owner.rs`),
+(`package/waits-logs-and-checksums/core-rust/src/the_failure_and_the_item_names_of_ignored_file_copies/worktree_copy_owner.rs`),
 which replaced the owner lock record that commit `ee30d244f6` removed with the settlement lock.
 A built owner is restated by the subject's token encoder
 and then edited once by one of a fixed list of field edits

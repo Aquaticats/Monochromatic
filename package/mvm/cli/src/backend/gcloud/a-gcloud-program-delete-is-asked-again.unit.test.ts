@@ -507,7 +507,6 @@ await describe({
               routers: [{
                 name: ROUTER_NAME,
                 nats: [{ name: NAT_NAME, },],
-                network: 'default',
                 region: REGION,
               },],
             }, async function deletesNat(state,) {
@@ -546,7 +545,6 @@ await describe({
               routers: [{
                 name: ROUTER_NAME,
                 nats: [{ name: NAT_NAME, },],
-                network: 'default',
                 region: REGION,
               },],
             }, async function losesNatAnswer(state,) {
@@ -587,7 +585,6 @@ await describe({
               routers: [{
                 name: ROUTER_NAME,
                 nats: [],
-                network: 'default',
                 region: REGION,
               },],
             }, async function deletesRouter(state,) {
@@ -626,7 +623,6 @@ await describe({
               routers: [{
                 name: ROUTER_NAME,
                 nats: [],
-                network: 'default',
                 region: REGION,
               },],
             }, async function losesRouterAnswer(state,) {

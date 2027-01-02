@@ -190,7 +190,7 @@ impl Context {
     /// The index entries and the cache-tree extension.
     pub(crate) fn index_with_tree(&self) -> Option<ParsedIndex> {
         let bytes: Vec<u8> =
-            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file(
+            monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file(
                 self.index_path.as_path(),
                 1 << 30,
             )

@@ -32,6 +32,8 @@ use std::{
     },
 };
 
+/// Import the trim of both ends as JavaScript does it.
+use monochromatic_javascript_text::trim_javascript;
 /// Import the wrapper's SHA-256 and lowercase hexadecimal encoder.
 /// What:
 ///     `sha256` hashes the branch reference and `hexadecimal_of_bytes`
@@ -43,12 +45,10 @@ use std::{
 /// ```ts
 /// createHash('sha256').update(`refs/heads/${branch}`).digest('hex').slice(0, 16)
 /// ```
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::{
+use monochromatic_waits_logs_and_checksums::{
     sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256,
     text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes,
 };
-/// Import the trim of both ends as JavaScript does it.
-use monochromatic_javascript_text::trim_javascript;
 
 /// Import the shared JSON value type used to read a work record's tries count.
 /// What:

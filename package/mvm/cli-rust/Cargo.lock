@@ -169,6 +169,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8f7f11958434c85b6efac08f8299dc08bd263184ce080232e2168940cda4368e"
 
 [[package]]
+name = "connection-between-a-client-and-its-server"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "rustix",
+ "sha2",
+]
+
+[[package]]
 name = "const-oid"
 version = "0.10.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -438,6 +447,7 @@ version = "0.1.0"
 dependencies = [
  "base64",
  "clap",
+ "connection-between-a-client-and-its-server",
  "getrandom 0.4.4",
  "hmac",
  "jiff",
@@ -448,6 +458,7 @@ dependencies = [
  "monochromatic-machine-traces-in-text",
  "monochromatic-mvm-command-and-machine",
  "monochromatic-quoting-a-word-for-every-shell",
+ "monochromatic-server-life",
  "monochromatic-speed-comparison-in-turns",
  "monochromatic-starting-and-watching-programs",
  "monochromatic-who-asked-for-a-command",
@@ -483,6 +494,15 @@ dependencies = [
 [[package]]
 name = "monochromatic-quoting-a-word-for-every-shell"
 version = "0.1.0-alpha.1"
+
+[[package]]
+name = "monochromatic-server-life"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "connection-between-a-client-and-its-server",
+ "libc",
+ "monochromatic-starting-and-watching-programs",
+]
 
 [[package]]
 name = "monochromatic-speed-comparison-in-turns"

@@ -18,7 +18,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::{
     Binding,
     OwedCopy,
@@ -272,7 +272,7 @@ fn the_next_command_makes_the_copy_an_interrupted_add_owed() {
         b"payload"
     );
     let shown: String =
-        crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(destination.to_string_lossy().as_ref());
+        monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::quote(destination.to_string_lossy().as_ref());
     assert!(
         said.contains("finished the ignored-state copy an interrupted `git worktree add` owed")
             && said.contains(shown.as_str()),
@@ -569,7 +569,7 @@ fn an_unfilled_record_that_cannot_be_written_keeps_the_claim_that_names_the_work
             claim_path.as_path(),
         );
     std::fs::create_dir(record.as_path()).expect("a record name a write cannot take");
-    let refused: Result<Option<String>, crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError> =
+    let refused: Result<Option<String>, monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError> =
         settle_unfilled(
             &add,
             "the source is gone",
@@ -840,7 +840,7 @@ fn the_worktrees_own_command_says_what_it_waits_for_before_it_starts() {
     let said: String = told_in(repo.join(".git").as_path(), destination.as_path());
     let first: &str = said.lines().next().expect("a line");
     let shown: String =
-        crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(destination.to_string_lossy().as_ref());
+        monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::quote(destination.to_string_lossy().as_ref());
     assert!(
         first.contains("finishing the ignored-state copy an interrupted `git worktree add` owed"),
         "{said}"
@@ -1278,7 +1278,7 @@ fn a_stage_a_dead_copy_left_is_removed_by_a_command_in_another_worktree() {
     let (container, _owner): (PathBuf, Option<String>) = read_claim(claim_path.as_path())
         .expect("a claim that reads")
         .expect("one claim");
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(container.as_path())
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(container.as_path())
         .expect("the stage the dead copy had filled");
     std::fs::write(container.join("payload-data"), b"what the copy had staged").expect("staged");
     let said: String = told_in(common.as_path(), other.as_path());

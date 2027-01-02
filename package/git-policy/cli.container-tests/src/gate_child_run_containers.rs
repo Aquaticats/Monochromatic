@@ -23,7 +23,7 @@ use crate::gate_child_types::GateChildContainerRole;
 /// Import the container beside its ID file.
 use crate::gate_child_types::GateChildRunContainer;
 /// Import Node POSIX path joining for the ID file path.
-use crate::guest_script_host_paths::join_posix;
+use git_policy_rented_try::guest_script_host_paths::join_posix;
 /// Import interior mutability for the two reported IDs.
 use std::cell::RefCell;
 

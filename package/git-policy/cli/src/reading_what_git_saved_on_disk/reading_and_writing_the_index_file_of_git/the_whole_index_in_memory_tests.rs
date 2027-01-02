@@ -4,7 +4,7 @@
 use super::*;
 use crate::reading_what_git_saved_on_disk::writing_the_whole_index_file_as_git_writes_it::index_full_write::write_full_index;
 use crate::the_background_commit_helper::landing_commits::index_reset_support_probe::index_with_extensions;
-use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1;
+use monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1;
 
 /// The checksum of a SHA-1 repository.
 fn checksum(data: &[u8]) -> Vec<u8> {

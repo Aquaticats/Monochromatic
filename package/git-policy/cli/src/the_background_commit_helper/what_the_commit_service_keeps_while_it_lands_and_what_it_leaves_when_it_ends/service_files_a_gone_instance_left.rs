@@ -34,7 +34,7 @@
 //! claim.release();
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_files_of_a_stopped_instance_note_beside_socket::{
     TAG,
     note_path,
@@ -148,7 +148,7 @@ pub fn forget_stopped_instance(
             // ```
             let log_directory: &std::path::Path = socket.parent().unwrap_or(runtime_dir);
             let log: PathBuf = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_log_file_of_an_instance::path(log_directory, instance);
-            if let Err(error) = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::log_generations_kept_to_a_bound::remove_a_log_and_its_generations(log.as_path()) {
+            if let Err(error) = monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::log_generations_kept_to_a_bound::remove_a_log_and_its_generations(log.as_path()) {
                 warn(
                     TAG,
                     format!(

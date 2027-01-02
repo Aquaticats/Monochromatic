@@ -32,10 +32,8 @@
 /// The update this entry runs,
 /// as the guard calls it.
 use super::index_reset_file_reset::reset_file_guarded;
-/// The stat data learned before the lock was taken.
-use crate::the_background_commit_helper::landing_commits::index_stat_refreshed_before_the_lock::StatRefreshedBeforeTheLock;
 /// The line this update leaves for a person reading the wrapper's diagnostics.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::holding_the_lock_after_it_is_placed::IndexLock;
 use crate::the_background_commit_helper::landing_commits::service_land_copy::PrivateCopy;
 use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset::IndexPaths;
@@ -44,7 +42,7 @@ use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset:
 use crate::running_the_real_git_program::answering_questions_without_starting_git::trying_in_process_answers_first::guarded;
 /// The Git context the guard is read in,
 /// and the lock and copy only the landing's holder has.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// The repository and the private copy's path.
 use std::path::{
     Path,
@@ -65,8 +63,6 @@ use std::path::{
 /// where the request named one:
 /// its entries' stat data is carried for the paths it can vouch for,
 /// and every other path keeps the proof.
-/// `refreshed` is the stat data learned before the lock was taken,
-/// put into every other entry it still describes.
 ///  A `false` leaves the file as it was (the new file replaces it only by rename
 ///  after it is complete),
 /// so the caller can run `git reset --no-refresh` on the same file.
@@ -83,7 +79,6 @@ pub(crate) fn reset_index_file(
     lock: &IndexLock,
     copy: &PrivateCopy,
     staging: Option<&Path>,
-    refreshed: &StatRefreshedBeforeTheLock,
 ) -> Option<Vec<Vec<u8>>> {
     // The copy is installed by a rename onto the live index, so it must be beside it.
     if copy.directory().parent() != lock.index().parent() {
@@ -99,7 +94,6 @@ pub(crate) fn reset_index_file(
             built.as_path(),
             copy.live_times(),
             staging,
-            refreshed,
         ),
         reset_file_guarded,
     );

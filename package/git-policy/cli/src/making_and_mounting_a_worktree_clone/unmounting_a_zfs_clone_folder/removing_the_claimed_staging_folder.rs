@@ -16,7 +16,7 @@ use super::staging_folder_name::{staging_claim_name,staging_folder_name,staging_
 use super::mounts_that_keep_the_staging_folder::staging_mount_refusal;
 use super::staging_claim_file::{read_claim,hold_claim,owner_has_ended,live_owner_words};
 use super::staging_release_proof::{SavedAnswer,verify_release};
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner;
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::remove_at;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at;
 use std::ffi::OsString;
@@ -211,7 +211,7 @@ fn clean_after_evidence_with<P: EvidenceProof>(
     if let Some((step, reason)) = staging_mount_refusal((request.mounts)(), path.as_path()) {
         return kept(step, reason);
     }
-    match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names(&folder) {
+    match monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names(&folder) {
         Ok(names) if names.is_empty() => {}
         Ok(names) => {
             return kept(
