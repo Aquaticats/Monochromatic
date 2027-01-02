@@ -131,7 +131,7 @@ which is why the made-at time in the label is milliseconds and not an ISO timest
    so a machine can find the Rust toolchain one day behind
    and install the locked one itself.
 5. It makes one small spot machine `mvm-bake-<digest8>-<nowMs>`
-   (`e2-medium`,
+   (`n4-highcpu-2`,
    2 vCPUs,
    4 GiB,
    spot with `--instance-termination-action=DELETE`,
@@ -335,7 +335,7 @@ Compute Engine deletes both at the end.
   (read 2026-12-23).
   A 50 GiB image kept for its one day costs roughly a thirtieth of a month,
   or at most about US$0.082 a day (50 GiB times US$0.000068493 per gibibyte hour times 24 hours),
-  and the bake's `e2-medium` spot machine runs only for the minutes of the recipe.
+  and the bake's `n4-highcpu-2` spot machine runs only for the minutes of the recipe.
   A `run-commit` template disk made from a stored image is 50 GiB instead of 20 GiB,
   so it is billed at the disk rate for two and a half times the space
   for its one day of life.
@@ -620,3 +620,356 @@ then `Running as unit:`) and its halt wait ended in 8 seconds;
 no banner-exchange timeout stands in its journal.
 Whether only a real bake in that zone separates its slower processors from a neighbour's load is left open:
 no real bake was started for this finding.
+
+## The bake machine's measured size (2027-01-02T00:27:32-05:00 to 2027-01-02T01:01:45-05:00)
+
+Status:
+measured on real Google Cloud machines by one Pi run;
+unapproved and non-final.
+Ten spot machines were made with `--image ubuntu-plain` in `northamerica-northeast1-a`,
+named under the prefix `bk-size`,
+and each was destroyed as soon as its recipe ended;
+a listing of that prefix then named no machine.
+Every run started from the plain `ubuntu-2604-lts-amd64` family
+and ran the recipe the bake reads from the lock on `main` with virtualization tools,
+digest `98754ce38747d8ad8265e457be2f1bb9`,
+in the guest's `bash` under the same root-started disk-weight scope as the bake.
+Each step below is the time from one recipe `mvm dev tools:` line to the next,
+and each run's cents are its whole recipe seconds times the spot hourly rate mvm read on 2027-01-01.
+No image was made because the task forbade saving one,
+so making the image is not in these seconds or cents.
+
+The measured optimum is `n4-highcpu-2`:
+0.1828 and 0.1976 cents,
+against 0.2593 and 0.2756 cents at 4 vCPUs,
+0.4442 and 0.4606 cents at 8,
+0.7934 and 0.8410 cents at 16,
+and 0.7475 and 0.7682 cents on the previous `e2-medium`.
+The bake sets `BAKE_MACHINE_TYPE` in `src/backend/gcloud/stored-image-bake-arguments.ts` to `n4-highcpu-2`.
+The plain CachyOS image bake shares that create argument vector and so also uses `n4-highcpu-2`;
+that bake was not measured here.
+
+Steps that did not get faster with more processors,
+read from the same runs:
+
+- Ubuntu virtualization packages stayed 25 to 38 seconds
+  and the dev-tools packages stayed 34 to 57 seconds.
+- The archive installs from node through podman stayed 0 to 4 seconds each
+  and about 15 seconds together.
+- rustup stayed 10 to 19 seconds
+  and the Rust toolchain 12 to 27 seconds.
+- OpenSSH build took 161 and 162 seconds on `e2-medium`,
+  62 and 68 at 2 vCPUs,
+  45 and 46 at 4,
+  and 34 to 37 at 8 and 16.
+- cargo-shadow from main took 540 and 544 seconds on `e2-medium`,
+  192 and 213 at 2 vCPUs,
+  138 and 147 at 4,
+  and 118 to 126 at 8 and 16,
+  almost flat from 8 to 16.
+- git build did get faster:
+  231 and 256 seconds on `e2-medium`,
+  135 and 144 at 2 vCPUs,
+  70 and 71 at 4,
+  38 at 8,
+  and 22 and 23 at 16.
+
+The recipe script runs its steps one after another,
+so none of these steps overlapped in these runs;
+the image step waits for the guest to halt,
+so no two of them ran at the same time.
+The task changed only the size,
+not the recipe's order.
+
+All ten runs stood in `northamerica-northeast1-a`,
+so these numbers do not test the slower European zone of the 2027-01-01 bakes,
+and no zone ranking is offered.
+Within that zone two runs of one size differed by 0 to 40 seconds:
+2.8% on `e2-medium`,
+8.1% on `n4-highcpu-2`,
+6.3% on `n4-highcpu-4`,
+3.7% on `n4-highcpu-8`,
+and 6.0% on `n4-highcpu-16`.
+The 4-vCPU mean cost of 0.2674 cents was 41% above `n4-highcpu-2`'s 0.1902 cents.
+
+Beam's dev-tools template bake still requests 2 vCPUs and 4 GiB
+(`BEAM_BAKE_VCPUS` and `BEAM_BAKE_MEMORY_GIB` in `src/backend/beam/stored-image-bake.ts`),
+and Amazon's dev-tools image bake still requests 2 vCPUs and 4 GiB
+(`vcpus: 2` and `memoryGiB: 4` in `src/backend/aws/stored-image-bake-worker.ts`).
+This measurement ran only Google Cloud's spot offers,
+so it does not answer what size costs least on Beam or Amazon;
+both stay as they were.
+
+- `e2-medium`.
+  The machine the bake used before this measurement.
+  Spot rate 0.024848 USD per hour from the price list mvm read on 2027-01-01.
+  - Run 1 took 1083 seconds and cost 0.7475 cents.
+    - Recipe step times:
+      - Ubuntu virtualization packages 37 seconds
+      - Ubuntu dev-tools packages 57 seconds
+      - node 1 second
+      - pnpm 1 second
+      - pants 1 second
+      - monochromatic-lint 1 second
+      - git-policy-cli 0 seconds
+      - age 1 second
+      - file-enforcer 0 seconds
+      - slint-viewer 0 seconds
+      - dylint-link 3 seconds
+      - sops 0 seconds
+      - ripgrep 1 second
+      - cargo-nextest 0 seconds
+      - podman 1 second
+      - git build 231 seconds
+      - git-lfs 0 seconds
+      - OpenSSH build 161 seconds
+      - pwsh 3 seconds
+      - rustup 19 seconds
+      - Rust toolchain 25 seconds
+      - cargo-shadow install 0 seconds
+      - cargo-shadow from main build 540 seconds
+      - links and cleanup and manifest 0 seconds
+  - Run 2 took 1113 seconds and cost 0.7682 cents.
+    - Recipe step times:
+      - Ubuntu virtualization packages 38 seconds
+      - Ubuntu dev-tools packages 53 seconds
+      - node 1 second
+      - pnpm 1 second
+      - pants 1 second
+      - monochromatic-lint 0 seconds
+      - git-policy-cli 1 second
+      - age 0 seconds
+      - file-enforcer 1 second
+      - slint-viewer 0 seconds
+      - dylint-link 3 seconds
+      - sops 1 second
+      - ripgrep 0 seconds
+      - cargo-nextest 1 second
+      - podman 0 seconds
+      - git build 256 seconds
+      - git-lfs 0 seconds
+      - OpenSSH build 162 seconds
+      - pwsh 3 seconds
+      - rustup 18 seconds
+      - Rust toolchain 27 seconds
+      - cargo-shadow install 1 second
+      - cargo-shadow from main build 544 seconds
+      - links and cleanup and manifest 0 seconds
+- `n4-highcpu-2` with 2 vCPUs and 4 GiB.
+  Spot rate 0.013372 USD per hour from the price list mvm read on 2027-01-01.
+  - Run 1 took 492 seconds and cost 0.1828 cents.
+    - Recipe step times:
+      - Ubuntu virtualization packages 27 seconds
+      - Ubuntu dev-tools packages 40 seconds
+      - node 2 seconds
+      - pnpm 0 seconds
+      - pants 1 second
+      - monochromatic-lint 0 seconds
+      - git-policy-cli 1 second
+      - age 0 seconds
+      - file-enforcer 0 seconds
+      - slint-viewer 0 seconds
+      - dylint-link 2 seconds
+      - sops 1 second
+      - ripgrep 0 seconds
+      - cargo-nextest 1 second
+      - podman 1 second
+      - git build 135 seconds
+      - git-lfs 1 second
+      - OpenSSH build 62 seconds
+      - pwsh 1 second
+      - rustup 10 seconds
+      - Rust toolchain 14 seconds
+      - cargo-shadow install 1 second
+      - cargo-shadow from main build 192 seconds
+      - links and cleanup and manifest 0 seconds
+  - Run 2 took 532 seconds and cost 0.1976 cents.
+    - Recipe step times:
+      - Ubuntu virtualization packages 28 seconds
+      - Ubuntu dev-tools packages 42 seconds
+      - node 1 second
+      - pnpm 1 second
+      - pants 0 seconds
+      - monochromatic-lint 1 second
+      - git-policy-cli 1 second
+      - age 0 seconds
+      - file-enforcer 0 seconds
+      - slint-viewer 0 seconds
+      - dylint-link 3 seconds
+      - sops 0 seconds
+      - ripgrep 1 second
+      - cargo-nextest 0 seconds
+      - podman 1 second
+      - git build 144 seconds
+      - git-lfs 1 second
+      - OpenSSH build 68 seconds
+      - pwsh 2 seconds
+      - rustup 10 seconds
+      - Rust toolchain 15 seconds
+      - cargo-shadow install 0 seconds
+      - cargo-shadow from main build 213 seconds
+      - links and cleanup and manifest 0 seconds
+- `n4-highcpu-4` with 4 vCPUs and 8 GiB.
+  Spot rate 0.026744 USD per hour from the price list mvm read on 2027-01-01.
+  - Run 1 took 371 seconds and cost 0.2756 cents.
+    - Recipe step times:
+      - Ubuntu virtualization packages 28 seconds
+      - Ubuntu dev-tools packages 45 seconds
+      - node 1 second
+      - pnpm 1 second
+      - pants 1 second
+      - monochromatic-lint 0 seconds
+      - git-policy-cli 1 second
+      - age 0 seconds
+      - file-enforcer 1 second
+      - slint-viewer 0 seconds
+      - dylint-link 2 seconds
+      - sops 1 second
+      - ripgrep 0 seconds
+      - cargo-nextest 0 seconds
+      - podman 1 second
+      - git build 71 seconds
+      - git-lfs 0 seconds
+      - OpenSSH build 46 seconds
+      - pwsh 2 seconds
+      - rustup 10 seconds
+      - Rust toolchain 13 seconds
+      - cargo-shadow install 0 seconds
+      - cargo-shadow from main build 147 seconds
+      - links and cleanup and manifest 0 seconds
+  - Run 2 took 349 seconds and cost 0.2593 cents.
+    - Recipe step times:
+      - Ubuntu virtualization packages 27 seconds
+      - Ubuntu dev-tools packages 35 seconds
+      - node 1 second
+      - pnpm 1 second
+      - pants 1 second
+      - monochromatic-lint 0 seconds
+      - git-policy-cli 1 second
+      - age 0 seconds
+      - file-enforcer 1 second
+      - slint-viewer 0 seconds
+      - dylint-link 2 seconds
+      - sops 0 seconds
+      - ripgrep 1 second
+      - cargo-nextest 0 seconds
+      - podman 1 second
+      - git build 70 seconds
+      - git-lfs 0 seconds
+      - OpenSSH build 45 seconds
+      - pwsh 1 second
+      - rustup 10 seconds
+      - Rust toolchain 14 seconds
+      - cargo-shadow install 0 seconds
+      - cargo-shadow from main build 138 seconds
+      - links and cleanup and manifest 0 seconds
+- `n4-highcpu-8` with 8 vCPUs and 16 GiB.
+  Spot rate 0.053488 USD per hour from the price list mvm read on 2027-01-01.
+  - Run 1 took 299 seconds and cost 0.4442 cents.
+    - Recipe step times:
+      - Ubuntu virtualization packages 25 seconds
+      - Ubuntu dev-tools packages 47 seconds
+      - node 1 second
+      - pnpm 0 seconds
+      - pants 1 second
+      - monochromatic-lint 1 second
+      - git-policy-cli 0 seconds
+      - age 0 seconds
+      - file-enforcer 1 second
+      - slint-viewer 0 seconds
+      - dylint-link 2 seconds
+      - sops 1 second
+      - ripgrep 0 seconds
+      - cargo-nextest 0 seconds
+      - podman 1 second
+      - git build 38 seconds
+      - git-lfs 0 seconds
+      - OpenSSH build 36 seconds
+      - pwsh 1 second
+      - rustup 10 seconds
+      - Rust toolchain 12 seconds
+      - cargo-shadow install 1 second
+      - cargo-shadow from main build 121 seconds
+      - links and cleanup and manifest 0 seconds
+  - Run 2 took 310 seconds and cost 0.4606 cents.
+    - Recipe step times:
+      - Ubuntu virtualization packages 34 seconds
+      - Ubuntu dev-tools packages 41 seconds
+      - node 1 second
+      - pnpm 1 second
+      - pants 1 second
+      - monochromatic-lint 0 seconds
+      - git-policy-cli 1 second
+      - age 0 seconds
+      - file-enforcer 1 second
+      - slint-viewer 0 seconds
+      - dylint-link 2 seconds
+      - sops 1 second
+      - ripgrep 0 seconds
+      - cargo-nextest 1 second
+      - podman 0 seconds
+      - git build 38 seconds
+      - git-lfs 1 second
+      - OpenSSH build 37 seconds
+      - pwsh 1 second
+      - rustup 10 seconds
+      - Rust toolchain 13 seconds
+      - cargo-shadow install 0 seconds
+      - cargo-shadow from main build 126 seconds
+      - links and cleanup and manifest 0 seconds
+- `n4-highcpu-16` with 16 vCPUs and 32 GiB.
+  Spot rate 0.106976 USD per hour from the price list mvm read on 2027-01-01.
+  - Run 1 took 267 seconds and cost 0.7934 cents.
+    - Recipe step times:
+      - Ubuntu virtualization packages 25 seconds
+      - Ubuntu dev-tools packages 34 seconds
+      - node 1 second
+      - pnpm 1 second
+      - pants 1 second
+      - monochromatic-lint 0 seconds
+      - git-policy-cli 0 seconds
+      - age 1 second
+      - file-enforcer 0 seconds
+      - slint-viewer 0 seconds
+      - dylint-link 4 seconds
+      - sops 0 seconds
+      - ripgrep 0 seconds
+      - cargo-nextest 1 second
+      - podman 1 second
+      - git build 22 seconds
+      - git-lfs 1 second
+      - OpenSSH build 34 seconds
+      - pwsh 1 second
+      - rustup 10 seconds
+      - Rust toolchain 12 seconds
+      - cargo-shadow install 0 seconds
+      - cargo-shadow from main build 118 seconds
+      - links and cleanup and manifest 0 seconds
+  - Run 2 took 283 seconds and cost 0.8410 cents.
+    - Recipe step times:
+      - Ubuntu virtualization packages 26 seconds
+      - Ubuntu dev-tools packages 43 seconds
+      - node 1 second
+      - pnpm 1 second
+      - pants 1 second
+      - monochromatic-lint 0 seconds
+      - git-policy-cli 1 second
+      - age 0 seconds
+      - file-enforcer 1 second
+      - slint-viewer 0 seconds
+      - dylint-link 3 seconds
+      - sops 0 seconds
+      - ripgrep 0 seconds
+      - cargo-nextest 1 second
+      - podman 1 second
+      - git build 23 seconds
+      - git-lfs 1 second
+      - OpenSSH build 35 seconds
+      - pwsh 1 second
+      - rustup 10 seconds
+      - Rust toolchain 12 seconds
+      - cargo-shadow install 1 second
+      - cargo-shadow from main build 121 seconds
+      - links and cleanup and manifest 0 seconds
+
+All ten runs cost 0.0497 US dollars of machine time.
