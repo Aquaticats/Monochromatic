@@ -777,6 +777,180 @@ async function pieceReadsSoFar({
 }
 
 /**
+ Claim token word an `env` prefix hands a command, empty when none stands.
+
+ @param command - guest command words
+
+ @returns the `NAME=value` word, or empty text
+ */
+function claimTokenWordOf(command: readonly string[],): string {
+  if (command[0] !== 'env')
+    return '';
+  /**
+   Second command word, the environment assignment when one stands.
+   */
+  const [, word,] = command;
+  if ((typeof word) !== 'string')
+    return '';
+  if (!word.startsWith('MVM_RUN_COMMIT_CLAIM_TOKEN=',))
+    return '';
+  return word;
+}
+
+/**
+ Words after a claim-token `env` prefix word, or all words when none stands.
+
+ @param command - guest command words
+
+ @returns the words that name the program run
+ */
+function scriptWordsOf(command: readonly string[],): readonly string[] {
+  if (claimTokenWordOf(command,) === '')
+    return command;
+  return command.slice(2,);
+}
+
+/**
+ Whether words run `sh <script file>`.
+
+ @param words - guest command words
+
+ @returns whether the words name the shell and one script file
+ */
+function isShFileWords(words: readonly string[],): boolean {
+  if (words.length !== 2)
+    return false;
+  if ((typeof words[1]) !== 'string')
+    return false;
+  /**
+   Shell the words name.
+   */
+  const [shell,] = words;
+  if (shell === 'sh')
+    return true;
+  if (shell === undefined)
+    return false;
+  return shell.endsWith('/sh',);
+}
+
+/**
+ Reads the script text a command runs from a file, or answers its inline script.
+
+ @param command - guest command words
+
+ @param name - machine name the file lives on
+
+ @param scriptWords - command words after any claim-token prefix
+
+ @param world - the scenario's world
+
+ @returns the script text
+ */
+async function scriptTextOfCommand({
+  command,
+  name,
+  scriptWords,
+  world,
+}: {
+  readonly command: readonly string[];
+  readonly name: string;
+  readonly scriptWords: readonly string[];
+  readonly world: StandInWorld;
+},): Promise<string> {
+  /**
+   Inline script word of a `sh -c` invocation, empty for a file invocation.
+   */
+  const inline = command[2] ?? '';
+  if (!isShFileWords(scriptWords,))
+    return inline;
+  /**
+   Saved bytes of the script file this command runs.
+   */
+  const saved = await readGuestFile({
+    guestPath: scriptWords[1] ?? '',
+    name,
+    world,
+  },);
+  return (saved === NO_SAVED_FILE) ? inline : saved.toString('utf8',);
+}
+
+/**
+ Recorded words of one invocation, with the script text a file-running call
+ executes kept after its arguments.
+
+ @param args - arguments after the script path
+
+ @returns words written to the call log
+ */
+async function recordedArgsOf(args: readonly string[],): Promise<readonly string[]> {
+  /**
+   Where the `vm` subcommand stands in the words.
+   */
+  const vmAt = args.indexOf('vm',);
+  if ((vmAt === (-1)) || (args[vmAt + 1] !== 'exec'))
+    return args;
+  /**
+   Command words and machine name of the exec call.
+   */
+  const parsed = execWordsOf(args.slice(vmAt + 2,),);
+  /**
+   Words after a claim-token `env` prefix, or all words when none stands.
+   */
+  const scriptWords = scriptWordsOf(parsed.command,);
+  if (!isShFileWords(scriptWords,))
+    return args;
+  /**
+   Saved bytes of the script file the call runs.
+   */
+  const saved = await readGuestFile({
+    guestPath: scriptWords[1] ?? '',
+    name: parsed.name,
+    world: await readWorld(),
+  },);
+  if (saved === NO_SAVED_FILE)
+    return args;
+  return [
+    ...args,
+    saved.toString('utf8',),
+  ];
+}
+
+/**
+ Whether one command writes or removes a `run-commit` script file.
+
+ @param command - guest command words
+
+ @returns whether the command moves a script file and is not itself a phase
+ */
+function isScriptFileTransferCommand(command: readonly string[],): boolean {
+  /**
+   Program the words run.
+   */
+  const [program,] = command;
+  if (program === 'sh') {
+    /**
+     Option word and shell line of a `sh -c` command.
+     */
+    const [, option, line,] = command;
+    return (option === '-c') && (line === 'umask 077; cat > "$1"');
+  }
+  if (program === 'rm') {
+    /**
+     Option words and guest path of an `rm` command.
+     */
+    const [, option, separator, guestPath,] = command;
+    if (option !== '--force')
+      return false;
+    if (separator !== '--')
+      return false;
+    if ((typeof guestPath) !== 'string')
+      return false;
+    return guestPath.startsWith('/root/.mvm-run-commit-script.',);
+  }
+  return false;
+}
+
+/**
  Records one invocation.
 
  @param args - arguments after the script path
@@ -786,9 +960,25 @@ async function record(args: readonly string[],): Promise<void> {
     stateDirectory,
     { recursive: true, },
   );
+  /**
+   Where the `vm` subcommand stands in the words.
+   */
+  const vmAt = args.indexOf('vm',);
+  if ((vmAt !== (-1)) && (args[vmAt + 1] === 'exec')) {
+    /**
+     Command words of the exec call.
+     */
+    const { command, } = execWordsOf(args.slice(vmAt + 2,),);
+    if (isScriptFileTransferCommand(command,))
+      return;
+  }
+  /**
+   Recorded words, with the script text a file-running call executes kept after its arguments.
+   */
+  const recorded = await recordedArgsOf(args,);
   await appendFile(
     callsPath,
-    `${JSON.stringify({ args, },)}\n`,
+    `${JSON.stringify({ args: recorded, },)}\n`,
   );
 }
 
@@ -1445,24 +1635,24 @@ function execWordsOf(args: readonly string[],): {
 /**
  Whether a scenario scripted this setup phase's answer.
 
- @param command - guest command words
+ @param script - guest phase script text
 
  @param world - scenario's world
 
  @returns whether one scripted reply answers this setup phase
  */
 function setupReplyScripted({
-  command,
+  script,
   world,
 }: {
-  readonly command: readonly string[];
+  readonly script: string;
   readonly world: StandInWorld;
 },): boolean {
   if (world.execContainsReplies === undefined)
     return false;
   return world.execContainsReplies
     .some(function matchesSetup(entry,) {
-      return (command[2] ?? '').includes(entry.contains,);
+      return script.includes(entry.contains,);
     },);
 }
 
@@ -1909,13 +2099,79 @@ async function vmExec({
    */
   const world = await readWorld();
   /**
+   Whatever this command wrote on standard input.
+   */
+  const input = await readStdin();
+  /**
+   Guest path a script-writing command writes, empty when this is no such command.
+   */
+  const scriptWritePath = ((command[0] === 'sh')
+    && (command[1] === '-c')
+    && (command[2] === 'umask 077; cat > "$1"')
+    && (command[3] === 'sh')
+    && ((typeof command[4]) === 'string'))
+    ? (command[4] as string)
+    : '';
+  if (scriptWritePath !== '') {
+    await writeGuestFile({
+      bytes: input,
+      guestPath: scriptWritePath,
+      name,
+    },);
+    answerJson({
+      value: {
+        exit_code: 0,
+        stderr: '',
+        stdout: '',
+      },
+    },);
+    return;
+  }
+  if ((command[0] === 'rm')
+    && (command[1] === '--force')
+    && (command[2] === '--')
+    && ((typeof command[3]) === 'string')) {
+    await removeGuestFile({
+      guestPath: command[3],
+      name,
+    },);
+    answerJson({
+      value: {
+        exit_code: 0,
+        stderr: '',
+        stdout: '',
+      },
+    },);
+    return;
+  }
+  /**
+   Claim token an `env` prefix word hands this command, empty when none does.
+   */
+  const envTokenWord = claimTokenWordOf(command,);
+  /**
+   Words after the `env` prefix, or all words when none stands.
+   */
+  const scriptWords = scriptWordsOf(command,);
+  /**
+   Script this command runs through a shell.
+   */
+  const script = await scriptTextOfCommand({
+    command,
+    name,
+    scriptWords,
+    world,
+  },);
+  /**
    The scripted client-gone scenario, when its command matches.
    */
   const clientGone = world.clientEndsWithGoneWords;
   /**
-   Command words as one line, for matching the scenario.
+   Command words and the script read from its file, as one line for matching scenarios.
    */
-  const commandText = command.join(' ',);
+  const commandText = [
+    command.join(' ',),
+    script,
+  ].join(' ',);
   if ((clientGone !== undefined)
     && ((clientGone.whenCommandIncludes === undefined)
       || commandText.includes(clientGone.whenCommandIncludes,))) {
@@ -2155,14 +2411,6 @@ async function vmExec({
     },);
   }
   /**
-   Whatever this command wrote on standard input.
-   */
-  const input = await readStdin();
-  /**
-   Script this command runs through a shell.
-   */
-  const script = command[2] ?? '';
-  /**
    Whether the case itself says how this phase starts.
    */
   const startIsScripted = (world.phaseSends ?? []).some(function namesPhase(entry,) {
@@ -2171,7 +2419,9 @@ async function vmExec({
   if ((!startIsScripted) && ((await claimPhaseStart({
     claimPath: claimPathFromScript(script,),
     name,
-    token: claimTokenFromScript(script,),
+    token: (envTokenWord === '')
+      ? claimTokenFromScript(script,)
+      : envTokenWord.slice('MVM_RUN_COMMIT_CLAIM_TOKEN='.length,),
   },)) === 'taken')) {
     answerClaimTaken(asJson,);
     return;
@@ -2182,7 +2432,7 @@ async function vmExec({
      */
     const entry = world.execContainsReplies
       .find(function matches(reply,) {
-        return (command[2] ?? '').includes(reply.contains,);
+        return script.includes(reply.contains,);
       },);
     if (entry !== undefined) {
       if (!asJson) {
@@ -2372,10 +2622,10 @@ async function vmExec({
    Whether a scenario scripted this setup phase's answer.
    */
   const setupReplyAlreadyScripted = setupReplyScripted({
-    command,
+    script,
     world,
   },);
-  if (((command[2] ?? '').includes('mvm-run-commit-setup-phase',)) && (!setupReplyAlreadyScripted)) {
+  if ((script.includes('mvm-run-commit-setup-phase',)) && (!setupReplyAlreadyScripted)) {
     if (asJson)
       answerJson({
         status: 0,
@@ -2501,7 +2751,8 @@ async function vmExec({
       return;
     }
   }
-  if ((world.execFailsOn !== undefined) && (command[2] === world.execFailsOn)) {
+  if ((world.execFailsOn !== undefined)
+    && ((command[2] === world.execFailsOn) || (script === world.execFailsOn))) {
     answerJson({
       status: 1,
       value: {
@@ -2778,7 +3029,7 @@ async function vmExec({
    */
   const phaseEntry = world.phaseSends
     ?.find(function matchesPhase(entry,) {
-      return shellLine.includes(entry.contains,);
+      return script.includes(entry.contains,);
     },);
   if (phaseEntry !== undefined) {
     /**
@@ -2788,11 +3039,13 @@ async function vmExec({
     /**
      Claim file path the script carries, when it carries one.
      */
-    const claimPath = claimPathFromScript(shellLine,);
+    const claimPath = claimPathFromScript(script,);
     /**
-     Sending token the script exports.
+     Sending token the script exports or its environment word carries.
      */
-    const token = claimTokenFromScript(shellLine,);
+    const token = (envTokenWord === '')
+      ? claimTokenFromScript(script,)
+      : envTokenWord.slice('MVM_RUN_COMMIT_CLAIM_TOKEN='.length,);
     /**
      Reply the winning sending answers with.
      */

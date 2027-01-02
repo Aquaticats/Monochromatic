@@ -184,15 +184,22 @@ async function runWithHugeScripts(provider: 'beam' | 'gcloud',): Promise<{
     stderr.push(chunk,);
   },);
   const closed: unknown[] = await once(child, 'close',);
-  let result: { readonly error?: string; readonly exitCode?: number; } = {};
-  try {
-    result = JSON.parse(await readFile(resultPath, 'utf8',),) as typeof result;
-  }
-  catch (error: unknown) {
-    result = { error: String(error), };
-  }
+  const result = await (async function readResult(): Promise<{
+    readonly error?: string;
+    readonly exitCode?: number;
+  }> {
+    try {
+      return JSON.parse(await readFile(resultPath, 'utf8',),) as {
+        readonly error?: string;
+        readonly exitCode?: number;
+      };
+    }
+    catch (error: unknown) {
+      return { error: String(error), };
+    }
+  })();
   return {
-    childExitCode: ((typeof closed[0] === 'number') ? closed[0] : 1),
+    childExitCode: ((typeof closed[0]) === 'number') ? closed[0] : 1,
     result,
     stderr: Buffer.concat(stderr,).toString('utf8',),
     stdout: Buffer.concat(stdout,).toString('utf8',),

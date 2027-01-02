@@ -16,10 +16,16 @@
 
 import {
   appendFile,
+  chmod,
+  mkdir,
   readFile,
+  rm,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 
 import { STAND_IN_INSTANCE_ID, } from './fixture.stand-in-values.ts';
@@ -588,15 +594,79 @@ function withoutAllInstances({
 }
 
 /**
+ Recorded words of one invocation, with the script text a detached runner call
+ executes kept after its arguments.
+
+ @param args - argument vector, executable excluded
+
+ @returns words written to the call log
+ */
+async function recordedArgsOf(args: readonly string[],): Promise<readonly string[]> {
+  /**
+   Command text this invocation carries, empty when none was given.
+   */
+  const commandWord = args.find(function isCommand(arg,) {
+    return arg.startsWith('--command=',);
+  },);
+  /**
+   Guest command line, empty when the call carries none.
+   */
+  const command = (commandWord === undefined) ? '' : commandWord.slice('--command='.length,);
+  /**
+   Guest path of a script file this command runs, empty when it names none.
+   */
+  const guestScriptPath = guestScriptPathIn(command,);
+  if ((guestScriptPath === '') || (!command.includes('mvm-detached-runner',)))
+    return args;
+  /**
+   Script text the call runs.
+   */
+  const script = await guestScriptTextOf({
+    guestPath: guestScriptPath,
+    world: await readWorld(),
+  },);
+  if (script === '')
+    return args;
+  return [
+    ...args,
+    script,
+  ];
+}
+
+/**
  Appends one invocation's argument vector to the call log.
 
  @param args - argument vector, executable excluded
  */
 async function record(args: readonly string[],): Promise<void> {
+  /**
+   Command text this invocation carries, empty when none was given.
+   */
+  const commandWord = args.find(function isCommand(arg,) {
+    return arg.startsWith('--command=',);
+  },);
+  /**
+   Guest command line, empty when the call carries none.
+   */
+  const command = (commandWord === undefined) ? '' : commandWord.slice('--command='.length,);
+  /**
+   Guest path of a script file this command names, empty when it names none.
+   */
+  const guestScriptPath = guestScriptPathIn(command,);
+  if ((guestScriptPath !== '')
+    && (!command.includes('mvm-detached-runner',))
+    && (command.includes('umask 077; cat > "$1"',)
+      || (command.includes("'rm'",) && command.includes('--force',)))) {
+    return;
+  }
+  /**
+   Recorded words, with the script text a detached runner call executes kept after its arguments.
+   */
+  const recorded = await recordedArgsOf(args,);
   await appendFile(
     callsPath,
     `${JSON.stringify({
-      args,
+      args: recorded,
     },)}\n`,
   );
 }
@@ -3297,6 +3367,130 @@ function imageDescribe(world: StandInWorld,): void {
 }
 
 /**
+ Start of the guest path of a script file a command names.
+ */
+const GUEST_SCRIPT_PREFIX = '/root/.mvm-run-commit-script.';
+
+/**
+ Whether one character can stand in a script file's name after its prefix.
+
+ @param character - one character of the path
+
+ @returns whether it is a lowercase hexadecimal digit or a dash
+ */
+function isGuestScriptPathCharacter(character: string,): boolean {
+  return ((character >= '0') && (character <= '9'))
+    || ((character >= 'a') && (character <= 'f'))
+    || (character === '-');
+}
+
+/**
+ Guest script file path a command names, empty when it names none.
+
+ @param command - command text to scan
+
+ @returns the script path, or empty text
+ */
+function guestScriptPathIn(command: string,): string {
+  /**
+   Where the script path starts in the command text.
+   */
+  const start = command.indexOf(GUEST_SCRIPT_PREFIX,);
+  if (start === (-1))
+    return '';
+  /**
+   Characters of the path after its prefix.
+   */
+  const tail = command.slice(start + GUEST_SCRIPT_PREFIX.length,);
+  /**
+   Index of the first character that is no longer part of the path, or -1.
+   */
+  const endOffset = Array.from(tail,)
+    .findIndex(function notPathCharacter(character,) {
+      return !isGuestScriptPathCharacter(character,);
+    },);
+  /**
+   Number of characters the path holds after its prefix.
+   */
+  const pathLength = (endOffset === (-1)) ? tail.length : endOffset;
+  return command.slice(
+    start,
+    start
+      + GUEST_SCRIPT_PREFIX.length
+      + pathLength,
+  );
+}
+
+/**
+ Host file holding one stored guest script, keyed by its guest path.
+
+ @param guestPath - path of the script in the guest
+
+ @returns host path of its stored bytes
+ */
+function storedScriptPathOf(guestPath: string,): string {
+  return join(
+    stateDirectory,
+    'guest-script-files',
+    Buffer.from(
+      guestPath,
+      'utf8',
+    )
+      .toString('hex',),
+  );
+}
+
+/**
+ Reads the script a command names, from the stored file or the guest folder.
+
+ @param guestPath - path of the script in the guest
+
+ @param world - the scenario's world
+
+ @returns the script text, empty when no file stands
+ */
+async function guestScriptTextOf({
+  guestPath,
+  world,
+}: {
+  readonly guestPath: string;
+  readonly world: StandInWorld;
+},): Promise<string> {
+  if (guestPath === '')
+    return '';
+  try {
+    return await readFile(
+      storedScriptPathOf(guestPath,),
+      'utf8',
+    );
+  }
+  catch (error: unknown) {
+    if (!(Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT')))
+      throw error;
+  }
+  if (world.guestFolder !== undefined) {
+    /**
+     Guest file stand-in, loaded only when a guest folder stands.
+     */
+    const { readStandInGuestFile, } = await import('./fixture.gcloud-guest-files.ts');
+    try {
+      return (await readStandInGuestFile({
+        folder: world.guestFolder,
+        guestPath,
+      },)).toString('utf8',);
+    }
+    catch (error: unknown) {
+      if (Error.isError(error,) && ('code' in error)
+        && (error.code === 'ENOENT'))
+        return '';
+      throw error;
+    }
+  }
+  return '';
+}
+
+/**
  Answers `gcloud compute ssh` by printing the scenario's configured output.
 
  @param world - the scenario's world
@@ -3318,8 +3512,144 @@ async function computeSsh({
    Guest command line, empty when the call carries none.
    */
   const command = (commandWord === undefined) ? '' : commandWord.slice('--command='.length,);
+  /**
+   Guest path of a script file this command names, empty when it names none.
+   */
+  const guestScriptPath = guestScriptPathIn(command,);
+  if ((guestScriptPath !== '')
+    && command.includes('umask 077; cat > "$1"',)) {
+    /**
+     Chunks of script text on standard input.
+     */
+    const chunks: Buffer[] = [];
+    for await (const chunk of process.stdin) {
+      chunks.push(Buffer.isBuffer(chunk,) ? chunk : Buffer.from(String(chunk,),),);
+    }
+    /**
+     Script bytes the command carries.
+     */
+    const scriptBytes = Buffer.concat(chunks,);
+    /**
+     Host path the script bytes stand in, so a later command reads them.
+     */
+    const storedPath = storedScriptPathOf(guestScriptPath,);
+    await mkdir(
+      dirname(storedPath,),
+      { recursive: true, },
+    );
+    await writeFile(
+      storedPath,
+      scriptBytes,
+    );
+    if (world.guestFolder !== undefined) {
+      /**
+       Host path of the script in the guest folder.
+       */
+      const guestFilePath = join(
+        world.guestFolder,
+        guestScriptPath,
+      );
+      /**
+       Guest root folder whose paths the script's lines name on this host.
+       */
+      const guestRoot = join(
+        world.guestFolder,
+        'root',
+      );
+      await mkdir(
+        dirname(guestFilePath,),
+        { recursive: true, },
+      );
+      await chmod(
+        guestRoot,
+        0o700,
+      );
+      /**
+       Closes the guest root folder again when this scope ends.
+       */
+      await using _closedRoot = {
+        async [Symbol.asyncDispose](): Promise<void> {
+          await chmod(
+            guestRoot,
+            0o000,
+          );
+        },
+      };
+      /**
+       Script text the command carried.
+       */
+      const scriptText = scriptBytes.toString('utf8',);
+      /**
+       Script text with the guest root's paths written for this host.
+       */
+      const mapped = scriptText.replaceAll(
+        '/root/',
+        `${guestRoot}/`,
+      );
+      await writeFile(
+        guestFilePath,
+        Buffer.from(
+          mapped,
+          'utf8',
+        ),
+        { mode: 0o600, },
+      );
+    }
+    return;
+  }
+  if ((guestScriptPath !== '')
+    && command.includes("'rm'",)
+    && command.includes('--force',)) {
+    await rm(
+      storedScriptPathOf(guestScriptPath,),
+      { force: true, },
+    );
+    if (world.guestFolder !== undefined) {
+      /**
+       Guest root folder holding the script file.
+       */
+      const guestRoot = join(
+        world.guestFolder,
+        'root',
+      );
+      await chmod(
+        guestRoot,
+        0o700,
+      );
+      /**
+       Closes the guest root folder again when this scope ends.
+       */
+      await using _closedRoot = {
+        async [Symbol.asyncDispose](): Promise<void> {
+          await chmod(
+            guestRoot,
+            0o000,
+          );
+        },
+      };
+      await rm(
+        join(
+          world.guestFolder,
+          guestScriptPath,
+        ),
+        { force: true, },
+      );
+    }
+    return;
+  }
+  /**
+   Script text the command runs from its file, empty for another command.
+   */
+  const guestScript = await guestScriptTextOf({
+    guestPath: guestScriptPath,
+    world,
+  },);
+  /**
+   Command line and the script it runs, for matching configured replies.
+   */
+  const effectiveCommand = (guestScript === '') ? command : `${command}\n${guestScript}`;
   if ((world.sshCommandHeldContains !== undefined)
-    && command.includes(world.sshCommandHeldContains,)) {
+    && effectiveCommand.includes(world.sshCommandHeldContains,)) {
     await writeFile(
       join(
         stateDirectory,
@@ -3335,13 +3665,13 @@ async function computeSsh({
      */
     const reply = world.sshContainsReplies
       .find(function matches(entry,) {
-        return command.includes(entry.contains,);
+        return effectiveCommand.includes(entry.contains,);
       },);
     if (reply !== undefined) {
       process.stderr
         .write(reply.stderr,);
       // The detached runner frames what its command printed and how it ended, unless the connection itself is lost.
-      if (command.includes('mvm-detached-runner',) && (reply.exit_code !== SSH_FAILED)) {
+      if (effectiveCommand.includes('mvm-detached-runner',) && (reply.exit_code !== SSH_FAILED)) {
         if (reply.stdout !== '')
           process.stdout
             .write(`MVM1 OUT ${
@@ -3362,11 +3692,11 @@ async function computeSsh({
     }
   }
   if ((world.sshCommandFails !== undefined)
-    && command.includes(world.sshCommandFails,)) {
+    && effectiveCommand.includes(world.sshCommandFails,)) {
     process.stderr
       .write(`${world.sshCommandFails} failed in the stand-in guest\n`,);
     // The detached runner frames the failed command's status too.
-    if (command.includes('mvm-detached-runner',))
+    if (effectiveCommand.includes('mvm-detached-runner',))
       process.stdout
         .write('MVM1 END 1\n',);
     process.exitCode = 1;
@@ -3429,9 +3759,9 @@ async function computeSsh({
   // The detached runner frames the guest command's output on its standard
   // output; a guest folder runs it for real, any other world answers the
   // frame with its configured streams and status.
-  if (command.includes('mvm-detached-runner',)) {
+  if (effectiveCommand.includes('mvm-detached-runner',)) {
     // The setup phase fetches a commit and installs tools, which no pretend guest can: it went well.
-    if (command.includes('mvm-run-commit-setup-phase',)) {
+    if (effectiveCommand.includes('mvm-run-commit-setup-phase',)) {
       process.stdout
         .write('MVM1 END 0\n',);
       return;
@@ -3532,7 +3862,7 @@ async function computeSsh({
     process.exitCode = world.haltSshExitCode ?? 0;
     return;
   }
-  if (command.includes('mvm-run-commit-setup-phase',))
+  if (effectiveCommand.includes('mvm-run-commit-setup-phase',))
     return;
   if (world.sshStdout !== undefined)
     process.stdout
