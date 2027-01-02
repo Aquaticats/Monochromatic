@@ -941,7 +941,7 @@ fn write_gcloud_stand_in(
 /// const linesOf = (path) => existsSync(path) ? readFileSync(path, 'utf8').split('\n').filter(Boolean) : [];
 /// ```
 fn lines_of(path: &Path) -> Vec<String> {
-    let text: String = match fs::read_to_string(path.as_path()) {
+    let text: String = match fs::read_to_string(path) {
         Ok(text) => text,
         Err(_) => return Vec::new(),
     };
