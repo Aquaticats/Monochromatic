@@ -3535,8 +3535,12 @@ Wide windows show the folder picker beside the selected folder's rows as two ind
 so the picker and the track list scroll separately;
 narrow windows show one pane at a time with a folder button in the header.
 In a header that is too narrow for the folder title,
-the `Open folder` button shows its glyph alone whenever the title then gets more room,
-also when the title stays cut (D166).
+the `Open folder` button first shortens to `Open` while the title fits beside that,
+and shows its glyph alone whenever the title is cut beside `Open` and then gets more room,
+also when the title stays cut (D166,
+D226).
+A title that still does not fit is cut in the middle,
+and the trigger still speaks the whole name.
 The glyph-only button keeps its 48 px target,
 its tooltip and its spoken name `Open folder`.
 The picker lists every folder,
