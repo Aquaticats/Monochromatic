@@ -60,7 +60,7 @@
           },
           {
             "path": "package/secret-store/cli",
-            "reason": "the secret service, its container door and its network leader will move onto the shared library",
+            "reason": "its HTTP doors and run proxy, whose protocols the shared library does not fit yet",
           },
           {
             "path": "package/file-enforcer/core-rust",
@@ -69,14 +69,6 @@
           {
             "path": "package/git-policy/cli",
             "reason": "the commit service will move onto the shared library",
-          },
-          {
-            "path": "package/git-policy/cli.bench",
-            "reason": "test stand-in only benchmark controls start",
-          },
-          {
-            "path": "package/git-policy/cli.e2e",
-            "reason": "test probes only end-to-end controls start",
           },
           {
             "path": "package/windows-firewall",
@@ -669,6 +661,19 @@
     "rules": {
       "rust/avoidable-closure": {
         "severity": "error",
+      },
+    },
+  },
+  // Test-only packages whose programs listen only for controls and probes.
+  {
+    "name": "connection-rule-test-packages",
+    "files": [
+      "**/*.bench/**/*.rs",
+      "**/*.e2e/**/*.rs",
+    ],
+    "rules": {
+      "rust/only-the-library-takes-connections": {
+        "severity": "off",
       },
     },
   },
