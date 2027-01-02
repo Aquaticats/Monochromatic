@@ -1229,3 +1229,98 @@ that is the one figure not fully covered by the measured load proxies
 but whose fast tail and command line are unchanged,
 which points at cache and disk contention not recorded in the record.
 A guest run of the same add under controlled load would settle that last point.
+
+## Other walks of a worktree add, and the step that already knows their answer
+
+**Written by Claude**.
+Unapproved and non-final.
+Read from the source on this branch;
+no timing run below was made for this list,
+and changing none of these walks is part of it.
+Each entry names the walk,
+what it asks again,
+and the earlier step that already holds an answer to it.
+Paths are repository-relative.
+
+- The source check's bounded search for `.gitattributes` in untracked folders
+  (`package/git-policy/cli/src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_snapshot_source_attributes_in_untracked_folders.rs`).
+  It walks untracked folders to find an attributes file the one source `git status` already answered around.
+  Already knows:
+  the source status (`worktree_snapshot_source_changed_paths.rs`),
+  which lists the untracked paths a bounded search then has to narrow by hand.
+- `repositories_beneath`
+  (`package/git-policy/cli/src/running_the_real_git_program/what_clean_deletes_and_which_config_file_is_read_or_written/command_clean_nested_repositories.rs`).
+  It looks below the status names for a repository of its own.
+  Already knows:
+  that same source status,
+  and the stage's untracked listing,
+  which lists the folder a repository stands in by its collapsed name.
+- The capture's stat of every tracked path (`capture_the_source` in
+  `package/git-policy/cli/src/making_and_mounting_a_worktree_clone/making_a_clone_of_a_worktree_with_zfs/add_capture.rs`).
+  It stats each path from the index and hashes only the ones the index cannot vouch for.
+  Already knows:
+  the source check,
+  which read the same index and statted the same paths to decide the source clean or restorable.
+- The clone's frozen proof (`prove_the_clone` in
+  `package/git-policy/cli/src/making_and_mounting_a_worktree_clone/making_a_clone_of_a_worktree_with_zfs/add_frozen_proof.rs`).
+  It stats every captured path in the clone.
+  Already knows:
+  the capture above,
+  which statted those paths in the source at the snapshot instant;
+  the proof is skipped when the capture reads from the origin snapshot.
+- The stage questions (`stage_questions` in
+  `package/git-policy/cli/src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_dirty_restore_stage_git_questions.rs`).
+  `git ls-files --others --exclude-standard --directory -z` and the porcelain-v2 status beside it both list untracked paths.
+  Already knows:
+  the status,
+  whose untracked records name the same paths except empty folders,
+  which only the listing names;
+  the listing is also the candidate folders the leave-out walk below is bounded by.
+- The leave-out walk (`walk_for_left_out` in
+  `package/git-policy/cli/src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_trash_leave_out_walk.rs`,
+  candidates from `candidate_folders_of` in
+  `package/git-policy/cli/src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_fill_leave_outs.rs`).
+  It walks the candidate folders for folders the new worktree must not carry.
+  Already knows:
+  the stage listing above,
+  which named every untracked folder it may hold.
+- The writer set-aside (`differing_paths` in
+  `package/git-policy/cli/src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_fill_keep_the_writers_files.rs`,
+  `written_below_inherited` in
+  `package/git-policy/cli/src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_fill_keep_the_writers_walk.rs`).
+  It stats every capture entry,
+  then walks only the listed untracked folders.
+  Already knows:
+  the capture and the frozen proof,
+  which statted the capture entries in the source and in the clone.
+- The content settle between the clean and the reset (`remove_the_files_the_reset_cannot_see` in
+  `package/git-policy/cli/src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_dirty_restore.rs`).
+  It stats the index entries it cannot vouch for and reads only those files.
+  Already knows:
+  the status beside the stage questions,
+  which answered whether any tracked file differs from the index,
+  and the capture,
+  which hashed the paths the index could not vouch for.
+- The proof after the reset (`package/git-policy/cli/src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_dirty_restore_proof.rs`).
+  `git diff-index --cached`,
+  `git ls-files --others --directory --no-empty-directory` and `git diff-files` ask the stage again.
+  Already knows:
+  the stage questions before the clean,
+  whose untracked and ignored answers the proof re-reads after the reset.
+- The conversion fence read beside the restore (`git check-attr --all` and `git ls-tree -r -l` in
+  `package/git-policy/cli/src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_clone_conversion_fence_attributes.rs`
+  and `worktree_clone_conversion_git_reads.rs`).
+  It asks the attributes and blob sizes of every tracked path.
+  Already knows:
+  the index the capture parsed in process,
+  which holds every tracked path and its recorded size;
+  a started-beside-the-check size read already exists for the ladder route.
+- The conversion write and the check of its written paths (`git update-index` and `git checkout-index` in
+  `package/git-policy/cli/src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_clone_conversion_fence_write.rs`,
+  `check_the_written_paths` in
+  `package/git-policy/cli/src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_fill_post_restore_check.rs`).
+  It writes the fenced paths through Git,
+  then stats the paths it wrote.
+  Already knows:
+  the private index Git updates as it writes,
+  whose stat entries the check compares the files against.
