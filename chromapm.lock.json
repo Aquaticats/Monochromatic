@@ -1182,6 +1182,38 @@
         }
       }
     },
+    "ty": {
+      "request": "github:astral-sh/ty@latest",
+      "version": "1.5.0",
+      "route": "bin-sourced",
+      "bins": [
+        "ty"
+      ],
+      "env": {},
+      "options": {},
+      "artifacts": {
+        "linux-arm64": {
+          "url": "https://github.com/astral-sh/ty/releases/download/1.5.0/ty-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "c36bc9968dcc9dd8788bd220eef0b3d988e9e160cb4326ef43fb2796466eddd2"
+        },
+        "linux-arm64-musl": {
+          "url": "https://github.com/astral-sh/ty/releases/download/1.5.0/ty-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "d346323aa67b1d38c0f4479ba7d649058e3affa90287ea03a42788a93dc2e431"
+        },
+        "linux-x64": {
+          "url": "https://github.com/astral-sh/ty/releases/download/1.5.0/ty-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "de0fbbcdecc1de7c6afc6f27719e342786113836ee1dc493c998b5a311e95e2e"
+        },
+        "linux-x64-musl": {
+          "url": "https://github.com/astral-sh/ty/releases/download/1.5.0/ty-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "5e399a0d6299b2781657aa3fe1602d3ec18d47a39a262dd31f00be56be0a0023"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/astral-sh/ty/releases/download/1.5.0/ty-aarch64-apple-darwin.tar.gz",
+          "sha256": "96d7d389ffea673a1e5e2c4123a47eb59ea5726af0ffa120f9f7e3925afc2d0b"
+        }
+      }
+    },
     "marksman": {
       "request": "github:artempyanykh/marksman@latest",
       "version": "2026-12-18",
@@ -1836,5 +1868,5 @@
       }
     }
   },
-  "digest": "sha256:25bfd7aa74b5d5ae29e1c4e7a9c83ca5b0d45528a733bbd0beeee1161e6970b2"
+  "digest": "sha256:88c220465fde6f388d927ce325f7f7e4d9d9ad01bd67907ebe8e9afed9dd6fd0"
 }

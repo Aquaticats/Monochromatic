@@ -482,6 +482,14 @@ const THE_COMPONENTS: [Component; 8] = [
         manifest: "manifest-rustfmt-preview-x86_64-unknown-linux-gnu",
         programs: &["cargo-fmt", "rustfmt"],
     },
+    // `rust-analyzer` is the language server the IDE starts for Rust files,
+    // and rustup's file for it is `manifest-rust-analyzer-preview-<triple>`:
+    // it is the only component that installs the program of that name.
+    Component {
+        name: "rust-analyzer",
+        manifest: "manifest-rust-analyzer-preview-x86_64-unknown-linux-gnu",
+        programs: &["rust-analyzer"],
+    },
 ];
 
 // What:
