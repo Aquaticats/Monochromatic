@@ -123,6 +123,12 @@ class DeckHeadingWiringTest {
     /** Counts the libraries opened so each one gets fresh URIs. */
     private var songSerial: Int = 0
 
+    /** Density the test window reported inside composition. */
+    private var seenDensity: Float = 0f
+
+    /** Container size the test window reported inside composition, in dp. */
+    private var seenContainer: String = ""
+
     /** Opens a one-song library whose folder and title are [folder] and [title], playing that song. */
     private fun setSong(folder: String, title: String) {
         songSerial += 1
@@ -148,6 +154,8 @@ class DeckHeadingWiringTest {
         compose.setContent {
             /** Density the test window uses before it applies the scale under test. */
             val base = LocalDensity.current
+            seenDensity = base.density
+            seenContainer = androidx.compose.ui.platform.LocalWindowInfo.current.containerDpSize.toString()
             playerTheme {
                 CompositionLocalProvider(
                     LocalThemePalette provides HEADING_PALETTE,
@@ -181,6 +189,8 @@ class DeckHeadingWiringTest {
         compose.setContent {
             /** Density the test window uses before it applies the scale under test. */
             val base = LocalDensity.current
+            seenDensity = base.density
+            seenContainer = androidx.compose.ui.platform.LocalWindowInfo.current.containerDpSize.toString()
             playerTheme {
                 CompositionLocalProvider(
                     LocalThemePalette provides HEADING_PALETTE,
@@ -266,7 +276,7 @@ class DeckHeadingWiringTest {
             /** Bounds of each placed deck root. */
             val decks = compose.onAllNodes(hasTestTag("deck"), useUnmergedTree = true).fetchSemanticsNodes()
                 .map { placed -> placed.boundsInRoot to placed.layoutInfo.isPlaced }
-            throw AssertionError("$tag node=${node.fetchSemanticsNode().boundsInRoot} root=$root decks=$decks: ${error.message}")
+            throw AssertionError("$tag node=${node.fetchSemanticsNode().boundsInRoot} root=$root decks=$decks seenDensity=$seenDensity seenContainer=$seenContainer ruleDensity=${compose.density.density}: ${error.message}")
         }
     }
 
