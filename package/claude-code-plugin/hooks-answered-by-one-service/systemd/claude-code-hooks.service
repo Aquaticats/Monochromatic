@@ -23,8 +23,8 @@ WorkingDirectory=@REPOSITORY@
 # held VmHWM 123356 kB (about 120.5 MiB) with 12 threads, so 384M is a little over three times that peak and leaves
 # room for garbage collection while a runaway service cannot take the machine down.
 MemoryMax=@MEMORY_MAX@
-# The swap cap equals the memory cap, so the whole allowance is twice the measured peak and a runaway service cannot
-# page this machine out, as two runaway units did on 2026-12-08 before their swap cap was set.
+# The swap cap equals the memory cap, so a runaway service cannot page this machine out, as two runaway units did on
+# 2026-12-08 before their swap cap was set.
 MemorySwapMax=@MEMORY_SWAP_MAX@
 # The same measurement saw 12 threads; 64 is over five times that, leaving room for a replacement worker while one
 # judgment is ending.

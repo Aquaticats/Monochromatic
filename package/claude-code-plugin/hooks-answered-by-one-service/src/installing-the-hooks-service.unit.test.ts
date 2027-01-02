@@ -412,7 +412,8 @@ await describe({
             const alert = units.get(ALERT_UNIT_NAME,) ?? '';
             expect(alert,).toContain('journalctl --user --unit %i --lines 50',);
             expect(alert,).toContain('commands of Claude Code are not checked and their output is not shortened until the hooks service runs again',);
-            expect(alert,).toContain('StartLimitIntervalSec=0',);
+            expect(alert,).toContain('StartLimitIntervalSec=1h',);
+            expect(alert,).toContain('StartLimitBurst=1',);
             for (const [, text,] of units) {
               expect(text,).not.toContain('@REPOSITORY@',);
               expect(text,).not.toContain('@NODE@',);

@@ -8,8 +8,10 @@
 [Unit]
 Description=Desktop notification that a Claude Code hooks unit failed
 Documentation=file://@REPOSITORY@/package/claude-code-plugin/hooks-answered-by-one-service/README.md
-# Each failure is its own notification, even when several failures follow in moments.
-StartLimitIntervalSec=0
+# At most one notification an hour for each failed unit. A service that cannot start fails again with every command of
+# every session, and a notification for each of them would bury the desktop.
+StartLimitIntervalSec=1h
+StartLimitBurst=1
 
 [Service]
 Type=oneshot
