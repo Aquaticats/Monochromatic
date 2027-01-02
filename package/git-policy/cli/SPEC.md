@@ -5498,6 +5498,9 @@ it is removed entry by entry only after a record of the clean judgment is writte
 so a kill leaves either the whole worktree or a recorded removal the next one finishes when only deletions stand and nothing newer arrived,
 while an older half-removed worktree without a record is named as half removed and given the `git worktree remove --force` command that finishes it without finishing it unasked
 (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_of_a_plain_worktree.rs`).
+A mounted clone that has a record of its own is not asked whether it is half removed:
+its own proof of cleanliness walks its files once and refuses a missing tracked file in its own words,
+and for the same reason the audit line of its removal names no `changed` count.
 
 Every removal that took a worktree from Git ends after its answer by calling `chromapm forget <folder>`
 for the folder it removed,
