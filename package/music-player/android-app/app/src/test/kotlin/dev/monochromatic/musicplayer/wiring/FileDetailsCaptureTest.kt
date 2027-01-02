@@ -22,6 +22,7 @@ import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.LimitedProviderCalls
 import dev.monochromatic.musicplayer.NotificationQuestion
+import dev.monochromatic.musicplayer.PrivateCacheCalls
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SessionStore
@@ -104,6 +105,11 @@ class FileDetailsCaptureTest {
         provider.targetFile = file
         provider.openGate = null
         LimitedProviderCalls.limitMs = 30_000L
+        PrivateCacheCalls.peekOne = { _, _ -> null }
+        PrivateCacheCalls.peekPage = { _, request -> FloatArray(request.names.size * 3 + 1) { Float.NaN } }
+        PrivateCacheCalls.warm = { _, _, _ -> 0f }
+        PrivateCacheCalls.store = { _, _, _, _ -> }
+        PrivateCacheCalls.giveWayOnThisThread = { }
     }
 
     /** Releases the provider gate and the borrowed library loader. */
@@ -113,6 +119,7 @@ class FileDetailsCaptureTest {
         provider.openGate = null
         provider.targetFile = null
         LimitedProviderCalls.resetForTests()
+        PrivateCacheCalls.resetForTests()
         RuntimeEnvironment.setFontScale(1f)
     }
 
