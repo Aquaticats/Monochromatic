@@ -97,6 +97,10 @@ fn hold_the_accounts_pipes_at_the_soft_limit() -> Vec<(std::io::PipeReader, std:
         }
         held.push((reader, writer));
     }
+    if let Some((reader, writer)) = held.pop() {
+        drop(reader);
+        drop(writer);
+    }
     loop {
         let (reader, writer) = std::io::pipe().expect("make a planted pipe");
         let capacity = unsafe { libc::fcntl(writer.as_raw_fd(), libc::F_GETPIPE_SZ) };
@@ -105,9 +109,13 @@ fn hold_the_accounts_pipes_at_the_soft_limit() -> Vec<(std::io::PipeReader, std:
             assert_eq!(pages, 2, "a pipe after the soft limit holds two pages");
             drop(reader);
             drop(writer);
-            let (last_reader, last_writer) = held.pop().expect("the pipe that crossed the limit");
-            drop(last_reader);
-            drop(last_writer);
+            for _ in 0..2 {
+                let (last_reader, last_writer) = held
+                    .pop()
+                    .expect("a sixteen-page pipe that crossed the limit");
+                drop(last_reader);
+                drop(last_writer);
+            }
             return held;
         }
         held.push((reader, writer));
