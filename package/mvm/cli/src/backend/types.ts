@@ -77,7 +77,6 @@ export type LeftoverKind =
   | 'aws-kept'
     | 'aws-left-by-create'
     | 'host-leftover'
-    | 'iap-nat-pair'
     | 'machine-folder'
     | 'run-commit-template'
     | 'stored-image';

@@ -15,10 +15,6 @@
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import {
-  gcloudNetworkRoute,
-  type GcloudNetworkRoute,
-} from './config.ts';
 import { labelListNamesCachyos, } from './cachyos-guest.ts';
 import { tryGcloudCreateOption, } from './create-attempt-option.ts';
 import { reportInterruptedGcloudCreate, } from './create-attempt-interrupted.ts';
@@ -41,8 +37,6 @@ import {
   gcloudFamilyQuotaLeavesOptionOut,
   recordGcloudFamilyQuotaRefused,
 } from './family-quota-pass.ts';
-import type { GcloudIapNatGate, } from './iap-nat-gate.ts';
-import { passesIapNatGate, } from './iap-nat-gate-pass.ts';
 import type {
   GcloudCreateOption,
   GcloudCreatePlan,
@@ -95,8 +89,6 @@ const l = tagged({ tag: 'mvm', },);
 
  @param publicKey - trimmed host public key line
 
- @param route - network route the backend uses
-
  @param rl - logger the create reports through
 
  @param zones - ordered selected zone names
@@ -108,7 +100,7 @@ const l = tagged({ tag: 'mvm', },);
 
  @example
  ```ts
- const made = await runGcloudCreateAttempts({ fullName: 'mvm-dev', labels: 'mvm=true', name: 'dev', plan, project, publicKey, route, rl, zones });
+ const made = await runGcloudCreateAttempts({ fullName: 'mvm-dev', labels: 'mvm=true', name: 'dev', plan, project, publicKey, rl, zones });
  ```
  */
 export async function runGcloudCreateAttempts({
@@ -120,16 +112,13 @@ export async function runGcloudCreateAttempts({
   name,
   plan,
   project,
-  iapNatGate,
   publicKey,
   quotaWaitSeconds,
-  route,
   rl,
   zones,
 }: {
   readonly deleteAfter?: string;
   readonly fullName: string;
-  readonly iapNatGate?: GcloudIapNatGate;
   readonly image?: string;
   readonly imageProject?: string;
   readonly labels: string;
@@ -138,7 +127,6 @@ export async function runGcloudCreateAttempts({
   readonly project: GcloudProject;
   readonly publicKey: string;
   readonly quotaWaitSeconds?: number;
-  readonly route: GcloudNetworkRoute;
   readonly rl: GcloudLog;
   readonly zones: readonly string[];
 },): Promise<GcloudCreateOutcome> {
@@ -196,7 +184,7 @@ export async function runGcloudCreateAttempts({
       zeroLimitQuota?: GcloudRegionQuotaRefusal;
     } = {};
     /**
-     Options this pass lost to gate refusals or capacity instead of a quota,
+     Options this pass lost to capacity instead of a quota,
      named in the waiting line.
      */
     let nonQuotaOutcomes = 0;
@@ -217,21 +205,6 @@ export async function runGcloudCreateAttempts({
         attempt,
         model,
       } = option;
-      if (iapNatGate !== undefined) {
-        /**
-         Whether this region may hold a machine.
-         */
-        // oxlint-disable-next-line no-await-in-loop -- one region checked before its first machine attempt
-        const allowed = await passesIapNatGate({
-          gate: iapNatGate,
-          refusals: state.refusals,
-          region: attempt.region,
-        },);
-        if (!allowed) {
-          nonQuotaOutcomes += 1;
-          continue;
-        }
-      }
       /**
        What trying this option came to.
        */
@@ -254,7 +227,6 @@ export async function runGcloudCreateAttempts({
         ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
         refusals: state.refusals,
         rl,
-        route,
         zones,
       },);
       if (answer.kind === 'interrupted')
