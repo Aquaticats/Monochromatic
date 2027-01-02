@@ -397,7 +397,11 @@ async function runGcloudCli({
   return await runCli({
     args,
     backendWords: ['--backend', 'gcloud',],
-    env,
+    env: {
+      MVM_DEV_TOOLS_LOCK_ROOT: REPOSITORY_ROOT,
+      PATH: `${sandbox.bin}:/usr/bin:/bin`,
+      ...env,
+    },
     sandbox,
   },);
 }
