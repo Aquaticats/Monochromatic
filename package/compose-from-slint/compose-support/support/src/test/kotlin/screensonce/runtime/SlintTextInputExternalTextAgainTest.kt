@@ -449,8 +449,8 @@ class SlintTextInputExternalTextAgainTest {
         rule.setContent {
             MaterialTheme {
                 Box(Modifier.requiredSize(320.dp, 60.dp)) {
+                    val target = requested
                     SideEffect {
-                        val target = requested
                         if (target != null && state.text != target) {
                             state.text = target
                             state.setSelectionOffsets(target.length, target.length)
