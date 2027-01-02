@@ -59,7 +59,12 @@ export function pinnedToolsLinesOf(): readonly string[] {
   return [
     `echo ${quotedWord('mvm dev tools: installing the pinned tools',)}`,
     `mkdir --parents ${dataHome}`,
-    `${chromapmEnv} BINSTALL_MAXIMUM_RESOLUTION_TIMEOUT=${String(CARGO_BINSTALL_RESOLUTION_TIMEOUT_SECONDS,)} node package/monorepo-task/core-exec/src/chromapm.ts install --frozen-lockfile`,
+    // A tool the lock names that no download can install, here cargo:ssimulacra2_rs whose crate publishes no prebuilt archive, must not end the whole preparation.
+    'pinned_tools_install_status=0',
+    `${chromapmEnv} BINSTALL_MAXIMUM_RESOLUTION_TIMEOUT=${String(CARGO_BINSTALL_RESOLUTION_TIMEOUT_SECONDS,)} node package/monorepo-task/core-exec/src/chromapm.ts install --frozen-lockfile || pinned_tools_install_status=$?`,
+    "if test \"$pinned_tools_install_status\" -ne 0; then",
+    "  echo 'mvm dev tools: some pinned tools did not install; chromapm list names each one' >&2",
+    'fi',
     `chmod --recursive a+rX ${home}`,
     `pinned_tools_bin="$(${chromapmEnv} node package/monorepo-task/core-exec/src/chromapm.ts bin)"`,
     'case "$pinned_tools_bin" in /*) ;; *) pinned_tools_bin="$PWD/$pinned_tools_bin" ;; esac',
