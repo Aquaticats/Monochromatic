@@ -211,7 +211,9 @@ Add a missing need by name with `--needs rust`,
 `--needs npm`,
 `--needs android`,
 `--needs pinned-tools`
-or `--needs <package folder>`.
+or `--needs <package folder>`,
+once for each need:
+a second word without its own `--needs` is refused.
 
 `run-commit --as-normal-user` runs the command line as an ordinary account that
 can use `sudo` without a password instead of root.

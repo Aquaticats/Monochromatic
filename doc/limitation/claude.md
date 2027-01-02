@@ -82,11 +82,17 @@ and work side by side.
   At 21:56 it called Saturday afternoon "on track" and its biggest risk gone,
   before the window had run on any device.
   The owner decided to keep everything in one release on estimates of that kind.
-- It let a failure go because a smaller run was green.
+- It let a failure go because a smaller run was green,
+  and that run had left the failing class out.
   In a full run at 21:17 twenty cases of the Licenses page failed.
-  A selection of classes after it reported none of them,
-  and the session did not ask why the two runs differed.
+  The session's script for smaller runs still excluded `LicensesWiringTest` and `SettingsPaneTabWiringTest`,
+  from the hours when those two classes never ended.
+  So every smaller run reported no failure there,
+  and at 22:38 the session told the owner that all tests of the page were green.
+  They had not run.
   On the tablet the license texts never arrived.
+  The exclusion was found at 22:59,
+  when a full run and a smaller one disagreed again and the session looked for the reason.
 - It knew the cause of that fault beforehand:
   a value read only inside `handToWindow` is not watched.
   It had written this nowhere but in its own notes,
@@ -133,6 +139,8 @@ and work side by side.
   name that part instead.
 - When a full run and a selection disagree about a test,
   believe the one that failed until the difference is explained.
+- Report a class as green only when the run's own output names it among the tests that ran.
+- Take an exclusion out in the same commit or hour in which its reason goes.
 - Write a trap down where the next person meets it,
   in the hour it is found.
 
