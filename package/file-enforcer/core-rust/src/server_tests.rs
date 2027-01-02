@@ -438,6 +438,24 @@ fn a_socket_path_over_the_kernel_limit_is_rejected_with_a_named_diagnostic() {
     );
 }
 
+/// What:
+///  The socket's name of a worktree is not the one that servers of the first protocol bind.
+/// Why:
+///  Those servers say nothing until the client has spoken,
+/// so a client that waits for their greeting would wait until its deadline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a server from before an update is never met', () => { … });
+/// ```
+#[test]
+fn a_client_never_meets_a_server_that_does_not_greet() {
+    let runtime = short_runtime_dir();
+    let key = "0123456789abcdef";
+    let socket = socket_path(runtime.path(), key).expect("a short path is accepted");
+    assert_ne!(socket, runtime.path().join(format!("{key}.sock")));
+}
+
 #[test]
 fn an_unset_or_unusable_runtime_directory_falls_back_to_a_verified_owner_only_one() {
     let base = scratch_dir();

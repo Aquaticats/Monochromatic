@@ -17,6 +17,14 @@
 use crate::diagnostic::Diagnostic;
 /// Imports `sha256_hex` from `crate::real_fs`.
 use crate::real_fs::sha256_hex;
+/// Why:
+///   `PROTOCOL_VERSION` stands in the socket's name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PROTOCOL_VERSION } from './rpcProtocol.ts';
+/// ```
+use crate::rpc_protocol::PROTOCOL_VERSION;
 /// Imports `fs` from `std`.
 use std::fs;
 /// Imports `DirBuilderExt`,
@@ -168,7 +176,10 @@ pub fn prepare_runtime_directory(dir: &Path) -> Result<(), Diagnostic> {
 
 /// What:
 ///  Build the socket path for a key and reject one that is too long for the kernel.
+///  The name holds the protocol version.
 /// Why:
+///  A client never meets a server that greets in another way,
+/// such as one that still runs from before an update.
 ///  The kernel fails `bind` with a cryptic error when the path exceeds `sun_path`;
 /// a named diagnostic is better.
 ///
@@ -180,7 +191,7 @@ pub fn socket_path(
     dir: &Path,
     key: &str,
 ) -> Result<PathBuf, Diagnostic> {
-    let path = dir.join(format!("{key}.sock"));
+    let path = dir.join(format!("{key}.protocol-{PROTOCOL_VERSION}.sock"));
     let length = path.as_os_str().len();
     if length > MAX_SOCKET_PATH_BYTES {
         let message = format!(

@@ -315,7 +315,8 @@ and the warning says the rule's outputs are neither written nor checked.
 
 ## The server
 
-`serve` binds `<runtime dir>/<16 hex digits of sha256(worktree root)>.sock` with mode 0600 inside a 0700 directory.
+`serve` binds `<runtime dir>/<16 hex digits of sha256(worktree root)>.protocol-<protocol version>.sock` with mode 0600 inside a 0700 directory,
+so a client never meets a server that speaks in another way.
 The runtime directory is `$XDG_RUNTIME_DIR/file-enforcer` when that directory is owned by the user with no group or
 other access,
 else `<cache dir>/file-enforcer/run`,

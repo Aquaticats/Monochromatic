@@ -23,19 +23,22 @@ fn v(text: &str) -> Value {
 
 /// What:
 ///   The protocol version,
-/// `1`.
+/// `2`.
 ///   `u64` is an unsigned 64-bit integer (siblings:
 /// `u32`,
 /// `i64`).
 /// Why:
 ///   Both sides must report it in the handshake,
 /// and a different value makes the server drain and exit.
+///   The socket's name holds it too:
+/// a server of version 1 says nothing until the client has spoken,
+/// and a client of version 2 would wait for its greeting.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export const PROTOCOL_VERSION = 1;
+/// export const PROTOCOL_VERSION = 2;
 /// ```
-pub const PROTOCOL_VERSION: u64 = 1;
+pub const PROTOCOL_VERSION: u64 = 2;
 
 /// What:
 ///   The JSON-RPC error code `-32700`.
