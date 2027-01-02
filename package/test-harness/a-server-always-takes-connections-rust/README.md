@@ -50,8 +50,15 @@ and kills the started process group when a state ends or fails.
 This package exists on Linux only.
 The open-file and thread states set those limits on the running server process with `prlimit` on its process id,
 after a first client got a word.
-The open-file limit becomes what the server holds then plus a few,
-and clients are opened until its open-file count stops growing.
+The open-file limit becomes a few descriptor numbers above the highest the server holds then,
+and clients are opened until every descriptor number below that limit is held,
+or all but one is held and a further client is already waiting,
+which covers a server that needs a second descriptor to serve a new client.
+The check reads the server's soft open-file limit and counts its descriptors below that limit,
+and judges the state only once it proved the state was reached.
+When the bound runs out before then,
+the state fails saying the check could not bring the server into that state,
+and the count and limit it saw.
 If the server process is an administrator's and the thread limit is not bound,
 the check fails the state saying it cannot bring the server into this state.
 While a server is ending,
@@ -80,6 +87,8 @@ The package's tests start a small server program from its own test binary.
 One arm for each fault is shown red and named by its state,
 and one arm with no fault is shown green in all six states.
 The small servers have faults that raise their inherited limits again,
+raise their open-file limit back before each accept,
+stop at no open file left also after a slow accept,
 stop at a capacity above the old fixed client count,
 and close their doors while ending.
 

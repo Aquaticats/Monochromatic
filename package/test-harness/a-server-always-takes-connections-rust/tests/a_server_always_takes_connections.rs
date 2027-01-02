@@ -113,6 +113,44 @@ fn stopping_at_no_open_file_left_fails_for_that_state_only() {
 }
 
 #[test]
+fn a_slow_faulty_server_is_still_brought_into_no_open_file_and_seen() {
+    let failure: String = failure_of(Fault::StopsWhenNoOpenFileIsLeftAfterAWait);
+    assert!(
+        failure.contains(NO_OPEN_FILE_IS_LEFT),
+        "the failure must name the no-open-file state:\n{failure}"
+    );
+    assert!(
+        !failure.contains(NO_FURTHER_THREAD),
+        "the no-open-file fault must not be reported as the no-thread state:\n{failure}"
+    );
+    assert!(
+        failure.contains("a connection without a word after"),
+        "the failure must say the client got a connection without a word and after how long:\n{failure}"
+    );
+}
+
+#[test]
+fn a_server_raising_its_open_file_limit_back_fails_saying_it_could_not_reach_that_state() {
+    let failure: String = failure_of(Fault::RaisesTheOpenFileLimitBack);
+    assert!(
+        failure.contains(NO_OPEN_FILE_IS_LEFT),
+        "the failure must name the no-open-file state:\n{failure}"
+    );
+    assert!(
+        failure.contains("cannot bring the server into this state"),
+        "the failure must say the check could not bring the server into the state:\n{failure}"
+    );
+    assert!(
+        failure.contains("open-file limit"),
+        "the failure must name the server's open-file limit:\n{failure}"
+    );
+    assert!(
+        !failure.contains("a connection without a word after"),
+        "an unreached state must fail as its own setup failure and not judge the new client:\n{failure}"
+    );
+}
+
+#[test]
 fn keeping_the_door_open_while_ending_fails_for_that_state_only() {
     let failure: String = failure_of(Fault::KeepsDoorOpenWhileEnding);
     assert!(

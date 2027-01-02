@@ -23,16 +23,16 @@
 use std::io;
 
 /// What:
-///  How many open descriptors the server may hold beyond what it holds when limited.
+///  How many free descriptor numbers the server gets above its highest open one.
 ///  Its siblings are the server's own file count and the system hard limit.
 /// Why:
 ///  A few spare descriptors leave room for the server to accept the probe or answer that it is full.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const OPEN_FILES_ABOVE_WHAT_IT_HOLDS = 4;
+/// const OPEN_FILES_ABOVE_THE_HIGHEST_OPEN = 4;
 /// ```
-const OPEN_FILES_ABOVE_WHAT_IT_HOLDS: usize = 4;
+const OPEN_FILES_ABOVE_THE_HIGHEST_OPEN: usize = 4;
 /// What:
 ///  The kernel capability that exempts a process from the thread limit.
 ///  Its sibling is `CAPABILITY_SYS_RESOURCE` below.
@@ -57,42 +57,135 @@ const CAPABILITY_SYS_ADMIN: u32 = 21;
 const CAPABILITY_SYS_RESOURCE: u32 = 24;
 
 /// What:
-///  How many descriptors the process holds open right now.
-///  Its sibling is `thread_count` below.
+///  The soft open-file limit the running server has right now.
+///  Its sibling is `forbid_further_threads` below,
+///  which sets the sibling thread limit.
 /// Why:
-///  The open-file limit is set from this count and clients are opened until it stops growing.
+///  The check must read the limit back and prove it stayed what the check set before it judges.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function openFileCount(pid: number): number { return readdirSync(`/proc/${pid}/fd`).length; }
+/// function openFileLimit(pid: number): bigint { return prlimit(pid, 'nofile').soft; }
 /// ```
-pub(crate) fn open_file_count(pid: u32) -> io::Result<usize> {
-    let path = format!("/proc/{pid}/fd");
-    return entry_count(path.as_str());
+pub(crate) fn open_file_limit(pid: u32) -> io::Result<libc::rlim_t> {
+    let target: libc::pid_t = process_id_to_limit_target(pid)?;
+    let mut current = libc::rlimit {
+        rlim_cur: 0,
+        rlim_max: 0,
+    };
+    // SAFETY: `prlimit` reads the limit into the local `current` and changes nothing in the server.
+    if unsafe {
+        libc::prlimit(
+            target,
+            libc::RLIMIT_NOFILE,
+            std::ptr::null(),
+            &raw mut current,
+        )
+    } != 0
+    {
+        return Err(io::Error::last_os_error());
+    }
+    return Ok(current.rlim_cur);
 }
 
 /// What:
-///  Lowers the running server's soft open-file limit to what it holds plus a few.
-///  Its sibling is `forbid_further_threads` below.
+///  How many of the server's descriptors have a number below its soft open-file limit,
+///  and what that limit is.
+///  Its sibling is `open_file_limit` above,
+///  which reads the limit without counting descriptors.
 /// Why:
-///  The state with no open file left must start from the running server,
-///  not a pre-start guess.
+///  The state with no open file left is reached only when every descriptor number below the limit is held.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function limitOpenFilesToWhatItHoldsAndAFew(pid: number): void {
-///   setSoftLimit(pid, 'nofile', openFileCount(pid) + OPEN_FILES_ABOVE_WHAT_IT_HOLDS);
+/// function openFilesBelowTheLimit(pid: number): [number, bigint] {
+///   const limit = openFileLimit(pid);
+///   const below = readdirSync(`/proc/${pid}/fd`).filter((name) => BigInt(name) < limit).length;
+///   return [below, limit];
 /// }
 /// ```
-pub(crate) fn limit_open_files_to_what_it_holds_and_a_few(pid: u32) -> io::Result<()> {
-    let held: usize = open_file_count(pid)?;
-    let wanted: u64 = held as u64 + OPEN_FILES_ABOVE_WHAT_IT_HOLDS as u64;
+pub(crate) fn open_files_below_the_limit(pid: u32) -> io::Result<(usize, libc::rlim_t)> {
+    let limit: libc::rlim_t = open_file_limit(pid)?;
+    let path = format!("/proc/{pid}/fd");
+    let mut below: usize = 0;
+    for entry in std::fs::read_dir(path)? {
+        let _entry = entry?;
+        let name = _entry.file_name();
+        let Some(text) = name.to_str() else {
+            continue;
+        };
+        let Ok(number) = text.parse::<libc::rlim_t>() else {
+            continue;
+        };
+        if number < limit {
+            below += 1;
+        }
+    }
+    return Ok((below, limit));
+}
+
+/// What:
+///  Lowers the running server's soft open-file limit to a few descriptor numbers above its highest open one,
+///  and answers the limit it set.
+///  Its sibling is `forbid_further_threads` below.
+/// Why:
+///  The limit bounds descriptor numbers rather than the count,
+///  and setting it above the highest leaves exactly the named room free on any inherited table.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function limitOpenFilesAboveTheHighestOpenAndAFew(pid: number): bigint {
+///   return setSoftLimit(pid, 'nofile', highestOpenDescriptor(pid) + 1 + OPEN_FILES_ABOVE_THE_HIGHEST_OPEN);
+/// }
+/// ```
+pub(crate) fn limit_open_files_to_a_few_above_the_highest_open(
+    pid: u32
+) -> io::Result<libc::rlim_t> {
+    let highest: Option<u32> = highest_open_descriptor(pid)?;
+    let above_highest: u64 = match highest {
+        Some(number) => u64::from(number) + 1,
+        None => 0,
+    };
+    let wanted: u64 = above_highest + OPEN_FILES_ABOVE_THE_HIGHEST_OPEN as u64;
     return set_soft_limit(pid, libc::RLIMIT_NOFILE, wanted);
 }
 
 /// What:
+///  The highest descriptor number the server holds open right now.
+///  Its sibling is `open_files_below_the_limit` above,
+///  which counts descriptor numbers below the limit.
+/// Why:
+///  The open-file limit is set above this number so every descriptor number below the limit can be filled.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function highestOpenDescriptor(pid: number): number | undefined {
+///   return Math.max(...readdirSync(`/proc/${pid}/fd`).map(Number));
+/// }
+/// ```
+fn highest_open_descriptor(pid: u32) -> io::Result<Option<u32>> {
+    let path = format!("/proc/{pid}/fd");
+    let mut highest: Option<u32> = None;
+    for entry in std::fs::read_dir(path)? {
+        let _entry = entry?;
+        let name = _entry.file_name();
+        let Some(text) = name.to_str() else {
+            continue;
+        };
+        let Ok(number) = text.parse::<u32>() else {
+            continue;
+        };
+        highest = Some(match highest {
+            Some(seen) => seen.max(number),
+            None => number,
+        });
+    }
+    return Ok(highest);
+}
+
+/// What:
 ///  Lowers the running server's soft thread limit so it can start no further thread.
-///  Its sibling is `limit_open_files_to_what_it_holds_and_a_few` above.
+///  Its sibling is `limit_open_files_to_a_few_above_the_highest_open` above.
 /// Why:
 ///  A server run by an administrator is not bound by this limit,
 ///  so the check fails saying it cannot bring that server into this state.
@@ -112,12 +205,14 @@ pub(crate) fn forbid_further_threads(pid: u32) -> io::Result<()> {
         ));
     }
     let held: usize = thread_count(pid)?;
-    return set_soft_limit(pid, libc::RLIMIT_NPROC, held as u64);
+    set_soft_limit(pid, libc::RLIMIT_NPROC, held as u64)?;
+    return Ok(());
 }
 
 /// What:
 ///  How many threads the process has right now.
-///  Its sibling is `open_file_count` above.
+///  Its sibling is `open_files_below_the_limit` above,
+///  which counts descriptor numbers below the open-file limit.
 /// Why:
 ///  Setting the thread limit to this count leaves no room for one more thread.
 ///
@@ -127,20 +222,6 @@ pub(crate) fn forbid_further_threads(pid: u32) -> io::Result<()> {
 /// ```
 fn thread_count(pid: u32) -> io::Result<usize> {
     let path = format!("/proc/{pid}/task");
-    return entry_count(path.as_str());
-}
-
-/// What:
-///  Counts the entries in one `/proc` folder.
-///  Its siblings are the two path builders that call it.
-/// Why:
-///  Open descriptors and threads are both one entry per item in a proc folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function entryCount(path: string): number { let n = 0; for (const _ of readdirSync(path)) n++; return n; }
-/// ```
-fn entry_count(path: &str) -> io::Result<usize> {
     let mut count: usize = 0;
     for entry in std::fs::read_dir(path)? {
         let _entry = entry?;
@@ -150,29 +231,23 @@ fn entry_count(path: &str) -> io::Result<usize> {
 }
 
 /// What:
-///  Sets one soft limit on the running process while keeping its hard limit.
+///  Sets one soft limit on the running process while keeping its hard limit,
+///  and answers the soft limit it set.
 ///  Its siblings are the two limit functions above.
 /// Why:
-///  `prlimit` both reads the current hard limit and writes the new soft limit for another process id.
+///  `prlimit` both reads the current hard limit and writes the new soft limit for another process id,
+///  and the caller proves the server kept the limit this call set.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function setSoftLimit(pid: number, resource: string, limit: number): void { prlimit(pid, resource, limit); }
+/// function setSoftLimit(pid: number, resource: string, limit: number): bigint { return prlimit(pid, resource, limit); }
 /// ```
 fn set_soft_limit(
     pid: u32,
     resource: libc::__rlimit_resource_t,
     limit: u64,
-) -> io::Result<()> {
-    let target: libc::pid_t = match libc::pid_t::try_from(pid) {
-        Ok(value) => value,
-        Err(_) => {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "the server process id does not fit in a process id",
-            ));
-        }
-    };
+) -> io::Result<libc::rlim_t> {
+    let target: libc::pid_t = process_id_to_limit_target(pid)?;
     let mut current = libc::rlimit {
         rlim_cur: 0,
         rlim_max: 0,
@@ -193,7 +268,31 @@ fn set_soft_limit(
     if unsafe { libc::prlimit(target, resource, &raw const wanted, std::ptr::null_mut()) } != 0 {
         return Err(io::Error::last_os_error());
     }
-    return Ok(());
+    return Ok(wanted.rlim_cur);
+}
+
+/// What:
+///  The running server's process id in the type `prlimit` names a process with.
+///  Its siblings are `u32` and `usize`,
+///  which the process id already has.
+/// Why:
+///  Both reading and setting a limit name the server the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function processIdToLimitTarget(pid: number): number { return pid; }
+/// ```
+fn process_id_to_limit_target(pid: u32) -> io::Result<libc::pid_t> {
+    let target: libc::pid_t = match libc::pid_t::try_from(pid) {
+        Ok(value) => value,
+        Err(_) => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "the server process id does not fit in a process id",
+            ));
+        }
+    };
+    return Ok(target);
 }
 
 /// What:
