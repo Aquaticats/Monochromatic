@@ -156,15 +156,6 @@ import androidx.compose.ui.unit.Density
 // ```
 import androidx.compose.ui.unit.Dp
 
-// What:     `import androidx.compose.ui.unit.dp` writes the deck height the crease case passes.
-// Why:      The crease case has no deck, so it passes zero as a dp value.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { dp } from "compose/ui/unit";
-// ```
-import androidx.compose.ui.unit.dp
-
 // What:     `import androidx.compose.ui.unit.DpRect` is one node's placed box in dp.
 // Why:      The cases hold a deck's and a list's bounds from before a message and compare them with the bounds after.
 //
@@ -210,8 +201,6 @@ import dev.monochromatic.musicplayer.core.rightPaneClearance
 import dev.monochromatic.musicplayer.core.trashUndoMessage
 import dev.monochromatic.musicplayer.feedbackDismissDescription
 import dev.monochromatic.musicplayer.feedbackFolderOpenFailed
-import dev.monochromatic.musicplayer.feedbackOverlay
-import dev.monochromatic.musicplayer.feedbackOverlayPlacement
 import dev.monochromatic.musicplayer.folderTriggerContentDescription
 import dev.monochromatic.musicplayer.playerHost
 
@@ -222,6 +211,13 @@ import dev.monochromatic.musicplayer.playerHost
 // ```ts
 // import { expect, beforeEach, test } from "test";
 // ```
+import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowInfoTracker
+import androidx.window.layout.WindowInfoTrackerDecorator
+import androidx.window.layout.WindowLayoutInfo
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -366,13 +362,22 @@ class FeedbackOverlayPlacementWiringTest {
     private fun boundsOf(tag: String): DpRect =
         composeTestRule.onNode(hasTestTag(tag), useUnmergedTree = true).getUnclippedBoundsInRoot()
 
+    /** Bounds of the first placed node that matches [matcher]. */
+    private fun placedBounds(matcher: androidx.compose.ui.test.SemanticsMatcher): DpRect =
+        (composeTestRule.firstOnScreen(matcher)
+            ?: error("no placed node matches $matcher")).getUnclippedBoundsInRoot()
+
     /** The player panel's bounds in the frame on screen. */
-    private fun deckBounds(): DpRect =
-        composeTestRule.onNode(hasOneTagOf(DECK_TAGS), useUnmergedTree = true).getUnclippedBoundsInRoot()
+    private fun deckBounds(): DpRect = placedBounds(hasOneTagOf(DECK_TAGS))
 
     /** The folder names area's bounds in the frame on screen. */
-    private fun folderPickerBounds(): DpRect =
-        composeTestRule.onNode(hasOneTagOf(FOLDER_PICKER_TAGS), useUnmergedTree = true).getUnclippedBoundsInRoot()
+    private fun folderPickerBounds(): DpRect = placedBounds(hasOneTagOf(FOLDER_PICKER_TAGS))
+
+    /** Puts the real platform window tracker back after a case supplied its own fold. */
+    @After
+    fun restoreWindowTracker() {
+        WindowInfoTracker.reset()
+    }
 
     // What:     `private fun assertBoundsEqual(what, before, after)` compares one node's box before and after a show.
     // Why:      D83 forbids a message from resizing the list, the folder browser or the deck, so every edge must stay
@@ -570,25 +575,45 @@ class FeedbackOverlayPlacementWiringTest {
     /** Crease width the Fold reports for its inner display, in physical pixels. */
     private val creasePx: Float = 1_038f
 
-    /** Draws one message placed as on two creased panes. */
+    /** Draws the real window over a vertical crease as wide as the Fold's inner display reports it. */
     private fun showBesideACrease() {
+        /** Pixels per dp of this window. */
+        val density: Float = composeTestRule.density.density
+        /** Half the invented crease width in physical pixels. */
+        val halfPx: Int = (creasePx / 2f).toInt()
+        /** Centre of the window in physical pixels. */
+        val centrePx: Int = (891f * density / 2f).toInt()
+        /** The upright fold the platform reports across the window's middle. */
+        val fold = object : FoldingFeature {
+            override val bounds: android.graphics.Rect =
+                android.graphics.Rect(centrePx - halfPx, 0, centrePx + halfPx, 100)
+            override val isSeparating: Boolean = true
+            override val occlusionType: FoldingFeature.OcclusionType = FoldingFeature.OcclusionType.NONE
+            override val orientation: FoldingFeature.Orientation = FoldingFeature.Orientation.VERTICAL
+            override val state: FoldingFeature.State = FoldingFeature.State.FLAT
+        }
+        /** The one layout report the fake tracker emits. */
+        val layout = WindowLayoutInfo(listOf(fold))
+        WindowInfoTracker.overrideDecorator(object : WindowInfoTrackerDecorator {
+            override fun decorate(tracker: WindowInfoTracker): WindowInfoTracker = object : WindowInfoTracker {
+                override fun windowLayoutInfo(context: Context): Flow<WindowLayoutInfo> = flowOf(layout)
+                override fun windowLayoutInfo(activity: android.app.Activity): Flow<WindowLayoutInfo> = flowOf(layout)
+            }
+        })
+        /** Feedback queue the real window draws. */
+        val feedback = FeedbackHostState()
+        /** Controller over a fake engine, so no audio device is involved. */
+        val controller = PlayerController(ReportingAudioEngine())
+        controller.openLibrary(alpha(count = 8))
         composeTestRule.setContent {
             MaterialTheme {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    feedbackOverlayPlacement(
-                        deckHeightDp = 200.dp,
-                        unfolded = true,
-                        creaseWidthPx = creasePx,
-                    ) {
-                        feedbackOverlay(
-                            messages = listOf(feedbackFolderOpenFailed()),
-                            onDismiss = { },
-                            onAction = { },
-                        )
-                    }
+                    playerHost(controller = controller, feedback = feedback, onChooseFolder = { })
                 }
             }
         }
+        composeTestRule.waitForIdle()
+        composeTestRule.runOnIdle { feedback.showFeedback(feedbackFolderOpenFailed()) }
         composeTestRule.waitForIdle()
     }
 
@@ -602,7 +627,7 @@ class FeedbackOverlayPlacementWiringTest {
             .startDp
         assertTrue("control: the crease asks for more than the ordinary inset", clear > FEEDBACK_EDGE_INSET.value)
         val message: DpRect = boundsOf(FEEDBACK_MESSAGE_TAG)
-        assertEquals("start", window.right.value / 2f + clear, message.left.value, COVER_BOUND_SLACK_DP)
+        assertEquals("start", window.right.value / 2f + clear, message.left.value, 1f)
         assertEquals(
             "bottom",
             (window.bottom - FEEDBACK_EDGE_INSET).value,
