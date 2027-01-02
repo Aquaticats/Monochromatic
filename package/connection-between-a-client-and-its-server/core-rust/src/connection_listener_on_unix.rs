@@ -170,6 +170,32 @@ use crate::connection_on_unix::{
 use crate::lines_written_to_standard_error::write_line;
 
 /// What:
+///     How long the accepting thread waits before asking again for a descriptor.
+/// Why:
+///     The open-the-door helper waits 50 ms after a failed accept
+///     (`package/secret-store/cli/src/starting_programs/limits_of_the_door.rs:87`);
+///     the same pause keeps a retry with no reserve off the processor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RETRY_WITHOUT_A_DESCRIPTOR = 50; // milliseconds
+/// ```
+const RETRY_WITHOUT_A_DESCRIPTOR: std::time::Duration = std::time::Duration::from_millis(50);
+
+/// What:
+///     Whether a handler thread is still running.
+/// Why:
+///     The accepting thread keeps only running handlers to join when it ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const handlerIsRunning = (handler: Worker) => !handler.isFinished;
+/// ```
+fn handler_is_running(handler: &std::thread::JoinHandle<()>) -> bool {
+    return !handler.is_finished();
+}
+
+/// What:
 ///     Counts one running handler and lowers the count when the handler ends,
 ///     also when it panics.
 /// Why:
@@ -514,10 +540,16 @@ impl Listener {
         // `loop` repeats until `break value`, and the loop has that value.
         let outcome = loop {
             // Dropping handles of handlers that already ended keeps the list to the running ones.
-            handlers.retain(|handler| return !handler.is_finished());
+            handlers.retain(handler_is_running);
             // `.accept()` blocks until somebody connects and answers the stream and its address.
             let stream = match socket.accept() {
-                Ok((stream, _)) => stream,
+                Ok((stream, _)) => {
+                    // A spare descriptor may be free again after the accept; take it back as the reserve.
+                    if reserve.is_none() {
+                        reserve = std::fs::File::open("/dev/null").ok();
+                    }
+                    stream
+                }
                 // `raw_os_error` is the kernel's error number behind the failure.
                 Err(error) => match error.raw_os_error() {
                     // A signal or a client that left before it was taken leaves the server as it was.
@@ -526,11 +558,27 @@ impl Listener {
                     Some(libc::EMFILE | libc::ENFILE) => {
                         // Closing the reserved descriptor frees one slot for the next accept.
                         let Some(held) = reserve.take() else {
-                            break Err(error);
+                            // A stop asked with no descriptor left still ends the server at once.
+                            if stop.asked.load(Ordering::SeqCst) {
+                                break Ok(());
+                            }
+                            // With the reserve gone, wait for a descriptor to be free again instead of ending.
+                            write_line(&format!(
+                                "no descriptor is left and the reserved one is gone; asking again after a pause: {error}"
+                            ));
+                            std::thread::sleep(RETRY_WITHOUT_A_DESCRIPTOR);
+                            continue;
                         };
                         drop(held);
                         match socket.accept() {
-                            Ok((stream, _)) => send_answer(&stream, CONNECTION_ANSWER_FULL),
+                            Ok((stream, _)) => {
+                                // A stop asked while no descriptor was left still gets its answer at once.
+                                if stop.asked.load(Ordering::SeqCst) {
+                                    send_answer(&stream, CONNECTION_ANSWER_ENDING);
+                                    break Ok(());
+                                }
+                                send_answer(&stream, CONNECTION_ANSWER_FULL);
+                            }
                             Err(again) => write_line(&format!(
                                 "a reserved descriptor was closed, but the next connection was not taken: {again}"
                             )),
