@@ -74,6 +74,16 @@ const CRATE_B = 'package/b/core';
 const CRATE_C = 'package/c/app';
 
 /**
+ The manifests the check leaves out, changed beside the three crates.
+ */
+const EXCLUDED_MANIFESTS: readonly string[] = [
+  'doc/example/Cargo.toml',
+  'package-paused/example/Cargo.toml',
+  'package-deprecated/example/Cargo.toml',
+  `${CRATE_A}/fixtures/example/Cargo.toml`,
+];
+
+/**
  Cargo's refusal text for a stale lock file, copied from
  `package/linter/monochromatic-lint/doc/cargo-offline-failure-answers-2026-11-28/stale-lock-file.stderr`.
  */
@@ -102,10 +112,10 @@ const STAND_IN_CARGO = `${[
   '  if [ "$previous" = "--manifest-path" ]; then manifest="$argument"; fi',
   '  previous="$argument"',
   'done',
-  'case " ${STAND_IN_STALE_MANIFESTS:-} " in',
+  `case " \${STAND_IN_STALE_MANIFESTS:-} " in`,
   String.raw`  *" $manifest "*) printf "%s" "$STAND_IN_STALE_STDERR" >&2; exit "$STAND_IN_CARGO_FAILURE_STATUS" ;;`,
   'esac',
-  'case " ${STAND_IN_COLD_MANIFESTS:-} " in',
+  `case " \${STAND_IN_COLD_MANIFESTS:-} " in`,
   String.raw`  *" $manifest "*) printf "%s" "$STAND_IN_COLD_STDERR" >&2; exit "$STAND_IN_CARGO_FAILURE_STATUS" ;;`,
   'esac',
   'exit 0',
@@ -261,12 +271,7 @@ async function fixtureOf(folder: string,): Promise<{
     path: `${CRATE_C}/Cargo.lock`,
     text: 'version = 4\n',
   },);
-  for (const excluded of [
-    'doc/example/Cargo.toml',
-    'package-paused/example/Cargo.toml',
-    'package-deprecated/example/Cargo.toml',
-    `${CRATE_A}/fixtures/example/Cargo.toml`,
-  ]) {
+  await Promise.all(EXCLUDED_MANIFESTS.map(async function writes(excluded,) {
     await writeFixtureFile({
       root: repo,
       path: excluded,
@@ -277,7 +282,7 @@ async function fixtureOf(folder: string,): Promise<{
       path: excluded.replace('Cargo.toml', 'Cargo.lock',),
       text: 'version = 4\n',
     },);
-  }
+  },),);
   fixtureGit({ repo, environment, args: ['init', '--quiet', '--initial-branch=main', '.'], },);
   fixtureGit({ repo, environment, args: ['add', '--all',], },);
   fixtureGit({ repo, environment, args: ['commit', '--quiet', '--message', 'base',], },);
@@ -287,18 +292,13 @@ async function fixtureOf(folder: string,): Promise<{
     path: `${CRATE_A}/Cargo.toml`,
     text: '[package]\nname = "made-up-a"\nversion = "0.1.0"\nedition = "2024"\n\n[dependencies]\nadded = "1"\n\n[workspace]\n',
   },);
-  for (const excluded of [
-    'doc/example/Cargo.toml',
-    'package-paused/example/Cargo.toml',
-    'package-deprecated/example/Cargo.toml',
-    `${CRATE_A}/fixtures/example/Cargo.toml`,
-  ]) {
+  await Promise.all(EXCLUDED_MANIFESTS.map(async function writes(excluded,) {
     await writeFixtureFile({
       root: repo,
       path: excluded,
       text: '[package]\nname = "excluded"\nversion = "0.1.0"\nedition = "2024"\n\n[dependencies]\nadded = "1"\n\n[workspace]\n',
     },);
-  }
+  },),);
   fixtureGit({ repo, environment, args: ['add', '--all',], },);
   fixtureGit({ repo, environment, args: ['commit', '--quiet', '--message', 'changed',], },);
   return {
