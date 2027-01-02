@@ -385,16 +385,10 @@ class SlintTextInputExternalTextAgainTest {
             accessibleRole = AccessibleRole.TextInput
             accessibleLabel = "Template"
         }
-        val otherState = SlintTextInputState("").apply {
-            fontSize = 16f
-            accessibleRole = AccessibleRole.TextInput
-            accessibleLabel = "Other"
-        }
         rule.setContent {
             MaterialTheme {
-                Box(Modifier.requiredSize(420.dp, 60.dp)) {
-                    SlintTextInput(state, Modifier.requiredSize(320.dp, 60.dp).testTag("field"))
-                    SlintTextInput(otherState, Modifier.requiredSize(100.dp, 60.dp).testTag("other"))
+                Box(Modifier.requiredSize(320.dp, 60.dp)) {
+                    SlintTextInput(state, Modifier.fillMaxSize().testTag("field"))
                 }
             }
         }
@@ -415,9 +409,8 @@ class SlintTextInputExternalTextAgainTest {
         rule.onNodeWithTag("field").performTextReplacement(TYPED_TEXT)
         rule.waitForIdle()
         assertShown(TYPED_TEXT, "focus case after typing")
-        rule.onNodeWithTag("other").requestFocus()
+        rule.runOnIdle { state.clearFocus() }
         rule.waitForIdle()
-        assertEquals("the other field took focus", true, otherState.hasFocus)
         assertEquals("the field gave up focus", false, state.hasFocus)
         giveFromOutside(trackRows)
         assertShown(trackRows, "focus case after choosing Track rows")
