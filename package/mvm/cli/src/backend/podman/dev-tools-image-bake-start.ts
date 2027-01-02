@@ -73,8 +73,6 @@ const SUBJECT = 'the Podman dev-tools image build';
  One line a create logs when no dev-tools Podman image stands, naming the plain
  image it uses and whether the background build started.
 
- @param expiredImage - newest standing dev-tools image older than a day, when one stands
-
  @param root - folder holding the caller's lock
 
  @param started - whether the background build unit started
@@ -91,13 +89,11 @@ const SUBJECT = 'the Podman dev-tools image build';
  ```
  */
 export function podmanImagePlainFallbackLine({
-  expiredImage,
   plainImage = PODMAN_BASE_IMAGE,
   root,
   started,
   unitName = PODMAN_DEV_TOOLS_BAKE_UNIT,
 }: {
-  readonly expiredImage?: string;
   readonly root: string;
   readonly started: boolean;
   readonly plainImage?: string;
@@ -106,11 +102,48 @@ export function podmanImagePlainFallbackLine({
   /**
    What the line says about the plain image.
    */
-  const head = (expiredImage === undefined)
-    ? `no dev-tools Podman image stands for ${root}, so this create uses the plain image ${plainImage}`
-    : `the dev-tools Podman image ${expiredImage} is older than a day, so this create uses the plain image ${plainImage}`;
+  const head = `no dev-tools Podman image stands for ${root}, so this create uses the plain image ${plainImage}`;
   return started
     ? `${head} and started a dev-tools image build in the background unit ${unitName}.service`
+    : `${head}; the dev-tools image build could not start`;
+}
+
+/**
+ One line a create logs when it uses a dev-tools Podman image older than a day,
+ saying how old it is and whether a fresh build started beside it.
+
+ @param ageWords - how old the image is, such as "1 day old"
+
+ @param image - image reference the create uses
+
+ @param started - whether the background build unit started
+
+ @param unitName - unit name of the background build, the Ubuntu one when absent
+
+ @returns one line with no newline
+
+ @example
+ ```ts
+ podmanImageAgedLine({ ageWords: '1 day old', image: 'localhost/mvm-dev-tools:abc', started: true });
+ ```
+ */
+export function podmanImageAgedLine({
+  ageWords,
+  image,
+  started,
+  unitName = PODMAN_DEV_TOOLS_BAKE_UNIT,
+}: {
+  readonly ageWords: string;
+  readonly image: string;
+  readonly started: boolean;
+  readonly unitName?: string;
+},): string {
+  /**
+   What the line says about the image.
+   */
+  const head = `the dev-tools Podman image ${image} is ${ageWords}`;
+  return started
+    ? `${head}, so a new dev-tools image is being built in the background unit ${unitName}.service`
     : `${head}; the dev-tools image build could not start`;
 }
 

@@ -153,13 +153,11 @@ async function failuresOf({
  @param spec - dev-tools image of this computer's level
  */
 async function renewBakedTemplate({
-  nowMs,
   onlyWhatChanged,
   outcomes,
   rl,
   spec,
 }: {
-  readonly nowMs: number;
   readonly onlyWhatChanged: boolean;
   readonly outcomes: Map<string, Promise<ImageRenewalOutcome>>;
   readonly rl: RenewalLogger;
@@ -172,17 +170,13 @@ async function renewBakedTemplate({
   if (onlyWhatChanged) {
     await renewOneImageOnlyWhatChanged({
       name: CACHYOS_IMAGE_NAME,
-      nowMs,
       outcomes,
       rl,
       spec,
     },);
     return;
   }
-  await refreshTemplate({
-    nowMs,
-    spec,
-  },);
+  await refreshTemplate({ spec, },);
 }
 
 /**
@@ -193,8 +187,6 @@ async function renewBakedTemplate({
  @param arch - host architecture in `process.arch` spelling; defaults to this process's
 
  @param names - CachyOS images this update renews
-
- @param nowMs - current clock reading, in milliseconds since the Unix epoch
 
  @param onlyWhatChanged - whether to renew only what changed
 
@@ -209,12 +201,10 @@ async function renewBakedTemplate({
 export async function renewTheCachyosImagesOfAnUpdate({
   arch = process.arch,
   names,
-  nowMs = Date.now(),
   onlyWhatChanged,
 }: {
   readonly arch?: string;
   readonly names: readonly CachyosImageName[];
-  readonly nowMs?: number;
   readonly onlyWhatChanged: boolean;
 },): Promise<void> {
   /**
@@ -298,17 +288,13 @@ export async function renewTheCachyosImagesOfAnUpdate({
         if (onlyWhatChanged) {
           await renewOneImageOnlyWhatChanged({
             name: PLAIN_CACHYOS_IMAGE_NAME,
-            nowMs,
             outcomes,
             rl,
             spec: plainSpec,
           },);
           return;
         }
-        await refreshTemplate({
-          nowMs,
-          spec: plainSpec,
-        },);
+        await refreshTemplate({ spec: plainSpec, },);
       },
       rl,
       what: `${PLAIN_CACHYOS_IMAGE_NAME} template`,
@@ -321,7 +307,6 @@ export async function renewTheCachyosImagesOfAnUpdate({
     ? await failuresOf({
       renew: async function renewDevToolsTemplate() {
         await renewBakedTemplate({
-          nowMs,
           onlyWhatChanged,
           outcomes,
           rl,

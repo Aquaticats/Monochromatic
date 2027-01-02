@@ -451,7 +451,7 @@ await describe({
             builds: [],
             containers: [],
             images: [{
-              Created: Math.floor(Date.now() / 1_000),
+              Created: 1,
               RepoTags: [`${PODMAN_DEV_TOOLS_IMAGE_NAME}:${(await devToolsRecipeOf({ root: LOCK_ROOT, },)).digest}`,],
             },],
           },),

@@ -32,7 +32,6 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
-import { MS_PER_HOUR, } from '@monochromatic-dev/const-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
@@ -936,7 +935,7 @@ await describe({
           },
         },),
         it({
-          name: 'renews the Ubuntu dev-tools template once it is half a day old even when its base image and recipe stand still',
+          name: 'leaves a dev-tools template older than a day when its base image and recipe stand still',
           fn: async ctx => {
             await resetWorld();
             /**
@@ -963,19 +962,11 @@ await describe({
               system: 'ubuntu',
             },);
             /**
-             Clock reading the update judges the template by.
-             */
-            const nowMs = Date.parse('2027-01-02T00:00:00.000Z',);
-            /**
-             Moment thirteen hours before that reading, before a whole day.
-             */
-            const bakedMoment = new Date(nowMs - (13 * MS_PER_HOUR),);
-            /**
-             Standing dev-tools template the update must renew before it is a day old.
+             Standing dev-tools template older than a day.
              */
             const oldTemplate = join(
               IMAGES_DIR,
-              `template-ubuntu-${stampOf(bakedMoment,)}-${digest}.qcow2`,
+              `template-ubuntu-2020-01-01T00-00-00.000Z-${digest}.qcow2`,
             );
             await writeFile(
               oldTemplate,
@@ -984,7 +975,7 @@ await describe({
             await writeTemplateBakeRecord({
               record: {
                 bakeRecipeDigest: digest,
-                bakedAt: bakedMoment.toISOString(),
+                bakedAt: '2020-01-01T00:00:00.000Z',
                 baseImageDigest: sha256Of(before,),
                 version: TEMPLATE_BAKE_RECORD_VERSION,
               },
@@ -999,17 +990,15 @@ await describe({
               .callsFake(fetched.fetch,);
             await using _only = await onlyImages('ubuntu',);
 
-            await update({ nowMs, onlyWhatChanged: true, },);
+            await update({ onlyWhatChanged: true, },);
 
-            expect(await conversionsRan(),).toBe(1,);
+            expect(await conversionsRan(),).toBe(0,);
             /**
-             Dev-tools templates standing after the renewal.
+             Dev-tools templates standing after the update.
              */
             const installed = await installedFixedImageTemplates(UBUNTU,);
             expect(installed,).toHaveLength(1,);
-            expect(installed[0]?.path,).not.toBe(oldTemplate,);
-            if (installed[0] !== undefined)
-              expect(await contentOf(installed[0].path,),).toBe(WHOLE_TEMPLATE,);
+            expect(installed[0]?.path,).toBe(oldTemplate,);
           },
         },),
         it({

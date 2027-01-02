@@ -9,8 +9,8 @@ import { rm, } from 'node:fs/promises';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
+  localDevToolsImageAgeWords,
   localDevToolsImageIsTooOld,
-  localDevToolsImageNeedsNightlyRenewal,
 } from '../../local-dev-tools-image-age.ts';
 import { MS_PER_SECOND, } from '@monochromatic-dev/const-core/ts';
 import { IMAGES_DIR, } from '../../config.ts';
@@ -34,6 +34,7 @@ import {
 } from './dev-tools-image.ts';
 import {
   podmanDevToolsBakeUnitOf,
+  podmanImageAgedLine,
   podmanImagePlainFallbackLine,
   startPodmanDevToolsImageBake,
 } from './dev-tools-image-bake-start.ts';
@@ -162,18 +163,9 @@ export async function ensureDefaultPodmanImage({
    */
   const existing = await listPodmanDevToolsImages(system,);
   /**
-   Dev-tools images under a day old, newest first.
+   The newest existing image, absent when none is built.
    */
-  const fresh = existing.filter(function freshImage(entry,) {
-    return !localDevToolsImageIsTooOld({
-      madeAtMs: (entry.created * MS_PER_SECOND),
-      nowMs,
-    },);
-  },);
-  /**
-   The newest fresh image, absent when none is usable.
-   */
-  const [newest] = fresh;
+  const [newest] = existing;
   if (newest !== undefined) {
     /**
      Digest the chosen image's reference carries.
@@ -196,6 +188,32 @@ export async function ensureDefaultPodmanImage({
       templateReleases,
       what: 'image',
     },),);
+    /**
+     Moment the chosen image was made.
+     */
+    const madeAtMs = newest.created * MS_PER_SECOND;
+    if (localDevToolsImageIsTooOld({
+      madeAtMs,
+      nowMs,
+    },)) {
+      /**
+       Whether the background build unit started.
+       */
+      const started = await startPodmanDevToolsImageBake({
+        rl,
+        root,
+        system,
+      },);
+      rl.info(podmanImageAgedLine({
+        ageWords: localDevToolsImageAgeWords({
+          madeAtMs,
+          nowMs,
+        },),
+        image: newest.reference,
+        started,
+        unitName: podmanDevToolsBakeUnitOf(system,),
+      },),);
+    }
     return newest.reference;
   }
   /**
@@ -210,12 +228,7 @@ export async function ensureDefaultPodmanImage({
    Plain image this create uses while the bake runs, or when no bake could start.
    */
   const fallback = await plainImage();
-  /**
-   Newest standing dev-tools image, present only when one stands.
-   */
-  const [oldest] = existing;
   rl.info(podmanImagePlainFallbackLine({
-    ...((oldest === undefined) ? {} : { expiredImage: oldest.reference, }),
     plainImage: fallback,
     root,
     started,
@@ -373,8 +386,6 @@ async function podmanImageInUse(reference: string,): Promise<boolean> {
 
  @param system - system whose image to renew, Ubuntu when omitted
 
- @param nowMs - current clock reading, in milliseconds since the Unix epoch
-
  @returns the current image reference, or the plain one when no lock is found
 
  @throws Error when the lock cannot be read, listing fails, or a build fails
@@ -385,10 +396,8 @@ async function podmanImageInUse(reference: string,): Promise<boolean> {
  ```
  */
 export async function updatePodmanDevToolsImage({
-  nowMs = Date.now(),
   system = 'ubuntu',
 }: {
-  readonly nowMs?: number;
   readonly system?: DevToolsSystem;
 } = {},): Promise<string> {
   /**
@@ -429,20 +438,11 @@ export async function updatePodmanDevToolsImage({
    Dev-tools images already built for this system.
    */
   const before = await listPodmanDevToolsImages(system,);
-  /**
-   Standing entry of the current reference, when one stands.
-   */
-  const currentEntry = before.find(function isCurrent(entry,) {
+  if (!before.some(function isCurrent(entry,) {
     return entry.reference === currentReference;
-  },);
-  if ((currentEntry === undefined)
-    || localDevToolsImageNeedsNightlyRenewal({
-      madeAtMs: (currentEntry.created * MS_PER_SECOND),
-      nowMs,
-    },)) {
+  },)) {
     rl.info(`building podman dev-tools image ${currentReference}`,);
     await ensurePodmanDevToolsImage({
-      rebuild: currentEntry !== undefined,
       root,
       system,
     },);

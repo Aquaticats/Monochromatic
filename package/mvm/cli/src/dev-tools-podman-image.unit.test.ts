@@ -550,7 +550,7 @@ await describe({
       },
     },),
     it({
-      name: 'uses the plain image and starts a bake when only a dev-tools image older than a day stands',
+      name: 'uses a dev-tools image older than a day, says how old it is, and starts a bake',
       fn: async ctx => {
         await writeFakeState({},);
         await writeFile(join(PODMAN_STATE, 'calls.jsonl',), '',);
@@ -578,10 +578,10 @@ await describe({
           .callsFake(function capture(message: unknown,): void {
             logged.push(String(message,),);
           },);
-        expect(await ensureDefaultPodmanImage({ nowMs, },),).toBe(PODMAN_BASE_IMAGE,);
-        expect(logged.some(function namesExpired(line,) {
-          return line.includes(current,) && line.includes('older than a day',);
-        },),).toBe(true,);
+        expect(await ensureDefaultPodmanImage({ nowMs, },),).toBe(current,);
+        expect(logged.filter(function namesAge(line,) {
+          return line.includes(current,) && line.includes('1 day old');
+        },),).toHaveLength(1,);
         expect(
           (await podmanCalls()).filter(function build(args,) {
             return args[0] === 'build';
@@ -595,7 +595,7 @@ await describe({
       },
     },),
     it({
-      name: 'renews a current dev-tools image on the nightly update before it is a day old, and leaves a fresh one',
+      name: 'leaves a current dev-tools image older than a day when the nightly update finds nothing changed',
       fn: async () => {
         await writeFakeState({},);
         await writeFile(join(PODMAN_STATE, 'calls.jsonl',), '',);
@@ -604,34 +604,13 @@ await describe({
          */
         const recipe = await devToolsRecipeOf({ root: LOCK_ROOT, },);
         const current = `${PODMAN_DEV_TOOLS_IMAGE_NAME}:${recipe.digest}`;
-        /**
-         Clock reading the update judges the image by.
-         */
-        const nowMs = Date.parse('2027-01-02T00:00:00.000Z',);
-        /**
-         Creation time of an image made thirteen hours before that reading.
-         */
-        const agedCreated = Math.floor((nowMs - (13 * MS_PER_HOUR)) / 1_000,);
         await writeFakeState({
           images: [{
-            Created: agedCreated,
+            Created: Math.floor((Date.now() - (2 * 24 * MS_PER_HOUR)) / 1_000,),
             RepoTags: [current,],
           },],
         },);
-        expect(await updatePodmanDevToolsImage({ nowMs, },),).toBe(current,);
-        expect(
-          (await podmanCalls()).filter(function build(args,) {
-            return args[0] === 'build';
-          },).length,
-        ).toBe(1,);
-        await writeFile(join(PODMAN_STATE, 'calls.jsonl',), '',);
-        await writeFakeState({
-          images: [{
-            Created: Math.floor((nowMs - MS_PER_HOUR) / 1_000,),
-            RepoTags: [current,],
-          },],
-        },);
-        expect(await updatePodmanDevToolsImage({ nowMs, },),).toBe(current,);
+        expect(await updatePodmanDevToolsImage(),).toBe(current,);
         expect(
           (await podmanCalls()).filter(function build(args,) {
             return args[0] === 'build';

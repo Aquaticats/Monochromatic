@@ -49,18 +49,14 @@ import { plainWindowsSpecOf, } from './windows-dev-tools-template-definition.ts'
  @param rl - logger to report through
 
  @param outcomes - this update's shared base image outcomes
-
- @param nowMs - current clock reading, in milliseconds since the Unix epoch
  */
 async function renewWindowsDevToolsLayer({
   name,
-  nowMs,
   outcomes,
   rl,
   spec,
 }: {
   readonly name: string;
-  readonly nowMs: number;
   readonly outcomes: Map<string, Promise<ImageRenewalOutcome>>;
   readonly rl: InfoLogger;
   readonly spec: WindowsImageSpec;
@@ -94,7 +90,7 @@ async function renewWindowsDevToolsLayer({
   const freshness = await plainTemplateFreshness({
     baseImageDigest,
     baseImageDownloaded: renewal.downloaded,
-    nowMs,
+    nowMs: Date.now(),
     spec: plainSpec,
   },);
   /**
@@ -113,10 +109,7 @@ async function renewWindowsDevToolsLayer({
   }
   else if (freshness.state === 'stale') {
     rl.info(`${name}: plain Windows template is stale or reached its renewal age, renewing it`,);
-    await refreshTemplate({
-      nowMs,
-      spec: plainSpec,
-    },);
+    await refreshTemplate({ spec: plainSpec, },);
   }
   /**
    Path of the kept or newly baked dev-tools layer template.
@@ -137,18 +130,14 @@ async function renewWindowsDevToolsLayer({
  @param rl - logger to report through
 
  @param outcomes - this update's shared base image outcomes
-
- @param nowMs - current clock reading, in milliseconds since the Unix epoch
  */
 async function renewPlainImage({
   name,
-  nowMs,
   outcomes,
   rl,
   spec,
 }: {
   readonly name: string;
-  readonly nowMs: number;
   readonly outcomes: Map<string, Promise<ImageRenewalOutcome>>;
   readonly rl: InfoLogger;
   readonly spec: FixedImageSpec;
@@ -179,7 +168,7 @@ async function renewPlainImage({
   const freshness = await plainTemplateFreshness({
     baseImageDigest,
     baseImageDownloaded: renewal.downloaded,
-    nowMs,
+    nowMs: Date.now(),
     spec,
   },);
   /**
@@ -205,10 +194,7 @@ async function renewPlainImage({
   /**
    Path of the newly baked template.
    */
-  const templatePath = await refreshTemplate({
-    nowMs,
-    spec,
-  },);
+  const templatePath = await refreshTemplate({ spec, },);
   rl.info(`${name}: template renewed at ${templatePath}`,);
 }
 
@@ -224,18 +210,14 @@ async function renewPlainImage({
  @param rl - logger to report through
 
  @param outcomes - this update's shared base image outcomes
-
- @param nowMs - current clock reading, in milliseconds since the Unix epoch
  */
 async function renewLinuxDevTools({
   name,
-  nowMs,
   outcomes,
   rl,
   spec,
 }: {
   readonly name: string;
-  readonly nowMs: number;
   readonly outcomes: Map<string, Promise<ImageRenewalOutcome>>;
   readonly rl: InfoLogger;
   readonly spec: LinuxImageSpec;
@@ -266,7 +248,7 @@ async function renewLinuxDevTools({
     const freshness = await plainTemplateFreshness({
       baseImageDigest,
       baseImageDownloaded: renewal.downloaded,
-      nowMs,
+      nowMs: Date.now(),
       spec: choice.spec,
     },);
     /**
@@ -287,10 +269,7 @@ async function renewLinuxDevTools({
     /**
      Path of the newly baked plain fallback template.
      */
-    const templatePath = await refreshTemplate({
-      nowMs,
-      spec,
-    },);
+    const templatePath = await refreshTemplate({ spec, },);
     rl.info(`${name}: template renewed at ${templatePath}`,);
     return;
   }
@@ -304,7 +283,6 @@ async function renewLinuxDevTools({
   const freshness = await devToolsLinuxTemplateFreshness({
     baseImageDigest,
     baseImageDownloaded: renewal.downloaded,
-    nowMs,
     recipeDigest,
     spec,
   },);
@@ -326,7 +304,6 @@ async function renewLinuxDevTools({
    */
   const templatePath = await refreshTemplate({
     force: true,
-    nowMs,
     spec,
   },);
   rl.info(`${name}: template renewed at ${templatePath}`,);
@@ -351,8 +328,6 @@ async function renewLinuxDevTools({
 
  @param outcomes - this update's shared base image outcomes
 
- @param nowMs - current clock reading, in milliseconds since the Unix epoch
-
  @example
  ```ts
  await renewOneImageOnlyWhatChanged({ name: 'alpine', spec: IMAGES.alpine, rl, outcomes });
@@ -360,13 +335,11 @@ async function renewLinuxDevTools({
  */
 export async function renewOneImageOnlyWhatChanged({
   name,
-  nowMs = Date.now(),
   outcomes,
   rl,
   spec,
 }: {
   readonly name: string;
-  readonly nowMs?: number;
   readonly outcomes: Map<string, Promise<ImageRenewalOutcome>>;
   readonly rl: InfoLogger;
   readonly spec: FixedImageSpec;
@@ -374,7 +347,6 @@ export async function renewOneImageOnlyWhatChanged({
   if ((spec.osFamily === 'windows') && (spec.devToolsLayer === true)) {
     await renewWindowsDevToolsLayer({
       name,
-      nowMs,
       outcomes,
       rl,
       spec,
@@ -384,7 +356,6 @@ export async function renewOneImageOnlyWhatChanged({
   if ((spec.osFamily === 'linux') && isDevToolsImage(spec,)) {
     await renewLinuxDevTools({
       name,
-      nowMs,
       outcomes,
       rl,
       spec,
@@ -393,7 +364,6 @@ export async function renewOneImageOnlyWhatChanged({
   }
   await renewPlainImage({
     name,
-    nowMs,
     outcomes,
     rl,
     spec,

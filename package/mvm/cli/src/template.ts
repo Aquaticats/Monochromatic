@@ -13,6 +13,7 @@ import {
   noLockPlainTemplateNoteOf,
 } from './dev-tools-image.ts';
 import {
+  devToolsAgedTemplateLine,
   devToolsOtherRecipeLine,
   devToolsPlainFallbackLine,
   startDevToolsTemplateBake,
@@ -35,9 +36,8 @@ import {
 } from './fixed-image-templates.ts';
 import { removeOldFixedImageTemplates, } from './fixed-image-template-removal.ts';
 import {
-  devToolsTemplateIsTooOld,
-  freshDevToolsTemplates,
-} from './local-dev-tools-template-choice.ts';
+  localDevToolsTemplateAge,
+} from './local-dev-tools-image-age.ts';
 import { moveImagesIntoTheCacheFolder, } from './move-images-into-the-cache-folder.ts';
 import {
   NO_RECIPE_DIGEST,
@@ -171,15 +171,22 @@ export async function ensureTemplateAt({
      */
     const templates = await installedFixedImageTemplates(spec,);
     /**
-     Fresh standing templates with the digest each name carries and the newest one older than a day.
+     Standing templates with the recipe digest each name carries.
      */
-    const {
-      expiredTemplatePath,
-      images,
-    } = await freshDevToolsTemplates({
-      nowMs,
-      spec,
-      templates,
+    const images = templates.flatMap(function templateWithDigest(template,) {
+      /**
+       Recipe digest the template's name carries.
+       */
+      const templateDigest = devToolsDigestOfTemplateName({
+        name: template.name,
+        spec,
+      },);
+      return ((typeof templateDigest) === 'string')
+        ? [{
+          digest: templateDigest,
+          path: template.path,
+        },]
+        : [];
     },);
     /**
      Template this create boots and whether a bake starts beside it.
@@ -205,39 +212,49 @@ export async function ensureTemplateAt({
         templatePath: chosen.path,
         templateReleases,
       },),);
-      if (offMain) {
-        if (startBake) {
-          rl.info(devToolsOtherRecipeLine({
-            offMain,
-            root,
-            started: false,
-            system,
-            templatePath: chosen.path,
-          },),);
-        }
-      }
-      else if (startBake) {
+      /**
+       Age of the chosen template and whether it is older than a day.
+       */
+      const {
+        ageWords,
+        tooOld,
+      } = await localDevToolsTemplateAge({
+        nowMs,
+        templatePath: chosen.path,
+      },);
+      if (startBake || tooOld) {
         /**
          Whether an earlier bake of this recipe failed and is not tried again.
          */
-        const failedBefore = (await readDevToolsTemplateBakeFailedDigest({ system, },)) === digest;
+        const failedBefore = (!offMain) && ((await readDevToolsTemplateBakeFailedDigest({ system, },)) === digest);
         /**
          Whether the background dev-tools bake unit started.
          */
-        const started = failedBefore
+        const started = (failedBefore || offMain)
           ? false
           : await startDevToolsTemplateBake({
             rl,
             root,
             system,
           },);
-        rl.info(devToolsOtherRecipeLine({
-          failedBefore,
-          root,
-          started,
-          system,
-          templatePath: chosen.path,
-        },),);
+        rl.info(startBake
+          ? devToolsOtherRecipeLine({
+            ...(tooOld ? { ageWords, } : {}),
+            failedBefore,
+            offMain,
+            root,
+            started,
+            system,
+            templatePath: chosen.path,
+          },)
+          : devToolsAgedTemplateLine({
+            ageWords,
+            failedBefore,
+            offMain,
+            started,
+            system,
+            templatePath: chosen.path,
+          },),);
       }
       return chosen.path;
     }
@@ -269,7 +286,6 @@ export async function ensureTemplateAt({
       root,
       started,
       system,
-      ...(expiredTemplatePath === undefined ? {} : { expiredTemplatePath, }),
     },),);
     return plainPath;
   }
@@ -359,8 +375,6 @@ async function plainTemplateFor({
  @param force - bake a dev-tools template even when its name already carries
  the current recipe digest, because its base image changed
  
- @param nowMs - current clock reading, in milliseconds since the Unix epoch
- 
  @returns Absolute path to the new dated template qcow2 image
  
  @throws Error when template creation fails, leaving any cached template whole
@@ -373,11 +387,9 @@ async function plainTemplateFor({
 export async function refreshTemplate(
   {
     force = false,
-    nowMs = Date.now(),
     spec,
   }: {
     readonly force?: boolean;
-    readonly nowMs?: number;
     readonly spec: FixedImageSpec;
   },
 ): Promise<string> {
@@ -442,11 +454,7 @@ export async function refreshTemplate(
       },);
       if ((!force)
         && (newestDigest !== NO_DEV_TOOLS_DIGEST)
-        && (newestDigest === recipeDigest)
-        && (!(await devToolsTemplateIsTooOld({
-          nowMs,
-          templatePath: newest,
-        },)))) {
+        && (newestDigest === recipeDigest)) {
         rl.info(`template ${newest} already holds dev-tools digest ${recipeDigest}, so update leaves it`,);
         await removeOldFixedImageTemplates({
           keepPath: newest,

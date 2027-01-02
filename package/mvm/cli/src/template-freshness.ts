@@ -17,9 +17,6 @@ import {
   NO_DEV_TOOLS_DIGEST,
   NO_FIXED_IMAGE_TEMPLATE,
 } from './fixed-image-templates.ts';
-import {
-  localDevToolsImageNeedsNightlyRenewal,
-} from './local-dev-tools-image-age.ts';
 import { plainTemplateBakeRecipeDigest, } from './plain-template-recipe.ts';
 import type {
   FixedImageSpec,
@@ -191,25 +188,21 @@ export async function plainTemplateFreshness({
 
  @param recipeDigest - digest of the dev-tools recipe the lock names
 
- @param nowMs - current clock reading, in milliseconds since the Unix epoch
-
  @returns the freshness answer with the newest template path when one stands
 
  @example
  ```ts
- const freshness = await devToolsLinuxTemplateFreshness({ baseImageDownloaded: false, spec, baseImageDigest: digest, nowMs: Date.now(), recipeDigest });
+ const freshness = await devToolsLinuxTemplateFreshness({ baseImageDownloaded: false, spec, baseImageDigest: digest, recipeDigest });
  ```
  */
 export async function devToolsLinuxTemplateFreshness({
   baseImageDigest,
   baseImageDownloaded,
-  nowMs = Date.now(),
   recipeDigest,
   spec,
 }: {
   readonly baseImageDigest: string;
   readonly baseImageDownloaded: boolean;
-  readonly nowMs?: number;
   readonly recipeDigest: string;
   readonly spec: LinuxImageSpec;
 },): Promise<TemplateFreshness> {
@@ -242,22 +235,6 @@ export async function devToolsLinuxTemplateFreshness({
         baseImageDigest,
         record,
       },))))
-    return {
-      record,
-      state: 'stale',
-      templatePath,
-    };
-  /**
-   Moment the newest dev-tools template was baked.
-   */
-  const bakedAtMs = await templateBakedAtMs({
-    record,
-    templatePath,
-  },);
-  if (localDevToolsImageNeedsNightlyRenewal({
-    madeAtMs: bakedAtMs,
-    nowMs,
-  },))
     return {
       record,
       state: 'stale',

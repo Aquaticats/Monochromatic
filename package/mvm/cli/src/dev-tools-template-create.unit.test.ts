@@ -46,6 +46,10 @@ import {
 
 import type { LinuxImageSpec, } from '../dist/final/node/index.mjs';
 import { installCompiledProgramBuilder, } from './fixture.compiled-program-builder.ts';
+import {
+  CLAIM_DELAY_ENV,
+  STARTS_TO_MEET_ENV,
+} from './fixture.fake-systemd-run.ts';
 import { it, } from './fixture.test-limits.ts';
 import { STAND_IN_RUNTIME, } from './fixture.stand-in-runtime.ts';
 
@@ -74,6 +78,7 @@ await installCompiledProgramBuilder({ home, },);
 const {
   createSandbox,
   fakeVirshEnv,
+  installFakeSystemdRun,
   runCli,
   templateSession,
   writeExecutable,
@@ -490,9 +495,11 @@ async function seedBaseImage(ctx: TestContext,): Promise<void> {
   await writeFile(join(home, 'cache', 'mvm', 'images', 'resolute-server-cloudimg-amd64.img',), BASE_IMAGE,);
 }
 
+const SIMPLE_SYSTEMD_RUN_BODY = `const { appendFileSync } = require('node:fs');
+appendFileSync(${JSON.stringify(join(home, 'systemd-run-calls.jsonl',),)}, JSON.stringify(process.argv.slice(2)) + '\\n');`;
+
 await writeExecutable({
-  body: `const { appendFileSync } = require('node:fs');
-appendFileSync(${JSON.stringify(join(home, 'systemd-run-calls.jsonl',),)}, JSON.stringify(process.argv.slice(2)) + '\\n');`,
+  body: SIMPLE_SYSTEMD_RUN_BODY,
   name: 'systemd-run',
   sandbox: session,
 },);
@@ -566,15 +573,15 @@ await describe({
       },
     },),
     it({
-      name: 'uses the plain template and starts a bake when only a dev-tools template older than a day stands',
+      name: 'uses a dev-tools template older than a day, says how old it is, and starts a bake',
       fn: async ctx => {
         await seedBaseImage(ctx,);
-        await writeScenario('create-expired-dev-tools',);
+        await writeScenario('create-aged-dev-tools',);
         await writeQemuImg();
         /**
          Lock root the create reads.
          */
-        const lockRoot = await writeLockRoot('lock-expired-dev-tools',);
+        const lockRoot = await writeLockRoot('lock-aged-dev-tools',);
         process.env.MVM_DEV_TOOLS_LOCK_ROOT = lockRoot;
         /**
          Recipe choice the lock root names.
@@ -595,22 +602,22 @@ await describe({
         },);
         await rm(join(home, 'systemd-run-calls.jsonl',), { force: true, },);
         /**
+         Lines the create logged.
+         */
+        const logged: string[] = [];
+        ctx.sinon.stub(console, 'info',)
+          .callsFake(function capture(message: unknown,): void {
+            logged.push(String(message,),);
+          },);
+        /**
          Template path the create chose.
          */
         const chosen = await ensureTemplateAt({ nowMs, spec: devToolsUbuntuSpec(), },);
-        expect(chosen,).not.toBe(standing,);
+        expect(chosen,).toBe(standing,);
         expect(await readFile(standing, 'utf8',),).toBe(WHOLE_TEMPLATE,);
-        /**
-         One line the create logs about the template older than a day.
-         */
-        const line = devToolsPlainFallbackLine({
-          expiredTemplatePath: standing,
-          plainTemplatePath: chosen,
-          root: lockRoot,
-          started: true,
-        },);
-        expect(line,).toContain(standing,);
-        expect(line,).toContain('older than a day',);
+        expect(logged.filter(function namesAge(line,) {
+          return line.includes(standing,) && line.includes('1 day old');
+        },),).toHaveLength(1,);
         /**
          Recorded systemd-run unit start.
          */
@@ -619,8 +626,6 @@ await describe({
           unitName: 'mvm-libvirt-dev-tools-template-bake',
         },);
         expect(call,).toContain('bake-dev-tools-template',);
-        await rm(standing, { force: true, },);
-        await rm(chosen, { force: true, },);
       },
     },),
     it({
@@ -1069,6 +1074,125 @@ appendFileSync(${JSON.stringify(join(sandbox.home, 'cli-systemd-run.jsonl',),)},
         expect(await systemdRunCalls(),).toEqual([],);
         await rm(own, { force: true, },);
         await rm(other, { force: true, },);
+      },
+    },),
+    it({
+      name: 'starts one bake for two creates of an old template, and the next create uses the template that bake wrote',
+      fn: async ctx => {
+        await seedBaseImage(ctx,);
+        const stateName = 'create-old-template-renewed';
+        await writeScenario(stateName,);
+        await writeQemuImg();
+        /**
+         Lock root the creates and bake read.
+         */
+        const lockRoot = await writeLockRoot('lock-old-template-renewed', '95.0.0',);
+        process.env.MVM_DEV_TOOLS_LOCK_ROOT = lockRoot;
+        /**
+         Recipe choice the lock root names.
+         */
+        const choice = await devToolsImageChoiceOf({ spec: devToolsUbuntuSpec(), },);
+        if (choice.kind !== 'dev-tools')
+          throw new Error('the lock root names no dev-tools recipe',);
+        /**
+         Clock reading these creates judge the template by.
+         */
+        const nowMs = Date.now();
+        /**
+         Standing dev-tools template more than a day old.
+         */
+        const standing = await writeStandingDevToolsTemplate({
+          digest: choice.digest,
+          when: new Date(nowMs - (25 * MS_PER_HOUR),),
+        },);
+        await installFakeSystemdRun({ sandbox: session, },);
+        const previousDelay = process.env[CLAIM_DELAY_ENV];
+        const previousMeet = process.env[STARTS_TO_MEET_ENV];
+        process.env[CLAIM_DELAY_ENV] = '10';
+        process.env[STARTS_TO_MEET_ENV] = '2';
+        await using _restore = {
+          async [Symbol.asyncDispose](): Promise<void> {
+            if (previousDelay === undefined)
+              Reflect.deleteProperty(process.env, CLAIM_DELAY_ENV,);
+            else
+              process.env[CLAIM_DELAY_ENV] = previousDelay;
+            if (previousMeet === undefined)
+              Reflect.deleteProperty(process.env, STARTS_TO_MEET_ENV,);
+            else
+              process.env[STARTS_TO_MEET_ENV] = previousMeet;
+            await writeExecutable({
+              body: SIMPLE_SYSTEMD_RUN_BODY,
+              name: 'systemd-run',
+              sandbox: session,
+            },);
+          },
+        };
+        /**
+         Templates the two creates chose.
+         */
+        const chosen = await Promise.all([
+          ensureTemplateAt({ nowMs, spec: devToolsUbuntuSpec(), },),
+          ensureTemplateAt({ nowMs, spec: devToolsUbuntuSpec(), },),
+        ],);
+        expect(chosen,).toEqual([standing, standing,],);
+        /**
+         Reads the fake systemd-run calls of this case.
+         */
+        const readCalls = async (): Promise<readonly SystemdRunCall[]> => {
+          /**
+           Call log text, empty before the first start.
+           */
+          const text = await textOr({
+            fallback: '',
+            path: join(home, stateName, 'systemd-run-calls.jsonl',),
+          },);
+          return text.split('\n',)
+            .filter(function kept(line,) {
+              return line !== '';
+            },)
+            .map(function parsed(line,) {
+              return JSON.parse(line,) as SystemdRunCall;
+            },);
+        };
+        /**
+         Calls both starts recorded.
+         */
+        const calls = await waitForSystemdRunCalls({ atLeast: chosen.length, readCalls, },);
+        /**
+         Calls that named the template bake unit.
+         */
+        const unitCalls = calls.filter(function namedBake(call,) {
+          return call.args.includes('--unit=mvm-libvirt-dev-tools-template-bake',);
+        },);
+        expect(unitCalls,).toHaveLength(chosen.length,);
+        expect(unitCalls.filter(function accepted(call,) {
+          return call.accepted;
+        },),).toHaveLength(1,);
+        /**
+         qemu-img conversions before the bake runs.
+         */
+        const convertsBefore = (await textOr({ fallback: '', path: process.env.MVM_DEV_TOOLS_QEMU_LOG ?? '', },)).trim()
+          .split('\n',)
+          .filter(function kept(row,) {
+            return row !== '';
+          },)
+          .length;
+        await ensureLinuxTemplate(devToolsUbuntuSpec(),);
+        expect(
+          (await textOr({ fallback: '', path: process.env.MVM_DEV_TOOLS_QEMU_LOG ?? '', },)).trim()
+            .split('\n',)
+            .filter(function kept(row,) {
+              return row !== '';
+            },)
+            .length,
+        ).toBe(convertsBefore + 1,);
+        /**
+         Template the next create chooses.
+         */
+        const next = await ensureTemplateAt({ nowMs: Date.now(), spec: devToolsUbuntuSpec(), },);
+        expect(next,).not.toBe(standing,);
+        expect(await readFile(next, 'utf8',),).toBe(WHOLE_TEMPLATE,);
+        expect(await readCalls(),).toHaveLength(calls.length,);
       },
     },),
   ],
