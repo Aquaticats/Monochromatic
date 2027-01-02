@@ -4,14 +4,6 @@
 
 /// Import the build and its bounds.
 use super::*;
-/// Import the ordered environment map the disk-weight switch is set in.
-use std::collections::BTreeMap;
-/// Import the disk-weight switch and the two weight words its arguments carry.
-use monochromatic_mutation_test_cli_cargo_mutants::container_options_constants::{
-    DISK_WEIGHT_OFF,
-    DISK_WEIGHT_SWITCH,
-    LOWEST_DISK_WEIGHT,
-};
 /// Import the gate's image-build memory and its process count for a number of processors.
 use crate::container_image_gate_limits::{
     GATE_BUILD_MEMORY,
@@ -19,6 +11,14 @@ use crate::container_image_gate_limits::{
 };
 /// Import the processors the build may use.
 use crate::remote_ready_program_build_bounds::PROGRAM_BUILD_CPUS;
+/// Import the disk-weight switch and the two weight words its arguments carry.
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_constants::{
+    DISK_WEIGHT_OFF,
+    DISK_WEIGHT_SWITCH,
+    LOWEST_DISK_WEIGHT,
+};
+/// Import the ordered environment map the disk-weight switch is set in.
+use std::collections::BTreeMap;
 
 /// A Git that answers one commit and a tree without changes.
 struct CleanTree;

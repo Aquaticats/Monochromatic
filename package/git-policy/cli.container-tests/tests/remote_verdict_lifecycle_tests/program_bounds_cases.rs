@@ -60,7 +60,9 @@ fn cgroup_root(
         write_control_group_file(root.join("cgroup.subtree_control").as_path(), "cpu io\n");
         write_control_group_file(root.join("io.cost.model").as_path(), "");
         write_control_group_file(
-            root.join("machine.slice").join("cgroup.controllers").as_path(),
+            root.join("machine.slice")
+                .join("cgroup.controllers")
+                .as_path(),
             "cpu io\n",
         );
         write_control_group_file(
