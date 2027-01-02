@@ -1,6 +1,7 @@
 /**
  Lands a finished branch on main: checks the worktree, merges origin/main into the branch, runs the quick checks before
- main, takes the repository landing lock, fetches again and repeats the checks when main moved code, then merges into main
+ main, takes the repository landing lock, fetches again and repeats the checks only when main moved a path in a unit the branch
+ changes too, then merges into main
  and waits for origin/main to hold the branch head.
 
  @module
@@ -56,6 +57,35 @@ const LOG_FOLDER = '.cache/land-a-branch-on-main';
  Prefix of every path under the documentation folder.
  */
 const DOC_PREFIX = 'doc/';
+
+/**
+ How many path segments a package folder holds: `package`, its category and its name.
+ */
+const PACKAGE_UNIT_SEGMENTS = 3;
+
+/**
+ The unit a path belongs to: its package folder under `package/`, its first folder elsewhere, or `root` for a file at
+ the root.
+
+ @param path - repository-relative path
+
+ @returns the unit's name
+ */
+function unitOf(path: string,): string {
+  if (path.startsWith('package/',)) {
+    return path.split('/',)
+      .slice(
+      0,
+      PACKAGE_UNIT_SEGMENTS,
+      )
+      .join('/',);
+  }
+  if (!path.includes('/',)) return 'root';
+  return path.slice(
+    0,
+    path.indexOf('/',),
+  );
+}
 
 /**
  Lands a finished branch on `main`, printing one line per step through the report callback.
@@ -219,7 +249,7 @@ export async function landBranch({
   },);
   report('landing lock taken',);
   //endregion
-  //region 5. Fetch again and rerun the checks when main moved code
+  //region 5. Fetch again and rerun the checks when main moved a unit the branch changes too
   /**
    What the second fetch answered.
    */
@@ -263,18 +293,39 @@ export async function landBranch({
       environment,
     },);
     /**
-     Whether `main` brought anything outside `doc/`.
+     Units `main` brought outside `doc/`.
      */
-    const broughtCode = moved.split('\n',)
-      .some(function isCodePath(path: string,): boolean {
+    const movedUnits = new Set(moved.split('\n',)
+      .filter(function isCodePath(path: string,): boolean {
         return (path !== '') && (!path.startsWith(DOC_PREFIX,));
-      },);
+      },)
+      .map(unitOf,),);
     await mergeOriginMain({
       worktree,
       branch,
       environment,
     },);
-    if (broughtCode) {
+    /**
+     Units the branch changes, read against the main just merged into it.
+     */
+    const branchUnits = new Set((await gitLine({
+      cwd: worktree,
+      args: [
+        'diff',
+        '--name-only',
+        mainNow,
+        'HEAD',
+      ],
+      environment,
+    },)).split('\n',)
+      .filter(function hasPath(path: string,): boolean { return path !== ''; },)
+      .map(unitOf,),);
+    // doc/decision/a-change-goes-to-main-without-a-whole-github-run-first.md: step 3 (the whole run of the push checks at
+    // GitHub) is gone and the run a push to main starts is the whole test, so a unit this branch does not change is not
+    // checked again.
+    if ([...movedUnits,].some(function isChangedByBranch(unit: string,): boolean {
+      return branchUnits.has(unit,);
+    },)) {
       /**
        Whether the repeated quick-checks run was red only with findings that stand on `origin/main` too.
        */
@@ -290,7 +341,8 @@ export async function landBranch({
         ? 'main moved with code; findings stand on origin/main too'
         : 'main moved with code; checks passed again',);
     }
-    else report('main moved with doc pages only; checks not run again',);
+    else if (movedUnits.size === 0) report('main moved with doc pages only; checks not run again',);
+    else report('main moved in other packages; checks not run again',);
   }
   //endregion
   //region 6. Merge into main and wait for origin/main
