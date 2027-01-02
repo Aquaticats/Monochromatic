@@ -314,6 +314,19 @@ fn main() {
 /// ```
 #[cfg(not(unix))]
 fn main() {
+    // What: `MVM_SERVER=1` asks for the account's server, which Windows does not have yet.
+    // Why:  the person learns the one fact instead of the wrapper's hand-over refusal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (process.env.MVM_SERVER === '1') { console.error('mvm: this system has no server yet'); process.exit(1); }
+    // ```
+    if std::env::var_os("MVM_SERVER")
+        .is_some_and(|value| value.as_os_str() == std::ffi::OsStr::new("1"))
+    {
+        eprintln!("mvm: this system has no server yet");
+        std::process::exit(1);
+    }
     // One message names the limit and what to run instead.
     eprintln!(
         "mvm: this wrapper hands every call over only on Unix, because it replaces itself with Node using exec; on this system run `node /path/to/checkout/package/mvm/cli/src/cli.ts` with the caller's arguments"
