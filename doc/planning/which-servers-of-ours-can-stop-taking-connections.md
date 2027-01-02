@@ -697,9 +697,8 @@ active (`package/windows-firewall/service-app/README.md:1-12`).
   while a change being applied runs to its end although its client has gone;
   the pure take and withdraw decisions stand in `package/windows-firewall/service-app/src/pipe_instance_order.rs:87-168`,
   and `src/win/pipe_tests.rs:564`,
-  `:671`,
-  `:733`,
-  `:775` and `:882` name the Windows controls for the repository's Windows job.
+  `:668`,
+  `:730` and `:839` name the Windows controls for the repository's Windows job.
 
 ## `wfwc` command elevation pipe
 
