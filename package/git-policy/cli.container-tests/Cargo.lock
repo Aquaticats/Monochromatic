@@ -685,7 +685,6 @@ dependencies = [
  "monochromatic-mutation-test-cli-cargo-mutants",
  "monochromatic-starting-and-watching-programs",
  "serde_json",
- "toml",
 ]
 
 [[package]]

@@ -88,22 +88,6 @@ pub mod guest_options_options;
 #[path = "guest_options_listing.rs"]
 pub mod guest_options_listing;
 
-/// The backend kinds,
-/// their records,
-/// hostnames and provider records.
-/// What:
-///     The module holds backend kind records,
-/// hostname rules,
-/// push destinations and virtual provider record reads (sibling module
-///     resolves the run's backend word and refuses an unsupported one).
-/// Why:
-///     Every guest step needs one backend's `mvm` words,
-/// root words and shared folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as backend from './mvm-guest-backend.ts';
-/// ```
 
 /// Resolving the run's backend word and environment to a typed backend.
 /// What:
@@ -346,17 +330,11 @@ pub mod rented_options_not_run_controls;
 #[path = "rented_options_summary.rs"]
 pub mod rented_options_summary;
 
-/// Rented machine commit refusal type.
 
-/// Bounded promptless host Git queries and their test seam.
 
-/// URL parsing subset used by anonymous remote address derivation.
 
-/// Full commit hash recognition and anonymous remote URL derivation.
 
-/// Single-quote shell word spelling used by checkout scripts.
 
-/// Whether a worktree commit is already published at its remote.
 
 /// Remote name lookup,
 /// branch holding lookup and the plain push command.
@@ -372,21 +350,14 @@ pub mod rented_commit_checkout;
 #[path = "rented_commit_source.rs"]
 pub mod rented_commit_source;
 
-/// Typed guest script refusals with their TypeScript error class names.
 
-/// Backend words and folders the guest script helpers pass to `mvm`.
 
 /// The chosen guest name and host log folder one run uses.
 #[path = "guest_script_chosen_run.rs"]
 pub mod guest_script_chosen_run;
 
-/// Node POSIX path joining and base-name lookup for host logs.
 
-/// Time bounds,
-/// poll spacing and status constants of the guest script helpers.
 
-/// Quoting,
-/// guest command lines and detached script file text.
 
 /// Pulled guest arm log line,
 /// marker and text questions.
@@ -398,8 +369,6 @@ pub mod guest_script_arm_log;
 #[path = "guest_script_shared_folder.rs"]
 pub mod guest_script_shared_folder;
 
-/// Step command text,
-/// kept failed logs and failure refusals.
 
 /// One guest script command through `mvm exec`.
 #[path = "guest_script_single_command.rs"]

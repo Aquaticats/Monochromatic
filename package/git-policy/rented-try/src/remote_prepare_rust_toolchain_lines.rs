@@ -131,7 +131,7 @@ fn rustup_lines_of(
 /// ```ts
 /// function rustToolchainLinesOf(pins: RentedMachinePins): string[]
 /// ```
-pub(crate) fn rust_toolchain_lines_of(
+pub fn rust_toolchain_lines_of(
     pins: &RentedMachinePins,
     image_rustup: bool,
 ) -> Vec<String> {

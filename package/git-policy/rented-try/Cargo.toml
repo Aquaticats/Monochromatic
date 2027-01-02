@@ -20,13 +20,14 @@ path = "src/bin/run_remote_try.rs"
 [dependencies]
 clap = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
-toml = { workspace = true }
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 monochromatic-javascript-text = { path = "../../javascript-text/core-rust", version = "=0.1.0-alpha.1" }
 monochromatic-fs-path = { path = "../../fs-path/core-rust", version = "=0.1.0-alpha.1" }
 monochromatic-mutation-test-cli-cargo-mutants = { path = "../../mutation-test/cli-cargo-mutants", version = "=0.0.0" }
 
 [dev-dependencies]
+tempfile = { workspace = true }
+toml = { workspace = true }
 monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 
 [lints.clippy]

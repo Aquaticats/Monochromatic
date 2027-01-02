@@ -12,34 +12,22 @@
 //! // export * from "./module_list_of_the_remote_machines_and_verdicts";
 //! ```
 
-/// Release records and pinned tool versions the rented machine scripts install.
 
 /// The shell functions that run a rented machine script's steps one after another or beside each other,
 /// and the reader of their timeline marks.
 #[path = "remote_prepare_steps_beside_each_other.rs"]
 pub mod remote_prepare_steps_beside_each_other;
 
-/// The shell lines that give a rented machine the locked Rust toolchain.
 
 /// The preparation script of a gate or checks call,
 /// whose steps run beside each other.
 #[path = "remote_prepare_gate_call_script.rs"]
 pub mod remote_prepare_gate_call_script;
 
-/// Constants of the releases a rented machine downloads and installs.
 
-/// Install lines for manual pages,
-/// git-lfs,
-/// pnpm,
-/// Pants.
 
-/// Machine paths,
-/// releases and packages the rented preparation and gate scripts name.
 
-/// Shell lines that download,
-/// verify and prepare a running kernel's source tree.
 
-/// The everyday preparation script a rented machine runs before compiling this crate.
 
 /// The preparation script of a GitHub runner that runs the release check.
 #[path = "remote_prepare_runner_prepare_script.rs"]
@@ -244,7 +232,6 @@ pub mod remote_prepare_gate_images_vendor;
 #[path = "remote_prepare_gate_images_context.rs"]
 pub mod remote_prepare_gate_images_context;
 
-/// The mvm dev-tools image marker and the paths of the tools it already holds.
 
 /// Building the rented gate's test image and its public image helpers.
 #[path = "remote_prepare_gate_images.rs"]
@@ -397,7 +384,6 @@ pub mod remote_machine_options;
 #[path = "remote_machine_machines_of_a_round.rs"]
 pub mod remote_machine_machines_of_a_round;
 
-/// Injected external program runner and its bounded CLI adapter.
 
 /// Backend listing reads and listing refusal sentences.
 #[path = "remote_machine_listing.rs"]
@@ -407,7 +393,6 @@ pub mod remote_machine_listing;
 #[path = "remote_machine_recipe_step.rs"]
 pub mod remote_machine_recipe_step;
 
-/// Live log lines passed on while one guest recipe step runs.
 
 /// Masking of provider-sensitive words in one recipe step's reported line.
 #[path = "remote_machine_step_text_masking.rs"]
@@ -535,45 +520,3 @@ pub mod remote_branch_options;
 /// The branch check orchestration equivalent to `native:rented:branch`.
 #[path = "remote_branch.rs"]
 pub mod remote_branch;
-
-/// Reading a try command's guest log and its failed-test messages.
-
-/// The bare-machine red list,
-/// the step a caller asked for and the try refusals.
-
-/// The verdict of one try's log.
-
-/// The verdict's reading of red format and Clippy package lines.
-
-/// Renting the machine of one try from the provider with room.
-
-/// Masking project names,
-/// addresses and account numbers in printed lines.
-
-/// The guest script one try call runs on its rented machine.
-
-/// The shell lines of a try's test steps that run btrfs controls on its btrfs folder.
-
-/// What became of the controls whose first run in a try asked for a btrfs folder.
-
-/// The questions about the commit a try tests,
-/// asked before a machine is rented.
-
-/// One whole try call over the real launcher,
-/// runner and Git.
-
-/// Reading the wrapper source files one commit changed since origin/main.
-
-/// The format and Clippy commands a try runs for changed Rust packages.
-
-/// The wrapper crate's declared module tree and which modules are gated on tests.
-
-/// The wrapper tests a try adds for files changed since origin/main.
-
-/// Unit checks of the try log reader,
-/// red list,
-/// refusals and verdict.
-#[cfg(test)]
-
-/// Unit checks of the package commands a try runs for changed files.
-#[cfg(test)]
