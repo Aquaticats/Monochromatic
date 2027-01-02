@@ -77,7 +77,6 @@ import dev.monochromatic.musicplayer.FEEDBACK_MESSAGE_TAG
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
-import dev.monochromatic.musicplayer.TRACK_LIST_PLACEHOLDER_TAG
 import dev.monochromatic.musicplayer.core.FeedbackKind
 import dev.monochromatic.musicplayer.core.FeedbackMessage
 import dev.monochromatic.musicplayer.core.FEEDBACK_NOTICE_DURATION_MS
@@ -339,7 +338,10 @@ class FeedbackPillHoldWiringTest {
             listOf(message.id),
             feedback.queue.expire(nowMs).visible().map { visible -> visible.id },
         )
-        composeTestRule.onNodeWithTag(TRACK_LIST_PLACEHOLDER_TAG).performMouseInput { moveTo(center) }
+        // Moving the pointer to the window's top-left corner rather than onto a named page part: what the case
+        // checks is only that the pointer left the pill, whichever page stands under it now. In the generated
+        // window that page is the window itself, and the corner is off every pill in both frames.
+        composeTestRule.onRoot().performMouseInput { moveTo(androidx.compose.ui.geometry.Offset.Zero) }
         composeTestRule.waitForIdle()
         assertEquals(
             "the whole visible time starts again once the pointer left the pill",
@@ -389,7 +391,8 @@ class FeedbackPillHoldWiringTest {
             listOf(shownAgain),
             feedback.queue.expire(nowMs).visible(),
         )
-        composeTestRule.onNodeWithTag(TRACK_LIST_PLACEHOLDER_TAG).performMouseInput { moveTo(center) }
+        // The same corner as the pointer-leaving case: only that the pointer left the notice under test.
+        composeTestRule.onRoot().performMouseInput { moveTo(androidx.compose.ui.geometry.Offset.Zero) }
         composeTestRule.waitForIdle()
         assertEquals(
             "the whole visible time starts again once the pointer left the notice",

@@ -365,6 +365,24 @@ class FeedbackOverlayPlacementWiringTest {
     private fun boundsOf(tag: String): DpRect =
         composeTestRule.onNode(hasTestTag(tag), useUnmergedTree = true).getUnclippedBoundsInRoot()
 
+    /**
+     * Bounds of the one node among [tags] that the frame on screen carries: the hand-written frame and the
+     * generated window name the same deck and folder names area differently, while both stand for the same part a
+     * listener sees. A case measuring the deck's top edge or the folder browser's box holds that part still in either
+     * frame.
+     */
+    private fun boundsOfAny(vararg tags: String): DpRect {
+        /** Matcher for any of the frame's names for the part. */
+        val matcher = tags.map { tag -> hasTestTag(tag) }.reduce { first, next -> first or next }
+        return composeTestRule.onNode(matcher, useUnmergedTree = true).getUnclippedBoundsInRoot()
+    }
+
+    /** The deck's bounds in the frame on screen: the hand-written deck or the generated window's deck slot. */
+    private fun deckBounds(): DpRect = boundsOfAny(TRANSPORT_DECK_TAG, "deck", "side-deck", "card-deck")
+
+    /** The folder browser's bounds in the frame on screen: the hand-written row or the window's names list. */
+    private fun folderPickerBounds(): DpRect = boundsOfAny(FOLDER_PICKER_TAG, "folder-names")
+
     // What:     `private fun assertBoundsEqual(what, before, after)` compares one node's box before and after a show.
     // Why:      D83 forbids a message from resizing the list, the folder browser or the deck, so every edge must stay
     //           where it was within the rounding slack.
@@ -400,7 +418,7 @@ class FeedbackOverlayPlacementWiringTest {
         showHost()
         showTrashUndo()
         /** Distance between the deck's top edge and the message's bottom edge, in dp. */
-        val gap: Dp = boundsOf(TRANSPORT_DECK_TAG).top - boundsOf(FEEDBACK_MESSAGE_TAG).bottom
+        val gap: Dp = deckBounds().top - boundsOf(FEEDBACK_MESSAGE_TAG).bottom
         assertEquals(
             "distance between the message's bottom edge and the deck's top edge",
             FEEDBACK_DECK_GAP.value,
@@ -428,7 +446,7 @@ class FeedbackOverlayPlacementWiringTest {
         showHost(fontScale = LARGE_TEXT_SCALE)
         showTrashUndo()
         /** The deck's placed box at the large text size, which the message must clear. */
-        val deck: DpRect = boundsOf(TRANSPORT_DECK_TAG)
+        val deck: DpRect = deckBounds()
         /** Height of that deck, from its two vertical edges, which a zero-height page could not give. */
         val deckHeight: Dp = deck.bottom - deck.top
         /** Distance between the deck's top edge and the message's bottom edge, in dp. */
@@ -464,18 +482,18 @@ class FeedbackOverlayPlacementWiringTest {
         controller.openLibrary(alpha(count = 8))
         showHost()
         /** The deck's bounds before any message is shown. */
-        val deckBefore: DpRect = boundsOf(TRANSPORT_DECK_TAG)
+        val deckBefore: DpRect = deckBounds()
         /** The track list's bounds before any message is shown. */
         val listBefore: DpRect = boundsOf(TRACK_LIST_TAG)
         showTrashUndo()
-        assertBoundsEqual("deck while a message shows", deckBefore, boundsOf(TRANSPORT_DECK_TAG))
+        assertBoundsEqual("deck while a message shows", deckBefore, deckBounds())
         assertBoundsEqual("track list while a message shows", listBefore, boundsOf(TRACK_LIST_TAG))
         composeTestRule.onNodeWithContentDescription(
             feedbackDismissDescription(FeedbackKind.UNDO),
             useUnmergedTree = true,
         ).performClick()
         composeTestRule.waitForIdle()
-        assertBoundsEqual("deck after the message left", deckBefore, boundsOf(TRANSPORT_DECK_TAG))
+        assertBoundsEqual("deck after the message left", deckBefore, deckBounds())
         assertBoundsEqual("track list after the message left", listBefore, boundsOf(TRACK_LIST_TAG))
     }
 
@@ -515,15 +533,15 @@ class FeedbackOverlayPlacementWiringTest {
         ).performClick()
         composeTestRule.waitForIdle()
         /** The folder browser's bounds before any message is shown. */
-        val pickerBefore: DpRect = boundsOf(FOLDER_PICKER_TAG)
+        val pickerBefore: DpRect = folderPickerBounds()
         showTrashUndo()
-        assertBoundsEqual("folder browser while a message shows", pickerBefore, boundsOf(FOLDER_PICKER_TAG))
+        assertBoundsEqual("folder browser while a message shows", pickerBefore, folderPickerBounds())
         composeTestRule.onNodeWithContentDescription(
             feedbackDismissDescription(FeedbackKind.UNDO),
             useUnmergedTree = true,
         ).performClick()
         composeTestRule.waitForIdle()
-        assertBoundsEqual("folder browser after the message left", pickerBefore, boundsOf(FOLDER_PICKER_TAG))
+        assertBoundsEqual("folder browser after the message left", pickerBefore, folderPickerBounds())
     }
 
     /** Crease width the Fold reports for its inner display, in physical pixels. */

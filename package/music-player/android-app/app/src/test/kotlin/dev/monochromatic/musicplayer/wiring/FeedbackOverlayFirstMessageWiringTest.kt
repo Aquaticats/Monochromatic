@@ -16,6 +16,7 @@ package dev.monochromatic.musicplayer.wiring
 // import { render } from "@testing-library/react";
 // ```
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 
 // What:     `dev.monochromatic.musicplayer.*` brings in the host, the queue and the theme the app draws with.
 // Why:      The case drives the production host, so it names its own declarations.
@@ -30,6 +31,7 @@ import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.feedbackFolderOpenFailed
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
+import dev.monochromatic.musicplayer.wholeWindowFromSlintIsOn
 
 // What:     `org.junit.*` brings in the assertions, the rule and the test annotations.
 // Why:      One case renders the host once, checks the class loader and concludes.
@@ -38,6 +40,7 @@ import dev.monochromatic.musicplayer.playerTheme
 // ```ts
 // import { expect, test, Rule } from "test";
 // ```
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -64,6 +67,17 @@ private val PRIVATE_GENERATED_OVERLAY_CLASSES: List<String> = listOf(
     "dev.monochromatic.musicplayer.generated.FeedbackOverlayState",
     "dev.monochromatic.musicplayer.generated.S_FeedbackItem",
 )
+
+// What:     `WINDOW_OVERLAY_CARD_CLASS` names the generated class of one message card row in the whole window.
+// Why:      the window always constructs its overlay shell with the window, so the per-message card row is what must
+//           wait for the first message and not cost the player's first frame.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const WINDOW_OVERLAY_CARD_CLASS = "dev.monochromatic.musicplayer.generated.Scope_FeedbackOverlay_cardState";
+// ```
+private const val WINDOW_OVERLAY_CARD_CLASS: String =
+    "dev.monochromatic.musicplayer.generated.Scope_FeedbackOverlay_cardState"
 
 // What:     `class FeedbackOverlayFirstMessageWiringTest` groups the case of what the first message loads.
 // Why:      The generated overlay's startup cost belongs to the first message, never to opening the player.
@@ -134,14 +148,38 @@ class FeedbackOverlayFirstMessageWiringTest {
             }
         }
         composeTestRule.waitForIdle()
-        for (className in PRIVATE_GENERATED_OVERLAY_CLASSES) {
+        // The window always builds its overlay component, so what must wait for the first message there is the card
+        // row class each message gets; the hand-written overlay creates no generated class at all until then.
+        /** Generated classes that must wait for the first message in the frame on screen. */
+        val waitingClasses: List<String> = if (wholeWindowFromSlintIsOn) {
+            listOf(WINDOW_OVERLAY_CARD_CLASS)
+        } else {
+            PRIVATE_GENERATED_OVERLAY_CLASSES
+        }
+        for (className in waitingClasses) {
             assertFalse("$className is not loaded before the first message", isLoaded(className))
         }
         composeTestRule.runOnIdle { feedback.showFeedback(feedbackFolderOpenFailed()) }
         composeTestRule.waitForIdle()
-        assertTrue(
-            "the generated overlay state loads when the first message appears",
-            isLoaded("dev.monochromatic.musicplayer.generated.FeedbackOverlayState"),
+        if (wholeWindowFromSlintIsOn) {
+            assertTrue(
+                "the generated card row loads when the first message appears",
+                isLoaded(WINDOW_OVERLAY_CARD_CLASS),
+            )
+        } else {
+            assertTrue(
+                "the generated overlay state loads when the first message appears",
+                isLoaded("dev.monochromatic.musicplayer.generated.FeedbackOverlayState"),
+            )
+        }
+        // The message the first frame drew is now on screen in both frames.
+        assertEquals(
+            "the first message's card is drawn after it appears",
+            1,
+            composeTestRule.onAllNodesWithTag(
+                dev.monochromatic.musicplayer.FEEDBACK_MESSAGE_TAG,
+                useUnmergedTree = true,
+            ).fetchSemanticsNodes().size,
         )
     }
 }
