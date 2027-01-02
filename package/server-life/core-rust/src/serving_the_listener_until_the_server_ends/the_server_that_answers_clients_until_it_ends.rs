@@ -595,7 +595,7 @@ fn watch_for_the_end(
 }
 
 /// What:
-///     Wait until no client is being handled and no work is in flight.
+///     Waits until no client is being handled and no work is in flight.
 /// Why:
 ///     An end finishes the work the server has before it answers,
 ///     and no handler runs after the call returns.
@@ -603,7 +603,7 @@ fn watch_for_the_end(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// for (;;) {
-///   const [taken, epoch] = lock(() => [s.taken, s.wakeEpoch]);
+///   const epoch = lock(() => s.wakeEpoch);
 ///   const running = work.isRunning();
 ///   const s = lock();
 ///   if (s.wakeEpoch !== epoch) continue;
@@ -617,16 +617,16 @@ fn wait_until_no_work_runs(
     work_tells: bool,
 ) {
     loop {
-        // What: the lock is held only to read the count of taken connections and the change number.
+        // What: the lock is held only to read the change number.
         // Why:  the handler's work and `is_running` are not run under it.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const taken = lock(() => state.taken);
+        // const epoch = lock(() => state.wakeEpoch);
         // ```
-        let (taken, epoch) = {
+        let epoch: u64 = {
             let state = shared.state.lock().expect("the server state lock");
-            (state.taken, state.wake_epoch)
+            state.wake_epoch
         };
         let running: bool = work.is_running();
         let state = shared.state.lock().expect("the server state lock");
