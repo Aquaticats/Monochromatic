@@ -16,6 +16,9 @@ import {
 import {
   renderedTemplateOf,
 } from '@monochromatic-dev/installing-a-user-unit-core-ts/ts';
+import {
+  WORKER_THREADPOOL_SIZE,
+} from './worker-pool-types.ts';
 
 export { INTERPRETER_NAME, } from '@monochromatic-dev/installing-a-user-unit-core-ts/ts';
 
@@ -95,18 +98,51 @@ export const SERVICE_PORT: number = 27_411;
 export const SERVICE_BASE_URL: string = `http://127.0.0.1:${String(SERVICE_PORT,)}`;
 
 /**
+ Seconds Claude Code waits for one HTTP hook question before it stops waiting and runs the command unchecked.
+
+ The install program prints this as `timeout` in the handler settings, and the owner's settings hold ten seconds.
+ */
+export const CLAUDE_CODE_HOOK_TIMEOUT_SECONDS: number = 10;
+
+/**
+ Milliseconds in one second.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
+ Milliseconds the service answers before Claude Code's timeout, so the answer reaches the caller in time.
+ */
+const ANSWER_BEFORE_CALLER_TIMEOUT_MS = 2_000;
+
+/**
+ Milliseconds from a question's arrival until the service answers it, waiting in the queue included.
+
+ Two seconds below Claude Code's ten-second timeout so the answer reaches the caller before it stops waiting; an entry
+ whose own bound is shorter keeps that shorter bound.
+ */
+export const QUESTION_ANSWER_BOUND_MS: number = (CLAUDE_CODE_HOOK_TIMEOUT_SECONDS * MILLISECONDS_PER_SECOND)
+  - ANSWER_BEFORE_CALLER_TIMEOUT_MS;
+
+/**
  The resource caps of the service, sized from a measurement of the real bundle on 2027-01-02 and explained beside each value in
  `systemd/claude-code-hooks.service`.
 
- - `MEMORY_MAX`: a peak of 123356 kB in a start and 1000 guardrail questions, so 384M is a little over three times the peak.
- - `MEMORY_SWAP_MAX`: the same value, so the whole allowance is twice the measured peak and a runaway service cannot page the
+ Measured at 2027-01-02T07:04:17-05:00 with the bundle in a throwaway home on a port of its own and `UV_THREADPOOL_SIZE=9`:
+ with all eight workers busy it held VmHWM 203868 kB (about 199.1 MiB) and 23 threads; after a start and 1000 guardrail
+ questions it held VmHWM 159584 kB (about 155.8 MiB) and 19 threads.
+
+ - `MEMORY_MAX`: 640M is a little over three times the larger peak of 203868 kB.
+ - `MEMORY_SWAP_MAX`: the same value, so the whole allowance is twice the larger peak and a runaway service cannot page the
    machine out.
- - `TASKS_MAX`: a peak of 12 threads in the same measurement, so 64 is over five times that.
+ - `TASKS_MAX`: 128 is over five times the peak of 23 threads.
+ - `NOFILE_LIMIT`: well above the file descriptors the service can hold open, so a full table cannot close a client without a
+   word and let its command run unchecked.
  */
 export const SERVICE_LIMITS: Readonly<Record<string, string>> = {
-  MEMORY_MAX: '384M',
-  MEMORY_SWAP_MAX: '384M',
-  TASKS_MAX: '64',
+  MEMORY_MAX: '640M',
+  MEMORY_SWAP_MAX: '640M',
+  TASKS_MAX: '128',
+  NOFILE_LIMIT: '65536',
 };
 
 /**
@@ -115,6 +151,7 @@ export const SERVICE_LIMITS: Readonly<Record<string, string>> = {
 export const CLAUDE_CODE_SETTINGS_LINES: string = `{
   "type": "http",
   "url": "${SERVICE_BASE_URL}/bash-output-filter",
+  "timeout": ${String(CLAUDE_CODE_HOOK_TIMEOUT_SECONDS,)},
   "headers": {
     "x-monochromatic-bash-blocking-timeout-enabled": "$MONOCHROMATIC_BASH_BLOCKING_TIMEOUT_ENABLED",
     "x-claude-code-disable-background-tasks": "$CLAUDE_CODE_DISABLE_BACKGROUND_TASKS"
@@ -164,6 +201,7 @@ export function valuesOf({
       repository,
       ...POST_NOTIFICATION_PROGRAM_PARTS,
     ),
+    UV_THREADPOOL_SIZE: String(WORKER_THREADPOOL_SIZE,),
     ...SERVICE_LIMITS,
   };
 }

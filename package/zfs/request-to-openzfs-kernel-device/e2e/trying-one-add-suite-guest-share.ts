@@ -381,7 +381,7 @@ export async function tryingOneGuestShare({
         timings,
       };
     }
-    console.error(`zfs add suite: '${share.name}' attempt ${attempt} failed: ${failureText}; replacing the guest and running its share again`,);
+    console.error(`zfs add suite: '${share.name}' (${share.module}) attempt ${attempt} failed: ${failureText}; replacing the guest and running its share again`,);
     return await tryingOneGuestShare({
       options,
       share,
