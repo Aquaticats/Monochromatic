@@ -19,6 +19,19 @@ export const RELAY_GUEST_CONNECT_TIMEOUT_MILLISECONDS = 1_500;
 const RELAY_IDLE_EXIT_MILLISECONDS = 30_000;
 
 /**
+ Milliseconds one connection may carry no bytes either way before it is closed.
+ The guest ssh client's keepalive interval is shorter, so a quiet live command
+ keeps its connection.
+ */
+const RELAY_CONNECTION_IDLE_MILLISECONDS = 30_000;
+
+/**
+ Connections one relay serves at once: mvm opens one connection through a relay
+ per guest ssh call, and one relay per command, push or pull.
+ */
+const RELAY_MAX_CONNECTIONS = 8;
+
+/**
  The relay PowerShell program: a listener on an operating-system-chosen loopback
  port that serves every client on its own task, bounds each guest connect to
  {@link RELAY_GUEST_CONNECT_TIMEOUT_MILLISECONDS}, and drops a connection when
@@ -26,11 +39,15 @@ const RELAY_IDLE_EXIT_MILLISECONDS = 30_000;
 
  @param connectTimeoutMilliseconds - guest connect limit in milliseconds
 
+ @param connectionIdleMilliseconds - connection idle limit in milliseconds
+
  @param guestAddress - guest address the relay reaches
 
  @param guestPort - guest SSH port
 
  @param idleExitMilliseconds - idle time before the relay exits
+
+ @param maxConnections - connections served at once
 
  @returns PowerShell text
 
@@ -40,15 +57,19 @@ const RELAY_IDLE_EXIT_MILLISECONDS = 30_000;
  ```
  */
 export function relayScript({
+  connectionIdleMilliseconds = RELAY_CONNECTION_IDLE_MILLISECONDS,
   connectTimeoutMilliseconds = RELAY_GUEST_CONNECT_TIMEOUT_MILLISECONDS,
   guestAddress,
   guestPort = 22,
   idleExitMilliseconds = RELAY_IDLE_EXIT_MILLISECONDS,
+  maxConnections = RELAY_MAX_CONNECTIONS,
 }: {
+  readonly connectionIdleMilliseconds?: number;
   readonly connectTimeoutMilliseconds?: number;
   readonly guestAddress: string;
   readonly guestPort?: number;
   readonly idleExitMilliseconds?: number;
+  readonly maxConnections?: number;
 },): string {
   /**
    C# relay class compiled into the PowerShell host once per relay.
@@ -57,8 +78,12 @@ export function relayScript({
 {
     private static int activeConnections = 0;
     private static long lastActivityTicks = System.DateTime.UtcNow.Ticks;
+    private const int MaxConnections = ${String(maxConnections,)};
+    private const int AcceptRetryMilliseconds = 100;
+    private const int IdleCheckMilliseconds = 250;
     private static readonly int ConnectTimeoutMilliseconds = ${String(connectTimeoutMilliseconds,)};
     private static readonly long IdleExitTicks = System.TimeSpan.FromMilliseconds(${String(idleExitMilliseconds,)}).Ticks;
+    private static readonly long ConnectionIdleTicks = System.TimeSpan.FromMilliseconds(${String(connectionIdleMilliseconds,)}).Ticks;
 
     public static int Run(string guestAddress, int guestPort)
     {
@@ -68,13 +93,62 @@ export function relayScript({
         int pid = System.Diagnostics.Process.GetCurrentProcess().Id;
         System.Console.WriteLine("RELAY_LISTENING " + port + " " + pid);
         System.Console.Out.Flush();
+        return Serve(listener, guestAddress, guestPort);
+    }
+
+    private static int Serve(System.Net.Sockets.TcpListener listener, string guestAddress, int guestPort)
+    {
         System.Threading.Interlocked.Exchange(ref lastActivityTicks, System.DateTime.UtcNow.Ticks);
         while (true)
         {
-            if (listener.Pending())
+            bool pending = false;
+            try
             {
-                System.Net.Sockets.TcpClient client = listener.AcceptTcpClient();
-                System.Threading.Interlocked.Increment(ref activeConnections);
+                pending = listener.Pending();
+            }
+            catch (System.Net.Sockets.SocketException error)
+            {
+                if (ListenerIsDead(error))
+                {
+                    ReportDeadListener(error);
+                    return 1;
+                }
+                System.Threading.Thread.Sleep(AcceptRetryMilliseconds);
+                continue;
+            }
+            catch (System.InvalidOperationException error)
+            {
+                ReportDeadListener(error);
+                return 1;
+            }
+            if (pending)
+            {
+                System.Net.Sockets.TcpClient client;
+                try
+                {
+                    client = listener.AcceptTcpClient();
+                }
+                catch (System.Net.Sockets.SocketException error)
+                {
+                    if (ListenerIsDead(error))
+                    {
+                        ReportDeadListener(error);
+                        return 1;
+                    }
+                    System.Threading.Thread.Sleep(AcceptRetryMilliseconds);
+                    continue;
+                }
+                catch (System.InvalidOperationException error)
+                {
+                    ReportDeadListener(error);
+                    return 1;
+                }
+                if (System.Threading.Interlocked.Increment(ref activeConnections) > MaxConnections)
+                {
+                    System.Threading.Interlocked.Decrement(ref activeConnections);
+                    try { client.Close(); } catch { }
+                    continue;
+                }
                 System.Threading.Interlocked.Exchange(ref lastActivityTicks, System.DateTime.UtcNow.Ticks);
                 System.Threading.Tasks.Task.Run(() => HandleAsync(client, guestAddress, guestPort));
             }
@@ -90,6 +164,20 @@ export function relayScript({
         }
         listener.Stop();
         return 0;
+    }
+
+    private static void ReportDeadListener(System.Exception error)
+    {
+        System.Console.Error.WriteLine("mvm-relay: the listener stopped taking connections: " + error.Message);
+    }
+
+    private static bool ListenerIsDead(System.Net.Sockets.SocketException error)
+    {
+        System.Net.Sockets.SocketError code = error.SocketErrorCode;
+        return code == System.Net.Sockets.SocketError.OperationAborted
+            || code == System.Net.Sockets.SocketError.NotSocket
+            || code == System.Net.Sockets.SocketError.InvalidArgument
+            || code == System.Net.Sockets.SocketError.Shutdown;
     }
 
     private static async System.Threading.Tasks.Task HandleAsync(System.Net.Sockets.TcpClient client, string guestAddress, int guestPort)
@@ -128,9 +216,12 @@ export function relayScript({
             }
             System.Net.Sockets.NetworkStream clientStream = client.GetStream();
             System.Net.Sockets.NetworkStream guestStream = guest.GetStream();
-            System.Threading.Tasks.Task toGuest = CopyAsync(clientStream, guestStream);
-            System.Threading.Tasks.Task toClient = CopyAsync(guestStream, clientStream);
-            await System.Threading.Tasks.Task.WhenAny(toGuest, toClient).ConfigureAwait(false);
+            long[] lastConnectionActivity = new long[1];
+            Touch(lastConnectionActivity);
+            System.Threading.Tasks.Task toGuest = CopyAsync(clientStream, guestStream, lastConnectionActivity);
+            System.Threading.Tasks.Task toClient = CopyAsync(guestStream, clientStream, lastConnectionActivity);
+            System.Threading.Tasks.Task idle = WatchIdleAsync(lastConnectionActivity);
+            await System.Threading.Tasks.Task.WhenAny(toGuest, toClient, idle).ConfigureAwait(false);
         }
         catch { }
         finally
@@ -142,7 +233,25 @@ export function relayScript({
         }
     }
 
-    private static async System.Threading.Tasks.Task CopyAsync(System.Net.Sockets.NetworkStream from, System.Net.Sockets.NetworkStream to)
+    private static void Touch(long[] lastConnectionActivity)
+    {
+        System.Threading.Interlocked.Exchange(ref lastConnectionActivity[0], System.DateTime.UtcNow.Ticks);
+    }
+
+    private static async System.Threading.Tasks.Task WatchIdleAsync(long[] lastConnectionActivity)
+    {
+        while (true)
+        {
+            await System.Threading.Tasks.Task.Delay(IdleCheckMilliseconds).ConfigureAwait(false);
+            long idleTicks = System.DateTime.UtcNow.Ticks - System.Threading.Interlocked.Read(ref lastConnectionActivity[0]);
+            if (idleTicks >= ConnectionIdleTicks)
+            {
+                return;
+            }
+        }
+    }
+
+    private static async System.Threading.Tasks.Task CopyAsync(System.Net.Sockets.NetworkStream from, System.Net.Sockets.NetworkStream to, long[] lastConnectionActivity)
     {
         byte[] buffer = new byte[16384];
         while (true)
@@ -151,11 +260,14 @@ export function relayScript({
             try { read = await from.ReadAsync(buffer, 0, buffer.Length).ConfigureAwait(false); }
             catch { return; }
             if (read <= 0) { return; }
+            Touch(lastConnectionActivity);
             try { await to.WriteAsync(buffer, 0, read).ConfigureAwait(false); }
             catch { return; }
+            Touch(lastConnectionActivity);
         }
     }
-}`;
+}
+`;
   /**
    C# source as base64, so the PowerShell program carries no here-string and
    stays short enough to pass through the remote command.

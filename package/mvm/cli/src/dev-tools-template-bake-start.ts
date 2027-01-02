@@ -11,7 +11,7 @@ import {
   DEV_TOOLS_LOCK_ROOT_ENV,
   DEV_TOOLS_SYSTEM_ENV,
 } from './dev-tools-image.ts';
-import type { DevToolsSystem, } from './dev-tools-recipe-systems.ts';
+import type { DevToolsSystem, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
 import {
   imageBakeUnitCouldNotStartLine,
   startImageBakeInItsOwnUnit,

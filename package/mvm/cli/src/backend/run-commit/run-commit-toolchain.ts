@@ -17,17 +17,17 @@ import {
   DEV_TOOLS_GIT_POLICY_CLI_BIN_DIR,
   DEV_TOOLS_MANIFEST_PATH,
   DEV_TOOLS_RUSTUP_HOME,
-} from '../../dev-tools-recipe-paths.ts';
-import { devToolsRecipeOf, } from '../../dev-tools-recipe.ts';
+} from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-paths.ts';
+import { devToolsRecipeOf, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe.ts';
 import { RUN_COMMIT_REPOSITORY_DIR, } from './commit-checkout.ts';
 import {
   cargoShadowReadyLinesOf,
-} from '../../dev-tools-recipe-cargo-shadow.ts';
+} from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-cargo-shadow.ts';
 import {
   androidSdkInstallLinesOf,
 } from './run-commit-android-toolchain.ts';
-import type { ToolchainPins, } from './toolchain-pins.ts';
-import type { DevToolsArchitecture, } from '../../dev-tools-recipe-systems.ts';
+import type { ToolchainPins, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/toolchain-pins.ts';
+import type { DevToolsArchitecture, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
 
 export { RUN_COMMIT_TOOLCHAIN_ROOT, } from './run-commit-android-toolchain.ts';
 
