@@ -38,6 +38,29 @@ use monochromatic_copied_functions::{
 /// ```
 use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes;
 /// What:
+///  The plain-file reader that opens without blocking,
+///  refuses a link or pipe,
+///  and stops at the caller's byte bound.
+/// Why:
+///  A hit file is read from the worktree and another process can replace it with a pipe,
+///  so the read goes through the one plain-file reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readPlainFile } from '@monochromatic-dev/waits-logs-and-checksums';
+/// ```
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
+/// What:
+///  The largest file the program accepts.
+/// Why:
+///  A hit file larger than any file the program reads is left unnamed rather than read whole.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MAX_FIXED_BYTES } from '@monochromatic-dev/waits-logs-and-checksums';
+/// ```
+use monochromatic_waits_logs_and_checksums::the_largest_fixed_file_the_wrapper_accepts::max_fixed_bytes::MAX_FIXED_BYTES;
+/// What:
 ///  The ordered set of paths changed by this commit,
 ///  including deletions.
 /// Why:
@@ -157,7 +180,9 @@ fn tree_bytes(
         return None;
     }
     let full = root.join(os_from_path_bytes(path));
-    return std::fs::read(full).ok().map(Rc::from);
+    return read_plain_file(full.as_path(), MAX_FIXED_BYTES as u64)
+        .ok()
+        .map(Rc::from);
 }
 
 /// What:

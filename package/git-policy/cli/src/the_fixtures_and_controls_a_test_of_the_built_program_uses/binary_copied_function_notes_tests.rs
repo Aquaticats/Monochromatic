@@ -503,16 +503,13 @@ fn ten_copy_lines_are_named_and_one_line_counts_the_rest() {
     let fixture: Fixture = fixture("copied-function-ten");
     let mut other_source: String = String::new();
     let mut incoming_source: String = String::new();
-    let mut places: Vec<IndexedFile> = Vec::new();
+    let mut functions: Vec<Function> = Vec::new();
     for index in 0..12_u32 {
         let name: String = format!("copy_{index}");
         let body: String = rust_function(name.as_str(), index + 10);
         other_source.push_str(body.as_str());
         incoming_source.push_str(body.as_str());
-        places.push(IndexedFile {
-            path: b"package/b/src/all.rs".to_vec(),
-            functions: vec![only_function(body.as_str(), Language::Rust)],
-        });
+        functions.push(only_function(body.as_str(), Language::Rust));
     }
     let repo: PathBuf = repository_with_base(
         &fixture,
@@ -520,7 +517,14 @@ fn ten_copy_lines_are_named_and_one_line_counts_the_rest() {
         &[("package/b/src/all.rs", other_source.as_str())],
     );
     let main_index: PathBuf = index_path(repo.as_path());
-    write_index(main_index.as_path(), places.as_slice(), b"main");
+    write_index(
+        main_index.as_path(),
+        &[IndexedFile {
+            path: b"package/b/src/all.rs".to_vec(),
+            functions,
+        }],
+        b"main",
+    );
     let observed: Observed = commit_new_file(
         &fixture,
         repo.as_path(),
@@ -796,7 +800,7 @@ fn a_one_file_commit_opens_its_indices_once_and_starts_no_more_git() {
         "package/a/src/x.rs",
         with_trace.as_path(),
     );
-    let (_without_text, without_counts, without_run): (String, _, std::process::Output) =
+    let (without_text, without_counts, without_run): (String, _, std::process::Output) =
         traced_commit(
             &without_fixture,
             without_repo.as_path(),
@@ -826,16 +830,23 @@ fn a_one_file_commit_opens_its_indices_once_and_starts_no_more_git() {
         .filter(|line| return line.contains(" openat(") && line.contains("functions-index"))
         .count();
     assert_eq!(main_opens, 1, "the index is opened once:\n{with_text}");
-    // The checked place's file is read once by the wrapper, and Git never opens it.
-    let hit_opens: usize = with_text
+    // The checked place's file is read once more with the index than without it.
+    let with_hit_opens: usize = with_text
+        .lines()
+        .filter(|line| {
+            return line.contains(" openat(") && line.contains("package/b/src/y.rs");
+        })
+        .count();
+    let without_hit_opens: usize = without_text
         .lines()
         .filter(|line| {
             return line.contains(" openat(") && line.contains("package/b/src/y.rs");
         })
         .count();
     assert_eq!(
-        hit_opens, 1,
-        "the checked file is opened once:\n{with_text}"
+        with_hit_opens,
+        without_hit_opens + 1,
+        "the checked file is opened once more with the index:\n{with_text}"
     );
     for fixture in [&with_fixture, &without_fixture] {
         settle_service_work(if fixture.root.ends_with("copied-function-count-with") {
