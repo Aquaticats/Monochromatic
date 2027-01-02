@@ -78,12 +78,9 @@ use std::process::{
     Command,
     Stdio,
 };
-/// A span and a reading of the clock,
-/// for the measurement's deadline and its figures.
-use std::time::{
-    Duration,
-    Instant,
-};
+/// A span of time,
+/// for the measurement's bound and its figures.
+use std::time::Duration;
 
 /// The phrase every copy sentence carries.
 const COPY_PHRASE: &str = "is the same, word for word, as";
@@ -1154,15 +1151,39 @@ fn baseline_function(number: usize) -> String {
     );
 }
 
-/// The processor time one wrapped commit and the children it waited for used,
-/// read from `wait4`.
+/// The processor time every child this test has waited for used so far.
 /// Why:
-///  `wait4` reports user and system time in microseconds,
-///  which keeps a single commit's processor time apart from the host's clock.
+///  The kernel adds a child's time,
+///  with that of the children it waited for,
+///  to this figure when the child is reaped,
+///  so the difference around one commit is that commit's own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const used = wait4Of(spawn(wrappedCommit(...))); // { user + system seconds }
+/// const used = process.resourceUsageOfChildren(); // user + system
+/// ```
+fn processor_time_of_children_so_far() -> Duration {
+    // SAFETY: a `rusage` is plain numbers, for which zero bytes are a value.
+    let mut usage: libc::rusage = unsafe { std::mem::zeroed() };
+    // SAFETY: getrusage writes into the struct this function owns and keeps no reference to it.
+    let answered: i32 = unsafe { libc::getrusage(libc::RUSAGE_CHILDREN, &mut usage) };
+    assert_eq!(answered, 0, "the system tells the time of the children");
+    let seconds: u64 = u64::try_from(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec)
+        .expect("a processor time is not negative");
+    let microseconds: u64 = u64::try_from(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec)
+        .expect("a processor time is not negative");
+    return Duration::from_secs(seconds) + Duration::from_micros(microseconds);
+}
+
+/// The processor time one wrapped commit and the children it waited for used.
+/// Why:
+///  Processor time keeps the cost of a commit apart from how busy the host is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const before = processorTimeOfChildrenSoFar();
+/// await endedWithin(spawn(wrappedCommit(...)), bound);
+/// return processorTimeOfChildrenSoFar() - before;
 /// ```
 fn processor_time_of_commit(
     fixture: &Fixture,
@@ -1170,44 +1191,18 @@ fn processor_time_of_commit(
     arguments: &[&str],
 ) -> Duration {
     let mut command: Command = wrapped_commit(fixture, repo, arguments);
-    command
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
-    let mut child = command.spawn().expect("the measured commit starts");
-    let pid: i32 = i32::try_from(child.id()).expect("the process number fits");
-    let started: Instant = Instant::now();
-    let mut status: libc::c_int = 0;
-    let mut usage: libc::rusage = unsafe { std::mem::zeroed() };
-    loop {
-        let waited: i32 = unsafe { libc::wait4(pid, &mut status, libc::WNOHANG, &mut usage) };
-        if waited == pid {
-            break;
-        }
-        assert!(
-            waited >= 0,
-            "wait4 failed: {}",
-            std::io::Error::last_os_error()
-        );
-        if started.elapsed() >= MEASUREMENT_COMMIT_BOUND {
-            // SAFETY: the group id is the process number this command's own spawn returned.
-            unsafe { libc::kill(-pid, libc::SIGKILL) };
-            let reaped: i32 = unsafe { libc::wait4(pid, &mut status, 0, &mut usage) };
-            assert_eq!(reaped, pid, "the stalled commit is reaped");
-            panic!("the measured commit outlasted {MEASUREMENT_COMMIT_BOUND:?}");
-        }
-        std::thread::sleep(Duration::from_millis(1));
-    }
-    // `wait4` reaped the child already; `child.wait` tells the standard library so.
-    let _ = child.wait();
+    command.stdin(Stdio::null());
+    let before: Duration = processor_time_of_children_so_far();
+    let ended: std::process::Output =
+        output_of_within_bound(&mut command, MEASUREMENT_COMMIT_BOUND)
+            .expect("the measured commit ends within its bound");
     assert!(
-        libc::WIFEXITED(status) && libc::WEXITSTATUS(status) == 0,
-        "the measured commit ended with status {status}"
+        ended.status.success(),
+        "the measured commit ended with {}: {}",
+        ended.status,
+        String::from_utf8_lossy(&ended.stderr)
     );
-    let seconds: u64 = usage.ru_utime.tv_sec as u64 + usage.ru_stime.tv_sec as u64;
-    let microseconds: i64 = usage.ru_utime.tv_usec as i64 + usage.ru_stime.tv_usec as i64;
-    let nanos: u32 = u32::try_from(microseconds * 1_000).expect("microseconds fit in u32");
-    return Duration::new(seconds, nanos);
+    return processor_time_of_children_so_far() - before;
 }
 
 /// The number of files a traced commit opened successfully,

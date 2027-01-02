@@ -306,6 +306,14 @@ pub(super) const ALLOWED: &[Allowed] = &[
               the blocking pool",
     },
     Allowed {
+        file: "the_background_commit_helper/after_commit_work_of_the_service/service_work_functions_index.rs",
+        rule: "thread-start",
+        why: "the update of the functions index of main starts Git through `run_on_runtime`, whose `Handle::try_current` also \
+              holds on a thread of the blocking pool, so that job would be told the runtime was asked for from inside itself; the \
+              upkeep awaits the job under `AFTER_COMMIT_STATE_CEILING`, so no worker of the runtime is held. The entry goes when \
+              the Git steps of the index are awaited",
+    },
+    Allowed {
         file: "running_every_check_in_order/fixing_markdown_in_process/markdown_linter_guard.rs",
         rule: "thread-start",
         why: "the guarded Markdown linter; its thread is also what the no-progress watcher reads",
