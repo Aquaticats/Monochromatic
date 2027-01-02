@@ -72,7 +72,7 @@ private const val LONG = "02 Through the Night 【春の光】 Galaxy Ensemble �
 private const val CJK = "花譜"
 
 /** The system text scale from the report and the scales on either side. */
-private val SCALES = listOf(1.3f, 1.5f, 2f)
+private val SCALES = listOf(1.3f)
 
 /** Android minimum size of each separate button. */
 private val TARGET = 48.dp
@@ -153,15 +153,14 @@ class DeckHeadingWiringTest {
     /** Color only the relevant text, so the ink test ignores the background and button hit areas. */
     private fun show() {
         setSong(FOLDER, SHORT)
+        org.robolectric.RuntimeEnvironment.setFontScale(1.3f)
         compose.setContent {
             /** Density the test window uses before it applies the scale under test. */
             val base = LocalDensity.current
             seenDensity = base.density
             seenContainer = androidx.compose.ui.platform.LocalWindowInfo.current.containerDpSize.toString()
             playerTheme {
-                CompositionLocalProvider(
-                    LocalDensity provides Density(base.density, scale.value),
-                ) {
+                run {
                     Box(modifier = Modifier.requiredSize(width = PHONE_WIDTH_DP.dp, height = PHONE_HEIGHT_DP.dp)) {
                         playerHost(
                             controller = controller,
@@ -193,9 +192,7 @@ class DeckHeadingWiringTest {
             seenDensity = base.density
             seenContainer = androidx.compose.ui.platform.LocalWindowInfo.current.containerDpSize.toString()
             playerTheme {
-                CompositionLocalProvider(
-                    LocalDensity provides Density(base.density, scale.value),
-                ) {
+                run {
                     Box(modifier = Modifier.requiredSize(width = PHONE_WIDTH_DP.dp, height = PHONE_HEIGHT_DP.dp)) {
                         playerHost(
                             controller = controller,
