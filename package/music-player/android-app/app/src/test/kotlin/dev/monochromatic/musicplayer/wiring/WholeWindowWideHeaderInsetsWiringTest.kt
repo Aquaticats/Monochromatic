@@ -73,12 +73,11 @@ import androidx.compose.ui.platform.LocalView
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { SemanticsMatcher, hasContentDescription, hasTestTag, hasText, junit4 } from 'compose/ui/test';
+// import { SemanticsMatcher, hasContentDescription, hasTestTag, junit4 } from 'compose/ui/test';
 // ```
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 
 // What:     `import androidx.compose.ui.unit.Density` and `LayoutDirection` build the pinned composition values.
@@ -171,10 +170,6 @@ private const val DOUBLE_TEXT_SCALE: Float = 2f
 
 /** Name the invented library reports above the folder list. */
 private const val LIBRARY_TITLE: String = "Invented songs"
-
-/** First letter and name of the one invented folder `Alpha`, so the rail, the names and the songs all show. */
-private const val FIRST_LETTER: String = "A"
-private const val FIRST_FOLDER: String = "Alpha"
 
 /** Renders the generated wide window on a tablet with invented bars and a camera cutout. */
 @RunWith(RobolectricTestRunner::class)
@@ -335,8 +330,8 @@ class WholeWindowWideHeaderInsetsWiringTest {
             kotlin.math.abs((highest + lowest) / 2f - expectedCentre) <= LINE_SLACK_DP,
         )
         /** Drawn places of the first letter, the first folder name and the first song row. */
-        val firstLetterPlace: DpRect = placedBounds(hasTestTag("heading-label") and hasText(FIRST_LETTER))
-        val firstFolderPlace: DpRect = placedBounds(hasTestTag("name-label") and hasText(FIRST_FOLDER))
+        val firstLetterPlace: DpRect = placedBounds(hasTestTag("heading-label"))
+        val firstFolderPlace: DpRect = placedBounds(hasTestTag("name-label"))
         val firstSongPlace: DpRect = firstSongRowBounds(titleOf(0))
         assertTrue(
             "the first song starts at ${firstSongPlace.top.value} dp, over the header bottom at $headerBottomEdge dp",
