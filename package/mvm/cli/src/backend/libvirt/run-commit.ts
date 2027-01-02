@@ -62,6 +62,7 @@ export async function libvirtRunCommit({
   push = [],
   quietReport,
   vcpus,
+  writeMachineName,
   words,
 }: {
   readonly asNormalUser?: boolean;
@@ -77,6 +78,7 @@ export async function libvirtRunCommit({
   readonly push?: readonly string[];
   readonly quietReport?: boolean;
   readonly vcpus?: number;
+  readonly writeMachineName?: string;
   readonly words: readonly string[];
 },): Promise<{
   readonly exitCode: number;
@@ -100,6 +102,7 @@ export async function libvirtRunCommit({
       push,
       ...(quietReport === undefined ? {} : { quietReport, }),
       ...(vcpus === undefined ? {} : { vcpus, }),
+      ...(writeMachineName === undefined ? {} : { writeMachineName, }),
       words,
     },
     attemptsFor: function libvirtAttempts() {

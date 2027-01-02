@@ -126,17 +126,6 @@ pub const DEV_TOOLS_GIT_PREFIX: &str = "/opt/mvm-dev-tools/git";
 pub const DEV_TOOLS_GIT_LFS_PREFIX: &str = "/opt/mvm-dev-tools/git-lfs";
 
 /// What:
-///  `DEV_TOOLS_OPENSSH_PREFIX` is the image's OpenSSH prefix.
-/// Why:
-///  The rented prepare script links its own `/opt/openssh` prefix here when the marker matches.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const DEV_TOOLS_OPENSSH_PREFIX = `${DEV_TOOLS_ROOT}/openssh`;
-/// ```
-pub const DEV_TOOLS_OPENSSH_PREFIX: &str = "/opt/mvm-dev-tools/openssh";
-
-/// What:
 ///  `DEV_TOOLS_RUSTUP_HOME` is the image's shared Rust toolchain folder.
 /// Why:
 ///  Both the root and account jobs build with this one toolchain.

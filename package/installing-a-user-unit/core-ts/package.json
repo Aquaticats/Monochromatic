@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/installing-a-user-unit-core-ts",
   "description": "The user manager commands, questions and sentences a program installing a systemd user unit uses without ever reloading that manager.",
   "type": "module",
-  "version": "0.0.3",
+  "version": "0.0.5",
   "private": true,
   "module": "dist/final/node/index.mjs",
   "exports": {
@@ -14,7 +14,9 @@
     "./ts": "./src/index.ts",
     "./ts/*": "./src/*"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@monochromatic-dev/caught-value-core": "workspace:*"
+  },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",

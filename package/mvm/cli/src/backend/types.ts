@@ -9,7 +9,7 @@
  @module
  */
 
-import type { DevToolsSystem, } from '../dev-tools-recipe-systems.ts';
+import type { DevToolsSystem, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
 import type { GcloudMachineType, } from './gcloud/types.ts';
 import type { ExecResult, } from '../exec.ts';
 import type { VmInfo, } from '../list.ts';
@@ -680,6 +680,7 @@ export type Backend = {
     readonly pull?: readonly string[];
     readonly push?: readonly string[];
     readonly quietReport?: boolean;
+    readonly writeMachineName?: string;
     readonly words: readonly string[];
   },) => Promise<{
     readonly exitCode: number;

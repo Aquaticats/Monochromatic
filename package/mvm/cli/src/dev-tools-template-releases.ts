@@ -14,7 +14,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import {
   devToolsPinsOf,
   type DevToolsRecipePins,
-} from './dev-tools-recipe-pins.ts';
+} from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-pins.ts';
 import { writeCacheFileIntoPlace, } from './write-cache-file-into-place.ts';
 
 //region Constants
@@ -81,8 +81,6 @@ export function devToolsReleaseRowsOf(pins: DevToolsRecipePins,): DevToolsReleas
     'monochromatic-lint': pins.linter
       .release,
     'node': pins.node
-      .release,
-    'openssh': pins.openssh
       .release,
     'pants': pins.pants
       .release,

@@ -204,8 +204,8 @@ npm (the repository's npm packages),
 android (the Android SDK and Java),
 java (only the JDK),
 pinned-tools (the repository's pinned build tools),
-windows-target (the Windows Rust target and its linker) and
-qml (the Qt QML runtime),
+windows-target (the Windows Rust target and its linker),
+qml (the Qt QML runtime) and desktop (the desktop packages),
 with the word of the command,
 the package folder it names,
 or the `--needs` value that asked for each one.
@@ -217,7 +217,8 @@ Add a missing need by name with `--needs rust`,
 `--needs java`,
 `--needs pinned-tools`,
 `--needs windows-target`,
-`--needs qml`
+`--needs qml`,
+`--needs desktop`
 or `--needs <package folder>`,
 once for each need:
 a second word without its own `--needs` is refused.
@@ -249,6 +250,13 @@ an unwritable outside target and the same target twice are refused before anythi
 and other providers refuse `--push` in one sentence.
 The file is removed after the command and its `--pull` files are read and before the template is kept;
 a run whose machine was taken away or interrupted before that can leave a pushed file in Google Cloud's kept disk.
+
+`run-commit --write-machine-name FILE` writes the ephemeral machine's name to `FILE`,
+as `mvm exec` takes it and nothing else,
+once `mvm exec` can reach the machine.
+An older file is removed before anything is rented and the folder checked then,
+the file follows a replacement machine,
+and it is removed when the machine is destroyed or stays when the machine is kept.
 
 `create`,
 `run-commit` and `sizes` take `--disk-gib <GiB>` to ask for a disk of at least

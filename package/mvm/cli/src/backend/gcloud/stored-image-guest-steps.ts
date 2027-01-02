@@ -9,10 +9,8 @@
 import { constants as osConstants, } from 'node:os';
 
 import { VM_PREFIX, } from '../../config.ts';
-import {
-  type DevToolsRecipe,
-  machineTracesRemovalScript,
-} from '../../dev-tools-recipe.ts';
+import type { DevToolsRecipe, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe.ts';
+import { machineTracesRemovalScript, } from '@monochromatic-dev/mvm-machine-traces/ts/machine-traces-removal.ts';
 import { SSH_CONNECTION_FAILED_EXIT_STATUS, } from '../ssh-connection-failed-status.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import { streamGcloudCommand, } from './run-commit-stream.ts';

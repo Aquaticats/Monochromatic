@@ -22,7 +22,6 @@ use crate::remote_machine_layout::{
     RENTED_GIT_PREFIX,
     RENTED_MACHINE_ROOT,
     RENTED_MEMORY_SAMPLES_FILE,
-    RENTED_OPENSSH_PREFIX,
     RENTED_REPOSITORY_DIR,
     RENTED_SIDECAR_DIR,
     RENTED_TARGET_DIR,
@@ -170,7 +169,6 @@ pub fn action_script_of(
         format!("export CARGO_HOME={RENTED_ACCOUNT_HOME}/.cargo"),
         format!("export RUSTUP_HOME={RENTED_ACCOUNT_HOME}/.rustup"),
         format!("export PATH={RENTED_GIT_PREFIX}/bin:{RENTED_ACCOUNT_HOME}/.cargo/bin:$PATH"),
-        format!("export CLI_GIT_OPENSSH_DIRECTORY={RENTED_OPENSSH_PREFIX}"),
         format!("export CLI_GIT_TEST_ROOT={RENTED_BTRFS_ROOT}"),
         String::from("export CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1"),
     ];

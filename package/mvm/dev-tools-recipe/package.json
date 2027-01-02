@@ -4,7 +4,7 @@
   "description": "The repository's dev-tools image recipe: pins from the lock, shell and PowerShell scripts, and the folder writer.",
   "type": "module",
   "private": true,
-  "version": "0.0.1",
+  "version": "0.0.5",
   "module": "dist/final/node/index.mjs",
   "exports": {
     ".": {
@@ -16,7 +16,8 @@
   },
   "dependencies": {
     "@monochromatic-dev/caught-value-core": "workspace:*",
-    "@monochromatic-dev/mvm-machine-traces": "workspace:*"
+    "@monochromatic-dev/mvm-machine-traces": "workspace:*",
+    "@monochromatic-dev/shell-argument-core": "workspace:*"
   },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",

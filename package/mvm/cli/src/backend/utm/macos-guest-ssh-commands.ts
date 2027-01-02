@@ -11,6 +11,7 @@ import { readFile, } from 'node:fs/promises';
 
 import { setTimeout as delay, } from 'node:timers/promises';
 
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import type { ExecResult, } from '../../exec.ts';
 import { hostCommandFailureDetail, } from '../hosts/host-command-failure-detail.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
@@ -19,7 +20,6 @@ import {
   utmPullFile,
   utmPushFile,
 } from './utm-ssh-files.ts';
-import { posixQuote, } from './utmctl.ts';
 
 //region Constants
 
@@ -126,7 +126,7 @@ export async function installMacosMachineKey({
   /**
    Public key line as one shell word, so no quoting crosses the guest shell.
    */
-  const line = posixQuote(publicKey,);
+  const line = shellQuote(publicKey,);
   /**
    Guest command that writes the key into the account's authorized keys.
    */

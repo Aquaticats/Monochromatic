@@ -1,15 +1,71 @@
 //! Smoke and flames of what has taken a lot and still stands.
 //! The marks on it are the shaders' work.
+/// Import everything the effects module shares.
+/// What:
+///     This brings the shared types of the show module into scope,
+///     such as `Sprites`,
+///     `Lamps`,
+///     `Bits`,
+///     `Bit`,
+///     `Look`,
+///     `Vec3`,
+///     `Terrain`,
+///     `Sites`,
+///     `Foe` and `t`.
+/// Why:
+///     Smoke goes out as `Bits`,
+/// flames are `Sprites`,
+/// and each fire lights what is near through `Lamps`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as show from './mod';
+/// ```
 use super::*;
+/// Import the state of one building in the valley.
+/// What:
+///     `Live` is what happened to a building:
+///     its hull,
+///     how far it is built,
+///     how far it has fallen,
+///     and the fire that eats it.
+/// Why:
+///     The share of the hull that is gone decides how much smoke and flame the building shows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Live } from '../game/sites';
+/// ```
 use crate::game::sites::Live;
+/// Import the repeatable random numbers of the world's noise.
+/// What:
+///     `rand2(x, y, seed)` gives the same number from the same three inputs,
+///     so every run draws the same fire.
+/// Why:
+///     The spots where a building burns must stay the same from frame to frame and run to run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { rand2 } from '../world/noise';
+/// ```
 use crate::world::noise::rand2;
 
 /// The share of a building's hull that is gone.
 /// A pad can't be harmed,
 /// nor what is still being built.
+/// What:
+///     `fn share` turns the hull of a building into a number from 0 to 1,
+///     where 1 is a building with nothing left.
+/// Why:
+///     The flames and the smoke of a building grow with the harm it has taken.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function share(s: Live, kind: Built): number
+/// ```
 pub fn share(s: &Live, kind: Built) -> f32 {
     let full = t::site_stats(kind).hull;
-    if full.is_finite() && s.built >= 1.0 { (1.0 - s.hull / full).clamp(0.0, 1.0) } else { 0.0 }
+    if full.is_finite() && s.built >= 1.0 { return (1.0 - s.hull / full).clamp(0.0, 1.0) } else { return 0.0 }
 }
 
 /// Where building `i` burns:
@@ -17,12 +73,24 @@ pub fn share(s: &Live, kind: Built) -> f32 {
 /// one after the other as it gets worse.
 /// Each comes with how big the flame is there,
 /// in units.
+/// What:
+///     `fn spots` returns an iterator of `(Vec3, f32)` pairs,
+///     one per flame that is burning now,
+///     or none while the harm is low.
+/// Why:
+///     The flames and the smoke of one building must come from the same places,
+///     so the fire grows in one spot instead of jumping around.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function* spots(terrain: Terrain, i: number, harm: number): Generator<[Vec3, number]>
+/// ```
 fn spots(terrain: &Terrain, i: usize, harm: f32) -> impl Iterator<Item = (Vec3, f32)> + '_ {
     let s = terrain.sites[i];
     // A needle has room for two.
     let most = ((s.r * 0.5) as usize).clamp(2, 6);
     let n = ((harm - 0.60) / 0.36).clamp(0.0, 1.0) * most as f32;
-    (0..most).filter(move |&k| (k as f32) < n).map(move |k| {
+    return (0..most).filter(move |&k| return (k as f32) < n).map(move |k| {
         let (a, b, c) = (rand2(i as i32, k as i32, 401), rand2(i as i32, k as i32, 402), rand2(i as i32, k as i32, 403));
         let p = if s.kind == Built::Wall {
             Vec2::new((a * 2.0 - 1.0) * 0.85 * s.r, (b - 0.5) * 3.0)
@@ -34,12 +102,23 @@ fn spots(terrain: &Terrain, i: usize, harm: f32) -> impl Iterator<Item = (Vec3, 
         let (sn, cs) = s.rot.sin_cos();
         let at = s.pos + Vec2::new(p.x * cs - p.y * sn, p.x * sn + p.y * cs);
         // It grows after it started.
-        (at.extend(terrain.surface(at) - 0.6), (1.5 + 1.5 * c) * (0.45 + 0.55 * (n - k as f32).min(1.0)))
+        return (at.extend(terrain.surface(at) - 0.6), (1.5 + 1.5 * c) * (0.45 + 0.55 * (n - k as f32).min(1.0)))
     })
 }
 
 /// Flames on a building that is nearly gone,
 /// and their light.
+/// What:
+///     `fn fires` draws one flame at each of the building's burning spots,
+///     and adds one lamp where the fire is.
+/// Why:
+///     A building that is nearly gone must look as if it is burning,
+///     at night and in the day.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fires(out: Sprites, lamps: Lamps, terrain: Terrain, i: number, harm: number, now: number): void
+/// ```
 pub fn fires(out: &mut Sprites, lamps: &mut Lamps, terrain: &Terrain, i: usize, harm: f32, now: f32) {
     let (mut mid, mut all) = (Vec3::ZERO, 0.0);
     for (k, (at, big)) in spots(terrain, i, harm).enumerate() {
@@ -57,6 +136,17 @@ pub fn fires(out: &mut Sprites, lamps: &mut Lamps, terrain: &Terrain, i: usize, 
 /// Smoke from buildings:
 /// thin at half their hull,
 /// thick and black before they fall.
+/// What:
+///     `fn smoke` adds a puff now and then to the smoke of every building,
+///     out of one of its fires or out of its roof.
+/// Why:
+///     A building on fire shows it from far away,
+///     and the smoke thickens as the hull is worn down.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function smoke(bits: Bits, terrain: Terrain, sites: Sites, scroll: number, dt: number): void
+/// ```
 pub fn smoke(bits: &mut Bits, terrain: &Terrain, sites: &Sites, scroll: f32, dt: f32) {
     for (i, s) in sites.list.iter().enumerate() {
         let at = terrain.sites[i];
@@ -87,6 +177,16 @@ pub fn smoke(bits: &mut Bits, terrain: &Terrain, sites: &Sites, scroll: f32, dt:
 /// The same for machines.
 /// Crystal does not burn:
 /// it throws off splinters.
+/// What:
+///     `fn machine` adds smoke and sparks to an enemy machine that is nearly gone,
+///     and flames at its back when it is about to break.
+/// Why:
+///     The player can see which machine to finish without reading a health bar.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function machine(out: Sprites, bits: Bits, lamps: Lamps, dt: number, f: Foe, at: Vec3, turn: Quat, harm: number, now: number): void
+/// ```
 #[allow(clippy::too_many_arguments)]
 pub fn machine(out: &mut Sprites, bits: &mut Bits, lamps: &mut Lamps, dt: f32, f: &Foe, at: Vec3, turn: Quat, harm: f32, now: f32) {
     let st = f.stats();

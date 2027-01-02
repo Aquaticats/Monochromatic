@@ -6,6 +6,8 @@
  @module
  */
 
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+
 //region Firmware copy
 
 /**
@@ -33,15 +35,8 @@ export function windowsGuestFirmwareCopyScript(): string {
    Shell condition deciding whether the copy runs.
    */
   const guard = (overridePath === undefined) ? '[ -d /Applications/UTM.app ]' : 'true';
-  /**
-   Firmware path single-quoted for shell.
-   */
-  const quoted = firmware.replaceAll(
-    '\'',
-    String.raw`'\''`,
-  );
   return `if ${guard}; then
-  firmware='${quoted}'
+  firmware=${shellQuote(firmware,)}
   if [ ! -f "$folder/edk2-aarch64-code.fd" ]; then
     if ! cp "$firmware" "$folder/edk2-aarch64-code.fd" 2>/dev/null; then
       echo "the Windows guest start needs an uncompressed firmware copy, but copying $firmware (APFS compressed in UTM's app bundle) into $folder failed" >&2

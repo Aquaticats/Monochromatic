@@ -6,10 +6,8 @@
  @module
  */
 
-import {
-  type DevToolsRecipe,
-  machineTracesRemovalScript,
-} from '../../dev-tools-recipe.ts';
+import type { DevToolsRecipe, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe.ts';
+import { machineTracesRemovalScript, } from '@monochromatic-dev/mvm-machine-traces/ts/machine-traces-removal.ts';
 import { execResultOf, } from './beam-exec-answer.ts';
 import { beamFailureText, } from './failure.ts';
 import type { BeamLog, } from './machine-presence.ts';

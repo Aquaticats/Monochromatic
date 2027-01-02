@@ -448,69 +448,61 @@ binary `monochromatic-browser-selector-server`
 (`Cargo.toml:20-22`).
 It listens through the shared connection library on an abstract Unix socket on Linux
 (`src/picker_server.rs:479-480`;
-`package/connection-between-a-client-and-its-server/core-rust/src/connection_listener_on_unix.rs:329-353`).
+`package/connection-between-a-client-and-its-server/core-rust/src/connection_listener_on_unix.rs`).
 Users:
 `monochromatic-browser-selector`,
 the desktop's link handler
 (`README.md:70-116`).
 Package state:
 active (`package/browser-selector/desktop-app/README.md:1-10`).
+Mended 2027-01-02T02:15:00-05:00 by Claude;
+its shared check in
+`tests/picker_in_a_nested_wayland_session/the_server_answers_in_every_state.rs`
+passed against the real server program in all six states.
 
 - All work stuck:
-  connections are accepted and conversations run on their own threads
-  (`src/picker_server_conversations.rs:204-206`,
-  `:235-259`),
-  and each window opens only on Slint's thread through `hand_over`
-  (`src/picker_server_conversations.rs:373-375`;
-  `src/picker_server_open_requests.rs:437-451`).
-  With the event loop stuck,
-  a client's first message is read on its thread,
-  then nothing is written while the queued window request waits;
-  the protocol has no greeting.
+  the accepting thread and every conversation run off the event loop,
+  and the library answers a new client `served` or `full` before any request is read
+  (`connection_listener_on_unix.rs:640-660`).
+  The accepting thread starts as the event loop's first event
+  (`src/picker_server.rs:589-609`),
+  so an open window waiting for a choice and every handler place taken still answer `full`.
 - Silent or partial clients:
-  `converse` reads the first message with no timeout (`src/picker_server_conversations.rs:299`),
-  and then reports with no timeout (`:383-396`).
-  Each connection gets an unbounded thread (`:241-253`),
-  so a silent client holds one forever and receives nothing,
-  while the accept loop in the library goes on
-  (`core-rust/src/connection_listener_on_unix.rs:397`).
+  `converse` reads the first message with no bound (`src/picker_server_conversations.rs:365`),
+  so a silent client holds one conversation place.
+  The library holds at most `most_handled_at_once` places
+  and answers every further client `full` at once
+  (`src/picker_server_conversations.rs:230-249`).
 - No open file left:
-  an accept error leaves the library's `serve` with an error
-  (`core-rust/src/connection_listener_on_unix.rs:389-392`);
-  the picker logs "accepting failed" and asks the event loop to leave
-  (`src/picker_server_conversations.rs:267-270`).
-  It never asks again,
-  and the client that failed to connect gets no line.
+  the library keeps one descriptor in reserve
+  and on `EMFILE` or `ENFILE` closes it,
+  takes one client,
+  answers `full` and opens the reserve again
+  (`connection_listener_on_unix.rs:558-600`).
+  The event loop's own descriptors are open before the accepting thread greets anyone.
 - No further thread:
-  the accepting thread is started with `std::thread::Builder::spawn`
-  and its error ends the program
-  (`src/picker_server.rs:570-573`,
-  `:660-666`).
-  Refusing a conversation's thread is logged and the connection is dropped with no message
-  (`src/picker_server_conversations.rs:241-258`).
+  the library answers that one client `full` when starting its handler thread fails
+  (`connection_listener_on_unix.rs:651-658`).
 - Just started:
   the socket is bound at `src/picker_server.rs:479-480`,
-  then the client file,
-  pages keeper and colors are set up (`:516-556`),
-  then the accepting thread starts (`:570-573`) and the event loop at `:582`.
-  A client that connects in that window is in the kernel queue and hears nothing;
-  the client's own start check treats a successful connect as an answer (`src/picker_client_server_program_on_linux.rs:349-360`),
-  and then waits for a reply with no bound once connected.
+  then the client file keeper,
+  pages keeper,
+  color scheme and window system are set up (`:507-556`),
+  and the accepting thread starts as the event loop's first event (`:589-609`).
+  A client connecting in between waits in the kernel queue until that event,
+  so the shared check sees a word within its bound;
+  a slow portal answer still delays that first greeting.
 - Ending while waiting:
-  `leave` sets `leaving` and waits for every open window to close
-  (`src/picker_server_open_requests.rs:455-462`),
-  and `open_window` does not refuse while `leaving` is set
-  (`src/picker_server_open_requests.rs:488-575`).
-  The listener is closed only by `end` (`:851-858`),
-  so a client arriving during that wait finds the door open.
-  A request from another build calls `stop_and_wait` first and answers the refusal after
-  (`src/picker_server_conversations.rs:312-325`).
+  a request of another build calls `stop_and_wait`,
+  which closes the socket before answering `other-version`
+  (`src/picker_server_conversations.rs:389`);
+  `leave` then waits for open windows (`src/picker_server_open_requests.rs:455-462`).
+  The idle end calls `stop_and_wait` first too (`src/picker_server_open_requests.rs:852-858`).
+  The shared check finds the door closed or hears `ending`.
 - Smallest change:
-  in the shared library's accept loop:
-  greet each connection,
-  retry a failed accept instead of returning,
-  and reserve a descriptor for a refusal;
-  the picker then keeps its own code.
+  passed the shared check with the real server program;
+  moving the accepting thread's start into the event loop's first event
+  made the open-file limit state find the loop ready (`src/picker_server.rs:589-609`).
 
 ## `monochromatic-git-policy-cli` commit service
 
@@ -591,8 +583,8 @@ It serves the read and change local named pipes,
 `:132`),
 started at `src/win/runtime_start.rs:169-178`.
 Each listener thread creates one waiting instance and hands connected clients to worker threads
-(`src/win/pipe_listener.rs:135-222`,
-`:257-283`).
+(`src/win/pipe_listener.rs:177-327`,
+`:377-419`).
 Users:
 `wfwc` and its pop-up window
 (`package/windows-firewall/command-app/README.md:1-10`).
@@ -601,17 +593,20 @@ active (`package/windows-firewall/service-app/README.md:1-12`).
 
 - All work stuck:
   the listener thread accepts independently of the runtime thread
-  (`src/win/pipe_listener.rs:127-129`,
-  `:174-216`),
+  (`src/win/pipe_listener.rs:213-315`),
   and a worker sends the decoded request to the runtime and waits for its reply
-  (`src/win/pipe.rs:405-456`).
+  (`src/win/pipe.rs:403-456`).
   With the runtime stuck,
   workers wait in `recv_timeout` with no answer to the client;
   at the global cap of 32 places,
-  or the per-user cap of 8,
-  a newly accepted connection is closed at once with no message (`src/win/pipe_listener.rs:263-270`;
-  `src/win/pipe.rs:288`,
-  `:298`).
+  or the per-user cap of 8 (`src/win/pipe.rs:288`,
+  `:298`),
+  `answer_connection` gives the client the busy refusal
+  (`package/windows-firewall/service-app/src/pipe_instance_order.rs:57`,
+  `:94-99`),
+  which `refuse_connection` writes as the shared `Reply::Refused` message kind
+  on a thread of its own before closing the connection
+  (`src/win/pipe_listener.rs:431-472`).
 - Silent or partial clients:
   a connected client has 10 s to send or read a reply
   (`src/win/pipe.rs:364-365`;
@@ -620,30 +615,44 @@ active (`package/windows-firewall/service-app/README.md:1-12`).
   a client that closed before sending one gets nothing,
   and a silent client holds one of the places until the timer fires.
   When all places are taken,
-  a new connection is closed with no byte (`src/win/pipe_listener.rs:263-270`).
+  the client gets the busy `Reply::Refused` frame and then the close,
+  written off the listener thread so a client that does not read is not waited for
+  (`refuse_connection`).
+  Refusals have as many places as served clients;
+  beyond them a connection is closed without a word,
+  so connection after connection starts no thread for each.
 - No open file left:
   after a connection,
   the next waiting pipe instance is created before the current is handed on
-  (`src/win/pipe_listener.rs:187-200`;
-  `package/windows-firewall/service-app/src/pipe_instance_order.rs:21-29`).
-  When `create_pipe_instance` fails,
-  `create_replacement` sleeps 20 ms and retries forever
-  (`src/win/pipe_listener.rs:232-247`),
-  so the name has no waiting instance and a client gets no answer.
-  A failure to create the first instance logs and ends that listener thread
-  (`src/win/pipe_listener.rs:161-173`).
+  (`src/win/pipe_listener.rs:281-294`;
+  `package/windows-firewall/service-app/src/pipe_instance_order.rs:38-46`).
+  When a later instance cannot be made,
+  `create_replacement` retries every 20 ms,
+  logging one event log line when the trouble begins and one when it ends
+  (`src/win/pipe_listener.rs:337-349`,
+  `:360-367`;
+  `package/windows-firewall/service-app/src/pipe_instance_order.rs:111-153`).
+  The pipe name keeps the current connected instance throughout that retry.
+  A first instance that cannot be made,
+  because another program holds the name,
+  is tried again once a second while the firewall goes on protecting
+  (`start_pipe_server`,
+  `TAKEN_NAME_PAUSE_MILLISECONDS`):
+  otherwise any program could stop the firewall by taking the name first.
 - No further thread:
-  listener and worker threads come from `thread::spawn`
-  (`src/win/pipe_listener.rs:144`,
-  `:274`),
-  which panics on a refusal.
-  A refused worker kills its listener thread,
-  so that channel's name goes away;
-  a refused listener ends it before any pipe exists.
+  listener and worker threads come from `thread::Builder::spawn`
+  (`src/win/pipe_listener.rs:213`,
+  `:397`),
+  which returns a refusal instead of panicking.
+  A refused worker drops its place and refuses only its own client,
+  so the listener and the pipe name stay
+  (`src/win/pipe_listener.rs:397-419`);
+  a refused listener returns an error the service reports and ends with.
 - Just started:
-  the first instance is created before `ConnectNamedPipe`
-  (`src/win/pipe_listener.rs:161-173`,
-  `:178`).
+  the first instance is created before `start_pipe_server` sends its started result
+  and before `ConnectNamedPipe`
+  (`src/win/pipe_listener.rs:246-266`,
+  `:271`).
   A client opened while the service starts is taken by the waiting instance,
   then `serve_client` reads its request;
   the pipe sends nothing until a request arrives
@@ -651,14 +660,19 @@ active (`package/windows-firewall/service-app/README.md:1-12`).
 - Ending while waiting:
   `signal_stop` sets the stop event (`src/win/pipe.rs:164-171`),
   which cancels the pending connect and closes the instance
-  (`src/win/pipe_listener.rs:178-186`).
-  Workers are detached and the path checks the stop event on their own I/O
-  (`src/win/pipe.rs:421-455`;
+  (`src/win/pipe_listener.rs:272-278`).
+  Workers are detached and answer a missing client or dropped reply sender in their own loop
+  (`src/win/pipe.rs:421-455`),
+  and the runtime returns after `signal_stop`
+  (`src/win/runtime.rs:210-231`;
   `src/win/runtime_start.rs:169-183`),
   so the service does not wait with a connection accepted and unanswered.
 - Smallest change:
-  make the shared state check and its refusal line drive both pipe loops,
-  with a worker's place returning a refusal instead of a silent close.
+  none remains in this server;
+  the pure refusal and retry decisions stand in `package/windows-firewall/service-app/src/pipe_instance_order.rs`,
+  and `src/win/pipe_tests.rs:442`,
+  `:464`,
+  `:486` and `:519` name the Windows controls for the repository's Windows job.
 
 ## `wfwc` command elevation pipe
 
@@ -950,10 +964,24 @@ active (`package/nested-wayland-session/cli/README.md:1-6`).
 Package:
 `package/nested-wayland-session/cli`.
 When `--socket` is given,
-it binds a Unix socket and starts a thread for it
-(`src/control.rs:209-241`;
-`src/control_socket.rs:299-335`;
+it binds a Unix socket and starts an accepting thread for it
+(`src/control.rs:261-293`;
+`src/control_socket.rs:299-327`;
 `package/nested-wayland-session/cli/src/app.rs:200-202`).
+The accepting thread only accepts,
+hands each connection to a conversation thread up to eight at once,
+and otherwise tells the client the session is busy and closes it
+(`src/control/serving_clients.rs`,
+  `control_thread`;
+`src/control.rs:92-108`).
+A conversation bounds the rest of a begun line and its writes at five seconds,
+and answers with an `err` line before closing a client that stopped mid-line.
+A client that only says nothing keeps its connection until another one needs its place
+(`src/control/answering_one_client.rs`,
+  `handle_connection`;
+`src/control.rs:110-125`).
+The line-per-request protocol is unchanged and sends no greeting before a request,
+so older and newer clients and sessions keep reading each other's lines.
 Users:
 the test harness and any client of the control API
 (`package/nested-wayland-session/cli/README.md:1-12`).
@@ -961,48 +989,94 @@ Package state:
 active (`package/nested-wayland-session/cli/README.md:1-6`).
 
 - All work stuck:
-  the control thread accepts a connection and forwards each command to the compositor loop,
-  then blocks in `reply_rx.recv()` with no timeout
-  (`src/control.rs:361-400`).
-  With the compositor loop stuck,
-  the client gets no line;
-  the thread writes a response only after the loop replies
-  (`src/control.rs:338-344`).
+  the event loop runs each request synchronously before signalling the waiting conversation
+  (`src/control.rs:234-243`),
+  and the conversation waits at most ten seconds for that signal
+  (`src/control/answering_one_client.rs`,
+  `dispatch_line`;
+  `src/control.rs:127-144`).
+  Past the bound it answers `err the compositor did not answer <verb> within 10s; waited for the event loop`.
+  Timed sequences and speech reads hand their reply to a loop timer and answer later,
+  so they are not cut off by that wait
+  (`src/control/answering_one_client.rs`,
+  `dispatch_line`).
+  The longest synchronous work the loop does for one request is a bounded D-Bus or accessibility step of five seconds
+  (`src/bus_step_bound.rs:45-60`;
+  `src/a11y_tree.rs:41-52`);
+  a screenshot encodes synchronously in the same call
+  (`src/screenshot.rs:285-310`).
 - Silent or partial clients:
-  the thread serves one connection at a time,
-  reading lines with blocking `reader.lines()`
-  (`src/control.rs:259-271`,
-  `:320-345`).
-  A client that connects and says nothing holds the thread forever
-  and every other control client waits in the accept queue with no line.
+  each accepted client runs in its own conversation thread,
+  bounded to eight at once by `MAX_CONVERSATIONS`
+  (`src/control.rs:92-108`;
+  `src/control/serving_clients.rs`,
+  `control_thread`).
+  A client above the cap receives `err session busy` on the accepting thread and is closed
+  (`src/control/serving_clients.rs`,
+  `control_thread`).
+  A client that stops mid-line is closed after `CLIENT_IO_BOUND` of five seconds with an `err` line.
+  With every place taken,
+  `a_place_is_free` ends the conversation that is silent longest,
+  when that is at least as long,
+  and tells it why
+  (`src/control.rs:110-125`;
+  `src/control/serving_clients.rs`,
+  `a_place_is_free`).
 - No open file left:
-  an accept error logs and sleeps 10 ms,
-  then asks again (`src/control.rs:273-285`).
-  A client in the queue hears nothing while the failure repeats.
+  the accept loop keeps one reserved descriptor
+  (`src/control/serving_clients.rs`,
+  `control_thread`).
+  On `EMFILE` it closes the reserve,
+  accepts one waiting client,
+  writes `err session busy: no file descriptor available`,
+  closes it,
+  and reopens the reserve
+  (`src/control/serving_clients.rs`,
+  `refuse_when_no_file_is_left`).
+  Other accept errors log and pause ten milliseconds before retrying
+  (`src/control/serving_clients.rs`,
+  `control_thread`).
 - No further thread:
-  the control thread is started with `Builder::spawn` and its error fails the session start
-  (`src/control.rs:233-236`;
+  the accepting thread is started with `Builder::spawn` and its error fails the session start
+  (`src/control.rs:281-288`;
   `package/nested-wayland-session/cli/src/app.rs:200-202`).
-  Every connection is read on that one thread,
-  so no thread per client is asked for.
+  A refused conversation thread is logged,
+  its slot is released,
+  and the client is told `err session busy: the system gave no further thread` and closed
+  (`src/control/serving_clients.rs`,
+  `control_thread`).
 - Just started:
   `bind_listener` binds and renames the socket before the thread starts
   (`src/control_socket.rs:299-327`;
-  `src/control.rs:215-236`).
-  A client accepted during the rest of startup is answered only once the compositor loop runs
-  (`package/nested-wayland-session/cli/src/app.rs:442`;
-  `src/control.rs:397-400`);
-  it receives no greeting.
+  `src/control.rs:265-288`).
+  A client accepted before the event loop runs waits on the started signal up to ten seconds,
+  and is answered once the loop runs or with the timeout line past that bound
+  (`src/control.rs:234-243`;
+  `src/control/answering_one_client.rs`,
+  `dispatch_line`;
+  `package/nested-wayland-session/cli/src/app.rs:442`);
+  it receives no unsolicited greeting.
 - Ending while waiting:
-  when the compositor loop ends,
-  a pending command's reply channel drops and the thread answers "compositor dropped the request" (`src/control.rs:397-400`);
-  a send to a dropped channel answers "compositor is shutting down" (`src/control.rs:383-390`).
-  The thread itself is not joined and the process exits with the loop.
-- Smallest change:
-  move the control socket onto the shared library's check:
-  a thread per connection or non-blocking accept,
-  a greeting line,
-  and a reply bound.
+  a `quit` request marks the session ending before it is forwarded
+  (`src/control/answering_one_client.rs`,
+  `dispatch_line`),
+  so new clients hear `err session is ending` and are closed
+  (`src/control/serving_clients.rs`,
+  `control_thread`;
+  `src/control/answering_one_client.rs`,
+  `handle_connection`).
+  A pending command whose reply channel drops answers "compositor dropped the request",
+  and a send to a dropped channel answers "compositor is shutting down" (`src/control/answering_one_client.rs`,
+  `dispatch_line`).
+  The threads are not joined and the process exits with the loop.
+- Checked by:
+  `tests/control_socket_always_takes_connections.rs:192`
+  runs the shared six-state check against the built program through
+  `package/test-harness/a-server-always-takes-connections-rust`,
+  and `src/control_tests.rs:148`,
+  `:176` and `:207` cover a new client while silent and partial clients are held,
+  a silent or partial client's close after the bound,
+  and a client above the cap.
 
 ## `monochromatic-nested-wayland-session` AT Driver WebSocket
 
@@ -1205,16 +1279,16 @@ active (`package/pi-plugin/ask-user-question/README.md:1-12`).
 Package:
 `package/mvm/cli` and `package/mvm/cli-rust`.
 Both Hyper-V backends run the same small PowerShell-hosted C# program,
-from `package/mvm/cli/src/backend/hyper-v/relay-script.ts:62-92`
-and `package/mvm/cli-rust/src/hyper_v/relay_program.cs:8-38`
-(included by `package/mvm/cli-rust/src/hyper_v/linux_relay.rs:190`).
-It listens on a loopback port picked by the system (`package/mvm/cli-rust/src/hyper_v/relay_program.cs:10-14`),
+from `package/mvm/cli/src/backend/hyper-v/relay-script.ts:76-269`
+and `package/mvm/cli-rust/src/hyper_v/relay_program.cs:1-193`
+(included by `package/mvm/cli-rust/src/hyper_v/linux_relay.rs:229`).
+It listens on a loopback port picked by the system (`package/mvm/cli-rust/src/hyper_v/relay_program.cs:14-18`),
 and forwards to the guest's SSH port.
 Users:
 `mvm --backend hyper-v run-command`,
 whose guest ssh reaches the guest through `ProxyCommand` to this port
-(`package/mvm/cli-rust/src/hyper_v/linux_machine_exec.rs:137-173`,
-`:245`;
+(`package/mvm/cli-rust/src/hyper_v/linux_machine_exec.rs:169-209`,
+`:297`;
 `package/mvm/cli/src/backend/hyper-v/relay-session.ts:156`).
 Package state:
 active (`package/mvm/cli/README.md:1-10`).
@@ -1222,59 +1296,83 @@ active (`package/mvm/cli/README.md:1-10`).
 - All work stuck:
   the accept loop checks `Pending`,
   accepts and starts a `Task.Run` for each client
-  (`relay_program.cs:17-25`).
+  (`relay_program.cs:31`,
+  `:53`,
+  `:77`).
   With the thread pool stuck,
   clients are accepted into queued tasks and receive nothing;
   if the loop thread itself is stuck they wait in the listen queue.
   The relay writes no greeting;
   it only copies bytes to and from the guest
-  (`:74-78`,
-  `:90-101`).
+  (`:145-148`,
+  `:178-192`).
 - Silent or partial clients:
-  each client gets a task with no cap
-  (`:24`),
-  and the guest connect is bounded by 1.5 s (`:46-54`).
+  one relay serves at most eight connections at once
+  (`:5`,
+  `:70-75`),
+  and one above that bound is closed at once (`:70-75`).
+  The guest connect is bounded by 1.5 s (`:115-136`).
   If the guest does not accept,
-  the client is closed with no byte at that bound (`:50-54`,
-  `:83-84`).
+  the client is closed with no byte at that bound (`:117-140`).
   If the guest accepts,
   the guest's SSH banner is copied to the client even when the client is silent
-  (`:74-78`,
-  `:90-101`).
-  Silent clients are otherwise unbounded and hold sockets and tasks.
+  (`:145-148`,
+  `:178-192`).
+  A connection that carries no bytes either way for 30 s is closed
+  (`:10`,
+  `:143-148`,
+  `:165-176`),
+  while the guest ssh client passes `ServerAliveInterval=5` and `ServerAliveCountMax=3`
+  (`package/mvm/cli/src/backend/hyper-v/guest-ssh.ts:125-127`;
+  `package/mvm/cli-rust/src/hyper_v/linux_machine_exec.rs:204-208`),
+  so a quiet live ssh command keeps bytes flowing through the relay.
 - No open file left:
-  `listener.Pending` and `AcceptTcpClient` have no `try` around them in `Run`
-  (`:17-25`);
-  an accept failure leaves the method,
-  its exception reaches PowerShell,
-  and the script ends;
-  the client sees the connection close with no line.
+  `listener.Pending` and `AcceptTcpClient` catch a transient `SocketException`
+  and sleep 100 ms before asking again
+  (`relay_program.cs:28-69`);
+  a `SocketException` whose `SocketError` says the listener is dead
+  (`OperationAborted`,
+  `NotSocket`,
+  `InvalidArgument` or `Shutdown`),
+  or an `InvalidOperationException`,
+  writes a line on standard error and returns 1
+  (`:35-47`,
+  `:55-69`,
+  `:93-105`).
+  mvm forwards the relay's standard error once it has read the listening line
+  (`package/mvm/cli/src/backend/hyper-v/relay-session.ts:212-258`;
+  `package/mvm/cli-rust/src/hyper_v/linux_relay.rs:282-304`),
+  so that line reaches mvm's standard error.
   A failure in one connection is swallowed by `HandleAsync`'s catch and its client is closed
-  (`:80-84`).
+  (`:150-157`).
 - No further thread:
   `Task.Run` queues work on .NET's thread pool
-  (`:24`).
+  (`:77`).
   No line of ours handles a refused thread;
   queued clients wait with no byte until a thread runs,
   while the loop keeps accepting.
 - Just started:
-  `listener.Start` is called at `:11`
-  and the port is printed at `:14`;
+  `listener.Start` is called at `:15`
+  and the port is printed at `:18`;
   mvm reads that line and starts its ssh proxy after it
   (`package/mvm/cli/src/backend/hyper-v/relay-session.ts:230-270`).
   A client connecting before the while loop starts waits in the queue;
   the relay sends nothing itself.
 - Ending while waiting:
   the relay exits on idle only when no connection is active
-  (`:28-32`),
+  (`:81-85`),
   so it waits for its begun connections with the door still open and accepts new ones meanwhile;
   a new connection is forwarded as usual and gets no relay line.
+  A silent connection ends at its 30 s bound,
+  so it no longer keeps the relay alive for ever.
   mvm's own stop kills the process without draining
-  (`package/mvm/cli-rust/src/hyper_v/linux_relay.rs:316-327`;
+  (`package/mvm/cli-rust/src/hyper_v/linux_relay.rs:361-373`;
   `package/mvm/cli/src/backend/hyper-v/relay-session.ts:250-263`).
 - Smallest change:
-  move the relay's accept loop and per-connection task under the shared check,
-  including a bound on the wait for the loop's task and a refusal line when the pool refuses a task.
+  handle a refused `Task.Run` and its queued clients with a refusal line,
+  and move the relay's accept loop and per-connection task under the shared check.
+  Tests in `package/mvm/cli/src/backend/hyper-v/relay.unit.test.ts` show the failed accept,
+  the silent connection closing and the bound.
 
 ## The web hook of `package/ssg/aquati.cat`
 
@@ -1332,8 +1430,13 @@ Pi helper and relay are reached only on their own platforms or rare events.
     reserve a descriptor for the accept error and answer there,
     and close the stop race where a queued commit is greeted and never answered.
 6.  `monochromatic-nested-wayland-session` control socket:
-    serve connections off the accepting thread,
-    greet on connect and bound the wait for the loop's reply.
+    serve connections off the accepting thread in bounded conversations,
+    answer busy,
+    silent,
+    partial,
+    descriptor-exhausted,
+    thread-refused and ending clients within a bound,
+    and bound the wait for the loop's work while keeping the line-per-request protocol compatible.
 7.  `secret open-the-door` helper:
     make its active bound and accept errors answer with a line,
     handle a refused thread and serve before the readiness byte lets the container start.

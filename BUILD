@@ -851,6 +851,7 @@ files(
         "package/fs-path/tool-folders/**",
         "package/git-executable/core/**",
         "package/hyperscript/core/**",
+        "package/installing-a-user-unit/core-ts/**",
         "package/logger/core/**",
         "package/mvm/cli/**",
         "package/mvm/guest-name/**",
@@ -3509,6 +3510,7 @@ files(
         "package/mvm/machine-traces/**",
         "package/numeric-format/core/**",
         "package/or-throw/core/**",
+        "package/shell-argument/core/**",
         "package/test-harness/core-diagnostic/**",
         "package/test-harness/core-expect/**",
         "package/test-harness/core-sandbox/**",
@@ -5956,6 +5958,11 @@ files(
 files(
     name="external_inputs_package_chromapm_cli",
     sources=[".github/workflows/cargo-publish.yml"],
+)
+
+files(
+    name="external_inputs_package_claude-code-plugin_hooks-answered-by-one-service",
+    sources=["package/desktop-notification/core/src/bin/post-notification.ts"],
 )
 
 files(

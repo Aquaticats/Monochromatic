@@ -1,26 +1,9 @@
 /**
- The code a failure carries, when it carries one, so a caller can tell a missing path from a real failure without reading the
- message a program chose to print.
+ The code a failure carries, for the imports of this package.
+ It comes from the one package the copy of a run's guard carries for caught values, because this file is part of that copy
+ (`names-of-a-runs-own-guard.ts`): a package the copy does not carry would leave every guard of a new run unable to load.
 
  @module
  */
 
-/**
- Reads the code a failure carries.
-
- @param error - what was caught
-
- @returns the code, or empty text when the failure carries none
-
- @example
- ```ts
- const code = errorCodeOf({ code: 'ENOENT', },);
- ```
- */
-export function errorCodeOf(error: unknown,): string {
-  if (((typeof error) !== 'object') || (error === null)
-    || (!('code' in error))) {
-    return '';
-  }
-  return ((typeof error.code) === 'string') ? error.code : '';
-}
+export { errorCodeOf, } from '@monochromatic-dev/caught-value-core/ts';

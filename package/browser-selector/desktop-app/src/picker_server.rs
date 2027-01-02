@@ -566,11 +566,39 @@ fn serve(idle_seconds: u64) -> anyhow::Result<()> {
         idle_limit,
         browser_list,
     });
-    // The connections are accepted on their own thread; `?` returns when it cannot be started.
-    picker_server_conversations::start(
-        listener,
-        desktop_session::desktop_session_of_this_process(),
-    )?;
+    // What:     `std::sync::mpsc::channel()` carries an accepting-thread failure out of the event loop callback.
+    // Why:      The callback runs only once the loop started, so the error cannot be returned with `?` there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const startFailure = Promise.withResolvers<Error>();
+    // ```
+    let (start_failure_sender, start_failure_receiver) =
+        std::sync::mpsc::channel::<std::io::Error>();
+    // What:     `slint::invoke_from_event_loop(...)` queues the start until the event loop runs.
+    //           Inside, `picker_server_conversations::start` starts the accepting thread.
+    // Why:      The greeting must follow the event loop's own setup,
+    //           so a state that lowers the open-file limit right after a client's first word finds it ready.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // invokeFromEventLoop(() => {
+    //   try { startAccepting(listener); } catch (error) { startFailure.reject(error); quitEventLoop(); }
+    // });
+    // ```
+    slint::invoke_from_event_loop(move || {
+        if let Err(error) = picker_server_conversations::start(
+            listener,
+            desktop_session::desktop_session_of_this_process(),
+        ) {
+            write_line(&format!(
+                "picker server: the accepting thread could not be started: {error}"
+            ));
+            let _ = start_failure_sender.send(error);
+            let _ = slint::quit_event_loop();
+        }
+    })
+    .map_err(|error| return anyhow::anyhow!("{error}"))?;
     // What:     Runs Slint's event loop on this thread, which handles every window, until `quit_event_loop` is
     //           called; closing the last window does not end it.
     // Why:      The server keeps running without windows.
@@ -580,6 +608,9 @@ fn serve(idle_seconds: u64) -> anyhow::Result<()> {
     // await runUntilQuit();
     // ```
     slint::run_event_loop_until_quit().map_err(|error| return anyhow::anyhow!("{error}"))?;
+    if let Ok(error) = start_failure_receiver.try_recv() {
+        return Err(anyhow::anyhow!(error));
+    }
     return Ok(());
 }
 

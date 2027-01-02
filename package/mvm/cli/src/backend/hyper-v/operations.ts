@@ -6,6 +6,7 @@
  @module
  */
 
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import type {
@@ -43,7 +44,6 @@ import {
   cutOffCreateCleanUpScript,
   parseCutOffCreateOutcome,
 } from './cut-off-create.ts';
-import { powerShellSingleQuoted, } from './maker-identity.ts';
 
 //region Constants
 
@@ -243,16 +243,16 @@ export function machineStatesScript({ notes, }: { readonly notes: readonly HostN
     /**
      Quoted attempt identifier.
      */
-    const quotedAttempt = powerShellSingleQuoted(note.attempt,);
+    const quotedAttempt = powerShellQuote(note.attempt,);
     if (note.state === 'ready') {
       lines.push(
-        `$mvmVm = Get-VM -Id ${powerShellSingleQuoted(note.machineId,)} -ErrorAction SilentlyContinue`,
+        `$mvmVm = Get-VM -Id ${powerShellQuote(note.machineId,)} -ErrorAction SilentlyContinue`,
         `if ($null -eq $mvmVm) { Write-Output ("STATE " + ${quotedAttempt} + " ended") } else { Write-Output ("STATE " + ${quotedAttempt} + " " + $mvmVm.State) }`,
       );
     }
     else {
       lines.push(
-        `$mvmVm = @(Get-VM | Where-Object { ($_.Path -eq ${powerShellSingleQuoted(note.folder,)}) -or $_.Path.StartsWith(${powerShellSingleQuoted(note.folder,)} + "\\", [StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1)`,
+        `$mvmVm = @(Get-VM | Where-Object { ($_.Path -eq ${powerShellQuote(note.folder,)}) -or $_.Path.StartsWith(${powerShellQuote(note.folder,)} + "\\", [StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1)`,
         `if ($mvmVm.Count -eq 0) { Write-Output ("STATE " + ${quotedAttempt} + " ended") } else { Write-Output ("STATE " + ${quotedAttempt} + " " + $mvmVm[0].State) }`,
       );
     }

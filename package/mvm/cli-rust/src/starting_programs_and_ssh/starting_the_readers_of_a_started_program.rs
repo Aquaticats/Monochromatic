@@ -26,7 +26,7 @@ use std::sync::{
 use std::thread;
 
 /// Import the event and choice types sent by the readers.
-use super::{
+use super::started_program_streams::{
     StderrEvent,
     StderrSink,
     StdoutEvent,

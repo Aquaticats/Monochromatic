@@ -942,7 +942,10 @@ impl Fixture {
             .env("PATH", original_path)
             .env("HOME", &self.repo)
             .env("GIT_CONFIG_NOSYSTEM", "1")
-            .env("GIT_CONFIG_GLOBAL", "/dev/null")
+            .env(
+                "GIT_CONFIG_GLOBAL",
+                monochromatic_empty_home::FIXTURE_GLOBAL_CONFIG,
+            )
             .status()
             .expect("start git in the fixture repository");
         assert!(status.success(), "git {args:?} must succeed");

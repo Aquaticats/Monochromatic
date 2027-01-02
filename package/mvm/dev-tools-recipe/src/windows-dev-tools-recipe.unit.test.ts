@@ -370,17 +370,6 @@ async function runGitHubAssetDigestInPwsh({
   );
 }
 
-/**
- One text as a PowerShell single-quoted literal.
-
- @param value - text to quote
-
- @returns quoted literal
- */
-function powerShellQuotedOf(value: string,): string {
-  return `'${value.replaceAll("'", "''")}'`;
-}
-
 //endregion Fixtures
 
 await describe({
