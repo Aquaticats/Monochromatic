@@ -219,6 +219,9 @@ open class StyledTextState : ItemState() {
     val defaultFontVariations = Prop<List<String>>(emptyList())
     // The family the styled text composable installed, or null before it ran.
     private var installedFontFamily: FontFamily? by mutableStateOf(null)
+    // The family the composable found when it is the one everybody measured with already. Nobody is told of it: telling
+    // them made each text of an opening page be measured and composed a second time.
+    private var confirmedFontFamily: FontFamily? = null
     // What: `var resolvedFontFamily` reads the family this text is drawn with.
     // Why: a parent layout measures this text before its composable runs, and that measurement must use the
     // drawn font instead of the metrics base style's family.
@@ -230,9 +233,13 @@ open class StyledTextState : ItemState() {
     // }
     // ```
     var resolvedFontFamily: FontFamily?
-        get() = installedFontFamily ?: metrics?.fontFamilyResolver(defaultFontFamily.value, defaultFontVariations.value)
+        get() = installedFontFamily ?: confirmedFontFamily ?: metrics?.fontFamilyResolver(defaultFontFamily.value, defaultFontVariations.value)
         set(value) {
-            installedFontFamily = value
+            if (value == resolvedFontFamily) {
+                if (installedFontFamily == null) confirmedFontFamily = value
+            } else {
+                installedFontFamily = value
+            }
         }
     // Horizontal alignment inside the text's box.
     val horizontalAlignment = Prop(HorizontalAlignment.Left)
