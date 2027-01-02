@@ -15,12 +15,12 @@ use monochromatic_empty_home as _;
 /// Imports the functions under test.
 use monochromatic_mvm_run_commit::the_pushed_commit::{
     AnonymousRemoteUrl,
+    CommitSourceOutcome,
     GitAnswer,
     PublishedAtRemote,
     RemoteRefs,
     anonymous_remote_url_of,
     branch_holding_of,
-    CommitSourceOutcome,
     commit_source_of,
     folder_git_reads_run_in,
     full_machine_name_of,
@@ -695,7 +695,10 @@ fn pure_answers_match_typescript() {
         ("git@example.invalid:/o/r.git", "match"),
         ("git@ho st:o/r.git", "skip"),
         ("host:pa th", "skip"),
-        ("https://user:token@example.invalid/owner/repo.git?x=1#frag", "match"),
+        (
+            "https://user:token@example.invalid/owner/repo.git?x=1#frag",
+            "match",
+        ),
         ("ssh://git@example.invalid:2222/owner/repo.git", "match"),
         ("git://example.invalid:9418/o/r.git", "match"),
         ("git://127.0.0.1:33149/origin.git", "match"),
@@ -779,7 +782,10 @@ fn pure_answers_match_typescript() {
     .iter()
     .map(|(url, kind)| (url.to_string(), *kind))
     .collect();
-    urls.push((format!("https://example.invalid/{}", "a".repeat(5000)), "match"));
+    urls.push((
+        format!("https://example.invalid/{}", "a".repeat(5000)),
+        "match",
+    ));
     urls.push((format!("git@example.invalid:{}", "é".repeat(3000)), "skip"));
     urls.push(("https://example.invalid/\u{a0}".to_string(), "skip"));
     let mut cases: Vec<Value> = Vec::new();
@@ -1113,7 +1119,9 @@ fn commit_source_matches_typescript_recorded_git() {
             "/temp-bare",
             &ask,
         ) {
-            Ok(CommitSourceOutcome::Taken(source)) => json!({"ok": {"commit": source.commit, "remoteUrl": source.remote_url}}),
+            Ok(CommitSourceOutcome::Taken(source)) => {
+                json!({"ok": {"commit": source.commit, "remoteUrl": source.remote_url}})
+            }
             Ok(CommitSourceOutcome::NotPlainAddress) => json!({"notPlain": true}),
             Err(words) => json!({"err": words}),
         };

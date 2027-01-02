@@ -70,17 +70,36 @@ pub enum CommitSourceOutcome {
 /// without its closing slash,
 /// or empty text when it lists none.
 fn untracked_folder_in(line: &str) -> &str {
-    return line.strip_prefix("?? ").and_then(|rest| rest.strip_suffix('/')).unwrap_or("");
+    return line
+        .strip_prefix("?? ")
+        .and_then(|rest| rest.strip_suffix('/'))
+        .unwrap_or("");
 }
 
 /// Leaves out of a status answer the folders that hold no new file any more.
 /// A failed question keeps every line.
-fn changes_without_stale_folders(lines: &[String], root: &str, ask_git: AskGit<'_>) -> Result<Vec<String>, String> {
-    let folders: Vec<String> = lines.iter().map(|l| untracked_folder_in(l.as_str())).filter(|f| !f.is_empty()).map(|f| f.to_owned()).collect();
+fn changes_without_stale_folders(
+    lines: &[String],
+    root: &str,
+    ask_git: AskGit<'_>,
+) -> Result<Vec<String>, String> {
+    let folders: Vec<String> = lines
+        .iter()
+        .map(|l| untracked_folder_in(l.as_str()))
+        .filter(|f| !f.is_empty())
+        .map(|f| f.to_owned())
+        .collect();
     if folders.is_empty() {
         return Ok(lines.to_vec());
     }
-    let mut args = words_of(&["--no-literal-pathspecs", "ls-files", "--others", "--exclude-standard", "-z", "--"]);
+    let mut args = words_of(&[
+        "--no-literal-pathspecs",
+        "ls-files",
+        "--others",
+        "--exclude-standard",
+        "-z",
+        "--",
+    ]);
     for folder in folders.iter() {
         args.push(format!(":(top,literal){folder}"));
     }
@@ -89,25 +108,49 @@ fn changes_without_stale_folders(lines: &[String], root: &str, ask_git: AskGit<'
         return Ok(lines.to_vec());
     }
     let files: Vec<&str> = live.stdout.split('\0').collect();
-    let kept: Vec<String> = lines.iter().filter(|line| {
-        let folder = untracked_folder_in(line.as_str());
-        folder.is_empty() || files.iter().any(|p| p.starts_with(&format!("{folder}/")))
-    }).cloned().collect();
+    let kept: Vec<String> = lines
+        .iter()
+        .filter(|line| {
+            let folder = untracked_folder_in(line.as_str());
+            folder.is_empty() || files.iter().any(|p| p.starts_with(&format!("{folder}/")))
+        })
+        .cloned()
+        .collect();
     return Ok(kept);
 }
 
 /// Reads the worktree's or a named revision's commit and its anonymous remote URL.
 /// `fresh_bare_folder` is handed in by the caller for the fetch of the commit itself;
 /// this folder starts no program and reads no file.
-pub fn commit_source_of(revision: Option<&str>, root: &str, fresh_bare_folder: &str, ask_git: AskGit<'_>) -> Result<CommitSourceOutcome, String> {
+pub fn commit_source_of(
+    revision: Option<&str>,
+    root: &str,
+    fresh_bare_folder: &str,
+    ask_git: AskGit<'_>,
+) -> Result<CommitSourceOutcome, String> {
     if revision.is_none() {
-        let status = ask_git(root, words_of(&["status", "--porcelain", "--untracked-files=normal"]).as_slice(), None, GIT_STATUS_TIMEOUT_MS)?;
+        let status = ask_git(
+            root,
+            words_of(&["status", "--porcelain", "--untracked-files=normal"]).as_slice(),
+            None,
+            GIT_STATUS_TIMEOUT_MS,
+        )?;
         if status.status != 0 {
-            return Err(format!("the worktree at '{root}' could not be read by git status, so no machine is made: {}", git_failure_words_of(&status)));
+            return Err(format!(
+                "the worktree at '{root}' could not be read by git status, so no machine is made: {}",
+                git_failure_words_of(&status)
+            ));
         }
-        let lines: Vec<String> = status.stdout.split('\n').filter(|l| !l.is_empty()).map(|l| l.to_owned()).collect();
+        let lines: Vec<String> = status
+            .stdout
+            .split('\n')
+            .filter(|l| !l.is_empty())
+            .map(|l| l.to_owned())
+            .collect();
         if !changes_without_stale_folders(lines.as_slice(), root, ask_git)?.is_empty() {
-            return Err(format!("the worktree at '{root}' has changes that are not committed, and only a pushed commit is checked out on the machine: commit and push the changes, or clean the worktree, then run this again"));
+            return Err(format!(
+                "the worktree at '{root}' has changes that are not committed, and only a pushed commit is checked out on the machine: commit and push the changes, or clean the worktree, then run this again"
+            ));
         }
     }
     let mut head_args = words_of(&["rev-parse", "--verify"]);
@@ -122,40 +165,87 @@ pub fn commit_source_of(revision: Option<&str>, root: &str, fresh_bare_folder: &
     let commit = js_trim(head.stdout.as_str()).to_owned();
     if head.status != 0 || !is_full_commit_hash_of(commit.as_str()) {
         return match revision {
-            None => Err(format!("the worktree at '{root}' names no full commit at HEAD, so no machine is made")),
-            Some(named) => Err(format!("the revision '{named}' names no full commit in the worktree at '{root}', so no machine is made: {}", git_failure_words_of(&head))),
+            None => Err(format!(
+                "the worktree at '{root}' names no full commit at HEAD, so no machine is made"
+            )),
+            Some(named) => Err(format!(
+                "the revision '{named}' names no full commit in the worktree at '{root}', so no machine is made: {}",
+                git_failure_words_of(&head)
+            )),
         };
     }
-    let branch_answer = ask_git(root, words_of(&["symbolic-ref", "--quiet", "--short", "HEAD"]).as_slice(), None, GIT_QUERY_TIMEOUT_MS)?;
-    let branch = if branch_answer.status == 0 { js_trim(branch_answer.stdout.as_str()).to_owned() } else { String::new() };
+    let branch_answer = ask_git(
+        root,
+        words_of(&["symbolic-ref", "--quiet", "--short", "HEAD"]).as_slice(),
+        None,
+        GIT_QUERY_TIMEOUT_MS,
+    )?;
+    let branch = if branch_answer.status == 0 {
+        js_trim(branch_answer.stdout.as_str()).to_owned()
+    } else {
+        String::new()
+    };
     let remote = remote_name_of(root, branch.as_str(), ask_git)?;
     if remote.is_empty() {
-        return Err(format!("the worktree at '{root}' names no remote, so no machine is made: add a remote that holds the pushed commit"));
+        return Err(format!(
+            "the worktree at '{root}' names no remote, so no machine is made: add a remote that holds the pushed commit"
+        ));
     }
     let configured_url = remote_url_of(root, remote.as_str(), ask_git)?;
     let anonymous_url = match anonymous_remote_url_of(configured_url.as_str()) {
-        AnonymousRemoteUrl::Anonymous { url } => url,
+        AnonymousRemoteUrl::Anonymous {
+            url,
+        } => url,
         AnonymousRemoteUrl::NotPlainAddress => return Ok(CommitSourceOutcome::NotPlainAddress),
-        AnonymousRemoteUrl::Refused => return Err(format!("the remote '{remote}' has no URL that a machine can fetch anonymously, so no machine is made")),
+        AnonymousRemoteUrl::Refused => {
+            return Err(format!(
+                "the remote '{remote}' has no URL that a machine can fetch anonymously, so no machine is made"
+            ));
+        }
     };
     let shas = match remote_refs_of(root, remote.as_str(), ask_git)? {
         RemoteRefs::Answered(listed) => listed,
-        RemoteRefs::Unanswered => return Err(format!("the remote '{remote}' did not answer, so no machine is made: check the remote and run this again")),
+        RemoteRefs::Unanswered => {
+            return Err(format!(
+                "the remote '{remote}' did not answer, so no machine is made: check the remote and run this again"
+            ));
+        }
     };
-    let published = is_published_at_remote_of(root, commit.as_str(), anonymous_url.as_str(), shas.as_slice(), fresh_bare_folder, ask_git)?;
+    let published = is_published_at_remote_of(
+        root,
+        commit.as_str(),
+        anonymous_url.as_str(),
+        shas.as_slice(),
+        fresh_bare_folder,
+        ask_git,
+    )?;
     return match published {
-        PublishedAtRemote::Unanswered => Err(format!("the remote '{remote}' did not answer, so no machine is made: check the remote and run this again")),
-        PublishedAtRemote::Published => Ok(CommitSourceOutcome::Taken(CommitSource { commit, remote_url: anonymous_url })),
+        PublishedAtRemote::Unanswered => Err(format!(
+            "the remote '{remote}' did not answer, so no machine is made: check the remote and run this again"
+        )),
+        PublishedAtRemote::Published => Ok(CommitSourceOutcome::Taken(CommitSource {
+            commit,
+            remote_url: anonymous_url,
+        })),
         PublishedAtRemote::NotPublished => {
             let holding = branch_holding_of(root, commit.as_str(), ask_git)?;
-            let push = push_command_of(remote.as_str(), commit.as_str(), holding.unwrap_or(branch).as_str());
-            Err(format!("the commit {commit} is not pushed to '{remote}', so no machine is made: push it with '{push}' and run this again"))
+            let push = push_command_of(
+                remote.as_str(),
+                commit.as_str(),
+                holding.unwrap_or(branch).as_str(),
+            );
+            Err(format!(
+                "the commit {commit} is not pushed to '{remote}', so no machine is made: push it with '{push}' and run this again"
+            ))
         }
     };
 }
 
 /// The full machine name a provider knows one unprefixed name by.
 /// `prefix` is handed in by the provider side.
-pub fn full_machine_name_of(name: &str, prefix: &str) -> String {
+pub fn full_machine_name_of(
+    name: &str,
+    prefix: &str,
+) -> String {
     return format!("{prefix}{name}");
 }

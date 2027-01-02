@@ -94,7 +94,10 @@ fn is_canonical_ipv4_of(host: &str) -> bool {
 /// `special` hosts (http and https) are lowercased and must not
 /// end in a number;
 /// other hosts stand as written.
-fn plain_host_of(host: &str, special: bool) -> Option<String> {
+fn plain_host_of(
+    host: &str,
+    special: bool,
+) -> Option<String> {
     if host.is_empty() {
         return None;
     }
@@ -107,7 +110,10 @@ fn plain_host_of(host: &str, special: bool) -> Option<String> {
     if !special {
         return Some(host.to_owned());
     }
-    if host.bytes().all(|byte| byte.is_ascii_digit() || byte == b'.') {
+    if host
+        .bytes()
+        .all(|byte| byte.is_ascii_digit() || byte == b'.')
+    {
         if is_canonical_ipv4_of(host) {
             return Some(host.to_owned());
         }
@@ -121,7 +127,9 @@ fn plain_host_of(host: &str, special: bool) -> Option<String> {
     if !last_label.is_empty() && last_label.bytes().all(|byte| byte.is_ascii_digit()) {
         return None;
     }
-    let hex_part: Option<&str> = last_label.strip_prefix("0x").or_else(|| last_label.strip_prefix("0X"));
+    let hex_part: Option<&str> = last_label
+        .strip_prefix("0x")
+        .or_else(|| last_label.strip_prefix("0X"));
     if let Some(hex_digits) = hex_part {
         if !hex_digits.is_empty() && hex_digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
             return None;
@@ -140,7 +148,10 @@ fn canonical_ipv6_of(text: &str) -> Option<String> {
     let mut best_start: usize = 8;
     let mut best_len: usize = 0;
     for start in 0..8 {
-        let len: usize = groups[start..].iter().take_while(|group| **group == 0).count();
+        let len: usize = groups[start..]
+            .iter()
+            .take_while(|group| **group == 0)
+            .count();
         if len > best_len {
             best_len = len;
             best_start = start;
@@ -179,7 +190,10 @@ fn is_plain_path_of(path: &str) -> bool {
         if !(0x21..=0x7eu8).contains(&byte) {
             return false;
         }
-        if matches!(byte, b'"' | b'<' | b'>' | b'?' | b'#' | b'\\' | b'`' | b'^' | b'{' | b'}') {
+        if matches!(
+            byte,
+            b'"' | b'<' | b'>' | b'?' | b'#' | b'\\' | b'`' | b'^' | b'{' | b'}'
+        ) {
             return false;
         }
     }
@@ -203,7 +217,11 @@ fn split_host_port_of(host_port: &str) -> Option<(&str, Option<&str>, bool)> {
     if let Some(rest) = host_port.strip_prefix('[') {
         let close: usize = rest.find(']')?;
         let tail: &str = &rest[close + 1..];
-        let port: Option<&str> = if tail.is_empty() { None } else { Some(tail.strip_prefix(':')?) };
+        let port: Option<&str> = if tail.is_empty() {
+            None
+        } else {
+            Some(tail.strip_prefix(':')?)
+        };
         return Some((&rest[..close], port, true));
     }
     return match host_port.find(':') {
@@ -214,13 +232,18 @@ fn split_host_port_of(host_port: &str) -> Option<(&str, Option<&str>, bool)> {
 
 /// The anonymous URL of one plain `scheme://…` text,
 /// `rest` being what stands after `://`.
-fn url_form_of(scheme: &str, rest: &str) -> AnonymousRemoteUrl {
+fn url_form_of(
+    scheme: &str,
+    rest: &str,
+) -> AnonymousRemoteUrl {
     let special: bool = scheme == "http" || scheme == "https";
     let authority_end: usize = rest.find(['/', '?', '#']).unwrap_or(rest.len());
     let authority: &str = &rest[..authority_end];
     let after_authority: &str = &rest[authority_end..];
     let path: &str = if after_authority.starts_with('/') {
-        let path_end: usize = after_authority.find(['?', '#']).unwrap_or(after_authority.len());
+        let path_end: usize = after_authority
+            .find(['?', '#'])
+            .unwrap_or(after_authority.len());
         &after_authority[..path_end]
     } else {
         ""
@@ -322,7 +345,10 @@ pub fn anonymous_remote_url_of(url: &str) -> AnonymousRemoteUrl {
     if trimmed.is_empty() {
         return AnonymousRemoteUrl::Refused;
     }
-    if trimmed.chars().any(|character| character <= ' ' || character == '\u{7f}') {
+    if trimmed
+        .chars()
+        .any(|character| character <= ' ' || character == '\u{7f}')
+    {
         return AnonymousRemoteUrl::NotPlainAddress;
     }
     if let Some(at) = trimmed.find("://") {
@@ -336,7 +362,11 @@ pub fn anonymous_remote_url_of(url: &str) -> AnonymousRemoteUrl {
 }
 
 /// The command a person runs to push the commit.
-pub fn push_command_of(remote: &str, commit: &str, branch: &str) -> String {
+pub fn push_command_of(
+    remote: &str,
+    commit: &str,
+    branch: &str,
+) -> String {
     if branch.is_empty() {
         return format!("git push {remote} {commit}:refs/heads/run-commit-{commit}");
     }
