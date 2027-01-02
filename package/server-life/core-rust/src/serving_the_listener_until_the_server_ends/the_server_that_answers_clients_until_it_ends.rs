@@ -145,12 +145,135 @@ use super::the_build_the_settings_and_the_end_of_a_server::{
 /// ```
 pub fn serve_until_end(
     listener: Listener,
-    _settings: ServerSettings,
-    _work: &dyn WorkInFlight,
-    mut _handle: impl FnMut(Connection, &RunningServer) + Send + 'static,
+    settings: ServerSettings,
+    work: &dyn WorkInFlight,
+    mut handle: impl FnMut(Connection, &RunningServer) + Send + 'static,
 ) -> io::Result<ServerEnd> {
-    drop(listener);
-    return Ok(ServerEnd::Idle);
+    // The handle closes the listener from whichever thread decides the end.
+    let stop = listener.stop_handle();
+    // The longest wait before the dispatch thread looks at its shutdown flag.
+    let look_every = settings.look_every;
+    // The queue holds at most this many taken connections while the handler is busy.
+    let queue_length = settings.most_connections.max(1);
+    // What: `Arc::new` shares one set of records among every thread the call starts.
+    // Why:  the end request, the idle clock and the counts must be the same for all of them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const shared = new Shared(settings, stop);
+    // ```
+    let shared = Arc::new(Shared {
+        build: settings.build,
+        idle: settings.idle,
+        look_every: settings.look_every,
+        handshake_limit: settings.handshake_limit,
+        most_connections: settings.most_connections,
+        state: std::sync::Mutex::new(TheStateOfAServer {
+            ending: None,
+            last_activity: Instant::now(),
+            taken: 0,
+            handshakes: 0,
+            closing: false,
+        }),
+        stop,
+    });
+    // What: `sync_channel` is the bounded queue from handshake threads to the dispatch thread.
+    // Why:  the dispatch thread is the one caller of `handle`, so no lock is held while the caller's code runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [readySender, readyReceiver] = syncChannel<Connection>(queueLength);
+    // ```
+    let (ready_sender, ready_receiver) = sync_channel::<Connection>(queue_length);
+    let dispatch_shared = Arc::clone(&shared);
+    // What: `thread::Builder::new().name(...).spawn(closure)?` starts the one thread that calls `handle`.
+    // Why:  `?` reports a start failure instead of ending the program.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const dispatch = new Worker(() => dispatchLoop(readyReceiver));
+    // ```
+    let dispatch_thread = thread::Builder::new()
+        .name(String::from("server dispatch"))
+        .spawn(move || {
+            let server = RunningServer::new(Arc::clone(&dispatch_shared));
+            loop {
+                match ready_receiver.recv_timeout(look_every) {
+                    // A taken connection is handled in turn, and its count of taken clients lowered however handling ends.
+                    Ok(connection) => {
+                        let _taken = ATakenConnection {
+                            shared: Arc::clone(&dispatch_shared),
+                        };
+                        handle(connection, &server);
+                    }
+                    // A quiet queue is the moment to look whether serving ended.
+                    Err(RecvTimeoutError::Timeout) => {
+                        let state = dispatch_shared.state.lock().expect("the server state lock");
+                        if state.closing {
+                            break;
+                        }
+                    }
+                    // Every sender gone means no handshake thread can send another connection.
+                    Err(RecvTimeoutError::Disconnected) => break,
+                }
+            }
+        })?;
+    // What: `thread::scope` lets the watchdog borrow the caller's `work` while this call runs.
+    // Why:  `work` is lent, not owned, so it cannot be moved into a thread of its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const outcome = await serveScope();
+    // ```
+    let served = thread::scope(|scope| -> io::Result<ServerEnd> {
+        let watchdog_shared = Arc::clone(&shared);
+        let watchdog = thread::Builder::new()
+            .name(String::from("server idle"))
+            .spawn_scoped(scope, move || watch_for_the_end(&watchdog_shared, work))?;
+        let accept_shared = Arc::clone(&shared);
+        let accept_sender = ready_sender.clone();
+        // What: `listener.serve(closure)` accepts until a stop handle closes the socket and hands each connection to the closure.
+        // Why:  accepting only starts handshake threads, so a silent client never blocks it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const accepted = listener.serve((connection) => admitConnection(connection, acceptShared, acceptSender));
+        // ```
+        let accepted = listener.serve(move |connection| {
+            admit_a_connection(connection, &accept_shared, &accept_sender);
+        });
+        wait_until_no_work_runs(&shared, work);
+        let ending = {
+            let mut state = shared.state.lock().expect("the server state lock");
+            state.closing = true;
+            state.ending
+        };
+        match watchdog.join() {
+            Ok(()) => {}
+            Err(payload) => std::panic::resume_unwind(payload),
+        }
+        accepted?;
+        // What: `let Some(ending) = ending else` takes the reason out or fails instead of ending silently.
+        // Why:  `listener.serve` answers success only after a stop handle closed it, which an end request did.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (ending === undefined) throw new Error('the server stopped without a reason');
+        // return ending;
+        // ```
+        let Some(ending) = ending else {
+            return Err(io::Error::new(
+                io::ErrorKind::Other,
+                "the server stopped without a reason",
+            ));
+        };
+        return Ok(ending);
+    });
+    match dispatch_thread.join() {
+        Ok(()) => {}
+        Err(payload) => std::panic::resume_unwind(payload),
+    }
+    return served;
 }
 
 /// What:
