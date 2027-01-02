@@ -35,6 +35,8 @@ import {
   join,
 } from 'node:path';
 
+import { giveTheMachineWhatTheChecksNeed, } from './give-the-machine-what-the-checks-need.ts';
+
 /**
  The packed results, in the checkout's root, where `mvm run-commit` puts files and takes them from.
  */
@@ -194,45 +196,7 @@ await mkdir(
   { recursive: true, },
 );
 
-/**
- What the machine gets before the checks start. It is thrown away afterwards, so nothing here is taken back.
- */
-const PREPARATION: readonly (readonly string[])[] = [
-  // One user may hold 128 folder watches on Ubuntu. On 2027-01-02 eleven window tests failed because more tests than that
-  // ran side by side on 64 processors.
-  [
-    'sudo',
-    'sysctl',
-    '--write',
-    'fs.inotify.max_user_instances=8192',
-  ],
-  // The browser for the tests that look at a page.
-  [
-    'agent-browser',
-    'install',
-  ],
-  // The tests of chromapm run below this checkout, whose own list asks for permission otherwise.
-  [
-    'chromapm',
-    'allow',
-    '--yes',
-  ],
-];
-for (const [
-  file = '',
-  ...args
-] of PREPARATION) {
-  /**
-   How this step ended.
-   */
-  // oxlint-disable-next-line no-await-in-loop -- steps print what they do, and mixed lines could not be told apart
-  const ended = await run({
-    file,
-    args,
-  },);
-  if (ended !== 0)
-    throw new Error(`${file} ${args.join(' ',)} ended with status ${String(ended,)}, so checks would fail for a reason that lies in the machine.`,);
-}
+await giveTheMachineWhatTheChecksNeed();
 
 /**
  Runs one Git LFS command.

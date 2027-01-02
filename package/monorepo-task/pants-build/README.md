@@ -312,8 +312,18 @@ stores what comes back,
 also after a red check,
 and ends with the status of the checks.
 
-On the machine `src/run-every-check-with-the-stored-results.ts` fetches the large files
-and lets Pants run every check whose files have changed since it last passed.
+On the machine `src/run-every-check-with-the-stored-results.ts` first installs what the checks need
+(`src/give-the-machine-what-the-checks-need.ts`,
+from the lists of today's jobs)
+and fetches the large files.
+Then it lets Pants run every check whose files have changed since it last passed.
+
+A push leaves out the checks marked `at_night`:
+fuzz runs,
+tests in containers and the tests of our safeguards,
+each of which took up to an hour.
+The run of each night starts them,
+and it runs everything without the stored results.
 
 ## Lint suppressions
 
