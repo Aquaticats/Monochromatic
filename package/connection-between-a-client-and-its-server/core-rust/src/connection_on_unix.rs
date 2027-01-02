@@ -509,6 +509,7 @@ pub(crate) fn connect_raw(address: &Address) -> io::Result<UnixStream> {
                 std::os::unix::net::SocketAddr::from_abstract_name(name.as_bytes())?;
             Ok(UnixStream::connect_addr(&socket_address)?)
         }
+        #[cfg(any(target_os = "macos", test))]
         Bind::Path(path) => Ok(UnixStream::connect(path)?),
     };
 }

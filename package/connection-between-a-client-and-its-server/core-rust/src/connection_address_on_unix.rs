@@ -93,6 +93,7 @@ use std::path::PathBuf;
 /// ```ts
 /// const NAME_START = 'monochromatic-';
 /// ```
+#[cfg(target_os = "linux")]
 const NAME_START: &str = "monochromatic-";
 
 /// What:
@@ -137,9 +138,7 @@ pub(crate) enum Bind {
     ),
     /// A socket file path,
     /// used on macOS and by the tests of every Unix.
-    /// On Linux's production build nothing makes one,
-    /// so the compiler is told it is used by tests.
-    #[cfg_attr(all(target_os = "linux", not(test)), allow(dead_code))]
+    #[cfg(any(target_os = "macos", test))]
     Path(
         /// The socket file's path in the account's private folder.
         PathBuf,
@@ -234,6 +233,7 @@ pub fn address_for(
 /// ```ts
 /// const noRuntimeFolder = () => new Error('XDG_RUNTIME_DIR is not set to a full path');
 /// ```
+#[cfg(target_os = "linux")]
 fn no_runtime_folder() -> io::Error {
     // `NotFound` says the folder is missing; `io::Error::new` builds the failure with its words.
     return io::Error::new(

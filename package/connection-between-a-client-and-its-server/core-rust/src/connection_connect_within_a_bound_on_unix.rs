@@ -78,6 +78,7 @@ fn address_name(address: &Address) -> String {
         // `format!` builds the text with the name and says it is not a file.
         Bind::Abstract(name) => format!("{name}, a name the kernel holds rather than a file"),
         // `.display()` writes the path for people; `.to_string()` owns the text.
+        #[cfg(any(target_os = "macos", test))]
         Bind::Path(path) => path.display().to_string(),
     };
 }
@@ -99,6 +100,7 @@ fn unix_address(address: &Address) -> io::Result<rustix::net::SocketAddrUnix> {
             name.as_bytes(),
         )?),
         // `new` turns the path into the kernel's socket-file address; `?` returns its refusal.
+        #[cfg(any(target_os = "macos", test))]
         Bind::Path(path) => Ok(rustix::net::SocketAddrUnix::new(path.as_path())?),
     };
 }

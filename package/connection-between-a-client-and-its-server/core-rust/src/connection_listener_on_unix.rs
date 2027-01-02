@@ -356,6 +356,7 @@ pub fn listen(address: &Address) -> io::Result<Option<Listener>> {
                 Err(error) => return Err(error),
             }
         }
+        #[cfg(any(target_os = "macos", test))]
         Bind::Path(path) => match bind_path(path)? {
             Some(bound) => bound,
             None => return Ok(None),
@@ -424,9 +425,14 @@ impl Listener {
         };
         // What: Remove the socket file while this listener still owns it, before closing the socket.
         // Why:  A new server that takes the path over between the two calls must not lose its own file.
-        if let Bind::Path(path) = &self.stop.address.0 {
-            // A path socket leaves its file behind on close, so the server removes its own.
-            let _ = std::fs::remove_file(path);
+        match &self.stop.address.0 {
+            #[cfg(any(target_os = "macos", test))]
+            Bind::Path(path) => {
+                // A path socket leaves its file behind on close, so the server removes its own.
+                let _ = std::fs::remove_file(path);
+            }
+            #[cfg(target_os = "linux")]
+            Bind::Abstract(_name) => {}
         }
         // `drop` frees the socket now; `.set(())` tells whoever waits that it is closed.
         drop(self.socket);
