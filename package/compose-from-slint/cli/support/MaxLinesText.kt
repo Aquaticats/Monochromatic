@@ -26,6 +26,15 @@ import androidx.compose.foundation.layout.fillMaxHeight
 // import { Composable, remember } from '@compose/runtime';
 // ```
 import androidx.compose.runtime.Composable
+
+// What: `import androidx.compose.runtime.mutableStateOf` creates a value Compose watches.
+// Why: the drawing is asked for again when the measured layout is another one, also at the same size.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { mutableStateOf } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 
 // What: `import androidx.compose.ui.Modifier` is Compose's per-element configuration chain.
@@ -189,21 +198,22 @@ private data class ElisionPlan(
     val cutX: Float,
 )
 
-// What: `class MaxLinesTextDrawing` holds the layout and cut plan one measure pass produced for drawing and semantics.
-// Why: the measure pass knows the cell width, and the draw pass and screen reader reuse that same measured layout.
+// What: `data class MaxLinesDrawn` holds the layout and cut plan one measure pass produced for drawing and semantics.
+// Why: the measure pass knows the cell width, and the draw pass and screen reader reuse that same measured layout. It is
+// one value that never changes, so a Compose state can hold it and tell the drawing when another one takes its place.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// class MaxLinesTextDrawing { layoutResult = null; plan = null; visibleText = ''; }
+// type MaxLinesDrawn = Readonly<{ layoutResult: TextLayoutResult; plan: ElisionPlan; visibleText: string }>;
 // ```
-private class MaxLinesTextDrawing {
+private data class MaxLinesDrawn(
     // The layout the measure pass obtained at the cell width.
-    var layoutResult: TextLayoutResult? = null
+    val layoutResult: TextLayoutResult,
     // The cut plan computed from that layout.
-    var plan: ElisionPlan? = null
+    val plan: ElisionPlan,
     // The visible characters the semantics action reports when the text is elided.
-    var visibleText: String = ""
-}
+    val visibleText: String,
+)
 
 // What: `fun MaxLinesText(state, text, style, color, softWrap, maxLines, modifier, extraSemantics)` draws text cut the way Slint cuts it.
 // Why: Slint wraps text normally, keeps max-lines lines and appends an ellipsis to the last kept line, trimming whole letters until it fits; Compose's ellipsis fills mid-word instead.
@@ -231,8 +241,9 @@ fun MaxLinesText(
     val fallbackMeasurer = rememberTextMeasurer()
     // The text's shared measurer, so its layout cache holds the text measured once by the layout info.
     val measurer = state.metrics?.measurer ?: fallbackMeasurer
-    // The result drawing and semantics read after the measure pass fills it.
-    val drawing = remember { MaxLinesTextDrawing() }
+    // The result drawing and semantics read after the measure pass fills it. It is a Compose state: words that change
+    // without changing their size measure the canvas no second time, and only this state then asks for a new drawing.
+    val drawing = remember { mutableStateOf<MaxLinesDrawn?>(null) }
     // Measure the ellipsis once per style and density so its advance is known.
     val ellipsisLayout = remember(measurer, style, density) {
         measurer.measure(
@@ -251,20 +262,18 @@ fun MaxLinesText(
         state = state,
         spokenText = AnnotatedString(text),
         textLayout = {
-            // The layout the measure pass stored.
-            val layoutResult = drawing.layoutResult ?: error("max-lines text was spoken before it was measured")
-            // The cut plan the measure pass stored.
-            val plan = drawing.plan ?: error("max-lines text had no cut plan")
-            if (plan.elided) {
+            // The layout and the cut plan the measure pass stored.
+            val drawn = drawing.value ?: error("max-lines text was spoken before it was measured")
+            if (drawn.plan.elided) {
                 measurer.measure(
-                    text = AnnotatedString(drawing.visibleText),
+                    text = AnnotatedString(drawn.visibleText),
                     style = style,
                     overflow = TextOverflow.Clip,
                     softWrap = false,
                     maxLines = Int.MAX_VALUE,
                 )
             } else {
-                layoutResult
+                drawn.layoutResult
             }
         },
         extraSemantics = extraSemantics,
@@ -279,10 +288,8 @@ fun MaxLinesText(
         content = {
             // Draw the measured layout, cutting only the last kept line when the text is elided.
             Canvas(modifier = Modifier) {
-                // The layout the measure pass stored.
-                val layoutResult = drawing.layoutResult ?: return@Canvas
-                // The cut plan the measure pass stored.
-                val plan = drawing.plan ?: return@Canvas
+                // The layout and the cut plan the measure pass stored.
+                val (layoutResult, plan) = drawing.value ?: return@Canvas
                 if (!plan.elided) {
                     // The whole layout fits within max-lines and is drawn as measured.
                     drawText(layoutResult, color = color, topLeft = Offset.Zero)
@@ -380,9 +387,7 @@ fun MaxLinesText(
             builder.toString()
         }
         // Keep the measured layout and cut plan for drawing and screen-reader queries.
-        drawing.layoutResult = layoutResult
-        drawing.plan = plan
-        drawing.visibleText = visibleText
+        drawing.value = MaxLinesDrawn(layoutResult = layoutResult, plan = plan, visibleText = visibleText)
         // The pixel size of the drawn lines inside the cell.
         val canvasWidthPx = with(density) { widthDp.roundToPx() }
         val canvasHeightPx = with(density) { heightDp.roundToPx() }
