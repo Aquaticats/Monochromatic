@@ -250,7 +250,7 @@ fn a_component_inheriting_a_layout_is_placed_once() {
     assert!(text.contains("layoutRow.x.init(4f)"), "text: {text}");
     assert!(text.contains("layoutRow.y.init(20f)"), "text: {text}");
     assert!(
-        text.contains("SlintPlace(state.layoutRow.y.value"),
+        text.contains("SlintPlace(state.layoutRow.x.value, state.layoutRow.y.value"),
         "text: {text}"
     );
     assert!(text.contains("LayoutRow(state.layoutRow)"), "text: {text}");
