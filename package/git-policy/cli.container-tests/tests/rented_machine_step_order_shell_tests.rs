@@ -514,7 +514,7 @@ fn an_early_fetch_that_fails_leaves_the_answer_to_the_calls_own_fetch_step() {
 fn output_that_ends_without_a_newline_does_not_join_the_next_line() {
     let world = prepare_world("steps-newline-", &Behaviour::default());
     write_program(
-        world.root.join("usr/sbin/sshd").as_path(),
+        world.programs.join("mandb").as_path(),
         "#!/bin/sh\nprintf 'no newline at the end'\n",
     );
     let (status, said, _events) = prepared(&world);
