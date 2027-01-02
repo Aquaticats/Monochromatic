@@ -500,9 +500,9 @@ fn reach_server(
     // ```ts
     // const answer = readAnswer(connection, left);
     // ```
-    let (connection, answer) = match read_answer(connection, left) {
-        Ok((connection, Some(fields))) => (connection, fields),
-        Ok((_connection, None)) => return Ok(Reached::Nobody),
+    let (answered_connection, answer) = match read_answer(connection, left) {
+        Ok((answered, Some(fields))) => (answered, fields),
+        Ok((_answered, None)) => return Ok(Reached::Nobody),
         Err(error) if error.kind() == io::ErrorKind::TimedOut => return Ok(Reached::Busy),
         Err(error)
             if matches!(
@@ -528,7 +528,7 @@ fn reach_server(
     // ```
     match answer.as_slice() {
         [said] if said.as_slice() == BUILD_ANSWER_SAME => {
-            return Ok(Reached::Ready(connection));
+            return Ok(Reached::Ready(answered_connection));
         }
         [said] if said.as_slice() == BUILD_ANSWER_ANOTHER => {
             return Ok(Reached::AnotherBuild);

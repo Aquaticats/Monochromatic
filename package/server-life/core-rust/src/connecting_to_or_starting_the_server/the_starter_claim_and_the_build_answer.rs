@@ -187,9 +187,9 @@ pub(super) fn read_answer(
             // ```ts
             // const answer = readMessage(connection);
             // ```
-            let mut connection = connection;
-            let answer = read_message(&mut connection);
-            let _ = sender.send((connection, answer));
+            let mut answer_reader = connection;
+            let answer = read_message(&mut answer_reader);
+            let _ = sender.send((answer_reader, answer));
         })?;
     // What: `receiver.recv_timeout(within)` waits for the thread's message within the bound.
     // Why:  a server that never answers must not hold the caller longer.
@@ -199,9 +199,9 @@ pub(super) fn read_answer(
     // const received = receiver.recvTimeout(within);
     // ```
     match receiver.recv_timeout(within) {
-        Ok((connection, answer)) => {
+        Ok((answered_connection, answer)) => {
             let _ = reader.join();
-            return Ok((connection, answer?));
+            return Ok((answered_connection, answer?));
         }
         Err(RecvTimeoutError::Timeout) => {
             watcher.finish();

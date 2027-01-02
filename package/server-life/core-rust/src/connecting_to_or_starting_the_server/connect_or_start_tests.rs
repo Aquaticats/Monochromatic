@@ -300,6 +300,14 @@ fn lines_in(path: &Path) -> usize {
     return std::fs::read_to_string(path).map_or(0, |text| return text.lines().count());
 }
 
+/// The failure a call that should not make a connection answered.
+fn the_error_of(result: io::Result<Connection>) -> io::Error {
+    return match result {
+        Ok(_connection) => panic!("the call made a connection it should not have"),
+        Err(error) => error,
+    };
+}
+
 /// What one value of a prefix word on the server program's command line holds.
 fn argument_value(prefix: &str) -> Option<String> {
     return std::env::args().find_map(|word| {
@@ -660,16 +668,21 @@ fn twenty_clients_that_ask_at_once_start_one_server_and_all_are_connected() {
     let (sender, receiver) = mpsc::channel();
     let mut handles = Vec::new();
     for _ in 0..TWENTY_CALLERS {
-        let address = address.clone();
-        let config = config.clone();
-        let build = build.clone();
-        let barrier = Arc::clone(&barrier);
-        let sender = sender.clone();
+        let caller_address = address.clone();
+        let caller_config = config.clone();
+        let caller_build = build.clone();
+        let caller_barrier = Arc::clone(&barrier);
+        let caller_sender = sender.clone();
         handles.push(std::thread::spawn(move || {
-            barrier.wait();
-            let result = connect_or_start(&address, &config, &build, LONG_ENOUGH_FOR_AN_ANSWER)
-                .and_then(|mut connection| ping(&mut connection));
-            let _ = sender.send(result);
+            caller_barrier.wait();
+            let result = connect_or_start(
+                &caller_address,
+                &caller_config,
+                &caller_build,
+                LONG_ENOUGH_FOR_AN_ANSWER,
+            )
+            .and_then(|mut connection| ping(&mut connection));
+            let _ = caller_sender.send(result);
         }));
     }
     drop(sender);
@@ -885,8 +898,12 @@ fn a_started_program_that_ends_at_once_is_reported_with_its_log() {
         manager: None,
     };
     let began: Instant = Instant::now();
-    let error = connect_or_start(&address, &config, &build, LONG_ENOUGH_FOR_AN_ANSWER)
-        .expect_err("a program that ended made no server");
+    let error = the_error_of(connect_or_start(
+        &address,
+        &config,
+        &build,
+        LONG_ENOUGH_FOR_AN_ANSWER,
+    ));
     let took: Duration = began.elapsed();
     let message: String = error.to_string();
     assert!(message.contains("ended before it answered"), "{message}");
@@ -936,8 +953,7 @@ fn a_started_program_that_never_answers_is_reported_with_its_log_within_the_boun
         manager: None,
     };
     let began: Instant = Instant::now();
-    let error = connect_or_start(&address, &config, &build, A_SHORT_WAIT)
-        .expect_err("a silent program made no server");
+    let error = the_error_of(connect_or_start(&address, &config, &build, A_SHORT_WAIT));
     let took: Duration = began.elapsed();
     let message: String = error.to_string();
     assert!(message.contains("did not answer within"), "{message}");
