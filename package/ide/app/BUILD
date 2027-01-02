@@ -4194,3 +4194,47 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(for_own_checks=["nested-wayland-session/starting-a-program-in-a-test-rust", "speed-comparison-in-turns/core-rust", "test-harness/empty-home-rust"])
+check_types(needs=[":build"])
+check_oxlint(needs=[":build"])
+check_script("check.clippy", """
+const { execFileSync } = await import('node:child_process')
+const { ciJobRunsWithoutAContainer } = await import((await import('node:path')).resolve('bin/ci-job-runs-without-a-container.ts'))
+// A CI job that runs this package's tasks on the machine itself runs Clippy there and skips the container image.
+const host = ciJobRunsWithoutAContainer({ environment: process.env })
+let runCargo = undefined
+if (!host) {
+  // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
+  const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
+  const containerLimits = containerBounds()
+  console.error(containerLimits.summary)
+  // IDE_RELEASE=1 selects the Ubuntu 24.04 release image that shipped binaries are compiled in (Containerfile.release).
+  const release = process.env.IDE_RELEASE === '1'
+  const image = release ? 'localhost/monochromatic/ide-release' : 'localhost/monochromatic/ide'
+  // containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
+  const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
+  containerImageBuild({ image, containerfile: release ? 'Containerfile.release' : 'Containerfile', buildArguments: await (await import(process.getBuiltinModule('node:path').resolve('bin/image-build-arguments.ts'))).ideImageBuildArguments({ release }), boundingFlags: containerLimits.imageBuildArguments })
+  // The repository-root clippy.toml holds the fleet-wide disallowed-methods ban that [lints.clippy] only activates.
+  // It is mounted read-only outside /work and named by CLIPPY_CONF_DIR: a mount over /work/clippy.toml would leave an
+  // empty clippy.toml in the package directory on the host. Host clippy finds the file in an ancestor directory.
+  const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../../../clippy.toml')
+  // The repository-root rustfmt.toml decides the layout of every crate. rustfmt searches upward from each source file in
+  // /work, so it is mounted read-only at /rustfmt.toml, the same file the host reads; a mount over /work/rustfmt.toml would
+  // leave an empty file in the package directory on the host.
+  const rootRustfmtConfig = (await import('node:path')).resolve(process.cwd(), '../../../rustfmt.toml')
+  // The bounded podman argv, the read-only root clippy and rustfmt configs, and the GPU device arguments live in
+  // bin/run-bounded.ts, so a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
+  const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
+  ;({ runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig, rootRustfmtConfig }))
+}
+if (host) {
+  // The job's cargo settings put the build folder below Cargo's home; the runtime and notices tasks wrote target files here.
+  execFileSync('cargo', ['clippy', '--all-targets', '--', '--deny', 'warnings'], { stdio: 'inherit', env: { ...process.env, CARGO_BUILD_BUILD_DIR: (await import('node:path')).resolve('target') } })
+} else {
+  await runCargo({ args: ['clippy', '--all-targets', '--', '--deny', 'warnings'] })
+}
+""")
+check_rustfmt()

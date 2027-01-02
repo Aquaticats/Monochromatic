@@ -2164,3 +2164,10 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(packages=["kv-store/core"], for_own_checks=["config/rolldown", "config/typescript", "test-harness/core", "test-harness/core-expect"], files_of=["type-guard/core"])
+check_types(needs=[":build", "//package/kv-store/core:build.js.browser"])
+check_oxlint(needs=[":build", "//package/kv-store/core:build.js.browser"])
+check_unit(needs=["//package/kv-store/core:build", ":build.js.node", "//package/kv-store/core:build.js.node"])
