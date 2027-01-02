@@ -4,6 +4,8 @@
 
 import { readFile, } from 'node:fs/promises';
 
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+
 import { HYPER_V_GUEST_USER, } from './guest-user.ts';
 import {
   HyperVRelayEndedError,
@@ -89,19 +91,13 @@ export async function hyperVPushFile({
   /**
    Shell line creating the parent folder and writing stdin to the file.
    */
-  const quoted = `'${guestPath.replaceAll(
-    "'",
-    `'\\''`,
-  )}'`;
+  const quoted = shellQuote(guestPath,);
   /**
    Shell line the guest reads.
    */
   const remoteCommand = (parent === '')
     ? `cat > ${quoted}`
-    : `mkdir -p '${parent.replaceAll(
-      "'",
-      `'\\''`,
-    )}' && cat > ${quoted}`;
+    : `mkdir -p ${shellQuote(parent,)} && cat > ${quoted}`;
   /**
    Guest address and location of the relay.
    */
@@ -186,10 +182,7 @@ export async function hyperVPullFile({
   /**
    Quoted guest path.
    */
-  const quoted = `'${guestPath.replaceAll(
-    "'",
-    `'\\''`,
-  )}'`;
+  const quoted = shellQuote(guestPath,);
   /**
    What the guest SSH call answered.
    */

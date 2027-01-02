@@ -99,6 +99,7 @@ export async function awsRunCommit({
   push = [],
   quietReport,
   quotaWaitSeconds,
+  writeMachineName,
   rental,
   vcpus,
   words,
@@ -118,6 +119,7 @@ export async function awsRunCommit({
   readonly push?: readonly string[];
   readonly quietReport?: boolean;
   readonly quotaWaitSeconds?: number;
+  readonly writeMachineName?: string;
   readonly rental?: RentalKind;
   readonly vcpus?: number;
   readonly words: readonly string[];
@@ -145,6 +147,7 @@ export async function awsRunCommit({
       push,
       ...((quietReport === undefined) ? {} : { quietReport, }),
       ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
+      ...((writeMachineName === undefined) ? {} : { writeMachineName, }),
       ...((rental === undefined) ? {} : { rental, }),
       ...((vcpus === undefined) ? {} : { vcpus, }),
       words,

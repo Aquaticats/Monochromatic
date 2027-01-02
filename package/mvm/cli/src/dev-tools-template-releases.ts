@@ -82,8 +82,6 @@ export function devToolsReleaseRowsOf(pins: DevToolsRecipePins,): DevToolsReleas
       .release,
     'node': pins.node
       .release,
-    'openssh': pins.openssh
-      .release,
     'pants': pins.pants
       .release,
     'pnpm': pins.pnpm

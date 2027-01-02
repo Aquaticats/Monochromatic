@@ -40,6 +40,7 @@ import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import {
   WebSocketServer,
   type WebSocket,
@@ -1116,12 +1117,6 @@ async function runWhole({
     ].join('\n',),
   );
   /**
-   Quotes one shell word for a POSIX shell.
-   */
-  function shellQuoted(word: string,): string {
-    return `'${word.replaceAll("'", `'\\''`,)}'`;
-  }
-  /**
    Writes a wrapper shell script that logs its program name and execs a target.
    */
   async function writeWrapper({
@@ -1141,8 +1136,8 @@ async function runWhole({
       path,
       [
         '#!/bin/sh',
-        `printf '%s\\0' 'exec' ${shellQuoted(name,)} "$@" '' > "$MVM_PROGRAM_LEDGER_DIR/exec-$$.bin"`,
-        `${extraEnv}exec ${shellQuoted(target,)} "$@"`,
+        `printf '%s\\0' 'exec' ${shellQuote(name,)} "$@" '' > "$MVM_PROGRAM_LEDGER_DIR/exec-$$.bin"`,
+        `${extraEnv}exec ${shellQuote(target,)} "$@"`,
         '',
       ].join('\n',),
     );

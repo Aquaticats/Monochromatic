@@ -113,7 +113,7 @@ fn runner_preparation_shares_the_rented_lines_and_links_the_checkout() {
     assert!(script.contains(&pins.pwsh.tarball_url));
     assert!(script.contains(&pins.lint.tarball_url));
     assert!(script.contains("git-2.56.1"));
-    assert!(script.contains("openssh-10.6p2"));
+    assert!(!script.contains("openssh-10.6p2"));
     assert!(script.contains("podman-shadow"));
     assert!(script.contains(GATE_PREPARATION_ALREADY_LINE));
     assert!(script.contains("ln --force --symbolic '/home/runner/work/repo' /home/ubuntu/git-policy-cli-rented/repository"));

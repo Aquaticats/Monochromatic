@@ -3,33 +3,161 @@
 //! burnt ground,
 //! burnt trees and ash.
 //! It all stays until a new game grows the valley again.
+/// What:
+///     `Same` is the trait that gives `f32` the deterministic sine,
+///     cosine,
+///     arctangent and `expo` exponential of this game.
+/// Why:
+///     The ragged crater outline uses `sine` and `arctan2`,
+///     and the raised rim uses `expo`,
+///     so the scars are the same on every computer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Deterministic Math.sin and Math.exp wrappers from '../maths'.
+/// ```
 use crate::maths::Same;
+/// What:
+///     Three names from the buildings module:
+///     `Kind` names every building kind,
+///     `profile` gives a standing building's height above its base,
+///     and `rubble` gives the height of its remains after it falls.
+/// Why:
+///     `blast` checks whether a crater falls under a wall or pad,
+///     and `reshape` rebuilds the land under standing and fallen buildings from their shapes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Kind, profile, rubble } from './buildings';
+/// ```
 use super::buildings::{Kind, profile, rubble};
+/// What:
+///     `super::noise::*` brings the land noise functions into scope,
+///     here `noise` for irregular patches and `smoothstep` for soft edges.
+/// Why:
+///     Burnt ground has ragged edges,
+///     ash falls off in patches and thrown earth lies in rays.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { noise, smoothstep } from './noise';
+/// ```
 use super::noise::*;
+/// What:
+///     `super::terrain::*` brings the terrain module's names into scope:
+///     `Terrain` and `Tree`,
+///     the map sizes `CELLS`,
+///     `HALF_W` and `MAP_W`,
+///     the height scale `H_SCALE`,
+///     the water height `WATER`,
+///     the `Built` state enum and the colour helpers `hex` and `mix3`.
+/// Why:
+///     This file adds the scar methods to `Terrain` and reads and writes its height and colour arrays.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as terrain from './terrain';
+/// ```
 use super::terrain::*;
+/// What:
+///     Two flat vector names from Bevy's math module:
+///     `Vec2` is a point on the valley floor,
+///     and `vec2(x, y)` builds one.
+/// Why:
+///     Crater centres,
+///     tree positions and block corners are flat valley coordinates.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Vec2 = [number, number]; function vec2(x: number, y: number): Vec2 { return [x, y]; }
+/// ```
 use bevy::math::{Vec2, vec2};
+/// What:
+///     `VecDeque` is a growable queue that pushes and pops at both ends in constant time.
+///     Its siblings are `Vec`,
+///     which pushes and pops only at the back,
+///     and `&[T]`,
+///     which is a borrowed view that cannot grow.
+/// Why:
+///     Trees that caught fire wait in order and fall down one by one from the front,
+///     so this queue holds the pending tree numbers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A ring buffer with push and shift in O(1); an array with shift() moves every element.
+/// const kindled: number[] = [];
+/// ```
 use std::collections::VecDeque;
 
 /// How far craters may reach from a spot,
 /// for looking them up.
 const FAR: f32 = 9.0;
+/// What:
+///     `ROW` is the height of one strip of the valley in world units,
+///     8 units.
+/// Why:
+///     Trees and craters are indexed into rows by `y / ROW`,
+///     so a look-up scans only the few strips around a spot instead of the whole valley.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ROW = 8;
+/// ```
 const ROW: f32 = 8.0;
 
+/// What:
+///     `TreeState` says what remains of one tree,
+///     crystal or boulder after the fight:
+///     it is whole,
+///     a burnt stump or gone.
+/// Why:
+///     Burning turns a tree into a stump and a later blast can remove it,
+///     and the terrain renderer shows each state differently.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TreeState = 'Whole' | 'Burnt' | 'Gone';
+/// ```
 #[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
 pub enum TreeState {
+    /// A whole tree as it was grown.
     #[default]
     Whole,
     /// A black stump stands where it was.
     Burnt,
+    /// Burned down or blasted away with nothing left standing.
     Gone,
 }
 
+/// What:
+///     `Crater` is one bomb crater:
+///     its middle on the valley floor,
+///     its radius and its depth.
+/// Why:
+///     A blast stores it in `Scars` and the terrain lowers the ground by `shape` wherever the crater reaches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Crater = { p: Vec2; r: number; deep: number };
+/// ```
 #[derive(Clone, Copy, Debug)]
 pub struct Crater {
+    /// Middle of the crater on the valley floor in world units.
     pub p: Vec2,
+    /// Radius of the bowl in world units.
     pub r: f32,
+    /// Depth of the bowl in world units before older craters wear it down.
     pub deep: f32,
 }
+/// What:
+///     The methods of a `Crater`.
+/// Why:
+///     The terrain asks a crater for its height change at a point.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Crater.shape(p: Vec2): number
+/// ```
 impl Crater {
     /// Change of the ground at a distance from the middle:
     /// a bowl with a raised rim.
@@ -47,77 +175,215 @@ impl Crater {
         }
         let bowl = if q < 1.0 { -(1.0 - q * q) } else { 0.0 };
         let rim = (-((q - 1.05) / 0.22) * ((q - 1.05) / 0.22)).expo() * 0.26;
-        (bowl + rim) * self.deep
+        return (bowl + rim) * self.deep
     }
 }
 
 /// Everything that happened to the land so far.
 #[derive(Clone, Default)]
 pub struct Scars {
+    /// Every crater made so far in the order it was made.
     pub craters: Vec<Crater>,
     /// Trees and craters by stretch of the valley,
     /// for quick look-up.
     pub tree_rows: Vec<Vec<u32>>,
+    /// Craters by stretch of the valley;
+    /// each entry is an index into `craters`.
     crater_rows: Vec<Vec<u32>>,
+    /// How many trees have caught fire and turned into a burnt stump.
     pub burnt: u32,
     /// Trees that caught fire and have yet to fall in.
     kindled: VecDeque<u32>,
 }
+/// What:
+///     The methods that build and query the `Scars` lookup rows.
+/// Why:
+///     The terrain needs to know whether any scar exists and find nearby trees and craters quickly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Scars { static index(trees: Tree[], len: number): Scars; static rows(list, y0, y1); isEmpty(): boolean; kindling(): boolean; }
+/// ```
 impl Scars {
+    /// What:
+    ///     `index(trees, len)` builds an empty `Scars` with one row per `ROW` units of valley length `len`.
+    ///     It puts the index of every tree into the tree row that holds the tree's `y` coordinate.
+    /// Why:
+    ///     `Terrain::grow` calls it once after growing trees,
+    ///     so later look-ups find nearby trees without scanning them all.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static index(trees: Tree[], len: number): Scars {
+    ///   const s = new Scars(Math.floor(len / ROW) + 2);
+    ///   trees.forEach((t, i) => s.treeRows[Math.max(0, Math.floor(t.p[1] / ROW))].push(i));
+    ///   return s;
+    /// }
+    /// ```
     pub fn index(trees: &[Tree], len: f32) -> Self {
         let n = (len / ROW) as usize + 2;
         let mut s = Scars { tree_rows: vec![Vec::new(); n], crater_rows: vec![Vec::new(); n], ..Default::default() };
         for (i, t) in trees.iter().enumerate() {
             s.tree_rows[(t.p.y / ROW).max(0.0) as usize].push(i as u32);
         }
-        s
+        return s
     }
+    /// What:
+    ///     `rows(list, y0, y1)` walks every stored index in the rows that cover the valley stretch from `y0` to `y1`.
+    ///     It clamps the row range to the rows that exist and returns an iterator over the numbers.
+    /// Why:
+    ///     `trees_near` and `craters_near` scan only the rows around a spot instead of every tree or crater.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function rows(list: number[][], y0: number, y1: number): Iterable<number> {
+    ///   const a = Math.min(list.length, Math.max(0, Math.floor(y0 / ROW)));
+    ///   const b = Math.max(a, Math.min(list.length, Math.floor(y1 / ROW) + 1));
+    ///   return list.slice(a, b).flat();
+    /// }
+    /// ```
     fn rows(list: &[Vec<u32>], y0: f32, y1: f32) -> impl Iterator<Item = usize> + '_ {
         let a = ((y0 / ROW).max(0.0) as usize).min(list.len());
         let b = ((y1 / ROW).max(0.0) as usize + 1).min(list.len()).max(a);
-        list[a..b].iter().flatten().map(|&i| i as usize)
+        return list[a..b].iter().flatten().map(|&i| return i as usize)
     }
+    /// What:
+    ///     `is_empty()` is true when no crater exists and no tree has burnt.
+    /// Why:
+    ///     `Terrain::fresh` uses it to tell whether the valley is still as it was grown.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// isEmpty(): boolean { return this.craters.length === 0 && this.burnt === 0; }
+    /// ```
     pub fn is_empty(&self) -> bool {
-        self.craters.is_empty() && self.burnt == 0
+        return self.craters.is_empty() && self.burnt == 0
     }
+    /// What:
+    ///     `kindling()` is true while at least one burnt tree still has to fall down.
+    /// Why:
+    ///     The scar step asks it each tick before calling `burn_down` to drop up to two trees.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// kindling(): boolean { return this.kindled.length > 0; }
+    /// ```
     pub fn kindling(&self) -> bool {
-        !self.kindled.is_empty()
+        return !self.kindled.is_empty()
     }
 }
 
 /// A tree that has just caught fire.
 #[derive(Clone, Copy, Debug)]
 pub struct Lit {
+    /// Position of the burning tree's base in the world,
+    /// with `x` and `y` on the valley floor and `z` the ground height.
     pub at: bevy::math::Vec3,
+    /// Height of the tree in world units.
     pub tall: f32,
 }
 
+/// What:
+///     `Col` is a type alias for three floats holding a color's red,
+///     green and blue channels from 0 to 1.
+///     The siblings a reader might expect are `[u8; 3]` for bytes and `[u8; 4]` for bytes plus glow,
+///     but this name holds the working floats of a color mix.
+/// Why:
+///     `load` and `store` convert between the stored byte colors and these floats,
+///     and `mix3` and `hex` in the terrain module work in the same floats.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Col = [number, number, number];
+/// ```
 type Col = [f32; 3];
+/// What:
+///     `load(c)` turns the first three bytes of a stored color into floats from 0 to 1 by dividing by 255.
+///     The fourth byte is the glow and is ignored here.
+/// Why:
+///     `char_ground` blends a new color over the stored ground color with float `mix3`,
+///     so the stored bytes must be brought to the same 0 to 1 range first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function load(c: Uint8Array): Col { return [c[0] / 255, c[1] / 255, c[2] / 255]; }
+/// ```
 fn load(c: [u8; 4]) -> Col {
-    [c[0] as f32 / 255.0, c[1] as f32 / 255.0, c[2] as f32 / 255.0]
+    return [c[0] as f32 / 255.0, c[1] as f32 / 255.0, c[2] as f32 / 255.0]
 }
+/// What:
+///     `store(c, glow)` turns three color floats and one glow float back into four bytes.
+///     Each value is clamped to 0 to 1,
+///     scaled by 255,
+///     given 0.5 and truncated so it rounds to the nearest byte.
+/// Why:
+///     `char_ground` and `paint_stumps` write the mixed colors back into the terrain's stored byte buffer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function store(c: Col, glow: number): Uint8Array {
+///   const q = (v: number) => Math.trunc(Math.min(1, Math.max(0, v)) * 255 + 0.5);
+///   return Uint8Array.of(q(c[0]), q(c[1]), q(c[2]), q(glow));
+/// }
+/// ```
 fn store(c: Col, glow: f32) -> [u8; 4] {
-    let q = |v: f32| (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
-    [q(c[0]), q(c[1]), q(c[2]), q(glow)]
+    let q = |v: f32| return (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
+    return [q(c[0]), q(c[1]), q(c[2]), q(glow)]
 }
 
+/// What:
+///     The `Terrain` methods that add the marks of a fight:
+///     burning ground,
+///     burning trees,
+///     craters,
+///     ash,
+///     reshaping heights and repainting colours.
+/// Why:
+///     All of them change the terrain's height map,
+///     colours and sky blocks,
+///     so they live in one block beside those fields.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Terrain.prototype.burn / burnDown / blast / ash / reshape / charGround / paintStumps
+/// ```
 impl Terrain {
     /// Trees near a spot,
     /// by number.
     fn trees_near(&self, p: Vec2, reach: f32) -> Vec<usize> {
-        Scars::rows(&self.scars.tree_rows, p.y - reach - 4.0, p.y + reach + 4.0).filter(|&i| self.trees[i].p.distance(p) < reach + self.trees[i].r).collect()
+        return Scars::rows(&self.scars.tree_rows, p.y - reach - 4.0, p.y + reach + 4.0).filter(|&i| return self.trees[i].p.distance(p) < reach + self.trees[i].r).collect()
     }
 
     /// Burn the ground around a spot.
     /// `heat` runs from 0 to 1.
-    /// Trees caught in it burn down
-    /// one after the other,
+    /// Trees caught in it burn down one after the other,
     /// as `burn_down` is called.
     pub fn burn(&mut self, p: Vec2, r: f32, heat: f32) {
         self.char_ground(p, r, heat, None);
         self.kindle(p, r * 0.92, heat);
     }
 
+    /// What:
+    ///     `kindle(p, r, heat)` sets every whole tree of shape 0 or 1 within reach `r` of `p` on fire.
+    ///     It does nothing when `heat` is below 0.3,
+    ///     marks each caught tree `Burnt`,
+    ///     counts it in `burnt` and queues its number for `burn_down`.
+    /// Why:
+    ///     A flame spreads to trees around it,
+    ///     and they fall in one after the other over the next steps.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function kindle(p: Vec2, r: number, heat: number): void {
+    ///   if (heat < 0.3) return;
+    ///   for (const i of this.treesNear(p, r)) {
+    ///     const t = this.trees[i];
+    ///     if (t.state === TreeState.Whole && t.shape < 2 && dist(t.p, p) < r + t.r * 0.35) {
+    ///       t.state = TreeState.Burnt; this.scars.burnt++; this.scars.kindled.push(i);
+    ///     }
+    ///   }
+    /// }
+    /// ```
     fn kindle(&mut self, p: Vec2, r: f32, heat: f32) {
         if heat < 0.3 {
             return;
@@ -142,17 +408,17 @@ impl Terrain {
         self.char_ground(p, r * 1.5, 0.95, None);
         self.reshape(p - r - 0.8, p + r + 0.8, false);
         self.paint_stumps(p - r, p + r);
-        Some(Lit { at: p.extend(z), tall })
+        return Some(Lit { at: p.extend(z), tall })
     }
 
     /// Blow a crater and burn what is around it.
     pub fn blast(&mut self, p: Vec2, r: f32, deep: f32, burn: f32) {
         // Not under buildings and pads, and not under water.
         let wet = self.solid(p) <= WATER;
-        let built = self.sites.iter().zip(&self.state).filter(|x| *x.1 != Built::Planned).any(|(s, _)| {
+        let built = self.sites.iter().zip(&self.state).filter(|x| return *x.1 != Built::Planned).any(|(s, _)| {
             let l = s.to_local(p);
             let d = if s.kind == Kind::Wall { vec2((l.x.abs() - s.r).max(0.0), l.y).length() - 3.0 } else { l.length() - s.r * s.kind.reach().min(1.3) };
-            d < if s.kind == Kind::Pad { r * 1.2 } else { r * 0.5 }
+            return d < if s.kind == Kind::Pad { r * 1.2 } else { r * 0.5 }
         });
         if wet {
             return;
@@ -162,7 +428,7 @@ impl Terrain {
         }
         // Bombs on the same spot dig a little deeper each time, up to a point.
         let mut c = Crater { p, r, deep };
-        let worn: f32 = self.craters_near(p, 0.0).iter().map(|&i| -self.scars.craters[i].shape(p)).sum::<f32>().max(0.0);
+        let worn: f32 = self.craters_near(p, 0.0).iter().map(|&i| return -self.scars.craters[i].shape(p)).sum::<f32>().max(0.0);
         c.deep *= (1.0 - worn / 6.5).clamp(0.12, 1.0);
         let n = self.scars.craters.len() as u32;
         self.scars.craters.push(c);
@@ -191,16 +457,41 @@ impl Terrain {
         }
         let along = Vec2::from_angle(s.rot);
         let n = (s.r / 7.0).ceil() as i32;
-        (-n..=n).map(|k| (s.pos + along * (s.r * k as f32 / n as f32), 13.0)).collect()
+        return (-n..=n).map(|k| return (s.pos + along * (s.r * k as f32 / n as f32), 13.0)).collect()
     }
 
+    /// What:
+    ///     `craters_near(p, reach)` lists the numbers of the craters whose middle is within `reach` of `p` plus their own radius times 1.75.
+    ///     It scans only the rows around `p` with an extra `FAR * 1.75` margin.
+    /// Why:
+    ///     `blast` sums their depth at `p` to dig repeated bombs deeper,
+    ///     and `reshape` needs every crater that can lower a block of ground.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function cratersNear(p: Vec2, reach: number): number[] {
+    ///   const r = reach + FAR * 1.75;
+    ///   return [...Scars.rows(this.scars.crater_rows, p.y - r, p.y + r)]
+    ///     .filter((i) => dist(this.scars.craters[i].p, p) < reach + this.scars.craters[i].r * 1.75);
+    /// }
+    /// ```
     fn craters_near(&self, p: Vec2, reach: f32) -> Vec<usize> {
         let r = reach + FAR * 1.75;
-        Scars::rows(&self.scars.crater_rows, p.y - r, p.y + r).filter(|&i| self.scars.craters[i].p.distance(p) < reach + self.scars.craters[i].r * 1.75).collect()
+        return Scars::rows(&self.scars.crater_rows, p.y - r, p.y + r).filter(|&i| return self.scars.craters[i].p.distance(p) < reach + self.scars.craters[i].r * 1.75).collect()
     }
 
+    /// What:
+    ///     `trees()` lends the slice of every tree,
+    ///     crystal and boulder grown in the valley.
+    /// Why:
+    ///     The tests read it to find a tree to burn and to count the trees that are no longer whole.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// trees(): readonly Tree[] { return this.trees; }
+    /// ```
     pub fn trees(&self) -> &[Tree] {
-        &self.trees
+        return &self.trees
     }
 
     /// Work out the heights of a block again from land,
@@ -219,13 +510,13 @@ impl Terrain {
         let mid = (lo + hi) * 0.5;
         let reach = (hi - lo).length() * 0.5;
         let mut z: Vec<f32> = Vec::with_capacity(w * (y1 - y0));
-        let holes: Vec<Crater> = self.craters_near(mid, reach).into_iter().map(|i| self.scars.craters[i]).collect();
+        let holes: Vec<Crater> = self.craters_near(mid, reach).into_iter().map(|i| return self.scars.craters[i]).collect();
         for y in y0..y1 {
             self.bare_row(y, x0, x1, &mut z);
             for (v, x) in z[(y - y0) * w..].iter_mut().zip(x0..) {
                 if *v > WATER - 0.2 {
                     let p = vec2(x as f32 / c - HALF_W, y as f32 / c);
-                    *v += holes.iter().map(|h| h.shape(p)).sum::<f32>();
+                    *v += holes.iter().map(|h| return h.shape(p)).sum::<f32>();
                 }
             }
         }
@@ -328,7 +619,7 @@ impl Terrain {
         }
         let mid = (lo + hi) * 0.5;
         for i in self.trees_near(mid, (hi - lo).length() * 0.5) {
-            let Some(t) = self.trees[i].shown().filter(|t| t.state == TreeState::Burnt) else { continue };
+            let Some(t) = self.trees[i].shown().filter(|t| return t.state == TreeState::Burnt) else { continue };
             let r = t.r + 0.3;
             for j in ((t.p.y - r) * 2.0).max(0.0) as usize..=((t.p.y + r) * 2.0) as usize {
                 for i in ((t.p.x - r + HALF_W) * 2.0).max(0.0) as usize..=(((t.p.x + r + HALF_W) * 2.0) as usize).min(HALF - 1) {

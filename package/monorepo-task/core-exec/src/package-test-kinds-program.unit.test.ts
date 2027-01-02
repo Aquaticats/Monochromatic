@@ -120,25 +120,92 @@ const INPUT_GROWTH = 4;
 const NOISE_ALLOWANCE = 3;
 
 /**
- One timed read of a text, for a comparison that takes turns.
+ Microseconds in one millisecond.
+ */
+const MICROSECONDS_PER_MILLISECOND = 1_000;
+
+/**
+ Least processor time a turn of the control takes. Linux counts a running thread in steps of one millisecond, and one read
+ of the small Kotlin text takes half of that, so a turn of one read could answer nothing at all.
+ */
+const MEASURABLE_MILLISECONDS = 20;
+
+/**
+ A source reader under test and a text for it.
+ */
+type ReaderAndText = {
+  readonly read: (input: { readonly sourceText: string; },) => unknown;
+  readonly text: string;
+};
+
+/**
+ Reads how much processor time this thread has used.
+
+ Clock time also counts the pauses in which a busy or capped computer lets the thread do nothing: with a cap of a tenth of
+ a processor four times the text took 57 times as long by the clock and 5 times by the processor (2027-01-02).
+
+ @returns milliseconds since the thread began
+ */
+function usedMilliseconds(): number {
+  /**
+   What the thread used so far, in microseconds.
+   */
+  const { user, system, } = process.threadCpuUsage();
+  return (user + system) / MICROSECONDS_PER_MILLISECOND;
+}
+
+/**
+ Finds how many reads of a text take long enough to be measured.
 
  @param read - source reader under test
 
  @param text - text it reads
 
- @returns turn that answers its milliseconds
+ @returns number of reads, at least one
+ */
+function readsThatCanBeMeasured({
+  read,
+  text,
+}: ReaderAndText,): number {
+  /**
+   What the thread had used before.
+   */
+  const before = usedMilliseconds();
+  /**
+   Reads so far.
+   */
+  let reads = 0;
+  while ((usedMilliseconds() - before) < MEASURABLE_MILLISECONDS) {
+    read({ sourceText: text, },);
+    reads += 1;
+  }
+  return reads;
+}
+
+/**
+ One timed turn of a reader, for a comparison that takes turns.
+
+ @param read - source reader under test
+
+ @param text - text it reads
+
+ @param reads - how many times it reads the text in a turn
+
+ @returns turn that answers the milliseconds of processor time it took
  */
 function turnOf({
   read,
   text,
-}: {
-  readonly read: (input: { readonly sourceText: string; },) => unknown;
-  readonly text: string;
-},): () => Promise<number> {
+  reads,
+}: ReaderAndText & { readonly reads: number; },): () => Promise<number> {
   return async function takesOneTurn(): Promise<number> {
-    const start = performance.now();
-    read({ sourceText: text, },);
-    return performance.now() - start;
+    /**
+     What the thread had used before.
+     */
+    const before = usedMilliseconds();
+    for (let at = 0; at < reads; at += 1)
+      read({ sourceText: text, },);
+    return usedMilliseconds() - before;
   };
 }
 
@@ -233,15 +300,24 @@ await describe({
             name: `reads ${name} in time that grows with its length`,
             fn: async () => {
               const small = line.repeat(5_000,);
+              /**
+               Reads in a turn, the same for both sides.
+               */
+              const reads = readsThatCanBeMeasured({
+                read,
+                text: small,
+              },);
               await expectWithinTimesOfControl({
                 what: `reading ${name} ${String(INPUT_GROWTH,)} times as long`,
                 subject: turnOf({
                   read,
                   text: small.repeat(INPUT_GROWTH,),
+                  reads,
                 },),
                 control: turnOf({
                   read,
                   text: small,
+                  reads,
                 },),
                 mostTimes: INPUT_GROWTH * NOISE_ALLOWANCE,
               },);

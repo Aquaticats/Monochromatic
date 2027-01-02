@@ -1092,7 +1092,7 @@ fn a_dylint_run_puts_a_rustup_proxy_directory_before_the_caller_search_path() {
 /// ```
 fn inherited_environment() -> String {
     let mut text: String = String::new();
-    for name in ["CARGO_BUILD_BUILD_DIR", "QMAKE"] {
+    for name in ["CARGO_TARGET_DIR", "CARGO_BUILD_BUILD_DIR", "QMAKE"] {
         if let Ok(value) = std::env::var(name) {
             text.push_str(format!(" {name}={value}").as_str());
         }
