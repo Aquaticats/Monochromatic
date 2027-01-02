@@ -31,7 +31,7 @@ use std::{
 ///  and `markdown.inline` uses `markdown_inline`.
 ///       Siblings a reader might expect:
 ///  `Vec<String>` (growable,
-///  owned) and `[&str; 29]`
+///  owned) and `[&str; 32]`
 ///       (a fixed-length array whose length is part of the type).
 /// Why:
 ///   The list never changes at run time,
@@ -54,17 +54,20 @@ const GRAMMARS: &[&str] = &[
     "fish",
     "hcl",
     "html",
+    "java",
     "javascript",
     "json",
     "kotlin",
     "markdown",
     "powershell",
+    "python",
     "qmljs",
     "rust",
     "slint",
     "sql",
     "toml",
     "typescript",
+    "wgsl",
     "xml",
     "yaml",
     // Companion grammars injected by those languages for content the repository contains.
