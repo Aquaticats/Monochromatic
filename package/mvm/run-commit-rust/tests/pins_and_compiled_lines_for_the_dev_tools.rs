@@ -72,6 +72,7 @@ struct Comparable {
     cargo_binstall: Row,
     slint_viewer_release: String,
     dylint_link_release: String,
+    cargo_ndk_release: String,
     ripgrep: Row,
     sops: Row,
     rust: RustRow,
@@ -123,6 +124,7 @@ fn comparable_of(
         cargo_binstall: row_of(&pins.cargo_binstall),
         slint_viewer_release: pins.slint_viewer.clone(),
         dylint_link_release: pins.dylint_link.clone(),
+        cargo_ndk_release: pins.cargo_ndk.clone(),
         ripgrep: row_of(&pins.ripgrep),
         sops: row_of(&pins.sops),
         rust: RustRow {
@@ -150,7 +152,7 @@ fn download_row(
 /// A small lock naming every row the pins reading reads.
 fn made_lock() -> String {
     return format!(
-        r#"{{"tools":{{"node":{},"pnpm":{},"pants":{},"cargo:cargo-nextest":{},"cargo:monochromatic-lint":{},"cargo:monochromatic-git-policy-cli":{},"cargo:monochromatic-cargo-shadow":{},"pwsh":{},"age":{},"cargo:monochromatic-file-enforcer-cli":{},"cargo-binstall":{},"cargo:slint-viewer":{{"version":"1.99.1"}},"cargo:dylint-link":{{"version":"6.99.0"}},"ripgrep":{},"sops":{},"rust":{{"version":"nightly-2099-01-01","options":{{"rustComponents":["clippy","rustfmt"]}}}},"java":{{"version":"temurin-99","artifacts":{{"linux-x64":{{"url":"https://example.invalid/java-x64.tgz","sha256":"sha-java-x64"}}}},"env":{{"JAVA_HOME":"java/temurin-99"}}}},"android-sdk":{{"version":"24.99","artifacts":{{"linux-x64":{{"url":"https://example.invalid/android-x64.tgz","sha256":"sha-android-x64"}}}},"env":{{"ANDROID_HOME":"android-sdk/24.99","ANDROID_SDK_ROOT":"android-sdk/24.99"}},"options":{{"androidPackages":["platforms/android-99","platform-tools"]}}}}}}}}"#,
+        r#"{{"tools":{{"node":{},"pnpm":{},"pants":{},"cargo:cargo-nextest":{},"cargo:monochromatic-lint":{},"cargo:monochromatic-git-policy-cli":{},"cargo:monochromatic-cargo-shadow":{},"pwsh":{},"age":{},"cargo:monochromatic-file-enforcer-cli":{},"cargo-binstall":{},"cargo:slint-viewer":{{"version":"1.99.1"}},"cargo:dylint-link":{{"version":"6.99.0"}},"cargo:cargo-ndk":{{"version":"4.99.1"}},"ripgrep":{},"sops":{},"rust":{{"version":"nightly-2099-01-01","options":{{"rustComponents":["clippy","rustfmt"]}}}},"java":{{"version":"temurin-99","artifacts":{{"linux-x64":{{"url":"https://example.invalid/java-x64.tgz","sha256":"sha-java-x64"}}}},"env":{{"JAVA_HOME":"java/temurin-99"}}}},"android-sdk":{{"version":"24.99","artifacts":{{"linux-x64":{{"url":"https://example.invalid/android-x64.tgz","sha256":"sha-android-x64"}}}},"env":{{"ANDROID_HOME":"android-sdk/24.99","ANDROID_SDK_ROOT":"android-sdk/24.99"}},"options":{{"androidPackages":["platforms/android-99","platform-tools"]}}}}}}}}"#,
         download_row("26.99.0", "node"),
         download_row("12.99.0", "pnpm"),
         download_row("2.99.0", "pants"),
@@ -189,6 +191,7 @@ function comparable(pins, shas) {
     file_enforcer: row(pins.fileEnforcer), cargo_binstall: row(pins.cargoBinstall),
     slint_viewer_release: pins.slintViewer.release,
     dylint_link_release: pins.dylintLink.release,
+    cargo_ndk_release: pins.cargoNdk.release,
     ripgrep: row(pins.ripgrep),
     sops: row(pins.sops),
     rust: { release: pins.rust.release, components: pins.rust.components, target: pins.rust.target },
@@ -381,6 +384,12 @@ fn broken_locks_refuse_with_the_same_words() {
         .expect("tools object")
         .remove("cargo:slint-viewer");
     let no_slint_text = no_slint.to_string();
+    let mut no_cargo_ndk = made.clone();
+    no_cargo_ndk["tools"]
+        .as_object_mut()
+        .expect("tools object")
+        .remove("cargo:cargo-ndk");
+    let no_cargo_ndk_text = no_cargo_ndk.to_string();
     let shas = digests();
     let texts: Vec<&str> = vec![
         no_pwsh_text.as_str(),
@@ -388,6 +397,7 @@ fn broken_locks_refuse_with_the_same_words() {
         unknown_arch_text.as_str(),
         no_shadow_text.as_str(),
         no_slint_text.as_str(),
+        no_cargo_ndk_text.as_str(),
     ];
     compare_all(
         texts.as_slice(),
