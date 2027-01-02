@@ -631,10 +631,7 @@ fn replies_until_final_on_pipe(
         let server = wfwc_service_messages::decode_server_message(body.as_slice())
             .expect("the reply frame decodes");
         let at: std::time::Duration = started.elapsed();
-        let final_reply: bool = !matches!(
-            server.reply,
-            wfwc_service_messages::Reply::StillWorking
-        );
+        let final_reply: bool = !matches!(server.reply, wfwc_service_messages::Reply::StillWorking);
         replies.push((server.reply, at));
         if final_reply {
             return replies;
@@ -849,7 +846,9 @@ fn a_client_that_leaves_before_its_change_is_applied_leaves_the_firewall_unchang
     crate::win::runtime_requests::handle_pipe_job(&mut runtime, *job);
     let change = loop {
         match receiver
-            .recv_timeout(std::time::Duration::from_secs(TAKING_REQUEST_LIMIT_SECONDS + 4))
+            .recv_timeout(std::time::Duration::from_secs(
+                TAKING_REQUEST_LIMIT_SECONDS + 4,
+            ))
             .expect("the observation ends")
         {
             crate::win::runtime::RuntimeEvent::ChangeReady {

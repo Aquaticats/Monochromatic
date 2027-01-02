@@ -129,12 +129,7 @@ pub(crate) fn spawn_confirm_observation(
     let client_handle: Arc<AtomicUsize> = job.client_handle.clone();
     let request: Request = job.request;
     let _worker = thread::spawn(move || {
-        let result = observe_target_with_progress(
-            &mut worker_core,
-            &seen,
-            |_found| {},
-            &cancelled,
-        );
+        let result = observe_target_with_progress(&mut worker_core, &seen, |_found| {}, &cancelled);
         if cancelled.load(Ordering::SeqCst) {
             return;
         }
