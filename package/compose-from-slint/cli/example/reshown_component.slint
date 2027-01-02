@@ -79,6 +79,13 @@ export component ReshownComponent inherits Window {
         height: root.height;
     }
 
+    status := Text {
+        x: 0px;
+        y: 80px;
+        text: root.show-actions ? "shown" : "hidden";
+        font-size: 12px;
+    }
+
     header := HeaderBar {
         x: 0px;
         y: 0px;
