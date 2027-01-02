@@ -186,12 +186,13 @@ fn prepare(
         .expect("the fixture top must resolve")
         .to_string_lossy()
         .into_owned();
+    let package_folders = package_folders_of(top);
     return Prepared {
         root: work.to_string_lossy().into_owned(),
         top_stdout: Some(top_stdout),
         branch_stdout,
         canonical: Some(canonical),
-        package_folders: package_folders_of(top),
+        package_folders,
     };
 }
 
