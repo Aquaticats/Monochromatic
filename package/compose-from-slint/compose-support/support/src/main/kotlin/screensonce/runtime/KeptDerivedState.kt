@@ -118,7 +118,7 @@ private class KeptValue<T>(
             if (SlintLayoutReads.isReading) {
                 return compute()
             }
-            val state = forComposing ?: derivedStateOfAnyAge { SlintLayoutReads.whileReading(compute) }.also {
+            val state = forComposing ?: derivedStateOfAnyAge { SlintLayoutReads.whileReadingForAKeptState(compute) }.also {
                 forComposing = it
             }
             return state.value
@@ -154,7 +154,7 @@ private class ValueKeptForEverybody<T>(
     compute: () -> T,
 ) : State<T> {
     // The kept value itself, for which an equal result is no change.
-    private val forLayouts: State<T> = derivedStateOfAnyAge(structuralEqualityPolicy()) { SlintLayoutReads.whileReading(compute) }
+    private val forLayouts: State<T> = derivedStateOfAnyAge(structuralEqualityPolicy()) { SlintLayoutReads.whileReadingForAKeptState(compute) }
 
     // The same value for parts being composed, which hear of every change.
     private val forComposing: State<T> = derivedStateOfAnyAge { forLayouts.value }
@@ -205,7 +205,7 @@ class SlintSizesKeptForComposing(
             val kept = sizes[position]
             if (kept != null && offers[position] == bits) return kept.value
         }
-        val made = derivedStateOfAnyAge { SlintLayoutReads.whileReading { workOut(offered) } }
+        val made = derivedStateOfAnyAge { SlintLayoutReads.whileReadingForAKeptState { workOut(offered) } }
         offers[oldest] = bits
         sizes[oldest] = made
         oldest = (oldest + 1) % OFFERS_KEPT

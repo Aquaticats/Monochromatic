@@ -518,17 +518,17 @@ open class ItemState : SlintLayoutInfoSource {
     // What: `var slintTextMetrics: SlintTextMetrics?` is the measurer the composable installed for this state and its rows.
     // Why: a layout size read outside the row's own composable needs the same font metrics the row draws with.
     internal var slintTextMetrics: SlintTextMetrics? = null
-    // What: `private var sizesHOfOnePass: SlintSizesOfOnePass?` remembers the horizontal sizes of the pass that goes on.
+    // What: `private var sizesHKept: SlintKeptSizes?` remembers the horizontal sizes until something they rest on changes.
     // Why: a layout inside passes the height it was asked with to its own children, so each height has its own answer.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let sizesHOfOnePass: SlintSizesOfOnePass | undefined = undefined;
+    // let sizesHKept: SlintKeptSizes | undefined = undefined;
     // ```
-    private var sizesHOfOnePass: SlintSizesOfOnePass? = null
-    // What: `private var sizesVOfOnePass: SlintSizesOfOnePass?` remembers the vertical sizes of the pass that goes on.
+    private var sizesHKept: SlintKeptSizes? = null
+    // What: `private var sizesVKept: SlintKeptSizes?` remembers the vertical sizes until something they rest on changes.
     // Why: a height-for-width layout asks for several assigned widths, and each one must compute once.
-    private var sizesVOfOnePass: SlintSizesOfOnePass? = null
+    private var sizesVKept: SlintKeptSizes? = null
 
     // The horizontal sizes parts being composed have asked for, made when the first one asks.
     private var sizesHForComposing: SlintSizesKeptForComposing? = null
@@ -634,26 +634,22 @@ open class ItemState : SlintLayoutInfoSource {
     fun layoutInfoH(ownHeight: Float = Float.NaN): LayoutInfo {
         // A test may ask for every size to be worked out anew.
         if (!SlintPropEvaluations.keepsLayoutInfo) return computeLayoutInfoH(ownHeight)
-        if (SlintLayoutReads.isReading) return layoutInfoHOfThisPass(ownHeight)
+        if (SlintLayoutReads.isReading) return keptLayoutInfoH(ownHeight)
         // Parts being composed share a kept size.
-        val kept = sizesHForComposing ?: SlintSizesKeptForComposing(::layoutInfoHOfThisPass).also { sizesHForComposing = it }
+        val kept = sizesHForComposing ?: SlintSizesKeptForComposing(::keptLayoutInfoH).also { sizesHForComposing = it }
         return kept.of(ownHeight)
     }
 
-    // What: `private fun layoutInfoHOfThisPass(ownHeight)` answers the size this pass has worked out already, or works it out.
-    // Why: the elements around this one ask several times in a pass, and every answer asks all elements inside.
+    // What: `private fun keptLayoutInfoH(ownHeight)` answers the size worked out before, or works it out.
+    // Why: every layout around this element asks for it, and every answer asks all elements inside.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // #layoutInfoHOfThisPass(ownHeight: number): LayoutInfo { return this.#sizesH.find(ownHeight) ?? this.#sizesH.keep(ownHeight, this.#computeLayoutInfoH(ownHeight)); }
+    // #keptLayoutInfoH(ownHeight: number): LayoutInfo { return (this.#sizesH ??= new SlintKeptSizes(this.#computeLayoutInfoH)).of(ownHeight); }
     // ```
-    private fun layoutInfoHOfThisPass(ownHeight: Float): LayoutInfo {
-        val sizes = sizesHOfOnePass ?: SlintSizesOfOnePass().also { sizesHOfOnePass = it }
-        val known = sizes.find(ownHeight)
-        if (known != null) return known
-        val info = computeLayoutInfoH(ownHeight)
-        sizes.keep(ownHeight, info)
-        return info
+    private fun keptLayoutInfoH(ownHeight: Float): LayoutInfo {
+        val sizes = sizesHKept ?: SlintKeptSizes(::computeLayoutInfoH).also { sizesHKept = it }
+        return sizes.of(ownHeight)
     }
 
     // What: `private fun computeLayoutInfoH(ownHeight)` calculates one horizontal content budget.
@@ -692,26 +688,22 @@ open class ItemState : SlintLayoutInfoSource {
     fun layoutInfoV(assignedWidth: Float): LayoutInfo {
         // A test may ask for every size to be worked out anew.
         if (!SlintPropEvaluations.keepsLayoutInfo) return computeLayoutInfoV(assignedWidth)
-        if (SlintLayoutReads.isReading) return layoutInfoVOfThisPass(assignedWidth)
+        if (SlintLayoutReads.isReading) return keptLayoutInfoV(assignedWidth)
         // Parts being composed share a kept size.
-        val kept = sizesVForComposing ?: SlintSizesKeptForComposing(::layoutInfoVOfThisPass).also { sizesVForComposing = it }
+        val kept = sizesVForComposing ?: SlintSizesKeptForComposing(::keptLayoutInfoV).also { sizesVForComposing = it }
         return kept.of(assignedWidth)
     }
 
-    // What: `private fun layoutInfoVOfThisPass(assignedWidth)` answers the size this pass has worked out already, or works it out.
-    // Why: the elements around this one ask several times in a pass, and every answer asks all elements inside.
+    // What: `private fun keptLayoutInfoV(assignedWidth)` answers the size worked out before, or works it out.
+    // Why: every layout around this element asks for it, and every answer asks all elements inside.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // #layoutInfoVOfThisPass(assignedWidth: number): LayoutInfo { return this.#sizesV.find(assignedWidth) ?? this.#sizesV.keep(assignedWidth, this.#computeLayoutInfoV(assignedWidth)); }
+    // #keptLayoutInfoV(assignedWidth: number): LayoutInfo { return (this.#sizesV ??= new SlintKeptSizes(this.#computeLayoutInfoV)).of(assignedWidth); }
     // ```
-    private fun layoutInfoVOfThisPass(assignedWidth: Float): LayoutInfo {
-        val sizes = sizesVOfOnePass ?: SlintSizesOfOnePass().also { sizesVOfOnePass = it }
-        val known = sizes.find(assignedWidth)
-        if (known != null) return known
-        val info = computeLayoutInfoV(assignedWidth)
-        sizes.keep(assignedWidth, info)
-        return info
+    private fun keptLayoutInfoV(assignedWidth: Float): LayoutInfo {
+        val sizes = sizesVKept ?: SlintKeptSizes(::computeLayoutInfoV).also { sizesVKept = it }
+        return sizes.of(assignedWidth)
     }
 
     // What: `private fun computeLayoutInfoV(assignedWidth)` calculates one vertical content budget.

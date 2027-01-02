@@ -41,7 +41,15 @@ object SlintLayoutReads {
     private var passesBegun: Int = 0
 
     // How many values of elements have been written, which tells a pass that something changed inside it.
-    private var valuesWritten: Int = 0
+    var valuesWritten: Int = 0
+        private set
+
+    // Number of the reader that goes on now, and 0 when none does. A size found to hold needs no second look by that reader.
+    private var reading: Int = 0
+
+    // Number of the reader that goes on now, and 0 when none does.
+    val currentReading: Int
+        get() = reading
 
     // What: `var statesMade` counts the values Compose watches that our elements have made. `private set` lets only this
     // object change it.
@@ -74,9 +82,28 @@ object SlintLayoutReads {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // inItsOwnPass<R>(block: () => R): R { const outer = this.pass, before = this.valuesWritten; this.pass = this.#nextPass(); try { return block(); } finally { this.pass = outer === 0 || this.valuesWritten === before ? outer : this.#nextPass(); } }
+    // inItsOwnPass<R>(block: () => R): R { const outer = this.reading; this.reading = this.#nextPass(); try { return this.onItsOwn(block); } finally { this.reading = outer; } }
     // ```
     fun <R> inItsOwnPass(block: () -> R): R {
+        val outer = reading
+        val writtenBefore = valuesWritten
+        reading = nextPass()
+        try {
+            return onItsOwn(block)
+        } finally {
+            reading = if (outer == 0 || valuesWritten == writtenBefore) outer else nextPass()
+        }
+    }
+
+    // What: `fun <R> onItsOwn(block)` runs `block` so that no value worked out before it, or after it, serves the other.
+    // Why: a remembered size names everything it was worked out from. A value taken over from outside would hide what that
+    // value rests on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // onItsOwn<R>(block: () => R): R { const outer = this.pass, before = this.valuesWritten; this.pass = this.#nextPass(); try { return block(); } finally { this.pass = outer === 0 || this.valuesWritten === before ? outer : this.#nextPass(); } }
+    // ```
+    internal fun <R> onItsOwn(block: () -> R): R {
         val outer = pass
         val writtenBefore = valuesWritten
         pass = nextPass()
@@ -104,6 +131,7 @@ object SlintLayoutReads {
     fun aValueWasWritten() {
         valuesWritten += 1
         if (pass != 0) pass = nextPass()
+        if (reading != 0) reading = nextPass()
     }
 
     // What: `fun <R> whileReading(block)` runs `block` as a layout's reading and answers what it answers.
@@ -116,64 +144,26 @@ object SlintLayoutReads {
     fun <R> whileReading(block: () -> R): R {
         depth += 1
         try {
-            return inItsOwnPass(block)
+            return SlintReadsNoted.noting { inItsOwnPass(block) }
         } finally {
             depth -= 1
         }
     }
-}
 
-// What: `class SlintSizesOfOnePass` remembers the sizes one element has worked out in the pass that goes on, one for each
-// width or height it was offered.
-// Why: the elements around it ask for the same size several times in a pass, and each answer asks everything inside.
-// A value kept by Compose (`derivedStateOf`) did this before. Compose walks its whole table of readers for each of those,
-// so a page of some hundred elements took a second to open on a Snapdragon 835.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// class SlintSizesOfOnePass { #pass = 0; #infos = new Map<number, LayoutInfo>(); find(offered: number): LayoutInfo | undefined; keep(offered: number, info: LayoutInfo): void; }
-// ```
-class SlintSizesOfOnePass {
-    // Number of the pass the sizes belong to.
-    private var pass: Int = 0
-
-    // How many sizes are remembered.
-    private var count: Int = 0
-
-    // What was offered each time, as raw bits, because `NaN` stands for "nothing offered" and is not equal to itself.
-    private var offers: IntArray = IntArray(USUAL_OFFERS)
-
-    // The size worked out for the offer at the same position.
-    private var infos: Array<LayoutInfo?> = arrayOfNulls(USUAL_OFFERS)
-
-    // Answers the size worked out for `offered` in this pass, or null when there is none.
-    fun find(offered: Float): LayoutInfo? {
-        if (pass != SlintLayoutReads.currentPass) return null
-        val bits = offered.toRawBits()
-        for (position in 0 until count) {
-            if (offers[position] == bits) return infos[position]
+    // What: `fun <R> whileReadingForAKeptState(block)` is `whileReading` for the working out of a state that Compose keeps.
+    // Why: a size that reads such a state depends on the state, not on what that one was worked out from.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // whileReadingForAKeptState<R>(block: () => R): R { this.depth++; try { return readsNoted.apart(() => this.inItsOwnPass(block)); } finally { this.depth--; } }
+    // ```
+    internal fun <R> whileReadingForAKeptState(block: () -> R): R {
+        depth += 1
+        try {
+            return SlintReadsNoted.apart { inItsOwnPass(block) }
+        } finally {
+            depth -= 1
         }
-        return null
-    }
-
-    // Remembers `info` as the size for `offered`, and forgets the sizes of an earlier pass.
-    fun keep(offered: Float, info: LayoutInfo) {
-        if (pass != SlintLayoutReads.currentPass) {
-            pass = SlintLayoutReads.currentPass
-            count = 0
-        }
-        if (count == offers.size) {
-            offers = offers.copyOf(count * 2)
-            infos = infos.copyOf(count * 2)
-        }
-        offers[count] = offered.toRawBits()
-        infos[count] = info
-        count += 1
-    }
-
-    private companion object {
-        // An element is offered nothing first and its real width or height after that.
-        const val USUAL_OFFERS: Int = 2
     }
 }
 

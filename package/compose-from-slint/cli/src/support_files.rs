@@ -181,6 +181,13 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
             "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintSizesReadWhileMeasuring.kt"
         ),
     ),
+    // The sizes of an element, each remembered with the states it was worked out from.
+    (
+        "SizesKeptUntilWhatTheyReadChanges.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SizesKeptUntilWhatTheyReadChanges.kt"
+        ),
+    ),
     // The SlintHorizontalLayout and SlintVerticalLayout composables and Cell scope.
     (
         "SlintBoxLayout.kt",
