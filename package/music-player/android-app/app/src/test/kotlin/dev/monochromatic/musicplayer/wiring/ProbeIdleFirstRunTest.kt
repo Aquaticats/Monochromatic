@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.semantics.getOrNull
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.NotificationQuestion
@@ -105,6 +106,18 @@ class ProbeIdleFirstRunTest {
         done.set(true)
         watchdog.interrupt()
         out.appendLine("message idle done")
+        val nodes = composeTestRule.onAllNodes(
+            androidx.compose.ui.test.SemanticsMatcher("all") { true },
+            useUnmergedTree = true,
+        ).fetchSemanticsNodes()
+        for (node in nodes) {
+            val desc = node.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription) { emptyList() }
+            val traversal = node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TraversalIndex)
+            val tag = node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) ?: ""
+            if (node.layoutInfo.isPlaced && (desc.any { it.contains("Allow") || it.contains("Folder") || it.contains("Playback") } || traversal == 1f)) {
+                out.appendLine("node tag=$tag desc=$desc traversal=$traversal bounds=${node.boundsInRoot}")
+            }
+        }
         File("/root/waitdump.txt").writeText(out.toString())
     }
 }
