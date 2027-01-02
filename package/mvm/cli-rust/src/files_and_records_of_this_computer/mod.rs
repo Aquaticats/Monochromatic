@@ -16,6 +16,8 @@
 //! - `hosts_file_reading.rs`:
 //!   Reads the hosts file that names the computers mvm reaches over SSH,
 //!   parses JSON with comments,
+//! - `machine_name_rule.rs`:
+//!   Words today's `validateGcloudName` refusal for one machine name.
 //! - `os_random_bytes.rs`:
 //!   Fills sixteen bytes from the operating system's random source for request ids and launch markers.
 //! - `provider_record.rs`:
@@ -54,6 +56,8 @@ pub(crate) mod clock_and_cache_folders;
 /// Reads the hosts file that names the computers mvm reaches over SSH,
 /// parses JSON with comments,
 pub(crate) mod hosts_file_reading;
+/// Words today's `validateGcloudName` refusal for one machine name.
+pub(crate) mod machine_name_rule;
 /// Formats a moment as ISO 8601 with the local offset for a record's `createdAt`.
 #[expect(
     dead_code,

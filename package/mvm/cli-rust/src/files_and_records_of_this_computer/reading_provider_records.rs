@@ -106,6 +106,21 @@ use monochromatic_starting_and_watching_programs::which_programs_are_running_and
 /// ```
 use serde_json::Value;
 
+/// Import the JSONC parser that keeps escaped lone surrogates.
+/// What:
+///     `parse_jsonc` parses JSON and JSON with comments into the crate's own value model,
+///     keeping escaped unpaired UTF-16 surrogates that `serde_json` refuses.
+///     Its sibling `parse_jsonc_as` reads the document straight into a serde type.
+/// Why:
+///     Today's `JSON.parse` accepts a record holding a lone surrogate while `serde_json` refuses it,
+///     so the reader hands that valid record over instead of skipping it as corrupt.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: JSON.parse(text) accepts "\uD800" inside a string.
+/// ```
+use monochromatic_jsonc_edit::parse_jsonc;
+
 /// Import the environment reader for the folder override and HOME.
 /// What:
 ///     `std::env::var` reads one variable's text value.
@@ -240,6 +255,19 @@ const COMPUTER_MARK_FILE: &str = "/etc/machine-id";
 /// ```
 const HOSTNAME_FILE: &str = "/proc/sys/kernel/hostname";
 
+/// Import the record type and reading shared with this folder's callers.
+/// What:
+///     `ProviderRecord` is one machine's record,
+///     `RecordReading` says whether a value is a plain record or not,
+///     and `record_of_value` validates one parsed value as today's check does.
+///     Their sibling is the record writer in the same folder.
+/// Why:
+///     Destroy and listing code imports them through this module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { isProviderRecord, type ProviderRecord } from './provider-record-types.ts';
+/// ```
 pub(crate) use crate::files_and_records_of_this_computer::provider_record::{
     ProviderRecord,
     RecordReading,
@@ -378,6 +406,11 @@ pub(crate) fn records_in(records_dir: &Path) -> Option<Vec<ProviderRecord>> {
             Err(_) => return None,
         };
         let Ok(value) = serde_json::from_str::<Value>(contents.as_str()) else {
+            // What: whether today's parser can read text this parser refused.
+            // Why:  a record with an escaped lone surrogate is valid to today's program and must be handed over.
+            if parse_jsonc(contents.as_str()).is_ok() {
+                return None;
+            }
             continue;
         };
         match record_of_value(&value) {

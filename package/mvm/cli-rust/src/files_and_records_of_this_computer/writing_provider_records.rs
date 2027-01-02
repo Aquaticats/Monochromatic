@@ -26,7 +26,7 @@ use std::path::{
 };
 
 /// Import today's refusal sentence for a name that cannot name a record file.
-use crate::checking_and_wording_a_destroy::destroy_checks::gcloud_name_error;
+use crate::files_and_records_of_this_computer::machine_name_rule::gcloud_name_error;
 /// Import the one record type,
 /// its text,
 /// its state and owner words,
@@ -183,10 +183,10 @@ pub(crate) fn provider_record_of(
 ) -> ProviderRecord {
     // What: the owner's namespace, kept only when non-empty as today's construction does.
     // Why:  Node's identity reads an empty link where procfs is absent, and that is no namespace.
-    let process_namespace: Option<String> = identity
-        .process_namespace
-        .clone()
-        .filter(|text| !text.is_empty());
+    let process_namespace: Option<String> = match identity.process_namespace.clone() {
+        Some(text) if !text.is_empty() => Some(text),
+        _ => None,
+    };
     return ProviderRecord {
         name: fields.name,
         provider: fields.provider,
@@ -274,10 +274,13 @@ pub(crate) fn record_owner_identity() -> RecordOwnerIdentity {
     };
     // What: the PID namespace link of this process, when procfs exposes one.
     // Why:  today's identity reads the same link and an absent link is no namespace.
-    let process_namespace: Option<String> = fs::read_link(format!("/proc/{pid}/ns/pid"))
+    let link_text: Option<String> = fs::read_link(format!("/proc/{pid}/ns/pid"))
         .ok()
-        .map(|target| target.to_string_lossy().into_owned())
-        .filter(|text| !text.is_empty());
+        .map(link_target_text);
+    let process_namespace: Option<String> = match link_text {
+        Some(text) if !text.is_empty() => Some(text),
+        _ => None,
+    };
     return RecordOwnerIdentity {
         pid,
         process_start,
@@ -315,7 +318,26 @@ pub(crate) enum WriteRecordError {
     },
 }
 
+/// What:
+///     `impl std::fmt::Display for WriteRecordError` prints a write failure's words.
+/// Why:
+///     A caller formats the refusal or filesystem failure as text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Error.message holds the refusal sentence.
+/// ```
 impl std::fmt::Display for WriteRecordError {
+    /// What:
+    ///     `fn fmt` writes the record-exists sentence,
+    ///     the refused-name sentence or the filesystem error's text.
+    /// Why:
+    ///     `to_string()` and printed errors use these words.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function messageOf(error) { return error.message; }
+    /// ```
     fn fmt(
         &self,
         formatter: &mut std::fmt::Formatter<'_>,
@@ -368,6 +390,20 @@ fn write_exclusive(
     return Ok(());
 }
 
+/// Turn one PID namespace link target into its text.
+/// What:
+///     `fn link_target_text` decodes a link path with lossy UTF-8 and owns the text.
+/// Why:
+///     The record stores the namespace link as plain text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const linkText = (target) => target.toString();
+/// ```
+fn link_target_text(target: PathBuf) -> String {
+    return target.to_string_lossy().into_owned();
+}
+
 /// Flush a folder so a rename into it is durable,
 /// best effort.
 /// What:
@@ -386,6 +422,32 @@ fn flush_directory(path: &Path) {
     if let Ok(folder) = fs::File::open(path) {
         let _ = folder.sync_all();
     }
+}
+
+/// Write the record text to its temporary file,
+/// rename it over the record and flush the folder.
+/// What:
+///     `fn write_temp_and_rename` does the three steps after the claim,
+///     reporting the first failure.
+/// Why:
+///     The caller cleans up either path on any failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await writeTemp(tempPath, recordText(record));
+/// await rename(tempPath, path);
+/// await flushDir(dir);
+/// ```
+fn write_temp_and_rename(
+    temp_path: &Path,
+    path: &Path,
+    dir: &Path,
+    record: &ProviderRecord,
+) -> std::io::Result<()> {
+    write_exclusive(temp_path, record_text(record).as_str())?;
+    fs::rename(temp_path, path)?;
+    flush_directory(dir);
+    return Ok(());
 }
 
 /// Write one record through a temporary file and an atomic rename.
@@ -456,12 +518,8 @@ fn write_atomic(
     ));
     // What: the write, rename and flush, or the failure to report.
     // Why:  a failure after the temporary file exists must clean it up.
-    let outcome: std::io::Result<()> = (|| {
-        write_exclusive(temp_path.as_path(), record_text(record).as_str())?;
-        fs::rename(temp_path.as_path(), path.as_path())?;
-        flush_directory(dir);
-        return Ok(());
-    })();
+    let outcome: std::io::Result<()> =
+        write_temp_and_rename(temp_path.as_path(), path.as_path(), dir, record);
     if let Err(error) = outcome {
         // What: removal of the temporary file, its failure ignored.
         // Why:  the write failure is the one to report, as today's catch does.
