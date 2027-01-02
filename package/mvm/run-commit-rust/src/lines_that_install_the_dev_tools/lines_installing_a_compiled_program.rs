@@ -39,14 +39,14 @@ use super::paths_inside_a_dev_tools_image::{
 ///     The folder inside a baked image where the recipe reads the finished
 ///     archives.
 /// Why:
-///     Both compiled line builders name this delivery folder,
-///     and the image baker copies the archives there.
+///     The compiled-program key file owns this folder name,
+///     and these lines deliver the archives there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const COMPILED_PROGRAM_GUEST_DIR = '/root/mvm-dev-tools-compiled';
+/// import { COMPILED_PROGRAM_GUEST_DIR } from './dev-tools-compiled-program-key.ts';
 /// ```
-const COMPILED_PROGRAM_GUEST_DIR: &str = "/root/mvm-dev-tools-compiled";
+use super::compiled_program_key::COMPILED_PROGRAM_GUEST_DIR;
 
 /// What:
 ///     `git_compiled_lines_of` returns the lines that verify and extract the
