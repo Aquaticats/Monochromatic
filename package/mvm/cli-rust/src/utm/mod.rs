@@ -60,9 +60,6 @@
 pub(crate) mod answer_the_commands_it_names;
 /// Answers the text a failed host command said.
 pub(crate) mod failure_detail;
-/// Reads the utmctl command,
-/// its call bound and this computer's UTM data folder from the environment.
-pub(crate) mod utm_settings;
 /// Answers mvm --backend utm destroy <name> and its hidden rm alias without starting Node,
 pub(crate) mod utm_destroy_answer;
 /// Answers mvm --backend utm exec <name> -- <command…> for a Linux guest of a Mac,
@@ -72,6 +69,9 @@ pub(crate) mod utm_list_answer;
 /// Reads UTM's settings and machine list on one Mac,
 /// runs bounded utmctl calls and the address quest...
 pub(crate) mod utm_on_a_mac;
+/// Reads the utmctl command,
+/// its call bound and this computer's UTM data folder from the environment.
+pub(crate) mod utm_settings;
 /// Answers the commands this folder names,
 /// and returns nothing for any other command.
 pub(crate) use answer_the_commands_it_names::answer;

@@ -40,6 +40,8 @@ use crate::starting_programs_and_ssh::ssh_to_a_host::{
     HostCommandAnswer,
     HostSsh,
 };
+/// Import the shared failure text builder.
+use crate::utm::failure_detail::failure_detail;
 /// Import the shared Mac UTM helpers.
 /// What:
 ///     `assert_attempt_folder`,
@@ -77,8 +79,6 @@ use crate::utm::utm_on_a_mac::{
     run_utmctl,
     utm_list,
 };
-/// Import the shared failure text builder.
-use crate::utm::failure_detail::failure_detail;
 
 /// End one UTM machine a note names and prove nothing remains.
 /// What:

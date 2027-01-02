@@ -25,10 +25,10 @@ use monochromatic_javascript_text::trim_javascript;
 /// Import the host caller.
 use crate::starting_programs_and_ssh::ssh_to_a_host::HostSsh;
 
-/// Import the UTM settings that bound the call.
-use crate::utm::utm_settings::UtmSettings;
 /// Import the one `utmctl` call that refuses a failed answer.
 use super::utmctl::utmctl_or_throw;
+/// Import the UTM settings that bound the call.
+use crate::utm::utm_settings::UtmSettings;
 
 /// One row of `utmctl list`.
 /// What:

@@ -44,12 +44,12 @@ use monochromatic_who_asked_for_a_command::WhoAsked;
 /// ```
 use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::configure_command_for;
 
-/// Declare the shared stream types and helpers.
-#[path = "started_program_streams.rs"]
-mod started_program_streams;
 /// Declare the stream pump that reads and waits for one started child.
 #[path = "pumping_a_started_programs_streams.rs"]
 mod pumping_a_started_programs_streams;
+/// Declare the shared stream types and helpers.
+#[path = "started_program_streams.rs"]
+mod started_program_streams;
 /// Declare the reader threads that drain a started child's pipes.
 #[path = "starting_the_readers_of_a_started_program.rs"]
 mod starting_the_readers_of_a_started_program;

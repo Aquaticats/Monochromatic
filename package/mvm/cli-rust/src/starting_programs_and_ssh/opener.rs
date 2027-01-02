@@ -130,18 +130,6 @@ use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{
     run_program_for,
 };
 
-/// Import the OpenSSH kept options builder.
-/// What:
-///     `kept_options` builds `ControlMaster=auto` and `ControlPersist`.
-///     Its sibling is the kept-only options for calls over the socket.
-/// Why:
-///     The opener is what makes the socket.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { hostKeptOptions } from './ssh-command.ts';
-/// ```
-use super::settings::kept_options;
 /// Import the host caller and its reach outcome.
 /// What:
 ///     `HostSsh` holds settings and caches,
@@ -160,6 +148,18 @@ use super::host_ssh_caller::{
 };
 /// Import the reach probe.
 use super::reach::host_reach;
+/// Import the OpenSSH kept options builder.
+/// What:
+///     `kept_options` builds `ControlMaster=auto` and `ControlPersist`.
+///     Its sibling is the kept-only options for calls over the socket.
+/// Why:
+///     The opener is what makes the socket.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { hostKeptOptions } from './ssh-command.ts';
+/// ```
+use super::settings::kept_options;
 
 /// Options of the scope question and every opener scope,
 /// copied from `SCOPE_OPTIONS` in `package/mvm/cli/src/backend/kept-ssh-connection-scope.ts:39`.

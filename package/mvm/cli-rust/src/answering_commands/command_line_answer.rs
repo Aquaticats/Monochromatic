@@ -499,12 +499,7 @@ fn command_answer_of(
     // const found = backendWord === 'auto' ? autoExecAnswer(command, matches, rawWords, who) : answerOfTheBackend(command, backendWord, matches, rawWords, who);
     // ```
     let found: SizesAnswer = if backend_word == "auto" {
-        auto_exec_answer(
-            subcommand.0,
-            subcommand.1,
-            issued.raw_words.as_slice(),
-            who,
-        )?
+        auto_exec_answer(subcommand.0, subcommand.1, issued.raw_words.as_slice(), who)?
     } else {
         answer_of_the_backend(
             subcommand.0,

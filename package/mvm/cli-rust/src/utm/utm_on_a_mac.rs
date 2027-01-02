@@ -27,6 +27,20 @@ mod utm_list;
 #[path = "utmctl.rs"]
 mod utmctl;
 
+/// Export the UTM settings reader and its type.
+/// What:
+///     `UtmSettings` and its `load` method read the `utmctl` command,
+///     timeout and this computer's data folder.
+///     Their sibling is today's `utmctlCommand`,
+/// `utmctlTimeoutMs` and `utmDataDir`.
+/// Why:
+///     Every UTM answer reads the same environment variables and hands over when one is malformed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { utmctlCommand, utmctlTimeoutMs, utmDataDir } from './backend/utm/config.ts';
+/// ```
+pub(crate) use super::utm_settings::UtmSettings;
 /// Export the Mac process record and folder helpers.
 /// What:
 ///     `MakerProcess`,
@@ -107,20 +121,6 @@ pub(crate) use utm_list::{
     UtmListRow,
     utm_list,
 };
-/// Export the UTM settings reader and its type.
-/// What:
-///     `UtmSettings` and its `load` method read the `utmctl` command,
-///     timeout and this computer's data folder.
-///     Their sibling is today's `utmctlCommand`,
-/// `utmctlTimeoutMs` and `utmDataDir`.
-/// Why:
-///     Every UTM answer reads the same environment variables and hands over when one is malformed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { utmctlCommand, utmctlTimeoutMs, utmDataDir } from './backend/utm/config.ts';
-/// ```
-pub(crate) use super::utm_settings::UtmSettings;
 /// Export the bounded `utmctl` calls.
 /// What:
 ///     `run_utmctl` answers one bounded call,
