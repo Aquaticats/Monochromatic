@@ -56,3 +56,19 @@ pub mod command_line;
 /// // package/mvm/cli/src/backend/which-providers-meet-a-need.ts
 /// ```
 pub mod which_provider_meets_a_need;
+
+/// The provider words the Rust program dispatches to a provider folder.
+/// What:
+///     `provider_words::BACKEND_WORDS` lists the backend words
+///     `src/answering_commands/which_backend_answers_a_command.rs` dispatches,
+///     leaving out `auto`,
+///     whose folder answers only `exec`.
+/// Why:
+///     The dispatcher decides which listings the server answers from this one list,
+///     and a test walks every word here so a new provider cannot lose its server answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/mvm/cli-rust/src/provider_words/index.ts
+/// ```
+pub mod provider_words;

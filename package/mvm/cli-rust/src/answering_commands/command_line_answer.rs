@@ -464,7 +464,7 @@ pub(crate) fn answer_with_server(
                     None => {
                         if let Some(streams) = server_streams
                             && asked_for_the_server(who)
-                            && names_gcloud_list(&issued, &matches, who)
+                            && names_a_listing(&issued, &matches, who)
                         {
                             match answer_on_server(who, streams) {
                                 ServerAnswer::Answered(status) => {
@@ -611,26 +611,39 @@ fn backend_word_of(
     return backend_word;
 }
 
-/// Whether one parsed call is `mvm --backend gcloud list` or its `ls` alias.
+/// Whether one parsed call is a listing of a provider folder the Rust program dispatches to.
 /// What:
-///     `names_gcloud_list` checks the backend word and the subcommand name.
+///     `names_a_listing` checks that the subcommand is `list` or `ls`
+///     and that the backend word is in `provider_words::BACKEND_WORDS`.
+///     Its sibling is each provider's own `answer`,
+/// which decides whether it really answers this call.
 /// Why:
-///     Only this command and provider goes through the server in this cut.
+///     Every listing a provider folder answers goes through the server when the switch asks,
+///     and every other call stays with the client.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const namesGcloudList = (issued, matches, who) => backendWordOf(issued, who) === 'gcloud' && (matches.subcommandName === 'list' || matches.subcommandName === 'ls');
+/// const namesAListing = (issued, matches, who) => (matches.subcommandName === 'list' || matches.subcommandName === 'ls') && BACKEND_WORDS.includes(backendWordOf(issued, who));
 /// ```
-fn names_gcloud_list(
+fn names_a_listing(
     issued: &IssuedCommandLine,
     matches: &clap::ArgMatches,
     who: &WhoAsked,
 ) -> bool {
+    // What: the backend word the call names, the flag winning over the environment variable.
+    // Why:  only a provider folder this program dispatches to has its listing answered by the server.
     let backend_word: String = backend_word_of(issued, who);
+    // What: the parsed subcommand word and its options, or nothing for any other command.
+    // Why:  only `list` and its `ls` alias are listings.
     let Some(subcommand) = matches.subcommand() else {
         return false;
     };
-    return backend_word == "gcloud" && (subcommand.0 == "list" || subcommand.0 == "ls");
+    if subcommand.0 != "list" && subcommand.0 != "ls" {
+        return false;
+    }
+    // What: whether the backend word names a provider folder the Rust program dispatches to.
+    // Why:  `auto` and a backend with no folder here stay handed over by the client.
+    return monochromatic_mvm::provider_words::BACKEND_WORDS.contains(&backend_word.as_str());
 }
 
 /// Read one issued command line,
