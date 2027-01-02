@@ -218,3 +218,33 @@ fn percentage_preferred_width_is_refused_by_name_and_line() {
     assert!(refusal.contains("preferred-width"), "refusal: {refusal}");
     assert!(refusal.contains("fixture.slint:4"), "refusal: {refusal}");
 }
+
+// What: `a_layout_component_is_placed_once_by_its_own_layout` checks the generated parent call of a component whose root
+// is a layout.
+// Why: SlintPlace and the layout's own place modifier both read the written y of that instance, which put the row two
+// times its top offset down on Android.
+#[test]
+fn a_layout_component_is_placed_once_by_its_own_layout() {
+    // A disposable folder for the fixture.
+    let folder = fixture_folder();
+    // Path of the fixture file.
+    let fixture = folder.path().join("fixture.slint");
+    // A row component inheriting VerticalLayout placed inside a plain rectangle with a written top offset.
+    let source = "component PlacedRow inherits VerticalLayout {\n    Rectangle { height: 20px; }\n}\n\nexport component PlacedWindow inherits Window {\n    width: 100px;\n    height: 100px;\n    Rectangle {\n        width: 100px;\n        height: 100px;\n        inner := PlacedRow {\n            y: 8px;\n            width: 100px;\n        }\n    }\n}\n";
+    // Write the fixture.
+    std::fs::write(&fixture, source).expect("writing the fixture");
+    // Generated files of the fixture.
+    let files = window_to_kotlin(&options_for(fixture)).expect("the fixture must be written");
+    // Join every generated component so assertions read the parent and the component together.
+    let text = files
+        .iter()
+        .filter(|(path, _text)| return !path.starts_with("support/"))
+        .map(|(_path, text)| return text.clone())
+        .collect::<Vec<String>>()
+        .join("\n");
+    // The parent calls the row directly, so its own layout applies the written y once.
+    assert!(text.contains("PlacedRow(state.inner)"), "text: {text}");
+    assert!(!text.contains("SlintPlace(state.inner."), "text: {text}");
+    // The written top offset still reaches the row's state binding.
+    assert!(text.contains("inner.y.init(8f)"), "text: {text}");
+}
