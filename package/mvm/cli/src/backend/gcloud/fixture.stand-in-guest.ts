@@ -31,6 +31,7 @@ import { createInterface, } from 'node:readline';
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
+import { withTheGuestsOwnStartFile, } from '../../fixture.a-guest-does-not-see-the-start-file-of-this-computer.ts';
 import {
   runStandInGuestCommand,
   standInGuestHostPath,
@@ -126,7 +127,10 @@ async function ranCommand({
     '/bin/sh',
     [
       '-c',
-      command,
+      withTheGuestsOwnStartFile({
+        command,
+        folder,
+      },),
     ],
     {
       cwd: folder,
