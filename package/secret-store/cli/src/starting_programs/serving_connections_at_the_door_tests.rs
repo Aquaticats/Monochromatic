@@ -138,16 +138,24 @@ use std::time::{
 /// What:
 /// The function under test.
 /// Why:
+/// It asks the helper inside the container for a connection to one site.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { reachFromInside } from './answering_a_connection_at_the_door.ts';
+/// ```
+use crate::starting_programs::answering_a_connection_at_the_door::reach_from_inside;
+
+/// What:
+/// The function under test.
+/// Why:
 /// It asks the helper inside for a connection to one site.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { reachFromInside } from './serving_connections_at_the_door.ts';
 /// ```
-use super::{
-    reach_from_inside,
-    serve_the_door,
-};
+use super::serve_the_door;
 
 /// What:
 /// The pieces that carry sockets and messages between the helpers.
@@ -537,7 +545,11 @@ fn a_failed_accept_does_not_end_the_door() {
         .expect("the address is valid");
     let first = TcpStream::connect(address).expect("the first client connects");
     drop(first);
-    thread::sleep(FREE_AFTER_FAILED_ACCEPT);
+    // What:
+    // Two waits, because the helper frees one descriptor after one wait and the next 200 ms later.
+    // Why:
+    // The door now refuses at a failed accept at once, so the ordinary connection needs a free descriptor.
+    thread::sleep(FREE_AFTER_FAILED_ACCEPT * 2);
     let answer = match TcpStream::connect(address) {
         Ok(mut stream) => {
             let _ = stream.set_read_timeout(Some(CHILD_DEADLINE));
@@ -928,6 +940,7 @@ fn serves_the_door_as_a_child_in_a_state() {
             thread::spawn(move || {
                 let _ = serve_the_door(port, listener, pidfd, channel_outer);
             });
+            let steady_threads: usize = count_threads(std::process::id());
             let probe_address: SocketAddr = format!("127.0.0.1:{port}")
                 .parse()
                 .expect("the address is valid");
@@ -938,6 +951,13 @@ fn serves_the_door_as_a_child_in_a_state() {
             let _probe_answer: String = read_http_answer(&mut probe, CHILD_DEADLINE)
                 .expect("the door answers before the open files are filled");
             drop(probe);
+            let waited = Instant::now();
+            while count_threads(std::process::id()) > steady_threads {
+                if waited.elapsed() > CHILD_DEADLINE {
+                    panic!("the probe connection did not finish before the open files are filled");
+                }
+                thread::sleep(Duration::from_millis(10));
+            }
             let temporary = folder.join("ready.tmp");
             let ready = folder.join("ready");
             let mut ready_file = fs::OpenOptions::new()
