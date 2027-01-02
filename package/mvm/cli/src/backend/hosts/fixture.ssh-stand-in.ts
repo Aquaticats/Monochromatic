@@ -27,8 +27,11 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import {
+  dirname,
   isAbsolute,
   join,
+  resolve,
+  sep,
 } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 
@@ -373,6 +376,263 @@ async function writeMessage({
 }
 
 //endregion Argument parsing
+
+//region Host paths
+
+/**
+ Default root of a Mac host's own files, whose stand-in home is the folder the
+ stand-in was given rather than this computer's `/Volumes`.
+ */
+const MAC_HOST_ROOT = '/Volumes/MacData/mvm';
+
+/**
+ Whether a local path lies in a folder, the folder itself included.
+
+ @param base - resolved folder
+
+ @param path - resolved path
+
+ @returns whether the path lies below the folder
+ */
+function pathIsBelow({
+  base,
+  path,
+}: {
+  readonly base: string;
+  readonly path: string;
+},): boolean {
+  if (path === base)
+    return true;
+  return path.startsWith(`${base}${sep}`,);
+}
+
+/**
+ Drive letter a Windows host path begins with, upper case, or empty text when
+ the path begins with no drive and separator.
+
+ @param path - path to look at
+
+ @returns drive letter, or empty text
+ */
+function driveLetterOf(path: string,): string {
+  if (path.length < 3)
+    return '';
+  if (path.charAt(1,) !== ':')
+    return '';
+  /**
+   Letter of the drive, upper case.
+   */
+  const letter = path.charAt(0,)
+    .toUpperCase();
+  if ((letter < 'A') || (letter > 'Z'))
+    return '';
+  /**
+   Separator just after the colon.
+   */
+  const separator = path.charAt(2,);
+  if ((separator !== '\\') && (separator !== '/'))
+    return '';
+  return letter;
+}
+
+/**
+ Whether a host path names a Windows drive path or the Mac default root.
+
+ @param path - host path as the program under test spelled it
+
+ @returns whether it names one of those host roots
+ */
+function isHostRootedPath(path: string,): boolean {
+  if (driveLetterOf(path,) !== '')
+    return true;
+  if (path === MAC_HOST_ROOT)
+    return true;
+  return path.startsWith(`${MAC_HOST_ROOT}/`,);
+}
+
+/**
+ Maps one host path to a local path below a folder the test gave the stand-in,
+ or refuses one that names no whole path or leaves those folders. A Windows path
+ such as `C:\ProgramData\mvm\hold-<random>.tmp` names no folder on Linux, so
+ writing it as given would leave a file in the folder the stand-in runs in.
+
+ @param home - alias throwaway home below the stand-in state folder
+
+ @param path - host path as the program under test spelled it
+
+ @returns local path below a folder of the test's own
+
+ @throws Error when the path is relative or lies outside the folders the test gave
+ */
+function localHostPath({
+  home,
+  path,
+}: {
+  readonly home: string;
+  readonly path: string;
+},): string {
+  if (path === '')
+    return path;
+  /**
+   Drive letter the path begins with, empty when it names no Windows drive.
+   */
+  const driveName = driveLetterOf(path,);
+  if (driveName !== '') {
+    if ((state === '') || (!isAbsolute(state,)))
+      throw new Error(`the host path ${path} names no folder the test gave the stand-in`,);
+    /**
+     Root below the alias home that holds this drive's files.
+     */
+    const root = resolve(
+      join(
+        home,
+        'host-files',
+        driveName,
+      ),
+    );
+    /**
+     Subfolders below the drive root, split on either Windows separator.
+     */
+    const segments = path.slice(3,)
+      .split('\\')
+      .join('/')
+      .split('/')
+      .filter(function named(segment,) {
+        return segment !== '';
+      },);
+    /**
+     Local path the host path names.
+     */
+    const mapped = resolve(
+      join(
+        root,
+        ...segments,
+      ),
+    );
+    if (!pathIsBelow({
+      base: root,
+      path: mapped,
+    },))
+      throw new Error(`the host path ${path} leaves the folder the test gave the stand-in`,);
+    return mapped;
+  }
+  if (!path.startsWith('/',))
+    throw new Error(`the host path ${path} names no whole path below the folder the test gave the stand-in`,);
+  /**
+   Path with every separator spelled `/`.
+   */
+  const normalized = path
+    .split('\\')
+    .join('/');
+  if ((normalized === MAC_HOST_ROOT)
+    || normalized.startsWith(`${MAC_HOST_ROOT}/`,)) {
+    if ((state === '') || (!isAbsolute(state,)))
+      throw new Error(`the host path ${path} names no folder the test gave the stand-in`,);
+    return resolve(
+      join(
+        home,
+        'host-files',
+        normalized.slice(1,),
+      ),
+    );
+  }
+  /**
+   Local path the host path names.
+   */
+  const resolved = resolve(normalized,);
+  /**
+   Host root folder the test named, empty when it named none.
+   */
+  const rootFolder = process.env
+    .MVM_HOST_ROOT_FOLDER
+    ?? '';
+  /**
+   Folders the test gave the stand-in: its state folder, that folder's parent
+   and the host root the test named.
+   */
+  const bases = [
+    state === '' ? '' : resolve(state,),
+    state === '' ? '' : dirname(resolve(state,),),
+    rootFolder === '' ? '' : resolve(rootFolder,),
+  ]
+    .filter(function given(base,) {
+      return base !== '';
+    },);
+  if (!bases.some(function holds(base,) {
+    return pathIsBelow({
+      base,
+      path: resolved,
+    },);
+  },))
+    throw new Error(`the host path ${path} lies outside the folders the test gave the stand-in`,);
+  return resolved;
+}
+
+/**
+ Rewrites the host paths a PowerShell script names so every one lies below the
+ folder the test gave the stand-in.
+
+ @param home - alias throwaway home below the stand-in state folder
+
+ @param script - PowerShell script text
+
+ @returns script text whose host paths are local paths
+ */
+function mapHostPathsInScript({
+  home,
+  script,
+}: {
+  readonly home: string;
+  readonly script: string;
+},): string {
+  /**
+   Script pieces with mapped host paths collected so far.
+   */
+  const pieces: string[] = [];
+  for (let cursor = 0; cursor < script.length;) {
+    /**
+     Position of the next single-quoted literal.
+     */
+    const open = script.indexOf(
+      "'",
+      cursor,
+    );
+    if (open === (-1)) {
+      pieces.push(script.slice(cursor,),);
+      break;
+    }
+    /**
+     Literal read at that position.
+     */
+    const literal = readQuoted({
+      open,
+      text: script,
+    },);
+    /**
+     Whether the literal names a Windows drive path or the Mac default root.
+     */
+    const isHostRooted = isHostRootedPath(literal.text,);
+    pieces.push(
+      script.slice(
+        cursor,
+        open,
+      ),
+      isHostRooted
+        ? `'${localHostPath({
+          home,
+          path: literal.text,
+        },)}'`
+        : script.slice(
+          open,
+          literal.next,
+        ),
+    );
+    cursor = literal.next;
+  }
+  return pieces.join('',);
+}
+
+//endregion Host paths
 
 //region PowerShell emulation
 
@@ -3386,7 +3646,7 @@ async function streamStandInWindowsExec({ script, }: { readonly script: string; 
  */
 async function runPowerShellScript({
   home,
-  script,
+  script: hostScript,
 }: {
   readonly home: string;
   readonly script: string;
@@ -3395,6 +3655,27 @@ async function runPowerShellScript({
   readonly stderr: string;
   readonly stdout: string;
 }> {
+  /**
+   Script text with every host path below the folder the test gave the stand-in.
+   */
+  const script = mapHostPathsInScript({
+    home,
+    script: hostScript,
+  },);
+  if ((state !== '') && isAbsolute(state,)) {
+    /**
+     Folder this stand-in runs from, so a relative path reaches no checkout.
+     */
+    const workingFolder = join(
+      home,
+      'working-folder',
+    );
+    await mkdir(
+      workingFolder,
+      { recursive: true, },
+    );
+    process.chdir(workingFolder,);
+  }
   if (script.includes('# mvm-stand-in-exit ',)) {
     return {
       status: numberAfter({
@@ -6252,11 +6533,17 @@ async function runPowerShellScript({
     /**
      Notes folder path.
      */
-    const folder = paths[0] ?? '';
+    const folder = localHostPath({
+      home,
+      path: paths[0] ?? '',
+    },);
     /**
      Legacy notes file path.
      */
-    const legacy = paths[1] ?? '';
+    const legacy = localHostPath({
+      home,
+      path: paths[1] ?? '',
+    },);
     /**
      Lines this read answers.
      */
@@ -6403,9 +6690,12 @@ async function runPowerShellScript({
     /**
      Hold file path.
      */
-    const path = quotedAfter({
-      marker: '[IO.File]::Open(',
-      script,
+    const path = localHostPath({
+      home,
+      path: quotedAfter({
+        marker: '[IO.File]::Open(',
+        script,
+      },),
     },);
     /**
      Content bytes.
@@ -6470,9 +6760,12 @@ async function runPowerShellScript({
     /**
      Temporary path written first.
      */
-    const temp = quotedAfter({
-      marker: '[System.IO.File]::WriteAllBytes(',
-      script,
+    const temp = localHostPath({
+      home,
+      path: quotedAfter({
+        marker: '[System.IO.File]::WriteAllBytes(',
+        script,
+      },),
     },);
     /**
      Final path moved into place without replacing.
@@ -6505,17 +6798,23 @@ async function runPowerShellScript({
     /**
      Second quoted argument, the final path.
      */
-    const path = readQuoted({
-      open: secondOpen,
-      text: script,
-    },)
-      .text;
+    const path = localHostPath({
+      home,
+      path: readQuoted({
+        open: secondOpen,
+        text: script,
+      },)
+        .text,
+    },);
     /**
      Folder made first.
      */
-    const folder = quotedAfter({
-      marker: 'New-Item -ItemType Directory -Force -Path ',
-      script,
+    const folder = localHostPath({
+      home,
+      path: quotedAfter({
+        marker: 'New-Item -ItemType Directory -Force -Path ',
+        script,
+      },),
     },);
     await mkdir(
       folder,
@@ -6569,16 +6868,22 @@ async function runPowerShellScript({
     /**
      Written path.
      */
-    const path = quotedAfter({
-      marker: '[System.IO.File]::WriteAllBytes(',
-      script,
+    const path = localHostPath({
+      home,
+      path: quotedAfter({
+        marker: '[System.IO.File]::WriteAllBytes(',
+        script,
+      },),
     },);
     /**
      Folder made first.
      */
-    const folder = quotedAfter({
-      marker: 'New-Item -ItemType Directory -Force -Path ',
-      script,
+    const folder = localHostPath({
+      home,
+      path: quotedAfter({
+        marker: 'New-Item -ItemType Directory -Force -Path ',
+        script,
+      },),
     },);
     if (folder !== '') {
       await mkdir(
@@ -6606,9 +6911,12 @@ async function runPowerShellScript({
     /**
      Checked path.
      */
-    const path = quotedAfter({
-      marker: 'Test-Path -LiteralPath ',
-      script,
+    const path = localHostPath({
+      home,
+      path: quotedAfter({
+        marker: 'Test-Path -LiteralPath ',
+        script,
+      },),
     },);
     /**
      Expected text.
@@ -6652,9 +6960,12 @@ async function runPowerShellScript({
     /**
      Removed path.
      */
-    const path = quotedAfter({
-      marker: 'Remove-Item -LiteralPath ',
-      script,
+    const path = localHostPath({
+      home,
+      path: quotedAfter({
+        marker: 'Remove-Item -LiteralPath ',
+        script,
+      },),
     },);
     /**
      Alias this call reaches.
@@ -6753,9 +7064,12 @@ async function runPowerShellScript({
     /**
      Listed folder.
      */
-    const path = quotedAfter({
-      marker: 'Test-Path -LiteralPath ',
-      script,
+    const path = localHostPath({
+      home,
+      path: quotedAfter({
+        marker: 'Test-Path -LiteralPath ',
+        script,
+      },),
     },);
     try {
       /**
@@ -6783,9 +7097,12 @@ async function runPowerShellScript({
     /**
      Read path.
      */
-    const path = quotedAfter({
-      marker: 'Test-Path -LiteralPath ',
-      script,
+    const path = localHostPath({
+      home,
+      path: quotedAfter({
+        marker: 'Test-Path -LiteralPath ',
+        script,
+      },),
     },);
     try {
       return {
@@ -6809,9 +7126,12 @@ async function runPowerShellScript({
     /**
      Read path.
      */
-    const path = quotedAfter({
-      marker: 'Test-Path -LiteralPath ',
-      script,
+    const path = localHostPath({
+      home,
+      path: quotedAfter({
+        marker: 'Test-Path -LiteralPath ',
+        script,
+      },),
     },);
     try {
       return {
@@ -6881,6 +7201,7 @@ async function runShellScript({
       script,
     ],
     {
+      cwd: home,
       env: {
         HOME: home,
         PATH: `${pathPrefix === '' ? '' : `${pathPrefix}:`}/usr/bin:/bin:${process.env
@@ -7220,9 +7541,24 @@ async function main(): Promise<number> {
      */
     const remoteWord = positionals.at(-1,) ?? '';
     /**
-     Path the copy lands at on the stand-in host.
+     Alias the copy names, empty when the word holds no colon.
      */
-    const remote = remoteWord.slice(remoteWord.indexOf(':',) + 1,);
+    const colon = remoteWord.indexOf(':',);
+    /**
+     Path the copy lands at on the stand-in host, below the folder the test gave
+     it.
+     */
+    const remote = localHostPath({
+      home: join(
+        state,
+        (colon === (-1)) ? '' : remoteWord.slice(
+          0,
+          colon,
+        ),
+        'home',
+      ),
+      path: remoteWord.slice(colon + 1,),
+    },);
     /**
      Delay in milliseconds the stand-in scp waits before copying, when set.
      */
@@ -7711,12 +8047,15 @@ async function main(): Promise<number> {
     /**
      Script path without quotes.
      */
-    const scriptPath = (rawPath.startsWith("'") && rawPath.endsWith("'"))
-      ? rawPath.slice(
-        1,
-        -1,
-      )
-      : rawPath;
+    const scriptPath = localHostPath({
+      home,
+      path: (rawPath.startsWith("'") && rawPath.endsWith("'"))
+        ? rawPath.slice(
+          1,
+          -1,
+        )
+        : rawPath,
+    },);
     /**
      Script text the file holds.
      */

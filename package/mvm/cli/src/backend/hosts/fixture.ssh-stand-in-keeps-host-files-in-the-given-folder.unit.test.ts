@@ -147,6 +147,7 @@ async function filesNamed({
     /**
      Entries of that folder.
      */
+    // oxlint-disable-next-line no-await-in-loop -- one folder listed per walk step
     const entries = await readdir(next,);
     for (const entry of entries) {
       /**
@@ -160,6 +161,7 @@ async function filesNamed({
         found.push(path,);
         continue;
       }
+      // oxlint-disable-next-line no-await-in-loop -- one entry checked per walk step
       if ((await stat(path,)).isDirectory())
         pending.push(path,);
     }
