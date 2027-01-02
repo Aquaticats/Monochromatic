@@ -223,19 +223,6 @@ use super::command_line_answer::{
 /// ```
 const SERVER_PROGRAM_NAME: &str = "mvm";
 
-/// How often the server looks at its idle clock and its work.
-/// What:
-///     `SERVER_LOOK_EVERY` is the shared library's watchdog pause.
-/// Why:
-///     The server must not spin while it waits,
-///     and the library's README example uses one hundred milliseconds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const SERVER_LOOK_EVERY = 100;
-/// ```
-const SERVER_LOOK_EVERY: Duration = Duration::from_millis(100);
-
 /// How long a client may take to send its first message.
 /// What:
 ///     `SERVER_HANDSHAKE_LIMIT` bounds the shared handshake read.
@@ -326,7 +313,6 @@ pub(crate) fn run_server(
     };
     let settings = ServerSettings {
         idle: server_idle(who),
-        look_every: SERVER_LOOK_EVERY,
         handshake_limit: SERVER_HANDSHAKE_LIMIT,
         most_connections: SERVER_MOST_CONNECTIONS,
         build,
