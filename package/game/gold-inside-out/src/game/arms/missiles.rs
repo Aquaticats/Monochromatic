@@ -78,7 +78,7 @@ impl Missiles {
     /// }
     /// ```
     pub fn wall(s: &crate::world::buildings::Site) -> Vec3 {
-        s.pos.extend(s.base + s.tall * 0.62) - Vec3::Y * s.r * 0.5
+        return s.pos.extend(s.base + s.tall * 0.62) - Vec3::Y * s.r * 0.5
     }
 }
 /// The Falcon's missiles as one of the game's weapons.
@@ -108,22 +108,22 @@ impl Arm for Missiles {
     /// name(): string { return 'Homing missiles'; }
     /// ```
     fn name(&self) -> &'static str {
-        "Homing missiles"
+        return "Homing missiles"
     }
     /// One line in the shop saying what the weapon does.
     fn note(&self) -> &'static str {
-        "Heavy missiles that follow what you keep in front of you"
+        return "Heavy missiles that follow what you keep in front of you"
     }
     /// The names of the three upgrades and what each changes.
     fn steps(&self) -> [(&'static str, &'static str); 3] {
-        [("More at once", "One more missile each time, each after its own target"), ("Bigger warhead", "More harm, and a wider blast"), ("Sharper fins", "They turn harder and fly faster")]
+        return [("More at once", "One more missile each time, each after its own target"), ("Bigger warhead", "More harm, and a wider blast"), ("Sharper fins", "They turn harder and fly faster")]
     }
     /// The order in which the computer buys the upgrades:
     /// the bigger warhead first,
     /// then the sharper fins,
     /// then more missiles at once.
     fn order(&self) -> [u8; 3] {
-        [2, 1, 0]
+        return [2, 1, 0]
     }
     /// Fires as many missiles as the upgrade allows and the load has left.
     /// What:
@@ -151,7 +151,7 @@ impl Arm for Missiles {
         let [more, big, fins] = g.level;
         let damage = t::MISSILE_DAMAGE[big] * g.force;
         // What is in front, the nearest to where the pilot points first. Things that move, then walls.
-        let line = g.aim.map_or(g.mid, |a| limit(a, g.mid, g.cone));
+        let line = g.aim.map_or(g.mid, |a| return limit(a, g.mid, g.cone));
         let mut marks: Vec<(f32, u32, Vec3, f32)> = Vec::new();
         for f in g.list {
             let d = f.at - g.at;
@@ -160,7 +160,7 @@ impl Arm for Missiles {
                 marks.push(((between(d, line) - give).max(0.0) + d.length() * 0.02, f.id, f.at, f.hull));
             }
         }
-        for (i, s) in g.terrain.sites.iter().enumerate().filter(|(i, s)| !g.foe && s.kind != Built::Pad && g.sites.standing(*i)) {
+        for (i, s) in g.terrain.sites.iter().enumerate().filter(|(i, s)| return !g.foe && s.kind != Built::Pad && g.sites.standing(*i)) {
             let to = Self::wall(s);
             let d = to - g.at;
             if d.length() < t::MISSILE_RANGE && between(d, g.mid) <= g.cone && first_hit(g.terrain, g.sites, g.at, d.normalize() * 100.0, 0.0, 0.0, t::MISSILE_RANGE) == Meets::Site(i) {
@@ -168,7 +168,7 @@ impl Arm for Missiles {
                 marks.push(((between(d, line) - give).max(0.0) + d.length() * 0.02 + 1.5, SITES + i as u32, to, g.sites.list[i].hull));
             }
         }
-        marks.sort_by(|a, b| a.0.total_cmp(&b.0));
+        marks.sort_by(|a, b| return a.0.total_cmp(&b.0));
         let n = t::MISSILES[more].min(g.left).max(1);
         let mut used = 0;
         for k in 0..n as usize {
@@ -178,40 +178,40 @@ impl Arm for Missiles {
             } else if k < marks.len() {
                 Some(marks[k])
             } else {
-                marks.iter().copied().find(|m| m.3 > damage * (1 + k / marks.len()) as f32)
+                marks.iter().copied().find(|m| return m.3 > damage * (1 + k / marks.len()) as f32)
             };
             if k > 0 && mark.is_none() {
                 break;
             }
             let from = g.at + g.turn * (Self::RAILS[(g.barrel as usize + k) % 4] * t::PLANE_SIZE);
-            let way = mark.map_or(line, |m| limit((m.2 - from).normalize_or(line), g.mid, g.cone));
-            let sort = Sort::Missile { mark: mark.map_or(0, |m| m.1), by: g.id, cone: g.cone, fins: t::MISSILE_TURN[fins], top: t::MISSILE_SPEED[fins], blast: t::MISSILE_BLAST[big], big: big as u8 };
+            let way = mark.map_or(line, |m| return limit((m.2 - from).normalize_or(line), g.mid, g.cone));
+            let sort = Sort::Missile { mark: mark.map_or(0, |m| return m.1), by: g.id, cone: g.cone, fins: t::MISSILE_TURN[fins], top: t::MISSILE_SPEED[fins], blast: t::MISSILE_BLAST[big], big: big as u8 };
             // It drops off the rail with the plane's movement, and its own engine does the rest.
             g.shoot(from, way * t::MISSILE_START, sort, t::MISSILE_DAMAGE[big], t::MISSILE_LIFE, 0.0);
             g.fx.push(Fx::Launch { at: from, way, vel: g.vel, foe: g.foe });
             used += 1;
         }
-        Spent { cool: t::MISSILE_GAP, shots: used, ..default() }
+        return Spent { cool: t::MISSILE_GAP, shots: used, ..default() }
     }
     /// Harm of one shot of a new weapon.
     fn harm(&self) -> f32 {
-        t::MISSILE_DAMAGE[0]
+        return t::MISSILE_DAMAGE[0]
     }
     /// How far from the nose the missiles can be fired,
     /// in degrees.
     fn cone(&self, _: &Upgrades) -> f32 {
-        t::FALCON.aim.0
+        return t::FALCON.aim.0
     }
     /// Nearest and farthest that a target may be in front,
     /// in units.
     fn reach(&self, _: &Upgrades) -> (f32, f32) {
-        (18.0, t::MISSILE_RANGE)
+        return (18.0, t::MISSILE_RANGE)
     }
     /// Harm in a second to something in its sights,
     /// for the computer to compare weapons.
     fn power(&self, up: &Upgrades) -> f32 {
         let [more, big, _] = up.of(Kind::Falcon);
-        t::MISSILE_DAMAGE[big] * t::MISSILES[more] as f32 / t::MISSILE_GAP * 0.8
+        return t::MISSILE_DAMAGE[big] * t::MISSILES[more] as f32 / t::MISSILE_GAP * 0.8
     }
     /// Where to be to bring building `i` down.
     /// What:
@@ -233,10 +233,10 @@ impl Arm for Missiles {
         let sees = |p: &Vec2| {
             let at = Vec3::new(p.x, l.at.y, p.y);
             let d = Self::wall(s) - at;
-            between(d, Vec3::Y) < self.cone(l.up) * 0.7 && first_hit(l.terrain, l.sites, at, d.normalize_or(Vec3::Y) * 100.0, 0.0, 0.0, t::MISSILE_RANGE) == Meets::Site(i)
+            return between(d, Vec3::Y) < self.cone(l.up) * 0.7 && first_hit(l.terrain, l.sites, at, d.normalize_or(Vec3::Y) * 100.0, 0.0, 0.0, t::MISSILE_RANGE) == Meets::Site(i)
         };
         // From where it is, from the nearest place that has it in front, or from higher and higher up.
-        [Vec2::new(l.at.x, l.at.z), post].into_iter().chain((0..6).map(|k| Vec2::new(post.x, (s.base + s.tall * 0.6 + k as f32 * 7.0).min(t::CEILING - 1.0)))).find(sees)
+        return [Vec2::new(l.at.x, l.at.z), post].into_iter().chain((0..6).map(|k| return Vec2::new(post.x, (s.base + s.tall * 0.6 + k as f32 * 7.0).min(t::CEILING - 1.0)))).find(sees)
     }
     /// Where the plane should be to have the target in its missiles' sights.
     /// What:
@@ -253,7 +253,7 @@ impl Arm for Missiles {
     /// ```
     fn post(&self, l: &Look, x: &Target) -> Vec2 {
         // Well inside its cone: it has to stay there until the missile arrives.
-        line_up(l.at, x, self.cone(l.up) * 0.75)
+        return line_up(l.at, x, self.cone(l.up) * 0.75)
     }
     /// Where to point the missiles now to hit something worth it,
     /// if there is anything.
@@ -276,23 +276,23 @@ impl Arm for Missiles {
         // Every missile costs a lot: only on something worth it, that no other missile will finish.
         let (cone, damage) = (self.cone(l.up), t::MISSILE_DAMAGE[l.up.of(Kind::Falcon)[1]]);
         let least = 3.0;
-        let coming = |id: u32| l.chased.iter().filter(|c| c.0 == id).map(|c| c.1).sum::<f32>();
+        let coming = |id: u32| return l.chased.iter().filter(|c| return c.0 == id).map(|c| return c.1).sum::<f32>();
         let mut best: Option<(f32, Vec3)> = None;
         let mut offer = |to: Vec3, worth: f32| {
             let d = to - l.at;
             let score = worth / (1.0 + d.length() * 0.004 + between(d, Vec3::Y) / cone * 0.4);
-            if best.is_none_or(|b| score > b.0) {
+            if best.is_none_or(|b| return score > b.0) {
                 best = Some((score, d.normalize_or(Vec3::Y)));
             }
         };
-        for f in l.foes.iter().filter(|f| !f.doomed && !matches!(f.kind, FoeKind::Mine | FoeKind::Seeker)) {
+        for f in l.foes.iter().filter(|f| return !f.doomed && !matches!(f.kind, FoeKind::Mine | FoeKind::Seeker)) {
             let (d, left) = (f.at - l.at, f.hull - coming(f.id));
             // With room to keep it in front until the missile arrives.
             if left > 0.0 && (16.0..t::MISSILE_RANGE * 0.9).contains(&d.length()) && between(d, Vec3::Y) < cone * 0.8 && value(f) >= least && clear(l.terrain, l.at, f.at, 6.0) {
                 offer(f.at, value(f) * (damage / left.max(damage * 0.35)).min(1.4));
             }
         }
-        for (i, s) in l.terrain.sites.iter().enumerate().filter(|(i, _)| l.site(*i)) {
+        for (i, s) in l.terrain.sites.iter().enumerate().filter(|(i, _)| return l.site(*i)) {
             let (to, left) = (Self::wall(s), l.sites.list[i].hull - l.sites.list[i].burns.rest() - coming(SITES + i as u32));
             let d = to - l.at;
             if left > 0.0
@@ -312,14 +312,14 @@ impl Arm for Missiles {
         // ```ts
         // return best === undefined ? undefined : best[1];
         // ```
-        best.map(|b| b.1)
+        return best.map(|b| return b.1)
     }
     /// How much a spot lies in the way of the missiles,
     /// from 0 to 1,
     /// for the enemy to keep away from it.
     fn covers(&self, from: Vec3, at: Vec3, size: f32, cone: f32, _: [usize; 3]) -> f32 {
         // It follows wherever you go inside the cone, so only the middle of it is worth fearing.
-        cover(at - from, t::MISSILE_RANGE * 0.8, size, cone * 0.35) * 0.6
+        return cover(at - from, t::MISSILE_RANGE * 0.8, size, cone * 0.35) * 0.6
     }
     /// Where an enemy armed with missiles wants to be:
     /// near your front while it is loaded,
@@ -340,7 +340,7 @@ impl Arm for Missiles {
     /// }
     /// ```
     fn haunt(&self, ready: bool, _: &t::FoeStats) -> Option<Vec3> {
-        Some(if ready { Vec3::new(14.0, 88.0, 2.0) } else { Vec3::new(38.0, 98.0, 4.0) })
+        return Some(if ready { Vec3::new(14.0, 88.0, 2.0) } else { Vec3::new(38.0, 98.0, 4.0) })
     }
 }
 
@@ -365,5 +365,5 @@ impl Arm for Missiles {
 pub fn chase(at: Vec3, vel: Vec3, to: Vec3, own: Vec3) -> Vec3 {
     let speed = vel.length().max(30.0);
     let time = (to.distance(at) / speed).min(1.6);
-    (to + own * time - at).normalize_or(vel.normalize_or(Vec3::Y))
+    return (to + own * time - at).normalize_or(vel.normalize_or(Vec3::Y))
 }

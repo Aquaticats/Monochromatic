@@ -38,7 +38,7 @@ pub(super) fn drift(f: &mut Foe, b: &mut Body, field: &Field) {
     let still = b.pos - Vec3::new(f.lean.x, 0.0, f.lean.y);
     let st = f.stats();
     let mut push = Vec3::ZERO;
-    if let Some(m) = field.marks.iter().filter(|m| (m.at.y - still.y).abs() < t::MINE_SEES).min_by(|x, y| x.at.distance_squared(still).total_cmp(&y.at.distance_squared(still))) {
+    if let Some(m) = field.marks.iter().filter(|m| return (m.at.y - still.y).abs() < t::MINE_SEES).min_by(|x, y| return x.at.distance_squared(still).total_cmp(&y.at.distance_squared(still))) {
         // Where it can get in your way.
         let time = ((still.y - m.at.y) / m.vel.y.abs().max(12.0)).abs().min(2.0);
         let to = m.at + m.vel * time * 0.5;
@@ -61,10 +61,10 @@ pub(super) fn drift(f: &mut Foe, b: &mut Body, field: &Field) {
 pub(super) fn seek(f: &mut Foe, b: &mut Body, field: &Field) -> bool {
     let st = f.stats();
     // The nearest one, but gold looks closer than it is.
-    let like = |m: &Mark| m.at.distance(b.pos) / if m.gold { 1.8 } else { 1.0 };
-    if let Some(m) = field.marks.iter().find(|m| m.id == f.mark).or(field.marks.iter().min_by(|a, b| like(a).total_cmp(&like(b)))) {
+    let like = |m: &Mark| return m.at.distance(b.pos) / if m.gold { 1.8 } else { 1.0 };
+    if let Some(m) = field.marks.iter().find(|m| return m.id == f.mark).or(field.marks.iter().min_by(|a, b| return like(a).total_cmp(&like(b)))) {
         f.mark = m.id;
-        let spot = meet(b.pos, st.speed, m.at, m.vel).map_or(m.at, |x| x.1);
+        let spot = meet(b.pos, st.speed, m.at, m.vel).map_or(m.at, |x| return x.1);
         let mut want = (spot - b.pos).normalize_or(-Vec3::Y);
         let now = f.aim;
         if !clear(field.terrain, b.pos, b.pos + now * 22.0, 0.0) {
@@ -78,5 +78,5 @@ pub(super) fn seek(f: &mut Foe, b: &mut Body, field: &Field) -> bool {
     b.pos += f.vel * field.dt;
     f.yaw = (-f.aim.x).arctan2(f.aim.y);
     f.lean.x = f.aim.z.clamp(-1.0, 1.0);
-    f.age > t::SEEKER_TIME || b.pos.z < field.terrain.surface(b.pos.truncate())
+    return f.age > t::SEEKER_TIME || b.pos.z < field.terrain.surface(b.pos.truncate())
 }

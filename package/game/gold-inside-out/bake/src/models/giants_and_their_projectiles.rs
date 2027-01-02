@@ -127,7 +127,7 @@ pub(super) fn golem(q: Vec3) -> (f32, u8) {
         let l = q - (foot + axis * 0.37);
         ell(vec3(l.x, 0.0, 0.0) + vec3(0.0, l.dot(vec3(0.0, 0.93, -0.36)), l.dot(axis)), Vec3::ZERO, vec3(0.145, 0.145, 0.060))
     };
-    best(&[(leg, 1), (knee, 3), (hip, 2), (chest, 1), (shoulder, 2), (arm, 1), (fist, 2), (band, 3), (head, 2), (brow, 3), (eye, 5), (core, 5), (ring_, 3), (pot, 4), (lip, 3), (melt, 5)])
+    return best(&[(leg, 1), (knee, 3), (hip, 2), (chest, 1), (shoulder, 2), (arm, 1), (fist, 2), (band, 3), (head, 2), (brow, 3), (eye, 5), (core, 5), (ring_, 3), (pot, 4), (lip, 3), (melt, 5)])
 }
 /// What:
 ///     `golem_paint` colours Golem's purple-grey stone with glowing fiery cracks,
@@ -147,14 +147,14 @@ pub(super) fn golem_paint(m: u8, q: Vec3, n: Vec3) -> Paint {
         1 => {
             // Cracks with fire inside.
             let c = (noise3(q * 5.0 + vec3(3.1, 7.7, 1.3)) - 0.5).abs();
-            if c < 0.022 && n.z < 0.9 { g(0xff7a2c, 0.75) } else { Paint { alb: hex(0x4d4168).lerp(hex(0x7b6d98), grain), glow: 0.0 } }
+            if c < 0.022 && n.z < 0.9 { return g(0xff7a2c, 0.75) } else { return Paint { alb: hex(0x4d4168).lerp(hex(0x7b6d98), grain), glow: 0.0 } }
         }
-        2 => Paint { alb: hex(0x3a3052).lerp(hex(0x635580), grain), glow: 0.0 },
-        3 => p(0xc98a35),
+        2 => return Paint { alb: hex(0x3a3052).lerp(hex(0x635580), grain), glow: 0.0 },
+        3 => return p(0xc98a35),
         4 => {
-            if (q.z * 11.0 + q.y * 4.0).rem_euclid(1.0) < 0.16 { p(0xc98a35) } else { p(0x2e2744) }
+            if (q.z * 11.0 + q.y * 4.0).rem_euclid(1.0) < 0.16 { return p(0xc98a35) } else { return p(0x2e2744) }
         }
-        _ => g(0xffa040, 1.0),
+        _ => return g(0xffa040, 1.0),
     }
 }
 
@@ -202,8 +202,8 @@ pub(super) fn manta(q: Vec3) -> (f32, u8) {
     let fin = cone(m, vec3(0.09, -0.40, 0.04), vec3(0.20, -0.64, 0.17), 0.040, 0.010);
     let pod = ell(m, vec3(0.42, 0.06, -0.10), vec3(0.085, 0.20, 0.085));
     let egg = ball(m, vec3(0.42, 0.215, -0.10), 0.058);
-    let spine = (0..5).fold(9.0f32, |a, i| a.min(ell(q, vec3(0.0, 0.30 - i as f32 * 0.17, 0.165 - (i as f32 - 1.0).abs() * 0.014), vec3(0.040, 0.066, 0.046))));
-    best(&[(su(body, M_WING.d(m), 0.07), 1), (scoop, 2), (mouth, 3), (tail, 2), (sting, 3), (fin, 2), (pod, 4), (egg, 3), (spine, 3)])
+    let spine = (0..5).fold(9.0f32, |a, i| return a.min(ell(q, vec3(0.0, 0.30 - i as f32 * 0.17, 0.165 - (i as f32 - 1.0).abs() * 0.014), vec3(0.040, 0.066, 0.046))));
+    return best(&[(su(body, M_WING.d(m), 0.07), 1), (scoop, 2), (mouth, 3), (tail, 2), (sting, 3), (fin, 2), (pod, 4), (egg, 3), (spine, 3)])
 }
 /// What:
 ///     `manta_paint` colours Manta's dark blue wings with rows of green lights,
@@ -222,23 +222,23 @@ pub(super) fn manta_paint(m: u8, q: Vec3, n: Vec3) -> Paint {
             let (s, c) = M_WING.uv(vec3(q.x.abs(), q.y, q.z));
             // Rows of lights that follow the edge of the wing, and a pale rim.
             let row = [(0.30f32, 0.62f32, 0.040f32), (0.46, 0.60, 0.034), (0.61, 0.57, 0.028), (0.74, 0.53, 0.022), (0.85, 0.48, 0.016)];
-            let spot = row.iter().any(|&(a, b, r)| vec2((s - a) * 0.97, (c - b) * 0.55).length() < r);
+            let spot = row.iter().any(|&(a, b, r)| return vec2((s - a) * 0.97, (c - b) * 0.55).length() < r);
             if n.z > 0.0 && spot {
-                g(0xc8ff5a, 0.9)
+                return g(0xc8ff5a, 0.9)
             } else if c > 0.92 {
-                p(0x7fc9b8)
+                return p(0x7fc9b8)
             } else if n.z < -0.2 {
-                p(0x8fb8b4)
+                return p(0x8fb8b4)
             } else if ((s * 7.0 + c * 2.2).rem_euclid(1.0)) < 0.09 && s > 0.2 {
-                p(0x173a52)
+                return p(0x173a52)
             } else {
-                Paint { alb: hex(0x12304a).lerp(hex(0x2a7384), (s * 0.9).clamp(0.0, 1.0)), glow: 0.0 }
+                return Paint { alb: hex(0x12304a).lerp(hex(0x2a7384), (s * 0.9).clamp(0.0, 1.0)), glow: 0.0 }
             }
         }
-        2 => p(0x1d4a60),
-        3 => g(0xc8ff5a, 1.0),
+        2 => return p(0x1d4a60),
+        3 => return g(0xc8ff5a, 1.0),
         _ => {
-            if (q.y * 14.0).rem_euclid(1.0) < 0.2 { p(0xd79a3a) } else { p(0x24566c) }
+            if (q.y * 14.0).rem_euclid(1.0) < 0.2 { return p(0xd79a3a) } else { return p(0x24566c) }
         }
     }
 }
@@ -264,7 +264,7 @@ pub(super) fn seeker(q: Vec3) -> (f32, u8) {
     let hoop = ring_y(q, vec3(0.0, 0.22, 0.0), 0.36, 0.055);
     let fin = cone(m, vec3(0.16, -0.20, 0.0), vec3(0.62, -0.72, 0.0), 0.100, 0.030).min(cone(q, vec3(0.0, -0.20, 0.10), vec3(0.0, -0.74, 0.55), 0.090, 0.030));
     let fire = ball(q, vec3(0.0, -0.62, 0.0), 0.13);
-    best(&[(body, 1), (eye, 2), (hoop, 3), (fin, 4), (fire, 2)])
+    return best(&[(body, 1), (eye, 2), (hoop, 3), (fin, 4), (fire, 2)])
 }
 /// What:
 ///     `seeker_paint` colours Seeker's dark blue body,
@@ -280,11 +280,11 @@ pub(super) fn seeker(q: Vec3) -> (f32, u8) {
 /// ```
 pub(super) fn seeker_paint(m: u8, q: Vec3, _n: Vec3) -> Paint {
     match m {
-        1 => p(0x1d4a60),
+        1 => return p(0x1d4a60),
         2 => {
-            if q.y > 0.60 && vec2(q.x, q.z).length() < 0.11 { p(0x16261c) } else { g(0xd2ff66, 1.0) }
+            if q.y > 0.60 && vec2(q.x, q.z).length() < 0.11 { return p(0x16261c) } else { return g(0xd2ff66, 1.0) }
         }
-        3 => p(0xd79a3a),
-        _ => p(0x2f7f88),
+        3 => return p(0xd79a3a),
+        _ => return p(0x2f7f88),
     }
 }

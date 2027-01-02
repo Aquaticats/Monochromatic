@@ -274,7 +274,7 @@ impl FromWorld for Ways {
         let (ground, far, steady) = (GroundMaterial::bind_group_layout_descriptor(device), FarMaterial::bind_group_layout_descriptor(device), SteadyMaterial::bind_group_layout_descriptor(device));
         let cache = world.resource::<PipelineCache>();
         let way = |name: &'static str, shader: Handle<Shader>, entry: &'static str, layout: Vec<BindGroupLayoutDescriptor>, format: TextureFormat| {
-            cache.queue_render_pipeline(RenderPipelineDescriptor {
+            return cache.queue_render_pipeline(RenderPipelineDescriptor {
                 label: Some(name.into()),
                 layout,
                 vertex: VertexState { shader: shader.clone(), entry_point: Some("vertex".into()), ..default() },
@@ -282,7 +282,7 @@ impl FromWorld for Ways {
                 ..default()
             })
         };
-        Ways {
+        return Ways {
             look: way("look ahead", super::GROUND_SHADER, "look", vec![ground.clone()], TextureFormat::R32Float),
             draw: way("land", super::GROUND_SHADER, "fragment", vec![ground.clone(), far.clone()], TextureFormat::Rgba16Float),
             blend: way("steady land", super::STEADY_SHADER, "fragment", vec![steady.clone()], TextureFormat::Rgba16Float),

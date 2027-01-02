@@ -93,7 +93,7 @@ use crate::tuning as t;
 /// ```
 pub fn way_of(a: Vec2) -> Vec3 {
     let (side, up) = (a.x.to_radians(), a.y.to_radians());
-    Vec3::new(side.sine() * up.cosine(), side.cosine() * up.cosine(), up.sine())
+    return Vec3::new(side.sine() * up.cosine(), side.cosine() * up.cosine(), up.sine())
 }
 /// The angles for a direction,
 /// in tenths of a degree:
@@ -116,7 +116,7 @@ pub fn way_of(a: Vec2) -> Vec3 {
 pub fn angles_of(way: Vec3) -> Vec2 {
     let flat = way.truncate().length();
     let a = Vec2::new(way.x.arctan2(way.y), way.z.arctan2(flat));
-    (a * (1800.0 / std::f32::consts::PI)).round() / 10.0
+    return (a * (1800.0 / std::f32::consts::PI)).round() / 10.0
 }
 /// Angle between two directions,
 /// in degrees.
@@ -135,7 +135,7 @@ pub fn angles_of(way: Vec3) -> Vec2 {
 /// }
 /// ```
 pub fn between(a: Vec3, b: Vec3) -> f32 {
-    a.cross(b).length().arctan2(a.dot(b)).to_degrees()
+    return a.cross(b).length().arctan2(a.dot(b)).to_degrees()
 }
 /// The direction inside the cone that is nearest to the one asked for.
 /// What:
@@ -160,7 +160,7 @@ pub fn limit(way: Vec3, mid: Vec3, half: f32) -> Vec3 {
     }
     let side = (way - mid * way.dot(mid)).normalize_or(mid.any_orthonormal_vector());
     let a = half.to_radians();
-    mid * a.cosine() + side * a.sine()
+    return mid * a.cosine() + side * a.sine()
 }
 
 /// Everything about a gun that matters for where its shots go.
@@ -273,7 +273,7 @@ impl Gun {
             to = d + v * time + Vec3::Z * 0.5 * self.drop * time * time;
             time = to.length() / self.speed;
         }
-        (to.normalize_or(self.mid), time)
+        return (to.normalize_or(self.mid), time)
     }
     /// The same for shots that air slows,
     /// step by step as they fly.
@@ -318,7 +318,7 @@ impl Gun {
                 return (to.normalize_or(self.mid), time);
             }
         }
-        (d.normalize_or(self.mid), f32::INFINITY)
+        return (d.normalize_or(self.mid), f32::INFINITY)
     }
     /// Is this way inside the gun's cone?
     /// What:
@@ -334,7 +334,7 @@ impl Gun {
     /// }
     /// ```
     pub fn reaches(&self, way: Vec3) -> bool {
-        between(way, self.mid) <= self.half
+        return between(way, self.mid) <= self.half
     }
     /// Which way a shot leaves when the pilot points there.
     /// It bends a little towards an enemy close to that line.
@@ -354,7 +354,7 @@ impl Gun {
     /// point(want: Vec3 | undefined, foes: Aimed[]): Vec3
     /// ```
     pub fn point(&self, want: Option<Vec3>, foes: &[Aimed]) -> Vec3 {
-        let line = want.map_or(self.mid, |w| limit(w, self.mid, self.half));
+        let line = want.map_or(self.mid, |w| return limit(w, self.mid, self.half));
         let mut best: Option<(f32, Vec3)> = None;
         for f in foes {
             let d = f.at - self.at;
@@ -372,11 +372,11 @@ impl Gun {
                 (a.x.abs() / (t::AIM_SIDE + give)).max(a.y.abs() / (t::AIM_UP + give))
             };
             let score = off + far * 0.002;
-            if off <= 1.0 && best.is_none_or(|b| score < b.0) {
+            if off <= 1.0 && best.is_none_or(|b| return score < b.0) {
                 best = Some((score, way));
             }
         }
-        best.map_or(line, |b| b.1)
+        return best.map_or(line, |b| return b.1)
     }
     /// How to point it from here to hit a building's walls,
     /// and after how long it arrives.
@@ -394,12 +394,12 @@ impl Gun {
     /// ```
     pub fn at_site(&self, terrain: &Terrain, sites: &Sites, i: usize) -> Option<(Vec3, f32)> {
         let s = &terrain.sites[i];
-        [0.70, 0.45, 0.88, 0.25].into_iter().find_map(|share| {
+        return [0.70, 0.45, 0.88, 0.25].into_iter().find_map(|share| {
             let to = Vec3::new(self.at.x.clamp(s.pos.x - s.r * 0.35, s.pos.x + s.r * 0.35), s.pos.y - s.r * 0.2, s.base + s.tall * share);
             let (way, time) = self.lead(to, Vec3::ZERO);
             // A slowed shot may meet the near side though it would never reach the middle.
             let far = time * self.speed < self.range || self.drag > 0.0;
-            (self.reaches(way) && far && first_hit(terrain, sites, self.at, way * self.speed + self.own, self.drop, self.drag, self.range) == Meets::Site(i)).then_some((way, time.min(self.range / self.speed)))
+            return (self.reaches(way) && far && first_hit(terrain, sites, self.at, way * self.speed + self.own, self.drop, self.drag, self.range) == Meets::Site(i)).then_some((way, time.min(self.range / self.speed)))
         })
     }
 }

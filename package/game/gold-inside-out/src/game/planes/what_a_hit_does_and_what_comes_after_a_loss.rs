@@ -207,7 +207,7 @@ pub fn come_back(world: &mut World) {
     } else if !world.resource::<Hangar>().0.is_empty() {
         // One with fuel first, if there is one.
         let mut h = world.resource_mut::<Hangar>();
-        let i = h.0.iter().position(|p| p.fuel > 0.0).unwrap_or(0);
+        let i = h.0.iter().position(|p| return p.fuel > 0.0).unwrap_or(0);
         let p = h.0.remove(i);
         let name = p.kind.name();
         on_pad(world, p);
@@ -224,10 +224,10 @@ pub fn come_back(world: &mut World) {
 /// Is there no pad left for whoever takes off now?
 fn check_pads(world: &mut World) -> bool {
     let none = world.resource::<sites::Sites>().open_pads(world.resource::<Terrain>()) == 0;
-    if none && let Some(p) = world.query::<&Plane>().iter(world).find(|p| p.lead).map(|p| p.kind) {
+    if none && let Some(p) = world.query::<&Plane>().iter(world).find(|p| return p.lead).map(|p| return p.kind) {
         world.resource_mut::<Goals>().last = Some((p, Cause::NoPad));
     }
-    none
+    return none
 }
 
 /// What:
@@ -243,10 +243,10 @@ fn check_pads(world: &mut World) -> bool {
 fn check_stranded(world: &mut World) -> bool {
     let list: Vec<Plane> = world.query::<&Plane>().iter(world).cloned().collect();
     let stuck = stranded(list.iter(), world.resource::<Hangar>(), world.resource::<Wallet>());
-    if stuck && let Some(p) = list.iter().find(|p| p.lead) {
+    if stuck && let Some(p) = list.iter().find(|p| return p.lead) {
         world.resource_mut::<Goals>().last = Some((p.kind, Cause::Broke));
     }
-    stuck
+    return stuck
 }
 
 /// Go to a plane that stands on a pad,
@@ -268,7 +268,7 @@ pub fn fly_parked(world: &mut World, e: Entity) {
 /// with everything on board.
 pub fn start_in(world: &mut World, kind: Kind) {
     let mut up = *world.resource::<Upgrades>();
-    let mut p = world.query::<&mut Plane>().iter_mut(world).find(|p| p.lead).expect("a new game has a plane");
+    let mut p = world.query::<&mut Plane>().iter_mut(world).find(|p| return p.lead).expect("a new game has a plane");
     up.planes[p.kind.number()] = Stock::ForSale;
     up.planes[kind.number()] = Stock::Yours;
     *p = Plane { status: p.status, lead: true, ..Plane::full(kind, &up) };
@@ -277,7 +277,7 @@ pub fn start_in(world: &mut World, kind: Kind) {
 
 /// Take the wrecks off the list.
 pub fn bury(world: &mut World) {
-    let lost: Vec<Entity> = world.query::<(Entity, &Plane)>().iter(world).filter(|(_, p)| p.status == Status::Lost).map(|(e, _)| e).collect();
+    let lost: Vec<Entity> = world.query::<(Entity, &Plane)>().iter(world).filter(|(_, p)| return p.status == Status::Lost).map(|(e, _)| return e).collect();
     for e in lost {
         world.despawn(e);
     }
@@ -303,7 +303,7 @@ pub fn on_pad(world: &mut World, mut p: Plane) {
 pub fn join(world: &mut World, mut p: Plane) {
     bury(world);
     let y = world.resource::<Scroll>().y;
-    let lead = world.query::<(&Plane, &Body)>().iter(world).find(|(p, _)| p.lead).map_or(Vec3::new(0.0, y, 20.0), |(_, b)| b.pos);
+    let lead = world.query::<(&Plane, &Body)>().iter(world).find(|(p, _)| return p.lead).map_or(Vec3::new(0.0, y, 20.0), |(_, b)| return b.pos);
     leave(&mut p);
     p.lead = false;
     let side = if lead.x > 0.0 { -1.0 } else { 1.0 };
@@ -339,9 +339,9 @@ pub fn launch(world: &mut World) {
 /// Say it in good time when fuel or shots run low,
 /// once for each step.
 pub fn warn(up: Res<Upgrades>, mut tally: ResMut<Tally>, time: Res<Time>, terrain: Res<Terrain>, sites: Res<sites::Sites>, mut planes: Query<(Entity, &mut Plane, &Body)>, mut fx: MessageWriter<Fx>) {
-    for e in in_order(planes.iter().map(|(e, _, b)| (e, b))) {
-        let who = planes.get(e).map_or(0, |x| x.2.id);
-        let closed = closed_to(who, &sites, &terrain, planes.iter().map(|(_, p, b)| (p, b)));
+    for e in in_order(planes.iter().map(|(e, _, b)| return (e, b))) {
+        let who = planes.get(e).map_or(0, |x| return x.2.id);
+        let closed = closed_to(who, &sites, &terrain, planes.iter().map(|(_, p, b)| return (p, b)));
         let Ok((_, mut p, b)) = planes.get_mut(e) else { continue };
         if !p.flying() {
             continue;

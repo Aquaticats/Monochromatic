@@ -121,38 +121,38 @@ impl Look<'_> {
     /// unless the other plane is
     /// there or the valley ends.
     pub(super) fn side_of(&self, x: &Target, away: f32) -> f32 {
-        let room = |s: f32| (x.at.x + s * away).abs() <= t::EDGE - 4.0;
-        let taken = |s: f32| self.mate.is_some_and(|m| (m.y - x.at.y).abs() < x.r + 30.0 && (m.x - x.at.x) * s > 0.0);
+        let room = |s: f32| return (x.at.x + s * away).abs() <= t::EDGE - 4.0;
+        let taken = |s: f32| return self.mate.is_some_and(|m| return (m.y - x.at.y).abs() < x.r + 30.0 && (m.x - x.at.x) * s > 0.0);
         let s = if self.at.x < x.at.x { -1.0 } else { 1.0 };
-        if !room(s) && room(-s) || room(-s) && taken(s) && !taken(-s) { -s } else { s }
+        if !room(s) && room(-s) || room(-s) && taken(s) && !taken(-s) { return -s } else { return s }
     }
     /// How the plane moves and which way.
     pub fn vel(&self) -> Vec3 {
-        self.p.air.vel
+        return self.p.air.vel
     }
     /// Harm that will arrive at something of this size without another shot.
     pub(super) fn coming(&self, at: Vec3, vel: Vec3, size: f32) -> f32 {
         let close = |s: &&(Vec3, Vec3, f32)| {
             let (d, v) = (at - s.0, vel - s.1);
             let time = (-d.dot(v) / v.length_squared().max(1e-3)).max(0.0);
-            time > 0.0 && (d + v * time).length() < size + 1.5
+            return time > 0.0 && (d + v * time).length() < size + 1.5
         };
-        self.flying.iter().filter(close).map(|s| s.2).sum()
+        return self.flying.iter().filter(close).map(|s| return s.2).sum()
     }
     /// A gun straight ahead with this speed,
     /// drop,
     /// range and cone,
     /// and no drag.
     pub(super) fn gun(&self, speed: f32, drop: f32, range: f32, cone: f32) -> Gun {
-        Gun { at: self.at, own: self.vel(), speed, drop, drag: 0.0, range, mid: Vec3::Y, half: cone }
+        return Gun { at: self.at, own: self.vel(), speed, drop, drag: 0.0, range, mid: Vec3::Y, half: cone }
     }
     /// How much a building matters,
     /// most of all the one that is to fall next.
     pub fn wants(&self, i: usize) -> f32 {
-        worth_site(self.terrain.sites[i].kind) * if self.prime == Some(i) { PRIME } else { 1.0 }
+        return worth_site(self.terrain.sites[i].kind) * if self.prime == Some(i) { PRIME } else { 1.0 }
     }
     /// Is this building worth a shot?
     pub(super) fn site(&self, i: usize) -> bool {
-        !self.thrifty && worth_site(self.terrain.sites[i].kind) > 0.0 && self.sites.standing(i)
+        return !self.thrifty && worth_site(self.terrain.sites[i].kind) > 0.0 && self.sites.standing(i)
     }
 }

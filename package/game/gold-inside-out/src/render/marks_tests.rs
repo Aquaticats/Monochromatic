@@ -34,7 +34,7 @@ use super::*;
 /// ```
 fn marked(p: Vec2, harm: f32) -> bool {
     let [crack, open, hole, comes] = wall(p);
-    harm > comes && hole < 0.5 || harm > open + 0.05 && crack < 0.12
+    return harm > comes && hole < 0.5 || harm > open + 0.05 && crack < 0.12
 }
 
 /// What:
@@ -53,10 +53,10 @@ fn the_first_hit_shows_on_every_wall_and_more_with_every_quarter() {
     // Parts of the picture as big as the side of a small tower: 9 units.
     for part in 0..9 {
         let corner = vec2((part % 3) as f32, (part / 3) as f32) / 3.0;
-        let share = |harm: f32| (0..3600).filter(|i| marked(corner + vec2((i % 60) as f32, (i / 60) as f32) / 180.0, harm)).count() as f32 / 3600.0;
+        let share = |harm: f32| return (0..3600).filter(|i| return marked(corner + vec2((i % 60) as f32, (i / 60) as f32) / 180.0, harm)).count() as f32 / 3600.0;
         let steps = [0.032, 0.25, 0.50, 0.75].map(share);
         assert!(steps[0] > 0.004, "part {part}: {steps:?}");
-        assert!(steps.windows(2).all(|w| w[1] > w[0] * 1.15), "part {part}: {steps:?}");
+        assert!(steps.windows(2).all(|w| return w[1] > w[0] * 1.15), "part {part}: {steps:?}");
     }
 }
 

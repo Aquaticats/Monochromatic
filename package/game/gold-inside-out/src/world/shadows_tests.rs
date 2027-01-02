@@ -49,7 +49,7 @@ fn pole(sun: Vec3) -> (f32, f32) {
             }
         }
     }
-    (best.0, best.2.atan2(best.1).to_degrees())
+    return (best.0, best.2.atan2(best.1).to_degrees())
 }
 
 /// What:
@@ -93,7 +93,7 @@ fn a_small_move_of_the_light_changes_the_shadow_a_little() {
     // Also where the light changes from one side of the map to the other.
     let at = |deg: f32| {
         let a = deg.to_radians();
-        pole(Vec3::new(a.cos(), a.sin(), 0.8)).0
+        return pole(Vec3::new(a.cos(), a.sin(), 0.8)).0
     };
     for deg in [44.8f32, 134.8, 224.8, 314.8] {
         assert!((at(deg) - at(deg + 0.4)).abs() < 1.6);

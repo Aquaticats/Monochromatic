@@ -179,8 +179,8 @@ impl Sites {
     /// }
     /// ```
     pub fn new(sites: &[Site]) -> Self {
-        let list = sites.iter().enumerate().map(|(i, s)| Live { hull: t::site_stats(s.kind).hull, flash: 0.0, built: if s.kind == crate::world::buildings::Kind::Turret { 0.0 } else { 1.0 }, fall: None, heat: 0.0, mine: i == 0, used: false, power: if s.kind == crate::world::buildings::Kind::Pad && i != 0 { 0.0 } else { 1.0 }, burns: default() }).collect();
-        Sites { list }
+        let list = sites.iter().enumerate().map(|(i, s)| return Live { hull: t::site_stats(s.kind).hull, flash: 0.0, built: if s.kind == crate::world::buildings::Kind::Turret { 0.0 } else { 1.0 }, fall: None, heat: 0.0, mine: i == 0, used: false, power: if s.kind == crate::world::buildings::Kind::Pad && i != 0 { 0.0 } else { 1.0 }, burns: default() }).collect();
+        return Sites { list }
     }
     /// Is building `i` still standing?
     /// What:
@@ -196,7 +196,7 @@ impl Sites {
     /// }
     /// ```
     pub fn standing(&self, i: usize) -> bool {
-        self.list[i].fall.is_none() && self.list[i].built >= 1.0
+        return self.list[i].fall.is_none() && self.list[i].built >= 1.0
     }
     /// Pads that nobody can land on any more:
     /// each one takes one landing.
@@ -212,7 +212,7 @@ impl Sites {
     /// }
     /// ```
     pub fn closed(&self) -> Vec<usize> {
-        (0..self.list.len()).filter(|&i| self.list[i].mine).collect()
+        return (0..self.list.len()).filter(|&i| return self.list[i].mine).collect()
     }
     /// How many pads can still be landed on.
     /// What:
@@ -228,7 +228,7 @@ impl Sites {
     /// }
     /// ```
     pub fn open_pads(&self, terrain: &Terrain) -> usize {
-        (0..self.list.len()).filter(|&i| terrain.sites[i].kind == crate::world::buildings::Kind::Pad && !self.list[i].mine).count()
+        return (0..self.list.len()).filter(|&i| return terrain.sites[i].kind == crate::world::buildings::Kind::Pad && !self.list[i].mine).count()
     }
 }
 

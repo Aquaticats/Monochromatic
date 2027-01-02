@@ -36,7 +36,7 @@ use super::*;
 /// flight time and speed,
 /// high enough to clear what is in between.
 pub fn lob(terrain: &Terrain, gun: Vec3, m: &Mark, moves: &Moves) -> Option<(f32, Vec3)> {
-    let ahead = |time: f32| moves.burst(m, time, t::SHELL_BLAST);
+    let ahead = |time: f32| return moves.burst(m, time, t::SHELL_BLAST);
     let mut time = 1.6;
     for _ in 0..4 {
         let to = ahead(time);
@@ -53,14 +53,14 @@ pub fn lob(terrain: &Terrain, gun: Vec3, m: &Mark, moves: &Moves) -> Option<(f32
         let free = (1..16).all(|k| {
             let s = time * k as f32 / 16.0;
             let p = gun + vel * s - Vec3::Z * 0.5 * t::GRAVITY * s * s;
-            p.z > terrain.surface(p.truncate()) + 1.5
+            return p.z > terrain.surface(p.truncate()) + 1.5
         });
         if free {
             return Some((time, vel));
         }
         time += 0.35;
     }
-    None
+    return None
 }
 
 /// A prism charges on the spot where you will be when it is done,
@@ -76,16 +76,16 @@ pub(super) fn shine(f: &mut Foe, gun: Vec3, field: &Field, planes: &Query<(Entit
         let way = (spot - gun).normalize_or(-Vec3::Y);
         let angle = f.aim.angle_between(way).to_degrees();
         let fit = angle < st.turn * left + 1.5 && gun.distance(spot) < st.range && clear(field.terrain, gun, spot, 4.0) && spot.y < gun.y + 6.0;
-        (way, angle, fit)
+        return (way, angle, fit)
     };
-    let held = field.marks.iter().find(|m| f.charge > 0.0 && m.id == f.mark);
+    let held = field.marks.iter().find(|m| return f.charge > 0.0 && m.id == f.mark);
     let pick = held.or_else(|| {
-        field.marks.iter().min_by(|a, b| {
+        return field.marks.iter().min_by(|a, b| {
             let score = |m: &Mark| {
                 let (_, angle, fit) = look(m);
-                angle * 0.02 + m.at.distance(gun) * 0.01 + if fit { 0.0 } else { 100.0 } - t::PRISM.shot_damage / m.hull.max(1.0) - if fit && m.gold { t::GOLD_LURE * 0.5 } else { 0.0 }
+                return angle * 0.02 + m.at.distance(gun) * 0.01 + if fit { 0.0 } else { 100.0 } - t::PRISM.shot_damage / m.hull.max(1.0) - if fit && m.gold { t::GOLD_LURE * 0.5 } else { 0.0 }
             };
-            score(a).total_cmp(&score(b))
+            return score(a).total_cmp(&score(b))
         })
     });
     let Some(m) = pick else {
@@ -148,7 +148,7 @@ pub(super) fn throw(commands: &mut Commands, f: &mut Foe, gun: Vec3, field: &Fie
     for (m, moves) in field.marks.iter().zip(&field.moves) {
         if let Some((time, vel)) = lob(field.terrain, gun, m, moves) {
             let score = prefer(m, time, st.shot_damage * st.burst as f32, f.mark == m.id);
-            if best.is_none_or(|b| score > b.0) {
+            if best.is_none_or(|b| return score > b.0) {
                 best = Some((score, m.id, time, vel));
             }
         }

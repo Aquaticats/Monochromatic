@@ -163,9 +163,9 @@ impl Terrain {
         let ty = y - iy as f32;
         let by = bspline(ty);
         let (ua, ub) = ((x0 / CELLS) as i32, ((x1 - 1) / CELLS) as i32);
-        let up = |x: i32| (0..4).map(|k| low.h[low.idx(x, iy + k as i32 - 1)] * by[k]).sum::<f32>();
+        let up = |x: i32| return (0..4).map(|k| return low.h[low.idx(x, iy + k as i32 - 1)] * by[k]).sum::<f32>();
         let h: Vec<f32> = (ua - 1..=ub + 2).map(up).collect();
-        let rock: Vec<f32> = (ua..=ub + 1).map(|x| lerp(low.rock[low.idx(x, iy)], low.rock[low.idx(x, iy + 1)], ty)).collect();
+        let rock: Vec<f32> = (ua..=ub + 1).map(|x| return lerp(low.rock[low.idx(x, iy)], low.rock[low.idx(x, iy + 1)], ty)).collect();
         for cx in x0..x1 {
             let i = cx / CELLS - ua as usize;
             let tx = (cx % CELLS) as f32 / CELLS as f32;
@@ -209,7 +209,7 @@ impl Terrain {
                 }
             }
         });
-        let mut low = Low { w: w1, h: pairs.iter().map(|p| p.0).collect(), rock: pairs.iter().map(|p| p.1).collect() };
+        let mut low = Low { w: w1, h: pairs.iter().map(|p| return p.0).collect(), rock: pairs.iter().map(|p| return p.1).collect() };
 
         // Level the ground under each building.
         let mut sites = level.sites.clone();
@@ -275,7 +275,7 @@ impl Terrain {
                 let ty = y - iy as f32;
                 for i in 0..w1 {
                     let x = i as i32 - LM as i32;
-                    col_h[i] = (0..4).map(|k| low.h[low.idx(x, iy + k as i32 - 1)] * by[k]).sum();
+                    col_h[i] = (0..4).map(|k| return low.h[low.idx(x, iy + k as i32 - 1)] * by[k]).sum();
                     col_r[i] = lerp(low.rock[low.idx(x, iy)], low.rock[low.idx(x, iy + 1)], ty);
                 }
                 let row = &mut f[j * MAP_W..(j + 1) * MAP_W];
@@ -309,12 +309,12 @@ impl Terrain {
                 }
             };
             for t in &trees {
-                stamp(t.p, t.r + 0.5, &|q, z| t.over(q, z));
+                stamp(t.p, t.r + 0.5, &|q, z| return t.over(q, z));
             }
-            for q in sites.iter().filter(|q| q.kind != Kind::Turret) {
+            for q in sites.iter().filter(|q| return q.kind != Kind::Turret) {
                 stamp(q.pos, q.reach(), &|p, z| {
                     let up = profile(q, q.to_local(p));
-                    if up > 0.0 { q.base + up } else { z }
+                    if up > 0.0 { return q.base + up } else { return z }
                 });
             }
             for (o, z) in chunk.iter_mut().zip(&f) {
@@ -340,7 +340,7 @@ impl Terrain {
             seed: s,
             roads: level.roads.clone(),
             trees: Vec::new(),
-            state: level.sites.iter().map(|s| if s.kind == Kind::Turret { Built::Planned } else { Built::Stands }).collect(),
+            state: level.sites.iter().map(|s| if s.kind == Kind::Turret { return Built::Planned } else { return Built::Stands }).collect(),
             scars: Scars::index(&trees, len as f32),
         };
         t.paint(level, &low, &trees);
@@ -360,7 +360,7 @@ impl Terrain {
         });
         t.shapes = shapes.into();
         t.find_tops([0, MAP_W, 0, rows]);
-        t
+        return t
     }
 
     /// Work out the highest spots anew for a block of cells.
@@ -369,8 +369,8 @@ impl Terrain {
         let mut tops = std::mem::take(&mut self.tops);
         tops.raw.resize(TOPS * rows, 0.0);
         tops.top.resize(TOPS * rows, 0.0);
-        let c = |x: usize| (x as f32 / CELLS as f32 - HALF_W + TOP_HALF) / TOP_X;
-        let r = |y: usize| y as f32 / CELLS as f32 / TOP_Y;
+        let c = |x: usize| return (x as f32 / CELLS as f32 - HALF_W + TOP_HALF) / TOP_X;
+        let r = |y: usize| return y as f32 / CELLS as f32 / TOP_Y;
         let (c0, c1) = ((c(x0) - 1.0).max(0.0) as usize, ((c(x1) + 2.0).max(0.0) as usize).min(TOPS));
         let (r0, r1) = ((r(y0) - 1.0).max(0.0) as usize, (r(y1) as usize + 2).min(rows));
         for r in r0..r1 {
@@ -384,7 +384,7 @@ impl Terrain {
             for c in c0.saturating_sub(3)..(c1 + 3).min(TOPS) {
                 let mut h = 0.0f32;
                 for rr in r.saturating_sub(2)..(r + 3).min(rows) {
-                    h = tops.raw[rr * TOPS..][c.saturating_sub(3)..(c + 4).min(TOPS)].iter().fold(h, |a, b| a.max(*b));
+                    h = tops.raw[rr * TOPS..][c.saturating_sub(3)..(c + 4).min(TOPS)].iter().fold(h, |a, b| return a.max(*b));
                 }
                 tops.top[r * TOPS + c] = h;
             }
@@ -397,6 +397,6 @@ impl Terrain {
     pub fn top(&self, x: f32, y: f32) -> f32 {
         let r = (y / TOP_Y).round().max(0.0) as usize;
         let c = (((x + TOP_HALF) / TOP_X).round().max(0.0) as usize).min(TOPS - 1);
-        self.tops.top[r.min(self.tops.top.len() / TOPS - 1) * TOPS + c]
+        return self.tops.top[r.min(self.tops.top.len() / TOPS - 1) * TOPS + c]
     }
 }

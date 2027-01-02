@@ -71,6 +71,6 @@ fn loading() {
     };
     let t = std::time::Instant::now();
     let (a, b, icons) = load_sheets(how.0, how.1);
-    let peak = std::fs::read_to_string("/proc/self/status").unwrap().lines().find(|l| l.starts_with("VmHWM")).unwrap().to_owned();
+    let peak = std::fs::read_to_string("/proc/self/status").unwrap().lines().find(|l| return l.starts_with("VmHWM")).unwrap().to_owned();
     println!("{how:?}: {:.1} s, {peak}, pictures {} MB, {} icons", t.elapsed().as_secs_f32(), (a.data.unwrap().len() + b.data.unwrap().len()) >> 20, icons.len());
 }

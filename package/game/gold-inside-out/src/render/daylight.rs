@@ -102,7 +102,7 @@ pub struct Daylight {
 /// The hour of the day after so many seconds of a game.
 /// It goes on past 24.
 pub fn hours(seconds: f32) -> f32 {
-    t::DAY_START + seconds * 24.0 / t::DAY_LONG
+    return t::DAY_START + seconds * 24.0 / t::DAY_LONG
 }
 
 /// What:
@@ -117,7 +117,7 @@ pub fn hours(seconds: f32) -> f32 {
 /// const v = (x: number, y: number, z: number): [number, number, number] => [x, y, z];
 /// ```
 const fn v(x: f32, y: f32, z: f32) -> [f32; 3] {
-    [x, y, z]
+    return [x, y, z]
 }
 /// What:
 ///     `type Moment` is one row of the day's light table:
@@ -201,7 +201,7 @@ const PARTS: usize = 16;
 /// ```
 fn parts(m: &Moment) -> [f32; PARTS] {
     let (_, a, b, c, d, e, f) = *m;
-    [a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2], e[0], e[1], e[2], f]
+    return [a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2], e[0], e[1], e[2], f]
 }
 
 /// What:
@@ -227,21 +227,21 @@ fn parts(m: &Moment) -> [f32; PARTS] {
 /// The curve goes through every moment without a corner and never past it.
 fn between_moments(hour: f32) -> [f32; PARTS] {
     let n = MOMENTS.len();
-    let i = (0..n).rev().find(|&i| MOMENTS[i].0 <= hour).unwrap_or(0);
+    let i = (0..n).rev().find(|&i| return MOMENTS[i].0 <= hour).unwrap_or(0);
     let at = |k: i32| {
         let j = (i as i32 + k).rem_euclid(n as i32) as usize;
         let turn = (i as i32 + k).div_euclid(n as i32) as f32 * 24.0;
-        (MOMENTS[j].0 + turn, parts(&MOMENTS[j]))
+        return (MOMENTS[j].0 + turn, parts(&MOMENTS[j]))
     };
     let (a, b, c, d) = (at(-1), at(0), at(1), at(2));
     let (h0, h1, h2) = (b.0 - a.0, c.0 - b.0, d.0 - c.0);
     let x = (hour - b.0) / h1;
-    std::array::from_fn(|k| {
+    return std::array::from_fn(|k| {
         let (d0, d1, d2) = ((b.1[k] - a.1[k]) / h0, (c.1[k] - b.1[k]) / h1, (d.1[k] - c.1[k]) / h2);
-        let lean = |p: f32, q: f32| if p * q <= 0.0 { 0.0 } else { 2.0 * p * q / (p + q) };
+        let lean = |p: f32, q: f32| if p * q <= 0.0 { return 0.0 } else { return 2.0 * p * q / (p + q) };
         let (m0, m1) = (lean(d0, d1) * h1, lean(d1, d2) * h1);
         let (x2, x3) = (x * x, x * x * x);
-        (2.0 * x3 - 3.0 * x2 + 1.0) * b.1[k] + (x3 - 2.0 * x2 + x) * m0 + (3.0 * x2 - 2.0 * x3) * c.1[k] + (x3 - x2) * m1
+        return (2.0 * x3 - 3.0 * x2 + 1.0) * b.1[k] + (x3 - 2.0 * x2 + x) * m0 + (3.0 * x2 - 2.0 * x3) * c.1[k] + (x3 - x2) * m1
     })
 }
 
@@ -261,7 +261,7 @@ fn between_moments(hour: f32) -> [f32; PARTS] {
 /// ```
 fn step(a: f32, b: f32, x: f32) -> f32 {
     let k = ((x - a) / (b - a)).clamp(0.0, 1.0);
-    k * k * (3.0 - 2.0 * k)
+    return k * k * (3.0 - 2.0 * k)
 }
 
 /// What:
@@ -288,7 +288,7 @@ fn step(a: f32, b: f32, x: f32) -> f32 {
 fn arc(part: f32) -> Vec3 {
     let (s, c) = (part * std::f32::consts::PI).sin_cos();
     let (a, b) = t::NOON.to_radians().sin_cos();
-    Vec3::new(c, -s * b, s * a)
+    return Vec3::new(c, -s * b, s * a)
 }
 
 /// What:
@@ -326,9 +326,9 @@ pub fn light(hours: f32) -> Daylight {
         Vec3::new(0.038, 0.062, 0.150) * step(0.0, 0.30, up)
     };
     let p = between_moments(hour);
-    let at = |i: usize| Vec3::new(p[i], p[i + 1], p[i + 2]);
+    let at = |i: usize| return Vec3::new(p[i], p[i + 1], p[i + 2]);
     let night = 1.0 - step(4.6, 6.6, hour) * (1.0 - step(18.4, 20.6, hour));
-    Daylight { to, key, sky: at(0), ground: at(3), air: at(6), low: at(9), high: at(12), lamps: p[15], night }
+    return Daylight { to, key, sky: at(0), ground: at(3), air: at(6), low: at(9), high: at(12), lamps: p[15], night }
 }
 
 /// Import the tests of this file.

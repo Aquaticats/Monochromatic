@@ -70,21 +70,21 @@ pub(super) fn build(
     planes: Query<(Entity, &Plane, &Body)>,
     old: Query<Entity, With<MenuRoot>>,
 ) {
-    let mut list: Vec<_> = planes.iter().map(|(e, p, b)| (e, p.clone(), b.pos)).collect();
-    list.sort_by_key(|x| x.0);
-    list.retain(|x| x.1.status != Status::Lost);
-    let now = desk.pages.last().map(|&p| sheet_of(p, *hand, &q, &full, &by_itself, &wallet, &up, &goals, &tally, &hangar, &list, &desk.plan, sites.open_pads(&terrain)));
+    let mut list: Vec<_> = planes.iter().map(|(e, p, b)| return (e, p.clone(), b.pos)).collect();
+    list.sort_by_key(|x| return x.0);
+    list.retain(|x| return x.1.status != Status::Lost);
+    let now = desk.pages.last().map(|&p| return sheet_of(p, *hand, &q, &full, &by_itself, &wallet, &up, &goals, &tally, &hangar, &list, &desk.plan, sites.open_pads(&terrain)));
     if now == desk.sheet {
         return;
     }
-    if now.as_ref().map(|s| s.page) != desk.sheet.as_ref().map(|s| s.page) {
+    if now.as_ref().map(|s| return s.page) != desk.sheet.as_ref().map(|s| return s.page) {
         desk.slid = 0.0;
     }
     // Keep the same row picked when the list changes under it.
     if let Some(s) = &now {
-        let was = desk.sheet.as_ref().filter(|o| o.page == s.page).and_then(|o| o.rows.get(desk.pick)).map(|r| r.act);
-        let found = was.and_then(|a| s.rows.iter().position(|r| r.act == a));
-        let back = desk.from.take().and_then(|p| s.rows.iter().position(|r| r.act == Act::Open(p)));
+        let was = desk.sheet.as_ref().filter(|o| return o.page == s.page).and_then(|o| return o.rows.get(desk.pick)).map(|r| return r.act);
+        let found = was.and_then(|a| return s.rows.iter().position(|r| return r.act == a));
+        let back = desk.from.take().and_then(|p| return s.rows.iter().position(|r| return r.act == Act::Open(p)));
         desk.pick = match back.or(found) {
             Some(i) => i,
             None if desk.pick < s.rows.len() && was.is_some() => desk.pick,
@@ -111,8 +111,8 @@ pub(super) fn build(
         _ => 440.0,
     };
     // Letters and rows, a little or a lot bigger under a finger.
-    let size = |v: f32| if big { v * 1.12 } else { v };
-    let high = |mouse: f32, finger: f32| px(if big { finger } else { mouse });
+    let size = |v: f32| if big { return v * 1.12 } else { return v };
+    let high = |mouse: f32, finger: f32| return px(if big { finger } else { mouse });
     commands
         .spawn((
             MenuRoot,
@@ -202,7 +202,7 @@ pub(super) fn build(
                         part.insert((Slide, ScrollPosition(Vec2::new(0.0, desk.slid))));
                     }
                     part.with_children(|p| {
-                        for (i, r) in s.rows.iter().enumerate().filter(|(_, r)| below == (big && pinned(r))) {
+                        for (i, r) in s.rows.iter().enumerate().filter(|(_, r)| return below == (big && pinned(r))) {
                             if let Some((have, want)) = r.bar {
                                 // Name, bar, number and price in one line.
                                 p.spawn((

@@ -37,7 +37,7 @@ pub const SCRAP: u32 = 3;
 /// function pays(cost: number): number { return Math.trunc(cost / SCRAP); }
 /// ```
 pub fn pays(cost: u32) -> u32 {
-    cost / SCRAP
+    return cost / SCRAP
 }
 /// Gold that it took to build one of these.
 pub fn site_cost(k: crate::world::buildings::Kind) -> u32 {
@@ -66,19 +66,19 @@ pub fn site_cost(k: crate::world::buildings::Kind) -> u32 {
     /// ```
     use crate::world::buildings::Kind::*;
     match k {
-        Hangar => 480,
-        TankWorks => 450,
-        Shipyard | Yard => 420,
-        MineWorks => 390,
-        Ziggurat => 420,
+        Hangar => return 480,
+        TankWorks => return 450,
+        Shipyard | Yard => return 420,
+        MineWorks => return 390,
+        Ziggurat => return 420,
         // Small, but its doors are a yard thick.
-        Vault => 390,
-        Dome => 330,
-        Spire => 270,
-        Stones => 210,
-        Pad | Wall => 180,
-        Obelisk => 90,
-        Turret => 75,
+        Vault => return 390,
+        Dome => return 330,
+        Spire => return 270,
+        Stones => return 210,
+        Pad | Wall => return 180,
+        Obelisk => return 90,
+        Turret => return 75,
     }
 }
 /// The same for a machine.
@@ -105,16 +105,16 @@ pub fn foe_cost(k: crate::game::foes::FoeKind) -> u32 {
     /// ```
     use crate::game::foes::FoeKind::*;
     match k {
-        Rival(_) => 360,
-        Manta => 210,
-        Golem => 180,
-        Scarab | Prism { .. } => 150,
-        Boat => 120,
-        Crystal { .. } => 90,
-        Tank => 75,
-        Wraith => 60,
-        Mine => 30,
-        Seeker => 0,
+        Rival(_) => return 360,
+        Manta => return 210,
+        Golem => return 180,
+        Scarab | Prism { .. } => return 150,
+        Boat => return 120,
+        Crystal { .. } => return 90,
+        Tank => return 75,
+        Wraith => return 60,
+        Mine => return 30,
+        Seeker => return 0,
     }
 }
 
@@ -214,16 +214,16 @@ pub fn site_stats(k: crate::world::buildings::Kind) -> SiteStats {
     };
     // A yard raises turrets as long as it stands, so there is no gold in them. Pads pay whoever takes them.
     let gold = if matches!(k, Turret | Pad) { 0 } else { pays(site_cost(k)) };
-    SiteStats { hull, gold, goal }
+    return SiteStats { hull, gold, goal }
 }
 /// Gold for taking a pad.
 pub fn pad_gold() -> u32 {
-    pays(site_cost(crate::world::buildings::Kind::Pad))
+    return pays(site_cost(crate::world::buildings::Kind::Pad))
 }
 /// Gold for a machine that stood in the valley when the game began.
 /// What a factory builds pays nothing.
 pub fn foe_gold(k: crate::game::foes::FoeKind) -> u32 {
-    pays(foe_cost(k))
+    return pays(foe_cost(k))
 }
 /// Seconds a building takes to come down.
 pub const FALL_TIME: f32 = 1.5;

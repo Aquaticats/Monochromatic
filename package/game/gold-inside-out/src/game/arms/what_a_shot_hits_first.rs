@@ -60,5 +60,5 @@ pub fn first_hit(terrain: &Terrain, sites: &Sites, from: Vec3, mut vel: Vec3, dr
             };
         }
     }
-    Meets::Nothing
+    return Meets::Nothing
 }

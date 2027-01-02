@@ -101,27 +101,27 @@ impl Kind {
     /// Its numbers.
     pub fn craft(self) -> &'static Craft {
         match self {
-            Kind::Kestrel => &t::KESTREL,
-            Kind::Tempest => &t::TEMPEST,
-            Kind::Cinder => &t::CINDER,
-            Kind::Anvil => &t::ANVIL,
-            Kind::Longbow => &t::LONGBOW,
-            Kind::Scythe => &t::SCYTHE,
-            Kind::Broadside => &t::BROADSIDE,
-            Kind::Falcon => &t::FALCON,
+            Kind::Kestrel => return &t::KESTREL,
+            Kind::Tempest => return &t::TEMPEST,
+            Kind::Cinder => return &t::CINDER,
+            Kind::Anvil => return &t::ANVIL,
+            Kind::Longbow => return &t::LONGBOW,
+            Kind::Scythe => return &t::SCYTHE,
+            Kind::Broadside => return &t::BROADSIDE,
+            Kind::Falcon => return &t::FALCON,
         }
     }
     /// How its weapon works.
     pub fn arm(self) -> &'static dyn Arm {
         match self {
-            Kind::Kestrel => &super::arms::Bolts,
-            Kind::Tempest => &super::arms::Lightning,
-            Kind::Cinder => &super::arms::Flames,
-            Kind::Anvil => &super::arms::Bombs,
-            Kind::Longbow => &super::arms::Cannon,
-            Kind::Scythe => &super::arms::Blade,
-            Kind::Broadside => &super::arms::SideGuns,
-            Kind::Falcon => &super::arms::Missiles,
+            Kind::Kestrel => return &super::arms::Bolts,
+            Kind::Tempest => return &super::arms::Lightning,
+            Kind::Cinder => return &super::arms::Flames,
+            Kind::Anvil => return &super::arms::Bombs,
+            Kind::Longbow => return &super::arms::Cannon,
+            Kind::Scythe => return &super::arms::Blade,
+            Kind::Broadside => return &super::arms::SideGuns,
+            Kind::Falcon => return &super::arms::Missiles,
         }
     }
     /// What:
@@ -134,7 +134,7 @@ impl Kind {
     /// function name(self: Kind): string;
     /// ```
     pub fn name(self) -> &'static str {
-        self.craft().name
+        return self.craft().name
     }
     /// The enemy flies its own copies of these.
     /// It has no Kestrel,
@@ -143,7 +143,7 @@ impl Kind {
     /// to fly right above you to hit you,
     /// and you could not see your own plane under it.
     pub fn copied(self) -> bool {
-        !matches!(self, Kind::Kestrel | Kind::Anvil)
+        return !matches!(self, Kind::Kestrel | Kind::Anvil)
     }
     /// What:
     ///     `number` returns this kind's index in `KINDS`,
@@ -156,7 +156,7 @@ impl Kind {
     /// function number(self: Kind): number;
     /// ```
     pub fn number(self) -> usize {
-        KINDS.iter().position(|k| *k == self).unwrap()
+        return KINDS.iter().position(|k| return *k == self).unwrap()
     }
 }
 

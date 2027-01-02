@@ -398,7 +398,7 @@ pub fn setup(
     small: Option<Res<SmallPictures>>,
     packs: Option<Res<CompressedImageFormatSupport>>,
 ) {
-    let packing = sprites::Packing::of(packs.map_or(CompressedImageFormats::NONE, |p| p.0));
+    let packing = sprites::Packing::of(packs.map_or(CompressedImageFormats::NONE, |p| return p.0));
     // A phone whose chip reads no packed pictures gets them at half size.
     let small = small.is_some() || cfg!(target_os = "android") && packing == sprites::Packing::None;
     let (sheet, surface, cut) = sprites::load_sheets(small, packing);
@@ -416,7 +416,7 @@ pub fn setup(
         i.data = None;
         i.copy_on_resize = false;
         i.sampler = ImageSampler::linear();
-        images.add(i)
+        return images.add(i)
     };
     let half = TextureFormat::Rgba16Float;
     let (raw, held, far) = (sheet_of(half), [sheet_of(half), sheet_of(half)], sheet_of(TextureFormat::R32Float));
@@ -434,7 +434,7 @@ pub fn setup(
         marks: marks.clone(),
     };
     // Nothing there yet.
-    let mut none = || images.add(sprites::array_image(vec![0; 4], 1, 1, 1, TextureFormat::Rgba8Unorm));
+    let mut none = || return images.add(sprites::array_image(vec![0; 4], 1, 1, 1, TextureFormat::Rgba8Unorm));
     let (big, big_faces, big_glow, big_depth, closeups) = (none(), none(), none(), none(), buffers.add(ShaderBuffer::from(vec![UVec2::ZERO; 1])));
     let pic = pics.add(SpriteMaterial { scene: SceneU::default(), shade_a: tex.shade[0].clone(), shade_b: tex.shade[1].clone(), grain, marks, sheet, surface, quads: quads.clone(), big, big_faces, big_glow, big_depth, closeups });
     sprites::spawn(&mut commands, meshes.add(sprites::quad_mesh()), pic.clone());
@@ -472,7 +472,7 @@ pub fn setup(
 /// }
 /// ```
 fn bloom() -> Bloom {
-    Bloom {
+    return Bloom {
         intensity: 0.13,
         low_frequency_boost: 0.25,
         low_frequency_boost_curvature: 0.6,

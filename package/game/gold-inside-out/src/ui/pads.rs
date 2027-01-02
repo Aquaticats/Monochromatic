@@ -204,7 +204,7 @@ enum Part {
 /// The size of the picture in the units of the interface.
 fn room(cam: &Query<&Camera, With<ScreenCamera>>, scale: &UiScale, window: &Query<&Window>) -> Option<Vec2> {
     let v = cam.iter().next()?.viewport.as_ref()?.physical_size.as_vec2();
-    Some(v / window.iter().next()?.scale_factor() / scale.0)
+    return Some(v / window.iter().next()?.scale_factor() / scale.0)
 }
 /// What:
 ///     `resized` answers whether the pads were built for a room size other than the current one.
@@ -221,7 +221,7 @@ fn room(cam: &Query<&Camera, With<ScreenCamera>>, scale: &UiScale, window: &Quer
 /// }
 /// ```
 fn resized(pads: Query<&Pads>, cam: Query<&Camera, With<ScreenCamera>>, scale: Res<UiScale>, window: Query<&Window>) -> bool {
-    room(&cam, &scale, &window).is_some_and(|r| pads.iter().any(|p| p.0.distance(r) > 0.5))
+    return room(&cam, &scale, &window).is_some_and(|r| return pads.iter().any(|p| return p.0.distance(r) > 0.5))
 }
 
 /// What:
@@ -253,11 +253,11 @@ fn build(mut commands: Commands, hand: Res<Hand>, old: Query<Entity, With<Pads>>
     for e in &old {
         commands.entity(e).despawn();
     }
-    let Some(size) = room(&cam, &scale, &window).filter(|_| *hand == Hand::Touch) else { return };
+    let Some(size) = room(&cam, &scale, &window).filter(|_| return *hand == Hand::Touch) else { return };
     let lay = Layout::of(size);
     let abs = Node { position_type: PositionType::Absolute, ..default() };
-    let disc = |at: Vec2, r: f32| Node { left: px(at.x - r), top: px(at.y - r), width: px(2.0 * r), height: px(2.0 * r), border: UiRect::all(px(2)), border_radius: BorderRadius::MAX, align_items: AlignItems::Center, justify_content: JustifyContent::Center, flex_direction: FlexDirection::Column, ..abs.clone() };
-    let name = |x: f32, y: f32, w: f32| Node { left: px(x - w * 0.5), top: px(y), width: px(w), justify_content: JustifyContent::Center, ..abs.clone() };
+    let disc = |at: Vec2, r: f32| return Node { left: px(at.x - r), top: px(at.y - r), width: px(2.0 * r), height: px(2.0 * r), border: UiRect::all(px(2)), border_radius: BorderRadius::MAX, align_items: AlignItems::Center, justify_content: JustifyContent::Center, flex_direction: FlexDirection::Column, ..abs.clone() };
+    let name = |x: f32, y: f32, w: f32| return Node { left: px(x - w * 0.5), top: px(y), width: px(w), justify_content: JustifyContent::Center, ..abs.clone() };
     commands.spawn((Pads(size), Node { width: percent(100), height: percent(100), ..abs.clone() })).with_children(|p| {
         p.spawn((Part::Flying, Node { width: percent(100), height: percent(100), ..abs.clone() })).with_children(|p| {
             p.spawn((disc(lay.stick, lay.stick_r), BackgroundColor(BACK), BorderColor::all(EDGE)));
@@ -342,15 +342,15 @@ fn show(
         return;
     }
     let lay = Layout::of(pads.0);
-    let lead = all.iter().find(|p| p.lead);
+    let lead = all.iter().find(|p| return p.lead);
     let l = lay.lever;
-    let speed = fingers.want.unwrap_or_else(|| lead.filter(|p| p.flying()).map_or(0.0, |p| p.air.hold));
+    let speed = fingers.want.unwrap_or_else(|| return lead.filter(|p| return p.flying()).map_or(0.0, |p| return p.air.hold));
     let y = l.max.y - Layout::share_of(speed) * l.height();
     let stop = l.max.y - STOP * l.height();
     for (part, mut n, mut v, mut back) in &mut parts {
         let on = match part {
             Part::Flying => !auto.0,
-            Part::Top(0) => !auto.0 && all.iter().filter(|p| p.status != Status::Lost).count() > 1,
+            Part::Top(0) => !auto.0 && all.iter().filter(|p| return p.status != Status::Lost).count() > 1,
             _ => true,
         };
         v.set_if_neq(if on { Visibility::Inherited } else { Visibility::Hidden });
@@ -381,7 +381,7 @@ fn show(
         n.set_if_neq(want);
     }
     for mut t in &mut left {
-        let n = lead.map_or(0, |p| p.bombs);
+        let n = lead.map_or(0, |p| return p.bombs);
         write(&mut t, &n.to_string());
     }
 }

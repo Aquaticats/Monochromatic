@@ -98,7 +98,7 @@ const ALL: Open = Open { scale: true, extras: 2 };
 /// function at(scale: number, extras: number): Load { return { scale, extras }; }
 /// ```
 fn at(scale: f32, extras: usize) -> Load {
-    Load { scale, extras }
+    return Load { scale, extras }
 }
 
 /// What:
@@ -131,13 +131,13 @@ fn play(p: &mut Pace, mut load: Load, open: Open, card: &Card, seconds: u32) -> 
         if second > seconds / 2 {
             (late_all, all) = (late_all + late, all + frames);
         }
-        let r = Reading { frames, late: late as f32 / frames as f32, card: card.tells.then(|| frames::below(&mut said, 0.75)) };
+        let r = Reading { frames, late: late as f32 / frames as f32, card: card.tells.then(|| return frames::below(&mut said, 0.75)) };
         if let Some(l) = p.step(1.0, &r, load, open) {
             load = l;
             n += 1;
         }
     }
-    (load, n, late_all as f32 / all as f32)
+    return (load, n, late_all as f32 / all as f32)
 }
 
 /// What:
@@ -221,7 +221,7 @@ fn extras_go_first_when_the_card_falls_behind() {
         println!("{tells}: {seen:?}");
         assert!(l.extras < 2 && l.scale >= 0.48, "{tells}: {l:?}");
         // The mirrors in the water are gone before the land is coarser than it is with them.
-        assert!(seen.iter().all(|l| l.extras < 2 || l.scale > 0.63));
+        assert!(seen.iter().all(|l| return l.extras < 2 || l.scale > 0.63));
     }
 }
 
@@ -300,10 +300,10 @@ fn what_the_card_cannot_help_changes_nothing() {
     // Frames come late, and the card has time to spare.
     let mut p = Pace::default();
     let r = Reading { frames: 50, late: 0.2, card: Some(0.4) };
-    assert!((0..60).all(|_| p.step(1.0, &r, at(0.8, 2), ALL).is_none()));
+    assert!((0..60).all(|_| return p.step(1.0, &r, at(0.8, 2), ALL).is_none()));
     // A single late frame now and then takes nothing away.
     let r = Reading { frames: 60, late: 1.0 / 60.0, card: Some(0.75) };
-    assert!((0..20).all(|_| p.step(1.0, &r, at(0.8, 2), ALL).is_none_or(|l| l.scale > 0.8)));
+    assert!((0..20).all(|_| return p.step(1.0, &r, at(0.8, 2), ALL).is_none_or(|l| return l.scale > 0.8)));
 }
 
 /// What:

@@ -127,11 +127,11 @@ pub fn anvil(q: Vec3) -> (f32, u8) {
     let m = vec3(q.x.abs(), q.y, q.z);
     let body = su(cone(q, vec3(0.0, 0.62, -0.02), vec3(0.0, -0.10, -0.02), 0.150, 0.165), cone(q, vec3(0.0, -0.10, -0.01), vec3(0.0, -0.84, 0.05), 0.160, 0.055), 0.10);
     let nose = ball(q, vec3(0.0, 0.68, -0.015), 0.142);
-    let cage = (0..2).fold(ring_y(q, vec3(0.0, 0.72, -0.015), 0.135, 0.012), |a, i| a.min(ring_y(q, vec3(0.0, 0.79 - i as f32 * 0.02, -0.015), 0.085, 0.009)));
+    let cage = (0..2).fold(ring_y(q, vec3(0.0, 0.72, -0.015), 0.135, 0.012), |a, i| return a.min(ring_y(q, vec3(0.0, 0.79 - i as f32 * 0.02, -0.015), 0.085, 0.009)));
     let can = ell(q, vec3(0.0, 0.46, 0.125), vec3(0.085, 0.160, 0.080));
     // Doors along the belly, over bombs that look out.
     let belly = bx(m, vec3(0.085, 0.08, -0.155), vec3(0.030, 0.34, 0.045), 0.012);
-    let bombs = (0..3).fold(9.0f32, |a, i| a.min(ell(q, vec3(0.0, 0.30 - i as f32 * 0.22, -0.185), vec3(0.052, 0.095, 0.052))));
+    let bombs = (0..3).fold(9.0f32, |a, i| return a.min(ell(q, vec3(0.0, 0.30 - i as f32 * 0.22, -0.185), vec3(0.052, 0.095, 0.052))));
     let (mut eng, mut hub, mut out) = (9.0f32, 9.0f32, 9.0f32);
     for (x, y) in A_ENG {
         eng = eng.min(cone(m, vec3(x, y + 0.08, 0.055), vec3(x, -0.14, 0.075), 0.078, 0.046));
@@ -145,7 +145,7 @@ pub fn anvil(q: Vec3) -> (f32, u8) {
         let d = vec3((m.x - 0.45).abs() - 0.016, (q.y - (f + b) * 0.5).abs() - (f - b) * 0.5, (q.z - 0.10).abs() - 0.17);
         (d.max(Vec3::ZERO).length() + d.max_element().min(0.0) - 0.008) * 0.85
     };
-    best(&[(body, 1), (A_WING.d(m), 2), (A_TAIL.d(m), 2), (nose, 4), (cage, 5), (can, 4), (belly, 6), (bombs, 8), (eng, 3), (hub, 5), (out, 7), (fin, 9)])
+    return best(&[(body, 1), (A_WING.d(m), 2), (A_TAIL.d(m), 2), (nose, 4), (cage, 5), (can, 4), (belly, 6), (bombs, 8), (eng, 3), (hub, 5), (out, 7), (fin, 9)])
 }
 /// What:
 ///     `anvil_paint` gives the colour and glow of one material number `m` at point `q` with surface direction `n`.
@@ -163,17 +163,17 @@ pub fn anvil(q: Vec3) -> (f32, u8) {
 /// function anvilPaint(m: number, q: Vec3, n: Vec3): Paint { /* return a colour and glow */ }
 /// ```
 pub fn anvil_paint(m: u8, q: Vec3, n: Vec3) -> Paint {
-    let stripe = |t: f32| if t.rem_euclid(1.0) < 0.5 { p(0xf2c230) } else { p(0x23262e) };
+    let stripe = |t: f32| if t.rem_euclid(1.0) < 0.5 { return p(0xf2c230) } else { return p(0x23262e) };
     match m {
         1 => {
             if line(q.y - 0.24, 0.007) || line(q.y + 0.20, 0.007) || line(q.y + 0.48, 0.006) {
-                p(0x3b4552)
+                return p(0x3b4552)
             } else if (-0.40..-0.30).contains(&q.y) {
-                p(0xf2c230)
+                return p(0xf2c230)
             } else if n.z < -0.2 {
-                p(0xa7b4be)
+                return p(0xa7b4be)
             } else {
-                p(0x5680a2)
+                return p(0x5680a2)
             }
         }
         2 => {
@@ -182,30 +182,30 @@ pub fn anvil_paint(m: u8, q: Vec3, n: Vec3) -> Paint {
             }
             let (s, c) = A_WING.uv(vec3(q.x.abs(), q.y, q.z));
             if s > 0.80 && s < 0.93 {
-                stripe(s * 18.0 + c * 1.6)
+                return stripe(s * 18.0 + c * 1.6)
             } else if c < 0.20 {
-                if (s * 10.0).fract() < 0.05 { p(0x3b4552) } else { p(0x456a88) }
+                if (s * 10.0).fract() < 0.05 { return p(0x3b4552) } else { return p(0x456a88) }
             } else if c > 0.90 {
-                p(0xcfd8dd)
+                return p(0xcfd8dd)
             } else if (s * 7.0).fract() < 0.030 || line(c - 0.20, 0.018) {
-                p(0x34546e)
+                return p(0x34546e)
             } else {
-                Paint { alb: hex(0x5a86a9).lerp(hex(0x86b0cc), c), glow: 0.0 }
+                return Paint { alb: hex(0x5a86a9).lerp(hex(0x86b0cc), c), glow: 0.0 }
             }
         }
         3 => {
-            if (q.y - 0.20).abs() < 0.035 { p(0xf2c230) } else { p(0x34546e) }
+            if (q.y - 0.20).abs() < 0.035 { return p(0xf2c230) } else { return p(0x34546e) }
         }
-        4 => Paint { alb: hex(0x123a48).lerp(hex(0x8fe0dc), ((q.z - 0.02) * 5.0).clamp(0.0, 1.0) * 0.8), glow: 0.0 },
-        5 => p(0xc8923e),
-        6 => stripe(q.y * 9.0),
+        4 => return Paint { alb: hex(0x123a48).lerp(hex(0x8fe0dc), ((q.z - 0.02) * 5.0).clamp(0.0, 1.0) * 0.8), glow: 0.0 },
+        5 => return p(0xc8923e),
+        6 => return stripe(q.y * 9.0),
         8 => {
-            if q.y.rem_euclid(0.22) < 0.05 { p(0xf2c230) } else { p(0x2b3a36) }
+            if q.y.rem_euclid(0.22) < 0.05 { return p(0xf2c230) } else { return p(0x2b3a36) }
         }
         9 => {
-            if q.z > 0.16 { p(0xf2c230) } else { p(0x4b7494) }
+            if q.z > 0.16 { return p(0xf2c230) } else { return p(0x4b7494) }
         }
-        _ => g(0xffd58a, 1.0),
+        _ => return g(0xffd58a, 1.0),
     }
 }
 
@@ -256,7 +256,7 @@ pub fn longbow(q: Vec3) -> (f32, u8) {
     // The barrel runs under the whole plane and far out in front.
     let gun = cone(q, vec3(0.0, 0.92, -0.065), vec3(0.0, -0.30, -0.075), 0.036, 0.058);
     let brake = cyl_y(q, vec3(0.0, 0.915, -0.065), 0.058, 0.055, 0.012);
-    let bands = [0.62f32, 0.44, 0.26].iter().fold(9.0f32, |a, &y| a.min(ring_y(q, vec3(0.0, y, -0.067), 0.046, 0.014)));
+    let bands = [0.62f32, 0.44, 0.26].iter().fold(9.0f32, |a, &y| return a.min(ring_y(q, vec3(0.0, y, -0.067), 0.046, 0.014)));
     let bore = ball(q, vec3(0.0, 0.962, -0.065), 0.034);
     let can = ell(q, vec3(0.0, 0.02, 0.105), vec3(0.066, 0.230, 0.078));
     // Two rods from the nose to the wing tips, like a string that is drawn.
@@ -270,7 +270,7 @@ pub fn longbow(q: Vec3) -> (f32, u8) {
     };
     let eng = cyl_y(m, vec3(0.075, -0.86, 0.01), 0.058, 0.060, 0.02);
     let fire = ball(m, vec3(0.075, -0.905, 0.01), 0.044);
-    best(&[(body, 1), (L_WING.d(m), 2), (L_CAN.d(m), 3), (gun, 5), (brake, 6), (bands, 6), (bore, 8), (can, 4), (string, 6), (tip, 9), (fin, 3), (eng, 5), (fire, 7)])
+    return best(&[(body, 1), (L_WING.d(m), 2), (L_CAN.d(m), 3), (gun, 5), (brake, 6), (bands, 6), (bore, 8), (can, 4), (string, 6), (tip, 9), (fin, 3), (eng, 5), (fire, 7)])
 }
 /// What:
 ///     `longbow_paint` colours Longbow's material numbers:
@@ -290,37 +290,37 @@ pub fn longbow_paint(m: u8, q: Vec3, n: Vec3) -> Paint {
     match m {
         1 => {
             if q.x.abs() < 0.018 && n.z > 0.2 || line(q.y + 0.42, 0.012) {
-                p(0x2f8fd8)
+                return p(0x2f8fd8)
             } else if n.z < -0.2 {
-                p(0xc3cfd6)
+                return p(0xc3cfd6)
             } else {
-                p(0xf1f0e6)
+                return p(0xf1f0e6)
             }
         }
         2 => {
             let (s, c) = L_WING.uv(vec3(q.x.abs(), q.y, q.z));
             // Feathers of an arrow towards the tips.
             if c > 0.86 {
-                p(0xd8a848)
+                return p(0xd8a848)
             } else if s > 0.52 && ((s * 13.0 + c * 1.4).rem_euclid(1.0)) < 0.48 {
-                p(0x1f6fc0)
+                return p(0x1f6fc0)
             } else if s > 0.52 {
-                p(0x54b4ee)
+                return p(0x54b4ee)
             } else if line(s - 0.50, 0.010) || c < 0.10 {
-                p(0x7d98ab)
+                return p(0x7d98ab)
             } else {
-                p(0xf1f0e6)
+                return p(0xf1f0e6)
             }
         }
         3 => {
-            if q.z > 0.26 || q.x.abs() > 0.27 { p(0xd8a848) } else { p(0x2f8fd8) }
+            if q.z > 0.26 || q.x.abs() > 0.27 { return p(0xd8a848) } else { return p(0x2f8fd8) }
         }
-        4 => Paint { alb: hex(0x0c3050).lerp(hex(0x7ad0f0), ((q.z - 0.09) * 7.0).clamp(0.0, 1.0) * 0.8), glow: 0.0 },
-        5 => p(0x45566a),
-        6 => p(0xd8a848),
-        8 => p(0x10141c),
-        9 => g(0x7fe0ff, 0.6),
-        _ => g(0xbdeeff, 1.0),
+        4 => return Paint { alb: hex(0x0c3050).lerp(hex(0x7ad0f0), ((q.z - 0.09) * 7.0).clamp(0.0, 1.0) * 0.8), glow: 0.0 },
+        5 => return p(0x45566a),
+        6 => return p(0xd8a848),
+        8 => return p(0x10141c),
+        9 => return g(0x7fe0ff, 0.6),
+        _ => return g(0xbdeeff, 1.0),
     }
 }
 
@@ -377,10 +377,10 @@ pub fn scythe(q: Vec3) -> (f32, u8) {
     let ring = ring_z(q, vec3(0.0, -0.04, 0.125), 0.105, 0.026);
     let post = cyl_z(q, vec3(0.0, -0.04, 0.12), 0.058, 0.075, 0.02);
     let eye = ball(q, vec3(0.0, -0.04, 0.185), 0.036);
-    let ribs = (0..3).fold(9.0f32, |a, i| a.min(ell(q, vec3(0.0, -0.26 - i as f32 * 0.13, 0.085 - i as f32 * 0.008), vec3(0.030, 0.052, 0.042))));
+    let ribs = (0..3).fold(9.0f32, |a, i| return a.min(ell(q, vec3(0.0, -0.26 - i as f32 * 0.13, 0.085 - i as f32 * 0.008), vec3(0.030, 0.052, 0.042))));
     let eng = cyl_y(m, vec3(0.115, -0.62, 0.0), 0.054, 0.120, 0.025);
     let fire = ball(m, vec3(0.115, -0.735, 0.0), 0.042);
-    best(&[(body, 1), (S_WING.d(m), 2), (S_TAIL.d(m), 3), (beak, 5), (can, 4), (ring, 5), (post, 6), (eye, 7), (ribs, 5), (eng, 6), (fire, 7)])
+    return best(&[(body, 1), (S_WING.d(m), 2), (S_TAIL.d(m), 3), (beak, 5), (can, 4), (ring, 5), (post, 6), (eye, 7), (ribs, 5), (eng, 6), (fire, 7)])
 }
 /// What:
 ///     `scythe_paint` colours Scythe's material numbers:
@@ -399,35 +399,35 @@ pub fn scythe_paint(m: u8, q: Vec3, n: Vec3) -> Paint {
     match m {
         1 => {
             if line(q.y - 0.18, 0.010) || line(q.y + 0.30, 0.008) {
-                p(0xc9ced8)
+                return p(0xc9ced8)
             } else if n.z < -0.2 {
-                p(0x1d2130)
+                return p(0x1d2130)
             } else {
-                p(0x3a4260)
+                return p(0x3a4260)
             }
         }
         2 => {
             let (s, c) = S_WING.uv(vec3(q.x.abs(), q.y, q.z));
             // A bright cutting edge in front, a thin glowing line behind it.
             if c > 0.80 {
-                p(0xdfe4ea)
+                return p(0xdfe4ea)
             } else if n.z > 0.0 && line(c - 0.70, 0.030) && s > 0.08 {
-                g(0xff6ad0, 0.8)
+                return g(0xff6ad0, 0.8)
             } else if c < 0.10 {
-                p(0x191c29)
+                return p(0x191c29)
             } else if (s * 5.0 + c * 0.7).rem_euclid(1.0) < 0.05 {
-                p(0x1f2333)
+                return p(0x1f2333)
             } else {
-                Paint { alb: hex(0x2f3650).lerp(hex(0x566189), s), glow: 0.0 }
+                return Paint { alb: hex(0x2f3650).lerp(hex(0x566189), s), glow: 0.0 }
             }
         }
         3 => {
-            if q.x.abs() > 0.33 { p(0xdfe4ea) } else { p(0x3f4768) }
+            if q.x.abs() > 0.33 { return p(0xdfe4ea) } else { return p(0x3f4768) }
         }
-        4 => Paint { alb: hex(0x2a0d3a).lerp(hex(0xff9fe0), ((q.z - 0.09) * 8.0).clamp(0.0, 1.0) * 0.8), glow: 0.0 },
-        5 => p(0xc9ced8),
-        6 => p(0x7a2f66),
-        _ => g(0xff9ae4, 1.0),
+        4 => return Paint { alb: hex(0x2a0d3a).lerp(hex(0xff9fe0), ((q.z - 0.09) * 8.0).clamp(0.0, 1.0) * 0.8), glow: 0.0 },
+        5 => return p(0xc9ced8),
+        6 => return p(0x7a2f66),
+        _ => return g(0xff9ae4, 1.0),
     }
 }
 
@@ -446,7 +446,7 @@ pub fn blade(q: Vec3) -> (f32, u8) {
     let cut = (outer.max(inner)).max(-0.10 - q.x).max(q.x - 0.96);
     let edge = (-outer).clamp(0.0, 0.16);
     let steel = (vec2(cut.max(0.0), (q.z.abs() - (0.006 + edge * 0.16)).max(0.0)).length() + cut.max(q.z.abs() - (0.006 + edge * 0.16)).min(0.0)) * 0.8;
-    best(&[(arm, 1), (fore, 1), (knee, 2), (root, 2), (grip, 2), (steel, 3)])
+    return best(&[(arm, 1), (fore, 1), (knee, 2), (root, 2), (grip, 2), (steel, 3)])
 }
 /// What:
 ///     `blade_paint` colours the arm,
@@ -465,12 +465,12 @@ pub fn blade(q: Vec3) -> (f32, u8) {
 pub fn blade_paint(m: u8, q: Vec3, _: Vec3) -> Paint {
     match m {
         1 => {
-            if (q.x * 9.0).rem_euclid(1.0) < 0.22 { p(0xc9ced8) } else { p(0x59616e) }
+            if (q.x * 9.0).rem_euclid(1.0) < 0.22 { return p(0xc9ced8) } else { return p(0x59616e) }
         }
-        2 => p(0xb8397f),
+        2 => return p(0xb8397f),
         _ => {
             let outer = 0.74 - vec2(q.x - 0.24, q.y + 0.62).length();
-            if outer < 0.030 { g(0xffd6f4, 0.9) } else if outer < 0.050 { g(0xff6ad0, 0.8) } else { p(0xd5dbe3) }
+            if outer < 0.030 { return g(0xffd6f4, 0.9) } else if outer < 0.050 { return g(0xff6ad0, 0.8) } else { return p(0xd5dbe3) }
         }
     }
 }
