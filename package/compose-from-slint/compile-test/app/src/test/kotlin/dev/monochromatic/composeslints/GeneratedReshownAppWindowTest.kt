@@ -81,6 +81,13 @@ class GeneratedReshownAppWindowTest {
         rule.runOnIdle { state.route.set(0) }
         rule.waitForIdle()
         println("PROBE back route=${state.route.value} visible=${state.headerActions.visible.value} w=${state.headerActions.assignedWidth} h=${state.headerActions.assignedHeight} headerH=${state.foldedHeader.height.value}")
+        runCatching { rule.onNodeWithTag("header-actions", useUnmergedTree = true).assertExists() }
+            .onFailure { println("PROBE tag still missing after route back") }
+        rule.runOnIdle { state.libraryAvailable.set(false) }
+        rule.waitForIdle()
+        rule.runOnIdle { state.libraryAvailable.set(true) }
+        rule.waitForIdle()
+        println("PROBE after library toggle visible=${state.headerActions.visible.value}")
         rule.onNodeWithTag("header-actions", useUnmergedTree = true).assertExists()
     }
 }
