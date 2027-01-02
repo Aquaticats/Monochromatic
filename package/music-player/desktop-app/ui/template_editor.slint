@@ -177,9 +177,11 @@ export component TemplateEditor inherits Rectangle {
     // Gap above the field outline, at least half the floating label's height so the label never covers what is above.
     property <length> field-top: max(8px, Theme.body-small-line / 2);
     // Height of the text drawn under the template field: the mistake lines when present, else the help, else nothing.
-    property <length> supporting-text-height: root.mistake-lines.length > 0
+    // Rounded up to a whole pixel: the drawn lines take whole pixels, so a fractional preferred height would leave
+    // the last drawn line reaching past the reserved room and under the Fields heading.
+    property <length> supporting-text-height: ceil((root.mistake-lines.length > 0
         ? mistake-column.preferred-height
-        : (root.has-help ? help-block.preferred-height : 0px);
+        : (root.has-help ? help-block.preferred-height : 0px)) / 1px) * 1px;
     // Height of the area under the template field: never under 64 px (four lines), so typing does not move the Fields
     // list up and down under the user's hands; only longer content grows it.
     property <length> supporting-height: max(64px, root.supporting-text-height);
