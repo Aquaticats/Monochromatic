@@ -16,6 +16,8 @@ use git_policy_cli_container_tests::container_image_containerfile::test_containe
 use git_policy_cli_container_tests::gate_verdict_constants::RECORDED_CHECK_TASKS;
 use git_policy_cli_container_tests::remote_prepare_downloaded_release_constants::*;
 use git_policy_cli_container_tests::remote_prepare_gate_prepare_script::*;
+use git_policy_cli_container_tests::remote_prepare_gate_call_script::gate_call_prepare_script_of;
+use git_policy_cli_container_tests::remote_prepare_runner_prepare_script::runner_prepare_script_of;
 use git_policy_cli_container_tests::remote_prepare_gate_script_words::{
     ACCOUNT_WORDS,
     GATE_END_MARK,
@@ -348,6 +350,21 @@ fn prepare_script_covers_the_machine_unit_terms() {
             .rposition(|line| return line.trim().starts_with(started))
             .expect("started");
         assert!(last < hands_over);
+    }
+}
+
+#[test]
+fn shared_preparation_builds_no_openssh() {
+    let fixture: Value = load_fixture("scripts.json");
+    let pins: RentedMachinePins = pins_from_fixture(&fixture["fixturePins"]);
+    for script in [
+        prepare_script_of(&pins),
+        gate_call_prepare_script_of(&pins, None),
+        runner_prepare_script_of(&pins, "/home/runner/work/repo", None, "runner"),
+    ] {
+        assert!(!script.contains("building OpenSSH"));
+        assert!(!script.contains("openssh-10.6p2"));
+        assert!(!script.contains("/opt/openssh"));
     }
 }
 

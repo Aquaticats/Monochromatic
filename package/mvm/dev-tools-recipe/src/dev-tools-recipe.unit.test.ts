@@ -826,6 +826,19 @@ await describe({
       },
     },),
     it({
+      name: 'builds no OpenSSH and installs zstd on Ubuntu',
+      fn: async () => {
+        /**
+         Recipe script checked for the missing OpenSSH build and the zstd package.
+         */
+        const { script, } = await devToolsRecipeOf({ root: REPO_ROOT, },);
+        expect(DEV_TOOLS_PACKAGES,).toContain('zstd',);
+        expect(script,).not.toContain('building OpenSSH',);
+        expect(script,).not.toContain('/opt/mvm-dev-tools/openssh',);
+        expect(script,).not.toContain('openssh=',);
+      },
+    },),
+    it({
       name: 'leaves machine identity and host keys out of the recipe so run-commit keeps them',
       fn: async () => {
         /**

@@ -520,6 +520,21 @@ fn typescript_lines(
 }
 
 /// What:
+///     The Ubuntu package list names `zstd`,
+///     which the images carry for the CachyOS image write script's decompression.
+/// Why:
+///     A rented machine's test of that script failed where the Ubuntu image held no `zstd`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(DEV_TOOLS_PACKAGES).toContain('zstd');
+/// ```
+#[test]
+fn ubuntu_package_list_carries_zstd() {
+    assert!(DEV_TOOLS_PACKAGES.contains(&"zstd"));
+}
+
+/// What:
 ///     Every package list,
 ///     system and architecture word,
 ///     path,
