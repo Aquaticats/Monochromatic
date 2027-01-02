@@ -19,6 +19,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.composeslints.player.TemplateEditor
 import dev.monochromatic.composeslints.player.TemplateEditorState
+import dev.monochromatic.composeslints.player.support.ItemState
+import dev.monochromatic.composeslints.player.support.Prop
 import dev.monochromatic.composeslints.player.support.RectangleState
 import dev.monochromatic.composeslints.player.support.SlintBoxCell
 import dev.monochromatic.composeslints.player.support.SlintMeasurement
@@ -70,6 +72,26 @@ class GeneratedTemplateEditorProbeTest {
         composeTestRule.runOnIdle { leaf.value = 5 }
         composeTestRule.waitForIdle()
         println("PROBE nested after: measures=$measures composed=$composed seen=$seen")
+    }
+
+    /** Prints the dependencies of one kept size. */
+    private fun dumpDeps(name: String, state: ItemState, width: Float) {
+        val f = ItemState::class.java.getDeclaredField("derivedLayoutInfoV")
+        f.isAccessible = true
+        val map = f.get(state) as Map<*, *>? ?: run { println("DEPS $name none"); return }
+        val bits = java.lang.Float.floatToRawIntBits(width)
+        val derived = map[bits] ?: map.values.first()
+        val firstF = derived.javaClass.getDeclaredField("first")
+        firstF.isAccessible = true
+        val rec = firstF.get(derived)
+        val depF = rec.javaClass.getDeclaredField("dependencies")
+        depF.isAccessible = true
+        val deps = depF.get(rec)
+        // Print the keys array of the object-to-int map.
+        val keysF = deps.javaClass.declaredFields.first { it.name == "keys" }
+        keysF.isAccessible = true
+        val keys = keysF.get(deps) as Array<*>
+        println("DEPS $name = " + keys.filterNotNull().joinToString { "${it.javaClass.simpleName}@${System.identityHashCode(it)}" })
     }
 
     /** Prints kept sizes of a nested Slint layout chain. */
@@ -145,6 +167,12 @@ class GeneratedTemplateEditorProbeTest {
             SlintMeasurement.stop()
             println("PROBE before: body infoV(360)=${state.body.intrinsicInfoV(360f).preferred} body kept infoV(360)=${state.body.infoV(360f).preferred} flick contentHeight=${state.flick.contentHeight.value} contentWidth=${state.flick.contentWidth.value}")
             println("PROBE ids: body=${System.identityHashCode(state.body)} flick=${System.identityHashCode(state.flick)} row2=${System.identityHashCode(state.rowClearOfLyingFold2)} fieldFold=${System.identityHashCode(state.fieldFold)} pageBodyPadding=${System.identityHashCode(state.pageBodyPadding)} fieldBox=${System.identityHashCode(state.fieldBox)} supportArea=${System.identityHashCode(state.supportArea)} helpBlock=${System.identityHashCode(state.helpBlock)} helpDesc=${System.identityHashCode(state.helpDescription1)} helpSig=${System.identityHashCode(state.helpSignature1)} helpSigParts=${System.identityHashCode(state.helpSignatureParts)} headingFold=${System.identityHashCode(state.fieldsHeadingFold)} headingContent=${System.identityHashCode(state.fieldsHeadingContent)} headingText=${System.identityHashCode(state.headingText)} row3=${System.identityHashCode(state.rowClearOfLyingFold3)} mist=newline")
+            val storedF = Prop::class.java.getDeclaredField("storedState")
+            storedF.isAccessible = true
+            println("PROBE stored: hasHelp=${System.identityHashCode(storedF.get(state.hasHelp))} supportingHeight=${System.identityHashCode(storedF.get(state.supportingHeight))} supportingTextHeight=${System.identityHashCode(storedF.get(state.supportingTextHeight))}")
+            dumpDeps("row2V360", state.rowClearOfLyingFold2, 360f)
+            dumpDeps("bodyV360", state.body, 360f)
+            dumpDeps("bodyVNaN", state.body, Float.NaN)
             SlintMeasurement.reset()
         }
         composeTestRule.runOnIdle { state.hasHelp.set(true) }
