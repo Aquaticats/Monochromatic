@@ -17,16 +17,22 @@ package dev.monochromatic.musicplayer
 // ```
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import dev.monochromatic.musicplayer.core.PaneClearance
 import dev.monochromatic.musicplayer.core.PlayerContentModel
 import dev.monochromatic.musicplayer.core.TrackListEntry
 import dev.monochromatic.musicplayer.generated.S_TrackListRow
 import dev.monochromatic.musicplayer.generated.TrackListPaneApp
 import dev.monochromatic.musicplayer.generated.TrackListPaneState
+import kotlinx.coroutines.delay
 
 // What:     `internal class WholeWindowTrackList : TrackListPaneApp` draws the songs where the window asks for them.
 // Why:      `TrackListPaneApp` is the interface the generator writes for a part the app draws itself.
@@ -47,11 +53,15 @@ internal class WholeWindowTrackList : TrackListPaneApp {
             return
         }
         appDrawnInsideGenerated {
-            trackListPane(
-                entries = entries,
-                onPlay = { index -> state.play.f?.invoke(index) },
-                modifier = modifier,
-            )
+            paneClearanceProvider(clearance = PaneClearance(startDp = state.startClearance.value, endDp = 0f)) {
+                CompositionLocalProvider(LocalPaneFootClearance provides state.bottomInset.value.dp) {
+                    trackListPane(
+                        entries = entries,
+                        onPlay = { index -> state.play.f?.invoke(index) },
+                        modifier = modifier,
+                    )
+                }
+            }
         }
     }
 }
@@ -112,4 +122,26 @@ internal fun wholeWindowTracks(
         window.state.trackName.setIfChanged(trackName)
         window.state.selectIndex.f = { index -> actions.onPlay(index) }
     }
+}
+
+// What:     `openingLongEnoughToShow(openingIndex)` answers the song that opens once it has taken a while.
+// Why:      A song that opens at once should not flash a circle in its row.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function useOpeningLongEnoughToShow(index: number | null): number | null { useEffect(() => later(() => setWaited(index)), [index]); return waited === index ? waited : null; }
+// ```
+/** Returns [openingIndex] when that song has been opening for [LOADING_NOTICE_DELAY_MS], else null. */
+@Composable
+internal fun openingLongEnoughToShow(openingIndex: Int?): Int? {
+    /** Row whose open has lasted long enough to be worth showing. */
+    var waitedFor: Int? by remember { mutableStateOf(null) }
+    LaunchedEffect(openingIndex) {
+        waitedFor = null
+        if (openingIndex != null) {
+            delay(LOADING_NOTICE_DELAY_MS)
+            waitedFor = openingIndex
+        }
+    }
+    return waitedFor?.takeIf { row -> row == openingIndex }
 }

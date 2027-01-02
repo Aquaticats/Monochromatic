@@ -207,6 +207,11 @@ export component FileDetailsDialog inherits Rectangle {
     in property <FileDetails> details;
     in property <[FileFact]> facts;
     in property <length> cell-width: 0px;
+    // Room the card keeps from each window edge for the system bars and a camera cutout; zero on a desktop.
+    in property <length> top-inset: 0px;
+    in property <length> bottom-inset: 0px;
+    in property <length> left-inset: 0px;
+    in property <length> right-inset: 0px;
     callback dismiss();
     property <bool> keyboard;
     // Lists longer than this build rows lazily in a full-height list;
@@ -235,9 +240,9 @@ export component FileDetailsDialog inherits Rectangle {
     // Window x of the card area after the crease clearance.
     property <length> card-start: root.pane-start + root.crease-clearance;
     // Width left inside the pane's start and end margins, before the card's 840 px cap.
-    property <length> card-area-width: max(0px, root.width - root.card-start - 16px);
-    // Height left between the window's 16 px top and bottom margins.
-    property <length> card-area-height: max(0px, root.height - 32px);
+    property <length> card-area-width: max(0px, root.width - root.card-start - root.left-inset - root.right-inset - 16px);
+    // Height left between the window's 16 px top and bottom margins and the system insets.
+    property <length> card-area-height: max(0px, root.height - 32px - root.top-inset - root.bottom-inset);
 
     function scroll-to(y: length) {
         if (root.long-list) {
@@ -286,10 +291,10 @@ export component FileDetailsDialog inherits Rectangle {
         // With a lying hinge the card keeps the window's 16 px margins and starts at the top, so a fold strip can grow
         // its rows downward without moving the card's top edge under the rule that measures those strips (E3). Without
         // one the card is centered in the window.
-        padding-left: root.card-start;
-        padding-right: 16px;
-        padding-top: 16px;
-        padding-bottom: 16px;
+        padding-left: root.card-start + root.left-inset;
+        padding-right: 16px + root.right-inset;
+        padding-top: 16px + root.top-inset;
+        padding-bottom: 16px + root.bottom-inset;
         alignment: root.lying-band ? LayoutAlignment.start : LayoutAlignment.center;
         cross-axis-alignment: center;
         card := Rectangle {
@@ -325,8 +330,8 @@ export component FileDetailsDialog inherits Rectangle {
                     height: header-row.preferred-height + header.shift;
                     band-top: root.band-top;
                     band-bottom: root.band-bottom;
-                    // The dialog's 16 px top padding puts the card's top edge here; only a lying fold moves its rows.
-                    row-top: 16px;
+                    // The dialog's top padding puts the card's top edge here; only a lying fold moves its rows.
+                    row-top: 16px + root.top-inset;
                     row-height: header-row.preferred-height;
                     text-inset: 20px;
                     text-height: header-title.preferred-height;
@@ -351,7 +356,7 @@ export component FileDetailsDialog inherits Rectangle {
                     band-top: root.band-top;
                     band-bottom: root.band-bottom;
                     // The list viewport starts below the header and moves whole below the band when the band crosses it.
-                    row-top: 16px + header.height;
+                    row-top: 16px + root.top-inset + header.height;
                     row-height: max(0px, root.card-area-height - header.height - footer-row.preferred-height);
                     text-inset: 0px;
                     text-height: max(0px, root.card-area-height - header.height - footer-row.preferred-height);
@@ -378,7 +383,7 @@ export component FileDetailsDialog inherits Rectangle {
                     band-top: root.band-top;
                     band-bottom: root.band-bottom;
                     // The short facts start below the header and all move below the band when it crosses them.
-                    row-top: 16px + header.height + short-body.content-y;
+                    row-top: 16px + root.top-inset + header.height + short-body.content-y;
                     row-height: short-content.preferred-height;
                     text-inset: 0px;
                     text-height: short-content.preferred-height;
@@ -409,7 +414,7 @@ export component FileDetailsDialog inherits Rectangle {
                     band-top: root.band-top;
                     band-bottom: root.band-bottom;
                     // The footer rests above the card's bottom edge, below the folding body.
-                    row-top: 16px + max(0px, root.card-area-height - footer-row.preferred-height);
+                    row-top: 16px + root.top-inset + max(0px, root.card-area-height - footer-row.preferred-height);
                     row-height: footer-row.preferred-height;
                     text-inset: 12px;
                     text-height: footer-row.preferred-height - 24px;
