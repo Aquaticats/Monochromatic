@@ -39,7 +39,7 @@ fn is_tab(byte: &u8) -> bool {
 }
 
 /// Whether one byte is the NUL that ends a `-z` record.
-fn is_nul(byte: &u8) -> bool {
+fn record_ends(byte: &u8) -> bool {
     return *byte == 0;
 }
 
@@ -49,7 +49,7 @@ fn is_nul(byte: &u8) -> bool {
 ///  `--stage -z` prints one record per stage,
 ///  and the resolved entry the pass staged is stage 0.
 fn stage_zero_oid(answer: &[u8]) -> Option<Vec<u8>> {
-    for record in answer.split(is_nul) {
+    for record in answer.split(record_ends) {
         let Some(tab) = record.iter().position(is_tab) else {
             continue;
         };
