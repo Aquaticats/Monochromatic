@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Five questions about the player's looks</title>
+<style>
+:root { color-scheme: light dark; --page: #fbfaff; --ink: #1f1f2a; --soft: #565666; --edge: #c9c8d6; --card: #ffffff; --pick: #455481; --wash: #e6eaff; font-family: system-ui, sans-serif; line-height: 1.5; }
+@media (prefers-color-scheme: dark) { :root { --page: #0e0f14; --ink: #ecebf4; --soft: #b6b5c5; --edge: #41414f; --card: #181922; --pick: #b7c4fa; --wash: #262c46; } }
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--page); }
+main { max-width: 60rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+h1 { font-size: 1.7rem; line-height: 1.2; margin: 0 0 .5rem; }
+h2 { font-size: 1.25rem; line-height: 1.25; margin: 0 0 .25rem; }
+p { margin: .25rem 0; max-width: 68ch; }
+.soft { color: var(--soft); }
+fieldset { border: 0; border-top: 1px solid var(--edge); margin: 2rem 0 0; padding: 1.5rem 0 0; min-width: 0; }
+legend { padding: 0; float: left; width: 100%; }
+legend + * { clear: both; }
+.options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; margin: 1rem 0; }
+label.option { display: block; border: 2px solid var(--edge); border-radius: 1rem; background: var(--card); padding: 1rem; cursor: pointer; }
+label.option:has(input:checked) { border-color: var(--pick); background: var(--wash); }
+label.option:has(input:focus-visible) { outline: 3px solid var(--pick); outline-offset: 3px; }
+.name { display: flex; align-items: center; gap: .6rem; font-weight: 650; min-height: 3rem; }
+.name input { width: 1.35rem; height: 1.35rem; flex: none; accent-color: var(--pick); }
+img { display: block; max-width: 100%; height: auto; margin: .5rem auto; border: 1px solid var(--edge); border-radius: .5rem; }
+dl { margin: .5rem 0 0; display: grid; grid-template-columns: auto 1fr; gap: .1rem .6rem; }
+dt { color: var(--soft); } dd { margin: 0; }
+textarea { width: 100%; min-height: 6rem; font: inherit; color: inherit; background: var(--card); border: 2px solid var(--edge); border-radius: .75rem; padding: .75rem; }
+button { font: inherit; font-weight: 650; min-height: 3rem; padding: .5rem 1.25rem; border-radius: 1.5rem; border: 2px solid var(--pick); color: var(--page); background: var(--pick); cursor: pointer; }
+button:focus-visible, textarea:focus-visible { outline: 3px solid var(--pick); outline-offset: 3px; }
+.end { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin-top: 1rem; }
+pre { white-space: pre-wrap; border: 1px solid var(--edge); border-radius: .75rem; padding: .75rem; background: var(--card); }
+</style>
+</head>
+<body>
+<main>
+<h1>Five questions about the player's looks</h1>
+<p>Android now draws its screens from the desktop's files. Where the two looked different, your earlier answers settled most of it. These five are left. Nothing waits for them tonight.</p>
+<p class="soft">Choose, press "Copy my answers" and paste them into the session. All names in the pictures are invented.</p>
+<form>
+<fieldset>
+<legend><h2>1. Lines between the alphabets in the letter strip</h2></legend>
+<p>The strip beside the folder names puts a line between Latin, Japanese, Cyrillic and so on. The two apps draw it differently.</p>
+<div class="options">
+<label class="option">
+<span class="name"><input type="radio" name="lines" value="Short and darker">Short and darker (Recommended)</span>
+<img src="what-the-two-apps-still-draw-differently/letters-lines-short.webp" alt="Letter strip with a short dark line under S and under the kanji" width="280">
+<span>As on the desktop today.</span>
+<dl><dt>Good</dt><dd>You see at once where one alphabet ends. The letters stay one column.</dd><dt>Bad</dt><dd>A little stronger on the page.</dd></dl>
+</label>
+<label class="option">
+<span class="name"><input type="radio" name="lines" value="Across the whole strip and light">Across the whole strip and light</span>
+<img src="what-the-two-apps-still-draw-differently/letters-lines-across.webp" alt="Letter strip with a light line across its whole width" width="280">
+<span>As on Android today.</span>
+<dl><dt>Good</dt><dd>Quieter, and the same gray as the line beside the strip.</dd><dt>Bad</dt><dd>Looks like table cells, and is easy to miss.</dd></dl>
+</label>
+</div>
+<p class="soft">My order: Short over across, because the line has one job, to show the change of alphabet, and the darker one does it better.</p>
+</fieldset>
+<fieldset>
+<legend><h2>2. The round button at the largest text size</h2></legend>
+<p>In a low window the player becomes a round button. You said 56 is enough, counted with 16 px letters. At 200 percent text the letters would need more room.</p>
+<div class="options">
+<label class="option">
+<span class="name"><input type="radio" name="round" value="Grows with the text">Grows with the text (Recommended)</span>
+<img src="what-the-two-apps-still-draw-differently/round-button-grows.webp" alt="Large round button with the letters H and N and two marks" width="200">
+<span>As on the desktop today: 56 at normal text, 92 at 200 percent.</span>
+<dl><dt>Good</dt><dd>Whoever needs large letters can read these too.</dd><dt>Bad</dt><dd>Covers more of the list, in a window that is already low.</dd></dl>
+</label>
+<label class="option">
+<span class="name"><input type="radio" name="round" value="Always 56">Always 56</span>
+<img src="what-the-two-apps-still-draw-differently/round-button-stays.webp" alt="Small round button with the letters H and N and two marks" width="200">
+<span>As on Android today.</span>
+<dl><dt>Good</dt><dd>Covers the least.</dd><dt>Bad</dt><dd>Its letters stay small for someone who set large text.</dd></dl>
+</label>
+</div>
+<p class="soft">My order: Growing over staying, because at normal text both are the same 56, and only people who asked for large text see a difference.</p>
+</fieldset>
+<fieldset>
+<legend><h2>3. The card of File details</h2></legend>
+<p>The card opens over the song list. This is only about its color and edge; letters and spacing follow the shared files either way. The pictures of the gray card leave out that the app dims the list behind it, as it does for both.</p>
+<div class="options">
+<label class="option">
+<span class="name"><input type="radio" name="details" value="White or black with a thin outline">White or black with a thin outline (Recommended)</span>
+<img src="what-the-two-apps-still-draw-differently/file-details-shared.webp" alt="File details in light and dark on a white and a black card with a thin outline" width="822" height="891">
+<span>As on the desktop today.</span>
+<dl><dt>Good</dt><dd>The same as the song menu it opens from, which you wanted white or black.</dd><dt>Bad</dt><dd>Less of a step between card and page.</dd></dl>
+</label>
+<label class="option">
+<span class="name"><input type="radio" name="details" value="Tinted gray">Tinted gray</span>
+<img src="what-the-two-apps-still-draw-differently/file-details-today.webp" alt="File details in light and dark on a gray card without an outline" width="822" height="891">
+<span>As on Android today.</span>
+<dl><dt>Good</dt><dd>Stands out from the page by its color.</dd><dt>Bad</dt><dd>A third surface color beside the page and the menu.</dd></dl>
+</label>
+</div>
+<p class="soft">My order: Plain over tinted, because you chose white or black for the menus for the same reason: the edge separates, not a fill.</p>
+</fieldset>
+<fieldset>
+<legend><h2>4. A tap on the words of a message</h2></legend>
+<p>A message such as &quot;Moved to trash&quot; lies over the song list for a few seconds. Its buttons work either way; this is about its words.</p>
+<div class="options">
+<label class="option">
+<span class="name"><input type="radio" name="tap" value="The tap stays on the message">The tap stays on the message (Recommended)</span>
+<span>As on the desktop today. Nothing happens.</span>
+<dl><dt>Good</dt><dd>You never start a song you cannot see.</dd><dt>Bad</dt><dd>You wait, or press the X, to reach the song under it.</dd></dl>
+</label>
+<label class="option">
+<span class="name"><input type="radio" name="tap" value="The tap goes to the song under it">The tap goes to the song under it</span>
+<span>As on Android today.</span>
+<dl><dt>Good</dt><dd>The list is never blocked.</dd><dt>Bad</dt><dd>A tap meant for the message can start a song hidden by it.</dd></dl>
+</label>
+</div>
+<p class="soft">My order: Staying over going through, because a wrong song that starts is worse than a wait of a few seconds.</p>
+</fieldset>
+<fieldset>
+<legend><h2>5. A release of our test desktop</h2></legend>
+<p>monochromatic-nested-wayland-session is a small program of ours that gives a test its own desktop. GitHub's machines need it to test typing with a keyboard in the player, and can only download it from a release. It would be listed publicly beside the player's releases.</p>
+<div class="options">
+<label class="option">
+<span class="name"><input type="radio" name="release" value="Yes, publish it">Yes, publish it (Recommended)</span>
+<span>A first release, marked as a program for tests.</span>
+<dl><dt>Good</dt><dd>The keyboard tests run at every push.</dd><dt>Bad</dt><dd>One more program listed under your name.</dd></dl>
+</label>
+<label class="option">
+<span class="name"><input type="radio" name="release" value="No">No</span>
+<span>It stays in the repository only.</span>
+<dl><dt>Good</dt><dd>Nothing new in public.</dd><dt>Bad</dt><dd>The keyboard tests run only on your computer and on rented machines.</dd></dl>
+</label>
+</div>
+<p class="soft">My order: Yes over no, because a check that runs by itself finds a broken keyboard before a release does.</p>
+</fieldset>
+<fieldset>
+<legend><h2>Anything else</h2></legend>
+<p><label for="more">What you see here that you would like otherwise, or a choice that is not on offer.</label></p>
+<textarea id="more"></textarea>
+<div class="end"><button type="button" id="copy">Copy my answers</button><span id="said" role="status"></span></div>
+<pre id="out" hidden></pre>
+</fieldset>
+</form>
+</main>
+<script>
+const titles = {"lines":"Lines between the alphabets in the letter strip","round":"The round button at the largest text size","details":"The card of File details","tap":"A tap on the words of a message","release":"A release of our test desktop"};
+document.getElementById('copy').addEventListener('click', async () => {
+  const form = new FormData(document.querySelector('form'));
+  const lines = Object.entries(titles).map(([id, title], i) => (i + 1) + '. ' + title + ': ' + (form.get(id) ?? 'no answer'));
+  const more = document.getElementById('more').value.trim();
+  if (more) lines.push('Anything else: ' + more);
+  const text = lines.join('\n');
+  const out = document.getElementById('out');
+  out.textContent = text;
+  out.hidden = false;
+  try { await navigator.clipboard.writeText(text); document.getElementById('said').textContent = 'Copied.'; }
+  catch { document.getElementById('said').textContent = 'Copying is blocked here. Take the text below.'; }
+});
+</script>
+</body>
+</html>
