@@ -120,6 +120,7 @@ internal fun wholeWindowSearch(
     /** Where the person typed, kept through a recreation. */
     val caret: SearchCaret = rememberSearchCaret(query)
     if (page != null) {
+        handToWindow { page.takeRowShape(content) }
         LaunchedEffect(page) {
             page.backStop.spokenName.setIfChanged(SEARCH_BACK_LABEL)
             page.clearStop.spokenName.setIfChanged(SEARCH_CLEAR_LABEL)

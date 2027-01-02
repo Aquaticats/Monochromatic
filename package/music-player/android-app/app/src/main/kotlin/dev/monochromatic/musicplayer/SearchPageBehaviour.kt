@@ -38,6 +38,7 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import dev.monochromatic.musicplayer.core.SEARCH_RESULT_VERTICAL_PADDING_DP
 import dev.monochromatic.musicplayer.core.SearchAnswer
 import dev.monochromatic.musicplayer.core.SearchResult
 import dev.monochromatic.musicplayer.core.SearchState
@@ -258,4 +259,21 @@ internal fun searchKeyMovesTheRing(
     }
     Focus.ringVisible.value = true
     return true
+}
+
+// What:     `fun SearchPageState.takeRowShape(content)` adds a function to the generated page's state. `setIfChanged`
+//           writes only a value that differs, so an unchanged page is not drawn again.
+// Why:      The page in its own frame and the page inside the generated window draw rows of the same height, and in a
+//           language read from the right both put the playing bar on that side.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function takeRowShape(page: SearchPageState, content: SearchPageContent): void { page.titleLineHeight = content.titleLineHeight; }
+// ```
+/** Gives the page the line heights, the padding and the reading direction of [content]. */
+internal fun SearchPageState.takeRowShape(content: SearchPageContent) {
+    titleLineHeight.setIfChanged(content.titleLineHeight)
+    folderLineHeight.setIfChanged(content.folderLineHeight)
+    rowVerticalPadding.setIfChanged(SEARCH_RESULT_VERTICAL_PADDING_DP)
+    rightToLeft.setIfChanged(content.rightToLeft)
 }
