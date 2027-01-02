@@ -1997,3 +1997,53 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(for_own_checks=["audio-decode/core-rust", "audio-file-facts/core-rust", "file-read-ahead/core-rust", "music-player/folder-rail", "music-player/license-notice-blocks", "music-player/paired-text", "music-player/play-queue", "music-player/play-session", "music-player/row-templates", "music-player/search-core", "music-player/sound-output-recovery", "music-player/theme-roles", "music-player/truepeak-core", "sound-engine/core-rust", "waiting-in-tests/core-rust"], files_of=["compose-from-slint/cli", "compose-from-slint/compose-support", "font/roboto-flex", "gradle/switch-library-sites", "music-player/desktop-app", "third-party-notices/core"], others=["//:file_LICENSE", "//:files_LICENSES"])
+check("check.types", "tsrs --ignoreConfig --noEmit --allowImportingTsExtensions --module nodenext --target esnext --types node bin/instrumented-runner.ts bin/instrumented-runner.unit.test.ts")
+check_script("check.clippy", r"""
+const { existsSync, readdirSync } = await import("node:fs")
+const { join } = await import("node:path")
+const { execFileSync } = await import("node:child_process")
+const sdk = process.env.ANDROID_HOME
+if (!sdk) {
+  throw new Error("ANDROID_HOME is unset; run `pants --no-pantsd run //:chromapm.install` at the repo root and start the run with the repository environment.")
+}
+const ndkDir = join(sdk, "ndk")
+const ndks = existsSync(ndkDir)
+  ? readdirSync(ndkDir).filter((entry) => existsSync(join(ndkDir, entry, "meta", "abis.json")))
+  : []
+if (ndks.length === 0) {
+  throw new Error(`No NDK under ${ndkDir}; run \`pants --no-pantsd export-codegen //:prepare.android\` once to install it.`)
+}
+const ndkHome = join(ndkDir, ndks.sort((left, right) => left.localeCompare(right, undefined, { numeric: true })).at(-1))
+const runAndroidClippy = (cargoArgs) => {
+  execFileSync(
+    "cargo",
+    ["ndk", "--target", "arm64-v8a", "--target", "x86_64", "--platform", "26", ...cargoArgs],
+    { stdio: "inherit", env: { ...process.env, ANDROID_NDK_HOME: ndkHome } },
+  )
+}
+
+const onGithubActions = process.env.GITHUB_ACTIONS === "true";
+const markerFile = "../app/build/android-app-rust-part-lint.clippy.txt";
+if (onGithubActions && existsSync(markerFile)) {
+  console.log("RUST PART CACHED: //package/music-player/android-app:lint.clippy");
+  process.exit(0);
+}
+runAndroidClippy(["clippy", "--release", "--all-targets", "--", "--deny", "warnings"]);
+if (onGithubActions) {
+const { mkdirSync, writeFileSync } = await import("node:fs");
+mkdirSync("../app/build", { recursive: true });
+writeFileSync("../app/build/android-app-rust-part-lint.clippy.txt", "lint.clippy");
+}
+""", workdir="/package/music-player/android-app/rust", sees=["RUSTUP_TOOLCHAIN", "ANDROID_HOME", "ANDROID_NDK_HOME", "ANDROID_SERIAL", "FORBIDDEN_STRINGS_RULES", "JAVA_HOME", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"])
+check_unit(sees=["RUSTUP_TOOLCHAIN", "ANDROID_HOME", "ANDROID_NDK_HOME", "ANDROID_SERIAL", "FORBIDDEN_STRINGS_RULES", "JAVA_HOME", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"])
+check("check.test.native", "sh -c 'cargo nextest run --locked --no-fail-fast'", sees=["RUSTUP_TOOLCHAIN", "ANDROID_HOME", "ANDROID_NDK_HOME", "ANDROID_SERIAL", "FORBIDDEN_STRINGS_RULES", "JAVA_HOME", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"], workdir="/package/music-player/android-app/rust")
+check("check.test.unit.app", "sh -c './gradlew :app:testDebugUnitTest --no-daemon --console=plain'", sees=["RUSTUP_TOOLCHAIN", "ANDROID_HOME", "ANDROID_NDK_HOME", "ANDROID_SERIAL", "FORBIDDEN_STRINGS_RULES", "JAVA_HOME", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"])
+check("check.lint.android", "sh -c './gradlew :app:lintDebug --no-daemon --console=plain'", sees=["RUSTUP_TOOLCHAIN", "ANDROID_HOME", "ANDROID_NDK_HOME", "ANDROID_SERIAL", "FORBIDDEN_STRINGS_RULES", "JAVA_HOME", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"])
+check("check.lint.detekt", "sh -c '../../linter/kotlin/gradlew --project-dir ../../linter/kotlin detektCheck -PdetektInput=../../music-player/android-app/app/src --no-daemon --console=plain'", sees=["RUSTUP_TOOLCHAIN", "ANDROID_HOME", "ANDROID_NDK_HOME", "ANDROID_SERIAL", "FORBIDDEN_STRINGS_RULES", "JAVA_HOME", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"])
+check("check.uniffi-bindgen.clippy", "nice cargo clippy --locked --all-targets -- --deny warnings", workdir="./uniffi-bindgen")
+check("check.uniffi-bindgen.rustfmt", "cargo fmt --check", workdir="./uniffi-bindgen")
+check_repository_lint(needs=["//package/linter/monochromatic-lint-closure:driver"])

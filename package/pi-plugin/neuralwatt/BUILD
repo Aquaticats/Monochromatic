@@ -2983,3 +2983,19 @@ adhoc_tool(
     tags=["manual"],
     log_output=True,
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(packages=["agent-harness-shared/neuralwatt-listing", "caught-value/core", "env-local-json/core", "logger/core", "ownership-marker/foreign-borrowed", "pi-shared/model-pool"], for_own_checks=["config/rolldown", "config/typescript", "pi-shared/extension-verification", "test-harness/core"], files_of=["cachyos-image/core", "container-limit/core", "shell-argument/core", "test-harness/core-matrix", "type-guard/core"], others=["//:sandbox_deps_manifest", "//:sandbox_root_inputs", "//:sandbox_setup", "//:sandbox_tools"])
+check_types(needs=[":build", "//package/agent-harness-shared/neuralwatt-listing:check.listing-recording"])
+check_oxlint(needs=[":build"])
+check_unit(needs=[":build"])
+check("check.verify.extension", "node src/verify-extension.ts", needs=[":build", ":generated_agent-harness-shared_neuralwatt-listing_and_dist_final_node_after_build"])
+check_script("check.check.pi-default-limits", r"""
+const { existsSync } = await import('node:fs')
+if (!existsSync('src/generated/pi-default-limits.ts')) {
+  process.stderr.write('This checkout has no generated Pi default pair: the build writes it from the installed Pi and Git ignores it. Run `pants --no-pantsd export-codegen //package/pi-plugin/neuralwatt:generate.pi-default-limits` (the build runs it) to write it.\n')
+  process.exitCode = 1
+}
+""", needs=[":build"])
+check_repository_lint()

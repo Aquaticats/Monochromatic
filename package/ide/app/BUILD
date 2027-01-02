@@ -4194,3 +4194,651 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(for_own_checks=["nested-wayland-session/starting-a-program-in-a-test-rust", "speed-comparison-in-turns/core-rust", "test-harness/empty-home-rust"])
+check_types(needs=[":build", ":runtime", ":notices"])
+check_oxlint(needs=[":build"])
+check_script("check.clippy", """
+const { execFileSync } = await import('node:child_process')
+const { ciJobRunsWithoutAContainer } = await import((await import('node:path')).resolve('bin/ci-job-runs-without-a-container.ts'))
+// A CI job that runs this package's tasks on the machine itself runs Clippy there and skips the container image.
+const host = ciJobRunsWithoutAContainer({ environment: process.env })
+let runCargo = undefined
+if (!host) {
+  // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
+  const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
+  const containerLimits = containerBounds()
+  console.error(containerLimits.summary)
+  // IDE_RELEASE=1 selects the Ubuntu 24.04 release image that shipped binaries are compiled in (Containerfile.release).
+  const release = process.env.IDE_RELEASE === '1'
+  const image = release ? 'localhost/monochromatic/ide-release' : 'localhost/monochromatic/ide'
+  // containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
+  const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
+  containerImageBuild({ image, containerfile: release ? 'Containerfile.release' : 'Containerfile', buildArguments: await (await import(process.getBuiltinModule('node:path').resolve('bin/image-build-arguments.ts'))).ideImageBuildArguments({ release }), boundingFlags: containerLimits.imageBuildArguments })
+  // The repository-root clippy.toml holds the fleet-wide disallowed-methods ban that [lints.clippy] only activates.
+  // It is mounted read-only outside /work and named by CLIPPY_CONF_DIR: a mount over /work/clippy.toml would leave an
+  // empty clippy.toml in the package directory on the host. Host clippy finds the file in an ancestor directory.
+  const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../../../clippy.toml')
+  // The repository-root rustfmt.toml decides the layout of every crate. rustfmt searches upward from each source file in
+  // /work, so it is mounted read-only at /rustfmt.toml, the same file the host reads; a mount over /work/rustfmt.toml would
+  // leave an empty file in the package directory on the host.
+  const rootRustfmtConfig = (await import('node:path')).resolve(process.cwd(), '../../../rustfmt.toml')
+  // The bounded podman argv, the read-only root clippy and rustfmt configs, and the GPU device arguments live in
+  // bin/run-bounded.ts, so a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
+  const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
+  ;({ runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig, rootRustfmtConfig }))
+}
+if (host) {
+  // The job's cargo settings put the build folder below Cargo's home; the runtime and notices tasks wrote target files here.
+  execFileSync('cargo', ['clippy', '--all-targets', '--', '--deny', 'warnings'], { stdio: 'inherit', env: { ...process.env, CARGO_BUILD_BUILD_DIR: (await import('node:path')).resolve('target') } })
+} else {
+  await runCargo({ args: ['clippy', '--all-targets', '--', '--deny', 'warnings'] })
+}
+""", needs=[":runtime", ":notices"], sees=["CI", "RUN_WITHOUT_A_CONTAINER"])
+check_rustfmt()
+check_script("check.inspect.no-software-renderer", """
+const { execFileSync } = await import('node:child_process')
+// Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
+const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
+const containerLimits = containerBounds()
+console.error(containerLimits.summary)
+// IDE_RELEASE=1 selects the Ubuntu 24.04 release image that shipped binaries are compiled in (Containerfile.release).
+const release = process.env.IDE_RELEASE === '1'
+const image = release ? 'localhost/monochromatic/ide-release' : 'localhost/monochromatic/ide'
+// containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
+const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
+containerImageBuild({ image, containerfile: release ? 'Containerfile.release' : 'Containerfile', buildArguments: await (await import(process.getBuiltinModule('node:path').resolve('bin/image-build-arguments.ts'))).ideImageBuildArguments({ release }), boundingFlags: containerLimits.imageBuildArguments })
+// The repository-root clippy.toml holds the fleet-wide disallowed-methods ban that [lints.clippy] only activates.
+// It is mounted read-only outside /work and named by CLIPPY_CONF_DIR: a mount over /work/clippy.toml would leave an
+// empty clippy.toml in the package directory on the host. Host clippy finds the file in an ancestor directory.
+const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../../../clippy.toml')
+// The repository-root rustfmt.toml decides the layout of every crate. rustfmt searches upward from each source file in
+// /work, so it is mounted read-only at /rustfmt.toml, the same file the host reads; a mount over /work/rustfmt.toml would
+// leave an empty file in the package directory on the host.
+const rootRustfmtConfig = (await import('node:path')).resolve(process.cwd(), '../../../rustfmt.toml')
+// The bounded podman argv, the read-only root clippy and rustfmt configs, and the GPU device arguments live in
+// bin/run-bounded.ts, so a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
+const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
+const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig, rootRustfmtConfig })
+
+// The inverted tree of the CPU renderer over every edge kind that reaches a compiled binary, for one release target.
+// A package that is not in the build graph at all makes cargo print "nothing to print" to stderr and nothing to stdout.
+// The checks run offline (--frozen); `online` is the index pass below, which uses --locked and the network instead.
+// Both Linux release targets are checked on every host: `cargo tree --target` reads the lock file and the manifests of
+// the crates, so the aarch64 graph can be checked on an x86_64 host and the other way round (platform-specific
+// dependencies differ per target, so a renderer that only one target pulls in is still seen).
+const releaseTargets = ['x86_64-unknown-linux-gnu', 'aarch64-unknown-linux-gnu']
+const invertedTree = async (features, { online = false, target = releaseTargets[0] } = {}) => await runCargo({ args: ['tree', online ? '--locked' : '--frozen', '--edges', 'normal,dev,no-proc-macro', '--target', target, '--invert', 'i-slint-renderer-software', ...features], ...{ network: online, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] } })
+// A cargo volume that is new (a CI runner, a fresh clone) holds registry index entries only for what the `fetch` task
+// resolved. The slint/mcp positive control below resolves crates that no build of this package uses (async-net, for
+// one), and --frozen cannot download their index entries: on a fresh volume it stopped with "no matching package named
+// `async-net` found" (release workflow run 39832705367). One pass per request with the network on and --locked, which
+// reads the same lock file and writes nothing, fills those entries; the checks below still run offline. Without a
+// network the pass reports why it was skipped, and the checks use whatever the volume already holds.
+for (const features of [['--all-features'], ['--features', 'slint/renderer-software'], ['--features', 'slint/mcp']]) {
+  try { await invertedTree(features, { online: true }) } catch (error) { console.error('Index pass for ' + features.join(' ') + ' skipped: ' + String(error.message).split(String.fromCharCode(10))[0]) }
+}
+for (const target of releaseTargets) {
+  // --all-features turns on every feature the package defines, so a feature added later that reaches the renderer is seen.
+  const tree = await invertedTree(['--all-features'], { target })
+  if (tree.trim() !== '') { throw new Error('Slint software renderer is linked for ' + target + ':' + String.fromCharCode(10) + tree) }
+  // Positive controls: each request below must reach the renderer for this target, or the empty tree above proves
+  // nothing. The second is Slint's MCP server, whose screenshots use the software renderer and which this package no
+  // longer builds.
+  for (const feature of ['slint/renderer-software', 'slint/mcp']) {
+    if ((await invertedTree(['--features', feature], { target })).trim() === '') { throw new Error('The positive control --features ' + feature + ' did not reach the software renderer for ' + target + ', so this check cannot see it') }
+  }
+}
+console.log('Slint software renderer is not linked into any build of this package for ' + releaseTargets.join(' and ') + '; --features slint/renderer-software and slint/mcp do reach it for each')
+""", needs=[":build"], sees=["IDE_CONTAINER_CPUS", "IDE_CONTAINER_MEMORY", "IDE_RELEASE", "CI"])
+check("check.test", "node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiZmlsdGVyIiwidmFyaWFkaWMiOmZhbHNlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwiLS1pbnB1dC10eXBlPW1vZHVsZS10eXBlc2NyaXB0IiwiLWUiLCJjb25zdCB7IGV4ZWNGaWxlU3luYyB9ID0gYXdhaXQgaW1wb3J0KCdub2RlOmNoaWxkX3Byb2Nlc3MnKVxuLy8gQSBDSSBqb2IgdGhhdCBydW5zIHRoaXMgcGFja2FnZSdzIHRhc2tzIG9uIHRoZSBtYWNoaW5lIGl0c2VsZiB1c2VzIHRoZSBtYWNoaW5lJ3MgcmVsZWFzZSBidWlsZCB0aGUgd2luZG93IHRlc3Qgc3RhcnRzLCB3aXRoIHRoZSBzYW1lIGZlYXR1cmVzIGFuZCBpbiB0aGUgc2FtZSBwbGFjZS5cbmNvbnN0IHsgY2lKb2JSdW5zV2l0aG91dEFDb250YWluZXIgfSA9IGF3YWl0IGltcG9ydCgoYXdhaXQgaW1wb3J0KCdub2RlOnBhdGgnKSkucmVzb2x2ZSgnYmluL2NpLWpvYi1ydW5zLXdpdGhvdXQtYS1jb250YWluZXIudHMnKSlcbmNvbnN0IGhvc3QgPSBjaUpvYlJ1bnNXaXRob3V0QUNvbnRhaW5lcih7IGVudmlyb25tZW50OiBwcm9jZXNzLmVudiB9KVxuaWYgKGhvc3QpIHtcbiAgY29uc3QgeyByZWFkZGlyU3luYyB9ID0gYXdhaXQgaW1wb3J0KCdub2RlOmZzJylcbiAgY29uc3QgeyByZXNvbHZlIH0gPSBhd2FpdCBpbXBvcnQoJ25vZGU6cGF0aCcpXG4gIC8vIFRoZSBHVUktZ2F0ZWQgY2xpX3Byb2Nlc3MgdGVzdHMgcnVuIGluIHRlc3QuY2xpOyBrZWVwaW5nIHRoYXQgZmlsZSBvdXQgbGVhdmVzIHRoZSBzYW1lIGxpYnJhcnkgYW5kIGludGVncmF0aW9uIHRlc3RzIGFzIHRoZSBkZXYgcnVuLlxuICBjb25zdCB0ZXN0TmFtZXMgPSByZWFkZGlyU3luYygndGVzdHMnLCB7IHdpdGhGaWxlVHlwZXM6IHRydWUgfSlcbiAgICAuZmlsdGVyKGVudHJ5ID0+IGVudHJ5LmlzRmlsZSgpICYmIGVudHJ5Lm5hbWUuZW5kc1dpdGgoJy5ycycpICYmIGVudHJ5Lm5hbWUgIT09ICdjbGlfcHJvY2Vzcy5ycycpXG4gICAgLm1hcChlbnRyeSA9PiBlbnRyeS5uYW1lLnNsaWNlKDAsIC0zKSlcbiAgLy8gQSBmaWx0ZXJlZCBydW4ga2VlcHMgZ29pbmcgYWZ0ZXIgYSBmYWlsdXJlIHNvIHRoYXQgZXZlcnkgc2VsZWN0ZWQgdGVzdCByZXBvcnRzLCBhcyB0aGUgbmF0aXZlIHRhc2sgZG9lcy5cbiAgY29uc3QgZmlsdGVyID0gcHJvY2Vzcy5lbnYudXNhZ2VfZmlsdGVyID8gWyctLW5vLWZhaWwtZmFzdCcsICctLWZpbHRlci1leHByJywgcHJvY2Vzcy5lbnYudXNhZ2VfZmlsdGVyLCAnLS1uby10ZXN0cz1wYXNzJ10gOiBbXVxuICBjb25zdCBlbnYgPSB7XG4gICAgLi4ucHJvY2Vzcy5lbnYsXG4gICAgQ0FSR09fQlVJTERfQlVJTERfRElSOiByZXNvbHZlKCd0YXJnZXQnKSxcbiAgICBIRUxJWF9SVU5USU1FOiByZXNvbHZlKCd0YXJnZXQvZGVidWcvcnVudGltZScpLFxuICB9XG4gIGV4ZWNGaWxlU3luYygnY2FyZ28nLCBbXG4gICAgJ25leHRlc3QnLCAncnVuJywgJy0tcmVsZWFzZScsICctLWZlYXR1cmVzJywgJ2NwdS12dWxrYW4tZm9yLXRlc3RzJywgJy0tbGliJyxcbiAgICAuLi50ZXN0TmFtZXMuZmxhdE1hcChuYW1lID0+IFsnLS10ZXN0JywgbmFtZV0pLFxuICAgIC4uLmZpbHRlcixcbiAgXSwgeyBzdGRpbzogJ2luaGVyaXQnLCBlbnYgfSlcbiAgLy8gVGhlIHByb2dyYW0ncyBvd24gdGVzdHMga2VlcCBkZWJ1Z19hc3NlcnRpb25zLW9ubHkgc3RhdGUgYW5kIFNsaW50IGVsZW1lbnQgbmFtZXMsIHNvIHRoZXkgcnVuIGluIHRoZSB0ZXN0IHByb2ZpbGUgb24gTWVzYSdzIHByb2Nlc3Nvci1kcmF3biBWdWxrYW4gYWRhcHRlcjsgbm9uZSBuZWVkcyBhIGdyYXBoaWNzIGNhcmQuXG4gIC8vIFRoZSByZWxlYXNlIGJ1aWxkIGFib3ZlIGlzIHRoZSBvbmUgdGVzdC53YXlsYW5kIHJldXNlczsgdGhlIHRlc3QgcHJvZmlsZSdzIGRlcGVuZGVuY2llcyBkbyBub3Qgc2hhcmUgaXQuXG4gIGNvbnN0IHByb2dyYW1UZXN0RW52ID0geyAuLi5lbnYsIFNMSU5UX0VNSVRfREVCVUdfSU5GTzogJzEnIH1cbiAgLy8gTGFuZ3VhZ2UgbmF2aWdhdGlvbiB0ZXN0cyBzdGFydCB0aGUgc2NyaXB0ZWQgbGFuZ3VhZ2Ugc2VydmVyIGZyb20gYmVzaWRlIHRoZSB0ZXN0IGJpbmFyeS5cbiAgZXhlY0ZpbGVTeW5jKCdjYXJnbycsIFsnYnVpbGQnLCAnLS1mZWF0dXJlcycsICdjcHUtdnVsa2FuLWZvci10ZXN0cycsICctLWJpbicsICdpZGUtc2NyaXB0ZWQtbHNwJ10sIHsgc3RkaW86ICdpbmhlcml0JywgZW52OiBwcm9ncmFtVGVzdEVudiB9KVxuICBleGVjRmlsZVN5bmMoJ2NhcmdvJywgW1xuICAgICduZXh0ZXN0JywgJ3J1bicsICctLWZlYXR1cmVzJywgJ2NwdS12dWxrYW4tZm9yLXRlc3RzJywgJy0tYmluJywgJ21vbm9jaHJvbWF0aWMtaWRlJyxcbiAgICAuLi5maWx0ZXIsXG4gIF0sIHsgc3RkaW86ICdpbmhlcml0JywgZW52OiBwcm9ncmFtVGVzdEVudiB9KVxufSBlbHNlIHtcbiAgLy8gTm9kZSBzdHJpcHMgdGhlIHR5cGVzIG9mIHRoZSBzaGFyZWQgYm91bmQgbW9kdWxlOyB0aGUgaW1wb3J0IG5hbWVzIGFuIGFic29sdXRlIHBhdGggYmVjYXVzZSB0aGUgdGFzayBydW5zIGZyb20gLWUuXG4gIGNvbnN0IHsgY29udGFpbmVyQm91bmRzIH0gPSBhd2FpdCBpbXBvcnQoKGF3YWl0IGltcG9ydCgnbm9kZTpwYXRoJykpLnJlc29sdmUoJ2Jpbi9jb250YWluZXItYm91bmRzLnRzJykpXG4gIGNvbnN0IGNvbnRhaW5lckxpbWl0cyA9IGNvbnRhaW5lckJvdW5kcygpXG4gIGNvbnNvbGUuZXJyb3IoY29udGFpbmVyTGltaXRzLnN1bW1hcnkpXG4gIC8vIElERV9SRUxFQVNFPTEgc2VsZWN0cyB0aGUgVWJ1bnR1IDI0LjA0IHJlbGVhc2UgaW1hZ2UgdGhhdCBzaGlwcGVkIGJpbmFyaWVzIGFyZSBjb21waWxlZCBpbiAoQ29udGFpbmVyZmlsZS5yZWxlYXNlKS5cbiAgY29uc3QgcmVsZWFzZSA9IHByb2Nlc3MuZW52LklERV9SRUxFQVNFID09PSAnMSdcbiAgY29uc3QgaW1hZ2UgPSByZWxlYXNlID8gJ2xvY2FsaG9zdC9tb25vY2hyb21hdGljL2lkZS1yZWxlYXNlJyA6ICdsb2NhbGhvc3QvbW9ub2Nocm9tYXRpYy9pZGUnXG4gIC8vIGNvbnRhaW5lckltYWdlQnVpbGQgYnVpbGRzIHRoZSBpbWFnZSB3aGVuIGl0IGlzIG1pc3Npbmcgb3Igd2FzIGJ1aWx0IGZyb20gb3RoZXIgYnVpbGQgYXJndW1lbnRzIHRoYW4gdGhlc2UgKHRoZSBkaWdlc3QgcmlkZXMgb24gdGhlIGltYWdlIGFzIGEgbGFiZWwgYW5kIGFsc28gY292ZXJzIHRoZSBsb2NhbCBpbWFnZXMgaW4gYmFzZUltYWdlcyksIHNvIGFuIGltYWdlIG5ldmVyIG91dGxpdmVzIHRoZSBsb2NrIHJvdyBpdCB3YXMgYnVpbHQgZnJvbTsgZm9yY2UgYnVpbGRzIHJlZ2FyZGxlc3MsIGJvdW5kaW5nRmxhZ3MgbGltaXQgdGhlIGJ1aWxkIHdpdGhvdXQgZW50ZXJpbmcgdGhlIGRpZ2VzdC5cbiAgY29uc3QgY29udGFpbmVySW1hZ2VCdWlsZCA9ICh7IGltYWdlLCBjb250YWluZXJmaWxlLCBidWlsZEFyZ3VtZW50cywgZm9yY2UgPSBmYWxzZSwgYmFzZUltYWdlcyA9IFtdLCBib3VuZGluZ0ZsYWdzID0gW10gfSkgPT4gZXhlY0ZpbGVTeW5jKCdub2RlJywgW3Byb2Nlc3MuZ2V0QnVpbHRpbk1vZHVsZSgnbm9kZTpwYXRoJykucmVzb2x2ZShwcm9jZXNzLmN3ZCgpLCAnLi4vLi4vdGVzdC1oYXJuZXNzL2NvcmUtbWF0cml4L3NyYy9iaW4vY29udGFpbmVyLWltYWdlLWJ1aWxkLWlmLWlucHV0cy1jaGFuZ2VkLnRzJyksICctLWltYWdlJywgaW1hZ2UsICctLWNvbnRhaW5lcmZpbGUnLCBjb250YWluZXJmaWxlLCAuLi4oZm9yY2UgPyBbJy0tZm9yY2UnXSA6IFtdKSwgLi4uYmFzZUltYWdlcy5mbGF0TWFwKChiYXNlSW1hZ2UpID0+IFsnLS1iYXNlLWltYWdlJywgYmFzZUltYWdlXSksIC4uLmJvdW5kaW5nRmxhZ3MubWFwKChmbGFnKSA9PiAnLS1ib3VuZGluZy1mbGFnPScgKyBmbGFnKSwgJy0tJywgLi4uYnVpbGRBcmd1bWVudHNdLCB7IHN0ZGlvOiAnaW5oZXJpdCcgfSlcbiAgY29udGFpbmVySW1hZ2VCdWlsZCh7IGltYWdlLCBjb250YWluZXJmaWxlOiByZWxlYXNlID8gJ0NvbnRhaW5lcmZpbGUucmVsZWFzZScgOiAnQ29udGFpbmVyZmlsZScsIGJ1aWxkQXJndW1lbnRzOiBhd2FpdCAoYXdhaXQgaW1wb3J0KHByb2Nlc3MuZ2V0QnVpbHRpbk1vZHVsZSgnbm9kZTpwYXRoJykucmVzb2x2ZSgnYmluL2ltYWdlLWJ1aWxkLWFyZ3VtZW50cy50cycpKSkuaWRlSW1hZ2VCdWlsZEFyZ3VtZW50cyh7IHJlbGVhc2UgfSksIGJvdW5kaW5nRmxhZ3M6IGNvbnRhaW5lckxpbWl0cy5pbWFnZUJ1aWxkQXJndW1lbnRzIH0pXG4gIC8vIFRoZSByZXBvc2l0b3J5LXJvb3QgY2xpcHB5LnRvbWwgaG9sZHMgdGhlIGZsZWV0LXdpZGUgZGlzYWxsb3dlZC1tZXRob2RzIGJhbiB0aGF0IFtsaW50cy5jbGlwcHldIG9ubHkgYWN0aXZhdGVzLlxuICAvLyBJdCBpcyBtb3VudGVkIHJlYWQtb25seSBvdXRzaWRlIC93b3JrIGFuZCBuYW1lZCBieSBDTElQUFlfQ09ORl9ESVI6IGEgbW91bnQgb3ZlciAvd29yay9jbGlwcHkudG9tbCB3b3VsZCBsZWF2ZSBhblxuICAvLyBlbXB0eSBjbGlwcHkudG9tbCBpbiB0aGUgcGFja2FnZSBkaXJlY3Rvcnkgb24gdGhlIGhvc3QuIEhvc3QgY2xpcHB5IGZpbmRzIHRoZSBmaWxlIGluIGFuIGFuY2VzdG9yIGRpcmVjdG9yeS5cbiAgY29uc3Qgcm9vdENsaXBweUNvbmZpZyA9IChhd2FpdCBpbXBvcnQoJ25vZGU6cGF0aCcpKS5yZXNvbHZlKHByb2Nlc3MuY3dkKCksICcuLi8uLi8uLi9jbGlwcHkudG9tbCcpXG4gIC8vIFRoZSByZXBvc2l0b3J5LXJvb3QgcnVzdGZtdC50b21sIGRlY2lkZXMgdGhlIGxheW91dCBvZiBldmVyeSBjcmF0ZS4gcnVzdGZtdCBzZWFyY2hlcyB1cHdhcmQgZnJvbSBlYWNoIHNvdXJjZSBmaWxlIGluXG4gIC8vIC93b3JrLCBzbyBpdCBpcyBtb3VudGVkIHJlYWQtb25seSBhdCAvcnVzdGZtdC50b21sLCB0aGUgc2FtZSBmaWxlIHRoZSBob3N0IHJlYWRzOyBhIG1vdW50IG92ZXIgL3dvcmsvcnVzdGZtdC50b21sIHdvdWxkXG4gIC8vIGxlYXZlIGFuIGVtcHR5IGZpbGUgaW4gdGhlIHBhY2thZ2UgZGlyZWN0b3J5IG9uIHRoZSBob3N0LlxuICBjb25zdCByb290UnVzdGZtdENvbmZpZyA9IChhd2FpdCBpbXBvcnQoJ25vZGU6cGF0aCcpKS5yZXNvbHZlKHByb2Nlc3MuY3dkKCksICcuLi8uLi8uLi9ydXN0Zm10LnRvbWwnKVxuICAvLyBUaGUgYm91bmRlZCBwb2RtYW4gYXJndiwgdGhlIHJlYWQtb25seSByb290IGNsaXBweSBhbmQgcnVzdGZtdCBjb25maWdzLCBhbmQgdGhlIEdQVSBkZXZpY2UgYXJndW1lbnRzIGxpdmUgaW5cbiAgLy8gYmluL3J1bi1ib3VuZGVkLnRzLCBzbyBhIG1vdW50LCBlbnYsIG9yIGxpbWl0IGNoYW5nZSBpcyBtYWRlIG9uY2UgdGhlcmUgKGNoZWNrZWQgYnkgcnVuLWJvdW5kZWQudGVzdC50cykuXG4gIGNvbnN0IHsgY3JlYXRlUnVuQm91bmRlZCB9ID0gYXdhaXQgaW1wb3J0KChhd2FpdCBpbXBvcnQoJ25vZGU6cGF0aCcpKS5yZXNvbHZlKCdiaW4vcnVuLWJvdW5kZWQudHMnKSlcbiAgY29uc3QgeyBydW5Cb3VuZGVkLCBydW5DYXJnbyB9ID0gY3JlYXRlUnVuQm91bmRlZCh7IGltYWdlLCBjb250YWluZXJMaW1pdHMsIHJvb3RDbGlwcHlDb25maWcsIHJvb3RSdXN0Zm10Q29uZmlnIH0pXG5cbiAgLy8gQSBmaWx0ZXJlZCBydW4ga2VlcHMgZ29pbmcgYWZ0ZXIgYSBmYWlsdXJlIHNvIHRoYXQgZXZlcnkgc2VsZWN0ZWQgdGVzdCByZXBvcnRzLCBhcyB0aGUgbmF0aXZlIHRhc2sgZG9lcy5cbiAgY29uc3QgZmlsdGVyID0gcHJvY2Vzcy5lbnYudXNhZ2VfZmlsdGVyID8gWyctLW5vLWZhaWwtZmFzdCcsICctLWZpbHRlci1leHByJywgcHJvY2Vzcy5lbnYudXNhZ2VfZmlsdGVyXSA6IFtdXG4gIGF3YWl0IHJ1bkNhcmdvKHsgYXJnczogWyduZXh0ZXN0JywgJ3J1bicsICctLW5vLWRlZmF1bHQtZmVhdHVyZXMnLCAnLS1saWInLCAnLS10ZXN0cycsIC4uLmZpbHRlcl0gfSlcbn1cbiJd \"$@\"", needs=[":build", ":runtime", ":notices"])
+check_script("check.test.wrap", """
+const { execFileSync } = await import('node:child_process')
+// Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
+const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
+const containerLimits = containerBounds()
+console.error(containerLimits.summary)
+// IDE_RELEASE=1 selects the Ubuntu 24.04 release image that shipped binaries are compiled in (Containerfile.release).
+const release = process.env.IDE_RELEASE === '1'
+const image = release ? 'localhost/monochromatic/ide-release' : 'localhost/monochromatic/ide'
+// containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
+const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
+containerImageBuild({ image, containerfile: release ? 'Containerfile.release' : 'Containerfile', buildArguments: await (await import(process.getBuiltinModule('node:path').resolve('bin/image-build-arguments.ts'))).ideImageBuildArguments({ release }), boundingFlags: containerLimits.imageBuildArguments })
+// The repository-root clippy.toml holds the fleet-wide disallowed-methods ban that [lints.clippy] only activates.
+// It is mounted read-only outside /work and named by CLIPPY_CONF_DIR: a mount over /work/clippy.toml would leave an
+// empty clippy.toml in the package directory on the host. Host clippy finds the file in an ancestor directory.
+const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../../../clippy.toml')
+// The repository-root rustfmt.toml decides the layout of every crate. rustfmt searches upward from each source file in
+// /work, so it is mounted read-only at /rustfmt.toml, the same file the host reads; a mount over /work/rustfmt.toml would
+// leave an empty file in the package directory on the host.
+const rootRustfmtConfig = (await import('node:path')).resolve(process.cwd(), '../../../rustfmt.toml')
+// The bounded podman argv, the read-only root clippy and rustfmt configs, and the GPU device arguments live in
+// bin/run-bounded.ts, so a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
+const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
+const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig, rootRustfmtConfig })
+
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--lib', 'wrap::'] })
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--test', 'wrap', '--test', 'wrap_rows', '--test', 'row_map', '--test', 'wrap_keys', '--test', 'vertical_motion'] })
+""", needs=[":build"], sees=["CI"], at_night=True)
+check_script("check.test.minimap", """
+const { execFileSync } = await import('node:child_process')
+// Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
+const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
+const containerLimits = containerBounds()
+console.error(containerLimits.summary)
+// IDE_RELEASE=1 selects the Ubuntu 24.04 release image that shipped binaries are compiled in (Containerfile.release).
+const release = process.env.IDE_RELEASE === '1'
+const image = release ? 'localhost/monochromatic/ide-release' : 'localhost/monochromatic/ide'
+// containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
+const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
+containerImageBuild({ image, containerfile: release ? 'Containerfile.release' : 'Containerfile', buildArguments: await (await import(process.getBuiltinModule('node:path').resolve('bin/image-build-arguments.ts'))).ideImageBuildArguments({ release }), boundingFlags: containerLimits.imageBuildArguments })
+// The repository-root clippy.toml holds the fleet-wide disallowed-methods ban that [lints.clippy] only activates.
+// It is mounted read-only outside /work and named by CLIPPY_CONF_DIR: a mount over /work/clippy.toml would leave an
+// empty clippy.toml in the package directory on the host. Host clippy finds the file in an ancestor directory.
+const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../../../clippy.toml')
+// The repository-root rustfmt.toml decides the layout of every crate. rustfmt searches upward from each source file in
+// /work, so it is mounted read-only at /rustfmt.toml, the same file the host reads; a mount over /work/rustfmt.toml would
+// leave an empty file in the package directory on the host.
+const rootRustfmtConfig = (await import('node:path')).resolve(process.cwd(), '../../../rustfmt.toml')
+// The bounded podman argv, the read-only root clippy and rustfmt configs, and the GPU device arguments live in
+// bin/run-bounded.ts, so a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
+const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
+const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig, rootRustfmtConfig })
+
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--test', 'minimap', '--test', 'minimap_scene'] })
+""", needs=[":build"], sees=["CI"], at_night=True)
+check_script("check.test.fonts", """
+const { execFileSync } = await import('node:child_process')
+// Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
+const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
+const containerLimits = containerBounds()
+console.error(containerLimits.summary)
+// IDE_RELEASE=1 selects the Ubuntu 24.04 release image that shipped binaries are compiled in (Containerfile.release).
+const release = process.env.IDE_RELEASE === '1'
+const image = release ? 'localhost/monochromatic/ide-release' : 'localhost/monochromatic/ide'
+// containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
+const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
+containerImageBuild({ image, containerfile: release ? 'Containerfile.release' : 'Containerfile', buildArguments: await (await import(process.getBuiltinModule('node:path').resolve('bin/image-build-arguments.ts'))).ideImageBuildArguments({ release }), boundingFlags: containerLimits.imageBuildArguments })
+// The repository-root clippy.toml holds the fleet-wide disallowed-methods ban that [lints.clippy] only activates.
+// It is mounted read-only outside /work and named by CLIPPY_CONF_DIR: a mount over /work/clippy.toml would leave an
+// empty clippy.toml in the package directory on the host. Host clippy finds the file in an ancestor directory.
+const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../../../clippy.toml')
+// The repository-root rustfmt.toml decides the layout of every crate. rustfmt searches upward from each source file in
+// /work, so it is mounted read-only at /rustfmt.toml, the same file the host reads; a mount over /work/rustfmt.toml would
+// leave an empty file in the package directory on the host.
+const rootRustfmtConfig = (await import('node:path')).resolve(process.cwd(), '../../../rustfmt.toml')
+// The bounded podman argv, the read-only root clippy and rustfmt configs, and the GPU device arguments live in
+// bin/run-bounded.ts, so a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
+const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
+const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig, rootRustfmtConfig })
+
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--lib', '--test', 'font_features', '--test', 'inter_features', '--test', 'variable_fonts', '--no-capture'] })
+""", needs=[":build"], sees=["CI"], at_night=True)
+check_script("check.test.search", """
+const { execFileSync } = await import('node:child_process')
+// Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
+const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
+const containerLimits = containerBounds()
+console.error(containerLimits.summary)
+// IDE_RELEASE=1 selects the Ubuntu 24.04 release image that shipped binaries are compiled in (Containerfile.release).
+const release = process.env.IDE_RELEASE === '1'
+const image = release ? 'localhost/monochromatic/ide-release' : 'localhost/monochromatic/ide'
+// containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
+const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
+containerImageBuild({ image, containerfile: release ? 'Containerfile.release' : 'Containerfile', buildArguments: await (await import(process.getBuiltinModule('node:path').resolve('bin/image-build-arguments.ts'))).ideImageBuildArguments({ release }), boundingFlags: containerLimits.imageBuildArguments })
+// The repository-root clippy.toml holds the fleet-wide disallowed-methods ban that [lints.clippy] only activates.
+// It is mounted read-only outside /work and named by CLIPPY_CONF_DIR: a mount over /work/clippy.toml would leave an
+// empty clippy.toml in the package directory on the host. Host clippy finds the file in an ancestor directory.
+const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../../../clippy.toml')
+// The repository-root rustfmt.toml decides the layout of every crate. rustfmt searches upward from each source file in
+// /work, so it is mounted read-only at /rustfmt.toml, the same file the host reads; a mount over /work/rustfmt.toml would
+// leave an empty file in the package directory on the host.
+const rootRustfmtConfig = (await import('node:path')).resolve(process.cwd(), '../../../rustfmt.toml')
+// The bounded podman argv, the read-only root clippy and rustfmt configs, and the GPU device arguments live in
+// bin/run-bounded.ts, so a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
+const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
+const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig, rootRustfmtConfig })
+
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--lib', '--test', 'search_protocol', '--test', 'search_worker', '--test', 'search_scope', '--test', 'search_input'] })
+""", needs=[":build"], sees=["CI"], at_night=True)
+check_script("check.test.reader-lifecycle", """
+const { execFileSync } = await import('node:child_process')
+// Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
+const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
+const containerLimits = containerBounds()
+console.error(containerLimits.summary)
+// IDE_RELEASE=1 selects the Ubuntu 24.04 release image that shipped binaries are compiled in (Containerfile.release).
+const release = process.env.IDE_RELEASE === '1'
+const image = release ? 'localhost/monochromatic/ide-release' : 'localhost/monochromatic/ide'
+// containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
+const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
+containerImageBuild({ image, containerfile: release ? 'Containerfile.release' : 'Containerfile', buildArguments: await (await import(process.getBuiltinModule('node:path').resolve('bin/image-build-arguments.ts'))).ideImageBuildArguments({ release }), boundingFlags: containerLimits.imageBuildArguments })
+// The repository-root clippy.toml holds the fleet-wide disallowed-methods ban that [lints.clippy] only activates.
+// It is mounted read-only outside /work and named by CLIPPY_CONF_DIR: a mount over /work/clippy.toml would leave an
+// empty clippy.toml in the package directory on the host. Host clippy finds the file in an ancestor directory.
+const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../../../clippy.toml')
+// The repository-root rustfmt.toml decides the layout of every crate. rustfmt searches upward from each source file in
+// /work, so it is mounted read-only at /rustfmt.toml, the same file the host reads; a mount over /work/rustfmt.toml would
+// leave an empty file in the package directory on the host.
+const rootRustfmtConfig = (await import('node:path')).resolve(process.cwd(), '../../../rustfmt.toml')
+// The bounded podman argv, the read-only root clippy and rustfmt configs, and the GPU device arguments live in
+// bin/run-bounded.ts, so a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
+const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
+const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig, rootRustfmtConfig })
+
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--lib'] })
+""", needs=[":build"], sees=["CI"], at_night=True)
+check_script("check.test.open", """
+const { execFileSync } = await import('node:child_process')
+// Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
+const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
+const containerLimits = containerBounds()
+console.error(containerLimits.summary)
+// IDE_RELEASE=1 selects the Ubuntu 24.04 release image that shipped binaries are compiled in (Containerfile.release).
+const release = process.env.IDE_RELEASE === '1'
+const image = release ? 'localhost/monochromatic/ide-release' : 'localhost/monochromatic/ide'
+// containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
+const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
+containerImageBuild({ image, containerfile: release ? 'Containerfile.release' : 'Containerfile', buildArguments: await (await import(process.getBuiltinModule('node:path').resolve('bin/image-build-arguments.ts'))).ideImageBuildArguments({ release }), boundingFlags: containerLimits.imageBuildArguments })
+// The repository-root clippy.toml holds the fleet-wide disallowed-methods ban that [lints.clippy] only activates.
+// It is mounted read-only outside /work and named by CLIPPY_CONF_DIR: a mount over /work/clippy.toml would leave an
+// empty clippy.toml in the package directory on the host. Host clippy finds the file in an ancestor directory.
+const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../../../clippy.toml')
+// The repository-root rustfmt.toml decides the layout of every crate. rustfmt searches upward from each source file in
+// /work, so it is mounted read-only at /rustfmt.toml, the same file the host reads; a mount over /work/rustfmt.toml would
+// leave an empty file in the package directory on the host.
+const rootRustfmtConfig = (await import('node:path')).resolve(process.cwd(), '../../../rustfmt.toml')
+// The bounded podman argv, the read-only root clippy and rustfmt configs, and the GPU device arguments live in
+// bin/run-bounded.ts, so a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
+const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
+const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig, rootRustfmtConfig })
+
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--test', 'file_open'] })
+""", needs=[":build", ":runtime"], sees=["CI"], at_night=True)
+check_script("check.test.cli", """
+const { execFileSync } = await import('node:child_process')
+// Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
+const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
+const containerLimits = containerBounds()
+console.error(containerLimits.summary)
+// IDE_RELEASE=1 selects the Ubuntu 24.04 release image that shipped binaries are compiled in (Containerfile.release).
+const release = process.env.IDE_RELEASE === '1'
+const image = release ? 'localhost/monochromatic/ide-release' : 'localhost/monochromatic/ide'
+// containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
+const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
+containerImageBuild({ image, containerfile: release ? 'Containerfile.release' : 'Containerfile', buildArguments: await (await import(process.getBuiltinModule('node:path').resolve('bin/image-build-arguments.ts'))).ideImageBuildArguments({ release }), boundingFlags: containerLimits.imageBuildArguments })
+// The repository-root clippy.toml holds the fleet-wide disallowed-methods ban that [lints.clippy] only activates.
+// It is mounted read-only outside /work and named by CLIPPY_CONF_DIR: a mount over /work/clippy.toml would leave an
+// empty clippy.toml in the package directory on the host. Host clippy finds the file in an ancestor directory.
+const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../../../clippy.toml')
+// The repository-root rustfmt.toml decides the layout of every crate. rustfmt searches upward from each source file in
+// /work, so it is mounted read-only at /rustfmt.toml, the same file the host reads; a mount over /work/rustfmt.toml would
+// leave an empty file in the package directory on the host.
+const rootRustfmtConfig = (await import('node:path')).resolve(process.cwd(), '../../../rustfmt.toml')
+// The bounded podman argv, the read-only root clippy and rustfmt configs, and the GPU device arguments live in
+// bin/run-bounded.ts, so a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
+const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
+const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig, rootRustfmtConfig })
+
+await runCargo({ args: ['nextest', 'run', '--test', 'cli_args', '--test', 'cli_process'] })
+""", needs=[":build", ":runtime", ":notices"], sees=["CI"], at_night=True)
+check("check.test.nextest-config", "node bin/check-nextest-config.ts", needs=[":build"], sees=["CI"], at_night=True)
+check_script("check.test.bin", """
+const { readdirSync } = await import('node:fs')
+const { spawnSync } = await import('node:child_process')
+const tests = readdirSync('bin').filter(name => name.endsWith('.test.ts')).map(name => `bin/${name}`)
+if (tests.length === 0) { throw new Error('package/ide/app/bin holds no *.test.ts file, so this task would pass without testing') }
+const { status } = spawnSync(process.execPath, ['--test', ...tests], { stdio: 'inherit' })
+process.exit(status ?? 1)
+""", needs=[":build"], sees=["CI"])
+check("check.test.design", "node --test design/capture-shared.test.ts", needs=[":build"], sees=["CI"])
+check_script("check.test.ignored", """
+const { execFileSync } = await import('node:child_process')
+// Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
+const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
+const containerLimits = containerBounds()
+console.error(containerLimits.summary)
+// IDE_RELEASE=1 selects the Ubuntu 24.04 release image that shipped binaries are compiled in (Containerfile.release).
+const release = process.env.IDE_RELEASE === '1'
+const image = release ? 'localhost/monochromatic/ide-release' : 'localhost/monochromatic/ide'
+// containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
+const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
+containerImageBuild({ image, containerfile: release ? 'Containerfile.release' : 'Containerfile', buildArguments: await (await import(process.getBuiltinModule('node:path').resolve('bin/image-build-arguments.ts'))).ideImageBuildArguments({ release }), boundingFlags: containerLimits.imageBuildArguments })
+// The repository-root clippy.toml holds the fleet-wide disallowed-methods ban that [lints.clippy] only activates.
+// It is mounted read-only outside /work and named by CLIPPY_CONF_DIR: a mount over /work/clippy.toml would leave an
+// empty clippy.toml in the package directory on the host. Host clippy finds the file in an ancestor directory.
+const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../../../clippy.toml')
+// The repository-root rustfmt.toml decides the layout of every crate. rustfmt searches upward from each source file in
+// /work, so it is mounted read-only at /rustfmt.toml, the same file the host reads; a mount over /work/rustfmt.toml would
+// leave an empty file in the package directory on the host.
+const rootRustfmtConfig = (await import('node:path')).resolve(process.cwd(), '../../../rustfmt.toml')
+// The bounded podman argv, the read-only root clippy and rustfmt configs, and the GPU device arguments live in
+// bin/run-bounded.ts, so a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
+const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
+const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig, rootRustfmtConfig })
+
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--lib', 'git_ignore::'] })
+// The timing measurement behind the entry bound, ignored by default, prints its numbers.
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--lib', 'git_ignore::tests::measure', '--run-ignored', 'only', '--no-capture'] })
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--test', 'file_tree', '--test', 'file_tree_validation', '--test', 'file_tree_requests', '--test', 'file_tree_ignored', '--test', 'directory_worker', '--test', 'directory_worker_ignored'] })
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--test', 'change_watch', 'an_ignore_rule_file'] })
+""", needs=[":build"], sees=["CI"], at_night=True)
+check_script("check.test.tree", """
+const { execFileSync } = await import('node:child_process')
+// Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
+const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
+const containerLimits = containerBounds()
+console.error(containerLimits.summary)
+// IDE_RELEASE=1 selects the Ubuntu 24.04 release image that shipped binaries are compiled in (Containerfile.release).
+const release = process.env.IDE_RELEASE === '1'
+const image = release ? 'localhost/monochromatic/ide-release' : 'localhost/monochromatic/ide'
+// containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
+const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
+containerImageBuild({ image, containerfile: release ? 'Containerfile.release' : 'Containerfile', buildArguments: await (await import(process.getBuiltinModule('node:path').resolve('bin/image-build-arguments.ts'))).ideImageBuildArguments({ release }), boundingFlags: containerLimits.imageBuildArguments })
+// The repository-root clippy.toml holds the fleet-wide disallowed-methods ban that [lints.clippy] only activates.
+// It is mounted read-only outside /work and named by CLIPPY_CONF_DIR: a mount over /work/clippy.toml would leave an
+// empty clippy.toml in the package directory on the host. Host clippy finds the file in an ancestor directory.
+const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../../../clippy.toml')
+// The repository-root rustfmt.toml decides the layout of every crate. rustfmt searches upward from each source file in
+// /work, so it is mounted read-only at /rustfmt.toml, the same file the host reads; a mount over /work/rustfmt.toml would
+// leave an empty file in the package directory on the host.
+const rootRustfmtConfig = (await import('node:path')).resolve(process.cwd(), '../../../rustfmt.toml')
+// The bounded podman argv, the read-only root clippy and rustfmt configs, and the GPU device arguments live in
+// bin/run-bounded.ts, so a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
+const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
+const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig, rootRustfmtConfig })
+
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--test', 'file_tree', '--test', 'file_tree_validation', '--test', 'file_tree_requests', '--test', 'directory_worker'] })
+""", needs=[":build"], sees=["CI"], at_night=True)
+check_script("check.lint.release", """
+const { execFileSync } = await import('node:child_process')
+// Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
+const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
+const containerLimits = containerBounds()
+console.error(containerLimits.summary)
+// IDE_RELEASE=1 selects the Ubuntu 24.04 release image that shipped binaries are compiled in (Containerfile.release).
+const release = process.env.IDE_RELEASE === '1'
+const image = release ? 'localhost/monochromatic/ide-release' : 'localhost/monochromatic/ide'
+// containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
+const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
+containerImageBuild({ image, containerfile: release ? 'Containerfile.release' : 'Containerfile', buildArguments: await (await import(process.getBuiltinModule('node:path').resolve('bin/image-build-arguments.ts'))).ideImageBuildArguments({ release }), boundingFlags: containerLimits.imageBuildArguments })
+// The repository-root clippy.toml holds the fleet-wide disallowed-methods ban that [lints.clippy] only activates.
+// It is mounted read-only outside /work and named by CLIPPY_CONF_DIR: a mount over /work/clippy.toml would leave an
+// empty clippy.toml in the package directory on the host. Host clippy finds the file in an ancestor directory.
+const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../../../clippy.toml')
+// The repository-root rustfmt.toml decides the layout of every crate. rustfmt searches upward from each source file in
+// /work, so it is mounted read-only at /rustfmt.toml, the same file the host reads; a mount over /work/rustfmt.toml would
+// leave an empty file in the package directory on the host.
+const rootRustfmtConfig = (await import('node:path')).resolve(process.cwd(), '../../../rustfmt.toml')
+// The bounded podman argv, the read-only root clippy and rustfmt configs, and the GPU device arguments live in
+// bin/run-bounded.ts, so a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
+const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
+const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig, rootRustfmtConfig })
+
+// Code behind cfg(debug_assertions) is absent from release builds, so unused items there show only in this profile.
+await runBounded({ args: ['env', '--unset=SLINT_EMIT_DEBUG_INFO', 'cargo', 'clippy', '--release', '--bin', 'monochromatic-ide', '--', '--deny', 'warnings'] })
+""", needs=[":build", ":runtime", ":notices"], sees=["WAYLAND_DISPLAY", "WAYLAND_SOCKET", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "CI"], at_night=True)
+check_script("check.inspect.search-runtime", """
+const { execFileSync } = await import('node:child_process')
+// Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
+const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
+const containerLimits = containerBounds()
+console.error(containerLimits.summary)
+// IDE_RELEASE=1 selects the Ubuntu 24.04 release image that shipped binaries are compiled in (Containerfile.release).
+const release = process.env.IDE_RELEASE === '1'
+const image = release ? 'localhost/monochromatic/ide-release' : 'localhost/monochromatic/ide'
+// containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
+const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
+containerImageBuild({ image, containerfile: release ? 'Containerfile.release' : 'Containerfile', buildArguments: await (await import(process.getBuiltinModule('node:path').resolve('bin/image-build-arguments.ts'))).ideImageBuildArguments({ release }), boundingFlags: containerLimits.imageBuildArguments })
+// The repository-root clippy.toml holds the fleet-wide disallowed-methods ban that [lints.clippy] only activates.
+// It is mounted read-only outside /work and named by CLIPPY_CONF_DIR: a mount over /work/clippy.toml would leave an
+// empty clippy.toml in the package directory on the host. Host clippy finds the file in an ancestor directory.
+const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../../../clippy.toml')
+// The repository-root rustfmt.toml decides the layout of every crate. rustfmt searches upward from each source file in
+// /work, so it is mounted read-only at /rustfmt.toml, the same file the host reads; a mount over /work/rustfmt.toml would
+// leave an empty file in the package directory on the host.
+const rootRustfmtConfig = (await import('node:path')).resolve(process.cwd(), '../../../rustfmt.toml')
+// The bounded podman argv, the read-only root clippy and rustfmt configs, and the GPU device arguments live in
+// bin/run-bounded.ts, so a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
+const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
+const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig, rootRustfmtConfig })
+
+await runBounded({ args: ['rg', '--version'] })
+""", needs=[":build"], sees=["WAYLAND_DISPLAY", "WAYLAND_SOCKET", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "CI"], at_night=True)
+check_script("check.inspect.layout-constraints", """
+const { chmodSync, mkdirSync, mkdtempSync, writeFileSync } = await import('node:fs')
+const { homedir } = await import('node:os')
+const { join } = await import('node:path')
+const { spawnSync } = await import('node:child_process')
+const scratchRoot = join(homedir(), 'temp', 'agent')
+mkdirSync(scratchRoot, { recursive: true, mode: 0o700 })
+chmodSync(scratchRoot, 0o700)
+const directory = mkdtempSync(join(homedir(), 'temp', 'agent', 'ide-layout-constraints-'))
+const cases = [
+  { name: 'fixed-plus-min', body: 'HorizontalLayout { Rectangle { width: 256px; min-width: 256px; } }', diagnostic: "Cannot specify both 'width' and 'min-width'" },
+  { name: 'touch-fixed-plus-min', body: 'TouchArea { width: 48px; min-width: 48px; }', diagnostic: "Cannot specify both 'width' and 'min-width'" },
+  { name: 'equal-min-max', body: 'HorizontalLayout { Rectangle { min-width: 256px; max-width: 256px; } }' },
+  { name: 'bounded-row-touch', body: 'HorizontalLayout { Rectangle { min-width: 48px; min-height: 48px; TouchArea { width: parent.width; height: parent.height; } } }' },
+]
+const results = []
+for (const item of cases) {
+  const file = join(directory, item.name + '.slint')
+  writeFileSync(file, 'export component Case inherits Window { ' + item.body + ' }')
+  const result = spawnSync('slint-viewer', ['--check', file], { encoding: 'utf8' })
+  if (result.error) throw result.error
+  const stderr = result.stderr ?? ''
+  const matches = item.diagnostic ? result.status !== 0 && stderr.includes(item.diagnostic) : result.status === 0
+  if (!matches) throw new Error('Unexpected Slint result for ' + item.name + ': ' + stderr)
+  results.push({ name: item.name, exit: result.status, stderr })
+}
+writeFileSync(join(directory, 'results.json'), JSON.stringify(results, null, 2))
+console.log(JSON.stringify({ directory, results }, null, 2))
+""", needs=[":build"], sees=["DBUS_SESSION_BUS_ADDRESS", "USER", "WAYLAND_DISPLAY", "WAYLAND_SOCKET", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "CI"])
+check_script("check.test.find", """
+const { execFileSync } = await import('node:child_process')
+// Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
+const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
+const containerLimits = containerBounds()
+console.error(containerLimits.summary)
+// IDE_RELEASE=1 selects the Ubuntu 24.04 release image that shipped binaries are compiled in (Containerfile.release).
+const release = process.env.IDE_RELEASE === '1'
+const image = release ? 'localhost/monochromatic/ide-release' : 'localhost/monochromatic/ide'
+// containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
+const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
+containerImageBuild({ image, containerfile: release ? 'Containerfile.release' : 'Containerfile', buildArguments: await (await import(process.getBuiltinModule('node:path').resolve('bin/image-build-arguments.ts'))).ideImageBuildArguments({ release }), boundingFlags: containerLimits.imageBuildArguments })
+// The repository-root clippy.toml holds the fleet-wide disallowed-methods ban that [lints.clippy] only activates.
+// It is mounted read-only outside /work and named by CLIPPY_CONF_DIR: a mount over /work/clippy.toml would leave an
+// empty clippy.toml in the package directory on the host. Host clippy finds the file in an ancestor directory.
+const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../../../clippy.toml')
+// The repository-root rustfmt.toml decides the layout of every crate. rustfmt searches upward from each source file in
+// /work, so it is mounted read-only at /rustfmt.toml, the same file the host reads; a mount over /work/rustfmt.toml would
+// leave an empty file in the package directory on the host.
+const rootRustfmtConfig = (await import('node:path')).resolve(process.cwd(), '../../../rustfmt.toml')
+// The bounded podman argv, the read-only root clippy and rustfmt configs, and the GPU device arguments live in
+// bin/run-bounded.ts, so a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
+const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
+const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig, rootRustfmtConfig })
+
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--lib', '--test', 'find', '--test', 'find_navigation', '--test', 'find_worker', '--test', 'find_reference', '--test', 'find_paint', '--test', 'source_frame'] })
+""", needs=[":build"], sees=["CI"], at_night=True)
+check_script("check.test.annotations", """
+const { execFileSync } = await import('node:child_process')
+// Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
+const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
+const containerLimits = containerBounds()
+console.error(containerLimits.summary)
+// IDE_RELEASE=1 selects the Ubuntu 24.04 release image that shipped binaries are compiled in (Containerfile.release).
+const release = process.env.IDE_RELEASE === '1'
+const image = release ? 'localhost/monochromatic/ide-release' : 'localhost/monochromatic/ide'
+// containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
+const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
+containerImageBuild({ image, containerfile: release ? 'Containerfile.release' : 'Containerfile', buildArguments: await (await import(process.getBuiltinModule('node:path').resolve('bin/image-build-arguments.ts'))).ideImageBuildArguments({ release }), boundingFlags: containerLimits.imageBuildArguments })
+// The repository-root clippy.toml holds the fleet-wide disallowed-methods ban that [lints.clippy] only activates.
+// It is mounted read-only outside /work and named by CLIPPY_CONF_DIR: a mount over /work/clippy.toml would leave an
+// empty clippy.toml in the package directory on the host. Host clippy finds the file in an ancestor directory.
+const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../../../clippy.toml')
+// The repository-root rustfmt.toml decides the layout of every crate. rustfmt searches upward from each source file in
+// /work, so it is mounted read-only at /rustfmt.toml, the same file the host reads; a mount over /work/rustfmt.toml would
+// leave an empty file in the package directory on the host.
+const rootRustfmtConfig = (await import('node:path')).resolve(process.cwd(), '../../../rustfmt.toml')
+// The bounded podman argv, the read-only root clippy and rustfmt configs, and the GPU device arguments live in
+// bin/run-bounded.ts, so a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
+const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
+const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig, rootRustfmtConfig })
+
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--test', 'row_map', '--test', 'virtual_row', '--test', 'annotation', '--test', 'annotation_frame', '--test', 'annotation_layout', '--test', 'annotation_placement', '--test', 'wrap_annotations', '--test', 'source_frame', '--no-capture'] })
+""", needs=[":build"], sees=["CI"], at_night=True)
+check_script("check.inspect.find-regex", """
+const { execFileSync } = await import('node:child_process')
+// Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
+const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
+const containerLimits = containerBounds()
+console.error(containerLimits.summary)
+// IDE_RELEASE=1 selects the Ubuntu 24.04 release image that shipped binaries are compiled in (Containerfile.release).
+const release = process.env.IDE_RELEASE === '1'
+const image = release ? 'localhost/monochromatic/ide-release' : 'localhost/monochromatic/ide'
+// containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
+const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
+containerImageBuild({ image, containerfile: release ? 'Containerfile.release' : 'Containerfile', buildArguments: await (await import(process.getBuiltinModule('node:path').resolve('bin/image-build-arguments.ts'))).ideImageBuildArguments({ release }), boundingFlags: containerLimits.imageBuildArguments })
+// The repository-root clippy.toml holds the fleet-wide disallowed-methods ban that [lints.clippy] only activates.
+// It is mounted read-only outside /work and named by CLIPPY_CONF_DIR: a mount over /work/clippy.toml would leave an
+// empty clippy.toml in the package directory on the host. Host clippy finds the file in an ancestor directory.
+const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../../../clippy.toml')
+// The repository-root rustfmt.toml decides the layout of every crate. rustfmt searches upward from each source file in
+// /work, so it is mounted read-only at /rustfmt.toml, the same file the host reads; a mount over /work/rustfmt.toml would
+// leave an empty file in the package directory on the host.
+const rootRustfmtConfig = (await import('node:path')).resolve(process.cwd(), '../../../rustfmt.toml')
+// The bounded podman argv, the read-only root clippy and rustfmt configs, and the GPU device arguments live in
+// bin/run-bounded.ts, so a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
+const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
+const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig, rootRustfmtConfig })
+
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--test', 'find_reference', '--no-capture'] })
+""", needs=[":build"], sees=["CI"], at_night=True)
+check("check.inspect.find-reference", "node bin/inspect-find-reference.ts", needs=[":build"], sees=["CI"])
+check("check.inspect.search-guards", "node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LXNlYXJjaC1ndWFyZHMudHMiXQ== \"$@\"", needs=[":build"], at_night=True)
+check("check.inspect.find-guards", "node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LWZpbmQtZ3VhcmRzLnRzIl0= \"$@\"", needs=[":build"], at_night=True)
+check("check.inspect.source-guards", "node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LXNvdXJjZS1ndWFyZHMudHMiXQ== \"$@\"", needs=[":build"], at_night=True)
+check("check.inspect.sidebar-guards", "node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LXNpZGViYXItZ3VhcmRzLnRzIl0= \"$@\"", needs=[":build"], at_night=True)
+check("check.inspect.theme-guards", "node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LXRoZW1lLWd1YXJkcy50cyJd \"$@\"", needs=[":build"], at_night=True)
+check("check.inspect.annotation-guards", "node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LWFubm90YXRpb24tZ3VhcmRzLnRzIl0= \"$@\"", needs=[":build"], at_night=True)
+check("check.inspect.ignored-guards", "node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LWlnbm9yZWQtZ3VhcmRzLnRzIl0= \"$@\"", needs=[":build"], at_night=True)
+check("check.inspect.watch-guards", "node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LXdhdGNoLWd1YXJkcy50cyJd \"$@\"", needs=[":build"], at_night=True)
+check_script("check.inspect.search-accessibility", """
+const { chmodSync, mkdirSync, mkdtempSync, writeFileSync } = await import('node:fs')
+const { homedir } = await import('node:os')
+const { join } = await import('node:path')
+const { spawnSync } = await import('node:child_process')
+const scratchRoot = join(homedir(), 'temp', 'agent')
+mkdirSync(scratchRoot, { recursive: true, mode: 0o700 })
+chmodSync(scratchRoot, 0o700)
+const directory = mkdtempSync(join(homedir(), 'temp', 'agent', 'ide-search-accessibility-'))
+const version = spawnSync('slint-viewer', ['--version'], { encoding: 'utf8' })
+if (version.error || version.status !== 0) throw version.error ?? new Error(version.stderr)
+const results = []
+for (const role of ['search', 'region', 'dialog']) {
+  const path = join(directory, role + '.slint')
+  writeFileSync(path, 'export component Case inherits Window { Rectangle { accessible-role: ' + role + '; } }')
+  const result = spawnSync('slint-viewer', ['--check', path], { encoding: 'utf8' })
+  if (result.error) throw result.error
+  const expected = role === 'dialog' ? result.status !== 0 && result.stderr.includes("Unknown unqualified identifier 'dialog'") : result.status === 0
+  if (!expected) throw new Error('Unexpected accessible role result: ' + role + ': ' + result.stderr)
+  results.push({ role, status: result.status, stderr: result.stderr })
+}
+const record = { directory, version: version.stdout.trim(), results }
+writeFileSync(join(directory, 'results.json'), JSON.stringify(record, null, 2))
+console.log(JSON.stringify(record, null, 2))
+""", needs=[":build"], sees=["DBUS_SESSION_BUS_ADDRESS", "USER", "WAYLAND_DISPLAY", "WAYLAND_SOCKET", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "CI"])
+check("check.lint.slint", "slint-viewer --check ui/app.slint && slint-viewer --check ui/tree.slint && slint-viewer --check ui/search.slint && slint-viewer --check ui/find.slint && slint-viewer --check ui/query-input.slint && slint-viewer --check ui/divider.slint && slint-viewer --check ui/hover.slint && slint-viewer --check ui/references.slint", sees=["WAYLAND_DISPLAY", "WAYLAND_SOCKET", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "CI"])
+check("check.test.syntax", "node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiZmlsdGVyIiwidmFyaWFkaWMiOmZhbHNlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwiLS1pbnB1dC10eXBlPW1vZHVsZS10eXBlc2NyaXB0IiwiLWUiLCJcblxuXG5jb25zdCB7IGV4ZWNGaWxlU3luYyB9ID0gYXdhaXQgaW1wb3J0KCdub2RlOmNoaWxkX3Byb2Nlc3MnKVxuLy8gTm9kZSBzdHJpcHMgdGhlIHR5cGVzIG9mIHRoZSBzaGFyZWQgYm91bmQgbW9kdWxlOyB0aGUgaW1wb3J0IG5hbWVzIGFuIGFic29sdXRlIHBhdGggYmVjYXVzZSB0aGUgdGFzayBydW5zIGZyb20gLWUuXG5jb25zdCB7IGNvbnRhaW5lckJvdW5kcyB9ID0gYXdhaXQgaW1wb3J0KChhd2FpdCBpbXBvcnQoJ25vZGU6cGF0aCcpKS5yZXNvbHZlKCdiaW4vY29udGFpbmVyLWJvdW5kcy50cycpKVxuY29uc3QgY29udGFpbmVyTGltaXRzID0gY29udGFpbmVyQm91bmRzKClcbmNvbnNvbGUuZXJyb3IoY29udGFpbmVyTGltaXRzLnN1bW1hcnkpXG4vLyBJREVfUkVMRUFTRT0xIHNlbGVjdHMgdGhlIFVidW50dSAyNC4wNCByZWxlYXNlIGltYWdlIHRoYXQgc2hpcHBlZCBiaW5hcmllcyBhcmUgY29tcGlsZWQgaW4gKENvbnRhaW5lcmZpbGUucmVsZWFzZSkuXG5jb25zdCByZWxlYXNlID0gcHJvY2Vzcy5lbnYuSURFX1JFTEVBU0UgPT09ICcxJ1xuY29uc3QgaW1hZ2UgPSByZWxlYXNlID8gJ2xvY2FsaG9zdC9tb25vY2hyb21hdGljL2lkZS1yZWxlYXNlJyA6ICdsb2NhbGhvc3QvbW9ub2Nocm9tYXRpYy9pZGUnXG4vLyBjb250YWluZXJJbWFnZUJ1aWxkIGJ1aWxkcyB0aGUgaW1hZ2Ugd2hlbiBpdCBpcyBtaXNzaW5nIG9yIHdhcyBidWlsdCBmcm9tIG90aGVyIGJ1aWxkIGFyZ3VtZW50cyB0aGFuIHRoZXNlICh0aGUgZGlnZXN0IHJpZGVzIG9uIHRoZSBpbWFnZSBhcyBhIGxhYmVsIGFuZCBhbHNvIGNvdmVycyB0aGUgbG9jYWwgaW1hZ2VzIGluIGJhc2VJbWFnZXMpLCBzbyBhbiBpbWFnZSBuZXZlciBvdXRsaXZlcyB0aGUgbG9jayByb3cgaXQgd2FzIGJ1aWx0IGZyb207IGZvcmNlIGJ1aWxkcyByZWdhcmRsZXNzLCBib3VuZGluZ0ZsYWdzIGxpbWl0IHRoZSBidWlsZCB3aXRob3V0IGVudGVyaW5nIHRoZSBkaWdlc3QuXG5jb25zdCBjb250YWluZXJJbWFnZUJ1aWxkID0gKHsgaW1hZ2UsIGNvbnRhaW5lcmZpbGUsIGJ1aWxkQXJndW1lbnRzLCBmb3JjZSA9IGZhbHNlLCBiYXNlSW1hZ2VzID0gW10sIGJvdW5kaW5nRmxhZ3MgPSBbXSB9KSA9PiBleGVjRmlsZVN5bmMoJ25vZGUnLCBbcHJvY2Vzcy5nZXRCdWlsdGluTW9kdWxlKCdub2RlOnBhdGgnKS5yZXNvbHZlKHByb2Nlc3MuY3dkKCksICcuLi8uLi90ZXN0LWhhcm5lc3MvY29yZS1tYXRyaXgvc3JjL2Jpbi9jb250YWluZXItaW1hZ2UtYnVpbGQtaWYtaW5wdXRzLWNoYW5nZWQudHMnKSwgJy0taW1hZ2UnLCBpbWFnZSwgJy0tY29udGFpbmVyZmlsZScsIGNvbnRhaW5lcmZpbGUsIC4uLihmb3JjZSA/IFsnLS1mb3JjZSddIDogW10pLCAuLi5iYXNlSW1hZ2VzLmZsYXRNYXAoKGJhc2VJbWFnZSkgPT4gWyctLWJhc2UtaW1hZ2UnLCBiYXNlSW1hZ2VdKSwgLi4uYm91bmRpbmdGbGFncy5tYXAoKGZsYWcpID0+ICctLWJvdW5kaW5nLWZsYWc9JyArIGZsYWcpLCAnLS0nLCAuLi5idWlsZEFyZ3VtZW50c10sIHsgc3RkaW86ICdpbmhlcml0JyB9KVxuY29udGFpbmVySW1hZ2VCdWlsZCh7IGltYWdlLCBjb250YWluZXJmaWxlOiByZWxlYXNlID8gJ0NvbnRhaW5lcmZpbGUucmVsZWFzZScgOiAnQ29udGFpbmVyZmlsZScsIGJ1aWxkQXJndW1lbnRzOiBhd2FpdCAoYXdhaXQgaW1wb3J0KHByb2Nlc3MuZ2V0QnVpbHRpbk1vZHVsZSgnbm9kZTpwYXRoJykucmVzb2x2ZSgnYmluL2ltYWdlLWJ1aWxkLWFyZ3VtZW50cy50cycpKSkuaWRlSW1hZ2VCdWlsZEFyZ3VtZW50cyh7IHJlbGVhc2UgfSksIGJvdW5kaW5nRmxhZ3M6IGNvbnRhaW5lckxpbWl0cy5pbWFnZUJ1aWxkQXJndW1lbnRzIH0pXG4vLyBUaGUgcmVwb3NpdG9yeS1yb290IGNsaXBweS50b21sIGhvbGRzIHRoZSBmbGVldC13aWRlIGRpc2FsbG93ZWQtbWV0aG9kcyBiYW4gdGhhdCBbbGludHMuY2xpcHB5XSBvbmx5IGFjdGl2YXRlcy5cbi8vIEl0IGlzIG1vdW50ZWQgcmVhZC1vbmx5IG91dHNpZGUgL3dvcmsgYW5kIG5hbWVkIGJ5IENMSVBQWV9DT05GX0RJUjogYSBtb3VudCBvdmVyIC93b3JrL2NsaXBweS50b21sIHdvdWxkIGxlYXZlIGFuXG4vLyBlbXB0eSBjbGlwcHkudG9tbCBpbiB0aGUgcGFja2FnZSBkaXJlY3Rvcnkgb24gdGhlIGhvc3QuIEhvc3QgY2xpcHB5IGZpbmRzIHRoZSBmaWxlIGluIGFuIGFuY2VzdG9yIGRpcmVjdG9yeS5cbmNvbnN0IHJvb3RDbGlwcHlDb25maWcgPSAoYXdhaXQgaW1wb3J0KCdub2RlOnBhdGgnKSkucmVzb2x2ZShwcm9jZXNzLmN3ZCgpLCAnLi4vLi4vLi4vY2xpcHB5LnRvbWwnKVxuLy8gVGhlIHJlcG9zaXRvcnktcm9vdCBydXN0Zm10LnRvbWwgZGVjaWRlcyB0aGUgbGF5b3V0IG9mIGV2ZXJ5IGNyYXRlLiBydXN0Zm10IHNlYXJjaGVzIHVwd2FyZCBmcm9tIGVhY2ggc291cmNlIGZpbGUgaW5cbi8vIC93b3JrLCBzbyBpdCBpcyBtb3VudGVkIHJlYWQtb25seSBhdCAvcnVzdGZtdC50b21sLCB0aGUgc2FtZSBmaWxlIHRoZSBob3N0IHJlYWRzOyBhIG1vdW50IG92ZXIgL3dvcmsvcnVzdGZtdC50b21sIHdvdWxkXG4vLyBsZWF2ZSBhbiBlbXB0eSBmaWxlIGluIHRoZSBwYWNrYWdlIGRpcmVjdG9yeSBvbiB0aGUgaG9zdC5cbmNvbnN0IHJvb3RSdXN0Zm10Q29uZmlnID0gKGF3YWl0IGltcG9ydCgnbm9kZTpwYXRoJykpLnJlc29sdmUocHJvY2Vzcy5jd2QoKSwgJy4uLy4uLy4uL3J1c3RmbXQudG9tbCcpXG4vLyBUaGUgYm91bmRlZCBwb2RtYW4gYXJndiwgdGhlIHJlYWQtb25seSByb290IGNsaXBweSBhbmQgcnVzdGZtdCBjb25maWdzLCBhbmQgdGhlIEdQVSBkZXZpY2UgYXJndW1lbnRzIGxpdmUgaW5cbi8vIGJpbi9ydW4tYm91bmRlZC50cywgc28gYSBtb3VudCwgZW52LCBvciBsaW1pdCBjaGFuZ2UgaXMgbWFkZSBvbmNlIHRoZXJlIChjaGVja2VkIGJ5IHJ1bi1ib3VuZGVkLnRlc3QudHMpLlxuY29uc3QgeyBjcmVhdGVSdW5Cb3VuZGVkIH0gPSBhd2FpdCBpbXBvcnQoKGF3YWl0IGltcG9ydCgnbm9kZTpwYXRoJykpLnJlc29sdmUoJ2Jpbi9ydW4tYm91bmRlZC50cycpKVxuY29uc3QgeyBydW5Cb3VuZGVkLCBydW5DYXJnbyB9ID0gY3JlYXRlUnVuQm91bmRlZCh7IGltYWdlLCBjb250YWluZXJMaW1pdHMsIHJvb3RDbGlwcHlDb25maWcsIHJvb3RSdXN0Zm10Q29uZmlnIH0pXG5cbmNvbnN0IGZpbHRlciA9IHByb2Nlc3MuZW52LnVzYWdlX2ZpbHRlciA/IFtwcm9jZXNzLmVudi51c2FnZV9maWx0ZXJdIDogW11cbmF3YWl0IHJ1bkNhcmdvKHsgYXJnczogWyduZXh0ZXN0JywgJ3J1bicsICctLW5vLWRlZmF1bHQtZmVhdHVyZXMnLCAnLS10ZXN0JywgJ3N5bnRheCcsICctLXRlc3QnLCAnc3ludGF4X2luamVjdGlvbicsICctLXRlc3QnLCAnc3ludGF4X2ludmVudG9yeScsICctLXRlc3QnLCAnc3ludGF4X21hcmtkb3duJywgJy0tdGVzdCcsICdzeW50YXhfbWFya2Rvd25fZmFjZXMnLCAnLS10ZXN0JywgJ3N5bnRheF9wcm92aXNpb25pbmcnLCAnLS10ZXN0JywgJ3N5bnRheF9zaGFkb3dpbmcnLCAuLi5maWx0ZXIsIC4uLihmaWx0ZXIubGVuZ3RoID8gWyctLScsICctLW5vY2FwdHVyZSddIDogW10pXSB9KSJd \"$@\"", needs=[":build", ":runtime"], at_night=True)
+check("check.test.language", "node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiZmlsdGVyIiwidmFyaWFkaWMiOmZhbHNlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwiLS1pbnB1dC10eXBlPW1vZHVsZS10eXBlc2NyaXB0IiwiLWUiLCJcblxuXG5jb25zdCB7IGV4ZWNGaWxlU3luYyB9ID0gYXdhaXQgaW1wb3J0KCdub2RlOmNoaWxkX3Byb2Nlc3MnKVxuLy8gTm9kZSBzdHJpcHMgdGhlIHR5cGVzIG9mIHRoZSBzaGFyZWQgYm91bmQgbW9kdWxlOyB0aGUgaW1wb3J0IG5hbWVzIGFuIGFic29sdXRlIHBhdGggYmVjYXVzZSB0aGUgdGFzayBydW5zIGZyb20gLWUuXG5jb25zdCB7IGNvbnRhaW5lckJvdW5kcyB9ID0gYXdhaXQgaW1wb3J0KChhd2FpdCBpbXBvcnQoJ25vZGU6cGF0aCcpKS5yZXNvbHZlKCdiaW4vY29udGFpbmVyLWJvdW5kcy50cycpKVxuY29uc3QgY29udGFpbmVyTGltaXRzID0gY29udGFpbmVyQm91bmRzKClcbmNvbnNvbGUuZXJyb3IoY29udGFpbmVyTGltaXRzLnN1bW1hcnkpXG4vLyBJREVfUkVMRUFTRT0xIHNlbGVjdHMgdGhlIFVidW50dSAyNC4wNCByZWxlYXNlIGltYWdlIHRoYXQgc2hpcHBlZCBiaW5hcmllcyBhcmUgY29tcGlsZWQgaW4gKENvbnRhaW5lcmZpbGUucmVsZWFzZSkuXG5jb25zdCByZWxlYXNlID0gcHJvY2Vzcy5lbnYuSURFX1JFTEVBU0UgPT09ICcxJ1xuY29uc3QgaW1hZ2UgPSByZWxlYXNlID8gJ2xvY2FsaG9zdC9tb25vY2hyb21hdGljL2lkZS1yZWxlYXNlJyA6ICdsb2NhbGhvc3QvbW9ub2Nocm9tYXRpYy9pZGUnXG4vLyBjb250YWluZXJJbWFnZUJ1aWxkIGJ1aWxkcyB0aGUgaW1hZ2Ugd2hlbiBpdCBpcyBtaXNzaW5nIG9yIHdhcyBidWlsdCBmcm9tIG90aGVyIGJ1aWxkIGFyZ3VtZW50cyB0aGFuIHRoZXNlICh0aGUgZGlnZXN0IHJpZGVzIG9uIHRoZSBpbWFnZSBhcyBhIGxhYmVsIGFuZCBhbHNvIGNvdmVycyB0aGUgbG9jYWwgaW1hZ2VzIGluIGJhc2VJbWFnZXMpLCBzbyBhbiBpbWFnZSBuZXZlciBvdXRsaXZlcyB0aGUgbG9jayByb3cgaXQgd2FzIGJ1aWx0IGZyb207IGZvcmNlIGJ1aWxkcyByZWdhcmRsZXNzLCBib3VuZGluZ0ZsYWdzIGxpbWl0IHRoZSBidWlsZCB3aXRob3V0IGVudGVyaW5nIHRoZSBkaWdlc3QuXG5jb25zdCBjb250YWluZXJJbWFnZUJ1aWxkID0gKHsgaW1hZ2UsIGNvbnRhaW5lcmZpbGUsIGJ1aWxkQXJndW1lbnRzLCBmb3JjZSA9IGZhbHNlLCBiYXNlSW1hZ2VzID0gW10sIGJvdW5kaW5nRmxhZ3MgPSBbXSB9KSA9PiBleGVjRmlsZVN5bmMoJ25vZGUnLCBbcHJvY2Vzcy5nZXRCdWlsdGluTW9kdWxlKCdub2RlOnBhdGgnKS5yZXNvbHZlKHByb2Nlc3MuY3dkKCksICcuLi8uLi90ZXN0LWhhcm5lc3MvY29yZS1tYXRyaXgvc3JjL2Jpbi9jb250YWluZXItaW1hZ2UtYnVpbGQtaWYtaW5wdXRzLWNoYW5nZWQudHMnKSwgJy0taW1hZ2UnLCBpbWFnZSwgJy0tY29udGFpbmVyZmlsZScsIGNvbnRhaW5lcmZpbGUsIC4uLihmb3JjZSA/IFsnLS1mb3JjZSddIDogW10pLCAuLi5iYXNlSW1hZ2VzLmZsYXRNYXAoKGJhc2VJbWFnZSkgPT4gWyctLWJhc2UtaW1hZ2UnLCBiYXNlSW1hZ2VdKSwgLi4uYm91bmRpbmdGbGFncy5tYXAoKGZsYWcpID0+ICctLWJvdW5kaW5nLWZsYWc9JyArIGZsYWcpLCAnLS0nLCAuLi5idWlsZEFyZ3VtZW50c10sIHsgc3RkaW86ICdpbmhlcml0JyB9KVxuY29udGFpbmVySW1hZ2VCdWlsZCh7IGltYWdlLCBjb250YWluZXJmaWxlOiByZWxlYXNlID8gJ0NvbnRhaW5lcmZpbGUucmVsZWFzZScgOiAnQ29udGFpbmVyZmlsZScsIGJ1aWxkQXJndW1lbnRzOiBhd2FpdCAoYXdhaXQgaW1wb3J0KHByb2Nlc3MuZ2V0QnVpbHRpbk1vZHVsZSgnbm9kZTpwYXRoJykucmVzb2x2ZSgnYmluL2ltYWdlLWJ1aWxkLWFyZ3VtZW50cy50cycpKSkuaWRlSW1hZ2VCdWlsZEFyZ3VtZW50cyh7IHJlbGVhc2UgfSksIGJvdW5kaW5nRmxhZ3M6IGNvbnRhaW5lckxpbWl0cy5pbWFnZUJ1aWxkQXJndW1lbnRzIH0pXG4vLyBUaGUgcmVwb3NpdG9yeS1yb290IGNsaXBweS50b21sIGhvbGRzIHRoZSBmbGVldC13aWRlIGRpc2FsbG93ZWQtbWV0aG9kcyBiYW4gdGhhdCBbbGludHMuY2xpcHB5XSBvbmx5IGFjdGl2YXRlcy5cbi8vIEl0IGlzIG1vdW50ZWQgcmVhZC1vbmx5IG91dHNpZGUgL3dvcmsgYW5kIG5hbWVkIGJ5IENMSVBQWV9DT05GX0RJUjogYSBtb3VudCBvdmVyIC93b3JrL2NsaXBweS50b21sIHdvdWxkIGxlYXZlIGFuXG4vLyBlbXB0eSBjbGlwcHkudG9tbCBpbiB0aGUgcGFja2FnZSBkaXJlY3Rvcnkgb24gdGhlIGhvc3QuIEhvc3QgY2xpcHB5IGZpbmRzIHRoZSBmaWxlIGluIGFuIGFuY2VzdG9yIGRpcmVjdG9yeS5cbmNvbnN0IHJvb3RDbGlwcHlDb25maWcgPSAoYXdhaXQgaW1wb3J0KCdub2RlOnBhdGgnKSkucmVzb2x2ZShwcm9jZXNzLmN3ZCgpLCAnLi4vLi4vLi4vY2xpcHB5LnRvbWwnKVxuLy8gVGhlIHJlcG9zaXRvcnktcm9vdCBydXN0Zm10LnRvbWwgZGVjaWRlcyB0aGUgbGF5b3V0IG9mIGV2ZXJ5IGNyYXRlLiBydXN0Zm10IHNlYXJjaGVzIHVwd2FyZCBmcm9tIGVhY2ggc291cmNlIGZpbGUgaW5cbi8vIC93b3JrLCBzbyBpdCBpcyBtb3VudGVkIHJlYWQtb25seSBhdCAvcnVzdGZtdC50b21sLCB0aGUgc2FtZSBmaWxlIHRoZSBob3N0IHJlYWRzOyBhIG1vdW50IG92ZXIgL3dvcmsvcnVzdGZtdC50b21sIHdvdWxkXG4vLyBsZWF2ZSBhbiBlbXB0eSBmaWxlIGluIHRoZSBwYWNrYWdlIGRpcmVjdG9yeSBvbiB0aGUgaG9zdC5cbmNvbnN0IHJvb3RSdXN0Zm10Q29uZmlnID0gKGF3YWl0IGltcG9ydCgnbm9kZTpwYXRoJykpLnJlc29sdmUocHJvY2Vzcy5jd2QoKSwgJy4uLy4uLy4uL3J1c3RmbXQudG9tbCcpXG4vLyBUaGUgYm91bmRlZCBwb2RtYW4gYXJndiwgdGhlIHJlYWQtb25seSByb290IGNsaXBweSBhbmQgcnVzdGZtdCBjb25maWdzLCBhbmQgdGhlIEdQVSBkZXZpY2UgYXJndW1lbnRzIGxpdmUgaW5cbi8vIGJpbi9ydW4tYm91bmRlZC50cywgc28gYSBtb3VudCwgZW52LCBvciBsaW1pdCBjaGFuZ2UgaXMgbWFkZSBvbmNlIHRoZXJlIChjaGVja2VkIGJ5IHJ1bi1ib3VuZGVkLnRlc3QudHMpLlxuY29uc3QgeyBjcmVhdGVSdW5Cb3VuZGVkIH0gPSBhd2FpdCBpbXBvcnQoKGF3YWl0IGltcG9ydCgnbm9kZTpwYXRoJykpLnJlc29sdmUoJ2Jpbi9ydW4tYm91bmRlZC50cycpKVxuY29uc3QgeyBydW5Cb3VuZGVkLCBydW5DYXJnbyB9ID0gY3JlYXRlUnVuQm91bmRlZCh7IGltYWdlLCBjb250YWluZXJMaW1pdHMsIHJvb3RDbGlwcHlDb25maWcsIHJvb3RSdXN0Zm10Q29uZmlnIH0pXG5cbmNvbnN0IGZpbHRlciA9IHByb2Nlc3MuZW52LnVzYWdlX2ZpbHRlciA/IFtwcm9jZXNzLmVudi51c2FnZV9maWx0ZXJdIDogW11cbmF3YWl0IHJ1bkNhcmdvKHsgYXJnczogWyduZXh0ZXN0JywgJ3J1bicsICctLW5vLWRlZmF1bHQtZmVhdHVyZXMnLCAnLS1saWInLCAnLS10ZXN0JywgJ2xhbmd1YWdlJywgLi4uZmlsdGVyXSB9KSJd \"$@\"", needs=[":build"], at_night=True)
+check_script("check.inspect.language", """
+const { execFileSync } = await import('node:child_process')
+// Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
+const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
+const containerLimits = containerBounds()
+console.error(containerLimits.summary)
+// IDE_RELEASE=1 selects the Ubuntu 24.04 release image that shipped binaries are compiled in (Containerfile.release).
+const release = process.env.IDE_RELEASE === '1'
+const image = release ? 'localhost/monochromatic/ide-release' : 'localhost/monochromatic/ide'
+// containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
+const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
+containerImageBuild({ image, containerfile: release ? 'Containerfile.release' : 'Containerfile', buildArguments: await (await import(process.getBuiltinModule('node:path').resolve('bin/image-build-arguments.ts'))).ideImageBuildArguments({ release }), boundingFlags: containerLimits.imageBuildArguments })
+// The repository-root clippy.toml holds the fleet-wide disallowed-methods ban that [lints.clippy] only activates.
+// It is mounted read-only outside /work and named by CLIPPY_CONF_DIR: a mount over /work/clippy.toml would leave an
+// empty clippy.toml in the package directory on the host. Host clippy finds the file in an ancestor directory.
+const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../../../clippy.toml')
+// The repository-root rustfmt.toml decides the layout of every crate. rustfmt searches upward from each source file in
+// /work, so it is mounted read-only at /rustfmt.toml, the same file the host reads; a mount over /work/rustfmt.toml would
+// leave an empty file in the package directory on the host.
+const rootRustfmtConfig = (await import('node:path')).resolve(process.cwd(), '../../../rustfmt.toml')
+// The bounded podman argv, the read-only root clippy and rustfmt configs, and the GPU device arguments live in
+// bin/run-bounded.ts, so a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
+const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
+const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig, rootRustfmtConfig })
+
+await runCargo({ args: ['build', '--no-default-features', '--bin', 'ide-language-inspect'] })
+execFileSync('node', ['bin/inspect-language.ts'], { stdio: 'inherit' })
+""", needs=[":build"], sees=["CI"], at_night=True)
+check_script("check.inspect.language-lifecycle", """
+const { execFileSync } = await import('node:child_process')
+// Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
+const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
+const containerLimits = containerBounds()
+console.error(containerLimits.summary)
+// IDE_RELEASE=1 selects the Ubuntu 24.04 release image that shipped binaries are compiled in (Containerfile.release).
+const release = process.env.IDE_RELEASE === '1'
+const image = release ? 'localhost/monochromatic/ide-release' : 'localhost/monochromatic/ide'
+// containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
+const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
+containerImageBuild({ image, containerfile: release ? 'Containerfile.release' : 'Containerfile', buildArguments: await (await import(process.getBuiltinModule('node:path').resolve('bin/image-build-arguments.ts'))).ideImageBuildArguments({ release }), boundingFlags: containerLimits.imageBuildArguments })
+// The repository-root clippy.toml holds the fleet-wide disallowed-methods ban that [lints.clippy] only activates.
+// It is mounted read-only outside /work and named by CLIPPY_CONF_DIR: a mount over /work/clippy.toml would leave an
+// empty clippy.toml in the package directory on the host. Host clippy finds the file in an ancestor directory.
+const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../../../clippy.toml')
+// The repository-root rustfmt.toml decides the layout of every crate. rustfmt searches upward from each source file in
+// /work, so it is mounted read-only at /rustfmt.toml, the same file the host reads; a mount over /work/rustfmt.toml would
+// leave an empty file in the package directory on the host.
+const rootRustfmtConfig = (await import('node:path')).resolve(process.cwd(), '../../../rustfmt.toml')
+// The bounded podman argv, the read-only root clippy and rustfmt configs, and the GPU device arguments live in
+// bin/run-bounded.ts, so a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
+const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
+const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig, rootRustfmtConfig })
+
+await runCargo({ args: ['build', '--no-default-features', '--bin', 'ide-language-inspect'] })
+execFileSync('node', ['bin/inspect-language-lifecycle.ts'], { stdio: 'inherit' })
+""", needs=[":build"], sees=["CI"], at_night=True)
+check_script("check.inspect.language-confinement", """
+const { execFileSync } = await import('node:child_process')
+// Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
+const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
+const containerLimits = containerBounds()
+console.error(containerLimits.summary)
+// IDE_RELEASE=1 selects the Ubuntu 24.04 release image that shipped binaries are compiled in (Containerfile.release).
+const release = process.env.IDE_RELEASE === '1'
+const image = release ? 'localhost/monochromatic/ide-release' : 'localhost/monochromatic/ide'
+// containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
+const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
+containerImageBuild({ image, containerfile: release ? 'Containerfile.release' : 'Containerfile', buildArguments: await (await import(process.getBuiltinModule('node:path').resolve('bin/image-build-arguments.ts'))).ideImageBuildArguments({ release }), boundingFlags: containerLimits.imageBuildArguments })
+// The repository-root clippy.toml holds the fleet-wide disallowed-methods ban that [lints.clippy] only activates.
+// It is mounted read-only outside /work and named by CLIPPY_CONF_DIR: a mount over /work/clippy.toml would leave an
+// empty clippy.toml in the package directory on the host. Host clippy finds the file in an ancestor directory.
+const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../../../clippy.toml')
+// The repository-root rustfmt.toml decides the layout of every crate. rustfmt searches upward from each source file in
+// /work, so it is mounted read-only at /rustfmt.toml, the same file the host reads; a mount over /work/rustfmt.toml would
+// leave an empty file in the package directory on the host.
+const rootRustfmtConfig = (await import('node:path')).resolve(process.cwd(), '../../../rustfmt.toml')
+// The bounded podman argv, the read-only root clippy and rustfmt configs, and the GPU device arguments live in
+// bin/run-bounded.ts, so a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
+const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
+const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig, rootRustfmtConfig })
+
+await runCargo({ args: ['build', '--no-default-features', '--bin', 'ide-language-inspect', '--bin', 'ide-scripted-lsp'] })
+execFileSync('node', ['bin/inspect-language-confinement.ts'], { stdio: 'inherit' })
+""", needs=[":build"], sees=["CI"], at_night=True)
+check("check.inspect.language-guards", "node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LWxhbmd1YWdlLWd1YXJkcy50cyJd \"$@\"", needs=[":build"], at_night=True)
+check("check.inspect.language-lifecycle-guards", "node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LWxhbmd1YWdlLWxpZmVjeWNsZS1ndWFyZHMudHMiXQ== \"$@\"", needs=[":build"], at_night=True)
+check("check.inspect.language-navigation-guards", "node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LWxhbmd1YWdlLW5hdmlnYXRpb24tZ3VhcmRzLnRzIl0= \"$@\"", needs=[":build"], at_night=True)
+check_repository_lint(needs=["//package/linter/monochromatic-lint-closure:driver"])

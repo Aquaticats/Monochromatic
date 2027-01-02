@@ -597,3 +597,12 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(packages=["mutation-test/cli-cargo-mutants", "test-container/core", "zfs/request-to-openzfs-kernel-device"])
+check("check.types", "node bin/container.ts --build-only")
+check_clippy()
+check_rustfmt()
+check("check.smoke", "node bin/container.ts", needs=[":build"], at_night=True)
+check_repository_lint(needs=["//package/linter/monochromatic-lint-closure:driver"])
