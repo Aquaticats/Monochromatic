@@ -72,13 +72,13 @@ use tracing::{
 };
 /// The handshake request,
 /// response,
-/// refusal types,
-/// and HTTP status codes.
+/// and refusal types.
 use tungstenite::handshake::server::{
     ErrorResponse,
     Request as HandshakeRequest,
     Response as HandshakeResponse,
 };
+/// The HTTP status codes used in refusals.
 use tungstenite::http::StatusCode;
 /// The WebSocket owner type.
 use tungstenite::protocol::WebSocket;
@@ -330,7 +330,7 @@ pub(super) fn serve_connection(
             tell_closed_if_registered(&events, connection, &registered);
             return;
         }
-        Err(HandshakeError::Interrupted(middle)) => {
+        Err(HandshakeError::Interrupted(mut middle)) => {
             let mut writer = middle.get_mut().get_mut();
             write_http_refusal(
                 &mut writer,

@@ -54,6 +54,17 @@ pub(super) struct TcpConnectionStream {
     first_byte_seen: bool,
 }
 
+/// Methods on the wrapper that control timeouts and shutdown.
+///
+/// What:
+///      The inherent methods keep the same timeout and shutdown calls the connection helpers made on `TcpStream`.
+/// Why:
+///      `tungstenite` owns the wrapper while the refusal path keeps a shared copy of the same descriptor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class TcpConnectionStream { setReadTimeout(timeout); shutdown(how); }
+/// ```
 impl TcpConnectionStream {
     /// Wraps the shared loopback stream and bounds reads after the first byte.
     ///
@@ -130,6 +141,17 @@ impl TcpConnectionStream {
     }
 }
 
+/// Reads through the wrapper and starts the message bound at its first byte.
+///
+/// What:
+///      `Read` is the byte-input trait `tungstenite` calls while decoding a handshake or frame.
+/// Why:
+///      The first read must stay unbounded while later reads of a begun message stay bounded.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node streams are event-driven; read() pulls bytes from the socket.
+/// ```
 impl Read for TcpConnectionStream {
     /// Reads bytes and bounds the message after its first byte.
     fn read(
@@ -153,6 +175,17 @@ impl Read for TcpConnectionStream {
     }
 }
 
+/// Writes through the wrapper to the shared loopback stream.
+///
+/// What:
+///      `Write` is the byte-output trait `tungstenite` calls for responses and frames.
+/// Why:
+///      The handshake and close frames must use the same descriptor the connection owns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node streams are event-driven; write() pushes bytes to the socket.
+/// ```
 impl Write for TcpConnectionStream {
     /// Writes bytes to the shared loopback stream.
     fn write(

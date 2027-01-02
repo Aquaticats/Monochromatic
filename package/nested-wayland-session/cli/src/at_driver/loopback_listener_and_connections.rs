@@ -35,10 +35,11 @@ use anyhow::{
 use smithay::reexports::calloop::channel::Sender as CalloopSender;
 /// The file type used for the reserved descriptor.
 use std::fs::File;
-/// The error kind,
-/// the local bind address type,
-/// and the loopback socket types.
+/// The error kind used to tell a nonblocking accept from a failure.
 use std::io::ErrorKind;
+/// The local bind address type,
+/// shutdown mode,
+/// and loopback socket types.
 use std::net::{
     Ipv4Addr,
     Shutdown,
@@ -455,7 +456,7 @@ fn refuse_connection(
                 );
             }
         }
-        Err(HandshakeError::Interrupted(middle)) => {
+        Err(HandshakeError::Interrupted(mut middle)) => {
             let mut writer = middle.get_mut().get_mut();
             write_http_refusal(
                 &mut writer,
