@@ -789,3 +789,245 @@ fn every_listing_comes_from_the_server() {
         failures.join("\n")
     );
 }
+
+/// The path of one world's server log file.
+/// What:
+///     `server_log_path` joins the runtime folder and the logger's fixed folder and file name.
+///     Its sibling is `answer_on_server`,
+///     which starts the server there.
+/// Why:
+///     The file stands only once a client asked the server.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const serverLogPath = (world) => join(world.runtime, 'monochromatic-mvm', 'mvm-server.log');
+/// ```
+fn server_log_path(world: &ProviderWorld) -> PathBuf {
+    return world
+        .runtime
+        .join("monochromatic-mvm")
+        .join("mvm-server.log");
+}
+
+/// Wait until one condition holds or the bound passes.
+/// What:
+///     `wait_until` polls `condition` every ten milliseconds,
+///     until it answers true or ten seconds pass.
+///     Its sibling `wait_for_exit` waits on one child process instead.
+/// Why:
+///     A started program's file or marker appears after the test starts waiting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const waitUntil = (condition) => { const deadline = Date.now() + 10000; while (Date.now() < deadline) { if (condition()) return; sleep(10); } throw new Error('condition did not hold'); };
+/// ```
+fn wait_until(
+    mut condition: impl FnMut() -> bool,
+    label: &str,
+) {
+    let deadline: Instant = Instant::now() + Duration::from_secs(10);
+    while Instant::now() < deadline {
+        if condition() {
+            return;
+        }
+        thread::sleep(Duration::from_millis(10));
+    }
+    panic!("the condition did not hold in time: {label}");
+}
+
+/// Read every parent process number one trap log holds.
+/// What:
+///     `parent_lines` reads the log's lines without blank ones.
+///     Its sibling is the trap `node` script that appends one line per hand-over.
+/// Why:
+///     The parent number proves whether the client or the server started the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const parentLines = (path) => readFileSync(path, 'utf8').split('\n').filter(Boolean);
+/// ```
+fn parent_lines(path: &Path) -> Vec<String> {
+    let text: String = fs::read_to_string(path).unwrap_or_default();
+    return text
+        .lines()
+        .filter(|line| return !line.is_empty())
+        .map(str::to_owned)
+        .collect();
+}
+
+/// A listing the provider hands over stays handed over by the client.
+/// What:
+///     `a_listing_the_client_hands_over_does_not_run_in_the_server` runs a verbose Beam listing
+///     and an `auto` listing with the server switch on,
+///     and checks the trap `node` the hand-over reaches was replaced by the client itself.
+///     Its sibling is the test proving provider listings come from the server.
+/// Why:
+///     The switch must not make the server answer a call the provider hands to TypeScript,
+///     and `auto` lists nothing the Rust program answers itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('hands over verbose and auto listings from the client', () => { ... });
+/// ```
+#[test]
+fn a_listing_the_client_hands_over_does_not_run_in_the_server() {
+    let test_pid: String = std::process::id().to_string();
+    let beam_world: ProviderWorld = make_world("beam");
+    let extra_env: [(&str, &str); 4] = [
+        (SERVER_SWITCH_ENV, "1"),
+        (SERVER_IDLE_MS_ENV, "500"),
+        (SERVER_WAIT_MS_ENV, "10000"),
+        (SERVER_BUILD_ID_ENV, SERVER_BUILD_ID),
+    ];
+    let (mut child, _out_path, err_path): (Child, PathBuf, PathBuf) = spawn_client(
+        &beam_world,
+        program_command(&beam_world, "beam", &["--verbose", "list"], &extra_env),
+    );
+    let status: Option<i32> =
+        wait_for_exit(&mut child, || {}).expect("the verbose client must end");
+    assert_eq!(
+        status,
+        Some(23),
+        "the verbose listing must reach the trap node: {:?}",
+        fs::read_to_string(err_path.as_path())
+    );
+    assert!(
+        server_log_path(&beam_world).exists(),
+        "the verbose listing must first ask the account server"
+    );
+    let node_parents: Vec<String> =
+        parent_lines(beam_world.root_path().join("node-parents.log").as_path());
+    assert_eq!(
+        node_parents,
+        vec![test_pid.clone()],
+        "the client itself must become the handed-over program"
+    );
+    let provider_parents: Vec<String> = match &beam_world.proof {
+        Proof::ParentLog {
+            log,
+        } => parent_lines(log.as_path()),
+        Proof::Http => Vec::new(),
+    };
+    assert!(
+        provider_parents.is_empty(),
+        "the server must not start the provider program for a handed-over listing: {provider_parents:?}"
+    );
+    let auto_world: ProviderWorld = make_world("beam");
+    let (mut auto_child, _auto_out, _auto_err): (Child, PathBuf, PathBuf) = spawn_client(
+        &auto_world,
+        program_command(&auto_world, "auto", &["list"], &extra_env),
+    );
+    let auto_status: Option<i32> =
+        wait_for_exit(&mut auto_child, || {}).expect("the auto client must end");
+    assert_eq!(auto_status, Some(23), "an auto listing is handed over");
+    assert!(
+        !server_log_path(&auto_world).exists(),
+        "an auto listing that Rust does not answer must not start a server"
+    );
+    let auto_parents: Vec<String> =
+        parent_lines(auto_world.root_path().join("node-parents.log").as_path());
+    assert_eq!(
+        auto_parents,
+        vec![test_pid],
+        "the client itself must become the handed-over auto listing"
+    );
+    thread::sleep(Duration::from_millis(700));
+}
+
+/// A provider that hangs takes one place and leaves the server answering.
+/// What:
+///     `a_hanging_provider_takes_one_place_and_not_the_server` holds one Google Cloud request in the stand-in,
+///     runs a second listing through the same server meanwhile,
+///     then releases the first and checks both answers and the server's cleanup.
+///     Its sibling is the test comparing every provider's answer.
+/// Why:
+///     One slow or hung provider must hold only its own connection place,
+///     not the whole server.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('answers beside a hanging provider', () => { ... });
+/// ```
+#[test]
+fn a_hanging_provider_takes_one_place_and_not_the_server() {
+    let world: ProviderWorld = make_world("gcloud");
+    let http = world
+        .http
+        .as_ref()
+        .expect("the gcloud world must hold its HTTP stand-in");
+    let mut server: Child = start_server(&world);
+    let server_pid: u32 = server.id();
+    let extra_env: [(&str, &str); 4] = [
+        (SERVER_SWITCH_ENV, "1"),
+        (SERVER_IDLE_MS_ENV, "10000"),
+        (SERVER_WAIT_MS_ENV, "10000"),
+        (SERVER_BUILD_ID_ENV, SERVER_BUILD_ID),
+    ];
+    http.arm_gate();
+    let (mut hanging, hanging_out, hanging_err): (Child, PathBuf, PathBuf) = spawn_client(
+        &world,
+        program_command(&world, "gcloud", &["list"], &extra_env),
+    );
+    wait_until(
+        || return http.arrived.load(Ordering::SeqCst),
+        "the held provider request must arrive",
+    );
+    let address =
+        address_for("mvm", world.runtime.as_path()).expect("the server address must be built");
+    let _ = connect(&address, Duration::from_millis(200))
+        .expect("the server must still be accepting connections");
+    assert!(
+        server_has_tcp_connection_to(server_pid, http.port),
+        "the server must hold the hung provider connection"
+    );
+    let (mut second, second_out, second_err): (Child, PathBuf, PathBuf) = spawn_client(
+        &world,
+        program_command(&world, "gcloud", &["list"], &extra_env),
+    );
+    let second_status: Option<i32> =
+        wait_for_exit(&mut second, || {}).expect("the second listing must end beside the hung one");
+    assert_eq!(second_status, Some(0));
+    let second_answer: ClientAnswer = read_answer(second_status, &second_out, &second_err)
+        .expect("the second answer must be readable");
+    assert_eq!(
+        String::from_utf8_lossy(second_answer.stderr.as_slice()),
+        "no VMs found\n",
+        "the second listing must be answered while the first hangs"
+    );
+    assert!(
+        hanging
+            .try_wait()
+            .expect("the hanging client state must be readable")
+            .is_none(),
+        "the hung listing must still be waiting while the second is answered"
+    );
+    let requests = http
+        .requests
+        .lock()
+        .unwrap_or_else(|error| return error.into_inner());
+    assert!(
+        requests.len() >= 2,
+        "the second listing must reach the provider while the first hangs: {requests:?}"
+    );
+    drop(requests);
+    fs::write(http.release.as_path(), "release").expect("the release file must be writable");
+    let hanging_status: Option<i32> = wait_for_exit(&mut hanging, || {})
+        .expect("the hung listing must end after its request is released");
+    let hung_answer: ClientAnswer = read_answer(hanging_status, &hanging_out, &hanging_err)
+        .expect("the hung answer must be readable");
+    assert_eq!(hanging_status, Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(hung_answer.stderr.as_slice()),
+        "no VMs found\n"
+    );
+    assert_eq!(
+        wait_until_nothing_left(server_pid, &hanging_out, &hanging_err),
+        None
+    );
+    assert_eq!(
+        wait_until_nothing_left(server_pid, &second_out, &second_err),
+        None
+    );
+    let _ = server.kill();
+    let _ = server.wait();
+}

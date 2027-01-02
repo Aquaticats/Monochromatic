@@ -278,9 +278,13 @@ fn base(prefix: &str) -> Base {
         .expect("the runtime folder must be creatable");
     let runtime: PathBuf = runtime_dir.path().to_path_buf();
     let node_script: PathBuf = bin.join("node");
+    let node_parents: PathBuf = root.path().join("node-parents.log");
     fs::write(
         node_script.as_path(),
-        format!("#!/bin/sh\nexit {TRAP_NODE_STATUS}\n"),
+        format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$PPID\" >> '{}'\nexit {TRAP_NODE_STATUS}\n",
+            node_parents.display()
+        ),
     )
     .expect("the trap node script must be writable");
     fs::set_permissions(node_script.as_path(), fs::Permissions::from_mode(0o700))
