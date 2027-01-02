@@ -1021,18 +1021,38 @@ fn the_service_index_of_main_lets_a_worktree_commit_name_both_places() {
     );
 
     std::fs::remove_file(main_index.as_path()).expect("the index is removed");
+    let before_without: String = git_text(&fixture, linked.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
     let without_index: Observed = commit_in_topic("package/a/src/two.rs", "without index");
     let without_said: String = stderr_of(&without_index);
     assert_eq!(without_index.code, Some(0), "{without_said}");
+    assert_ne!(
+        git_text(&fixture, linked.as_path(), &["rev-parse", "HEAD"])
+            .trim()
+            .to_owned(),
+        before_without,
+        "the commit without an index went through"
+    );
     assert!(
         !without_said.contains(COPY_PHRASE) && !without_said.contains(COPIED_FUNCTION_EVENT_CODE),
         "without an index nothing is named: {without_said}"
     );
 
     std::fs::write(main_index.as_path(), b"not an index at all").expect("the broken index");
+    let before_broken: String = git_text(&fixture, linked.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
     let broken: Observed = commit_in_topic("package/a/src/three.rs", "broken index");
     let broken_said: String = stderr_of(&broken);
     assert_eq!(broken.code, Some(0), "{broken_said}");
+    assert_ne!(
+        git_text(&fixture, linked.as_path(), &["rev-parse", "HEAD"])
+            .trim()
+            .to_owned(),
+        before_broken,
+        "the commit with a broken index went through"
+    );
     assert!(
         !broken_said.contains(COPY_PHRASE) && !broken_said.contains(COPIED_FUNCTION_EVENT_CODE),
         "a broken index names nothing: {broken_said}"
@@ -1047,9 +1067,19 @@ fn the_service_index_of_main_lets_a_worktree_commit_name_both_places() {
         .copy_from_slice(&ANOTHER_RELEASE_FORMAT_VERSION.to_le_bytes());
     std::fs::write(main_index.as_path(), another_release.as_slice())
         .expect("the other release's index");
+    let before_other: String = git_text(&fixture, linked.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
     let other: Observed = commit_in_topic("package/a/src/four.rs", "another release");
     let other_said: String = stderr_of(&other);
     assert_eq!(other.code, Some(0), "{other_said}");
+    assert_ne!(
+        git_text(&fixture, linked.as_path(), &["rev-parse", "HEAD"])
+            .trim()
+            .to_owned(),
+        before_other,
+        "the commit with another release's index went through"
+    );
     assert!(
         !other_said.contains(COPY_PHRASE) && !other_said.contains(COPIED_FUNCTION_EVENT_CODE),
         "another release's index names nothing: {other_said}"
