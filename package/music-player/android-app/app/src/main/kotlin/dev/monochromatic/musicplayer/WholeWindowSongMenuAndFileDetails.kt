@@ -79,6 +79,7 @@ internal fun wholeWindowSongMenuAndFileDetails(
     // Closes File details.
     onDetailsDismiss: () -> Unit,
 ) {
+    CompositionTestHook.record("wholeWindowSongMenuAndFileDetails")
     /** Open menu's track, read once so the popup's callbacks keep the same target. */
     val openTarget: TrackMenuTarget? = menuTarget
     if (openTarget != null) {

@@ -214,12 +214,15 @@ private fun slintStatusOf(status: DeckStatus): E_DeckStatus = when (status) {
     DeckStatus.CANNOT_BE_PLAYED -> E_DeckStatus.CannotPlay
 }
 
+/** Deck mode number of Shuffle all in the shared screen's four-number order. */
+private const val SLINT_MODE_SHUFFLE_ALL: Int = 3
+
 /** Maps the hand-written face's playback mode to the shared screen's mode number. */
 private fun slintModeOf(mode: PlaybackMode): Int = when (mode) {
     PlaybackMode.REPEAT -> 0
     PlaybackMode.IN_ORDER -> 1
     PlaybackMode.SHUFFLE_PAGE -> 2
-    PlaybackMode.SHUFFLE_ALL -> 3
+    PlaybackMode.SHUFFLE_ALL -> SLINT_MODE_SHUFFLE_ALL
 }
 
 /**

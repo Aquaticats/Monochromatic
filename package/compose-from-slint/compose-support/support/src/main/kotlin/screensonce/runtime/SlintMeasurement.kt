@@ -64,6 +64,15 @@ object SlintMeasurement {
     // ```
     var lateWrites: Long = 0
 
+    // What: `val compositions: MutableMap<String, Long>` counts compositions of each generated component while enabled.
+    // Why: a scroll step must compose no part whose inputs stayed still, and a test reads the count by component name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const compositions = new Map<string, number>();
+    // ```
+    private val compositions: MutableMap<String, Long> = LinkedHashMap()
+
     // What: `fun reset()` clears the counts and starts counting.
     // Why: each measured opening starts from zero.
     //
@@ -77,6 +86,7 @@ object SlintMeasurement {
         stateReads = 0
         compositionLocals = 0
         lateWrites = 0
+        compositions.clear()
         enabled = true
     }
 
@@ -145,4 +155,43 @@ object SlintMeasurement {
     fun recordLateWrite() {
         if (enabled) lateWrites += 1
     }
+
+    // What: `fun recordComposition(state)` adds one composition body run for the component whose state this is.
+    // Why: every generated component calls it from its root wrapper, so it takes the state as it is
+    //      and makes the component's name only while a measurement is active.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function recordComposition(state: object) {
+    //   if (!enabled) return;
+    //   const name = state.constructor.name.replace(/State$/, '');
+    //   compositions.set(name, (compositions.get(name) ?? 0) + 1);
+    // }
+    // ```
+    fun recordComposition(state: Any) {
+        if (!enabled) {
+            return
+        }
+        // Name of the component: its state class without the ending the generator gives it.
+        val name = state.javaClass.simpleName.removeSuffix("State")
+        compositions[name] = (compositions[name] ?: 0L) + 1L
+    }
+
+    // What: `fun compositionCount(name)` returns one generated component's composition count.
+    // Why: the scroll test asserts that a step within one row composes no component at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function compositionCount(name: string) { return compositions.get(name) ?? 0; }
+    // ```
+    fun compositionCount(name: String): Long = compositions[name] ?: 0L
+
+    // What: `fun compositionCounts()` returns the generated components composed in the measured run.
+    // Why: the test prints the whole table and checks that only new rows composed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function compositionCounts() { return Object.fromEntries(compositions); }
+    // ```
+    fun compositionCounts(): Map<String, Long> = compositions.toMap()
 }

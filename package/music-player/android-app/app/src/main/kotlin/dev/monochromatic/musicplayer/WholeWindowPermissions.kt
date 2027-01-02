@@ -78,6 +78,7 @@ internal fun wholeWindowPermissions(
     // Opens another page.
     onGo: (PlayerRoute) -> Unit,
 ) {
+    CompositionTestHook.record("wholeWindowPermissions")
     /** Context the checks and intents go through. */
     val context: Context = LocalContext.current
     /** The activity that hosts the page, whose lifecycle and rationale rule the presses need. */
@@ -155,7 +156,7 @@ internal fun wholeWindowPermissions(
     val musicStatus: String = wholeWindowPermissionStatusText(allowed.music)
     /** State words of the notifications entry. */
     val notificationsStatus: String = wholeWindowPermissionStatusText(allowed.notifications)
-    handToWindow {
+    handToWindow("permissions") {
         window.state.pageBackSpokenName.setIfChanged(PERMISSIONS_BACK_DESCRIPTION)
         window.state.musicRow.setIfChanged(true)
         window.state.notificationsRow.setIfChanged(true)

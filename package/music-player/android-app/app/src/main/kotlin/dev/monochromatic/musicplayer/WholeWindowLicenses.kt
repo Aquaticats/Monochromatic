@@ -83,6 +83,7 @@ internal fun wholeWindowLicenses(
     // Reads the whole notice text off the main thread.
     readNotices: suspend () -> String,
 ) {
+    CompositionTestHook.record("wholeWindowLicenses")
     /** Latest reader, so a new lambda on recomposition does not restart the load. */
     val reader by rememberUpdatedState(readNotices)
     /** What the page shows now. */
@@ -94,7 +95,7 @@ internal fun wholeWindowLicenses(
     }
     /** What the page shows, read here and not in the block: only a read out here draws again when the texts arrive. */
     val shown: LicensesLoad = load
-    handToWindow {
+    handToWindow("licenses") {
         window.state.pageBackSpokenName.setIfChanged(LICENSES_BACK_DESCRIPTION)
         // Android holds no Slint, so the "Made with Slint" mark and its band are left out (D213).
         window.state.licensesShowsAboutSlint.setIfChanged(false)

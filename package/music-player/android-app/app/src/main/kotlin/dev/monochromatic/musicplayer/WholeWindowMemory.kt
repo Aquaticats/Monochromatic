@@ -60,6 +60,7 @@ internal fun wholeWindowMemory(
     // Opens another page.
     onGo: (PlayerRoute) -> Unit,
 ) {
+    CompositionTestHook.record("wholeWindowMemory")
     // What:     `var latestLimit by remember { mutableStateOf(limit) }` holds the choice last handed to the host.
     // Why:      A typed draft applied and the step after it run before recomposition, so the step must read the new
     //           choice; the hand-written Android page kept the same record for that reason (D144).
@@ -130,7 +131,7 @@ internal fun wholeWindowMemory(
     val maximumMb: Int = memoryRangeMaxMb(deviceMemoryMb = deviceMemoryMb)
     /** Step a screen reader reports for one increment. */
     val stepMb: Int = trackLevelMemoryStepMb(limit = limit, deviceMemoryMb = deviceMemoryMb)
-    handToWindow {
+    handToWindow("memory") {
         latestLimit = limit
         window.state.pageBackSpokenName.setIfChanged(TRACK_LEVEL_MEMORY_BACK_DESCRIPTION)
         window.state.memoryLabel.setIfChanged(TRACK_LEVEL_MEMORY_SETTING_TITLE)

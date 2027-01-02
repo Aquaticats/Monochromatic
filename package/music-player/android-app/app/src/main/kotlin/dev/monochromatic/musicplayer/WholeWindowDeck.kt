@@ -44,6 +44,7 @@ internal fun wholeWindowDeck(
     // What the host does for the panel's buttons.
     actions: TransportDeckActions,
 ) {
+    CompositionTestHook.record("wholeWindowDeck")
     /** What the position slider's spoken time belongs to; another song makes the reader's place be looked up again. */
     val trackKey: String = listOf(deck.title, deck.folderLabel, deck.subtitle, deck.durationSec).joinToString("\n")
     /** Whether the screen reader rests on the position slider. */
@@ -51,7 +52,7 @@ internal fun wholeWindowDeck(
     /** Whether the device reads from right to left. */
     val rightToLeft: Boolean = LocalLayoutDirection.current == LayoutDirection.Rtl
     wholeWindowDeckClosesOnBack(window)
-    handToWindow {
+    handToWindow("deck") {
         window.state.rightToLeft.setIfChanged(rightToLeft)
         window.state.deckSideInset.setIfChanged(DECK_HORIZONTAL_PADDING.value)
         window.state.deckStackedGap.setIfChanged(DECK_STACKED_GAP_DP)

@@ -37,7 +37,8 @@ internal fun wholeWindowReadingOrder(
     // The generated window.
     window: WholeWindow,
 ) {
-    handToWindow {
+    CompositionTestHook.record("wholeWindowReadingOrder")
+    handToWindow("readingOrder") {
         window.state.coveredPaneStaysAccessible.setIfChanged(false)
         window.state.nameDismissByKind.setIfChanged(true)
     }

@@ -65,9 +65,9 @@ internal fun <T> Prop<T>.setIfChanged(next: T) {
     }
 }
 
-// What:     `handToWindow { ... }` runs its block once before the window is drawn for the first time, and then after
-//           each drawing of the host. `remember { }` runs its block only the first time, and `SideEffect { }` runs
-//           its block when a drawing is done.
+// What:     `handToWindow(part) { ... }` runs its block once before the window is drawn for the first time, and then
+//           after each drawing of the host. `remember { }` runs its block only the first time, and `SideEffect { }`
+//           runs its block when a drawing is done.
 // Why:      The first frame of the app then already shows the songs and the folder. Later values go in afterwards: a
 //           value written while the window is being drawn can be missed by a part of it that is already done.
 // Gotcha:   The block is not watched. A value that changes by itself, such as a text that is still loading, has to be
@@ -76,16 +76,26 @@ internal fun <T> Prop<T>.setIfChanged(next: T) {
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function useHandToWindow(write: () => void): void { useState(() => write()); useEffect(() => write()); }
+// function useHandToWindow(part: string, write: () => void): void {
+//   useState(() => write());
+//   useEffect(() => write());
+// }
 // ```
-/** Writes what the window shows, before its first frame and after each change. */
+/**
+ * Writes what the window shows, before its first frame and after each change, under [part]'s name for a test count.
+ */
 @Composable
-internal fun handToWindow(write: () -> Unit) {
+internal fun handToWindow(part: String, write: () -> Unit) {
+    /** The block with its run counted under the part's name while a test measures compositions. */
+    val counted: () -> Unit = {
+        CompositionTestHook.record("handToWindow:" + part)
+        write()
+    }
     remember {
-        Snapshot.withoutReadObservation(write)
+        Snapshot.withoutReadObservation(counted)
         true
     }
-    SideEffect(write)
+    SideEffect(counted)
 }
 
 // What:     `internal class WholeWindow` holds the generated window's state and the two lists the app draws in it.
@@ -140,6 +150,7 @@ internal fun wholeWindowDrawing(
     // Title TalkBack says when the open page appears, or null for a page that says none.
     openPageTitle: String?,
 ) {
+    CompositionTestHook.record("wholeWindowDrawing")
     /** Size of the system's window, which is known before anything is measured. */
     val size = LocalWindowInfo.current.containerDpSize
     remember(window) {
@@ -180,7 +191,8 @@ internal fun wholeWindowDrawing(
                         }
                     }
                 }
-                .then(if (openPageTitle == null) Modifier else Modifier.semantics { paneTitle = openPageTitle }),
+                .then(if (openPageTitle == null) Modifier else Modifier.semantics { paneTitle = openPageTitle })
+                .compositionTestCounted("windowRoot"),
         )
     }
 }

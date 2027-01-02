@@ -51,6 +51,7 @@ internal class WholeWindowTrackList : TrackListPaneApp {
     /** Draws the song list where the window has its place for it, or an empty box while that place is hidden. */
     @Composable
     override fun TrackListPane(state: TrackListPaneState, modifier: Modifier) {
+        CompositionTestHook.record("WholeWindowTrackList")
         if (!state.active.value) {
             Box(modifier)
             return
@@ -122,7 +123,8 @@ internal fun wholeWindowTracks(
     // What the host does for the player page's own buttons.
     actions: PlayerContentActions,
 ) {
-    handToWindow {
+    CompositionTestHook.record("wholeWindowTracks")
+    handToWindow("tracks") {
         window.trackList.entries = model.entries
         window.state.trackRows.setIfChanged(slintRowsOf(model.entries))
         window.state.libraryAvailable.setIfChanged(true)

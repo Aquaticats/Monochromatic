@@ -62,6 +62,7 @@ internal fun wholeWindowEditor(
     // Returns to Settings.
     onBack: () -> Unit,
 ) {
+    CompositionTestHook.record("wholeWindowEditor")
     // What:     `routeKind` is the template a restored editor route names, or null when the route names another page.
     // Why:      A restored narrow page must edit its own template, while the wide page edits the list's choice.
     //
@@ -101,7 +102,7 @@ internal fun wholeWindowEditor(
     val anchor: Int = utf16IndexToUtf8ByteOffset(opened.text, opened.selectionStart)
     /** The field's caret in UTF-8 bytes. */
     val cursor: Int = utf16IndexToUtf8ByteOffset(opened.text, opened.selectionEnd)
-    handToWindow {
+    handToWindow("editor") {
         window.state.settingsSelected.setIfChanged(TemplateKind.entries.indexOf(shownKind))
         window.state.settingsOpenTemplate.f = { index ->
             TemplateKind.entries.getOrNull(index)?.let { kind -> onOpenTemplate(kind) }

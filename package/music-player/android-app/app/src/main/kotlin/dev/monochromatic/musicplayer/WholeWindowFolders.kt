@@ -139,6 +139,7 @@ internal fun wholeWindowFolders(
     // What the host does for the player page's own buttons.
     actions: PlayerContentActions,
 ) {
+    CompositionTestHook.record("wholeWindowFolders")
     /** Letter cells in the order the names stand. */
     val cells: List<RailCell> = remember(model.sections) { cellsInOrder(model.sections) }
     /** Key of the letter that lists the open folder. */
@@ -239,7 +240,7 @@ internal fun wholeWindowFolders(
     val ringShown: Boolean = railFocused
     /** Letter the ring is on, read here for the same reason. */
     val ringLetter: String = railRingKey.orEmpty()
-    handToWindow {
+    handToWindow("folders") {
         window.folderNames.cells = cells
         window.folderNames.currentFolder = model.currentFolder
         window.folderNames.currentCellKey = currentCellKey

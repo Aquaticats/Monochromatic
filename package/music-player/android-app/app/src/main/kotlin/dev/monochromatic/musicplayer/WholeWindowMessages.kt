@@ -70,6 +70,7 @@ internal fun wholeWindowMessages(
     // Runs the action of the message with this id.
     onAction: (String) -> Unit,
 ) {
+    CompositionTestHook.record("wholeWindowMessages")
     /** The messages that stand now. */
     val messages: List<FeedbackMessage> = feedback.queue.visible()
     /** Whether the reading order is right to left, so the messages' start edge is the window's right one. */
@@ -92,7 +93,7 @@ internal fun wholeWindowMessages(
     } else {
         ""
     }
-    handToWindow {
+    handToWindow("messages") {
         window.state.feedbackItems.setIfChanged(items)
         // Android's messages keep 16 dp from the edges they float over, and their start edge follows reading order.
         window.state.feedbackEdgeInset.setIfChanged(FEEDBACK_EDGE_INSET.value)

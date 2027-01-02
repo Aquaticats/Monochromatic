@@ -88,6 +88,7 @@ internal fun wholeWindowInsets(
     // The generated window whose clearance properties this part fills.
     window: WholeWindow,
 ) {
+    CompositionTestHook.record("wholeWindowInsets")
     /** Device density and system text scale of this window. */
     val density = LocalDensity.current
     /** Reading direction of this window. */
@@ -104,7 +105,7 @@ internal fun wholeWindowInsets(
     /** Height of the on-screen keyboard at the window's foot. */
     val keyboardHeight: Float = WindowInsets.ime.getBottom(density) / density.density
     // Copy what changed after composition, never while it runs.
-    handToWindow {
+    handToWindow("insets") {
         window.state.safeTop.setIfChanged(safeTop)
         window.state.safeRight.setIfChanged(safeRight)
         window.state.safeBottom.setIfChanged(safeBottom)

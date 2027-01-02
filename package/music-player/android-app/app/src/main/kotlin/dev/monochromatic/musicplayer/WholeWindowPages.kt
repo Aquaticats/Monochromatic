@@ -56,6 +56,7 @@ internal fun wholeWindowSettingsPages(
     // Opens another page.
     onGo: (PlayerRoute) -> Unit,
 ) {
+    CompositionTestHook.record("wholeWindowSettingsPages")
     wholeWindowTextSizes(
         window = window,
         sizes = textSizes,
@@ -113,7 +114,7 @@ internal fun wholeWindowSettingsPages(
     //   ...
     // };
     // ```
-    handToWindow {
+    handToWindow("settingsPages") {
         window.state.keyPressed.f = { key, ctrl, meta, alt, _shift, _repeat, _menuOpen ->
             if (key != SlintKey.Escape || ctrl || meta || alt) {
                 false

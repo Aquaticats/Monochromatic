@@ -72,9 +72,10 @@ internal fun wholeWindowSearch(
     onOpenResult: (SearchResult) -> Unit,
     onVisibleResultRows: (List<Int>) -> Unit,
 ) {
+    CompositionTestHook.record("wholeWindowSearch")
     /** Whether leaving Search asked for the keyboard to go back to the button that opened it (D79). */
     val searchButton: SearchButtonFocusHolder? = HostKeyLocalSearchButtonFocus.current
-    handToWindow {
+    handToWindow("searchCallbacks") {
         window.state.returnedToPlayer.f = {
             if (searchButton?.returnRequested == true) {
                 searchButton.returnRequested = false
@@ -104,7 +105,7 @@ internal fun wholeWindowSearch(
     val marked: SearchRingOwner = remember { SearchRingOwner() }
     /** The page's own state, which the window makes one frame after Search opens. */
     val page: SearchPageState? = openedSearchPage(window)
-    handToWindow {
+    handToWindow("searchRows") {
         window.state.searchRows.setIfChanged(content.rows)
         window.state.searchStatusTitle.setIfChanged(content.statusTitle)
         window.state.searchStatusDetail.setIfChanged(content.statusDetail)
@@ -131,7 +132,7 @@ internal fun wholeWindowSearch(
     /** Where the person typed, kept through a recreation. */
     val caret: SearchCaret = rememberSearchCaret(query)
     if (page != null) {
-        handToWindow { page.takeRowShape(content) }
+        handToWindow("searchRowShape") { page.takeRowShape(content) }
         LaunchedEffect(page) {
             page.backStop.spokenName.setIfChanged(SEARCH_BACK_LABEL)
             page.clearStop.spokenName.setIfChanged(SEARCH_CLEAR_LABEL)
