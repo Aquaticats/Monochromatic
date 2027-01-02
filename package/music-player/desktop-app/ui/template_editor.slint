@@ -648,13 +648,13 @@ export component TemplateEditor inherits Rectangle {
                             }
                         }
 
-                        // Both blocks start at the area's top edge; only one is visible. The help block fills the area
-                        // so its sentence starts at the top of the reserved room.
+                        // Both blocks start at the area's top edge; only one is visible. The help block takes its
+                        // content's height, so its sentence starts at the top of the reserved room and the room's
+                        // height follows the content the same way the mistake block's does.
                         help-block := VerticalLayout {
                             x: 0px;
                             y: 0px;
                             width: parent.width;
-                            height: parent.height;
                             visible: root.has-help && root.mistake-lines.length == 0;
                             padding-left: 16px;
                             spacing: 0px;
