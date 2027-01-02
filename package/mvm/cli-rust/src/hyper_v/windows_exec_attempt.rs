@@ -188,7 +188,7 @@ pub(super) fn run_windows_exec_attempt(
         apply_progress_line(line, line_shared.as_ref());
     };
     let mut should_abort = || {
-        if super::signals_asking_a_hyper_v_exec_to_end::asked_to_end() {
+        if crate::ending_a_started_program::the_signal_that_came::asked_to_end() {
             return true;
         }
         let timed_out_already: bool = abort_shared.start_timed_out.load(Ordering::Relaxed);

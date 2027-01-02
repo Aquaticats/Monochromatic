@@ -236,6 +236,7 @@
     "files": [
       "package/browser-selector/desktop-app/**/*.rs",
       "package/browser-selector/shared-by-client-and-server/**/*.rs",
+      "package/connection-between-a-client-and-its-server/core-rust/**/*.rs",
     ],
     "rules": {
       "rust/folder-uses-links": {

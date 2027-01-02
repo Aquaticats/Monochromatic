@@ -434,7 +434,10 @@ if (fs.existsSync(breakFile) && command.includes(fs.readFileSync(breakFile, 'utf
   process.exit(255);
 }
 fs.appendFileSync(path.join(state, 'guest-ran.jsonl'), JSON.stringify(command) + '\n');
-const child = spawn('/bin/sh', ['-c', command], {
+// A test that runs on a machine of run-commit must not find that machine's own start file.
+const startFile = '/usr/local/lib/mvm-start-where-the-run-works';
+const line = command.replaceAll(startFile, path.join(guest, 'mvm-start-where-the-run-works'));
+const child = spawn('/bin/sh', ['-c', line], {
   cwd: guest,
   env: { PATH: '/usr/bin:/bin' },
   stdio: ['ignore', 'inherit', 'inherit'],
