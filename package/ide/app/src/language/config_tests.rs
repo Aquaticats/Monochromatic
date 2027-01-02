@@ -122,6 +122,31 @@ fn typescript_family_is_served_by_the_projects_own_server() {
 }
 
 #[test]
+fn build_files_of_a_pants_project_have_no_server_for_bazel() {
+    let (_directory, root) = project();
+    let plain = Languages::new(&root, LanguageSetup::unconfined()).expect("registry");
+    assert!(
+        !plain.configured("starlark").is_empty(),
+        "without a Pants project Helix's own servers stay configured"
+    );
+    fs::write(root.join("pants.toml"), "[GLOBAL]\n").expect("Pants project file");
+    let inner = root.join("package/app");
+    fs::create_dir_all(&inner).expect("package folder");
+    for opened in [&root, &inner] {
+        let languages = Languages::new(opened, LanguageSetup::unconfined()).expect("registry");
+        assert!(
+            languages.configured("starlark").is_empty(),
+            "{} still asks for a server that does not know Pants",
+            opened.display()
+        );
+        assert!(
+            !languages.configured("rust").is_empty(),
+            "another language lost its server"
+        );
+    }
+}
+
+#[test]
 fn project_without_typescript_shows_the_missing_executable_reason() {
     let (_directory, root) = project();
     let languages = Languages::new(&root, LanguageSetup::unconfined()).expect("registry");

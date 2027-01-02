@@ -34,7 +34,10 @@
 // import { Name } from './module.ts';
 // ```
 /// Imports `std::fs::{self, File}` for this file.
-use std::fs;
+use std::fs::{
+    self,
+    File,
+};
 /// Imports `std::io` for this file.
 use std::io;
 // Imports `std::os::unix::fs::MetadataExt`.
@@ -257,7 +260,8 @@ pub fn recover_report_with(
     between: &dyn Fn(&Path),
 ) -> RecoveryReport {
     let mut mandatory: bool = false;
-    let messages: Vec<String> = recover_messages(root, judge, between, &mut mandatory);
+    let messages: Vec<String> =
+        recover_messages_with_workspace(root, judge, between, &mut mandatory, None);
     return RecoveryReport {
         messages,
         mandatory_failure: mandatory,
@@ -265,20 +269,47 @@ pub fn recover_report_with(
 }
 
 /// What:
-/// `fn recover_messages(root, judge, between, mandatory) -> Vec<String>` runs the recovery and sets `mandatory` when a mandatory
-/// phase of finishing a journal failed.
+/// `pub(crate) fn recover_report_holding_workspace(root, judge, workspace) -> RecoveryReport` recovers earlier journals while the
+/// caller already holds the workspace lock.
 /// Why:
-/// The early returns of the recovery keep their form.
+/// An install or update that waited for the workspace lock recovers the earlier journals under that same hold,
+/// so no second run can start between recovery and its own journal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function recoverMessages(root: string, judge: Judge, between: (path: string) => void, mandatory: { value: boolean }): string[]
+/// export function recoverReportHoldingWorkspace(root: string, judge: Judge, workspace: File): RecoveryReport
 /// ```
-fn recover_messages(
+pub(crate) fn recover_report_holding_workspace(
+    root: &Path,
+    judge: &dyn Judge,
+    workspace: &File,
+) -> RecoveryReport {
+    let mut mandatory: bool = false;
+    let messages: Vec<String> =
+        recover_messages_with_workspace(root, judge, &no_hook, &mut mandatory, Some(workspace));
+    return RecoveryReport {
+        messages,
+        mandatory_failure: mandatory,
+    };
+}
+
+/// What:
+/// `fn recover_messages_with_workspace(root, judge, between, mandatory, held) -> Vec<String>` runs the recovery,
+/// taking the workspace lock when the caller holds none.
+/// Why:
+/// The held-lock caller must not try for the lock a second time,
+/// because the kernel counts the second open file description as another holder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function recoverMessagesWithWorkspace(root: string, judge: Judge, between: (path: string) => void, mandatory: { value: boolean }, held?: File): string[]
+/// ```
+fn recover_messages_with_workspace(
     root: &Path,
     judge: &dyn Judge,
     between: &dyn Fn(&Path),
     mandatory: &mut bool,
+    held: Option<&File>,
 ) -> Vec<String> {
     let mut messages: Vec<String> = Vec::new();
     let journals: PathBuf = root.join(JOURNAL_DIR);
@@ -298,18 +329,28 @@ fn recover_messages(
             return messages;
         }
     }
-    let _workspace = match take_workspace(root) {
-        Ok(Ok(held)) => held,
-        Ok(Err(holder)) => {
-            messages.push(format!(
-                "{holder}; the journals of earlier runs were left for a later run"
-            ));
-            return messages;
-        }
-        Err(error) => {
-            messages.push(format!("the workspace lock could not be tried ({error}); the journals of earlier runs were left for a later run"));
-            return messages;
-        }
+    let owned_workspace: Option<File> = match held {
+        Some(_) => None,
+        None => match take_workspace(root) {
+            Ok(Ok(taken)) => Some(taken),
+            Ok(Err(holder)) => {
+                messages.push(format!(
+                    "{holder}; the journals of earlier runs were left for a later run"
+                ));
+                return messages;
+            }
+            Err(error) => {
+                messages.push(format!("the workspace lock could not be tried ({error}); the journals of earlier runs were left for a later run"));
+                return messages;
+            }
+        },
+    };
+    let _workspace: &File = match held {
+        Some(file) => file,
+        None => match owned_workspace.as_ref() {
+            Some(file) => file,
+            None => return messages,
+        },
     };
     // An entry that cannot be listed or examined stops the recovery: the set of journals, and so of surviving children, is unknown
     // (round 7, 6b2 1).

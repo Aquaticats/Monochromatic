@@ -37,6 +37,22 @@ void test('the argv carries the mounts, the read-only repository configs, and th
   assert.equal(args.at(-1), image);
 });
 
+void test('each work directory has a build folder of its own, and the same one every time', () => {
+  /** The build folder one work directory's argv names. */
+  const buildFolderOf = (directory: string): string => {
+    const found = boundedArguments({ ...fixture, workDirectory: directory })
+      .filter((argument) => argument.startsWith('CARGO_BUILD_BUILD_DIR='));
+    assert.equal(found.length, 1);
+    return String(found[0]);
+  };
+  const main = buildFolderOf('/checkout/package/ide/app');
+  const worktree = buildFolderOf('/checkout/.claude/worktrees/other/package/ide/app');
+  assert.notEqual(main, worktree, 'two worktrees would use what the other one built');
+  assert.equal(buildFolderOf('/checkout/package/ide/app'), main);
+  // The folder stays in the volume, outside the checkout.
+  assert.ok(main.startsWith('CARGO_BUILD_BUILD_DIR=/cargo/build/'));
+});
+
 void test('a sealed run keeps the network cut, and network or gpu change only their own arguments', () => {
   const sealed = boundedArguments(fixture);
   const networked = boundedArguments({ ...fixture, network: true });

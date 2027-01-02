@@ -30,12 +30,12 @@ use std::path::PathBuf;
 /// Imports the shared names,
 /// listing helper and path helpers.
 mod shared;
+/// Imports the candidate paths the tracked paths name.
+mod the_candidates_the_tracked_paths_name;
 /// Imports the Cargo rule scanner.
 mod the_cargo_leave_outs;
 /// Imports the reader of the tracked list and the Cargo files.
 mod the_files_the_answer_reads;
-/// Imports the tracked folders the walk may skip opening.
-mod the_folders_a_walk_can_skip;
 /// Imports the walk over the folders.
 mod the_walk_over_the_folders;
 
@@ -48,8 +48,6 @@ use self::the_files_the_answer_reads::{
     read_cargo_files,
     read_tracked_paths,
 };
-/// Imports the tracked folders the walk may skip opening.
-use self::the_folders_a_walk_can_skip::FoldersTheWalkCanSkip;
 
 /// Imports the rule a path inside a printed sentence obeys.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
@@ -65,8 +63,6 @@ struct LeavesOut {
     /// The sorted tracked paths,
     /// used to keep every tracked path out of the answer.
     tracked: Vec<Vec<u8>>,
-    /// The tracked folders and the immediate tracked child folders they hold.
-    folders_the_walk_can_skip: FoldersTheWalkCanSkip,
     /// The package name of every readable tracked `Cargo.toml`,
     /// by its folder's relative path.
     manifests: BTreeMap<Vec<u8>, String>,
@@ -93,23 +89,20 @@ fn is_protected(
     if relative.is_empty() {
         return false;
     }
-    if state
-        .tracked
-        .binary_search_by(|entry| return entry.as_slice().cmp(relative))
-        .is_ok()
-    {
+    let exact: Vec<u8> = relative.to_vec();
+    if state.tracked.binary_search(&exact).is_ok() {
         return true;
     }
     let mut prefix: Vec<u8> = Vec::with_capacity(relative.len() + 1);
     prefix.extend_from_slice(relative);
     prefix.push(b'/');
-    let index: usize = state
-        .tracked
-        .partition_point(|entry| return entry.as_slice() < prefix.as_slice());
-    return state
-        .tracked
-        .get(index)
-        .is_some_and(|entry| return entry.starts_with(prefix.as_slice()));
+    let index: usize = match state.tracked.binary_search(&prefix) {
+        Ok(index) | Err(index) => index,
+    };
+    let Some(entry) = state.tracked.get(index) else {
+        return false;
+    };
+    return entry.starts_with(prefix.as_slice());
 }
 
 /// What:
@@ -145,18 +138,18 @@ pub fn paths_a_copy_may_leave_out(
     whole_build_folders: bool,
 ) -> Result<Vec<u8>, String> {
     let tracked: Vec<Vec<u8>> = read_tracked_paths(tracked_paths_file)?;
-    let root: PathBuf = std::fs::canonicalize(folder).map_err(|error| {
-        return format!(
-            "cannot read the folder {}: {error}",
-            shown_in_a_sentence(folder)
-        );
-    })?;
-    let folders_the_walk_can_skip: FoldersTheWalkCanSkip =
-        FoldersTheWalkCanSkip::from_tracked(tracked.as_slice());
+    let root: PathBuf = match std::fs::canonicalize(folder) {
+        Ok(root) => root,
+        Err(error) => {
+            return Err(format!(
+                "cannot read the folder {}: {error}",
+                shown_in_a_sentence(folder)
+            ));
+        }
+    };
     let mut state: LeavesOut = LeavesOut {
         root,
         tracked,
-        folders_the_walk_can_skip,
         manifests: BTreeMap::new(),
         unreadable_manifests: BTreeSet::new(),
         locks: BTreeMap::new(),

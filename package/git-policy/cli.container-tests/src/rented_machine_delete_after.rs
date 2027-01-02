@@ -54,20 +54,6 @@ use crate::remote_machine_steps::{
     FOLLOW_FINISH_MARGIN_MS,
     PREPARE_TIMEOUT_MS,
 };
-/// Import the bound of fetching the commit.
-/// What:
-///     `GIT_DEADLINE_MILLISECONDS` bounds one Git command,
-///     here the fetch inside the machine.
-///     It is a `u64`,
-///     an integer that cannot be negative.
-/// Why:
-///     A call fetches its commit on the machine before the action starts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { GIT_DEADLINE_MILLISECONDS } from './rented_commit_git_query.rs';
-/// ```
-use crate::rented_commit_git_query::GIT_DEADLINE_MILLISECONDS;
 /// What:
 ///     `GuestBackendKind` is the typed word for which provider a call uses.
 ///     Its sibling in `guest_options_backend` has the same name and is the one the create step reads.
@@ -81,6 +67,20 @@ use crate::rented_commit_git_query::GIT_DEADLINE_MILLISECONDS;
 /// import type { GuestBackendKind } from './rented_options_guest_backend_kind.rs';
 /// ```
 use crate::rented_options_guest_backend_kind::GuestBackendKind;
+/// Import the bound of fetching the commit.
+/// What:
+///     `GIT_DEADLINE_MILLISECONDS` bounds one Git command,
+///     here the fetch inside the machine.
+///     It is a `u64`,
+///     an integer that cannot be negative.
+/// Why:
+///     A call fetches its commit on the machine before the action starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GIT_DEADLINE_MILLISECONDS } from './rented_commit_git_query.rs';
+/// ```
+use git_policy_rented_try::rented_commit_git_query::GIT_DEADLINE_MILLISECONDS;
 
 /// What:
 ///     the longest run time Google Cloud accepts,

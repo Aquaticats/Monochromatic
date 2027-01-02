@@ -361,7 +361,7 @@ then remove the dependency and the crate.
   Decision:
   no behavior moves;
   reword the examples when the file is next edited.
-- `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/`
+- `package/waits-logs-and-checksums/core-rust/src/`
   `how_long_the_program_waits_for_git_steps/longest_waits.rs:670-673,883,890` names pnpm,
   Cargo and chromapm in comments for shared tool limits.
   Decision:

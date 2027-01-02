@@ -1321,8 +1321,7 @@ and its file-backed `zfsstep21` pool on the fresh runner before its share runs.
 `zfs-add-suite` builds the add tests archive on a rented machine from the pushed commit with `mvm run-commit` (nothing is
 compiled or packed on this computer).
 The archive holds the `native_binary` add tests and the removal-lineage library tests in one archive,
-and its list names
-every selected module's tests.
+and its list names every selected module's tests.
 It waits until the archive's machine stands,
 then starts guest creates for the measured plan
 ([`prewarming-add-suite-guests.ts`](prewarming-add-suite-guests.ts)) while the archive builds:
@@ -1341,14 +1340,12 @@ the add family split by the measured times in [`measured-add-suite-times.ts`](me
 onto the lightest share),
 the delegated account share,
 one fresh share for each joined module,
-and the removal-lineage
-library share with its removal arms.
+and the removal-lineage library share with its removal arms.
 Every share gets a guest of its own,
 and every share runs side by side,
 so the plan's share count bounds the guests:
 no fixed guest cap stands in front of it,
-and measured run 53128294082 had 15 shares and 3,852 seconds of tests beside
-the library share's 264 seconds.
+and measured run 53128294082 had 15 shares and 3,852 seconds of tests beside the library share's 264 seconds.
 `--backend` names one backend as before,
 including `auto`,
 whose machine choice and quota fallback are `mvm`'s own.
@@ -1382,7 +1379,9 @@ so the GitHub workflow runs its parts on GitHub's own machines instead.
 Every share is named for its plan entry:
 the add-family shares are `<name>-part-<number>`,
 the account share is `<name>-account`,
-and a joined module or the library share is `<name>-<module>`.
+and a joined module or the library share is `<name>-module-<number>`,
+counted in plan order,
+so a long module name never makes a machine name that a provider refuses.
 Every share leaves its own log at `suite-share-<index>/step10-suite.log` under the log directory,
 with the index the plan gives it;
 the account share also leaves `suite-share-<index>/step10-account.log`,

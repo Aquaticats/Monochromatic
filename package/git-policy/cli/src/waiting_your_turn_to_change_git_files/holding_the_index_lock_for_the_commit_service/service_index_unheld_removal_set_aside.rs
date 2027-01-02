@@ -13,7 +13,7 @@
 /// What:
 ///  The common Git directory a worktree's own Git directory belongs to.
 /// Why:
-///  The discarded folder lives in the common Git directory for every worktree.
+///  The discarded folder lives in the common Git directory when it is on the lock's filesystem.
 use monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of;
 /// What:
 ///  A fresh timestamped directory under `monochromatic-git-policy-cli/discarded`.
@@ -115,10 +115,12 @@ pub(crate) fn still_the_judged_file_after_a_rename_on(
 ///  The files must leave their old names without overwriting anything,
 ///  stay on the same file system for the rename,
 ///  and be cleared with the other discarded copies after the configured limits.
+///  A worktree's Git directory can sit on another filesystem than its common directory,
+///  so there the folder is made beside the lock instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// setAsideFolder(index, nowMs) // <common>/monochromatic-git-policy-cli/discarded/<stamp>
+/// setAsideFolder(index, nowMs) // same fs as lock? <common>/monochromatic-git-policy-cli/discarded/<stamp> : <gitDir>/monochromatic-git-policy-cli/discarded/<stamp>
 /// ```
 pub(crate) fn set_aside_folder(
     index: &Path,
@@ -126,7 +128,19 @@ pub(crate) fn set_aside_folder(
 ) -> std::io::Result<PathBuf> {
     let git_dir: &Path = index.parent().unwrap_or(Path::new("."));
     let common_dir: PathBuf = common_directory_of(git_dir);
-    return fresh_saved_directory(common_dir.as_path(), now_ms);
+    let same_device: bool = match (
+        std::fs::metadata(git_dir),
+        std::fs::metadata(common_dir.as_path()),
+    ) {
+        (Ok(here), Ok(there)) => here.dev() == there.dev(),
+        _ => false,
+    };
+    let store: &Path = if same_device {
+        common_dir.as_path()
+    } else {
+        git_dir
+    };
+    return fresh_saved_directory(store, now_ms);
 }
 
 /// What:

@@ -27,13 +27,10 @@
 /// ```
 use std::ffi::OsString;
 
-/// Import clap's error type,
-/// and its kind.
+/// Import clap's error kind.
 /// What:
-///     `Error` carries the rendered help or refusal,
-/// and `ErrorKind::DisplayHelp` names the help answer.
-///     Their siblings are the parsed `ArgMatches` and the usage errors,
-/// which main prints or refuses.
+///     `ErrorKind::DisplayHelp` names the help answer.
+///     Its sibling `Error` carries the rendered help or refusal and stands in the answer type.
 /// Why:
 ///     The same declaration gives help and refusals without any sentence copied from today's parser.
 ///
@@ -42,10 +39,7 @@ use std::ffi::OsString;
 /// import { command } from './index-parsers.ts';
 /// import { ErrorKind } from 'clap';
 /// ```
-use clap::error::{
-    Error,
-    ErrorKind,
-};
+use clap::error::ErrorKind;
 
 /// Import who asked for this command.
 /// What:
@@ -115,6 +109,35 @@ use crate::answering_commands::scan_a_branch_answer::{
 /// ```
 use crate::answering_commands::spot_providers_answer::answer as spot_providers_answer;
 
+/// Import the answer type every command line returns.
+/// What:
+///     `Answer` names help,
+/// a refusal,
+/// an answer of this program or a hand-over.
+///     Its sibling `SizesAnswer` names only an answer or a hand-over.
+/// Why:
+///     This file returns it and the commands that answer themselves build it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Answer } from './the-answer-of-a-command.js';
+/// ```
+pub(crate) use crate::answering_commands::the_answer_of_a_command::Answer;
+
+/// Import the shutdown refusal and answer.
+/// What:
+///     `refusal` names a backend or host word that has no meaning for shutdown,
+///     and `answer` asks the account's server to end.
+///     Their sibling is the server client answer every other command uses.
+/// Why:
+///     Shutdown answers itself without resolving a backend or handing the call over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No TypeScript import: only the Rust program has shutdown.
+/// ```
+use crate::answering_commands::shutdown_answer;
+
 /// Import the answer a command gets from the module of its backend.
 /// What:
 ///     `answer_of_the_backend` finds the module for one command and one backend and returns what it says,
@@ -127,6 +150,29 @@ use crate::answering_commands::spot_providers_answer::answer as spot_providers_a
 /// import { answerOfTheBackend } from './which-backend-answers-a-command.ts';
 /// ```
 use crate::answering_commands::which_backend_answers_a_command::answer_of_the_backend;
+
+/// Import the client's server door and its stream handles.
+/// What:
+///     `ClientStreams` lends the open output and error and names the built program,
+///     `asked_for_the_server` reads the switch,
+///     `answer_on_server` finds or starts the server and answers its result,
+///     `ServerAnswer` names whether it answered,
+///     did not take the command or lost it after taking,
+///     and `SERVER_LOST_SENTENCE` is the one sentence for the lost answer.
+/// Why:
+///     One command of one provider goes through the account's server when the switch asks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ClientStreams, SERVER_LOST_SENTENCE, ServerAnswer, answerOnServer, askedForTheServer } from './server-client-answer.js';
+/// ```
+use crate::answering_commands::server_client_answer::{
+    ClientStreams,
+    SERVER_LOST_SENTENCE,
+    ServerAnswer,
+    answer_on_server,
+    asked_for_the_server,
+};
 
 /// Import the auto backend's answer.
 /// What:
@@ -177,71 +223,6 @@ const INTERNAL_WORDS: &[&str] = &[
     "--internal-beam-run-commit-template-sweep",
 ];
 
-/// What one command line asks this program to do.
-/// What:
-///     `Help` carries clap's help error,
-///     `Refusal` carries clap's parse error,
-///     `Backend` carries our backend sentence,
-///     and `HandOver` asks `main` to start Node.
-///     Their siblings are the printed statuses `main` gives each answer.
-/// Why:
-///     `main` decides only the stream and exit status;
-///     this module decides which answer applies.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Answer = { kind: 'help'; error: ClapError } | { kind: 'refusal'; error: ClapError } | { kind: 'backend'; sentence: string } | { kind: 'handOver' };
-/// ```
-pub(crate) enum Answer {
-    /// A help call clap rendered for standard output.
-    Help {
-        /// What:
-        ///     `error` is clap's rendered help page.
-        /// Why:
-        ///     `main` prints it with clap's own colour choice.
-        error: Error,
-    },
-    /// A wrong call clap refused for standard error.
-    Refusal {
-        /// What:
-        ///     `error` is clap's rendered refusal.
-        /// Why:
-        ///     `main` prints it and exits one without starting Node.
-        error: Error,
-    },
-    /// A command this program answered itself.
-    Answered {
-        /// What:
-        ///     `stdout` owns every line the command prints on standard output.
-        ///     Its sibling is the lines on the error stream.
-        /// Why:
-        ///     `main` writes it on standard output.
-        stdout: String,
-        /// What:
-        ///     `stderr` owns every line the command prints on standard error.
-        ///     Its sibling is the lines on standard output.
-        /// Why:
-        ///     `main` writes it on standard error.
-        stderr: String,
-        /// What:
-        ///     `status` is the command's exit status.
-        ///     Its sibling is each refusal status of the other commands.
-        /// Why:
-        ///     `main` ends the process with it.
-        status: i32,
-    },
-    /// A wrong call refused because its backend word is missing or unknown.
-    Backend {
-        /// What:
-        ///     `sentence` is today's backend refusal without the `mvm: ` prefix.
-        /// Why:
-        ///     `main` prints one line naming the backend word and the known backends.
-        sentence: String,
-    },
-    /// A call this program does not answer itself.
-    HandOver,
-}
-
 /// The words one caller issued,
 /// split the way today's program splits them before its parser.
 /// What:
@@ -284,6 +265,26 @@ struct IssuedCommandLine {
 /// function answer(args: readonly OsString[]): Answer { ... }
 /// ```
 pub(crate) fn answer(who: &WhoAsked) -> Answer {
+    return answer_with_server(who, None);
+}
+
+/// Answer one issued command line,
+/// or ask the account's server when the caller supplied its open streams and switch.
+/// What:
+///     `answer_with_server` is the command line reader with an optional server door.
+///     Its sibling `answer` answers inside this process alone.
+/// Why:
+///     `main` hands the client's open output and error here,
+///     and the server's own handler calls `answer` so it never asks another server.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function answerWithServer(who, serverStreams) { ... }
+/// ```
+pub(crate) fn answer_with_server(
+    who: &WhoAsked,
+    server_streams: Option<ClientStreams<'_>>,
+) -> Answer {
     // What: `read(who.words())?` gives the text words and returns nothing for a non-UTF-8 argument.
     // Why:  a word that is not UTF-8 names no option or command, so it is handed over.
     //
@@ -398,6 +399,22 @@ pub(crate) fn answer(who: &WhoAsked) -> Answer {
                     status: 0,
                 };
             }
+            // What: `shutdown` answers itself and refuses a backend or host word in words.
+            // Why:  the account's server serves every backend, and the command needs no backend word.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (matches.subcommandName === 'shutdown') { const refusal = shutdownRefusal(rawWords, prefixBoundary); if (refusal) return { kind: 'backend', sentence: refusal }; return answered(shutdownAnswer(who)); }
+            // ```
+            if matches.subcommand_name() == Some("shutdown") {
+                if let Some(sentence) = shutdown_answer::refusal(&issued.raw_words, prefix_boundary)
+                {
+                    return Answer::Backend {
+                        sentence,
+                    };
+                }
+                return shutdown_answer::answer(who, server_streams.as_ref());
+            }
             // What: `rental_conflict_sentence` answers the refusal when both rental words were asked.
             // Why:  `--no-spot` beside `--rental spot` contradicts itself and stops before Node.
             //
@@ -418,7 +435,31 @@ pub(crate) fn answer(who: &WhoAsked) -> Answer {
                     },
                     // A sizes or Beam listing call answered here was answered here,
                     // and anything else stays handed over unchanged.
-                    None => command_answer_of(&issued, &matches, who).unwrap_or(Answer::HandOver),
+                    None => {
+                        if let Some(streams) = server_streams
+                            && asked_for_the_server(who)
+                            && names_gcloud_list(&issued, &matches, who)
+                        {
+                            match answer_on_server(who, streams) {
+                                ServerAnswer::Answered(status) => {
+                                    return Answer::Answered {
+                                        stdout: String::new(),
+                                        stderr: String::new(),
+                                        status,
+                                    };
+                                }
+                                ServerAnswer::LostAfterTaking => {
+                                    return Answer::Answered {
+                                        stdout: String::new(),
+                                        stderr: format!("{SERVER_LOST_SENTENCE}\n"),
+                                        status: 1,
+                                    };
+                                }
+                                ServerAnswer::NotTaken => {}
+                            }
+                        }
+                        command_answer_of(&issued, &matches, who).unwrap_or(Answer::HandOver)
+                    }
                 },
             };
         }
@@ -477,13 +518,7 @@ fn command_answer_of(
 ) -> Option<Answer> {
     // What: the backend word the call names, the flag winning over the environment variable.
     // Why:  the kept files belong to the backend this call names.
-    let mut backend_word: String = issued.backend_value.clone();
-    if backend_word.is_empty() {
-        backend_word = who
-            .environment_text("MVM_BACKEND")
-            .unwrap_or_default()
-            .to_owned();
-    }
+    let backend_word: String = backend_word_of(issued, who);
     // What: the parsed command word and its options, or nothing for any other command.
     // Why:  only `sizes`, the Beam listing and the Beam destroy are answered here without Node.
     let subcommand = matches.subcommand()?;
@@ -523,6 +558,53 @@ fn command_answer_of(
             status,
         }),
     };
+}
+
+/// The backend word one call names.
+/// What:
+///     `backend_word_of` reads the flag's value,
+/// or `MVM_BACKEND` when the flag is empty.
+/// Why:
+///     Both the server door and the command answer decide from the one backend word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const backendWordOf = (issued, who) => issued.backendValue === '' ? who.environment.get('MVM_BACKEND') ?? '' : issued.backendValue;
+/// ```
+fn backend_word_of(
+    issued: &IssuedCommandLine,
+    who: &WhoAsked,
+) -> String {
+    let mut backend_word: String = issued.backend_value.clone();
+    if backend_word.is_empty() {
+        backend_word = who
+            .environment_text("MVM_BACKEND")
+            .unwrap_or_default()
+            .to_owned();
+    }
+    return backend_word;
+}
+
+/// Whether one parsed call is `mvm --backend gcloud list` or its `ls` alias.
+/// What:
+///     `names_gcloud_list` checks the backend word and the subcommand name.
+/// Why:
+///     Only this command and provider goes through the server in this cut.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namesGcloudList = (issued, matches, who) => backendWordOf(issued, who) === 'gcloud' && (matches.subcommandName === 'list' || matches.subcommandName === 'ls');
+/// ```
+fn names_gcloud_list(
+    issued: &IssuedCommandLine,
+    matches: &clap::ArgMatches,
+    who: &WhoAsked,
+) -> bool {
+    let backend_word: String = backend_word_of(issued, who);
+    let Some(subcommand) = matches.subcommand() else {
+        return false;
+    };
+    return backend_word == "gcloud" && (subcommand.0 == "list" || subcommand.0 == "ls");
 }
 
 /// Read one issued command line,
