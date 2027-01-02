@@ -47,8 +47,19 @@ use monochromatic_copied_functions::{
     Language,
     build_index,
     functions_in,
+    open_index,
 };
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
+/// The one path of the repository's functions index,
+/// which the service writes and a commit reads.
+/// Why:
+///  The control asks the same function where the index stands as both halves use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { functions_index_path } from '@monochromatic-dev/waits-logs-and-checksums';
+/// ```
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::functions_index_path;
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -66,9 +77,20 @@ const MORE_PHRASE: &str = "more copied functions are in this commit.";
 /// The line of the log an unreadable index is written to.
 const UNREADABLE_LOG_PHRASE: &str = "could not read the copied-functions index";
 
+/// The warning event code every copied-function note carries.
+const COPIED_FUNCTION_EVENT_CODE: &str = "commit/copied-functions";
+
+/// The offset of the 32-bit format version in the index header,
+/// taken from `package/copied-functions/core-rust/src/index_format.rs` (`HEADER_VERSION_OFFSET`).
+const INDEX_FORMAT_VERSION_OFFSET: usize = 8;
+
+/// The format version another release wrote,
+/// one greater than the version this reader accepts.
+const ANOTHER_RELEASE_FORMAT_VERSION: u32 = 2;
+
 /// The path of the repository's one functions index under its common Git directory.
 fn index_path(repo: &Path) -> PathBuf {
-    return repo.join(".git/monochromatic-git-policy-cli/functions-index");
+    return functions_index_path(repo.join(".git").as_path());
 }
 
 /// Write one index file with its parent folder made.
@@ -859,4 +881,153 @@ fn a_one_file_commit_opens_its_indices_once_and_starts_no_more_git() {
     assert_nothing_left(&without_fixture, without_repo.as_path());
     remove_settled(&with_fixture);
     remove_settled(&without_fixture);
+}
+
+/// The service writes the index of main after a function lands there,
+/// and a commit in another worktree that brings the same function lands
+/// and names both places;
+/// without an index,
+/// with a broken one
+/// or with one from another release,
+/// such a commit lands quietly as it does today.
+#[test]
+fn the_service_index_of_main_lets_a_worktree_commit_name_both_places() {
+    let fixture: Fixture = fixture("copied-function-end-to-end");
+    let function_source: String = rust_function("seek", 61);
+    let repo: PathBuf = repository_with_base(&fixture, "repo", &[]);
+    write_file(
+        repo.as_path(),
+        "package/b/src/y.rs",
+        function_source.as_str(),
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["add", "--", "package/b/src/y.rs"],
+    );
+    let landed_on_main: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=land the function",
+            "--",
+            "package/b/src/y.rs",
+        ],
+    );
+    let main_said: String = stderr_of(&landed_on_main);
+    assert_eq!(landed_on_main.code, Some(0), "{main_said}");
+    settle_service_work(repo.as_path());
+    let main_index: PathBuf = index_path(repo.as_path());
+    let index_bytes: Vec<u8> =
+        std::fs::read(main_index.as_path()).expect("the service wrote the index of main");
+    let main_head: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
+    let mut index = open_index(index_bytes.as_slice()).expect("the service's index opens");
+    assert_eq!(index.commit(), main_head.as_bytes());
+    let probe: IndexedFile = IndexedFile {
+        path: b"package/probe.rs".to_vec(),
+        functions: vec![only_function(function_source.as_str(), Language::Rust)],
+    };
+    let copies = index
+        .find_copies(std::slice::from_ref(&probe))
+        .expect("the index answers");
+    assert!(
+        copies
+            .iter()
+            .flat_map(|copy| return copy.other_places.iter())
+            .any(|place| return place.path.as_slice() == b"package/b/src/y.rs"),
+        "the service indexed the function of main"
+    );
+
+    let linked: PathBuf = fixture.root.join("topic");
+    let linked_text: &str = linked.to_str().expect("UTF-8 linked path");
+    git(
+        &fixture,
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "topic",
+            linked_text,
+            "main",
+        ],
+    );
+    let commit_in_topic = |path: &str, marker_message: &str| -> Observed {
+        return commit_new_file(
+            &fixture,
+            linked.as_path(),
+            path,
+            function_source.as_str(),
+            marker_message,
+        );
+    };
+    let topic_before: String = git_text(&fixture, linked.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
+    let named: Observed = commit_in_topic("package/a/src/one.rs", "bring the function");
+    let named_said: String = stderr_of(&named);
+    assert_eq!(named.code, Some(0), "{named_said}");
+    assert!(
+        named_said.contains(COPIED_FUNCTION_EVENT_CODE),
+        "the note carries its event code: {named_said}"
+    );
+    assert!(
+        named_said.contains(
+            "`seek` in package/a/src/one.rs:1 is the same, word for word, as `seek` in package/b/src/y.rs:1."
+        ),
+        "the note names both places: {named_said}"
+    );
+    assert_ne!(
+        git_text(&fixture, linked.as_path(), &["rev-parse", "HEAD"])
+            .trim()
+            .to_owned(),
+        topic_before,
+        "the commit went through"
+    );
+
+    std::fs::remove_file(main_index.as_path()).expect("the index is removed");
+    let without_index: Observed = commit_in_topic("package/a/src/two.rs", "without index");
+    let without_said: String = stderr_of(&without_index);
+    assert_eq!(without_index.code, Some(0), "{without_said}");
+    assert!(
+        !without_said.contains(COPY_PHRASE) && !without_said.contains(COPIED_FUNCTION_EVENT_CODE),
+        "without an index nothing is named: {without_said}"
+    );
+
+    std::fs::write(main_index.as_path(), b"not an index at all").expect("the broken index");
+    let broken: Observed = commit_in_topic("package/a/src/three.rs", "broken index");
+    let broken_said: String = stderr_of(&broken);
+    assert_eq!(broken.code, Some(0), "{broken_said}");
+    assert!(
+        !broken_said.contains(COPY_PHRASE) && !broken_said.contains(COPIED_FUNCTION_EVENT_CODE),
+        "a broken index names nothing: {broken_said}"
+    );
+    assert!(
+        broken_said.contains(UNREADABLE_LOG_PHRASE),
+        "a broken index is written to the log: {broken_said}"
+    );
+
+    let mut another_release: Vec<u8> = index_bytes.clone();
+    another_release[INDEX_FORMAT_VERSION_OFFSET..INDEX_FORMAT_VERSION_OFFSET + 4]
+        .copy_from_slice(&ANOTHER_RELEASE_FORMAT_VERSION.to_le_bytes());
+    std::fs::write(main_index.as_path(), another_release.as_slice())
+        .expect("the other release's index");
+    let other: Observed = commit_in_topic("package/a/src/four.rs", "another release");
+    let other_said: String = stderr_of(&other);
+    assert_eq!(other.code, Some(0), "{other_said}");
+    assert!(
+        !other_said.contains(COPY_PHRASE) && !other_said.contains(COPIED_FUNCTION_EVENT_CODE),
+        "another release's index names nothing: {other_said}"
+    );
+    assert!(
+        other_said.contains(UNREADABLE_LOG_PHRASE),
+        "another release's index is written to the log: {other_said}"
+    );
+    settle_service_work(linked.as_path());
+    remove_settled(&fixture);
 }
