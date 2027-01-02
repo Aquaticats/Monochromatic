@@ -838,14 +838,19 @@ fn no_open_file_left_turns_away_the_next_client_and_keeps_serving() -> std::io::
         raw.set_read_timeout(Some(WAIT))?;
         // Fill free descriptor numbers below the open count, so lowering the limit makes the next accept fail.
         let fillers = fill_descriptor_holes()?;
-        // Lower the limit to the descriptors open now, so the next accept needs one too many.
-        let limit = lower_limit(rustix::process::Resource::Nofile, open_file_count() as u64);
+        // Start the serving thread before lowering the limit, so its own start opens no descriptor.
+        let start_gate = Gate::new();
+        let handler_gate = Arc::clone(&start_gate);
         let served = std::thread::spawn(move || {
+            handler_gate.wait();
             return listener.serve(1, |mut connection| {
                 let _ = connection.write_all(b"answer");
                 connection.finish();
             });
         });
+        // Lower the limit to the descriptors open now, so the next accept needs one too many.
+        let limit = lower_limit(rustix::process::Resource::Nofile, open_file_count() as u64);
+        start_gate.open();
         // The server turns the queued raw client away with its full message.
         let turn_away = read_message(&mut raw);
         // Restoring the limit lets the server open its reserved descriptor and serve again.
