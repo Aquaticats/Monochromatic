@@ -68,12 +68,12 @@ jobs:
           gcloud storage cp "$STORED_RESULTS" check-results.tar.zst ||
             tar --create --zstd --file=check-results.tar.zst --files-from=/dev/null
       - name: Run every check on a rented machine
-        run: >-
-          node package/mvm/cli/src/cli.ts --backend gcloud run-commit --again-when-taken-away --as-normal-user
-          --name "$MACHINE_NAME" --keep-no-disk --vcpus 32 --memory 128 --disk-gib 200 --quota-wait-seconds 300
-          --needs npm --needs rust --needs android --needs windows-target --needs qml --needs pinned-tools
-          --push check-results.tar.zst --pull check-results.tar.zst
-          "WITHOUT_STORED_RESULTS=${{ github.event_name == 'schedule' }} node package/monorepo-task/pants-build/src/run-every-check-with-the-stored-results.ts"
+        run: |
+          node package/mvm/cli/src/cli.ts --backend gcloud run-commit --again-when-taken-away --as-normal-user \
+            --name "$MACHINE_NAME" --keep-no-disk --vcpus 32 --memory 128 --disk-gib 200 --quota-wait-seconds 300 \
+            --needs npm --needs rust --needs android --needs windows-target --needs qml --needs desktop --needs pinned-tools \
+            --push check-results.tar.zst --pull check-results.tar.zst \
+            "WITHOUT_STORED_RESULTS=${{ github.event_name == 'schedule' }} node package/monorepo-task/pants-build/src/run-every-check-with-the-stored-results.ts"
       - name: Store the results
         if: ${{ !cancelled() && steps.signin.outcome == 'success' }}
         run: gcloud storage cp check-results.tar.zst "$STORED_RESULTS"
