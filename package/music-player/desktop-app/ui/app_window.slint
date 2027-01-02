@@ -188,6 +188,8 @@ export component AppWindow inherits Window {
     // the one Tab visits and reports the track zone; false on the desktop, whose own list stop inside TrackListPane is
     // the stop there and the round stop never takes focus.
     in property <bool> host-track-list: false;
+    // True when the host draws File details itself (Android), so the window composes no FileDetailsDialog of its own.
+    in property <bool> host-draws-file-details: false;
     // True on the desktop, where the panes under the Search page stay in the tree. The Android host sets it false:
     // its hand-drawn player shows no pane the Search page covers, so a listener must not be led behind it (D213).
     in property <bool> covered-pane-stays-accessible: true;
@@ -612,7 +614,6 @@ export component AppWindow inherits Window {
     changed details-open => {
         if (root.details-open) {
             root.details-return-stop = Focus.before-message;
-            details-panel.reset(Focus.ring-visible);
         } else {
             root.details-closed();
             // Drop the focus the dialog held, then ask the control that had it before to take it back. A saved stop
@@ -782,8 +783,7 @@ export component AppWindow inherits Window {
         }
         capture-key-pressed(event) => {
             if (root.details-open) {
-                details-panel.handle-key(event.text);
-                return accept;
+                return reject;
             }
             // Escape closes the deck the button opened before it does anything else.
             if (root.deck-short && root.deck-open && event.text == Key.Escape && !track-menu-popup.is-open) {
@@ -1625,8 +1625,10 @@ export component AppWindow inherits Window {
     }
 
     // This stays inside the key scope so the list keeps its focus when the dialog closes.
-    details-panel := FileDetailsDialog {
+    if !root.host-draws-file-details : details-panel := FileDetailsDialog {
         visible: root.details-open;
+        reset-on-open: true;
+        handle-key-in-stop: true;
         top-inset: root.safe-top;
         bottom-inset: root.keyboard-bottom;
         left-inset: root.safe-left;

@@ -2,7 +2,7 @@
 import { Theme } from "theme.slint";
 import { Scrollbar } from "scrollbar.slint";
 import { StateLayer } from "state_layer.slint";
-import { FocusRing, FocusStop } from "focus.slint";
+import { Focus, FocusRing, FocusStop } from "focus.slint";
 import { ListView } from "std-widgets.slint";
 import { Fold } from "fold.slint";
 import { PageBodyPadding } from "page_body_padding.slint";
@@ -213,6 +213,10 @@ export component FileDetailsDialog inherits Rectangle {
     in property <length> left-inset: 0px;
     in property <length> right-inset: 0px;
     callback dismiss();
+    // True when the dialog moves the keyboard to Close and scrolls to the top each time it becomes visible (desktop).
+    in property <bool> reset-on-open: false;
+    // True when the focused Close target answers the dialog keys itself (desktop); false leaves them to the host.
+    in property <bool> handle-key-in-stop: false;
     property <bool> keyboard;
     // Lists longer than this build rows lazily in a full-height list;
     // shorter lists lay out every row and take their content height.
@@ -274,6 +278,12 @@ export component FileDetailsDialog inherits Rectangle {
         } else if (key == Key.DownArrow || key == Key.PageDown || key == Key.End) {
             let bottom = min(0px, root.scroll-height - root.scroll-content-height);
             root.scroll-to(key == Key.End ? bottom : max(bottom, root.scroll-y - (key == Key.PageDown ? root.scroll-height : Theme.touch-target)));
+        }
+    }
+
+    changed visible => {
+        if (root.visible && root.reset-on-open) {
+            root.reset(Focus.ring-visible);
         }
     }
 
@@ -471,6 +481,13 @@ export component FileDetailsDialog inherits Rectangle {
                                 spoken-name: "Close file details";
                                 in-message: true;
                                 activated => { root.dismiss(); }
+                                extra-key(event) => {
+                                    if (root.handle-key-in-stop) {
+                                        root.handle-key(event.text);
+                                        return true;
+                                    }
+                                    return false;
+                                }
                             }
                         }
                     }
