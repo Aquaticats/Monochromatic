@@ -50,6 +50,9 @@
 //! // hyper_v/index.ts: one export per file in this folder.
 //! ```
 
+/// Answers the commands this folder names,
+/// and returns nothing for any other command.
+pub(crate) mod answer_the_commands_it_names;
 /// Builds the PowerShell that removes one machine's deadline task on a Windows host.
 pub(crate) mod hyper_v_deadline_task_script;
 /// Answers mvm --backend hyper-v destroy <name> and its hidden rm alias without starting Node,
@@ -60,3 +63,4 @@ pub(crate) mod hyper_v_exec_answer;
 pub(crate) mod hyper_v_list_answer;
 /// Reads the start bound and whole-number progress markers of one Windows exec attempt.
 pub(crate) mod windows_exec_attempt_bounds;
+pub(crate) use answer_the_commands_it_names::answer;

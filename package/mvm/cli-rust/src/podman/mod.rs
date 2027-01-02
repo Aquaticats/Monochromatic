@@ -34,6 +34,9 @@
 //! // podman/index.ts: one export per file in this folder.
 //! ```
 
+/// Answers the commands this folder names,
+/// and returns nothing for any other command.
+pub(crate) mod answer_the_commands_it_names;
 /// Runs Podman commands with today's words,
 /// environment and deadlines.
 /// Podman's listing and destroy...
@@ -51,3 +54,4 @@ pub(crate) mod podman_list_answer;
 /// Reads Podman's listing answer into displayed machines,
 /// keeping today's failure wording and excerpt.
 pub(crate) mod podman_list_reading;
+pub(crate) use answer_the_commands_it_names::answer;

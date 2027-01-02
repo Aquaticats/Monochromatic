@@ -49,6 +49,9 @@
 //! // utm/index.ts: one export per file in this folder.
 //! ```
 
+/// Answers the commands this folder names,
+/// and returns nothing for any other command.
+pub(crate) mod answer_the_commands_it_names;
 /// Answers mvm --backend utm destroy <name> and its hidden rm alias without starting Node,
 pub(crate) mod utm_destroy_answer;
 /// Answers mvm --backend utm exec <name> -- <command…> for a Linux guest of a Mac,
@@ -58,3 +61,4 @@ pub(crate) mod utm_list_answer;
 /// Reads UTM's settings and machine list on one Mac,
 /// runs bounded utmctl calls and the address quest...
 pub(crate) mod utm_on_a_mac;
+pub(crate) use answer_the_commands_it_names::answer;

@@ -353,8 +353,14 @@ fn hands_over_an_unanswered_command_for_every_provider() {
             .map(|word| format!("arg={}", hex_of(word.as_bytes())))
             .collect();
         for line in expected {
+            let mut seen: bool = false;
+            for reported in report.lines() {
+                if reported == line {
+                    seen = true;
+                }
+            }
             assert!(
-                report.lines().any(|reported| reported == line),
+                seen,
                 "provider {provider}: the stand-in did not receive {line}:\n{report}\nstderr: {}",
                 String::from_utf8_lossy(output.stderr.as_slice())
             );

@@ -30,7 +30,11 @@
 //! // windows_sandbox/index.ts: one export per file in this folder.
 //! ```
 
+/// Answers the commands this folder names,
+/// and returns nothing for any other command.
+pub(crate) mod answer_the_commands_it_names;
 /// Answers mvm --backend windows-sandbox destroy <name> and its hidden rm alias without starting Node,
 pub(crate) mod windows_sandbox_destroy_answer;
 /// Answers mvm --backend windows-sandbox list and its ls alias from the notes and open sandboxes rea...
 pub(crate) mod windows_sandbox_list_answer;
+pub(crate) use answer_the_commands_it_names::answer;

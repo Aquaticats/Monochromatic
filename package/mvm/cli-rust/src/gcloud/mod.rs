@@ -88,6 +88,9 @@
 //! // gcloud/index.ts: one export per file in this folder.
 //! ```
 
+/// Answers the commands this folder names,
+/// and returns nothing for any other command.
+pub(crate) mod answer_the_commands_it_names;
 /// Holds one Google Cloud command answer's status,
 /// streams and deadline fields.
 pub(crate) mod gcloud_answer;
@@ -161,3 +164,4 @@ pub(crate) mod gcloud_zone_selection;
 /// Reads the kept Google Cloud zone list and selects zones from it.
 /// A fresh kept zone list answers a...
 pub(crate) mod kept_zones_file;
+pub(crate) use answer_the_commands_it_names::answer;

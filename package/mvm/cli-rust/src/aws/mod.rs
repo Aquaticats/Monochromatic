@@ -70,6 +70,9 @@
 //! // aws/index.ts: one export per file in this folder.
 //! ```
 
+/// Answers the commands this folder names,
+/// and returns nothing for any other command.
+pub(crate) mod answer_the_commands_it_names;
 /// aws destroy answer
 pub(crate) mod aws_destroy_answer;
 /// Holds one Amazon request's method,
@@ -81,3 +84,4 @@ pub(crate) mod aws_http_request_shape;
 pub(crate) mod aws_list_answer;
 /// aws requests
 pub(crate) mod aws_requests;
+pub(crate) use answer_the_commands_it_names::answer;
