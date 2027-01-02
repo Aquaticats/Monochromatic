@@ -197,6 +197,40 @@ export component MiddleChildGrowsInFlickable inherits Window {
     }
 }
 
+// The middle row is a layout with no written height whose wrapped text grows after the first frame.
+export component MiddleLayoutGrows inherits Window {
+    in-out property <bool> grown: false;
+    width: 200px;
+    height: 200px;
+    background: white;
+    body := VerticalLayout {
+        width: 200px;
+        height: 200px;
+        alignment: start;
+        before := Rectangle {
+            height: 20px;
+            background: #CCCCCC;
+            accessible-role: text;
+            accessible-label: "Before";
+        }
+        middle := VerticalLayout {
+            width: 200px;
+            alignment: start;
+            middle-text := Text {
+                text: root.grown ? "Lantern lantern lantern lantern lantern lantern lantern lantern" : "Lantern";
+                wrap: word-wrap;
+                font-size: 16px;
+            }
+        }
+        after := Rectangle {
+            height: 20px;
+            background: #888888;
+            accessible-role: text;
+            accessible-label: "After";
+        }
+    }
+}
+
 // The growing column sits inside a fold row that records its own window place, as the page's field row does.
 export component MiddleChildGrowsInTrackedRow inherits Window {
     in-out property <bool> grown: false;

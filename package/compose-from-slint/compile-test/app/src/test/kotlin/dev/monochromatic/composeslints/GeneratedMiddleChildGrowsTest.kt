@@ -55,6 +55,8 @@ import dev.monochromatic.composeslints.screens.MiddleChildGrowsInSlotsState
 import dev.monochromatic.composeslints.screens.MiddleChildGrowsInTrackedRow
 import dev.monochromatic.composeslints.screens.MiddleChildGrowsInTrackedRowState
 import dev.monochromatic.composeslints.screens.MiddleChildGrowsState
+import dev.monochromatic.composeslints.screens.MiddleLayoutGrows
+import dev.monochromatic.composeslints.screens.MiddleLayoutGrowsState
 
 /** Checks that the last row of a column moves down when its middle row grows after the first frame. */
 @RunWith(RobolectricTestRunner::class)
@@ -116,6 +118,14 @@ class GeneratedMiddleChildGrowsTest {
         /** State of the generated hidden-help screen. */
         val state = MiddleChildGrowsFromHiddenHelpState()
         assertLastRowMovesDown("hidden help", { MiddleChildGrowsFromHiddenHelp(state) }) { state.grown.set(true) }
+    }
+
+    /** The last row moves down when a layout in the middle grows from its wrapped text. */
+    @Test
+    fun theLastRowMovesDownWhenTheMiddleLayoutGrowsFromItsText() {
+        /** State of the generated middle-layout screen. */
+        val state = MiddleLayoutGrowsState()
+        assertLastRowMovesDown("middle layout", { MiddleLayoutGrows(state) }) { state.grown.set(true) }
     }
 
     /** The last row moves down when the growing column sits in a Flickable. */
