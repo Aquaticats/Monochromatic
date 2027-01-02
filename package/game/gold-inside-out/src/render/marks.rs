@@ -2,19 +2,173 @@
 //! and what each picture of a machine is made of.
 //! The shaders lay them over whatever has lost some of its hull:
 //! see marks.wgsl.
+//!
+//! What:
+//!     This file makes the two damage textures:
+//!     `wall` draws cracks,
+//!     holes and soot for buildings and metal,
+//!     and `crystal` draws straight cracks and dulling splinters for crystal.
+//!     It also maps every baked picture to the kind of damage material it shows.
+//! Why:
+//!     The marks of a fight are drawn by the shaders from these small repeating formulas,
+//!     so no damage picture has to be stored or drawn on the processor.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // export function stuff(picture: Pic): Stuff;
+//! // export function marksImage(): Image;
+//! ```
+/// Import the helper that builds a mipmapped Bevy image from float pixels.
+/// What:
+///     `mipped` takes a list of pixels,
+///     a width,
+///     a height and a `TextureFormat`,
+///     and returns a Bevy `Image` with every smaller size averaged down from the full one.
+/// Why:
+///     `marks_image` builds both damage pictures with it,
+///     so the shaders can sample them at any distance without shimmering.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mipped } from './grain';
+/// ```
 use super::grain::mipped;
+/// Import the list of baked pictures.
+/// What:
+///     `Pic` is the enum of every picture in the game's sheets:
+///     the eight player planes,
+///     their six enemy copies,
+///     the enemy machines and flyers,
+///     and rocks,
+///     coins,
+///     missiles and blades.
+/// Why:
+///     `stuff` matches every variant of `Pic` to the kind of damage its machine gets.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Pic } from './sprites';
+/// ```
 use super::sprites::Pic;
+/// Import the repeatable grid noise of the valley.
+/// What:
+///     `rand2(x, y, seed)` returns a repeatable pseudo-random number from 0 to 1 for one whole-number grid cell,
+///     the same on every run and computer.
+/// Why:
+///     The damage patterns need random-looking spots that never change between runs,
+///     so `net`,
+///     `wave`,
+///     `late`,
+///     `wall` and `crystal` all place their cracks,
+///     holes and splinters with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { rand2 } from '../world/noise';
+/// ```
 use crate::world::noise::rand2;
+/// Import two-number vectors and the helper that makes one.
+/// What:
+///     `Vec2` is Bevy's vector of two 32-bit floats,
+///     the sibling of `Vec3` and `Vec4`,
+///     and `vec2(a, b)` builds one from two numbers.
+/// Why:
+///     The damage patterns work on a flat square of the picture,
+///     where a position is a pair of coordinates.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Vec2, vec2 } from '@bevy';
+/// ```
 use bevy::math::{Vec2, vec2};
+/// Import the names that Bevy's prelude offers to every program.
+/// What:
+///     Here the prelude brings `IVec2`,
+///     a vector of two signed integers,
+///     `Image`,
+///     the texture asset of Bevy,
+///     and `default()`,
+///     which fills in a struct's default values.
+/// Why:
+///     `net`,
+///     `wave`,
+///     `late`,
+///     `wall` and `crystal` handle whole grid cells as `IVec2`,
+///     and `marks_image` returns an `Image`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { IVec2, Image, default } from '@bevy';
+/// ```
 use bevy::prelude::*;
+/// Import the texture description types of Bevy's render resources.
+/// What:
+///     `TextureDataOrder` says how the layers of a multi-layer texture are laid out in memory,
+///     and `LayerMajor` puts one whole layer before the next.
+///     `TextureFormat::Rgba8Unorm` is four 8-bit channels in the usual order.
+///     `TextureViewDescriptor` describes how the texture is viewed in a shader,
+///     `TextureViewDimension::D2Array` views the layers as a stack of 2D pictures.
+/// Why:
+///     `marks_image` returns one texture with the wall picture as its first layer and the crystal picture as its second,
+///     and these names set that up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TextureDataOrder, TextureFormat, TextureViewDescriptor, TextureViewDimension } from '@bevy';
+/// ```
 use bevy::render::render_resource::{TextureDataOrder, TextureFormat, TextureViewDescriptor, TextureViewDimension};
 
+/// What:
+///     `const N: usize` is the side of each damage picture in pixels,
+///     which is 512.
+///     `usize` is the address-sized unsigned integer,
+///     the sibling of `u32` and `u64`.
+/// Why:
+///     The textures repeat and halve evenly down to one pixel,
+///     and `usize` is the type array lengths and indices already use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const N = 512;
+/// ```
 const N: usize = 512;
+/// What:
+///     `const FAR: f32` is the farthest distance a crack is told of,
+///     as a share of the picture's side,
+///     which is 0.06.
+///     `f32` is the 32-bit floating-point type,
+///     the sibling of `f64` with more precision and twice the size.
+/// Why:
+///     `wall` and `crystal` divide their crack distance by it so the red channel reaches 1 where no crack is near,
+///     and the shader draws no crack there.
+///     The same number stands in marks.wgsl.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FAR = 0.06;
+/// ```
 /// The farthest a crack is told of,
 /// as a share of the picture's side.
 /// The same number stands in marks.wgsl.
 const FAR: f32 = 0.06;
 
+/// What:
+///     `pub enum Stuff` names what a machine is made of,
+///     as far as the damage marks care:
+///     none for things without a hull,
+///     metal for planes and light machines,
+///     crystal for crystal things,
+///     and armour for thick machines.
+///     Each variant has a number that the shaders read.
+/// Why:
+///     The shaders choose how holes,
+///     soot and glow look from this number,
+///     and `stuff` gives the right one for each picture.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// enum Stuff { None = 0, Metal = 1, Crystal = 2, Armour = 3 }
+/// ```
 /// What a machine is made of,
 /// for the marks that a fight leaves on it.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -40,28 +194,55 @@ pub enum Stuff {
     /// less glow.
     Armour = 3,
 }
+/// What:
+///     `pub fn stuff(p: Pic) -> Stuff` picks the damage material for one baked picture:
+///     metal for every plane and its enemy copy and for the light flyers,
+///     armour for ground machines and towers,
+///     crystal for crystal things,
+///     and none for what has no hull.
+/// Why:
+///     The shaders need one number per drawn machine to choose how its damage looks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stuff(p: Pic): Stuff {
+///   // switch over all Pic variants
+/// }
+/// ```
 /// No kind of picture can be left out here.
 pub fn stuff(p: Pic) -> Stuff {
     match p {
-        Pic::Kestrel | Pic::Tempest | Pic::Cinder | Pic::Anvil | Pic::Longbow | Pic::Scythe | Pic::Broadside | Pic::Falcon => Stuff::Metal,
-        Pic::RivalTempest | Pic::RivalCinder | Pic::RivalLongbow | Pic::RivalScythe | Pic::RivalBroadside | Pic::RivalFalcon => Stuff::Metal,
-        Pic::Wraith | Pic::Scarab | Pic::Manta | Pic::Seeker => Stuff::Metal,
-        Pic::Crawler | Pic::Cannon | Pic::Gunboat | Pic::Golem | Pic::Mine => Stuff::Armour,
-        Pic::Crystal | Pic::Prism => Stuff::Crystal,
-        Pic::Rock | Pic::Coin | Pic::Missile | Pic::Blade => Stuff::None,
+        Pic::Kestrel | Pic::Tempest | Pic::Cinder | Pic::Anvil | Pic::Longbow | Pic::Scythe | Pic::Broadside | Pic::Falcon => return Stuff::Metal,
+        Pic::RivalTempest | Pic::RivalCinder | Pic::RivalLongbow | Pic::RivalScythe | Pic::RivalBroadside | Pic::RivalFalcon => return Stuff::Metal,
+        Pic::Wraith | Pic::Scarab | Pic::Manta | Pic::Seeker => return Stuff::Metal,
+        Pic::Crawler | Pic::Cannon | Pic::Gunboat | Pic::Golem | Pic::Mine => return Stuff::Armour,
+        Pic::Crystal | Pic::Prism => return Stuff::Crystal,
+        Pic::Rock | Pic::Coin | Pic::Missile | Pic::Blade => return Stuff::None,
     }
 }
 
+/// What:
+///     `fn net(p: Vec2, n: i32, seed: u32) -> (f32, [IVec2; 2])` builds a repeating net of `n` by `n` cells with one random point in each cell,
+///     and for the position `p` returns the distance to the border between the two nearest points and the grid numbers of both.
+///     `p` runs from 0 to 1 over the picture.
+/// Why:
+///     `net` gives `wall` and `crystal` their crack lines:
+///     near a border between two cells is where a crack runs,
+///     and the two cell numbers give each crack its own random opening and timing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function net(p: Vec2, n: number, seed: number): [number, [IVec2, IVec2]] { ... }
+/// ```
 /// The nearest points of a net of cells that repeats after `n` of them:
-/// the way to the border between
-/// the two nearest,
+/// the way to the border between the two nearest,
 /// and the numbers of both.
 fn net(p: Vec2, n: i32, seed: u32) -> (f32, [IVec2; 2]) {
     let q = p * n as f32;
     let c = q.floor().as_ivec2();
     let point = |k: IVec2| {
         let w = k.rem_euclid(IVec2::splat(n));
-        k.as_vec2() + vec2(rand2(w.x, w.y, seed), rand2(w.x, w.y, seed + 1)) * 0.86 + 0.07
+        return k.as_vec2() + vec2(rand2(w.x, w.y, seed), rand2(w.x, w.y, seed + 1)) * 0.86 + 0.07
     };
     let (mut best, mut near) = (9.0, IVec2::ZERO);
     for y in -1..=1 {
@@ -88,24 +269,55 @@ fn net(p: Vec2, n: i32, seed: u32) -> (f32, [IVec2; 2]) {
             }
         }
     }
-    let wrap = |k: IVec2| k.rem_euclid(IVec2::splat(n));
-    (gap / n as f32, [wrap(near), wrap(next)])
+    let wrap = |k: IVec2| return k.rem_euclid(IVec2::splat(n));
+    return (gap / n as f32, [wrap(near), wrap(next)])
 }
+/// What:
+///     `fn wave(p: Vec2, n: i32, seed: u32) -> f32` gives smooth repeating noise between -1 and 1 that repeats after `n` cells,
+///     by mixing random cell values smoothly between cell corners.
+/// Why:
+///     `ragged` adds several of these waves so cracks and holes bend irregularly instead of running straight.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function wave(p: Vec2, n: number, seed: number): number { /* smooth value noise */ }
+/// ```
 /// Smooth noise between -1 and 1 that repeats after `n` cells.
 fn wave(p: Vec2, n: i32, seed: u32) -> f32 {
     let q = p * n as f32;
     let c = q.floor();
     let f = q - c;
     let f = f * f * (Vec2::splat(3.0) - 2.0 * f);
-    let g = |x: i32, y: i32| rand2((c.x as i32 + x).rem_euclid(n), (c.y as i32 + y).rem_euclid(n), seed);
+    let g = |x: i32, y: i32| return rand2((c.x as i32 + x).rem_euclid(n), (c.y as i32 + y).rem_euclid(n), seed);
     let a = g(0, 0) + (g(1, 0) - g(0, 0)) * f.x;
     let b = g(0, 1) + (g(1, 1) - g(0, 1)) * f.x;
-    (a + (b - a) * f.y) * 2.0 - 1.0
+    return (a + (b - a) * f.y) * 2.0 - 1.0
 }
+/// What:
+///     `fn ragged(p: Vec2, seed: u32) -> Vec2` gives a soft two-number bend between about -1 and 1 at position `p`,
+///     built from three waves of different sizes.
+/// Why:
+///     `wall` adds it to the cellular nets so cracks and holes are not straight,
+///     and uses it to shape each hole's outline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function ragged(p: Vec2, seed: number): Vec2 { /* sum of three waves per axis */ }
+/// ```
 fn ragged(p: Vec2, seed: u32) -> Vec2 {
-    let one = |s: u32| wave(p, 14, s) * 0.55 + wave(p, 31, s + 1) * 0.30 + wave(p, 67, s + 2) * 0.15;
-    vec2(one(seed), one(seed + 10))
+    let one = |s: u32| return wave(p, 14, s) * 0.55 + wave(p, 31, s + 1) * 0.30 + wave(p, 67, s + 2) * 0.15;
+    return vec2(one(seed), one(seed + 10))
 }
+/// What:
+///     `fn late(p: Vec2, spots: i32, seed: u32) -> f32` gives how late the harm reaches position `p` on a scale from 0 to 1,
+///     growing with the distance from the nearest of a few random spots.
+/// Why:
+///     `wall` and `crystal` use it so damage starts in a few places and spreads outward as the hull gets worse.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function late(p: Vec2, spots: number, seed: number): number { /* distance to nearest spot, clamped */ }
+/// ```
 /// How late the harm gets to a place,
 /// 0 to 1:
 /// it spreads from a few spots.
@@ -120,9 +332,23 @@ fn late(p: Vec2, spots: i32, seed: u32) -> f32 {
             best = best.min((k.as_vec2() + vec2(rand2(w.x, w.y, seed), rand2(w.x, w.y, seed + 1))).distance(q));
         }
     }
-    (best / 0.95).min(1.0)
+    return (best / 0.95).min(1.0)
 }
 
+/// What:
+///     `fn wall(p: Vec2) -> [f32; 4]` gives the four channels of the wall damage picture at position `p`:
+///     the distance to the nearest crack in red,
+///     the share of hull lost when that crack opens in green,
+///     the distance to the middle of the nearest hole in blue,
+///     and when that hole appears in alpha.
+/// Why:
+///     The shader reads these four numbers to draw cracks,
+///     holes and soot over buildings and metal machines as their hull gets worse.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function wall(p: Vec2): [number, number, number, number] { ... }
+/// ```
 /// For walls.
 /// Red:
 /// how far the nearest crack is.
@@ -136,10 +362,10 @@ fn late(p: Vec2, spots: i32, seed: u32) -> f32 {
 fn wall(p: Vec2) -> [f32; 4] {
     let bend = ragged(p, 300);
     let when = |id: [IVec2; 2], n: i32, seed: u32, from: f32| {
-        let mid = |k: IVec2| (k.as_vec2() + 0.5) / n as f32;
+        let mid = |k: IVec2| return (k.as_vec2() + 0.5) / n as f32;
         let own = rand2(id[0].x + id[1].x + 40 * (id[0].y + id[1].y), id[0].x * id[1].x + 40 * id[0].y * id[1].y, seed);
         let there = if id[0].as_vec2().distance(id[1].as_vec2()) < 2.5 { (mid(id[0]) + mid(id[1])) * 0.5 } else { mid(id[0]) };
-        (from + (0.92 - from) * (late(there, 3, 330) * 0.62 + own * 0.38)).min(0.95)
+        return (from + (0.92 - from) * (late(there, 3, 330) * 0.62 + own * 0.38)).min(0.95)
     };
     // Long cracks, and thin ones between them that come later.
     let (a, ia) = net(p + bend * 0.012, 5, 310);
@@ -171,8 +397,21 @@ fn wall(p: Vec2) -> [f32; 4] {
             }
         }
     }
-    [(crack / FAR).min(1.0), open, hole, comes]
+    return [(crack / FAR).min(1.0), open, hole, comes]
 }
+/// What:
+///     `fn crystal(p: Vec2) -> [f32; 4]` gives the four channels of the crystal damage picture at position `p`:
+///     the distance to the nearest straight crack in red,
+///     the share of hull lost when it opens in green,
+///     when this splinter goes dull in blue,
+///     and a random timing number in alpha.
+/// Why:
+///     The shader uses it to crack crystals and dull their splinters one after another as they lose hull.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function crystal(p: Vec2): [number, number, number, number] { ... }
+/// ```
 /// For crystal.
 /// Red and green as above,
 /// with straight cracks.
@@ -180,12 +419,27 @@ fn wall(p: Vec2) -> [f32; 4] {
 /// when this splinter goes dull.
 fn crystal(p: Vec2) -> [f32; 4] {
     let (a, id) = net(p, 6, 350);
-    let own = |k: IVec2, s: u32| rand2(k.x, k.y, s);
+    let own = |k: IVec2, s: u32| return rand2(k.x, k.y, s);
     let open = (own(id[0] + id[1], 352) * 0.86).max(0.0);
     let dull = 0.10 + 0.88 * own(id[0], 353);
-    [(a / FAR).min(1.0), open, dull, own(id[0], 354)]
+    return [(a / FAR).min(1.0), open, dull, own(id[0], 354)]
 }
 
+/// What:
+///     `pub fn marks_image() -> Image` draws both damage pictures:
+///     `wall` as the first layer and `crystal` as the second,
+///     each 512 by 512 pixels,
+///     and returns them as one two-layer Bevy image with all mip levels.
+///     It draws the rows on several threads at once to keep startup short.
+/// Why:
+///     The render code loads this one texture and the shader picks the layer by the machine's `Stuff`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function marksImage(): Image {
+///   // fill two 512x512 RGBA buffers from wall and crystal, then mipped() and stack as D2Array
+/// }
+/// ```
 /// Both pictures,
 /// one behind the other.
 pub fn marks_image() -> Image {
@@ -201,7 +455,7 @@ pub fn marks_image() -> Image {
                 });
             }
         });
-        mipped(px, N, N, TextureFormat::Rgba8Unorm)
+        return mipped(px, N, N, TextureFormat::Rgba8Unorm)
     };
     let (mut img, second) = (draw(wall), draw(crystal));
     if let (Some(a), Some(b)) = (&mut img.data, &second.data) {
@@ -210,42 +464,23 @@ pub fn marks_image() -> Image {
     img.texture_descriptor.size.depth_or_array_layers = 2;
     img.data_order = TextureDataOrder::LayerMajor;
     img.texture_view_descriptor = Some(TextureViewDescriptor { dimension: Some(TextureViewDimension::D2Array), ..default() });
-    img
+    return img
 }
 
+/// Import the tests of this file.
+/// What:
+///     `mod tests` is the module that holds the unit tests of `marks.rs`,
+///     and the `#[path]` attribute takes them from the separate file `marks_tests.rs`.
+///     It is compiled only in test builds,
+///     as `#[cfg(test)]` says.
+/// Why:
+///     The tests live in their own file beside the code,
+///     so the code file stays short and the tests are built only by the test task.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // marks.test.ts beside marks.rs
+/// ```
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The share of a wall that is a hole or a crack,
-    /// with this much of the hull gone.
-    fn marked(p: Vec2, harm: f32) -> bool {
-        let [crack, open, hole, comes] = wall(p);
-        harm > comes && hole < 0.5 || harm > open + 0.05 && crack < 0.12
-    }
-
-    #[test]
-    fn the_first_hit_shows_on_every_wall_and_more_with_every_quarter() {
-        // Parts of the picture as big as the side of a small tower: 9 units.
-        for part in 0..9 {
-            let corner = vec2((part % 3) as f32, (part / 3) as f32) / 3.0;
-            let share = |harm: f32| (0..3600).filter(|i| marked(corner + vec2((i % 60) as f32, (i / 60) as f32) / 180.0, harm)).count() as f32 / 3600.0;
-            let steps = [0.032, 0.25, 0.50, 0.75].map(share);
-            assert!(steps[0] > 0.004, "part {part}: {steps:?}");
-            assert!(steps.windows(2).all(|w| w[1] > w[0] * 1.15), "part {part}: {steps:?}");
-        }
-    }
-
-    #[test]
-    fn the_pictures_repeat_without_a_seam() {
-        for f in [wall, crystal] {
-            for i in 0..200 {
-                let t = i as f32 / 200.0;
-                for (a, b) in [(vec2(t, 1e-4), vec2(t, 1.0 + 1e-4)), (vec2(1e-4, t), vec2(1.0 + 1e-4, t))] {
-                    let (a, b) = (f(a), f(b));
-                    assert!((a[0] - b[0]).abs() < 0.02 && (a[2] - b[2]).abs() < 0.02, "{a:?} {b:?}");
-                }
-            }
-        }
-    }
-}
+#[path = "marks_tests.rs"]
+mod tests;

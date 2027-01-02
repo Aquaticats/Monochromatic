@@ -34,7 +34,7 @@ export {
   cargoShadowUseMainLinesOf,
   CARGO_SHADOW_ROW,
   type CargoShadowRelease,
-} from './dev-tools-recipe-cargo-shadow.ts';
+} from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-cargo-shadow.ts';
 export {
   DEV_TOOLS_CACHYOS_PACKAGES,
   DEV_TOOLS_CACHYOS_VIRTUALIZATION_PACKAGES,
@@ -46,24 +46,24 @@ export {
   devToolsPinsOf,
   type DevToolsRecipePins,
   type DevToolsRelease,
-} from './dev-tools-recipe-pins.ts';
+} from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-pins.ts';
 export {
   DEV_TOOLS_CARGO_SHADOW_BIN_DIR,
   DEV_TOOLS_CARGO_SHADOW_BINARY,
   DEV_TOOLS_CARGO_SHADOW_DIR,
   DEV_TOOLS_DOWNLOAD_PATH,
-} from './dev-tools-recipe-paths.ts';
+} from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-paths.ts';
 export {
   DEV_TOOLS_ARCHITECTURES,
   DEV_TOOLS_SYSTEMS,
   type DevToolsArchitecture,
   type DevToolsSystem,
-} from './dev-tools-recipe-systems.ts';
+} from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
 export {
   devToolsRecipeOf,
-  machineTracesRemovalScript,
   type DevToolsRecipe,
-} from './dev-tools-recipe.ts';
+} from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe.ts';
+export { machineTracesRemovalScript, } from '@monochromatic-dev/mvm-machine-traces/ts/machine-traces-removal.ts';
 export {
   COMPILED_PROGRAM_BUILDER_ENV,
   COMPILED_PROGRAM_OLDER_KEEP_MS,
@@ -87,7 +87,7 @@ export {
   type DevToolsCompiledProgram,
   type DevToolsCompiledProgramInput,
 } from './dev-tools-compiled-programs.ts';
-export { PACMAN_HOOKS_IN_A_CONTAINER_COMMAND, } from './pacman-hooks-in-a-container.ts';
+export { PACMAN_HOOKS_IN_A_CONTAINER_COMMAND, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/pacman-hooks-in-a-container.ts';
 export {
   privateMaterialFindingsIn,
   type PrivateMaterialFinding,
@@ -96,7 +96,7 @@ export {
   SHELL_HISTORY_LOCATIONS,
   type ShellHistoryLocation,
   type ShellHistoryShell,
-} from './shell-history-locations.ts';
+} from '@monochromatic-dev/mvm-machine-traces/ts/shell-history-locations.ts';
 export {
   DEV_TOOLS_TEMPLATE_BAKE_UNIT,
   devToolsOtherRecipeLine,

@@ -25,7 +25,7 @@ import { VM_PREFIX, } from '../../config.ts';
 import {
   devToolsRecipeOf,
   type DevToolsRecipe,
-} from '../../dev-tools-recipe.ts';
+} from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe.ts';
 import { claimStoredImageBake, } from '../stored-cloud-images/index.ts';
 import { beamNewArgs, } from './create-failure.ts';
 import { beamFailureText, } from './failure.ts';

@@ -26,7 +26,10 @@ import {
   installDiffersFromTheLock,
   workingTreeChangesIn,
 } from './reading-the-main-checkout-before-a-refresh.ts';
-import { pluginsWhoseInputsChanged, } from './the-paths-a-pi-plugin-is-built-from.ts';
+import {
+  changedInputsOf,
+  pluginsWhoseInputsChanged,
+} from './the-paths-a-pi-plugin-is-built-from.ts';
 import {
   fingerprintOf,
   keepTheStamp,
@@ -368,7 +371,7 @@ export async function decideWhatTheRefreshBuilds({
     };
   }
   /**
-   How many paths the checkout's working tree holds changes for, which a build there would put into every file it writes.
+   The paths the checkout's working tree holds changes for, which a build there would put into every file it writes from them.
    */
   const workingTree = await workingTreeChangesIn({
     run,
@@ -388,9 +391,15 @@ export async function decideWhatTheRefreshBuilds({
     };
   }
   /**
-   How many paths the working tree holds changes for.
+   How many of them a build of these plugins reads. The main checkout usually holds somebody's unfinished files somewhere under
+   `package/`, and a plugin is not made from an article of the website.
    */
-  const changedPaths = workingTree.changedPaths ?? 0;
+  const changedPaths = changedInputsOf({
+    plugins: toBuild,
+    changedPaths: workingTree.paths ?? [],
+    workspacePackages,
+  },)
+    .length;
   /**
    The commit the record names, which the lines below report as what the files this start loads were built for.
    */

@@ -1,11 +1,8 @@
 //! What:
-//!     Runs commands on a host computer over SSH with today's words,
-//!     kept connection,
-//!     deadlines,
-//!     retries and failure sentences.
+//!     Declares the host SSH files and re-exports the names other folders call.
 //! Why:
-//!     `list` at Hyper-V is the first Rust answer that reaches another computer,
-//!     and later host backends need the same kept connection so either program can use a socket the other opened.
+//!     Every host backend names one set of SSH helpers,
+//!     while the helpers use each other without passing through this file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -24,6 +21,10 @@ mod direct_call;
 /// Declare one command on a host with kept-connection retries.
 #[path = "host_call.rs"]
 mod host_call;
+/// Declare the host caller's settings,
+/// warnings and caches.
+#[path = "host_ssh_caller.rs"]
+mod host_ssh_caller;
 /// Declare the socket opener and its scope words.
 #[path = "opener.rs"]
 mod opener;
@@ -74,19 +75,6 @@ pub(crate) use crate::starting_programs_and_ssh::ssh_host_command_types::{
 pub(crate) use client::unique_token;
 /// Import the host call runner.
 pub(crate) use host_call::run_on_host;
-/// Import who asked for a command.
-/// What:
-///     `WhoAsked` holds the caller's environment,
-///working folder and streams.
-///     Its sibling is this process's own value for providers not moved yet.
-/// Why:
-///     Each host call runs programs and writes warnings for the caller it serves.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // package/who-asked-for-a-command/core-rust/src/lib.rs
-/// ```
-use monochromatic_who_asked_for_a_command::WhoAsked;
 /// Import the PowerShell call runner for host backends.
 /// What:
 ///     `run_on_host_power_shell` builds and runs one PowerShell script on a Windows host.
@@ -198,11 +186,13 @@ pub(crate) use settings::guest_ssh_command_for;
 /// import { hostReach } from './backend/hosts/host-address-that-answers.ts';
 /// ```
 pub(crate) use connection_failures::no_answer_message;
-/// Import the host address probe and its outcome.
-pub(crate) use reach::{
+/// Import the host caller and its reach outcome.
+pub(crate) use host_ssh_caller::{
     HostReach,
-    host_reach,
+    HostSsh,
 };
+/// Import the host address probe.
+pub(crate) use reach::host_reach;
 
 /// Import the long-lived connection opener.
 /// What:
@@ -220,173 +210,3 @@ pub(crate) use opener::{
     host_connection_stands,
     open_host_connection,
 };
-
-/// Import the logger warning line watched by tests.
-/// What:
-///     `warning_line_for` formats one warning with today's level,
-///     ISO moment and message.
-///     Its sibling is the logger's own sink.
-/// Why:
-///     Warnings the host layer logs keep today's stream and suppression variables.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { tagged } from '@monochromatic-dev/logger-core/ts';
-/// ```
-use crate::reading_words_and_printing::warning_line_of_logger::warning_line_for;
-
-/// Import the hash map of cached plans and reaches.
-/// What:
-///     `HashMap` looks up values by key in constant expected time.
-///     Its sibling `BTreeMap` keeps keys ordered.
-/// Why:
-///     One call reuses the alias plan and reach across its several host commands.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PLAN_BY_ALIAS = new Map();
-/// ```
-use std::collections::HashMap;
-/// Import the set of sockets that stay without a kept connection.
-/// What:
-///     `HashSet` holds one entry per socket path.
-///     Its sibling `Vec` would scan each lookup.
-/// Why:
-///     After an opener left no socket this process stops trying to open one for that socket.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const NO_KEPT_CONNECTION_SOCKETS = new Set();
-/// ```
-use std::collections::HashSet;
-
-/// One alias's host address plan from `ssh -G`.
-/// What:
-///     `HostPlan` holds the configured host name,
-/// port and host key alias.
-///     Its sibling is today's `HostAddressPlan` type.
-/// Why:
-///     The reach probe asks the address of this host name and hands the answering address to ssh.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type HostAddressPlan = { hostKeyAlias: string; hostname: string; port: number };
-/// ```
-#[derive(Clone)]
-pub(crate) struct HostPlan {
-    /// Configured `HostKeyAlias`,
-    /// or empty when none.
-    pub(crate) host_key_alias: String,
-    /// Host name `ssh -G` printed.
-    pub(crate) hostname: String,
-    /// Port `ssh -G` printed,
-    /// or OpenSSH's default.
-    pub(crate) port: u16,
-}
-
-/// One command on a host with its cached aliases,
-/// warnings and socket facts.
-/// What:
-///     `HostSsh` holds the loaded settings,
-///     warnings collected for stderr,
-///     sockets known to lack a kept connection,
-///     and the alias plans and reaches asked so far.
-///     Its sibling is the set of module-level maps in today's host layer.
-/// Why:
-///     One listing makes several host commands against one alias and must reuse the same plan,
-///     reach and warnings.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const l = tagged({ tag: 'mvm' });
-/// ```
-pub(crate) struct HostSsh {
-    /// Who asked for this command,
-    /// whose environment,
-    /// home and streams every host call uses.
-    pub(crate) who: WhoAsked,
-    /// Loaded SSH program and bounds.
-    pub(crate) settings: SshSettings,
-    /// Warning lines to print on standard error with today's stamp.
-    pub(crate) warnings: Vec<String>,
-    /// Sockets whose opener left no socket behind.
-    pub(crate) no_kept: HashSet<String>,
-    /// Plan learned from `ssh -G` for each alias,
-    /// or none for one that goes as before.
-    pub(crate) plans: HashMap<String, Option<HostPlan>>,
-    /// Reach learned for each alias.
-    pub(crate) reaches: HashMap<String, HostReach>,
-    /// Whether a user scope can be made,
-    /// once asked.
-    pub(crate) scope_can_be_made: Option<bool>,
-}
-
-/// Build one host caller from its settings.
-/// What:
-///     `pub(crate) fn new(settings: SshSettings) -> HostSsh` starts empty caches and warnings.
-///     Its sibling is today's module-level caches.
-/// Why:
-///     A command line owns one caller,
-/// so two commands in two processes never share a cache.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function newHostSsh(settings) { return { settings, warnings: [], noKept: new Set(), plans: new Map(), reaches: new Map() }; }
-/// ```
-impl HostSsh {
-    /// Start one host caller for who asked.
-    pub(crate) fn new_for(
-        who: &WhoAsked,
-        settings: SshSettings,
-    ) -> HostSsh {
-        return HostSsh {
-            who: who.clone(),
-            settings,
-            warnings: Vec::new(),
-            no_kept: HashSet::new(),
-            plans: HashMap::new(),
-            reaches: HashMap::new(),
-            scope_can_be_made: Option::None,
-        };
-    }
-
-    /// Append one logger warning when the logger does not suppress it.
-    /// What:
-    ///     `pub(crate) fn warn(&mut self, prefix: &str, message: &str)` uses today's warning format.
-    ///     Its sibling is `tagged(...).warn` in today's program.
-    /// Why:
-    ///     Warnings stay on standard error and keep today's words.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// tagged({ tag: 'mvm', l }).warn(message);
-    /// ```
-    pub(crate) fn warn(
-        &mut self,
-        prefix: &str,
-        message: &str,
-    ) {
-        if let Some(line) = warning_line_for(&self.who, prefix, message) {
-            self.warnings.push(line);
-        }
-    }
-
-    /// Take every warning collected so far.
-    /// What:
-    ///     `pub(crate) fn take_warnings(&mut self) -> String` joins the warning lines in order.
-    ///     Its sibling is today's logger flushing its sink.
-    /// Why:
-    ///     The dispatcher prints them before the answer's own error or side lines.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// const warnings = collected.join('');
-    /// ```
-    pub(crate) fn take_warnings(&mut self) -> String {
-        // What: every warning line collected, separated by the newline each already carries.
-        // Why:  the answer prepends them to its standard error.
-        let joined: String = self.warnings.concat();
-        self.warnings.clear();
-        return joined;
-    }
-}
