@@ -27,11 +27,9 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import type { ToolCallResult, ToolEntry, } from '@monochromatic-dev/mcp-stdio/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
-  mkdir,
   mkdtemp,
   readdir,
   readFile,
-  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
@@ -979,47 +977,9 @@ await describe({
       name: execTool.name,
       children: [
         it({
-          name: 'wraps the command line for a machine run-commit made',
+          name: 'asks the backend to start a typed exec where a run-commit command worked',
           fn: async ctx => {
             const exec = ctx.sinon.spy(fakeBackend, 'exec',);
-            /**
-             Folder holding this case's provider records.
-             */
-            const records = join(
-              await mkdtemp(join(scratchRoot(), 'mcp-mvm-exec-records-',),),
-              'provider-records',
-            );
-            await mkdir(records, { recursive: true, },);
-            await writeFile(
-              join(records, 'dev-01.json',),
-              JSON.stringify({
-                attempt: 'attempt-1',
-                commandUser: 'root',
-                createdAt: '2027-01-01T12:00:00+00:00',
-                name: 'dev-01',
-                pid: 1,
-                processStart: '1',
-                provider: 'beam',
-                state: 'ready',
-                version: 1,
-              },),
-            );
-            /**
-             Prior value of the records-folder variable.
-             */
-            const prior = process.env.MVM_PROVIDER_RECORDS_DIR;
-            process.env.MVM_PROVIDER_RECORDS_DIR = records;
-            /**
-             Restores the records-folder variable when this scope ends.
-             */
-            using _recordsEnvironment: Disposable = {
-              [Symbol.dispose]() {
-                if (prior === undefined)
-                  Reflect.deleteProperty(process.env, 'MVM_PROVIDER_RECORDS_DIR',);
-                else
-                  process.env.MVM_PROVIDER_RECORDS_DIR = prior;
-              },
-            };
             await execTool.handler({
               name: 'dev-01',
               command: 'id --user --name; pwd',
@@ -1028,9 +988,8 @@ await describe({
             expect(exec.callCount,).toBe(1,);
             const [arguments_,] = exec.firstCall.args;
             expect(arguments_.name,).toBe('dev-01',);
-            expect(arguments_.words,).toHaveLength(1,);
-            expect(arguments_.words[0],).toContain('mvm cannot run the command as root in /root/mvm-run-commit/repository: the checkout is missing',);
-            expect(arguments_.words[0],).toContain('id --user --name; pwd',);
+            expect(arguments_.words,).toEqual(['id --user --name; pwd',],);
+            expect(arguments_.startWhereRunWorked,).toBe(true,);
           },
         },),
         it({
@@ -1048,6 +1007,7 @@ await describe({
             expect(exec.firstCall.args,).toEqual([{
               words: ['uname -a',],
               name: 'dev-01',
+              startWhereRunWorked: true,
             },],);
             expect(firstText(response,),).toBe('stdout:\nLinux dev-01\n\nexit code: 0',);
           },
