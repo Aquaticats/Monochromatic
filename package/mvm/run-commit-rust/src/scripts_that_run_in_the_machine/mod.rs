@@ -24,6 +24,9 @@
 //!   the bounded fetch lines and the ignored-file removal line.
 //! - `normal_user_lines.rs`:
 //!   the normal-account lines and the refusal sentence.
+//! - `file_that_starts_a_command_where_the_run_works.rs`:
+//!   the file a typed `mvm exec` starts through,
+//!   as the run's account and in its checkout.
 //! - `preparation_exports.rs`:
 //!   recording what the preparation exported and reading it back.
 //! - `guest_environment_lines.rs`:
@@ -121,6 +124,17 @@ mod command_status_file;
 /// // fetch_and_ignored_files.ts
 /// ```
 mod fetch_and_ignored_files;
+
+/// What:
+///     The lines that write the file a typed `mvm exec` starts through.
+/// Why:
+///     A second command beside a run starts where the run works.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as startFile from './start-file.ts';
+/// ```
+mod file_that_starts_a_command_where_the_run_works;
 
 /// What:
 ///     The fixed guest paths,
