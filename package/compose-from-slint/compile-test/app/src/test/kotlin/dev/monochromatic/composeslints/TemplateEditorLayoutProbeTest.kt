@@ -1,0 +1,64 @@
+// Temporary probe: draws the generated TemplateEditor and prints its layout-info values before and after help appears.
+package dev.monochromatic.composeslints
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.requiredSize
+import dev.monochromatic.composeslints.player.TemplateEditor
+import dev.monochromatic.composeslints.player.TemplateEditorState
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w360dp-h1200dp-mdpi")
+class TemplateEditorLayoutProbeTest {
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private fun sizes(state: TemplateEditorState): String {
+        val body = state.body.infoV(360f)
+        val row = state.rowClearOfLyingFold2.infoV(360f)
+        val fieldFold = state.fieldFold.infoV(360f)
+        val page = state.pageBodyPadding.infoV(360f)
+        val support = state.supportArea.infoV(360f)
+        val help = state.helpBlock.infoV(328f)
+        val heading = state.rowClearOfLyingFold3.infoV(360f)
+        return "supportingHeight=${state.supportingHeight.value} supportingText=${state.supportingTextHeight.value} " +
+            "helpPreferred=${state.helpBlock.intrinsicInfoV(328f).preferred} " +
+            "supportH=${state.supportArea.height.value} supportInfo=${support.preferred} " +
+            "pageInfo=${page.preferred} fieldFoldInfo=${fieldFold.preferred} rowInfo=${row.preferred} " +
+            "bodyInfo=${body.preferred} headingInfo=${heading.preferred} headingY=${state.rowClearOfLyingFold3.y.value}"
+    }
+
+    @Test
+    fun printSizes() {
+        val state = TemplateEditorState()
+        state.title.set("Track rows")
+        state.text.set("\$tf(mi(len), m:ss)\$")
+        state.helpSignature.set("tf(seconds, [format])")
+        state.helpDescription.set("The format of the seconds field.")
+        state.hasHelp.set(false)
+        composeTestRule.setContent {
+            MaterialTheme {
+                Box(Modifier.requiredSize(360.dp, 800.dp)) {
+                    TemplateEditor(state, Modifier.fillMaxSize())
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        val before = sizes(state)
+        composeTestRule.runOnIdle { state.hasHelp.set(true) }
+        composeTestRule.waitForIdle()
+        val after = sizes(state)
+        throw AssertionError("BEFORE $before\nAFTER $after")
+    }
+}
