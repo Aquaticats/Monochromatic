@@ -75,10 +75,12 @@ use super::settings::{
 /// ```ts
 /// import { openHostConnection, hostConnectionStands } from './open-host-connection.ts';
 /// ```
-use super::host_ssh_caller::HostSsh;
-use super::opener::{
-    host_connection_stands,
-    open_when_absent,
+use super::{
+    host_ssh_caller::HostSsh,
+    opener::{
+        host_connection_stands,
+        open_when_absent,
+    },
 };
 
 /// Import the ssh call and its answer type.

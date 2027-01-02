@@ -42,10 +42,12 @@ use super::settings::{
 ///     `open_when_absent` opens the kept connection and `host_connection_stands` tests its socket.
 /// Why:
 ///     A streaming call travels the kept connection and opens it only when no socket stands.
-use super::host_ssh_caller::HostSsh;
-use super::opener::{
-    host_connection_stands,
-    open_when_absent,
+use super::{
+    host_ssh_caller::HostSsh,
+    opener::{
+        host_connection_stands,
+        open_when_absent,
+    },
 };
 
 /// Import the single streaming ssh call.
