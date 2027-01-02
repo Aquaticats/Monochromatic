@@ -605,9 +605,9 @@ const TEST_SERVER_READY_VARIABLE: &str = "CONNECTION_LISTENER_TEST_SERVER_READY"
 
 /// The environment variable that tells the test server to drop its reserve.
 /// What:
-///     `TEST_SERVER_WITHOUT_RESERVE_VARIABLE` makes the child start with no reserved descriptor.
+///     `TEST_SERVER_WITHOUT_RESERVE_VARIABLE` makes the child give its reserved descriptor up before serving.
 /// Why:
-///     That state shows what the server does after the reserve was given away and could not be reopened.
+///     That state shows what the server does after the reserve was lost once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -745,9 +745,9 @@ fn start_test_server(
 fn the_test_server() -> std::io::Result<()> {
     let socket = std::env::var(TEST_SERVER_SOCKET_VARIABLE).expect("the test server's socket path");
     let address = path_address(Path::new(&socket));
-    let mut listener = listen(&address)?.expect("a free address");
+    let listener = listen(&address)?.expect("a free address");
     if std::env::var_os(TEST_SERVER_WITHOUT_RESERVE_VARIABLE).is_some() {
-        listener.reserve = None;
+        assert!(listener.reserve.give_up(), "the reserve was given away");
     }
     let ready = PathBuf::from(
         std::env::var(TEST_SERVER_READY_VARIABLE).expect("the test server's ready file"),
@@ -1307,8 +1307,8 @@ fn two_clients_while_no_open_file_is_left_both_hear_full() -> std::io::Result<()
 /// ```
 #[cfg(target_os = "linux")]
 #[test]
-fn a_server_without_its_reserve_refuses_the_waiting_client_and_serves_again()
--> std::io::Result<()> {
+fn a_server_without_its_reserve_refuses_the_waiting_client_and_serves_again() -> std::io::Result<()>
+{
     let mut server = start_test_server("emfile-no-reserve", true)?;
     let (saved, _count, _before, _after) = lower_open_file_limit_to_open_count(&server)?;
     std::fs::write(server.directory.join("go"), b"go")?;
