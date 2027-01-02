@@ -938,9 +938,21 @@ class SearchPageInTheAppWiringTest {
         awaitResultRow("Track 02")
         composeTestRule.onNodeWithContentDescription(SEARCH_BACK_LABEL).performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNode(hasSetTextAction() and hasContentDescription(SEARCH_FIELD_LABEL))
-            .assertDoesNotExist()
-        composeTestRule.onNodeWithContentDescription(SEARCH_BUTTON_LABEL).assertExists()
+        val told = StringBuilder()
+        for (round in 0 until 4) {
+            told.append(" ROUND ").append(round).append(" active=")
+                .append(dev.monochromatic.musicplayer.generated.Focus.playerActive.value)
+            fun walk(node: SemanticsNode, depth: Int) {
+                val words = node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription)?.joinToString() ?: ""
+                val tag = node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) ?: ""
+                if (words.isNotEmpty() || tag.isNotEmpty()) told.append("|").append(depth).append(":").append(tag).append("=").append(words.take(24)).append(if (node.layoutInfo.isPlaced) "" else "(out)").append(node.boundsInRoot.let { b -> "@" + b.left.toInt() + "," + b.top.toInt() + "," + b.right.toInt() + "," + b.bottom.toInt() })
+                node.children.forEach { child -> walk(child, depth + 1) }
+            }
+            walk(composeTestRule.onRoot(useUnmergedTree = true).fetchSemanticsNode(), 0)
+            composeTestRule.mainClock.advanceTimeBy(500)
+            composeTestRule.waitForIdle()
+        }
+        throw AssertionError(told.toString())
     }
 
     /** Arrow keys move the highlight through the results while the field keeps typing and Enter opens the ring. */
