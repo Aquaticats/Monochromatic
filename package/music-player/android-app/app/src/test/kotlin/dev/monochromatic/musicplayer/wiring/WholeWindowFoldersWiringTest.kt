@@ -166,7 +166,9 @@ class WholeWindowFoldersWiringTest {
         assertTrue("the folder names show, found Beta", countText("Beta") >= 1)
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
         composeTestRule.waitForIdle()
-        assertTrue("the songs are back once Back closed the list", countText(titleOf(0)) >= 1)
+        val nodes = composeTestRule.onAllNodes(androidx.compose.ui.test.isRoot(), useUnmergedTree = true).fetchSemanticsNodes()
+        val words = composeTestRule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("any") { true }, useUnmergedTree = true).fetchSemanticsNodes().flatMap { n -> (n.config.getOrNull(SemanticsProperties.Text)?.map { it.text }.orEmpty() + n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()) }
+        assertTrue("the songs are back once Back closed the list; words=$words", countText(titleOf(0)) >= 1)
     }
 
     /** Tapping a folder name in the open list selects its folder and closes the list. */
