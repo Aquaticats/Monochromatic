@@ -3557,6 +3557,108 @@ fn a_scan_that_sees_the_holder_again_stops_the_destroy() {
 }
 
 /// What:
+///  A clone with no snapshot of its own sends no snapshot chunk,
+///  so no scan runs before a chunk;
+///  at two forces the scan before the head is the one scan between the act and the head destroy,
+///  and the holder the act was handed is gone from it by the time the head is destroyed.
+/// Why:
+///  `send_the_remaining` asks its scan per chunk,
+///  and a clone whose pool list holds no snapshot of its own makes no chunk,
+///  so without the head scan no fresh scan would run after the act at all:
+///  the removal would destroy the head on the act's answer alone,
+///  and a holder that took the clone again after the act would meet only the destroy's `EBUSY`.
+///  The three scans are the read before the unmount,
+///  the act's own scan after the plan,
+///  and the scan before the head,
+///  which the head destroy follows only once that scan is clear.
+#[test]
+fn two_forces_scan_before_the_head_of_a_clone_with_no_snapshot_of_its_own() {
+    // What: the control's own holder task, named by every scan before the act ends it.
+    // Why:  the arm is handed a task this control started and owns, never one of another program's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const holder = aHolderOfThisControl();
+    // ```
+    let (mut holder, task) = a_holder_of_this_control();
+    // What: a healthy pool whose lists hold no snapshot at all,
+    //       neither the clone's own two nor the origin dataset's one,
+    //       so the removal sends no chunk, no scan before a chunk,
+    //       and no origin cleanup request after the head.
+    // Why:  the healthy pool's own snapshots would add the chunk scan,
+    //  and its origin snapshot would add the cleanup request beside the head,
+    //  and this control is about the head scan standing alone after the act.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pool = LivePool.healthy(ORIGIN_OWN_NAME); for (const list of pool.lists) list.clear();
+    // ```
+    let pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
+    for listed in pool.lists.borrow_mut().iter_mut() {
+        listed.1.clear();
+    }
+    // What: the holder at the read before the unmount and at the act,
+    //       and a clear scan at the head, after the act ended that holder.
+    // Why:  the act is handed the holder once, after the plan;
+    //  the head scan is the next reading, and it must see the clone clear before the destroy is asked.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scans = inOrder([oneHolder(task), oneHolder(task), clear()]);
+    // ```
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over_a_pool(
+        "forced-act-head-scan-no-snapshots",
+        ScriptedHolders::in_order(vec![
+            a_scan_of_one_holder(task.clone()),
+            a_scan_of_one_holder(task),
+            a_clear_scan(),
+        ]),
+        pool,
+    );
+    // What: an arm that answers the holder with no ending of its own,
+    //       so this control reads what the removal hands it and does not fork the act.
+    // Why:  this control's subject is the removal's scans around the act,
+    //  and a production arm would end the holder and leave this process with a child's ending instead of a report.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const arm = ScriptedForcedArm.endingNothing();
+    // ```
+    let arm: ScriptedForcedArm = ScriptedForcedArm::ending_nothing();
+    whole
+        .completed_with(RemovalForce::of_count(2), &arm)
+        .expect("two forces remove a clone with no snapshot of its own under a holder the act was handed");
+    assert_eq!(
+        arm.times_asked(),
+        1,
+        "the act was handed the holder the scan before it named"
+    );
+    assert_eq!(
+        whole.holders.calls.get(),
+        3,
+        "the read before the unmount, the act's scan and the scan before the head ran, and no chunk scan stands between them"
+    );
+    assert!(
+        whole.device.sent.borrow().is_empty(),
+        "no snapshot request was sent for a clone with no snapshot of its own: {:?}",
+        whole.device.sent.borrow()
+    );
+    assert_eq!(
+        whole.head.sent.borrow().len(),
+        1,
+        "the head destroy was asked once, after the clear scan before it"
+    );
+    assert!(
+        whole.hidden.get(),
+        "the clone is gone once the head destroy answered"
+    );
+    assert!(
+        holder.try_wait().expect("the holder answers").is_none(),
+        "the scripted arm ended nothing, so the holder this control started still runs"
+    );
+}
+
+/// What:
 ///  The act is handed the plan's own unmount nonce and the account's own folder for its answer.
 /// Why:
 ///  The next command matches the act's answer against the plan's nonce and reads it where the account ///  writes,
