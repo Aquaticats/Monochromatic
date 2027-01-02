@@ -149,12 +149,17 @@ internal fun wholeWindowPermissions(
                 context.startActivity(appNotificationSettingsIntent(context.packageName))
         }
     }
+    // Read here and not in the effect: only what a composition reads makes it run again.
+    /** State words of the music entry. */
+    val musicStatus: String = wholeWindowPermissionStatusText(allowed.music)
+    /** State words of the notifications entry. */
+    val notificationsStatus: String = wholeWindowPermissionStatusText(allowed.notifications)
     SideEffect {
         window.state.pageBackSpokenName.setIfChanged(PERMISSIONS_BACK_DESCRIPTION)
         window.state.musicRow.setIfChanged(true)
         window.state.notificationsRow.setIfChanged(true)
-        window.state.musicStatus.setIfChanged(wholeWindowPermissionStatusText(allowed.music))
-        window.state.notificationsStatus.setIfChanged(wholeWindowPermissionStatusText(allowed.notifications))
+        window.state.musicStatus.setIfChanged(musicStatus)
+        window.state.notificationsStatus.setIfChanged(notificationsStatus)
         window.state.permissionsNotificationsExplanation.setIfChanged(PermissionKind.NOTIFICATIONS.explanation)
         window.state.musicPressed.f = { press(PermissionKind.MUSIC) }
         window.state.notificationsPressed.f = { press(PermissionKind.NOTIFICATIONS) }

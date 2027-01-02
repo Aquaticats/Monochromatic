@@ -349,6 +349,7 @@ class MemoryWiringTest {
     fun noGeneratedClassOfThePageIsTouchedBeforeThePageOpens() {
         val classesOfThePage: List<String> = listOf(
             "MemoryPageState",
+            "Scope_AppWindow_memoryPageState",
             "Element_MemoryPage_0_ResetRowState",
             "MemoryRowState",
             "NumberStepperState",
@@ -368,7 +369,9 @@ class MemoryWiringTest {
         val aliveAfter: Map<String, Long> = liveHeapClasses()
         assertTrue(
             "opening the page creates its generated state: $aliveAfter",
-            "dev.monochromatic.musicplayer.generated.MemoryPageState" in aliveAfter &&
+            // The page's own state in its own frame, or the one the generated window makes from it.
+            listOf("MemoryPageState", "Scope_AppWindow_memoryPageState")
+                .any { simple -> "dev.monochromatic.musicplayer.generated.$simple" in aliveAfter } &&
                 "dev.monochromatic.musicplayer.generated.MemoryRowState" in aliveAfter,
         )
     }

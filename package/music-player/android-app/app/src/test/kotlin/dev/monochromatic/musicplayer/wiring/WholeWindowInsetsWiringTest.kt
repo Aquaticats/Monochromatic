@@ -275,6 +275,11 @@ class WholeWindowInsetsWiringTest {
         composeTestRule.onAllNodesWithTag(tag, useUnmergedTree = true)[0]
             .getUnclippedBoundsInRoot().bottom.value
 
+    /** Top edge in dp of the first node with test tag [tag]. */
+    private fun topOfTag(tag: String): Float =
+        composeTestRule.onAllNodesWithTag(tag, useUnmergedTree = true)[0]
+            .getUnclippedBoundsInRoot().top.value
+
     /** Top edge in dp of the first node showing [text]. */
     private fun topOfText(text: String): Float =
         composeTestRule.onAllNodesWithText(text, useUnmergedTree = true)[0]
@@ -374,8 +379,8 @@ class WholeWindowInsetsWiringTest {
             detailBottom <= TALL_PHONE_HEIGHT_DP - KEYBOARD_PX + EDGE_SLACK_DP,
         )
         assertTrue(
-            "the prompt starts at ${topOfText("Search your music")} dp, below the status bar at $STATUS_BAR_PX dp",
-            topOfText("Search your music") >= STATUS_BAR_PX - EDGE_SLACK_DP,
+            "the prompt starts at ${topOfTag("status-title-text")} dp, below the status bar at $STATUS_BAR_PX dp",
+            topOfTag("status-title-text") >= STATUS_BAR_PX - EDGE_SLACK_DP,
         )
         assertTrue(
             "the canvas fills behind the keyboard: pixel=${pixel(4, TALL_PHONE_HEIGHT_DP - 4).toString(16)}",

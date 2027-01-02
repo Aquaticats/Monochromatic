@@ -12,7 +12,11 @@ package dev.monochromatic.musicplayer
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { useEffect } from 'react';
+// import dev.monochromatic.musicplayer.core.LICENSES_TITLE
+import dev.monochromatic.musicplayer.core.PERMISSIONS_TITLE
+import dev.monochromatic.musicplayer.core.TEXT_SIZE_TITLE
+import dev.monochromatic.musicplayer.core.TRACK_LEVEL_MEMORY_SETTING_TITLE
+import { useEffect } from 'react';
 // import { AppWindowState } from './generated';
 // ```
 import androidx.compose.runtime.Composable
@@ -114,4 +118,20 @@ internal fun wholeWindowFirstStart(
         }
         window.state.firstRunPrimary.f = { message?.onPrimary?.invoke() }
     }
+}
+
+// What:     `wholeWindowPaneTitle(route)` names the page that stands open, or answers null where nothing is announced.
+// Why:      TalkBack says a pane's title when it appears, so a person hears which page a press has opened.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const wholeWindowPaneTitle = (route: PlayerRoute): string | null => titles[route.name] ?? null;
+// ```
+/** Returns the spoken title of the page at [route], for the pages that announce themselves. */
+internal fun wholeWindowPaneTitle(route: PlayerRoute): String? = when (route) {
+    PlayerRoute.Licenses -> LICENSES_TITLE
+    PlayerRoute.TextSize -> TEXT_SIZE_TITLE
+    PlayerRoute.Memory -> TRACK_LEVEL_MEMORY_SETTING_TITLE
+    PlayerRoute.Permissions -> PERMISSIONS_TITLE
+    else -> null
 }

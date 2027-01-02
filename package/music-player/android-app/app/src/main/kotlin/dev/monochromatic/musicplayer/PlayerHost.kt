@@ -2630,7 +2630,11 @@ fun playerHost(
                     LocalVisibleTrackCount provides visibleTrackCount,
                     LocalVisibleTrackIndices provides visibleTrackIndices,
                 ) {
-                    wholeWindowDrawing(window = window, fold = crease)
+                    wholeWindowDrawing(
+                        window = window,
+                        fold = crease,
+                        openPageTitle = wholeWindowPaneTitle(route),
+                    )
                 }
             } else when (route) {
                 PlayerRoute.Player -> {

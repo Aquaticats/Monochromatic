@@ -20,6 +20,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalWindowInfo
 import dev.monochromatic.musicplayer.core.CreaseState
 import dev.monochromatic.musicplayer.generated.AppWindow
@@ -95,6 +97,8 @@ internal fun wholeWindowDrawing(
     window: WholeWindow,
     // The window's fold report.
     fold: CreaseState,
+    // Title TalkBack says when the open page appears, or null for a page that says none.
+    openPageTitle: String?,
 ) {
     generatedScreenHost(fold = fold, reducedMotionProperty = window.state.reducedMotion) {
         deckLabelAnswers(widthBeforeLayout = LocalWindowInfo.current.containerDpSize.width.value)
@@ -102,7 +106,8 @@ internal fun wholeWindowDrawing(
             state = window.state,
             modifier = Modifier
                 .fillMaxSize()
-                .onPreviewKeyEvent { event -> window.previewKey?.invoke(event) == true },
+                .onPreviewKeyEvent { event -> window.previewKey?.invoke(event) == true }
+                .then(if (openPageTitle == null) Modifier else Modifier.semantics { paneTitle = openPageTitle }),
         )
     }
 }
