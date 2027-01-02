@@ -6,7 +6,10 @@
  @module
  */
 
-import type { RunCommitNeedReasons, } from './run-commit-need-reasons.ts';
+import type {
+  MutableNeedReasons,
+  RunCommitNeedReasons,
+} from './run-commit-need-reasons.ts';
 
 //region Shapes
 
@@ -44,6 +47,10 @@ export type RunCommitNeeds = {
    */
   readonly needsQmlRuntime: boolean;
   /**
+   Whether the desktop, font, media and accessibility packages must be installed.
+   */
+  readonly needsDesktop: boolean;
+  /**
    Whether any pinned toolchain is needed.
    */
   readonly needsToolchain: boolean;
@@ -56,6 +63,71 @@ export type RunCommitNeeds = {
 //endregion Shapes
 
 //region Reading
+
+/**
+ Reads the flags and reason lists of one machine from the reasons collected
+ for each thing it carries.
+
+ @param lockRoot - worktree root holding the lock
+
+ @param reasons - reasons collected for each thing, each once in order
+
+ @returns the flags and lists the plan reads
+
+ @example
+ ```ts
+ runCommitNeedsOfReasons({ lockRoot: '/work', reasons });
+ ```
+ */
+export function runCommitNeedsOfReasons({
+  lockRoot,
+  reasons,
+}: {
+  readonly lockRoot: string;
+  readonly reasons: MutableNeedReasons;
+},): RunCommitNeeds {
+  /**
+   Reasons collected for each thing the machine carries.
+   */
+  const {
+    android: androidReasons,
+    desktop: desktopReasons,
+    java: javaReasons,
+    npm: npmReasons,
+    pinnedTools: pinnedToolReasons,
+    qml: qmlReasons,
+    rust: rustReasons,
+    windowsTarget: windowsTargetReasons,
+  } = reasons;
+  return {
+    lockRoot,
+    needsAndroidSdk: androidReasons.size > 0,
+    needsCCompiler: rustReasons.size > 0,
+    needsDesktop: desktopReasons.size > 0,
+    needsJava: javaReasons.size > 0,
+    needsQmlRuntime: qmlReasons.size > 0,
+    needsToolchain: (androidReasons.size > 0)
+      || (desktopReasons.size > 0)
+      || (javaReasons.size > 0)
+      || (npmReasons.size > 0)
+      || (pinnedToolReasons.size > 0)
+      || (qmlReasons.size > 0)
+      || (rustReasons.size > 0)
+      || (windowsTargetReasons.size > 0),
+    needsWindowsTarget: windowsTargetReasons.size > 0,
+    needsWorkspace: npmReasons.size > 0,
+    reasons: {
+      android: [...androidReasons,],
+      desktop: [...desktopReasons,],
+      java: [...javaReasons,],
+      npm: [...npmReasons,],
+      pinnedTools: [...pinnedToolReasons,],
+      qml: [...qmlReasons,],
+      rust: [...rustReasons,],
+      windowsTarget: [...windowsTargetReasons,],
+    },
+  };
+}
 
 /**
  The empty answer for a command outside a repository lock: no preparation and
@@ -72,6 +144,7 @@ export function needsWithoutToolchainOf(): RunCommitNeeds {
   return {
     needsAndroidSdk: false,
     needsCCompiler: false,
+    needsDesktop: false,
     needsJava: false,
     needsQmlRuntime: false,
     needsToolchain: false,
@@ -79,6 +152,7 @@ export function needsWithoutToolchainOf(): RunCommitNeeds {
     needsWorkspace: false,
     reasons: {
       android: [],
+      desktop: [],
       java: [],
       npm: [],
       pinnedTools: [],

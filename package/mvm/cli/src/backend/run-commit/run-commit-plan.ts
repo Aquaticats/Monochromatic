@@ -358,6 +358,7 @@ export async function prepareRunCommitPlan({
       ...(architecture === undefined ? {} : { architecture, }),
       javaDigest,
       needsAndroidSdk: needs.needsAndroidSdk,
+      needsDesktop: needs.needsDesktop,
       needsJava: needs.needsJava,
       needsQmlRuntime: needs.needsQmlRuntime,
       needsWindowsTarget: needs.needsWindowsTarget,
@@ -371,15 +372,6 @@ export async function prepareRunCommitPlan({
    Whether the caller's command runs as the normal account instead of root.
    */
   const asNormalUser = args.asNormalUser === true;
-  /**
-   Guest script checking out that commit, preparing the toolchain and running the command line.
-   */
-  const script = runCommitScriptOf({
-    asNormalUser,
-    preparation: preparationLines,
-    source,
-    words: args.words,
-  },);
   return {
     asNormalUser,
     commandScript: runCommitCommandScriptOf({
@@ -394,7 +386,12 @@ export async function prepareRunCommitPlan({
     pushes,
     results,
     root,
-    script,
+    script: runCommitScriptOf({
+      asNormalUser,
+      preparation: preparationLines,
+      source,
+      words: args.words,
+    },),
     setupScript: runCommitSetupScriptOf({
       asNormalUser,
       preparation: preparationLines,

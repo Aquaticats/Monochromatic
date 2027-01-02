@@ -9,7 +9,6 @@
  */
 
 export { utmBackend, } from './utm-operations.ts';
-export { posixQuote as utmPosixQuote, } from './utmctl.ts';
 export {
   macAddressFor,
   newUtmUuid,
@@ -151,7 +150,6 @@ export {
 } from './windows-guest-ssh-commands.ts';
 export {
   windowsPowerShellEncoded,
-  windowsPowerShellQuoted,
   windowsPowerShellScriptFromWords,
 } from './windows-guest-ssh-script.ts';
 export {

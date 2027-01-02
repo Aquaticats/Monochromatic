@@ -5,7 +5,7 @@
  host so the password never reaches this computer.
  */
 
-import { powerShellSingleQuoted, } from './maker-identity.ts';
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { HYPERV_WINDOWS_GUEST_USER, } from './windows-base-facts.ts';
 
 //region Copying the plain base
@@ -35,10 +35,10 @@ export function windowsToolsBakeCopyScript({
   return [
     '# mvm-windows-tools-copy',
     '$ErrorActionPreference = \'Stop\'',
-    `$mvmDisk = ${powerShellSingleQuoted(diskPath,)}`,
+    `$mvmDisk = ${powerShellQuote(diskPath,)}`,
     '$mvmParent = Split-Path -Parent $mvmDisk',
     'if ($mvmParent -and (-not (Test-Path -LiteralPath $mvmParent))) { New-Item -ItemType Directory -Force -Path $mvmParent | Out-Null }',
-    `Copy-Item -LiteralPath ${powerShellSingleQuoted(plainPath,)} -Destination $mvmDisk -Force`,
+    `Copy-Item -LiteralPath ${powerShellQuote(plainPath,)} -Destination $mvmDisk -Force`,
     '$mvmDiskItem = Get-Item -LiteralPath $mvmDisk',
     '$mvmDiskItem.IsReadOnly = $false',
     'Write-Output \'COPY_OK\'',
@@ -93,7 +93,7 @@ export function windowsToolsBakeMachineScript({
   /**
    Quoted attempt folder.
    */
-  const quotedFolder = powerShellSingleQuoted(folder,);
+  const quotedFolder = powerShellQuote(folder,);
   return [
     '# mvm-windows-tools-machine',
     '$ErrorActionPreference = \'Stop\'',
@@ -106,7 +106,7 @@ export function windowsToolsBakeMachineScript({
     '}',
     `if (Test-Path -LiteralPath ${quotedFolder}) { Write-Output ("MVM_ABOUT: delete folder " + ${quotedFolder}); Remove-Item -LiteralPath ${quotedFolder} -Recurse -Force }`,
     'New-Item -ItemType Directory -Force -Path $mvmFolder | Out-Null',
-    `$mvmVm = New-VM -Name ${powerShellSingleQuoted(machineName,)} -Generation 2 -MemoryStartupBytes ${memory} -Path $mvmFolder -VHDPath ${powerShellSingleQuoted(diskPath,)} -SwitchName 'Default Switch'`,
+    `$mvmVm = New-VM -Name ${powerShellQuote(machineName,)} -Generation 2 -MemoryStartupBytes ${memory} -Path $mvmFolder -VHDPath ${powerShellQuote(diskPath,)} -SwitchName 'Default Switch'`,
     `Set-VMProcessor -VMName $mvmVm.Name -Count ${String(vcpus,)}`,
     `Set-VMMemory -VMName $mvmVm.Name -DynamicMemoryEnabled $false -StartupBytes ${memory}`,
     'Set-VM -VMName $mvmVm.Name -AutomaticCheckpointsEnabled $false',
@@ -153,11 +153,11 @@ export function windowsToolsShutdownScript({
   return [
     '# mvm-windows-tools-shutdown',
     '$ErrorActionPreference = \'Stop\'',
-    `$mvmCredentials = Get-Content -LiteralPath ${powerShellSingleQuoted(credentialsPath,)} -Raw | ConvertFrom-Json`,
+    `$mvmCredentials = Get-Content -LiteralPath ${powerShellQuote(credentialsPath,)} -Raw | ConvertFrom-Json`,
     '$mvmPw = [string]$mvmCredentials.password',
     '$mvmSec = ConvertTo-SecureString $mvmPw -AsPlainText -Force',
-    `$mvmCred = New-Object System.Management.Automation.PSCredential(${powerShellSingleQuoted(HYPERV_WINDOWS_GUEST_USER,)}, $mvmSec)`,
-    `$mvmId = ${powerShellSingleQuoted(machineId,)}`,
+    `$mvmCred = New-Object System.Management.Automation.PSCredential(${powerShellQuote(HYPERV_WINDOWS_GUEST_USER,)}, $mvmSec)`,
+    `$mvmId = ${powerShellQuote(machineId,)}`,
     '$mvmVmNow = Get-VM -Id $mvmId -ErrorAction SilentlyContinue',
     'if (($null -eq $mvmVmNow) -or ($mvmVmNow.State -eq \'Off\')) { Write-Output \'GUEST_OFF\'; exit 0 }',
     '$mvmSession = New-PSSession -VMId $mvmId -Credential $mvmCred -ErrorAction Stop',
@@ -228,13 +228,13 @@ export function windowsToolsInstallHostScript({
   return [
     '# mvm-windows-guest-host',
     '$ErrorActionPreference = \'Stop\'',
-    `$mvmCredentials = Get-Content -LiteralPath ${powerShellSingleQuoted(credentialsPath,)} -Raw | ConvertFrom-Json`,
+    `$mvmCredentials = Get-Content -LiteralPath ${powerShellQuote(credentialsPath,)} -Raw | ConvertFrom-Json`,
     '$mvmPassword = [string]$mvmCredentials.password',
     'if ($mvmPassword -eq \'\') { throw \'the Windows base credentials file holds no password\' }',
     '$mvmForwarded = [Console]::In.ReadLine()',
-    `$mvmInner = ${powerShellSingleQuoted(inner,)}`,
-    `$mvmScriptPath = ${powerShellSingleQuoted(scriptPath,)}`,
-    `$mvmScriptBytes = ${powerShellSingleQuoted(scriptBase64,)}`,
+    `$mvmInner = ${powerShellQuote(inner,)}`,
+    `$mvmScriptPath = ${powerShellQuote(scriptPath,)}`,
+    `$mvmScriptBytes = ${powerShellQuote(scriptBase64,)}`,
     '$mvmScriptParent = Split-Path -Parent $mvmScriptPath',
     'if ($mvmScriptParent -and (-not (Test-Path -LiteralPath $mvmScriptParent))) { New-Item -ItemType Directory -Force -Path $mvmScriptParent | Out-Null }',
     '[System.IO.File]::WriteAllBytes($mvmScriptPath, [Convert]::FromBase64String($mvmScriptBytes))',
@@ -292,13 +292,13 @@ export function windowsToolsInstallGuestScript({
     '$ErrorActionPreference = \'Stop\'',
     '$mvmPw = [Console]::In.ReadLine()',
     '$mvmSec = ConvertTo-SecureString $mvmPw -AsPlainText -Force',
-    `$mvmCred = New-Object System.Management.Automation.PSCredential(${powerShellSingleQuoted(HYPERV_WINDOWS_GUEST_USER,)}, $mvmSec)`,
-    `$mvmId = ${powerShellSingleQuoted(machineId,)}`,
-    `$mvmProgress = ${powerShellSingleQuoted(progressPath,)}`,
+    `$mvmCred = New-Object System.Management.Automation.PSCredential(${powerShellQuote(HYPERV_WINDOWS_GUEST_USER,)}, $mvmSec)`,
+    `$mvmId = ${powerShellQuote(machineId,)}`,
+    `$mvmProgress = ${powerShellQuote(progressPath,)}`,
     '$mvmSession = New-PSSession -VMId $mvmId -Credential $mvmCred -ErrorAction Stop',
     'try {',
-    `  $mvmPath = ${powerShellSingleQuoted(hostScriptPath,)}`,
-    `  $mvmScript = ${powerShellSingleQuoted(installScriptPath,)}`,
+    `  $mvmPath = ${powerShellQuote(hostScriptPath,)}`,
+    `  $mvmScript = ${powerShellQuote(installScriptPath,)}`,
     '  $mvmBytes = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($mvmPath))',
     '  Invoke-Command -Session $mvmSession -ArgumentList $mvmScript, $mvmBytes -ScriptBlock {',
     '    param($Path, $Bytes)',
@@ -389,19 +389,19 @@ export function windowsToolsBakeFinishScript({
   return [
     '# mvm-windows-tools-finish',
     '$ErrorActionPreference = \'Stop\'',
-    `$mvmVm = Get-VM -Id ${powerShellSingleQuoted(machineId,)} -ErrorAction SilentlyContinue`,
+    `$mvmVm = Get-VM -Id ${powerShellQuote(machineId,)} -ErrorAction SilentlyContinue`,
     'if ($null -ne $mvmVm) { Write-Output ("MVM_ABOUT: remove machine " + $mvmVm.Name); Stop-VM -VM $mvmVm -Force -TurnOff -ErrorAction SilentlyContinue; Remove-VM -VM $mvmVm -Force -ErrorAction SilentlyContinue }',
-    `if (Test-Path -LiteralPath ${powerShellSingleQuoted(finalPath,)}) { Write-Output ("MVM_ABOUT: delete base disk " + ${powerShellSingleQuoted(finalPath,)}); Remove-Item -LiteralPath ${powerShellSingleQuoted(finalPath,)} -Force }`,
+    `if (Test-Path -LiteralPath ${powerShellQuote(finalPath,)}) { Write-Output ("MVM_ABOUT: delete base disk " + ${powerShellQuote(finalPath,)}); Remove-Item -LiteralPath ${powerShellQuote(finalPath,)} -Force }`,
     'for ($mvmTry = 0; $mvmTry -lt 30; $mvmTry += 1) {',
     '  try {',
-    `    Move-Item -LiteralPath ${powerShellSingleQuoted(diskPath,)} -Destination ${powerShellSingleQuoted(finalPath,)} -ErrorAction Stop`,
+    `    Move-Item -LiteralPath ${powerShellQuote(diskPath,)} -Destination ${powerShellQuote(finalPath,)} -ErrorAction Stop`,
     '    break',
     '  } catch {',
     '    Start-Sleep -Milliseconds 1000',
     '  }',
     '}',
-    `if (-not (Test-Path -LiteralPath ${powerShellSingleQuoted(finalPath,)})) { throw 'the baked Windows dev-tools base disk could not be moved out of the work folder' }`,
-    `$mvmWork = ${powerShellSingleQuoted(workFolder,)}`,
+    `if (-not (Test-Path -LiteralPath ${powerShellQuote(finalPath,)})) { throw 'the baked Windows dev-tools base disk could not be moved out of the work folder' }`,
+    `$mvmWork = ${powerShellQuote(workFolder,)}`,
     'if (Test-Path -LiteralPath $mvmWork) {',
     '  Write-Output ("MVM_ABOUT: delete work folder " + $mvmWork)',
     '  for ($mvmTry = 0; $mvmTry -lt 40; $mvmTry += 1) {',
@@ -410,7 +410,7 @@ export function windowsToolsBakeFinishScript({
     '    Start-Sleep -Milliseconds 500',
     '  }',
     '}',
-    `$mvmSize = (Get-Item -LiteralPath ${powerShellSingleQuoted(finalPath,)}).Length`,
+    `$mvmSize = (Get-Item -LiteralPath ${powerShellQuote(finalPath,)}).Length`,
     'Write-Output ("BASE_READY " + $mvmSize)',
     '',
   ]

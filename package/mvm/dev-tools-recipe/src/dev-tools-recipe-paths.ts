@@ -144,11 +144,6 @@ export const DEV_TOOLS_SOPS_DIR: string = `${DEV_TOOLS_ROOT}/sops`;
 export const DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR: string = '/root/mvm-dev-tools-cargo-binstall';
 
 /**
- Prefix OpenSSH is built and installed into.
- */
-export const DEV_TOOLS_OPENSSH_PREFIX: string = `${DEV_TOOLS_ROOT}/openssh`;
-
-/**
  Shared rustup home holding the Rust toolchain.
  */
 export const DEV_TOOLS_RUSTUP_HOME: string = `${DEV_TOOLS_ROOT}/rustup`;

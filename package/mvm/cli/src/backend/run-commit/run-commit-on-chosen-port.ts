@@ -14,6 +14,10 @@ import {
   runCommitMachineGoneSentence,
 } from './machine-gone.ts';
 import { keepCleaningUpThroughSignals, } from './keep-cleaning-up-through-signals.ts';
+import {
+  removeMachineNameFile,
+  writeMachineNameFile,
+} from './machine-name-file.ts';
 import type { RunCommitOutcome, } from './run-commit-outcome.ts';
 import type { RunOnChosenPortArguments, } from './run-commit-on-chosen-port-arguments.ts';
 import type { RunCommitPort, } from './port.ts';
@@ -67,6 +71,7 @@ export async function runOnChosenPort({
   job,
   machineCreateMilliseconds,
   machineName,
+  machineNameFile,
   pushes,
   quietReport,
   results,
@@ -150,6 +155,7 @@ export async function runOnChosenPort({
       },),);
       return;
     }
+    await removeMachineNameFile(machineNameFile,);
     rl.info(runCommitEndLine({
       port,
       templateName,
@@ -208,6 +214,10 @@ export async function runOnChosenPort({
       watching[Symbol.dispose]();
     },
   };
+  await writeMachineNameFile({
+    ...(machineNameFile === undefined ? {} : { file: machineNameFile, }),
+    name: machineName,
+  },);
   /**
    The command result, including any reason the provider gave for a gone machine.
    */

@@ -65,7 +65,7 @@ use crate::world::noise::rand2;
 /// ```
 pub fn share(s: &Live, kind: Built) -> f32 {
     let full = t::site_stats(kind).hull;
-    if full.is_finite() && s.built >= 1.0 { (1.0 - s.hull / full).clamp(0.0, 1.0) } else { 0.0 }
+    if full.is_finite() && s.built >= 1.0 { return (1.0 - s.hull / full).clamp(0.0, 1.0) } else { return 0.0 }
 }
 
 /// Where building `i` burns:
@@ -90,7 +90,7 @@ fn spots(terrain: &Terrain, i: usize, harm: f32) -> impl Iterator<Item = (Vec3, 
     // A needle has room for two.
     let most = ((s.r * 0.5) as usize).clamp(2, 6);
     let n = ((harm - 0.60) / 0.36).clamp(0.0, 1.0) * most as f32;
-    (0..most).filter(move |&k| (k as f32) < n).map(move |k| {
+    return (0..most).filter(move |&k| return (k as f32) < n).map(move |k| {
         let (a, b, c) = (rand2(i as i32, k as i32, 401), rand2(i as i32, k as i32, 402), rand2(i as i32, k as i32, 403));
         let p = if s.kind == Built::Wall {
             Vec2::new((a * 2.0 - 1.0) * 0.85 * s.r, (b - 0.5) * 3.0)
@@ -102,7 +102,7 @@ fn spots(terrain: &Terrain, i: usize, harm: f32) -> impl Iterator<Item = (Vec3, 
         let (sn, cs) = s.rot.sin_cos();
         let at = s.pos + Vec2::new(p.x * cs - p.y * sn, p.x * sn + p.y * cs);
         // It grows after it started.
-        (at.extend(terrain.surface(at) - 0.6), (1.5 + 1.5 * c) * (0.45 + 0.55 * (n - k as f32).min(1.0)))
+        return (at.extend(terrain.surface(at) - 0.6), (1.5 + 1.5 * c) * (0.45 + 0.55 * (n - k as f32).min(1.0)))
     })
 }
 

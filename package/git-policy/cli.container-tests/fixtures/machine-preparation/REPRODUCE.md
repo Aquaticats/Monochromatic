@@ -79,7 +79,6 @@ assert.deepEqual(scripts.downloadedReleaseLines.gitLfsLines, [...downloaded.gitL
 assert.deepEqual(scripts.downloadedReleaseLines.pnpmLines, [...downloaded.pnpmLinesOf(pins.pnpm)]);
 assert.deepEqual(scripts.downloadedReleaseLines.pantsLines, [...downloaded.pantsLinesOf(pins.pants)]);
 assert.deepEqual(scripts.downloadedReleaseLines.launcherLines, [...downloaded.launcherLinesOf()]);
-assert.deepEqual(scripts.downloadedReleaseLines.opensshLines, [...downloaded.opensshLinesOf()]);
 assert.equal(scripts.prepareScript, prepare.prepareScriptOf({ pins }));
 assert.equal(scripts.gatePreparationScript, gatePrepare.gatePreparationScriptOf({ pins }));
 for (const c of scripts.lineAsTheAccountCases) assert.equal(gateScript.lineAsTheAccount({ line: c.input }), c.expected);

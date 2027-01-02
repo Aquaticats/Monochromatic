@@ -159,13 +159,13 @@
     },
     {
       "path": "pid-namespace-controls.json",
-      "sha256": "ff589dc681164cc72a7cd6dfec90d1731b5897190091e12fe8c5df8f872c663b",
-      "bytes": 26901
+      "sha256": "a239d39ee0fcc581cced7f21951bb9ef8d383e5aed1c94bcc43ab3bef2334412",
+      "bytes": 26439
     },
     {
       "path": "scripts.json",
-      "sha256": "c4da611ac291f11d0c563f968de36ae85ca19109d8e46f308f81c50c2fc29f00",
-      "bytes": 134816
+      "sha256": "5cecbffaa7e48cfe1def9ab7b9beb8c8b6813149f22efad1a21a261cf5039c54",
+      "bytes": 132105
     },
     {
       "path": "snapshot.json",
