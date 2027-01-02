@@ -2574,7 +2574,7 @@ fun playerHost(
                     autoPlayOnSelect = autoPlayOnSelect,
                     onQueryChange = { text -> query = text },
                     onBack = {
-                        returnFocusToSearchButton = true
+                        searchButtonFocus.returnRequested = true
                         go(PlayerRoute.Player)
                     },
                     onOpenResult = { result -> openSearchResult(result) },

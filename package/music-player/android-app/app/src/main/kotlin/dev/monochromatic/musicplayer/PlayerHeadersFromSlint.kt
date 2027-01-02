@@ -323,7 +323,7 @@ private const val HEADER_TITLE_ACTION_GAP_DP: Float = 8f
  * @param actions the generated Search and Settings row whose stop the header just drew
  */
 @Composable
-private fun publishSearchButtonFocus(holder: SearchButtonFocusHolder?, actions: HeaderActionsState) {
+internal fun publishSearchButtonFocus(holder: SearchButtonFocusHolder?, actions: HeaderActionsState) {
     if (holder == null) {
         return
     }

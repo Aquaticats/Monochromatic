@@ -18,7 +18,6 @@ package dev.monochromatic.musicplayer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -97,7 +96,7 @@ internal fun wholeWindowFirstStart(
                 ) / 2
             ).coerceAtLeast(0.dp)
     }
-    SideEffect {
+    handToWindow {
         window.state.firstRunState.setIfChanged(if (message == null && !reading) 0 else 1)
         window.state.firstRunTitle.setIfChanged(drawnTitle)
         window.state.firstRunBody.setIfChanged(drawnBody)

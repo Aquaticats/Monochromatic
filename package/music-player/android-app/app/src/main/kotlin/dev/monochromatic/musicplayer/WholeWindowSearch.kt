@@ -75,6 +75,7 @@ internal fun wholeWindowSearch(
         window.state.searchClear.f = { onQueryChange("") }
         window.state.closeSearch.f = { onBack() }
     }
+    publishSearchButtonFocus(holder = HostKeyLocalSearchButtonFocus.current, actions = window.state.headerActions)
     if (!open) {
         return
     }
