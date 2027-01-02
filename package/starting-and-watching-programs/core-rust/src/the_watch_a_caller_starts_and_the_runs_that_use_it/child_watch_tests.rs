@@ -69,6 +69,7 @@ use crate::watching_a_started_program_until_it_stops_making_progress::wait_notic
 /// ```
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
 use std::io::Write;
+#[cfg(target_os = "linux")]
 use std::os::fd::AsFd as _;
 use std::os::unix::process::ExitStatusExt;
 use std::path::PathBuf;
@@ -2128,6 +2129,7 @@ fn the_wait_after_the_kill_is_bounded() {
 /// where the pin of the child is taken.
 /// The step runs on a thread of its own and is taken with a deadline,
 /// so a wait that never ends is reported here rather than hanging the run.
+#[cfg(target_os = "linux")]
 #[test]
 fn a_step_the_watch_cannot_end_is_ended_at_its_ceiling() {
     let sink: ASharedSink = ASharedSink::default();

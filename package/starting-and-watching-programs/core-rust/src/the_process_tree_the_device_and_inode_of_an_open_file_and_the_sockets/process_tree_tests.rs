@@ -1,4 +1,5 @@
 //! Controls for reading the processes below one process and signalling them safely.
+#![cfg(target_os = "linux")]
 
 use super::*;
 /// What:

@@ -15,7 +15,7 @@
 //! ```ts
 //! expect(meter.sample(pid)).toBe(true); await sleep(idle); expect(meter.sample(pid)).toBe(false);
 //! ```
-#![cfg(unix)]
+#![cfg(target_os = "linux")]
 
 use super::*;
 use crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::{

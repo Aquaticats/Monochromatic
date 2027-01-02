@@ -38,7 +38,6 @@ use crate::watching_a_started_program_until_it_stops_making_progress::watch_cloc
 /// ```ts
 /// import { CHILD_TEST_DEADLINE } from '../testing/child-test-process.ts'
 /// ```
-#[cfg(target_os = "linux")]
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
@@ -744,11 +743,14 @@ fn a_process_that_holds_that_many_watches_blocks() {
 /// Why:
 ///   `IN_CLOEXEC` keeps it out of a child,
 /// and `IN_NONBLOCK` keeps nothing waiting on it.
+#[cfg(target_os = "linux")]
 const IN_CLOEXEC: i32 = 0o2000000;
 /// The same non-blocking flag.
+#[cfg(target_os = "linux")]
 const IN_NONBLOCK: i32 = 0o4000;
 /// Every inotify event,
 /// as a program that watches a project asks for.
+#[cfg(target_os = "linux")]
 const IN_ALL_EVENTS: u32 = 0x0000_0fff;
 
 /// What:
@@ -756,6 +758,12 @@ const IN_ALL_EVENTS: u32 = 0x0000_0fff;
 ///  each file made when it is missing.
 /// Why:
 ///   The number of watches is what decides the size of the descriptor's record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const descriptor = inotifyInit1(IN_CLOEXEC | IN_NONBLOCK);
+/// ```
+#[cfg(target_os = "linux")]
 fn hold_watches(
     root: &Path,
     count: usize,
@@ -786,6 +794,25 @@ fn hold_watches(
         );
     }
     return descriptor;
+}
+
+/// What:
+///  Nothing on a system that has no `inotify`,
+///  because the control that sizes a record from one cannot run there.
+/// Why:
+///   Saying so here fails a run that reaches this control on macOS with the reason the kernel cannot hold the watches,
+///  rather than starting a process that holds none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new Error('inotify exists only on Linux');
+/// ```
+#[cfg(not(target_os = "linux"))]
+fn hold_watches(
+    _root: &Path,
+    _count: usize,
+) -> i32 {
+    panic!("inotify exists only on Linux, so this process cannot hold watches to size a record");
 }
 
 /// What:

@@ -10,6 +10,7 @@
 //! the status comes back whichever way the wait is done,
 //! and nothing is left behind (no descriptor,
 //! no child).
+#![cfg(target_os = "linux")]
 
 use super::*;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;

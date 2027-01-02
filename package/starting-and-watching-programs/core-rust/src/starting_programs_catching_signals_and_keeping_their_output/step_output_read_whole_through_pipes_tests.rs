@@ -1,7 +1,7 @@
 //! Controls for the read of a step's output that goes whole through two pipes:
 //!  an end of file that is ready at the same poll as the drain after the step ended is the answer,
 //! not a stream a program was said to hold open.
-#![cfg(unix)]
+#![cfg(target_os = "linux")]
 
 use super::*;
 use crate::starting_programs_catching_signals_and_keeping_their_output::step_output_ceiling_carried_by_the_wait::CarriedCeiling;

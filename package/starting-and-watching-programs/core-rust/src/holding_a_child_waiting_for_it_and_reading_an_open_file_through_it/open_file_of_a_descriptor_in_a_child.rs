@@ -123,8 +123,8 @@ pub fn read_in_a_child_with(
         let made: libc::c_int = libc::pipe(ends.as_mut_ptr());
         if made == 0 {
             for end in ends {
-                // SAFETY: `end` is one of the two descriptors the pipe call just opened.
-                let _set: libc::c_int = unsafe { libc::fcntl(end, libc::F_SETFD, libc::FD_CLOEXEC) };
+                // `end` is one of the two descriptors the `pipe` call just opened.
+                let _set: libc::c_int = libc::fcntl(end, libc::F_SETFD, libc::FD_CLOEXEC);
             }
         }
         made

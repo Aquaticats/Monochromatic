@@ -138,6 +138,7 @@ pub(crate) fn no_strace_acknowledged() -> bool {
 }
 
 /// Whether this run states that this host makes no user namespace.
+#[cfg(target_os = "linux")]
 pub(crate) fn no_user_namespaces_acknowledged() -> bool {
     return the_statements().no_user_namespaces_acknowledged
         || std::env::var_os(NO_USER_NAMESPACE_CHILD_VARIABLE).is_some_and(|value| {
@@ -147,6 +148,7 @@ pub(crate) fn no_user_namespaces_acknowledged() -> bool {
 
 /// Where this run states its PID-namespace controls ran,
 /// and the four tests that statement covers.
+#[cfg(target_os = "linux")]
 pub(crate) fn pid_namespace_controls_ran_elsewhere() -> Option<(String, [String; 4])> {
     let statements: &TheStatementsOfTheRun = the_statements();
     let place: &Option<String> = &statements.pid_namespace_controls_ran_elsewhere;

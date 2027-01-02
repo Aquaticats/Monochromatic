@@ -21,11 +21,15 @@ use crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::c
 /// and the one value of the words that says nothing,
 /// all of them the control's own and none of them the commit's.
 use crate::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::values_a_control_hands::{
-    ADecisionAlreadyStoodAside,
     ADecisionNothingIsDecidedAbout,
     ALookAControlStates,
-    ALookWhoseFirstLookFails,
     NO_WORDS,
+};
+/// The decisions and looks only a Linux control states.
+#[cfg(target_os = "linux")]
+use crate::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::values_a_control_hands::{
+    ADecisionAlreadyStoodAside,
+    ALookWhoseFirstLookFails,
 };
 use std::process::{
     Child,

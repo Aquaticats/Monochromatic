@@ -1,6 +1,7 @@
 //! Controls for signalling one member of a tree through a descriptor:
 //! the signal reaches the process that was found,
 //! and a member the kernel refuses a descriptor for is left alone.
+#![cfg(target_os = "linux")]
 
 use super::*;
 /// What:

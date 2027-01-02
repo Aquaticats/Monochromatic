@@ -53,6 +53,7 @@ use std::path::PathBuf;
 /// An overlay file system is not one of them:
 /// its attributes are those of the file below it,
 /// which such a server may be serving.
+#[cfg(target_os = "linux")]
 const READ_IN_MEMORY_FILE_SYSTEMS: &[&str] =
     &["btrfs", "ext4", "xfs", "f2fs", "tmpfs", "zfs", "bcachefs"];
 
@@ -121,6 +122,7 @@ fn mount_id_of(
 ///  because a library the placement data lifts may name no file of the program
 ///  (`doc/planning/cli-git-source-layout-target-tree.md`,
 ///  section "Verdict for each library").
+#[cfg(target_os = "linux")]
 const MOUNT_TABLE_LIMIT: u64 = 4 << 20;
 
 /// What:
@@ -175,6 +177,7 @@ fn file_system_of_mount(
 /// not itself,
 /// decide whether a read can reach a server,
 /// and whose layers a process inside a container cannot name.
+#[cfg(target_os = "linux")]
 const OVERLAY_FILE_SYSTEM: &str = "overlay";
 
 /// What:

@@ -42,11 +42,17 @@ use crate::starting_programs_catching_signals_and_keeping_their_output::signal_r
 #[cfg(target_os = "linux")]
 use crate::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE;
 
+use crate::starting_programs_catching_signals_and_keeping_their_output::signal_relay_child_published_to_the_handler::CHILD_PUBLISHED;
+/// The publishing and retiring of a child through the relay descriptor,
+/// on the system that has one.
+#[cfg(target_os = "linux")]
 use crate::starting_programs_catching_signals_and_keeping_their_output::signal_relay_child_published_to_the_handler::{
-    CHILD_PUBLISHED,
     publish,
     retire,
 };
+/// The relay's own descriptor and its making,
+/// on the system that has one.
+#[cfg(target_os = "linux")]
 use crate::starting_programs_catching_signals_and_keeping_their_output::signal_relay_descriptor::{
     RELAY_FD,
     ensure_relay_descriptor,

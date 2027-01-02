@@ -11,6 +11,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 /// Why:
 ///  `capget(2)` and `capset(2)` reject another version,
 ///  and this one is the kernel's current 64-bit layout.
+#[cfg(target_os = "linux")]
 const LINUX_CAPABILITY_VERSION_3: u32 = 0x2008_0522;
 
 /// What:
@@ -20,6 +21,7 @@ const LINUX_CAPABILITY_VERSION_3: u32 = 0x2008_0522;
 /// Why:
 ///  It lets root read a mode-000 directory,
 ///  and this file clears it to let the kernel refuse a link for a root reader as it does for a plain account.
+#[cfg(target_os = "linux")]
 const CAP_DAC_OVERRIDE: u32 = 1;
 
 /// What:
@@ -29,6 +31,7 @@ const CAP_DAC_OVERRIDE: u32 = 1;
 ///  Root holds both it and `CAP_DAC_OVERRIDE`,
 ///  and either one alone lets a root reader search a mode-000 directory,
 ///  so both are cleared for the read under test.
+#[cfg(target_os = "linux")]
 const CAP_DAC_READ_SEARCH: u32 = 2;
 
 /// What:
@@ -38,6 +41,7 @@ const CAP_DAC_READ_SEARCH: u32 = 2;
 /// Why:
 ///  The kernel reads both fields and `pid = 0` changes the calling thread alone,
 ///  so another thread of a test binary is never touched.
+#[cfg(target_os = "linux")]
 #[derive(Clone, Copy)]
 #[repr(C)]
 struct CapabilityHeader {
@@ -54,6 +58,7 @@ struct CapabilityHeader {
 /// Why:
 ///  `linux/capability.h` lays out three `u32` words per capability word,
 ///  and a 64-bit kernel takes an array of two of them.
+#[cfg(target_os = "linux")]
 #[derive(Clone, Copy)]
 #[repr(C)]
 struct CapabilityData {
@@ -71,6 +76,7 @@ struct CapabilityData {
 /// Why:
 ///  A test that wants a root reader treated as a plain account clears `CAP_DAC_OVERRIDE` for one read,
 ///  and restoring the original words keeps a panic from leaving the test process with another capability set.
+#[cfg(target_os = "linux")]
 struct EffectiveCapabilityRestored {
     /// The header `capset(2)` reads its version and thread number from.
     header: CapabilityHeader,
@@ -79,6 +85,7 @@ struct EffectiveCapabilityRestored {
 }
 
 /// How the guard puts the thread's capability sets back.
+#[cfg(target_os = "linux")]
 impl Drop for EffectiveCapabilityRestored {
     /// What:
     ///  `fn drop(&mut self)` writes the saved capability data words back through `capset(2)`.
@@ -117,6 +124,7 @@ impl Drop for EffectiveCapabilityRestored {
 ///   return guardRestoring(original);
 /// }
 /// ```
+#[cfg(target_os = "linux")]
 fn clear_capabilities_effectively(capabilities: &[u32]) -> EffectiveCapabilityRestored {
     // What: the header naming the 64-capability layout and the calling thread.
     // Why:  `capget` fills its data words for that version and thread.
@@ -401,6 +409,7 @@ fn a_descriptor_that_closed_is_gone() {
 
 /// A descriptor the kernel refuses this scan is a process it could not look at,
 /// which is the case the callers tolerated before the gate and not a file that may be held.
+#[cfg(target_os = "linux")]
 #[test]
 fn a_link_the_kernel_refuses_is_a_record_unreadable() {
     use std::os::unix::fs::PermissionsExt as _;

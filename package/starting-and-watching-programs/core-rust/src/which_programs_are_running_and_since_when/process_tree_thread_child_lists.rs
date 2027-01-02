@@ -63,6 +63,7 @@ pub fn descendant_numbers_from_thread_lists(root: i32) -> Option<Vec<i32>> {
 ///  which is the system's state and not this command's:
 ///  1 MiB holds about forty thousand children,
 ///  and a list past it is not used rather than read whole.
+#[cfg(target_os = "linux")]
 const CHILDREN_BYTES_AT_MOST: u64 = 1 << 20;
 
 /// What:
@@ -72,6 +73,7 @@ const CHILDREN_BYTES_AT_MOST: u64 = 1 << 20;
 /// Why:
 ///   A person meets this text when a file this read cannot take is not a plain file,
 /// and it names what the path holds instead.
+#[cfg(target_os = "linux")]
 const NOT_A_PLAIN_FILE: &str = "it is not a plain file (a named pipe, a device or a directory)";
 
 /// What:
@@ -79,6 +81,7 @@ const NOT_A_PLAIN_FILE: &str = "it is not a plain file (a named pipe, a device o
 /// Why:
 ///   A bound is what keeps a file under `/proc` from deciding how much memory a command reads,
 /// and the refusal says which of the reader's two limits was met.
+#[cfg(target_os = "linux")]
 const TOO_LARGE: &str = "it is larger than this command reads";
 
 /// What:
@@ -86,6 +89,7 @@ const TOO_LARGE: &str = "it is larger than this command reads";
 /// Why:
 ///   Both readers of the kernel's own text files parse the text they read,
 ///  so bytes that are not text are refused where they are read rather than where they are parsed.
+#[cfg(target_os = "linux")]
 const NOT_TEXT: &str = "it is not text";
 
 /// What:
@@ -109,6 +113,7 @@ const NOT_TEXT: &str = "it is not text";
 /// ```ts
 /// function readProcTextAt(path: string, limit: number): string;
 /// ```
+#[cfg(target_os = "linux")]
 pub(crate) fn read_proc_text_at(
     path: &Path,
     limit: u64,
