@@ -15,7 +15,7 @@ import type {
 import {
   makeJsonWriter,
   type WriterOutput,
-} from './handler-runtime.ts';
+} from '../runtime/handler-runtime.ts';
 import {
   BLOCKING_TIMEOUT_ENABLED_ENV,
   DISABLE_BACKGROUND_TASKS_ENV,

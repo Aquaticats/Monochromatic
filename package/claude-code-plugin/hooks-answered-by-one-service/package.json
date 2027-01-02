@@ -23,7 +23,8 @@
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:",
-    "@monochromatic-dev/claude-code-plugin-hook-type": "workspace:*"
+    "@monochromatic-dev/claude-code-plugin-hook-type": "workspace:*",
+    "@monochromatic-dev/test-harness-core-expect": "workspace:*"
   },
   "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/claude-code-plugin/hooks-answered-by-one-service"
 }

@@ -31,7 +31,7 @@ import {
 } from './hook-entry-metadata.ts';
 import type { ReadonlyDeep, } from 'type-fest';
 
-import type { HookPluginDefinition, } from './handler-runtime.ts';
+import type { HookPluginDefinition, } from '../runtime/handler-runtime.ts';
 
 /**
  Input the Bash output filter entry accepts: the three hook events its manifest registers.

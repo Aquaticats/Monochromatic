@@ -10,7 +10,7 @@ import type {
   ServerResponse,
 } from 'node:http';
 
-import { BASH_OUTPUT_FILTER_SETTINGS_HEADERS, } from '@monochromatic-dev/claude-code-plugin-source/runtime/hook-entry-metadata';
+import { BASH_OUTPUT_FILTER_SETTINGS_HEADERS, } from '@monochromatic-dev/claude-code-plugin-source/hook-entry/hook-entry-metadata';
 
 import type { EndpointRuntime, } from './endpoint-runtimes.ts';
 import {

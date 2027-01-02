@@ -36,6 +36,6 @@
  */
 
 import { runHookPlugin, } from '@monochromatic-dev/claude-code-plugin-source/runtime';
-import { BASH_OUTPUT_FILTER_HOOK, } from '@monochromatic-dev/claude-code-plugin-source/runtime/hook-entries';
+import { BASH_OUTPUT_FILTER_HOOK, } from '@monochromatic-dev/claude-code-plugin-source/hook-entry/hook-entries';
 
 await runHookPlugin(BASH_OUTPUT_FILTER_HOOK,);
