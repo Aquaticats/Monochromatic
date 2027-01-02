@@ -9,6 +9,7 @@ import { TextSize } from "text_size.slint";
 import { Tip } from "tip.slint";
 import { Sp } from "sp.slint";
 import { RowClearOfLyingFold } from "row_clear_of_lying_fold.slint";
+import { DeckLabels } from "deck_labels.slint";
 
 // Magnifying glass glyph for the search action (PlayerIcons.kt SEARCH_PATH).
 component SearchGlyph inherits Path {
@@ -164,6 +165,8 @@ component OpenPill inherits Rectangle {
     // True to draw the glyph alone: a 40 px circle in the least 48 px target, with the tooltip and the spoken name
     // unchanged (D139).
     in property <bool> icon-only: false;
+    // True to draw the short word `Open` instead of `Open folder`; the spoken name stays `Open folder` (D226).
+    in property <bool> short-label: false;
     // Invoked when the pill is tapped or pressed from the keyboard.
     callback clicked();
 
@@ -198,13 +201,27 @@ component OpenPill inherits Rectangle {
     // Width of the pill with its label: 16 px start padding, the 18 px labelled glyph, the gap, the label and
     // 16 px end padding. The labelled glyph size stays constant here, so the icon-only decision never feeds back.
     out property <length> labeled-width: root.start-padding + root.labeled-glyph-size + root.gap + m-label.preferred-width + root.end-padding;
+    // Probe for the short word's own width while another form draws: an element that is not drawn still lays out,
+    // so the header's three-form decision never feeds back on itself (D226).
+    m-short-label := Text {
+        font-variations: Theme.variations(self.font-size, 0);
+        line-height-factor: Theme.label-large-line-factor;
+        opacity: 0;
+        accessible-role: none;
+        text: "Open";
+        font-size: Theme.label-large;
+        font-weight: 500;
+        wrap: no-wrap;
+    }
+    // Width of the pill with the short word: the labelled pill's paddings and glyph around `Open` (D226).
+    out property <length> short-width: root.start-padding + root.labeled-glyph-size + root.gap + m-short-label.preferred-width + root.end-padding;
     // Width of the pill with the glyph alone: one least 48 px target, which D139 keeps.
     out property <length> icon-width: Theme.touch-target;
 
     // The target is a least 48 px high; a larger text line grows the pill and its target with it.
     height: max(Theme.touch-target, pill.height + 2 * root.target-margin);
-    // The labelled pill takes its content width; the glyph-only pill takes the least 48 px target.
-    width: root.icon-only ? root.icon-width : root.labeled-width;
+    // The labelled pill takes its content width, short or full; the glyph-only pill takes the least 48 px target.
+    width: root.icon-only ? root.icon-width : (root.short-label ? root.short-width : root.labeled-width);
     // The tonal pill lies within the target, centered above and below and inset 4 px when glyph-only.
     pill := Rectangle {
         // The visible pill starts 4 px in when glyph-only and at the target edge with its label.
@@ -241,7 +258,8 @@ component OpenPill inherits Rectangle {
             open-label := Text {
                 font-variations: Theme.variations(self.font-size, 0);
                 line-height-factor: Theme.label-large-line-factor;
-                text: "Open folder";
+                // The middle form draws `Open`; the spoken name below stays `Open folder` in every form (D226).
+                text: root.short-label ? "Open" : "Open folder";
                 accessible-role: none;
                 font-size: Theme.label-large;
                 font-weight: 500;
@@ -332,10 +350,14 @@ export component CoverTopRow inherits Rectangle {
     out property <length> search-spacer: open-pill.width;
     // Left edge of the Open pill when it shows its label.
     property <length> pill-x-labeled: root.width - root.row-padding-end - Theme.touch-target - root.row-spacing - open-pill.labeled-width;
+    // Left edge of the Open pill when it shows the short word (D226).
+    property <length> pill-x-short: root.width - root.row-padding-end - Theme.touch-target - root.row-spacing - open-pill.short-width;
     // Left edge of the Open pill when it shows its glyph alone (D139).
     property <length> pill-x-icon: root.width - root.row-padding-end - Theme.touch-target - root.row-spacing - open-pill.icon-width;
     // Room the folder trigger has, less the caret, with the Open pill's label shown.
     property <length> title-room-labeled: max(0px, (root.show-search ? root.pill-x-labeled - Theme.touch-target - 2 * root.row-spacing : root.pill-x-labeled - root.row-spacing) - root.row-padding-start - root.caret-room);
+    // Room the folder trigger has, less the caret, with the Open pill's short word shown (D226).
+    property <length> title-room-short: max(0px, (root.show-search ? root.pill-x-short - Theme.touch-target - 2 * root.row-spacing : root.pill-x-short - root.row-spacing) - root.row-padding-start - root.caret-room);
     // Room the folder trigger has, less the caret, with the Open pill's glyph alone.
     property <length> title-room-icon: max(0px, (root.show-search ? root.pill-x-icon - Theme.touch-target - 2 * root.row-spacing : root.pill-x-icon - root.row-spacing) - root.row-padding-start - root.caret-room);
     // The title's line: 24 px at 100 percent and grown with the system text size (material title medium's 1.5 line).
@@ -350,9 +372,20 @@ export component CoverTopRow inherits Rectangle {
         font-weight: 500;
         wrap: no-wrap;
     }
-    // The label goes whenever the title is cut beside it and has more room without it (D166). Only widths decide, never
-    // the form shown now, so the button cannot flicker, and a title that is not cut never changes it.
-    property <bool> icon-only: m-title.preferred-width > root.title-room-labeled && root.title-room-icon > root.title-room-labeled;
+    // The label goes whenever the title is cut beside the short word and has more room without it (D166, D226). Only
+    // widths decide, never the form shown now, so the button cannot flicker, and a title that is not cut never
+    // changes it.
+    property <bool> icon-only: m-title.preferred-width > root.title-room-short && root.title-room-icon > root.title-room-short;
+    // The short word shows when the title is cut beside the full label but whole beside it (D226). Widths alone
+    // decide, as above, so this form cannot flicker either.
+    property <bool> short-label: !root.icon-only && m-title.preferred-width > root.title-room-labeled && m-title.preferred-width <= root.title-room-short;
+    // Room the title is drawn in, by the form the widths chose.
+    property <length> title-room-shown: root.icon-only ? root.title-room-icon : (root.short-label ? root.title-room-short : root.title-room-labeled);
+    // The folder title as drawn: cut in the middle when it does not fit its room, whole when it does (D226). The
+    // trigger still speaks the whole name below.
+    property <string> fitted-title: DeckLabels.fit-middle(root.folder-title, root.title-room-shown, Theme.title-medium, 500);
+    // The title to draw; an unwired preview answers empty and keeps the whole name.
+    property <string> drawn-title: root.fitted-title != "" ? root.fitted-title : root.folder-title;
 
     // Distance the row moves down below a lying fold's band (E3).
     out property <length> fold-shift: fold-row.shift;
@@ -418,7 +451,7 @@ export component CoverTopRow inherits Rectangle {
                         min-width: 0px;
                         // The title takes its line height so a larger system text size grows the header row.
                         min-height: root.title-line;
-                        text: root.folder-title;
+                        text: root.drawn-title;
                         accessible-role: none;
                         font-size: Theme.title-medium;
                         font-weight: 500;
@@ -493,6 +526,7 @@ export component CoverTopRow inherits Rectangle {
             // Open pill sits left of the search and settings buttons, with 8 px between neighbors, so the trigger ends before it.
             open-pill := OpenPill {
                 icon-only: root.icon-only;
+                short-label: root.short-label;
                 glyph-only-disc: root.open-pill-disc;
                 glyph-only-size: root.open-glyph-only-size;
                 label-vertical-padding: root.open-pill-label-padding;
@@ -605,11 +639,24 @@ export component UnfoldedFoldersHeader inherits Rectangle {
     }
     // Room the title has with the Open pill's label shown.
     property <length> title-room-labeled: max(0px, root.width - root.row-padding-start - root.row-spacing - open-pill.labeled-width - root.row-padding-end);
+    // Room the title has with the Open pill's short word shown (D226).
+    property <length> title-room-short: max(0px, root.width - root.row-padding-start - root.row-spacing - open-pill.short-width - root.row-padding-end);
     // Room the title has with the Open pill's glyph alone (D166).
     property <length> title-room-icon: max(0px, root.width - root.row-padding-start - root.row-spacing - open-pill.icon-width - root.row-padding-end);
-    // The label goes whenever the title is cut beside it and has more room without it (D166). Only widths decide, never
-    // the form shown now, so the button cannot flicker, and a title that is not cut never changes it.
-    property <bool> icon-only: m-title.preferred-width > root.title-room-labeled && root.title-room-icon > root.title-room-labeled;
+    // The label goes whenever the title is cut beside the short word and has more room without it (D166, D226). Only
+    // widths decide, never the form shown now, so the button cannot flicker, and a title that is not cut never
+    // changes it.
+    property <bool> icon-only: m-title.preferred-width > root.title-room-short && root.title-room-icon > root.title-room-short;
+    // The short word shows when the title is cut beside the full label but whole beside it (D226). Widths alone
+    // decide, as above, so this form cannot flicker either.
+    property <bool> short-label: !root.icon-only && m-title.preferred-width > root.title-room-labeled && m-title.preferred-width <= root.title-room-short;
+    // Room the title is drawn in, by the form the widths chose.
+    property <length> title-room-shown: root.icon-only ? root.title-room-icon : (root.short-label ? root.title-room-short : root.title-room-labeled);
+    // The pane title as drawn: cut in the middle when it does not fit its room, whole when it does (D226). The
+    // heading still speaks the whole name below.
+    property <string> fitted-title: DeckLabels.fit-middle(root.title, root.title-room-shown, Sp.of(TextSize.pane-title / 1px), 400);
+    // The title to draw; an unwired preview answers empty and keeps the whole name.
+    property <string> drawn-title: root.fitted-title != "" ? root.fitted-title : root.title;
 
     // Distance the row moves down below a lying fold's band (E3).
     out property <length> fold-shift: fold-row.shift;
@@ -650,7 +697,9 @@ export component UnfoldedFoldersHeader inherits Rectangle {
                 min-width: 0px;
                 // The title takes its line height so a larger system text size grows the header row.
                 min-height: root.title-line;
-                text: root.title;
+                text: root.drawn-title;
+                // The drawn cut never shortens what a screen reader hears: the whole name stays the spoken label (D226).
+                accessible-label: root.title;
                 // 20 px by default: the human asked for 2 px under Android's 22 px, which looked wrong on desktop at 22 px. The size
                 // is the Text size setting of the pane titles, shared with the right pane header.
                 font-size: Sp.of(TextSize.pane-title / 1px);
@@ -662,6 +711,7 @@ export component UnfoldedFoldersHeader inherits Rectangle {
             }
             open-pill := OpenPill {
                 icon-only: root.icon-only;
+                short-label: root.short-label;
                 glyph-only-disc: root.open-pill-disc;
                 glyph-only-size: root.open-glyph-only-size;
                 label-vertical-padding: root.open-pill-label-padding;
@@ -703,6 +753,13 @@ export component UnfoldedTrackHeader inherits Rectangle {
     property <length> row-height: max(root.row-min-height, row.preferred-height);
     // The pane title's line, 24 px at 100 percent and grown with the system text size; Android takes its Material line.
     in property <length> title-line: TextSize.line-height(TextSize.pane-title);
+    // Room the pane title has: the row less its padding, the gap and the reserved action targets at its end.
+    property <length> title-room: max(0px, root.width - root.row-padding-start - root.row-padding-end - (root.title-action-gap > 0px ? root.title-action-gap : 0px) - (root.show-search ? Theme.touch-target + root.action-spacing : 0px) - Theme.touch-target);
+    // The pane title as drawn: cut in the middle when it does not fit its room, whole when it does (D226). The
+    // heading still speaks the whole name below.
+    property <string> fitted-title: DeckLabels.fit-middle(root.folder-title, root.title-room, Sp.of(TextSize.pane-title / 1px), 400);
+    // The title to draw; an unwired preview answers empty and keeps the whole name.
+    property <string> drawn-title: root.fitted-title != "" ? root.fitted-title : root.folder-title;
 
     // Distance the row moves down below a lying fold's band (E3).
     out property <length> fold-shift: fold-row.shift;
@@ -745,7 +802,9 @@ export component UnfoldedTrackHeader inherits Rectangle {
                 min-width: 0px;
                 // The title takes its line height so a larger system text size grows the header row.
                 min-height: root.title-line;
-                text: root.folder-title;
+                text: root.drawn-title;
+                // The drawn cut never shortens what a screen reader hears: the whole name stays the spoken label (D226).
+                accessible-label: root.folder-title;
                 accessible-role: text;
                 // The same size as the left pane header: the pane titles of the Text size setting.
                 font-size: Sp.of(TextSize.pane-title / 1px);

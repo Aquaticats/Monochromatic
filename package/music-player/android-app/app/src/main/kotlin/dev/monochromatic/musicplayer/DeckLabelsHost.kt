@@ -30,18 +30,21 @@ internal class DeckLabelsHost(
     /** Width the heading is solved for while a layout has not yet given it one, in logical pixels. */
     private val widthBeforeLayout: Float,
 ) {
-    /** Builds the style the generated screen draws text of [size] logical pixels at a medium weight in. */
-    private fun mediumStyle(size: Float): TextStyle {
+    /** Builds the style the generated screen draws text of [size] logical pixels at [weight] in. */
+    private fun weightedStyle(size: Float, weight: Int): TextStyle {
         /** Optical size after the system text scale, matching rememberSlintFontFamily. */
         val opsz: Float = with(density) { size.sp.toDp().value }
         return TextStyle(
             fontFamily = robotoFlexFamily(listOf("opsz" to opsz, "GRAD" to 0f)),
             fontSize = size.sp,
-            fontWeight = FontWeight.Medium,
+            fontWeight = FontWeight(weight),
             letterSpacing = 0.sp,
             textMotion = TextMotion.Animated,
         )
     }
+
+    /** Builds the style the generated screen draws text of [size] logical pixels at a medium weight in. */
+    private fun mediumStyle(size: Float): TextStyle = weightedStyle(size, FontWeight.Medium.weight)
 
     /** Measures one unwrapped fragment in [style] and returns its width in logical pixels, ceiled. */
     private fun measure(fragment: String, style: TextStyle): Float {
@@ -119,10 +122,29 @@ internal class DeckLabelsHost(
         prefix: String,
         labelWidth: Float,
         fontSize: Float,
+    ): S_ShuffleSplit = splitMiddle(folder, prefix, labelWidth, mediumStyle(fontSize))
+
+    /** Answers one name as drawn: whole when it fits its room, else head, middle ellipsis and tail (D226). */
+    fun fitMiddle(
+        name: String,
+        width: Float,
+        fontSize: Float,
+        weight: Int,
+    ): String {
+        if (name.isEmpty()) return ""
+        /** The balanced middle cut of the name with no prefix to keep whole. */
+        val split: S_ShuffleSplit = splitMiddle(name, "", width, weightedStyle(fontSize, weight))
+        return if (split.cut) split.head + "…" + split.tail else name
+    }
+
+    /** The shared middle-cut search: whole when `prefix + folder` fits, else balanced ends around an ellipsis. */
+    private fun splitMiddle(
+        folder: String,
+        prefix: String,
+        labelWidth: Float,
+        style: TextStyle,
     ): S_ShuffleSplit {
         if (folder.isEmpty()) return S_ShuffleSplit(cut = false, head = "", tail = "")
-        /** Style of the mode segment's label. */
-        val style = mediumStyle(fontSize)
         /** Whole label width; if it fits, the name stays whole. */
         val fullWidth: Float = measure(prefix + folder, style)
         if (labelWidth.isNaN() || fullWidth <= labelWidth) return S_ShuffleSplit(cut = false, head = folder, tail = "")
@@ -230,4 +252,5 @@ internal fun deckLabelAnswers(
     val labels = remember(measurer, density, widthBeforeLayout) { DeckLabelsHost(measurer, density, widthBeforeLayout) }
     DeckLabels.heading.f = labels::heading
     DeckLabels.splitShuffleLabel.f = labels::splitShuffleLabel
+    DeckLabels.fitMiddle.f = labels::fitMiddle
 }

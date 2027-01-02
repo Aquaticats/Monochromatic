@@ -3,7 +3,9 @@
 //! What:
 //! `wire_deck_labels` installs the pure `DeckLabels.split-shuffle-label` callback;
 //! `split_shuffle_label` measures the label's parts through the window's Slint font context;
-//! `fit_shuffle_label_with` chooses the balanced head and tail of a folder name around D1's middle ellipsis.
+//! `fit_shuffle_label_with` chooses the balanced head and tail of a folder name around D1's middle ellipsis;
+//! `fit_middle_with` answers the same cut for a name with no prefix,
+//! as the header titles draw it (D226).
 //! Why:
 //! D1 cuts the folder name only when the whole `Shuffle <name>` label does not fit its segment,
 //! keeps the `Shuffle` prefix complete,
@@ -132,6 +134,12 @@ struct SlintFragmentMeasure<'a> {
     /// Label font size in logical pixels,
     /// already multiplied by the deck text scale.
     font_size: f32,
+    /// Weight the fragments are drawn in.
+    /// Why:
+    /// the Shuffle label is medium,
+    /// while a header title may be regular,
+    /// and each text must measure in its own drawn weight.
+    font_weight: parley::style::FontWeight,
 }
 
 /// What:
@@ -152,7 +160,7 @@ impl FragmentMeasure for SlintFragmentMeasure<'_> {
             self.layout_context,
             fragment,
             self.font_size,
-            parley::style::FontWeight::MEDIUM,
+            self.font_weight,
             0.0,
         )
         .full_width()
@@ -190,6 +198,7 @@ fn first_character_callback(name: SharedString) -> SharedString {
 /// ```
 pub(crate) fn wire_deck_labels(labels: DeckLabels<'_>) {
     labels.on_split_shuffle_label(split_shuffle_label_callback);
+    labels.on_fit_middle(fit_middle_callback);
     labels.on_heading(heading::heading);
     labels.on_even_headline(headline::even_headline);
     labels.on_first_character(first_character_callback);
@@ -316,6 +325,7 @@ fn split_shuffle_label(
         font_context: &mut font_context_guard,
         layout_context: &mut layout_context,
         font_size,
+        font_weight: parley::style::FontWeight::MEDIUM,
     };
     // What:
     // `(head, tail, cut)` is the pure search's decision for the label's room.
@@ -344,6 +354,173 @@ fn split_shuffle_label(
         tail: SharedString::from(tail),
         cut,
     };
+}
+
+/// What:
+/// `fit_middle_callback` adapts the generated Slint callback types to `fit_middle_with`.
+/// Why:
+/// the header titles ask for the name as drawn,
+/// with the middle ellipsis already in it,
+/// so one pure callback answers whole or cut without the markup assembling parts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fitMiddleCallback(name: string, width: number, fontSize: number, weight: number): string {
+///   return fitMiddleWith(name, width, measureIn(weight, fontSize));
+/// }
+/// ```
+fn fit_middle_callback(
+    name: SharedString,
+    width: f32,
+    font_size: f32,
+    weight: i32,
+) -> SharedString {
+    // What:
+    // `context` is this thread's Slint context;
+    // `with_existing_context` returns `Err` only when no platform exists.
+    // Why:
+    // without a context no font can measure,
+    // so the whole name is returned and the title elides its end instead (the even-headline pattern).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const context = tryWithExistingContext(() => cloneContext());
+    // if (!context) return name;
+    // ```
+    let Ok(context) = with_existing_context(SlintContext::clone) else {
+        return name;
+    };
+    // What:
+    // `font_context_guard` is a mutable borrow of the shared parley font context for the measurements.
+    // Why:
+    // parley needs `&mut FontContext` to resolve fonts and shape text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fontContext = context.fontContext.borrowMut();
+    // ```
+    let mut font_context_guard = context.font_context().borrow_mut();
+    // What:
+    // `layout_context` is parley scratch space shared by every fragment shaped for this cut.
+    // Why:
+    // reusing one layout context across the candidates avoids reallocating parley state for each fragment.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const layoutContext = new ParleyLayoutContext();
+    // ```
+    let mut layout_context = parley::LayoutContext::new();
+    // What:
+    // `measure` carries the borrowed font context and the drawn size and weight into the pure search.
+    // Why:
+    // the title may be regular or medium,
+    // and only its own drawn weight measures the name it will show.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const measure = { fontContext, layoutContext, fontSize, fontWeight };
+    // ```
+    let mut measure = SlintFragmentMeasure {
+        font_context: &mut font_context_guard,
+        layout_context: &mut layout_context,
+        font_size,
+        // What:
+        // `FontWeight::new(weight as f32)` turns Slint's whole-number weight into parley's float weight.
+        // Why:
+        // parley's weight type is a float,
+        // and the markup passes the same numbers it sets on the drawn text (400 or 500).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const fontWeight = weight;
+        // ```
+        font_weight: parley::style::FontWeight::new(weight as f32),
+    };
+    // What:
+    // `drawn` is the name as the header draws it:
+    // whole when it fits,
+    // else head, ellipsis and tail.
+    // Why:
+    // the pure search owns the fit and balance,
+    // while this function only supplies the drawn font measurements.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const drawn = fitMiddleWith(name, width, measure);
+    // return sharedString(drawn);
+    // ```
+    let drawn = fit_middle_with(name.as_str(), width, &mut measure);
+    return SharedString::from(drawn);
+}
+
+/// What:
+/// `fit_middle_with` decides whether `name` fits in `width`,
+/// or cuts it in the middle around an ellipsis with both ends balanced.
+/// Why:
+/// a header title has no prefix to keep whole,
+/// so the Shuffle search runs with an empty prefix
+/// and the ellipsis is joined here for the one drawn text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fitMiddleWith(name: string, width: number, measure): string {
+///   const [head, tail, cut] = fitShuffleLabelWith(name, "", width, measure);
+///   return cut ? head + "…" + tail : name;
+/// }
+/// ```
+fn fit_middle_with(
+    name: &str,
+    width: f32,
+    measure: &mut dyn FragmentMeasure,
+) -> String {
+    // What:
+    // an empty name needs no cut and no ellipsis.
+    // Why:
+    // a header with no folder named draws nothing there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (name === "") return "";
+    // ```
+    if name.is_empty() {
+        return String::new();
+    }
+    // What:
+    // `(head, tail, cut)` is the Shuffle search's decision with no prefix to keep whole.
+    // Why:
+    // the fit, balance and cluster-boundary rules are the same cut D1 already proves.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [head, tail, cut] = fitShuffleLabelWith(name, "", width, measure);
+    // ```
+    let (head, tail, cut) = fit_shuffle_label_with(name, "", width, measure);
+    // What:
+    // a name that fits is returned whole.
+    // Why:
+    // a title must never lose letters or gain an ellipsis when its room already holds it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!cut) return name;
+    // ```
+    if !cut {
+        return name.to_owned();
+    }
+    // What:
+    // `drawn` joins the head, the middle ellipsis and the tail into the one text the header draws.
+    // Why:
+    // the reader sees the name's end,
+    // which distinguishes folders that share a long start (D226).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return head + "…" + tail;
+    // ```
+    let mut drawn = head;
+    drawn.push('…');
+    drawn.push_str(&tail);
+    return drawn;
 }
 
 /// What:
