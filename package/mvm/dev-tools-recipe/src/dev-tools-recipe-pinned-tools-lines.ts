@@ -12,6 +12,7 @@ import {
 import { join, } from 'node:path';
 
 import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { DEV_TOOLS_NODE_DIR, } from './dev-tools-recipe-paths.ts';
 import type { DevToolsArchitecture, } from './dev-tools-recipe-systems.ts';
 import {
   downloadInLock,
@@ -238,7 +239,9 @@ export async function pinnedToolsBinSourcedToolsOf({
 
  The recipe script runs in the checked-out repository, which holds
  `package/monorepo-task/core-exec/src/chromapm.ts` and `chromapm.lock.json`;
- chromapm checks every archive against the lock's sha256 and compiles nothing.
+ chromapm checks every archive against the lock's sha256 and builds a
+ third-party crate that publishes no prebuilt archive, here
+ `cargo:ssimulacra2_rs`, whose plan row asks for that build.
  Bin-sourced rows are installed here from the lock's own archive, because
  chromapm's route asks the GitHub API and a rented machine's shared address is
  rate limited.
@@ -270,6 +273,12 @@ export function pinnedToolsLinesOf(binSourcedTools: readonly PinnedToolsBinSourc
    */
   const binDir = `${toolchainRoot}/bin`;
   /**
+   The Node binary the base recipe links at `/usr/bin/node` on Ubuntu; a
+   symlink outside `/usr` is refused as no system program, and a copy here
+   stays root-owned after the normal-user setup chowns `/opt/mvm-dev-tools`.
+   */
+  const nodeBinary = `${DEV_TOOLS_NODE_DIR}/bin/node`;
+  /**
    Temporary archive and unpacking folder for one bin-sourced tool.
    */
   const archivePath = `${dataHome}/bin-download`;
@@ -295,9 +304,12 @@ export function pinnedToolsLinesOf(binSourcedTools: readonly PinnedToolsBinSourc
     },),),
   };
   /**
-   Environment giving chromapm that shared home and data home.
+   Environment giving chromapm that shared home and data home and removing
+   the sudo caller identity Google Cloud's root command carries: chromapm
+   reads `SUDO_UID` and `SUDO_GID` to drop root to that caller, and pnpm
+   refuses a global install as root while `SUDO_USER` names another user.
    */
-  const chromapmEnv = `HOME=${home} XDG_DATA_HOME=${dataHome}`;
+  const chromapmEnv = `env --unset=SUDO_UID --unset=SUDO_GID --unset=SUDO_USER HOME=${home} XDG_DATA_HOME=${dataHome}`;
   /**
    Lines installing each bin-sourced tool from the lock's own archive.
    */
@@ -338,13 +350,15 @@ export function pinnedToolsLinesOf(binSourcedTools: readonly PinnedToolsBinSourc
   return [
     `echo ${shellQuote('mvm dev tools: installing the pinned tools',)}`,
     `mkdir --parents ${dataHome} ${binDir}`,
+    `if test -L /usr/bin/node && test "$(readlink /usr/bin/node)" = ${nodeBinary}; then cp --remove-destination --force ${nodeBinary} /usr/bin/node; fi`,
     ...installLines,
     `printf '%s\\n' ${shellQuote(JSON.stringify(binConfig,),)} > ${toolchainRoot}/bin.config.json`,
-    // A tool the lock names that no download can install, here cargo:ssimulacra2_rs whose crate publishes no prebuilt archive, must not end the whole preparation.
-    'pinned_tools_install_status=0',
-    `${chromapmEnv} BINSTALL_MAXIMUM_RESOLUTION_TIMEOUT=${String(CARGO_BINSTALL_RESOLUTION_TIMEOUT_SECONDS,)} node package/monorepo-task/core-exec/src/chromapm.ts install --frozen-lockfile || pinned_tools_install_status=$?`,
-    "if test \"$pinned_tools_install_status\" -ne 0; then",
-    "  echo 'mvm dev tools: some pinned tools did not install; chromapm list names each one' >&2",
+    'pinned_tools_status=0',
+    `${chromapmEnv} BINSTALL_MAXIMUM_RESOLUTION_TIMEOUT=${String(CARGO_BINSTALL_RESOLUTION_TIMEOUT_SECONDS,)} node package/monorepo-task/core-exec/src/chromapm.ts install --frozen-lockfile --compile-on-this-computer || pinned_tools_status=$?`,
+    `${chromapmEnv} node package/monorepo-task/core-exec/src/chromapm.ts list || pinned_tools_status=$?`,
+    "if test \"$pinned_tools_status\" -ne 0; then",
+    "  echo 'mvm dev tools: some pinned tools are missing; the lines above name each tool and its reason' >&2",
+    '  exit 1',
     'fi',
     `chmod --recursive a+rX ${home}`,
     `pinned_tools_bin="$(${chromapmEnv} node package/monorepo-task/core-exec/src/chromapm.ts bin)"`,

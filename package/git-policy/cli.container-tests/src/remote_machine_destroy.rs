@@ -1,11 +1,5 @@
 //! One destroy call over the named round's machines or every machine of its prefix.
 
-/// Import the guest backend record and its kind word,
-/// which decide how the backend's destroy and list commands are spelled.
-use crate::guest_options_backend::{
-    GuestBackend,
-    kind_word,
-};
 /// Import the guest facts record naming the guest the destroy call works for.
 use crate::guest_options_guest_facts::GuestFacts;
 /// Import the rented machine refusal type a failed destroy answers with.
@@ -32,12 +26,18 @@ use crate::remote_machine_machines_of_a_round::{
     line_of_nothing_of_the_round_left_after_a_step_that_failed,
     prefix_of_the_machines_name,
 };
-/// Import the injectable program runner trait the destroy commands run through.
-use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
 /// Import the recipe step runner that a destroy call runs after the machines are ended.
 use crate::remote_machine_recipe_step::run_guest_recipe_step;
 /// Import the builder that names the checks machine belonging to one gate machine.
 use crate::remote_verdict_checks_machine::checks_machine_name_of;
+/// Import the guest backend record and its kind word,
+/// which decide how the backend's destroy and list commands are spelled.
+use git_policy_rented_try::guest_options_backend::{
+    GuestBackend,
+    kind_word,
+};
+/// Import the injectable program runner trait the destroy commands run through.
+use git_policy_rented_try::remote_machine_program_runner::RemoteMachineProgramRunner;
 
 /// What:
 ///  `const MACHINES_STILL_STANDING_STATUS: i32 = 1` is the `i32` exit status a destroy call answers when machines of the round's prefix still stand afterwards.

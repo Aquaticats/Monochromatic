@@ -878,6 +878,41 @@ await describe({
       },
     },),
     it({
+      name: 'installs the Ubuntu nodejs package before linking the recipe Node over /usr/bin/node',
+      fn: async () => {
+        /**
+         Recipe script that carries the pinned tools and so links and hard-links Node.
+         */
+        const { script, } = await devToolsRecipeOf({ needs: ['pinned-tools',], root: REPO_ROOT, },);
+        /**
+         Lines of the script.
+         */
+        const lines = script.split('\n',);
+        /**
+         Line that names the Ubuntu packages to install, or nothing when nodejs is absent.
+         */
+        const packagesLine = lines.find(function namesNodejs(line: string,): boolean {
+          return line.startsWith('for package in ',) && line.includes(' nodejs',);
+        },);
+        expect(packagesLine,).toBeDefined();
+        /**
+         Index of the package loop.
+         */
+        const packagesIndex = lines.indexOf(packagesLine ?? '',);
+        /**
+         Index of the line linking the recipe's Node at /usr/bin/node.
+         */
+        const nodeLinkIndex = lines.findIndex(function linksNode(line: string,): boolean {
+          return line.includes('if test -d /etc/apt; then link_tool ',) && line.includes('/usr/bin/node',);
+        },);
+        // chromapm's Debian package list read
+        // (package/chromapm/cli/src/toolchain/system_packages/linux/package_lists.rs:96-150)
+        // accepts the node row only while an installed package owns /usr/bin/node;
+        // the package must land first so the recipe's Node replaces the distribution's older one.
+        expect(nodeLinkIndex,).toBeGreaterThan(packagesIndex,);
+      },
+    },),
+    it({
       name: 'links Node where a PATH of the system folders alone finds it, on Ubuntu only',
       fn: async () => {
         /**

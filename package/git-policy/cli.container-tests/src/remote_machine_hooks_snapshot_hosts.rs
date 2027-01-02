@@ -14,12 +14,8 @@
 
 /// Import the default host command bound the host command runs under when none is given.
 use crate::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
-/// Import the backend words record naming the guest's shared folder and push destination.
-use crate::guest_script_backend_words::GuestScriptBackendWords;
 /// Import the chosen guest record naming the guest and host log folder every command addresses.
 use crate::guest_script_chosen_run::GuestChosen;
-/// Import the guest driver refusal type the seam's commands answer on failure.
-use crate::guest_script_refusal::GuestScriptRefusal;
 /// Import the shared-folder state,
 /// log name and preparation helpers the ensure_shared_folder method runs.
 use crate::guest_script_shared_folder::{
@@ -29,18 +25,22 @@ use crate::guest_script_shared_folder::{
     shared_folder_answer,
     shared_folder_command_argument_words,
 };
+/// Import the host-command seam trait this struct implements for the snapshot push.
+use crate::remote_prepare_snapshot_host::SnapshotHostCommands;
+/// Import the backend words record naming the guest's shared folder and push destination.
+use git_policy_rented_try::guest_script_backend_words::GuestScriptBackendWords;
+/// Import the guest driver refusal type the seam's commands answer on failure.
+use git_policy_rented_try::guest_script_refusal::GuestScriptRefusal;
 /// Import the step request record and the required-step runner used for the folder-making command.
-use crate::guest_script_step_ending::{
+use git_policy_rented_try::guest_script_step_ending::{
     GuestStepCommandRequest,
     run_required_step_command,
 };
 /// Import the injected runner trait and the helper that runs one step request through it.
-use crate::remote_machine_program_runner::{
+use git_policy_rented_try::remote_machine_program_runner::{
     RemoteMachineProgramRunner,
     run_step_command_with_runner,
 };
-/// Import the host-command seam trait this struct implements for the snapshot push.
-use crate::remote_prepare_snapshot_host::SnapshotHostCommands;
 
 /// The host-command seam that runs through one injected program runner.
 pub struct RunnerSnapshotHosts<'a, R: RemoteMachineProgramRunner> {
