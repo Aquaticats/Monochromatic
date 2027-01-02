@@ -32,22 +32,8 @@ use std::io;
 /// ```ts
 /// import type { Readable, Writable } from 'node:stream';
 /// ```
-use std::io::{
-    Read,
-    Write,
-};
+use std::io::Write;
 
-/// Read one bounded message.
-/// What:
-///     `read_message` reads the length-prefixed fields of the connection library.
-/// Why:
-///     A build arrives in the same bounded format as every later message.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readMessage } from 'connection-between-a-client-and-its-server/messages';
-/// ```
-use connection_between_a_client_and_its_server::messages::read_message;
 /// Write one bounded message.
 /// What:
 ///     `write_message` writes length-prefixed fields in the connection library's format.
@@ -142,95 +128,4 @@ pub(crate) fn send_build(
     // writeMessage(writer, [number, build.identity]);
     // ```
     return write_message(writer, &[&number, build.identity.as_slice()]);
-}
-
-/// What:
-///     Reads a build that a client sent as the first message,
-///     or nothing when the connection ended before one arrived.
-/// Why:
-///     A server learns the client's build before it answers or handles work.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function readBuild(reader: Readable): Build | undefined;
-/// ```
-pub(crate) fn read_build(reader: &mut impl Read) -> io::Result<Option<Build>> {
-    // What: `read_message` answers `None` when the connection closed between messages, or `Some(fields)`.
-    // Why:  a closed connection before a build is normal and not a failure.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const fields = readMessage(reader); if (fields === undefined) return undefined;
-    // ```
-    let Some(fields) = read_message(reader)? else {
-        return Ok(None);
-    };
-    // What: `fields.as_slice()` views the list; the pattern takes exactly two fields.
-    // Why:  anything else is not a build message.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (fields.length !== 2) throw new Error('the build message was not understood');
-    // ```
-    match fields.as_slice() {
-        [number, identity] if number.len() == 4 => {
-            // What: `try_into` copies the four bytes into an array; `from_le_bytes` reads the number.
-            // Why:  the protocol number takes exactly four bytes.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const protocol = new DataView(number.buffer).getUint32(0, true);
-            // ```
-            let bytes: [u8; 4] = match number.as_slice().try_into() {
-                Ok(bytes) => bytes,
-                Err(_wrong_length) => {
-                    return Err(io::Error::new(
-                        io::ErrorKind::InvalidData,
-                        "the build message was not understood",
-                    ));
-                }
-            };
-            // `Ok(Some(Build { ... }))` hands the build back; `identity.clone()` owns a copy.
-            return Ok(Some(Build {
-                protocol: u32::from_le_bytes(bytes),
-                identity: identity.clone(),
-            }));
-        }
-        _ => {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "the build message was not understood",
-            ));
-        }
-    }
-}
-
-/// What:
-///     Sends the server's one-field answer to a client's build:
-///     `another` for a build that gives way,
-///     and the same-build answer otherwise.
-/// Why:
-///     The client learns whether its connection is for its build.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function sendBuildAnswer(writer: Writable, another: boolean): void {
-///   writeMessage(writer, [another ? BUILD_ANSWER_ANOTHER : BUILD_ANSWER_SAME]);
-/// }
-/// ```
-pub(crate) fn send_build_answer(
-    writer: &mut impl Write,
-    another: bool,
-) -> io::Result<()> {
-    // What: `if ... { ... } else { ... }` chooses the field; `write_message` writes that one field.
-    // Why:  the answer is one field and both sides compare it exactly.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // writeMessage(writer, [another ? BUILD_ANSWER_ANOTHER : BUILD_ANSWER_SAME]);
-    // ```
-    if another {
-        return write_message(writer, &[BUILD_ANSWER_ANOTHER]);
-    }
-    return write_message(writer, &[BUILD_ANSWER_SAME]);
 }

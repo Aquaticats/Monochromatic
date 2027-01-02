@@ -15,7 +15,43 @@
 //! // describe('connectOrStart', () => { ... });
 //! ```
 
-use super::*;
+/// The call under test,
+/// from the file beside this one.
+/// Why:
+///  Every control asks for its connection through this one call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { connectOrStart } from './connect_or_start.js';
+/// ```
+use super::connect_or_start;
+/// The build and its two answers,
+/// from the file before this one.
+/// Why:
+///  The control's server reads the client's first message and answers it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Build, BUILD_ANSWER_ANOTHER, BUILD_ANSWER_SAME, sendBuild } from './the_build_the_client_asks_for.js';
+/// ```
+use crate::connecting_to_or_starting_the_server::the_build_the_client_asks_for::{
+    BUILD_ANSWER_ANOTHER,
+    BUILD_ANSWER_SAME,
+    Build,
+    send_build,
+};
+/// What a start is handed,
+/// from the start folder beside this one.
+/// Why:
+///  The controls hand the call the program,
+/// its words,
+/// its log and no manager.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { BackgroundServer } from '../starting_a_background_server_apart_from_the_command_that_needs_it/server_start_as_a_process_of_its_own.js';
+/// ```
+use crate::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_as_a_process_of_its_own::BackgroundServer;
 /// The fixture folder,
 /// executable writer and owned child of the shared test harness.
 /// Why:
@@ -62,6 +98,8 @@ use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it
 /// ```
 use connection_between_a_client_and_its_server::{
     connection::{
+        Address,
+        Connection,
         address_of_this_login,
         connect,
         listen,
@@ -71,25 +109,13 @@ use connection_between_a_client_and_its_server::{
         write_message,
     },
 };
-/// The two helpers that read and answer the build on the server side.
-/// Why:
-///     The control's server reads the client's first message and answers it like the shipped server will.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readBuild, sendBuildAnswer } from './the_build_the_client_asks_for.js';
-/// ```
-use crate::connecting_to_or_starting_the_server::the_build_the_client_asks_for::{
-    read_build,
-    send_build_answer,
-};
 /// The standard library's files,
 /// I/O,
 /// processes,
 /// synchronization and time.
 /// What:
 ///     `OpenOptions` appends to the record files,
-///     `Write` gives `writeln!`,
+///     `Read` and `Write` let the control's server read and answer the build,
 ///     `Child`,
 /// `Command` and `Stdio` start and wait for a direct server,
 ///     `Arc` and `Barrier` make twenty callers ask at the same moment,
@@ -109,7 +135,11 @@ use std::{
         OsString,
     },
     fs::OpenOptions,
-    io::Write,
+    io::{
+        self,
+        Read,
+        Write,
+    },
     path::{
         Path,
         PathBuf,
@@ -278,6 +308,48 @@ fn argument_value(prefix: &str) -> Option<String> {
     return std::env::args().find_map(|word| {
         return word.strip_prefix(prefix).map(str::to_owned);
     });
+}
+
+/// Reads a build the client sent as the first message,
+/// or nothing when the connection ended first.
+fn read_build(reader: &mut impl Read) -> io::Result<Option<Build>> {
+    let Some(fields) = read_message(reader)? else {
+        return Ok(None);
+    };
+    match fields.as_slice() {
+        [number, identity] if number.len() == 4 => {
+            let bytes: [u8; 4] = match number.as_slice().try_into() {
+                Ok(bytes) => bytes,
+                Err(_wrong_length) => {
+                    return Err(io::Error::new(
+                        io::ErrorKind::InvalidData,
+                        "the build message was not understood",
+                    ));
+                }
+            };
+            return Ok(Some(Build {
+                protocol: u32::from_le_bytes(bytes),
+                identity: identity.clone(),
+            }));
+        }
+        _ => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "the build message was not understood",
+            ));
+        }
+    }
+}
+
+/// Sends the server's one-field answer to a client's build.
+fn send_build_answer(
+    writer: &mut impl Write,
+    another: bool,
+) -> io::Result<()> {
+    if another {
+        return write_message(writer, &[BUILD_ANSWER_ANOTHER]);
+    }
+    return write_message(writer, &[BUILD_ANSWER_SAME]);
 }
 
 /// Sends a ping and reads the server's pid and build identity,

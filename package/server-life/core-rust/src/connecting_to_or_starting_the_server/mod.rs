@@ -13,10 +13,14 @@
 //!
 //! - `the_build_the_client_asks_for.rs`:
 //!   the protocol number and identity a connection asks for,
-//!   and the two answers a server gives.
+//!   and the send of the build message.
+//! - `connecting_on_unix.rs`:
+//!   the Unix attempt to reach a server,
+//!   the bounded build answer,
+//!   the starter claim and the start-and-wait.
 //! - `connect_or_start.rs`:
-//!   one connection to a running server or one started by this call,
-//!   with one starter claim and the build sent first.
+//!   the one call a program's command uses,
+//!   choosing the Unix body or the connection library's Windows answer.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -25,8 +29,12 @@
 
 //region The files of this folder
 
-/// The build and its two answers.
+/// The build the client asks for.
 pub mod the_build_the_client_asks_for;
+
+/// The Unix work of reaching or starting a server.
+#[cfg(unix)]
+mod connecting_on_unix;
 
 /// The one call that connects or starts the server.
 pub mod connect_or_start;
