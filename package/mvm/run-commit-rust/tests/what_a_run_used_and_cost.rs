@@ -30,25 +30,13 @@ use monochromatic_mvm_run_commit::what_a_run_used_and_cost::{
     RunMachineSize,
     RunRecord,
     RunUsage,
-    anonymous_remote_url_of,
-    build_run_report,
     build_run_report_from_usage,
-    build_run_size_advice_line,
-    build_run_summary_line,
-    busy_tick_seconds_of,
-    command_spans_of,
-    format_cost,
-    job_key_of,
     job_of_run,
-    memory_kill_counts_from_metrics,
     memory_kill_line_if_any,
-    memory_kills_of,
-    normalised_command,
     parse_guest_metrics,
     records_from_text,
     run_record_file_name,
     run_usage_from_guest_metrics,
-    seconds_from_milliseconds,
     updated_record_file_text,
 };
 /// Import the pipe writer used to send the JSON input to Node.
@@ -109,15 +97,10 @@ import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 const base = process.env.RUN_REPORT_TS;
 const usageMod = await import(base + 'run-usage.ts');
-const summaryMod = await import(base + 'run-summary-lines.ts');
 const killLineMod = await import(base + 'memory-kill-line.ts');
-const killCountsMod = await import(base + 'memory-kill-counts.ts');
-const spansMod = await import(base + 'command-spans.ts');
-const ticksMod = await import(base + 'guest-processor-ticks.ts');
 const jobMod = await import(base + 'job.ts');
 const reportMod = await import(base + 'run-report.ts');
 const storeMod = await import(base + 'run-record-store.ts');
-const remoteMod = await import(new URL(base).origin && base.replace('/run-report/', '/run-commit/') + 'commit-remote.ts');
 const input = JSON.parse(readFileSync(0, 'utf8'));
 const out = [];
 for (const c of input.cases) {
@@ -130,49 +113,14 @@ for (const c of input.cases) {
     result = (typeof reading === 'symbol')
       ? { noGuestMetrics: true }
       : usageMod.runUsageFromGuestMetrics({ machineCreateSeconds: c.machineCreateSeconds, reading });
-  } else if (c.kind === 'memoryKillCounts') {
-    result = killCountsMod.memoryKillCountsFromMetrics(c.text);
-  } else if (c.kind === 'memoryKills') {
-    result = killCountsMod.memoryKillsOf({
-      ...(c.start === undefined ? {} : { memoryKillCountStart: c.start }),
-      ...(c.end === undefined ? {} : { memoryKillCountEnd: c.end }),
-    });
-  } else if (c.kind === 'commandSpans') {
-    result = spansMod.commandSpansOf({
-      ...(c.commandEnd === undefined ? {} : { commandEndUptimeSeconds: c.commandEnd }),
-      endUptimeSeconds: c.end,
-      markUptimeSeconds: c.mark,
-      ...(c.syncEnd === undefined ? {} : { syncEndUptimeSeconds: c.syncEnd }),
-    });
-  } else if (c.kind === 'secondsFromMilliseconds') {
-    result = spansMod.secondsFromMilliseconds(c.milliseconds);
-  } else if (c.kind === 'busyTickSeconds') {
-    result = ticksMod.busyTickSecondsOf(c);
-  } else if (c.kind === 'formatCost') {
-    result = summaryMod.formatCost(c.cost);
-  } else if (c.kind === 'summaryLine') {
-    result = summaryMod.buildRunSummaryLine({
-      ...(c.cost === undefined ? {} : { cost: c.cost }),
-      created: c.created, provider: c.provider, usage: c.usage,
-    });
-  } else if (c.kind === 'sizeAdvice') {
-    result = summaryMod.buildRunSizeAdviceLine({
-      ...(c.size === undefined ? {} : { size: c.size }), usage: c.usage,
-    });
   } else if (c.kind === 'memoryKillLine') {
     result = killLineMod.memoryKillLineIfAny({
       ...(c.memoryGiB === undefined ? {} : { memoryGiB: c.memoryGiB }),
       memoryKills: c.memoryKills,
     });
     if (result === killLineMod.NO_MEMORY_KILL_LINE) result = { noLine: true };
-  } else if (c.kind === 'normalisedCommand') {
-    result = jobMod.normalisedCommand({
-      ...(c.commit === undefined ? {} : { commit: c.commit }),
-      temporaryNames: c.temporaryNames ?? [],
-      words: c.words,
-    });
   } else if (c.kind === 'jobKey') {
-    result = jobMod.jobKeyOf(c.job);
+    result = `${jobMod.jobKeyOf(c.job)}.json`;
   } else if (c.kind === 'jobOfRun') {
     result = await jobMod.jobOfRun({
       cwd: c.cwd,
@@ -181,24 +129,20 @@ for (const c of input.cases) {
       temporaryNames: c.temporaryNames ?? [],
       words: c.words,
     });
-  } else if (c.kind === 'anonymousUrl') {
-    const answer = remoteMod.anonymousRemoteUrlOf(c.text);
-    result = (answer.kind === 'anonymous') ? { kind: 'anonymous', url: answer.url } : { kind: 'refused' };
   } else if (c.kind === 'buildFromUsage') {
     result = reportMod.buildRunReportFromUsage({
       created: c.created,
       ...(c.date === undefined ? {} : { date: c.date }),
       job: c.job, provider: c.provider, status: c.status, usage: c.usage,
     });
-  } else if (c.kind === 'buildRunReport') {
-    const built = reportMod.buildRunReport({
+  } else if (c.kind === 'reportFromText') {
+    const reading = usageMod.parseGuestMetrics(c.text);
+    result = (typeof reading === 'symbol') ? { noReport: true } : reportMod.buildRunReportFromUsage({
       created: c.created,
       ...(c.date === undefined ? {} : { date: c.date }),
-      job: c.job,
-      machineCreateMilliseconds: c.machineCreateMilliseconds,
-      metricsText: c.text, provider: c.provider, status: c.status,
+      job: c.job, provider: c.provider, status: c.status,
+      usage: usageMod.runUsageFromGuestMetrics({ machineCreateSeconds: c.machineCreateMilliseconds / 1000, reading }),
     });
-    result = (built.report === undefined) ? { noReport: true } : built.report;
   } else if (c.kind === 'recordFile') {
     const dir = mkdtempSync(join(input.scratchDir, 'case-'));
     const name = `${jobMod.jobKeyOf(c.record.job)}.json`;
@@ -674,98 +618,7 @@ fn rust_value(
             )),
             None => object_value(vec![("noGuestMetrics", serde_json::Value::Bool(true))]),
         },
-        "memoryKillCounts" => {
-            let counts = memory_kill_counts_from_metrics(str_field(input, "text").as_str());
-            let mut fields: Vec<(&str, serde_json::Value)> = Vec::new();
-            if let Some(end) = counts.memory_kill_count_end {
-                fields.push(("memoryKillCountEnd", number_value(end)));
-            }
-            if let Some(start) = counts.memory_kill_count_start {
-                fields.push(("memoryKillCountStart", number_value(start)));
-            }
-            object_value(fields)
-        }
-        "memoryKills" => number_value(memory_kills_of(
-            opt_num_field(input, "start"),
-            opt_num_field(input, "end"),
-        )),
-        "commandSpans" => {
-            let spans = command_spans_of(
-                opt_num_field(input, "commandEnd"),
-                num_field(input, "end"),
-                num_field(input, "mark"),
-                opt_num_field(input, "syncEnd"),
-            );
-            let mut fields: Vec<(&str, serde_json::Value)> = Vec::new();
-            if let Some(after) = spans.after_command_seconds {
-                fields.push(("afterCommandSeconds", number_value(after)));
-            }
-            fields.push(("commandSeconds", number_value(spans.command_seconds)));
-            if let Some(sync) = spans.sync_seconds {
-                fields.push(("syncSeconds", number_value(sync)));
-            }
-            object_value(fields)
-        }
-        "secondsFromMilliseconds" => {
-            number_value(seconds_from_milliseconds(num_field(input, "milliseconds")))
-        }
-        "busyTickSeconds" => number_value(busy_tick_seconds_of(
-            num_field(input, "busyStart"),
-            num_field(input, "busyEnd"),
-            num_field(input, "guestCpuCount"),
-            num_field(input, "guestSeconds"),
-            num_field(input, "totalStart"),
-            num_field(input, "totalEnd"),
-        )),
-        "formatCost" => {
-            let cost = input.get("cost").expect("the case carries a cost");
-            string_value(
-                format_cost(
-                    num_field(cost, "amount"),
-                    str_field(cost, "currency").as_str(),
-                )
-                .as_str(),
-            )
-        }
-        "summaryLine" => {
-            let cost = input.get("cost").map(|value| {
-                return HourlyPrice {
-                    amount: num_field(value, "amount"),
-                    currency: str_field(value, "currency"),
-                };
-            });
-            string_value(
-                build_run_summary_line(
-                    cost.as_ref(),
-                    &created_from(
-                        input
-                            .get("created")
-                            .expect("the case carries a created machine"),
-                    ),
-                    str_field(input, "provider").as_str(),
-                    &usage_from(input.get("usage").expect("the case carries a usage")),
-                    container_refs.as_slice(),
-                )
-                .as_str(),
-            )
-        }
-        "sizeAdvice" => {
-            let size = input.get("size").map(|value| {
-                return RunMachineSize {
-                    vcpus: opt_num_field(value, "vcpus"),
-                    memory_gib: opt_num_field(value, "memoryGiB"),
-                    name: opt_str_field(value, "name"),
-                    hourly_price: None,
-                };
-            });
-            match build_run_size_advice_line(
-                size.as_ref(),
-                &usage_from(input.get("usage").expect("the case carries a usage")),
-            ) {
-                Some(line) => object_value(vec![("line", string_value(line.as_str()))]),
-                None => object_value(vec![]),
-            }
-        }
+
         "memoryKillLine" => match memory_kill_line_if_any(
             opt_num_field(input, "memoryGiB"),
             num_field(input, "memoryKills"),
@@ -773,40 +626,9 @@ fn rust_value(
             Some(line) => string_value(line.as_str()),
             None => object_value(vec![("noLine", serde_json::Value::Bool(true))]),
         },
-        "normalisedCommand" => {
-            let temp_names: Vec<String> = input
-                .get("temporaryNames")
-                .and_then(|value| return value.as_array())
-                .map(|items| {
-                    return items
-                        .iter()
-                        .filter_map(|item| return item.as_str().map(String::from))
-                        .collect();
-                })
-                .unwrap_or_default();
-            let temp_refs: Vec<&str> = temp_names.iter().map(|word| return word.as_str()).collect();
-            let words: Vec<String> = input
-                .get("words")
-                .and_then(|value| return value.as_array())
-                .map(|items| {
-                    return items
-                        .iter()
-                        .filter_map(|item| return item.as_str().map(String::from))
-                        .collect();
-                })
-                .unwrap_or_default();
-            let word_refs: Vec<&str> = words.iter().map(|word| return word.as_str()).collect();
-            string_value(
-                normalised_command(
-                    word_refs.as_slice(),
-                    opt_str_field(input, "commit").as_deref(),
-                    temp_refs.as_slice(),
-                )
-                .as_str(),
-            )
-        }
         "jobKey" => string_value(
-            job_key_of(&job_from(input.get("job").expect("the case carries a job"))).as_str(),
+            run_record_file_name(&job_from(input.get("job").expect("the case carries a job")))
+                .as_str(),
         ),
         "jobOfRun" => {
             let temp_names: Vec<String> = input
@@ -831,25 +653,29 @@ fn rust_value(
                 })
                 .unwrap_or_default();
             let word_refs: Vec<&str> = words.iter().map(|word| return word.as_str()).collect();
-            // The caller walks to the checkout top and runs Git;
-            // this case hands both answers in.
+            // The caller resolves the repository word (the anonymous remote
+            // URL of `the_pushed_commit`, else the checkout folder's name)
+            // and hands it in finished; this case resolves it as the
+            // TypeScript resolves it for a checkout with no configured remote:
+            // the known URL when present, else the top folder's basename.
+            let repository = match opt_str_field(input, "knownRemoteUrl") {
+                Some(url) if !url.is_empty() => url,
+                _none => String::from(
+                    str_field(input, "checkoutTop")
+                        .rsplit('/')
+                        .next()
+                        .unwrap_or_default(),
+                ),
+            };
             let job = job_of_run(
                 str_field(input, "cwd").as_str(),
                 str_field(input, "checkoutTop").as_str(),
                 word_refs.as_slice(),
                 opt_str_field(input, "commit").as_deref(),
                 temp_refs.as_slice(),
-                opt_str_field(input, "knownRemoteUrl").as_deref(),
-                None,
+                repository.as_str(),
             );
             job_value(&job)
-        }
-        "anonymousUrl" => match anonymous_remote_url_of(str_field(input, "text").as_str()) {
-            Some(url) => object_value(vec![
-                ("kind", string_value("anonymous")),
-                ("url", string_value(url.as_str())),
-            ]),
-            None => object_value(vec![("kind", string_value("refused"))]),
         },
         "buildFromUsage" => {
             let created = created_from(
@@ -869,23 +695,25 @@ fn rust_value(
             );
             built_value(&built)
         }
-        "buildRunReport" => {
+        "reportFromText" => {
             let created = created_from(
                 input
                     .get("created")
                     .expect("the case carries a created machine"),
             );
-            match build_run_report(
-                &created,
-                &job_from(input.get("job").expect("the case carries a job")),
-                str_field(input, "provider").as_str(),
-                num_field(input, "status"),
-                num_field(input, "machineCreateMilliseconds"),
-                str_field(input, "text").as_str(),
-                str_field(input, "date").as_str(),
-                container_refs.as_slice(),
-            ) {
-                Some(built) => built_value(&built),
+            match parse_guest_metrics(str_field(input, "text").as_str()) {
+                Some(reading) => built_value(&build_run_report_from_usage(
+                    &created,
+                    &job_from(input.get("job").expect("the case carries a job")),
+                    str_field(input, "provider").as_str(),
+                    num_field(input, "status"),
+                    &run_usage_from_guest_metrics(
+                        &reading,
+                        num_field(input, "machineCreateMilliseconds") / 1000.0,
+                    ),
+                    str_field(input, "date").as_str(),
+                    container_refs.as_slice(),
+                )),
                 None => object_value(vec![("noReport", serde_json::Value::Bool(true))]),
             }
         }
@@ -1020,31 +848,13 @@ fn guest_metrics_text_is_read_as_the_typescript_reads_it() {
     let mut cases: Vec<Case> = Vec::new();
     for text in texts.iter() {
         cases.push(case("parse", &[("text", json_text(text.as_str()))]));
-        cases.push(case(
-            "memoryKillCounts",
-            &[("text", json_text(text.as_str()))],
-        ));
     }
-    cases.push(case(
-        "memoryKills",
-        &[("start", String::from("2")), ("end", String::from("3"))],
-    ));
-    cases.push(case(
-        "memoryKills",
-        &[("start", String::from("3")), ("end", String::from("3"))],
-    ));
-    cases.push(case("memoryKills", &[("end", String::from("3"))]));
-    cases.push(case(
-        "memoryKills",
-        &[("start", String::from("1.5")), ("end", String::from("4.5"))],
-    ));
     compare(cases.as_slice());
 }
 
 /// What:
 ///     The usage arithmetic,
-///     the spans and the tick conversion
-///     match the TypeScript arithmetic.
+///     the spans and the tick conversion match the TypeScript arithmetic.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1110,70 +920,31 @@ fn usage_arithmetic_matches_the_typescript_arithmetic() {
             ],
         ),
     ];
-    for (command_end, sync_end, end, mark) in [
-        (None, None, 137.0, 105.0),
-        (Some(135.0), None, 137.0, 105.0),
-        (Some(135.0), Some(139.0), 139.05, 105.0),
-        (Some(90.0), Some(95.0), 100.0, 105.0),
-        (None, Some(120.0), 137.0, 105.0),
-    ] {
-        let mut fields = vec![("end", format!("{end}")), ("mark", format!("{mark}"))];
-        if let Some(command_end_value) = command_end {
-            fields.push(("commandEnd", format!("{command_end_value}")));
-        }
-        if let Some(sync_end_value) = sync_end {
-            fields.push(("syncEnd", format!("{sync_end_value}")));
-        }
+    // Span and tick variants, as metrics texts through the whole usage:
+    // the spans, the proc-tick fallback and the memory-kill growth are
+    // observable only in the usage they produce.
+    let usage_texts = [
+        "version=1\nstart_uptime=100\nmark_uptime=105\nend_uptime=137\n",
+        "version=1\nstart_uptime=100\nmark_uptime=105\ncommand_end_uptime=135\nend_uptime=137\n",
+        "version=1\nstart_uptime=100\nmark_uptime=105\ncommand_end_uptime=135\nsync_end_uptime=139\nend_uptime=139.05\n",
+        "version=1\nstart_uptime=0\nmark_uptime=105\ncommand_end_uptime=90\nsync_end_uptime=95\nend_uptime=110\n",
+        "version=1\nstart_uptime=100\nmark_uptime=105\nsync_end_uptime=120\nend_uptime=137\n",
+        "version=1\nstart_uptime=50\nend_uptime=50\nproc_busy_start=1000\nproc_busy_end=61000\nproc_total_start=2000\nproc_total_end=122000\nproc_cpus=4\n",
+        "version=1\nstart_uptime=100\nend_uptime=110\nproc_busy_start=5000\nproc_busy_end=1000\nproc_total_start=9000\nproc_total_end=1000\nproc_cpus=2\n",
+        "version=1\nstart_uptime=1\nend_uptime=2\nmemory_kill_count_start=2\nmemory_kill_count_end=3\n",
+        "version=1\nstart_uptime=1\nend_uptime=2\nmemory_kill_count_start=3\nmemory_kill_count_end=3\n",
+        "version=1\nstart_uptime=1\nend_uptime=2\nmemory_kill_count_end=3\n",
+        "version=1\nstart_uptime=1\nend_uptime=2\nmemory_kill_count_start=1.5\nmemory_kill_count_end=4.5\n",
+    ];
+    for text in usage_texts {
         cases.push(case(
-            "commandSpans",
-            fields
-                .iter()
-                .map(|(name, value)| return (*name, value.clone()))
-                .collect::<Vec<(&str, String)>>()
-                .as_slice(),
+            "usage",
+            &[
+                ("text", json_text(text)),
+                ("machineCreateSeconds", String::from("5")),
+            ],
         ));
     }
-    cases.push(case(
-        "secondsFromMilliseconds",
-        &[("milliseconds", String::from("1500"))],
-    ));
-    cases.push(case(
-        "secondsFromMilliseconds",
-        &[("milliseconds", String::from("-250"))],
-    ));
-    cases.push(case(
-        "busyTickSeconds",
-        &[
-            ("busyStart", String::from("1000")),
-            ("busyEnd", String::from("61000")),
-            ("guestCpuCount", String::from("4")),
-            ("guestSeconds", String::from("35")),
-            ("totalStart", String::from("2000")),
-            ("totalEnd", String::from("122000")),
-        ],
-    ));
-    cases.push(case(
-        "busyTickSeconds",
-        &[
-            ("busyStart", String::from("1000")),
-            ("busyEnd", String::from("61000")),
-            ("guestCpuCount", String::from("4")),
-            ("guestSeconds", String::from("0")),
-            ("totalStart", String::from("2000")),
-            ("totalEnd", String::from("122000")),
-        ],
-    ));
-    cases.push(case(
-        "busyTickSeconds",
-        &[
-            ("busyStart", String::from("5000")),
-            ("busyEnd", String::from("1000")),
-            ("guestCpuCount", String::from("2")),
-            ("guestSeconds", String::from("10")),
-            ("totalStart", String::from("9000")),
-            ("totalEnd", String::from("1000")),
-        ],
-    ));
     compare(cases.as_slice());
 }
 
@@ -1206,11 +977,38 @@ fn usage_fragment(replacements: &[(&str, Option<String>)]) -> String {
     );
 }
 
+/// One `buildFromUsage` case with the fixed job,
+/// date and status these
+/// line cases share.
+fn built_case(
+    created: String,
+    provider: &str,
+    usage: String,
+    containers: &str,
+) -> Case {
+    return case(
+        "buildFromUsage",
+        &[
+            ("created", created),
+            ("date", json_text("2026-01-01T00:00:00.000Z")),
+            (
+                "job",
+                String::from(
+                    "{\"command\":\"true\",\"packageFolder\":\".\",\"repository\":\"https://example.invalid/owner/repo.git\"}",
+                ),
+            ),
+            ("provider", json_text(provider)),
+            ("status", String::from("0")),
+            ("usage", usage),
+            ("containerProviders", String::from(containers)),
+        ],
+    );
+}
+
 /// What:
 ///     The summary line,
 ///     the cost clause,
-///     the size advice and the
-///     memory-kill line match the TypeScript lines.
+///     the size advice and the memory-kill line match the TypeScript lines.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1297,49 +1095,81 @@ fn summary_cost_and_advice_lines_match_the_typescript_lines() {
         ),
     ];
     for (_label, usage, created) in summary_inputs.iter() {
-        cases.push(case(
-            "summaryLine",
-            &[
-                (
-                    "cost",
-                    String::from("{\"amount\":0.0042,\"currency\":\"USD\"}"),
-                ),
-                ("created", String::from(*created)),
-                ("provider", json_text("beam")),
-                ("usage", usage.clone()),
-                ("containerProviders", containers.clone()),
-            ],
+        cases.push(built_case(
+            String::from(*created),
+            "beam",
+            usage.clone(),
+            containers.as_str(),
+        ));
+    }
+    // Fixed-decimal ties and their neighbours, as setup seconds:
+    // a tie at two decimals rounds away from zero in JavaScript and to
+    // even in Rust formatting, and the neighbours must not move.
+    for setup in [
+        "0.125",
+        "0.375",
+        "0.625",
+        "0.875",
+        "-0.125",
+        "2.5",
+        "0.005",
+        "1e21",
+        "123456789012345680000",
+    ] {
+        cases.push(built_case(
+            String::from("{}"),
+            "beam",
+            usage_fragment(&[(
+                "setupSeconds",
+                Some(String::from(setup)),
+            )]),
+            containers.as_str(),
+        ));
+    }
+    for neighbour in [
+        0.125_f64.next_up(),
+        0.125_f64.next_down(),
+        0.375_f64.next_up(),
+        0.375_f64.next_down(),
+        (-0.125_f64).next_up(),
+        (-0.125_f64).next_down(),
+    ] {
+        cases.push(built_case(
+            String::from("{}"),
+            "beam",
+            usage_fragment(&[(
+                "setupSeconds",
+                Some(neighbour.to_string()),
+            )]),
+            containers.as_str(),
         ));
     }
     // The same summary without a cost, and with the provider deciding the kind.
-    cases.push(case(
-        "summaryLine",
-        &[
-            ("created", String::from("{}")),
-            ("provider", json_text("podman")),
-            ("usage", usage_fragment(&[])),
-            ("containerProviders", containers.clone()),
-        ],
+    cases.push(built_case(
+        String::from("{}"),
+        "podman",
+        usage_fragment(&[]),
+        containers.as_str(),
     ));
-    cases.push(case(
-        "summaryLine",
-        &[
-            ("created", String::from("{}")),
-            ("provider", json_text("custom-x")),
-            ("usage", usage_fragment(&[])),
-            ("containerProviders", containers.clone()),
-        ],
+    cases.push(built_case(
+        String::from("{}"),
+        "custom-x",
+        usage_fragment(&[]),
+        containers.as_str(),
     ));
-    cases.push(case(
-        "summaryLine",
-        &[
-            ("created", String::from("{}")),
-            ("provider", json_text("custom-x")),
-            ("usage", usage_fragment(&[])),
-            ("containerProviders", String::from("[]")),
-        ],
+    cases.push(built_case(
+        String::from("{}"),
+        "custom-x",
+        usage_fragment(&[]),
+        "[]",
     ));
-    // Costs.
+    // Costs: one billable hour at the amount, so the cost clause prints
+    // the amount itself at the decimals its size chooses. The ties at
+    // four decimals (0.03125) and six (0.0078125) are exact halfway values.
+    let billable_hour = usage_fragment(&[
+        ("setupSeconds", Some(String::from("3600"))),
+        ("commandSeconds", Some(String::from("0"))),
+    ]);
     for amount in [
         "0.0042",
         "0.01",
@@ -1348,18 +1178,27 @@ fn summary_cost_and_advice_lines_match_the_typescript_lines() {
         "0",
         "-1.5",
         "123456.7891",
+        "0.03125",
+        "0.09375",
+        "0.0078125",
+        "0.0234375",
     ] {
-        cases.push(case(
-            "formatCost",
-            &[(
-                "cost",
-                format!("{{\"amount\":{amount},\"currency\":\"USD\"}}"),
-            )],
+        cases.push(built_case(
+            format!(
+                "{{\"machineKind\":\"virtual-machine\",\"size\":{{\"hourlyPrice\":{{\"amount\":{amount},\"currency\":\"USD\"}}}}}}"
+            ),
+            "beam",
+            billable_hour.clone(),
+            containers.as_str(),
         ));
     }
-    cases.push(case(
-        "formatCost",
-        &[("cost", String::from("{\"amount\":0.5,\"currency\":\"€\"}"))],
+    cases.push(built_case(
+        String::from(
+            "{\"machineKind\":\"virtual-machine\",\"size\":{\"hourlyPrice\":{\"amount\":0.5,\"currency\":\"€\"}}}",
+        ),
+        "beam",
+        billable_hour,
+        containers.as_str(),
     ));
     // Size advice.
     for (size, usage) in [
@@ -1407,9 +1246,21 @@ fn summary_cost_and_advice_lines_match_the_typescript_lines() {
             ]),
         ),
     ] {
-        cases.push(case("sizeAdvice", &[("size", size), ("usage", usage)]));
+        cases.push(built_case(
+            format!(
+                "{{\"machineKind\":\"virtual-machine\",\"size\":{size}}}"
+            ),
+            "beam",
+            usage,
+            containers.as_str(),
+        ));
     }
-    cases.push(case("sizeAdvice", &[("usage", usage_fragment(&[]))]));
+    cases.push(built_case(
+        String::from("{\"machineKind\":\"virtual-machine\"}"),
+        "beam",
+        usage_fragment(&[]),
+        containers.as_str(),
+    ));
     // Memory-kill lines.
     cases.push(case(
         "memoryKillLine",
@@ -1478,7 +1329,7 @@ fn checkout_fixture() -> (String, String) {
 ///     Jobs are named as the TypeScript names them:
 ///     commands normalized,
 ///     keys derived,
-///     remotes anonymized.
+///     the repository word handed in finished.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1579,10 +1430,20 @@ fn jobs_are_named_as_the_typescript_names_them() {
             format!("{{\"words\":{}}}", format!("[\"one\\ntwo\"]")),
         ),
     ];
+    // The normalised-command inputs become whole-job cases: the command
+    // field is the normalised command, with the fixture checkout and a
+    // known repository handed to both sides.
+    let (top, nested) = checkout_fixture();
     for (_label, input) in normalised_inputs.iter() {
         cases.push(Case {
-            kind: "normalisedCommand",
-            json: input.clone(),
+            kind: "jobOfRun",
+            json: format!(
+                "{{\"cwd\":{},\"checkoutTop\":{},\"knownRemoteUrl\":{},{}}",
+                json_text(nested.as_str()),
+                json_text(top.as_str()),
+                json_text("https://example.invalid/owner/repo.git"),
+                &input[1..]
+            ),
         });
     }
     // Job keys.
@@ -1596,7 +1457,6 @@ fn jobs_are_named_as_the_typescript_names_them() {
         cases.push(case("jobKey", &[("job", job)]));
     }
     // Jobs from a fixture checkout, with the remote handed in.
-    let (top, nested) = checkout_fixture();
     cases.push(case(
         "jobOfRun",
         &[
@@ -1621,78 +1481,36 @@ fn jobs_are_named_as_the_typescript_names_them() {
             ("words", json_texts(&["true"])),
         ],
     ));
-    // Anonymous remote URLs, read from a real Node run of the TypeScript reader.
-    for url in [
-        "git@example.invalid:owner/repo.git",
-        "https://user:pass@example.invalid:8443/owner/repo.git?x=1#frag",
-        "http://user@example.invalid:80/owner/repo.git",
-        "http://example.invalid:8080/owner/repo.git",
-        "ssh://git@example.invalid:2222/owner/repo.git",
-        "git://example.invalid/owner/repo.git",
-        "HTTPS://EXAMPLE.INVALID/Owner/Repo.git",
-        "file:///owner/repo.git",
-        "/owner/repo.git",
-        "../repo.git",
-        "",
-        "   ",
-        "https://example.invalid/",
-        "https://example.invalid",
-        "example.invalid:owner/repo.git",
-        "user@host:/abs/path.git",
-        "host:path",
-        "host:",
-        "https://example.invalid/owner/repo.git\n",
-    ] {
-        cases.push(case("anonymousUrl", &[("text", json_text(url))]));
-    }
     compare(cases.as_slice());
-    // The fallback a caller reaches by handing in Git's answer,
-    // which the TypeScript reaches by starting Git itself,
-    // so it stands here as a direct Rust check and not a comparison.
+    // The repository word arrives finished from the caller:
+    // the anonymous remote URL when one was resolved, else the
+    // checkout folder's basename. Both stand here as direct checks.
     let (top, nested) = checkout_fixture();
-    let from_git_answer = job_of_run(
+    let from_remote = job_of_run(
         nested.as_str(),
         top.as_str(),
         &["true"],
         None,
         &[],
-        None,
-        Some((0, "git@fallback.invalid:owner/repo.git\n")),
+        "https://known.invalid/r.git",
     );
-    assert_eq!(
-        from_git_answer.repository,
-        "https://fallback.invalid/owner/repo.git"
-    );
-    assert_eq!(from_git_answer.package_folder, "package/mvm/cli");
-    let from_failed_git = job_of_run(
-        nested.as_str(),
-        top.as_str(),
-        &["true"],
-        None,
-        &[],
-        Some(""),
-        Some((128, "fatal: not a git repository\n")),
-    );
-    assert_eq!(
-        from_failed_git.repository,
-        top.rsplit('/').next().unwrap_or_default()
-    );
-    let from_known = job_of_run(
+    assert_eq!(from_remote.repository, "https://known.invalid/r.git");
+    assert_eq!(from_remote.package_folder, "package/mvm/cli");
+    let basename = top.rsplit('/').next().unwrap_or_default();
+    let from_basename = job_of_run(
         top.as_str(),
         top.as_str(),
         &["true"],
         None,
         &[],
-        Some("https://known.invalid/r.git"),
-        Some((0, "git@ignored.invalid:o/r.git\n")),
+        basename,
     );
-    assert_eq!(from_known.repository, "https://known.invalid/r.git");
-    assert_eq!(from_known.package_folder, ".");
+    assert_eq!(from_basename.repository, basename);
+    assert_eq!(from_basename.package_folder, ".");
 }
 
 /// What:
-///     The built report and the record file
-///     match the TypeScript report and record.
+///     The built report and the record file match the TypeScript report and record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1752,9 +1570,10 @@ fn reports_and_records_match_the_typescript_reports_and_records() {
             ("containerProviders", containers.clone()),
         ],
     ));
-    // Built from metrics text, readable and unreadable.
+    // Built from metrics text, readable and unreadable, and with a
+    // negative host create time in milliseconds.
     cases.push(case(
-        "buildRunReport",
+        "reportFromText",
         &[
             (
                 "created",
@@ -1770,7 +1589,7 @@ fn reports_and_records_match_the_typescript_reports_and_records() {
         ],
     ));
     cases.push(case(
-        "buildRunReport",
+        "reportFromText",
         &[
             (
                 "created",
@@ -1782,6 +1601,22 @@ fn reports_and_records_match_the_typescript_reports_and_records() {
             ("provider", json_text("beam")),
             ("status", String::from("0")),
             ("text", json_text("-")),
+            ("containerProviders", containers.clone()),
+        ],
+    ));
+    cases.push(case(
+        "reportFromText",
+        &[
+            (
+                "created",
+                String::from("{\"machineKind\":\"virtual-machine\",\"size\":{\"vcpus\":4}}"),
+            ),
+            ("date", json_text(date)),
+            ("job", job_json.clone()),
+            ("machineCreateMilliseconds", String::from("-2500")),
+            ("provider", json_text("beam")),
+            ("status", String::from("0")),
+            ("text", json_text(synthetic_metrics().as_str())),
             ("containerProviders", containers.clone()),
         ],
     ));
@@ -1874,21 +1709,20 @@ fn reports_and_records_match_the_typescript_reports_and_records() {
     let kept = records_from_text(&job, existing_one.as_str());
     assert_eq!(kept.len(), 1);
     assert_eq!(kept[0].status, 3.0);
-    let custom = build_run_summary_line(
-        None,
+    let custom = build_run_report_from_usage(
         &CreatedMachineFacts {
             machine_kind: None,
             rental: None,
             size: None,
         },
+        &job,
         "custom-x",
+        0.0,
         &synthetic_usage(),
+        date,
         &["custom-x"],
     );
-    assert!(custom.contains(": container;"));
+    assert!(custom.summary_line.contains(": container;"));
     assert!(records_from_text(&job, "{").is_empty());
-    assert_eq!(
-        run_record_file_name(&job),
-        format!("{}.json", job_key_of(&job))
-    );
+    assert!(run_record_file_name(&job).ends_with(".json"));
 }
