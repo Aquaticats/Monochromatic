@@ -180,6 +180,13 @@ export function jobUserSandboxProfile({
       base,
       'work',
     ),)}))`,
+    `(deny file-write-unlink file-write-create (literal ${JSON.stringify(join(
+      base,
+      'home',
+    ),)}) (literal ${JSON.stringify(join(
+      base,
+      'work',
+    ),)}))`,
     `(deny file-write* (subpath ${JSON.stringify(join(
       base,
       'home',

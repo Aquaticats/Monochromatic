@@ -764,6 +764,25 @@ await describe({
       },
     },),
     it({
+      name: 'the sandbox profile denies removing or renaming the home and work folders themselves',
+      fn: async () => {
+        const base = '/Volumes/MacData/job-users/jobtest';
+        const profile = jobUserSandboxProfile({
+          base,
+          internalFolder: '/var/db/macos-job-users/jobtest',
+          sshFolder: '/var/db/macos-job-users/jobtest/ssh',
+        },);
+        const lines = profile.split('\n',);
+        const allowHome = lines.findIndex((line,) => line.includes(`(allow file-write* (subpath "${base}/home"))`,),);
+        const allowWork = lines.findIndex((line,) => line.includes(`(allow file-write* (subpath "${base}/work"))`,),);
+        const denyFolders = lines.findIndex((line,) => line === `(deny file-write-unlink file-write-create (literal "${base}/home") (literal "${base}/work"))`,);
+        expect(allowHome,).toBeGreaterThan(-1,);
+        expect(allowWork,).toBeGreaterThan(-1,);
+        expect(denyFolders,).toBeGreaterThan(allowHome,);
+        expect(denyFolders,).toBeGreaterThan(allowWork,);
+      },
+    },),
+    it({
       name: 'the sandbox profile lets no job run the programs that start work outside it',
       fn: async () => {
         const profile = jobUserSandboxProfile({

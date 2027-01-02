@@ -98,6 +98,13 @@ allows read below `<base>`,
 allows write below `<base>/home` and below `<base>/work` only,
 and then adds these refusals in this order:
 
+- remove or rename `<base>/home` and `<base>/work` themselves
+  (`file-write-unlink` and `file-write-create`,
+  `literal`),
+  after the write allowances,
+  so a job cannot move one aside,
+  change it,
+  and put it back;
 - write below `<base>/home/.ssh`,
   so a job cannot change its authorized keys;
 - read below `<internal folder>/ssh`,
