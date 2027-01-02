@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -29,6 +32,36 @@ class GeneratedTemplateEditorProbeTest {
     /** Rule. */
     @get:Rule
     val composeTestRule = createComposeRule()
+
+    /** Prints kept sizes. */
+    @Test
+    fun probeNestedDerivedMeasure() {
+        val leaf = mutableStateOf(0)
+        val inner = derivedStateOf { leaf.value + 1 }
+        val middle = derivedStateOf { inner.value + 1 }
+        val outer = derivedStateOf { middle.value + 1 }
+        var innerMeasures = 0
+        var outerMeasures = 0
+        var seenInner = 0
+        var seenOuter = 0
+        composeTestRule.setContent {
+            Layout(
+                modifier = Modifier,
+                content = {},
+            ) { _, constraints ->
+                innerMeasures += 1
+                outerMeasures += 1
+                seenInner = inner.value
+                seenOuter = outer.value
+                layout(constraints.minWidth, constraints.minHeight) {}
+            }
+        }
+        composeTestRule.waitForIdle()
+        println("PROBE nested before: innerMeasures=$innerMeasures outerMeasures=$outerMeasures seen=$seenInner/$seenOuter")
+        composeTestRule.runOnIdle { leaf.value = 5 }
+        composeTestRule.waitForIdle()
+        println("PROBE nested after: innerMeasures=$innerMeasures outerMeasures=$outerMeasures seen=$seenInner/$seenOuter")
+    }
 
     /** Prints kept sizes. */
     @Test
