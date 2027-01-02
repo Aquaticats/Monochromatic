@@ -2,8 +2,11 @@
 //! The repair a refused start prints for each state the kernel answers,
 //! one arm per state:
 //! a program that went,
+//! a working folder that is not there,
 //! a script whose interpreter is not there,
-//! a compiled program whose loader is not there,
+//! a compiled program that stands while a loader it was built for may be missing,
+//! and a start whose program,
+//! interpreter and working folder all stand,
 //! a mode that forbids the start,
 //! a file another process holds open for writing,
 //! a file this program may not read,
@@ -71,18 +74,23 @@ use std::io::{
 /// ```
 use std::os::unix::fs::PermissionsExt;
 
-/// Imports the borrowed path type.
+/// Imports the borrowed and owned path types.
 /// Why:
 /// Every sentence here names the program the lookup chose,
-/// lent by the caller for the moment the text is built
-/// (`PathBuf` is the sibling that owns a path,
-/// and nothing here keeps one).
+/// the working folder this process stands in,
+/// or the loader a program names,
+/// and some of those paths are built here and kept until the sentence is formatted
+/// (`Path` is the sibling that only borrows one,
+/// and `PathBuf` is the sibling that owns one).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // A path is a string: no import.
 /// ```
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Imports the name of the tool this program stands in for.
 /// Why:
@@ -176,34 +184,64 @@ pub(super) fn the_what_to_do_after_the_system_refused(
 /// What:
 /// `pub(super) fn the_what_to_do_when_the_kernel_found_nothing(program: &Path) -> String` is the repair for the kernel's
 /// `ENOENT`,
-/// which names neither of the two files it can be about.
+/// which names none of the files a start can find missing.
 /// Why:
-/// The file a person can see may be the one that is gone,
-/// or it may be there with an interpreter or loader that is not,
-/// and only its own bytes say which;
+/// The program
+/// or the working folder may be the one that is gone,
+/// a script's interpreter may be gone,
+/// or a compiled program's loader may be missing,
+/// and only the file system and the program's own first line say which;
 /// each of those states is repaired by a different command.
+/// When a script's interpreter stands too,
+/// the sentence says so and sends the reader to the system's answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function theWhatToDoWhenTheKernelFoundNothing(program: string): string {
-///   if (!theProgramIsThereAndExecutable(program)) return gone();
-///   const first = theFirstLineOf(program);
-///   if (first instanceof Error) return first.kind === 'not-found' ? gone() : unreadable(first);
-///   const line = bufferToString(first);
-///   return line.startsWith('#!') ? interpreter(theInterpreterTheLineNames(line)) : loader();
+///   return theMissingThing(program) ?? allStand(program);
 /// }
 /// ```
 pub(super) fn the_what_to_do_when_the_kernel_found_nothing(program: &Path) -> String {
-    // What:     `the_program_is_there_and_executable(program)` asks the file system what stands at the path now; the
-    //           `!` in front of it means this arm runs for a file that is gone or is not a program anybody could run.
-    // Why:      That is the case the system's own sentence is true of, and it is the case that needs no further reading.
+    return match the_missing_thing(program) {
+        Some(repair) => repair,
+        None => the_what_to_do_when_everything_stands(program),
+    };
+}
+
+/// What:
+/// `pub(super) fn the_missing_thing(program: &Path) -> Option<String>` answers the repair naming what is not there,
+/// or `None` when the working folder stands as well as the program and,
+/// for a script,
+/// the interpreter it names.
+/// Why:
+/// One reading of the file system chooses the one sentence a refused start prints.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theMissingThing(program: string): string | undefined { /* check cwd, program, first line, loader */ }
+/// ```
+pub(super) fn the_missing_thing(program: &Path) -> Option<String> {
+    // What:     `the_missing_working_folder()` answers the working folder when it is gone.
+    // Why:      The kernel answers `No such file or directory` for a working folder that is gone,
+    //           and that folder is the thing to name first.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (!theProgramIsThereAndExecutable(program)) return gone();
+    // const cwd = theMissingWorkingFolder(); if (cwd !== undefined) return missingWorkingFolder(cwd);
+    // ```
+    if let Some(cwd) = the_missing_working_folder() {
+        return Some(the_what_to_do_when_the_working_folder_is_gone(&cwd));
+    }
+    // What:     `!the_program_is_there_and_executable(program)` means nothing stands at the program's path as a runnable
+    //           file.
+    // Why:      That is the state the program's own path names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!theProgramIsThereAndExecutable(program)) return gone(program);
     // ```
     if !the_program_is_there_and_executable(program) {
-        return the_what_to_do_when_the_program_is_gone();
+        return Some(the_what_to_do_when_the_program_is_gone(program));
     }
     // What:     `let bytes: Vec<u8> = match the_first_line_of(program) { ... }` takes the read's answer apart: the bytes
     //           the file begins with, or the error that read answered.
@@ -212,37 +250,25 @@ pub(super) fn the_what_to_do_when_the_kernel_found_nothing(program: &Path) -> St
     // In TS you'd write (pseudocode):
     // ```ts
     // const read = theFirstLineOf(program);
-    // if (read instanceof Error) return read.kind === 'not-found' ? gone() : unreadable(read);
+    // if (read instanceof Error) return read.kind === 'not-found' ? gone(program) : unreadable(program, read);
     // ```
     let bytes: Vec<u8> = match the_first_line_of(program) {
-        // What:     `Ok(read)` keeps the bytes the read answered.
-        // Why:      Those bytes are the file's first line, which names what it needs.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // // keep the bytes
-        // ```
         Ok(read) => read,
         // What:     `Err(read)` with `ErrorKind::NotFound` means the file went between the probe above and this read.
         // Why:      The system's own sentence is then true of a file that is not there, and nothing else can be said.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (read.kind === 'not-found') return gone();
+        // if (read.kind === 'not-found') return gone(program);
         // ```
         Err(read) if read.kind() == ErrorKind::NotFound => {
-            return the_what_to_do_when_the_program_is_gone();
+            return Some(the_what_to_do_when_the_program_is_gone(program));
         }
-        // What:     Every other read failure is a file that is there and this account may not read, so the arm says how
-        //           to make the next line name what is missing.
-        // Why:      The mode named first only lets the next line say which file is missing, and the install named second
-        //           is the repair of the start itself.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return unreadable(read);
-        // ```
-        Err(read) => return the_what_to_do_when_the_first_line_cannot_be_read(program, &read),
+        Err(read) => {
+            return Some(the_what_to_do_when_the_first_line_cannot_be_read(
+                program, &read,
+            ));
+        }
     };
     // What:     `String::from_utf8_lossy(&bytes)` reads the bytes as text, putting a marker where a byte is not valid
     //           text; the first line is printed from it, so it has to be text, and a program's bytes need not be.
@@ -253,69 +279,167 @@ pub(super) fn the_what_to_do_when_the_kernel_found_nothing(program: &Path) -> St
     // const line = bufferToString(bytes); // replacement characters where bytes are not utf8
     // ```
     let first_line: String = String::from_utf8_lossy(&bytes).to_string();
-    // What:     `.starts_with("#!")` asks whether the line begins with the two characters a script's interpreter line
-    //           begins with.
-    // Why:      That pair is the whole difference between a script and a compiled program here.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (line.startsWith('#!')) return interpreter(theInterpreterTheLineNames(line));
-    // ```
     if first_line.starts_with("#!") {
-        // What:     `the_interpreter_the_line_names(&first_line)` is the path the line names, and `{interpreter}` writes it
-        //           into the sentence a person acts on.
-        // Why:      A person has to change that line or install that interpreter, so the sentence names the file that is
-        //           missing rather than the file that is there.
+        let interpreter: String = the_interpreter_the_line_names(&first_line);
+        // What:     `Path::new(&interpreter).try_exists()` asks the file system whether the script's interpreter stands,
+        //           and `Ok(false)` is the operating system saying it does not.
+        // Why:      When the interpreter stands too, nothing this check can see is missing,
+        //           and the caller says that everything stands.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return `the file exists and is executable, and the first line it holds names the interpreter ${interpreter}, ...`;
+        // if (existsSync(interpreter) === false) return interpreterSentence(interpreter); return undefined;
         // ```
-        let interpreter: String = the_interpreter_the_line_names(&first_line);
-        return format!(
-            "the file exists and is executable, and the first line it holds names the interpreter {interpreter}, which is not there: name an interpreter that is there on that line, or replace the file with a program this machine can run, then run the command again"
-        );
+        if matches!(Path::new(&interpreter).try_exists(), Ok(false)) {
+            return Some(format!(
+                "the file exists and is executable, and the first line it holds names the interpreter {interpreter}, which is not there: name an interpreter that is there on that line, or replace the file with a program this machine can run, then run the command again"
+            ));
+        }
+        return None;
     }
-    // What:     A file with no interpreter line is a compiled program, which the kernel starts through the loader written
-    //           inside it, so this sentence says the loader is what is missing.
-    // Why:      A loader that is not there answers the same `ENOENT` as an interpreter that is, and the repair is a build
-    //           for this machine or the loader the program was built against.
+    // What:     A file that is not a script and stands executable, from a working folder that stands.
+    // Why:      The kernel answered `No such file or directory` for a start, so a loader the compiled program was
+    //           built for is the file this reading cannot see; the sentence says so without naming a loader path
+    //           it never read, and names `file` as the command that shows that path.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return 'the file exists and is executable and is a compiled program, so the loader it was built to need is not there: ...';
+    // return compiledProgramSentence(program);
     // ```
-    return String::from(
-        "the file exists and is executable and is a compiled program, so the loader it was built to need is not there: use a build of the program made for this machine, or install the loader it was built against, then run the command again",
+    return Some(
+        the_what_to_do_when_a_compiled_program_stands_and_its_loader_may_be_missing(program),
     );
 }
 
 /// What:
-/// `pub(super) fn the_what_to_do_when_the_program_is_gone() -> String` is the repair for a chosen path nothing stands at
-/// any more:
+/// `fn the_working_folder() -> Option<PathBuf>` answers the folder this process stands in,
+/// even when that folder has gone.
+/// Why:
+/// The kernel's answer names no folder,
+/// and only `/proc/self/cwd` still holds the name of a working folder that was removed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theWorkingFolder(): string | undefined { try { return process.cwd(); } catch { return readlink('/proc/self/cwd').replace(/ \(deleted\)$/, ''); } }
+/// ```
+fn the_working_folder() -> Option<PathBuf> {
+    if let Ok(current) = std::env::current_dir() {
+        return Some(current);
+    }
+    let linked: PathBuf = fs::read_link("/proc/self/cwd").ok()?;
+    let text: String = linked.to_string_lossy().to_string();
+    return Some(match text.strip_suffix(" (deleted)") {
+        Some(stripped) => PathBuf::from(stripped),
+        None => linked,
+    });
+}
+
+/// What:
+/// `fn the_missing_working_folder() -> Option<PathBuf>` answers the working folder when it is not there.
+/// Why:
+/// `std::env::current_dir()` fails when the folder went,
+/// and that failure is the evidence the shell's `No such file or directory` means a missing working folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theMissingWorkingFolder(): string | undefined { if (currentDirWorks()) return undefined; return theWorkingFolder(); }
+/// ```
+fn the_missing_working_folder() -> Option<PathBuf> {
+    if std::env::current_dir().is_ok() {
+        return None;
+    }
+    return the_working_folder();
+}
+
+/// What:
+/// `pub(super) fn the_what_to_do_when_the_program_is_gone(program: &Path) -> String` is the repair for a chosen path
+/// nothing stands at any more:
 /// a program an install or an upgrade moved,
 /// or a folder on the way that is not there.
 /// Why:
 /// The lookup found the path a moment earlier,
-/// so the system's own answer is true and the repair is to run the command again or to put a program back.
+/// so the system's own answer is true and the repair names the program that went.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theWhatToDoWhenTheProgramIsGone(): string {
-///   return `the lookup found this path a moment ago, so the file, or a folder on the way to it, is not there any more: run the command again, and if this line comes back, install the real \`cargo\` again or put the folder that holds it before this one on PATH`;
+/// function theWhatToDoWhenTheProgramIsGone(program: string): string {
+///   return `the lookup found this path a moment ago, so the program ${program} is not there any more: run the command again, and if this line comes back, install the real \`cargo\` again or put the folder that holds it before this one on PATH`;
 /// }
 /// ```
-pub(super) fn the_what_to_do_when_the_program_is_gone() -> String {
-    // What:     The sentence names the two repairs that put a program back and says the command runs again; the path a
-    //           person looks at stands in the cause line above it.
-    // Why:      A person whose file went has two ways to get it back, and both are named.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return `the lookup found this path a moment ago, ...`;
-    // ```
+pub(super) fn the_what_to_do_when_the_program_is_gone(program: &Path) -> String {
     return format!(
-        "the lookup found this path a moment ago, so the file, or a folder on the way to it, is not there any more: run the command again, and if this line comes back, install the real `{SHADOWED_NAME}` again or put the folder that holds it before this one on PATH"
+        "the lookup found this path a moment ago, so the program {} is not there any more: run the command again, and if this line comes back, install the real `{SHADOWED_NAME}` again or put the folder that holds it before this one on PATH",
+        program.display()
+    );
+}
+
+/// What:
+/// `pub(super) fn the_what_to_do_when_the_working_folder_is_gone(cwd: &Path) -> String` is the repair for a start whose
+/// working folder is not there.
+/// Why:
+/// The kernel's `ENOENT` is the same for a missing working folder as for a missing program,
+/// and the sentence has to name the folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theWhatToDoWhenTheWorkingFolderIsGone(cwd: string): string {
+///   return `the working folder ${cwd} is not there, so the kernel could not start the program from it: run the command again from a folder that exists`;
+/// }
+/// ```
+pub(super) fn the_what_to_do_when_the_working_folder_is_gone(cwd: &Path) -> String {
+    return format!(
+        "the working folder {} is not there, so the kernel could not start the program from it: run the command again from a folder that exists",
+        cwd.display()
+    );
+}
+
+/// What:
+/// `pub(super) fn the_what_to_do_when_a_compiled_program_stands_and_its_loader_may_be_missing(program: &Path) -> String`
+/// is the repair for a compiled program that stands,
+/// from a working folder that stands,
+/// with the permission to run it.
+/// Why:
+/// The sentence says those three stand and that a loader the program was built for may be missing,
+/// and it names `file <program>` as the command that shows that loader,
+/// instead of naming a loader path this program never read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theWhatToDoWhenACompiledProgramStands(program: string): string {
+///   return `the program ${program}, the working folder ${cwd} and the permission to run the program are there, so a loader the program was built for may be missing: \`file ${program}\` names that loader`;
+/// }
+/// ```
+pub(super) fn the_what_to_do_when_a_compiled_program_stands_and_its_loader_may_be_missing(
+    program: &Path
+) -> String {
+    let cwd: PathBuf = the_working_folder().unwrap_or_default();
+    return format!(
+        "the program {}, the working folder {} and the permission to run the program are there, so a loader the program was built for may be missing: `file {}` names that loader",
+        program.display(),
+        cwd.display(),
+        program.display()
+    );
+}
+
+/// What:
+/// `pub(super) fn the_what_to_do_when_everything_stands(program: &Path) -> String` is the repair for a start whose
+/// program,
+/// interpreter and working folder all stand.
+/// Why:
+/// The sentence has to say that all three stand instead of naming a loader that is there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theWhatToDoWhenEverythingStands(program: string): string {
+///   return `the program ${program}, the loader it names, and the working folder ${cwd} all stand: read the system's answer in the line above`;
+/// }
+/// ```
+pub(super) fn the_what_to_do_when_everything_stands(program: &Path) -> String {
+    let cwd: PathBuf = the_working_folder().unwrap_or_default();
+    return format!(
+        "the program {}, the loader it names, and the working folder {} all stand: read the system's answer in the line above",
+        program.display(),
+        cwd.display()
     );
 }
 
@@ -355,7 +479,7 @@ pub(super) fn the_what_to_do_when_the_first_line_cannot_be_read(
         // case 'permission-denied': return `give the file a mode this account can read (\`chmod u+r\` on ${program}), ...`;
         // ```
         ErrorKind::PermissionDenied => format!(
-            "give the file a mode this account can read (`chmod u+r` on {}), then run the command again so that the line can name the interpreter or loader that is missing, or install the real `{SHADOWED_NAME}` again, which writes a whole new copy of the program into place",
+            "give the file a mode this account can read (`chmod u+r` on {}), then run the command again so that the line can name the interpreter that is missing, or say that a loader may be missing, or install the real `{SHADOWED_NAME}` again, which writes a whole new copy of the program into place",
             program.display()
         ),
         // What:     Every other read failure keeps the system's own words, which name what refused.
