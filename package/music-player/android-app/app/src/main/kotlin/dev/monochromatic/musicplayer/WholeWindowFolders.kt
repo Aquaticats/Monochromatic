@@ -111,7 +111,9 @@ internal fun wholeWindowFolders(
         window.state.currentFolder.setIfChanged(model.currentFolder.orEmpty())
         window.state.currentCell.setIfChanged(railCellContaining(model.sections, model.currentFolder))
         window.state.railCells.setIfChanged(slintRailCellsOf(model.sections))
-        window.state.togglePicker.f = { open -> if (open != pickerOpen) actions.onToggleFolderPicker() }
+        // The shared header sends false from its touch trigger and true from its key activation, so either press
+        // flips the host's picker as the hand-written header's callback does.
+        window.state.togglePicker.f = { _ -> actions.onToggleFolderPicker() }
         window.state.selectFolder.f = { folder -> actions.onSelectFolder(folder) }
         window.state.openFiles.f = { actions.onOpen() }
     }
