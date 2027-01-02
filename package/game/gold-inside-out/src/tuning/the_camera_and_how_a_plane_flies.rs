@@ -231,9 +231,9 @@ pub const EDGE: f32 = 55.0;
 /// Farthest from the middle at some height:
 /// the whole plane stays on the screen.
 pub fn edge(z: f32) -> f32 {
-    let z = z.clamp(0.0, CEILING);
+    let height = z.clamp(0.0, CEILING);
     let p = CAM_PITCH.to_radians();
-    let depth = behind(z) * p.cosine() + (CAM_HEIGHT - z) * p.sine();
+    let depth = behind(height) * p.cosine() + (CAM_HEIGHT - height) * p.sine();
     let half = depth * (CAM_FOV.to_radians() * 0.5).tangent();
     return (half * 0.95 - PLANE_SIZE * 0.94).min(EDGE)
 }

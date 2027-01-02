@@ -36,7 +36,7 @@ use super::*;
 /// function open(b: Uint8Array): [number, number, number, number][] { /* unpack the bit fields */ }
 /// ```
 fn open(b: &[u8]) -> [[u8; 4]; 16] {
-    let bits = u128::from_le_bytes(b.try_into().unwrap());
+    let bits = u128::from_le_bytes(b.try_into().expect("a squash block is sixteen bytes"));
     let outline = bits & 0x3f == 1 << 5;
     assert!(outline || bits & 0x7f == 1 << 6, "an unknown mode");
     let mut n = if outline { 8 } else { 7 };
@@ -46,7 +46,7 @@ fn open(b: &[u8]) -> [[u8; 4]; 16] {
         return v
     };
     let mut ends = [[0u32; 4]; 2];
-    let mix = |a: u32, b: u32, s: u32| return (((64 - s) * a + s * b + 32) >> 6) as u8;
+    let mix = |left: u32, right: u32, share: u32| return (((64 - share) * left + share * right + 32) >> 6) as u8;
     if outline {
         for k in 0..3 {
             for e in &mut ends {
@@ -100,7 +100,7 @@ fn flat_and_sloping_blocks_come_back() {
             return [20 + t * 9, 200 - t * 7, 60 + t * 2, 255]
         });
         for (a, b) in open(&block(&p)).iter().zip(&p) {
-            assert!(a.iter().zip(b).all(|(a, b)| return a.abs_diff(*b) <= 3), "{a:?} for {b:?}");
+            assert!(a.iter().zip(b).all(|(pixel, expected)| return pixel.abs_diff(*expected) <= 3), "{a:?} for {b:?}");
         }
     }
 }
@@ -119,15 +119,15 @@ fn flat_and_sloping_blocks_come_back() {
 #[test]
 fn slopes_come_back() {
     let v: [u8; 16] = std::array::from_fn(|i| return (40 + i % 4 * 9 + i / 4 * 13) as u8);
-    for v in [v, v.map(|v| return 255 - v), [7; 16]] {
-        let b = u64::from_le_bytes(slope(v));
+    for case in [v, v.map(|value| return 255 - value), [7; 16]] {
+        let b = u64::from_le_bytes(slope(case));
         let (a, z) = ((b & 255) as f32, (b >> 8 & 255) as f32);
-        for (i, was) in v.into_iter().enumerate() {
+        for (i, was) in case.into_iter().enumerate() {
             let k = b >> (16 + i * 3) & 7;
             let back = match k {
                 0 => a,
                 1 => z,
-                k => ((8 - k) as f32 * a + (k - 1) as f32 * z) / 7.0,
+                weight => ((8 - weight) as f32 * a + (weight - 1) as f32 * z) / 7.0,
             };
             assert!((back - was as f32).abs() <= (a - z) / 14.0 + 0.01, "{was} became {back}");
         }
@@ -162,17 +162,17 @@ fn a_sheet_keeps_its_looks() {
     /// import * as bevyImage from 'bevy/image';
     /// ```
     use bevy::image::*;
-    let sheet = std::fs::read("assets/pictures/colour_0.webp").unwrap();
-    let i = Image::from_buffer(&sheet, ImageType::Extension("webp"), CompressedImageFormats::NONE, true, ImageSampler::Default, Default::default()).unwrap();
-    let (w, px) = (i.width() as usize, i.data.unwrap());
+    let sheet = std::fs::read("assets/pictures/colour_0.webp").expect("the picture sheet assets/pictures/colour_0.webp ships with the game");
+    let image = Image::from_buffer(&sheet, ImageType::Extension("webp"), CompressedImageFormats::NONE, true, ImageSampler::Default, Default::default()).expect("the game ships colour_0.webp as a WebP picture Image reads");
+    let (w, px) = (image.width() as usize, image.data.unwrap());
     let t = std::time::Instant::now();
     let packed = squeeze(&px, w);
     println!("{} blocks in {:.0} ms", packed.len() / 16, t.elapsed().as_secs_f32() * 1000.0);
     assert_eq!(packed.len(), px.len() / 4);
     let (mut sum, mut n) = (0.0f64, 0.0f64);
-    for (k, b) in packed.chunks_exact(16).enumerate() {
+    for (k, block) in packed.as_chunks::<16>().0.iter().enumerate() {
         let (x, y) = (k % (w / 4) * 4, k / (w / 4) * 4);
-        for (i, q) in open(b).iter().enumerate() {
+        for (i, q) in open(block).iter().enumerate() {
             let at = ((y + i / 4) * w + x + i % 4) * 4;
             let was = &px[at..at + 4];
             let (a, b) = (was[3] as f64 / 255.0, q[3] as f64 / 255.0);
@@ -184,14 +184,14 @@ fn a_sheet_keeps_its_looks() {
     }
     if let Ok(f) = std::env::var("OUT") {
         let mut all = vec![0u8; px.len()];
-        for (k, b) in packed.chunks_exact(16).enumerate() {
+        for (k, block) in packed.as_chunks::<16>().0.iter().enumerate() {
             let (x, y) = (k % (w / 4) * 4, k / (w / 4) * 4);
-            for (i, q) in open(b).iter().enumerate() {
+            for (i, q) in open(block).iter().enumerate() {
                 let at = ((y + i / 4) * w + x + i % 4) * 4;
                 all[at..at + 4].copy_from_slice(q);
             }
         }
-        std::fs::write(f, all).unwrap();
+        std::fs::write(f, all).expect("OUT names a place this test can write the decoded sheet");
     }
     let db = 10.0 * (255.0f64 * 255.0 / (sum / n)).log10();
     println!("{db:.1} dB");

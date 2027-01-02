@@ -242,11 +242,11 @@ use super::size_to;
 fn shift(n: u32, grow: f32) -> Vec2 {
     let round = (16.0 * grow * grow).ceil() as u32;
     let part = |base: u32| {
-        let (mut n, mut f, mut r) = (n % round + 1, 1.0, 0.0);
-        while n > 0 {
+        let (mut remaining, mut f, mut r) = (n % round + 1, 1.0, 0.0);
+        while remaining > 0 {
             f /= base as f32;
-            r += f * (n % base) as f32;
-            n /= base;
+            r += f * (remaining % base) as f32;
+            remaining /= base;
         }
         return r - 0.5
     };

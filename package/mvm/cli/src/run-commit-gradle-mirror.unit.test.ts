@@ -72,20 +72,20 @@ async function initFolderAfterPreparation({
   const initFolder = join(home.path, gradleHome, 'init.d',);
   await mkdir(initFolder, { recursive: true, },);
   await writeFile(join(initFolder, 'mvm-maven-central-mirror.init.gradle.kts',), '// an earlier release wrote this\n',);
-  const { androidDigest, pins, } = await readToolchainPins({ root: REPO_ROOT, },);
+  const { pins, } = await readToolchainPins({ root: REPO_ROOT, },);
   const lines = await runCommitPreparationScriptOf({
-    androidDigest,
     needsAndroidSdk: true,
     needsWorkspace: false,
     pins,
     root: REPO_ROOT,
   },);
-  const marker = join(home.path, 'prepared-android-sdk',);
-  await writeFile(marker, `${androidDigest}\n`,);
+  const exportAt = lines.findIndex(function exportsJava(line,) {
+    return line.startsWith('export JAVA_HOME=',);
+  },);
+  expect(exportAt,).toBeGreaterThan(-1,);
   const androidLines = lines
-    .slice(lines.indexOf(`android_sdk_digest='${androidDigest}'`,),)
-    .join('\n',)
-    .replaceAll('/root/.mvm/prepared-android-sdk', marker,);
+    .slice(exportAt,)
+    .join('\n',);
   execFileSync(
     'sh',
     ['-eu', '-c', androidLines,],

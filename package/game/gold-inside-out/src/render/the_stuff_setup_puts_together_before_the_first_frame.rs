@@ -400,11 +400,11 @@ pub fn setup(
 ) {
     let packing = sprites::Packing::of(packs.map_or(CompressedImageFormats::NONE, |p| return p.0));
     // A phone whose chip reads no packed pictures gets them at half size.
-    let small = small.is_some() || cfg!(target_os = "android") && packing == sprites::Packing::None;
-    let (sheet, surface, cut) = sprites::load_sheets(small, packing);
-    info!("Pictures: {}, {packing:?} packing", if small { "half size" } else { "full size" });
+    let half_size = small.is_some() || cfg!(target_os = "android") && packing == sprites::Packing::None;
+    let (sheet, surface, cut) = sprites::load_sheets(half_size, packing);
+    info!("Pictures: {}, {packing:?} packing", if half_size { "half size" } else { "full size" });
     icons.fill(cut, &mut images);
-    let (sheet, surface) = (images.add(sheet), images.add(surface));
+    let (sheet_handle, surface_handle) = (images.add(sheet), images.add(surface));
     let quads = buffers.add(ShaderBuffer::from(vec![Quad::default(); 1]));
     let tex = make_textures(&mut images);
     let grain = images.add(grain::grain_image());
@@ -430,13 +430,13 @@ pub fn setup(
         id: tex.id.clone(),
         grain: grain.clone(),
         buildings: buildings.clone(),
-        sheet: sheet.clone(),
+        sheet: sheet_handle.clone(),
         marks: marks.clone(),
     };
     // Nothing there yet.
     let mut none = || return images.add(sprites::array_image(vec![0; 4], 1, 1, 1, TextureFormat::Rgba8Unorm));
     let (big, big_faces, big_glow, big_depth, closeups) = (none(), none(), none(), none(), buffers.add(ShaderBuffer::from(vec![UVec2::ZERO; 1])));
-    let pic = pics.add(SpriteMaterial { scene: SceneU::default(), shade_a: tex.shade[0].clone(), shade_b: tex.shade[1].clone(), grain, marks, sheet, surface, quads: quads.clone(), big, big_faces, big_glow, big_depth, closeups });
+    let pic = pics.add(SpriteMaterial { scene: SceneU::default(), shade_a: tex.shade[0].clone(), shade_b: tex.shade[1].clone(), grain, marks, sheet: sheet_handle, surface: surface_handle, quads: quads.clone(), big, big_faces, big_glow, big_depth, closeups });
     sprites::spawn(&mut commands, meshes.add(sprites::quad_mesh()), pic.clone());
     let quad = meshes.add(Rectangle::default());
     let land = lands.add(LandMaterial { land: held[1].clone() });

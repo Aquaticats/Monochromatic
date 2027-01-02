@@ -29,6 +29,10 @@ const CARRIED_NEEDS = [
     'the Android SDK and Java',
   ],
   [
+    'androidNdk',
+    'the Android NDK',
+  ],
+  [
     'java',
     'Java',
   ],
@@ -53,7 +57,7 @@ const CARRIED_NEEDS = [
 /**
  How the sentence says to add a need.
  */
-const ADD_NEED_HINT = 'Add missing needs with --needs rust, npm, android, pinned-tools, java, windows-target, qml, desktop or a package folder';
+const ADD_NEED_HINT = 'Add missing needs with --needs rust, npm, android, android-ndk, pinned-tools, java, windows-target, qml, desktop or a package folder';
 
 /**
  Lines that say what the machine will carry for the command and why.
@@ -64,7 +68,7 @@ const ADD_NEED_HINT = 'Add missing needs with --needs rust, npm, android, pinned
 
  @example
  ```ts
- linesOfMachineCarries({ lockRoot: '/work', needsAndroidSdk: true, needsCCompiler: false, needsDesktop: false, needsJava: false, needsQmlRuntime: false, needsToolchain: true, needsWindowsTarget: false, needsWorkspace: false, reasons: { android: ['gradlew'], desktop: [], java: [], npm: [], pinnedTools: [], qml: [], rust: [], windowsTarget: [] } });
+ linesOfMachineCarries({ lockRoot: '/work', needsAndroidNdk: false, needsAndroidSdk: true, needsCCompiler: false, needsDesktop: false, needsJava: false, needsQmlRuntime: false, needsToolchain: true, needsWindowsTarget: false, needsWorkspace: false, reasons: { android: ['gradlew'], androidNdk: [], desktop: [], java: [], npm: [], pinnedTools: [], qml: [], rust: [], windowsTarget: [] } });
  // ['this machine will carry the Android SDK and Java (asked for by gradlew). ...']
  ```
  */

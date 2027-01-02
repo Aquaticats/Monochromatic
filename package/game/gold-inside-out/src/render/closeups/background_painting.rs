@@ -77,18 +77,18 @@ pub(super) fn work(bench: &Bench) {
     }
     let all = bake::models::all();
     loop {
-        let mut jobs = bench.jobs.lock().unwrap();
+        let mut jobs = bench.jobs.lock().expect("the close-up job queue lock is only held while taking or adding a job");
         let (view, side) = loop {
             if jobs.1 {
                 return;
             }
             match jobs.0.pop() {
                 Some(j) => break j,
-                None => jobs = bench.more.wait(jobs).unwrap(),
+                None => jobs = bench.more.wait(jobs).expect("the close-up job queue lock is only held while taking or adding a job"),
             }
         };
         drop(jobs);
         let made = make(&all, view, side);
-        bench.done.lock().unwrap().push(made);
+        bench.done.lock().expect("the finished close-up queue lock is only held while adding a picture").push(made);
     }
 }

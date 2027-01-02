@@ -4,9 +4,17 @@
 //! and hands every connection to the tungstenite-backed connection thread,
 //! which refuses a wrong path with `404`,
 //! refuses any `Origin` header with `403`,
+//! refuses an ending session or one whose compositor does not take it with `503`,
 //! and then moves complete messages and queued answers through the existing `AtDriverEvent`
 //! and `Outbound` boundary.
 
+/// The tungstenite-backed connection handshake,
+/// refusal,
+/// and message loop.
+use super::websocket_connection::{
+    refuse_connection,
+    serve_connection,
+};
 /// The lazy error helper avoids a closure for the bind failure.
 use crate::lazy_error_text::with_message;
 /// Error context and the result channel.
@@ -14,14 +22,25 @@ use anyhow::{
     Context,
     Result,
 };
-/// The local bind address type and listening socket.
+/// The calloop channel sender that carries connection events to the main thread.
+use smithay::reexports::calloop::channel::Sender as CalloopSender;
+/// The file type used for the reserved descriptor.
+use std::fs::File;
+/// The error kind used to tell a nonblocking accept from a failure.
+use std::io::ErrorKind;
+/// The local bind address type,
+/// shutdown mode,
+/// and loopback listener type.
 use std::net::{
     Ipv4Addr,
+    Shutdown,
     TcpListener,
 };
+/// The owned file descriptor type held in reserve.
+use std::os::fd::OwnedFd;
 /// The bounded channel between the main thread and one connection's writer thread.
 use std::sync::mpsc::SyncSender;
-/// The atomic stop flag and its ordering.
+/// The atomic stop and ending flags and their ordering.
 use std::sync::{
     Arc,
     atomic::{
@@ -31,15 +50,8 @@ use std::sync::{
 };
 /// The duration for accept retry pauses and thread names.
 use std::time::Duration;
-
 /// Logging for listener and connection spawn failures.
 use tracing::warn;
-
-/// The calloop channel sender that carries connection events to the main thread.
-use smithay::reexports::calloop::channel::Sender as CalloopSender;
-
-/// The tungstenite-backed connection handshake and message loop.
-use super::websocket_connection::serve_connection;
 
 /// One message the main thread sends to a connection's writer thread.
 ///
@@ -96,12 +108,14 @@ pub enum Outbound {
 /// ```
 #[derive(Debug)]
 pub enum AtDriverEvent {
-    /// A WebSocket upgrade completed.
+    /// A WebSocket upgrade is waiting for the compositor to take the connection.
     Connected {
         /// Unique number of this connection.
         connection: u64,
         /// Queue to the connection's writer thread.
         outbound: SyncSender<Outbound>,
+        /// One-shot signal the compositor sends after it records the connection.
+        acknowledged: SyncSender<()>,
     },
     /// A connection ended.
     Closed {
@@ -138,11 +152,12 @@ const ACCEPT_RETRY_PAUSE: Duration = Duration::from_millis(10);
 /// Binds the loopback listener and spawns the accept thread.
 ///
 /// What:
-///      `pub fn spawn_listener(listener, secret, events, stop) -> Result<()>`.
+///      `pub fn spawn_listener(listener, secret, events, stop, ending) -> Result<()>`.
 ///  The listener arrives already bound to `127.0.0.1:port`;
 ///  this sets it nonblocking and spawns the thread.
 /// Why:
-///      Binding synchronously lets startup report a busy port before the compositor runs.
+///      Binding synchronously lets startup report a busy port before the compositor runs,
+///  and the shared ending flag lets a quitting session refuse new clients with an HTTP answer.
 ///
 /// # Errors
 ///
@@ -150,7 +165,7 @@ const ACCEPT_RETRY_PAUSE: Duration = Duration::from_millis(10);
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function spawnListener(listener: TcpListener, secret: string, events: ChannelSender, stop: AtomicBoolean): void {
+/// function spawnListener(listener: TcpListener, secret: string, events: ChannelSender, stop: AtomicBoolean, ending: AtomicBoolean): void {
 ///   listener.setBlocking(false); spawn(acceptLoop, ...);
 /// }
 /// ```
@@ -159,29 +174,35 @@ pub fn spawn_listener(
     secret: String,
     events: CalloopSender<AtDriverEvent>,
     stop: Arc<AtomicBool>,
+    ending: Arc<AtomicBool>,
 ) -> Result<()> {
     listener
         .set_nonblocking(true)
         .context("setting the AT Driver listener nonblocking")?;
     std::thread::Builder::new()
         .name("nws-at-driver".to_string())
-        .spawn(move || accept_loop(listener, secret, events, stop))
+        .spawn(move || accept_loop(listener, secret, events, stop, ending))
         .context("spawning the AT Driver listener thread")?;
     return Ok(());
 }
 
-/// Runs the listener loop until the session sets the stop flag.
+/// Runs the listener loop until the session drops its endpoint.
 ///
 /// What:
-///      `fn accept_loop(listener, secret, events, stop)`.
+///      `fn accept_loop(listener, secret, events, stop, ending)`.
 /// Why:
 ///      One background thread accepts every loopback connection,
-///  and starts its tungstenite owner thread.
+///  starts its tungstenite owner thread,
+///  and answers a client it cannot hand to a thread with an HTTP refusal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function acceptLoop(listener, secret, events, stop) {
-///   while (!stop.get()) { try { const client = listener.accept(); spawnConnection(client, ...); } catch { sleep(10); } }
+/// function acceptLoop(listener, secret, events, stop, ending) {
+///   let reserve = openReserve();
+///   while (!stop.get()) {
+///     try { const client = listener.accept(); spawnConnectionOrRefuse(client, ...); }
+///     catch (error) { if (isNoFileLeft(error)) refuseWhenNoFileIsLeft(...); else sleep(10); }
+///   }
 /// }
 /// ```
 fn accept_loop(
@@ -189,30 +210,152 @@ fn accept_loop(
     secret: String,
     events: CalloopSender<AtDriverEvent>,
     stop: Arc<AtomicBool>,
+    ending: Arc<AtomicBool>,
 ) {
     let mut next_connection: u64 = 1;
+    let mut reserve: Option<OwnedFd> = open_reserve();
     while !stop.load(Ordering::Relaxed) {
         match listener.accept() {
             Ok((stream, _address)) => {
+                if reserve.is_none() {
+                    reserve = open_reserve();
+                }
                 let connection = next_connection;
                 next_connection = next_connection.wrapping_add(1);
+                let shared_stream = Arc::new(stream);
+                let thread_stream = Arc::clone(&shared_stream);
                 let connection_secret = secret.clone();
                 let connection_events = events.clone();
+                let connection_ending = Arc::clone(&ending);
                 let spawn = std::thread::Builder::new()
                     .name(format!("nws-at-driver-{connection}"))
                     .spawn(move || {
-                        serve_connection(stream, connection_secret, connection, connection_events)
+                        serve_connection(
+                            thread_stream,
+                            connection_secret,
+                            connection,
+                            connection_events,
+                            connection_ending,
+                        )
                     });
                 if let Err(spawn_error) = spawn {
                     warn!("failed to spawn an AT Driver connection thread: {spawn_error}");
+                    refuse_connection(
+                        &shared_stream,
+                        &secret,
+                        &ending,
+                        "the AT Driver endpoint has no further thread for a new client",
+                    );
                 }
             }
-            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+            Err(error) if matches!(error.raw_os_error(), Some(libc::EMFILE | libc::ENFILE)) => {
+                refuse_when_no_file_is_left(&listener, &mut reserve, &secret, &ending);
+            }
+            Err(error) if error.kind() == ErrorKind::WouldBlock => {
                 std::thread::sleep(ACCEPT_RETRY_PAUSE);
             }
-            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(error) if error.kind() == ErrorKind::Interrupted => {}
             Err(error) => {
                 warn!("AT Driver listener accept failed: {error}; retrying");
+                std::thread::sleep(ACCEPT_RETRY_PAUSE);
+            }
+        }
+    }
+}
+
+/// Opens one descriptor held in reserve for the file-full state.
+///
+/// What:
+///      `fn open_reserve() -> Option<OwnedFd>`.
+/// Why:
+///      Closing this descriptor frees one slot so an accept can take a waiting client and refuse it.
+///  `OwnedFd` closes it on drop and is the sibling of a bare raw descriptor that would leak.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const openReserve = () => { try { return open('/dev/null'); } catch (error) { warn(error); return undefined; } };
+/// ```
+fn open_reserve() -> Option<OwnedFd> {
+    match File::open("/dev/null") {
+        Ok(file) => return Some(file.into()),
+        Err(error) => {
+            warn!("opening the AT Driver reserved descriptor failed: {error}");
+            return None;
+        }
+    }
+}
+
+/// Frees the reserved descriptor to accept one client and tell it no descriptor is left.
+///
+/// What:
+///      `fn refuse_when_no_file_is_left(listener, reserve, secret, ending)`.
+///  Closes the reserve,
+///  accepts one waiting client,
+///  reads its request and writes the HTTP refusal,
+///  and keeps that client's descriptor as the next reserve instead of closing and reopening one.
+/// Why:
+///      At the open-file limit accept fails;
+///  keeping the refused stream's slot as the reserve avoids a window where another thread takes
+///  the freed slot before the reserve is opened again.
+///  Once the reserve is lost,
+///  this keeps asking for another one instead of ending the door.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function refuseWhenNoFileIsLeft(listener, reserve, secret, ending) {
+///   if (!reserve) reserve = openReserve();
+///   if (!reserve) { sleep(10); return; }
+///   close(reserve);
+///   const client = listener.accept();
+///   refuseConnection(client, secret, ending, "no file descriptor left");
+///   reserve = keepDescriptor(client);
+/// }
+/// ```
+fn refuse_when_no_file_is_left(
+    listener: &TcpListener,
+    reserve: &mut Option<OwnedFd>,
+    secret: &str,
+    ending: &Arc<AtomicBool>,
+) {
+    if reserve.is_none() {
+        *reserve = open_reserve();
+    }
+    let Some(held) = reserve.take() else {
+        warn!("AT Driver has no open file left and no reserved one; asking again after a pause");
+        std::thread::sleep(ACCEPT_RETRY_PAUSE);
+        return;
+    };
+    drop(held);
+    match listener.accept() {
+        Ok((accepted_stream, _address)) => {
+            let shared_stream = Arc::new(accepted_stream);
+            refuse_connection(
+                &shared_stream,
+                secret,
+                ending,
+                "the AT Driver endpoint has no open file left for another client",
+            );
+            match Arc::try_unwrap(shared_stream) {
+                Ok(stream) => {
+                    let _ = stream.shutdown(Shutdown::Both);
+                    *reserve = Some(stream.into());
+                }
+                Err(shared) => {
+                    let _ = shared.shutdown(Shutdown::Both);
+                    *reserve = open_reserve();
+                }
+            }
+        }
+        Err(error) if error.kind() == ErrorKind::WouldBlock => {
+            *reserve = open_reserve();
+            if reserve.is_none() {
+                std::thread::sleep(ACCEPT_RETRY_PAUSE);
+            }
+        }
+        Err(error) => {
+            warn!("AT Driver accept failed while no file descriptor was left: {error}");
+            *reserve = open_reserve();
+            if reserve.is_none() {
                 std::thread::sleep(ACCEPT_RETRY_PAUSE);
             }
         }

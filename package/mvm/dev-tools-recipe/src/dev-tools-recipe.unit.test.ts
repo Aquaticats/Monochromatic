@@ -34,7 +34,13 @@ import {
 import {
   CARGO_SHADOW_SOURCE_FOLDERS,
   DEV_TOOLS_CACHYOS_PACKAGES,
+  DEV_TOOLS_DOWNLOAD_PATH,
   DEV_TOOLS_PACKAGES,
+  ORCA_ARCHIVE_SHA256,
+  ORCA_ARCHIVE_URL,
+  ORCA_INSTALL_PREFIX,
+  ORCA_MAJOR,
+  ORCA_RELEASE,
   devToolsPinsOf,
   devToolsRecipeOf,
 } from '../dist/final/node/index.mjs';
@@ -149,6 +155,10 @@ async function rootWithFixedLock(): Promise<string> {
       'cargo:dylint-link': {
         artifacts: {},
         version: '6.8.0',
+      },
+      'cargo:cargo-ndk': {
+        artifacts: {},
+        version: '4.1.2',
       },
       'ripgrep': {
         artifacts: {
@@ -686,6 +696,39 @@ await describe({
         for (const release of [pins.node, pins.pnpm, pins.pants, pins.linter, pins.gitPolicyCli, pins.nextest, pins.cargoShadow, pins.podman, pins.pwsh, pins.age, pins.fileEnforcer, pins.cargoBinstall, pins.sops, pins.ripgrep, pins.git, pins.gitLfs, pins.rustupInit,]) {
           expect(script,).toContain(`printf '%s  %s\\n' ${release.sha256} `,);
         }
+      },
+    },),
+    it({
+      name: 'installs the pinned Orca release under the install prefix only for the desktop need, after proving the Orca on PATH is older',
+      fn: async () => {
+        /**
+         Recipe script that prepares no desktop.
+         */
+        const without = await devToolsRecipeOf({ root: REPO_ROOT, },);
+        /**
+         Recipe script that asks for the desktop need.
+         */
+        const withDesktop = await devToolsRecipeOf({ needs: ['desktop',], root: REPO_ROOT, },);
+        expect(without.script,).not.toContain(ORCA_ARCHIVE_URL,);
+        expect(without.script,).not.toContain(ORCA_ARCHIVE_SHA256,);
+        expect(without.script,).not.toContain("dev_tools_has 'orca'",);
+        expect(withDesktop.script,).toContain(`curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_DOWNLOAD_PATH} ${ORCA_ARCHIVE_URL}`,);
+        expect(withDesktop.script,).toContain(`printf '%s  %s\\n' ${ORCA_ARCHIVE_SHA256} ${DEV_TOOLS_DOWNLOAD_PATH} | sha256sum --check --strict -`,);
+        expect(withDesktop.script,).toContain(`meson setup /root/orca-build /root/orca-${ORCA_RELEASE} --prefix=${ORCA_INSTALL_PREFIX} -Dmathcat=false`,);
+        expect(withDesktop.script,).toContain('meson compile -C /root/orca-build',);
+        expect(withDesktop.script,).toContain('meson install --no-rebuild -C /root/orca-build',);
+        expect(withDesktop.script,).toContain(`dev_tools_has 'orca' '${ORCA_RELEASE}:`,);
+        expect(withDesktop.script,).toContain(`'orca=${ORCA_RELEASE}:`,);
+        /**
+         Version check standing before the download.
+         */
+        const guard = String.raw`if test "$(printf '%s\n%s\n' '${ORCA_RELEASE}' "$orca_version" | sort --version-sort | head --lines=1)" != '${ORCA_RELEASE}'; then`;
+        expect(withDesktop.script,).toContain(guard,);
+        /**
+         Where the version check standing before the download begins.
+         */
+        const guardAt = withDesktop.script.indexOf(guard,);
+        expect(guardAt,).toBeLessThan(withDesktop.script.indexOf(ORCA_ARCHIVE_URL,),);
       },
     },),
     it({

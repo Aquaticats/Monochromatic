@@ -17,6 +17,11 @@
 //! ```ts
 //! // Materials and shader handles for the ground, steady blend and completed land passes.
 //! ```
+// The libraries behind these derives write code that stands, for the compiler, at the place of our own lines:
+// doc/troubleshooting/bevy-derives-for-shader-records-trip-two-clippy-rules.md.
+// Renaming a field only moves the finding, so this file holds nothing but such records.
+#![expect(clippy::shadow_reuse, reason = "ShaderType generates one `let` of the same name for each field and gives it the field's place")]
+#![expect(clippy::disallowed_methods, reason = "AsBindGroup generates `buffer.write(...).unwrap()` and gives it the place of the derive")]
 
 /// What:
 ///     `use bevy::prelude::*;` brings Bevy's common names into scope,

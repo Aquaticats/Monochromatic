@@ -9,22 +9,24 @@
  publishes `org.gnome.Orca.Service` and there spoke the two apart
  (`doc/troubleshooting/orca-50-has-no-orca1-dbus-service.md`). So the released source of Orca 51 is built with meson,
  as its `README.md` says, against the runner's own libraries, and installed under `/usr/local`, whose `bin` comes before
- `/usr/bin` on `PATH` and which the sandbox Orca runs in can read. The archive is checked against the checksums file
- GNOME publishes beside it.
+ `/usr/bin` on `PATH` and which the sandbox Orca runs in can read. The archive is checked against the digest the
+ dev-tools recipe pins for it.
 
  A runner or a developer machine whose Orca is already 51 or newer gets nothing built. Outside GitHub Actions the program
  refuses to build, because the install writes system folders with `sudo`.
 
- Imports only `node:` modules and sibling files that do, because the job runs it with no dependencies of its own.
+ The release's version, address and digest come from the dev-tools recipe's one pin, so the image recipe and this step
+ install the same archive. Imports only `node:` modules and sibling files that do, because the job runs it with no
+ dependencies of its own.
 
  @module
  */
 
 import {
   mkdtemp,
-  readFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+
 
 import {
   failWith,
@@ -34,6 +36,7 @@ import {
   runStep,
   say,
 } from './github-actions-step-support.ts';
+import { orcaRelease, } from './orca-release-of-the-dev-tools-recipe.ts';
 import {
   checkSha256,
   download,
@@ -42,30 +45,24 @@ import {
 //region Constants
 
 /**
- The oldest Orca the compositor's control commands and tests work with.
+ Words `orca --version` starts its line with, before the version.
  */
-const ORCA_MAJOR = 51;
+const VERSION_LINE_START = 'Orca version ';
 
 /**
- The release that is built: the version the package is developed and tested with (`orca --version` on the developer
- machine). Move it when that machine's Orca moves.
+ Major version of Orca the compositor's control commands and tests need.
  */
-const ORCA_VERSION = '51.2';
+const ORCA_MAJOR: number = orcaRelease.major;
 
 /**
- Where GNOME publishes the releases of Orca 51.
+ Release that is built: the one version the dev-tools recipe pins.
  */
-const ORCA_RELEASES = `https://download.gnome.org/sources/orca/${String(ORCA_MAJOR,)}`;
+const ORCA_RELEASE: string = orcaRelease.release;
 
 /**
  Folder the built Orca is installed under.
  */
 const INSTALL_PREFIX = '/usr/local';
-
-/**
- Words `orca --version` starts its line with, before the version.
- */
-const VERSION_LINE_START = 'Orca version ';
 
 //endregion Constants
 
@@ -157,41 +154,16 @@ async function buildAndInstall(): Promise<void> {
   /**
    Name of the release's archive.
    */
-  const archive = `orca-${ORCA_VERSION}.tar.xz`;
-  /**
-   Name of the release's checksums file.
-   */
-  const sums = `orca-${ORCA_VERSION}.sha256sum`;
+  const archive = `orca-${ORCA_RELEASE}.tar.xz`;
   await download({
-    url: `${ORCA_RELEASES}/${archive}`,
+    url: orcaRelease.url,
     output: join(
       work,
       archive,
     ),
   },);
-  await download({
-    url: `${ORCA_RELEASES}/${sums}`,
-    output: join(
-      work,
-      sums,
-    ),
-  },);
-  /**
-   The text of the checksums file.
-   */
-  const sumsText = await readFile(
-    join(
-      work,
-      sums,
-    ),
-    'utf8',
-  );
-  // An empty list makes `sha256sum` fail, so a checksums file that does not name the archive stops the step.
   await checkSha256({
-    lines: sumsText.split('\n',)
-      .filter(function namesArchive(line: string,): boolean {
-        return line.endsWith(`  ${archive}`,);
-      },),
+    lines: [`${orcaRelease.sha256}  ${archive}`,],
     cwd: work,
   },);
   await runProgramOrEnd({
@@ -219,7 +191,7 @@ async function buildAndInstall(): Promise<void> {
       build,
       join(
         work,
-        `orca-${ORCA_VERSION}`,
+        `orca-${ORCA_RELEASE}`,
       ),
       `--prefix=${INSTALL_PREFIX}`,
       '-Dmathcat=false',
@@ -252,7 +224,7 @@ async function buildAndInstall(): Promise<void> {
   const installed = await installedOrcaMajor();
   if (installed < ORCA_MAJOR) {
     failWith({
-      message: `::error::Orca ${ORCA_VERSION} was installed under ${INSTALL_PREFIX}, and still ${whatIsInstalled(installed,)}. Put ${INSTALL_PREFIX}/bin before every other folder that holds an orca.`,
+      message: `::error::Orca ${ORCA_RELEASE} was installed under ${INSTALL_PREFIX}, and still ${whatIsInstalled(installed,)}. Put ${INSTALL_PREFIX}/bin before every other folder that holds an orca.`,
       status: 1,
     },);
   }
@@ -287,7 +259,7 @@ async function installOrca(): Promise<void> {
       status: 1,
     },);
   }
-  say(`Building Orca ${ORCA_VERSION}: ${whatIsInstalled(major,)}.`,);
+  say(`Building Orca ${ORCA_RELEASE}: ${whatIsInstalled(major,)}.`,);
   await buildAndInstall();
 }
 
