@@ -445,6 +445,82 @@ The unit test `the sandbox profile denies removing or renaming the home and work
 was red before the `file-write-unlink file-write-create` line
 (expected -1 to be above 7) and green after it.
 
+#### 2. Two jobs at once
+
+Two just-in-time runner configurations were minted on this computer with
+`gh api --method POST repos/<owner>/mac-job-ways-trial/actions/runners/generate-jitconfig`
+(names `trial-job-a` with labels `self-hosted, mac-job-user-a` and `trial-job-b`
+with `self-hosted, mac-job-user-b`),
+each 4,097 bytes;
+no token was printed.
+They were pushed into `runner-one/jitconfig` and `runner-two/jitconfig`
+in the job user's work folder and the two runners were started as the job user under the profile at 2027-01-02T05:00:47Z:
+
+```text
+# in the guest, as root starting the job user
+sudo -u ghjob sh start-runner.sh /Volumes/MacData/job-users/ghjob/work/runner-one /var/db/macos-job-users/ghjob/job-user.sb
+sudo -u ghjob sh start-runner.sh /Volumes/MacData/job-users/ghjob/work/runner-two /var/db/macos-job-users/ghjob/job-user.sb
+```
+
+Each `runner.log` then printed:
+
+```text
+√ Connected to GitHub
+
+Current runner version: '2.339.1'
+2027-01-02 05:00:47Z: Listening for Jobs
+```
+
+On this computer two workflow runs of `job-on-a-mac.yml` were dispatched at 05:00:57Z and 05:01:00Z
+with `-f runner-label=mac-job-user-a -f probe-mode=normal` and the same with `mac-job-user-b`:
+
+```text
+# on this computer
+gh workflow run job-on-a-mac.yml --repo <owner>/mac-job-ways-trial -f runner-label=mac-job-user-a -f probe-mode=normal
+gh workflow run job-on-a-mac.yml --repo <owner>/mac-job-ways-trial -f runner-label=mac-job-user-b -f probe-mode=normal
+```
+
+`gh run list --workflow job-on-a-mac.yml` and the jobs API printed:
+
+```text
+53251451514 completed success 2027-01-02T05:00:58Z 2027-01-02T05:01:31Z
+trial-job-a job completed success 2027-01-02T05:01:02Z 2027-01-02T05:01:30Z
+53251455157 completed success 2027-01-02T05:01:00Z 2027-01-02T05:01:32Z
+trial-job-b job completed success 2027-01-02T05:01:03Z 2027-01-02T05:01:31Z
+```
+
+The two job intervals overlap from 05:01:03Z to 05:01:30Z.
+The job logs printed:
+
+```text
+# runner-one, run 53251451514
+disk image success 2027-01-02T05:01:10Z 2027-01-02T05:01:26Z
+created: /Volumes/MacData/job-users/ghjob/work/runner-one/_work/mac-job-ways-trial/mac-job-ways-trial/trial.dmg
+-rw-r--r--@ 1 ghjob  ghjob  17004 Jan  1 21:01 trial.dmg
+
+# runner-two, run 53251455157
+disk image success 2027-01-02T05:01:11Z 2027-01-02T05:01:27Z
+created: /Volumes/MacData/job-users/ghjob/work/runner-two/_work/mac-job-ways-trial/mac-job-ways-trial/trial.dmg
+-rw-r--r--@ 1 ghjob  ghjob  17003 Jan  1 21:01 trial.dmg
+```
+
+The `compiler` step again had conclusion `success` beside `compile-exit 1`
+and `xcode-select: error: Unable to get active developer directory`
+in its log,
+because the workflow marks that step `continue-on-error`.
+Both runner logs ended:
+
+```text
+2027-01-02 05:01:30Z: Job job completed with result: Succeeded
+√ Removed .credentials
+√ Removed .runner
+Runner listener exit with 0 return code, stop the service, no retry needed.
+Exiting runner...
+```
+
+After both jobs `gh api repos/<owner>/mac-job-ways-trial/actions/runners` answered
+`{"runners":[],"total_count":0}`.
+
 ### What was not tried
 
 - A full runner job under the sandbox profile was not run;
