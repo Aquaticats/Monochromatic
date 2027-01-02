@@ -443,3 +443,8 @@ impl Listener {
         return outcome;
     }
 }
+
+/// The tests of the listening server stand beside it.
+#[cfg(test)]
+#[path = "connection_listener_on_unix_tests.rs"]
+mod connection_listener_on_unix_tests;
