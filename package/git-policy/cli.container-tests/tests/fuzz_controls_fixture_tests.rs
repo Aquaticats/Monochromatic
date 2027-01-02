@@ -27,7 +27,7 @@ mod recorded_wrapper_crates;
 /// ```ts
 /// import { declareWaitsLogsAndChecksumsCrate } from './fuzz-controls-planted-fixture-crates';
 /// ```
-#[path = "fuzz_controls_planted_fixture_crates.rs"]
+#[path = "fuzz_controls_cases/fuzz_controls_planted_fixture_crates.rs"]
 mod fuzz_controls_planted_fixture_crates;
 
 /// What:

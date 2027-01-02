@@ -16,6 +16,16 @@ export {
   type CargoShadowRelease,
 } from './dev-tools-recipe-cargo-shadow.ts';
 export {
+  androidBuildToolsVersionOf,
+  type DevToolsAndroidPins,
+  androidCommandLineToolsBinOf,
+  androidEnvironmentLinesOf,
+  androidHomeOf,
+  androidSdkRootOf,
+  devToolsAndroidLinesOf,
+  javaHomeOf,
+} from './dev-tools-recipe-android.ts';
+export {
   gitCompiledLinesOf,
 } from './dev-tools-recipe-compiled-lines.ts';
 export { compiledProgramBuildLinesOf, } from './dev-tools-recipe-compiled-program-build-lines.ts';
@@ -46,6 +56,7 @@ export {
   DEV_TOOLS_AGE_DIR,
   DEV_TOOLS_BIN_DIR,
   DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR,
+  DEV_TOOLS_CARGO_NDK_DIR,
   DEV_TOOLS_CARGO_SHADOW_BIN_DIR,
   DEV_TOOLS_CARGO_SHADOW_BINARY,
   DEV_TOOLS_CARGO_SHADOW_DIR,

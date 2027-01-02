@@ -335,6 +335,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "connection-between-a-client-and-its-server"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "rustix",
+ "sha2",
+]
+
+[[package]]
 name = "const-oid"
 version = "0.10.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1610,6 +1619,7 @@ version = "0.1.0-alpha.1"
 name = "monochromatic-server-life"
 version = "0.1.0-alpha.1"
 dependencies = [
+ "connection-between-a-client-and-its-server",
  "libc",
  "monochromatic-starting-and-watching-programs",
 ]

@@ -25,6 +25,7 @@ export {
   plainUbuntuSpec,
 } from './dev-tools-image.ts';
 export { withVirtualizationTools, } from './dev-tools-virtualization.ts';
+export { ensureTemplateAt, } from './template.ts';
 export {
   CARGO_SHADOW_SOURCE_FOLDERS,
   cargoShadowBuildFromMainLinesOf,
@@ -66,8 +67,11 @@ export {
 export { machineTracesRemovalScript, } from '@monochromatic-dev/mvm-machine-traces/ts/machine-traces-removal.ts';
 export {
   COMPILED_PROGRAM_BUILDER_ENV,
+  COMPILED_PROGRAM_BUILD_LOG_PATH,
+  COMPILED_PROGRAM_BUILD_TIMEOUT_ENV,
   COMPILED_PROGRAM_OLDER_KEEP_MS,
   buildOnRentedMachine,
+  compiledProgramBuildTimeoutMs,
   compiledBaseOfCachyosFileName,
   compiledBaseOfCachyosImage,
   compiledProgramBuildImageOf,

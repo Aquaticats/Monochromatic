@@ -156,6 +156,10 @@ async function rootWithFixedLock(): Promise<string> {
         artifacts: {},
         version: '6.8.0',
       },
+      'cargo:cargo-ndk': {
+        artifacts: {},
+        version: '4.1.2',
+      },
       'ripgrep': {
         artifacts: {
           'linux-x64': {

@@ -77,7 +77,7 @@ export function gcloudCreateWishOf({
   readonly diskName: string;
   readonly option: GcloudCreateOption;
   readonly request: RunCommitCreateRequest;
-  readonly setup: Pick<GcloudRunCommitSetup, 'fullName' | 'hostMark' | 'project' | 'publicKey' | 'route'>;
+  readonly setup: Pick<GcloudRunCommitSetup, 'fullName' | 'hostMark' | 'project' | 'publicKey'>;
   readonly usesKept: boolean;
 },): GcloudCreateWish {
   return {
