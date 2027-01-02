@@ -40,6 +40,14 @@ export const PANTS_RAN_NOTHING = 'No codegen files/targets matched';
 const COMPILER_WROTE_MARK = 'TSFILE: ';
 
 /**
+ The line Pants prints when it retries a workspace adhoc process because the filesystem changed while it ran. The
+ wording is Pants' own (`graph/src/lib.rs` of the Pants 2.34.0 that `pants.toml` pins): a type check whose workspace
+ step Pants retried this way and completed without a compiler line still ran the compiler, on the accepted attempt
+ against the build information the first attempt wrote, so the silent run passes.
+ */
+const PANTS_RETRIED_WORKSPACE_MARK = 'Filesystem changed during run: retrying `@rule(pants.core.util_rules.adhoc_process_support.run_prepared_adhoc_process(environment:workspace))`';
+
+/**
  How many of a red package's failing lines the run's last lines repeat.
  */
 const FAILING_LINE_LIMIT = 5;
@@ -106,6 +114,10 @@ export type PackageTestRun = {
    The exit status.
    */
   readonly status: number;
+  /**
+   The signal that ended it, when one did: a signal leaves no exit status of its own, so `status` then reads 1.
+   */
+  readonly signal?: string;
   /**
    Standard output and standard error, in the order they arrived.
    */
@@ -290,11 +302,12 @@ export async function runStreamed({
       'close',
     );
     /**
-     The exit status, which a signal replaces with 1.
+     The exit status and the signal that ended it, of which a signal leaves the status at 1.
      */
-    const [code,] = ended;
+    const [code, signal,] = ended;
     return {
       status: (typeof code) === 'number' ? code : 1,
+      ...((typeof signal) === 'string' ? { signal, } : {}),
       output: pieces.join('',),
       ...((limit?.passed() === true) && ((typeof limitMilliseconds) === 'number') ? { stoppedAfterMilliseconds: limitMilliseconds, } : {}),
     };
@@ -421,6 +434,63 @@ export async function runPackageTest({
 //region Judging a run
 
 /**
+ The end of a run's output, for a red sentence to carry: its last lines that say anything, each cut, joined in one
+ line.
+
+ @param output - everything the run printed
+
+ @returns the last lines, or an empty string when it printed nothing that says anything
+
+ @example
+ ```ts
+ endOfOutputOf({ output: 'one\ntwo\n' }); // 'one | two'
+ ```
+ */
+function endOfOutputOf({ output, }: { readonly output: string; },): string {
+  return output
+    .split('\n',)
+    .filter(function saysAnything(line: string,): boolean {
+      return line !== '';
+    },)
+    .slice(-FAILING_LINE_LIMIT,)
+    .map(function cut(line: string,): string {
+      return line.slice(
+        0,
+        FAILING_LINE_LENGTH,
+      );
+    },)
+    .join(' | ',);
+}
+
+/**
+ A red reason with the end of its run's output after it, when the run printed any.
+
+ @param reason - why the run is red
+
+ @param output - everything the run printed
+
+ @returns the reason and the end of the output, or the reason alone
+
+ @example
+ ```ts
+ withEndOfOutputOf({ reason: 'its type check ended with exit status 2', output: '' }); // 'its type check ended with exit status 2'
+ ```
+ */
+function withEndOfOutputOf({
+  reason,
+  output,
+}: {
+  readonly reason: string;
+  readonly output: string;
+},): string {
+  /**
+   The end of the run's output.
+   */
+  const end = endOfOutputOf({ output, },);
+  return end === '' ? reason : `${reason}; the end of its output: ${end}`;
+}
+
+/**
  Why one test run is red, or an empty string when it passed: it ended with a status of its own, or Pants ran no target.
 
  @param run - the task's status and output
@@ -436,6 +506,7 @@ export function redReasonOf({ run, }: { readonly run: PackageTestRun; },): strin
   if (run.stoppedAfterMilliseconds !== undefined) {
     return `its test task was stopped after running for ${String(run.stoppedAfterMilliseconds / MILLISECONDS_PER_SECOND,)} s`;
   }
+  if (run.signal !== undefined) return `its test task ended with signal ${run.signal}`;
   if (run.status !== 0) return `its test task ended with exit status ${String(run.status,)}`;
   if (run.output
     .includes(PANTS_RAN_NOTHING,)) return 'its test task ran no target';
@@ -458,13 +529,15 @@ export function partRedReasonOf({ run, }: { readonly run: PackageTestRun; },): s
   if (run.stoppedAfterMilliseconds !== undefined) {
     return `its part was stopped after running for ${String(run.stoppedAfterMilliseconds / MILLISECONDS_PER_SECOND,)} s`;
   }
+  if (run.signal !== undefined) return `its part ended with signal ${run.signal}`;
   if (run.status !== 0) return `its part ended with exit status ${String(run.status,)}`;
   return '';
 }
 
 /**
- Why one type check run is red, or an empty string when it passed: it ended with a status of its own, Pants ran no
- target, or a compiler that prints what it wrote printed nothing of having run.
+ Why one type check run is red, or an empty string when it passed: a signal or a status of its own ended it, Pants
+ ran no target, or a compiler that prints what it wrote printed nothing of having run and no step of it was retried
+ after a filesystem change during the run. A red sentence that names how it ended carries the end of its output.
 
  @param run - the task's status and output
 
@@ -487,11 +560,32 @@ export function typeCheckRedReasonOf({
   if (run.stoppedAfterMilliseconds !== undefined) {
     return `its type check was stopped after running for ${String(run.stoppedAfterMilliseconds / MILLISECONDS_PER_SECOND,)} s`;
   }
-  if (run.status !== 0) return `its type check ended with exit status ${String(run.status,)}`;
+  if (run.signal !== undefined) {
+    return withEndOfOutputOf({
+      reason: `its type check ended with signal ${run.signal}`,
+      output: run.output,
+    },);
+  }
+  if (run.status !== 0) {
+    return withEndOfOutputOf({
+      reason: `its type check ended with exit status ${String(run.status,)}`,
+      output: run.output,
+    },);
+  }
   if (run.output
     .includes(PANTS_RAN_NOTHING,)) return 'its type check ran no target';
   if (prints && (!run.output
-    .includes(COMPILER_WROTE_MARK,))) return 'its type check printed no line of the TypeScript compiler';
+    .includes(COMPILER_WROTE_MARK,))) {
+    // Pants retried the workspace step after a filesystem change during the run and the accepted attempt printed
+    // nothing: the compiler ran against the build information its first attempt wrote (Pants' retry in
+    // `graph/src/lib.rs` of 2.34.0 discards the invalidated attempt, whose output was never logged).
+    if (run.output
+      .includes(PANTS_RETRIED_WORKSPACE_MARK,)) return '';
+    return withEndOfOutputOf({
+      reason: 'its type check printed no line of the TypeScript compiler',
+      output: run.output,
+    },);
+  }
   return '';
 }
 
