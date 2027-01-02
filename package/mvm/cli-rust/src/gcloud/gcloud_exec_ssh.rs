@@ -643,10 +643,7 @@ pub(crate) fn send_over_kept(
     } else {
         String::new()
     };
-    let streaming = match answer {
-        Ok(found) => found,
-        Err(message) => return Err(message),
-    };
+    let streaming = answer?;
     return Ok(SentOverKept {
         status: streaming.status,
         timed_out: streaming.timed_out,

@@ -181,9 +181,7 @@ impl WhoAsked {
     /// return who.input?.kind === 'file' ? who.input.handle.dup() : undefined;
     /// ```
     pub fn standard_input_file(&self) -> Option<File> {
-        let Some(shared) = self.input.as_ref() else {
-            return None;
-        };
+        let shared = self.input.as_ref()?;
         let input = match shared.lock() {
             Ok(guard) => guard,
             Err(poisoned) => poisoned.into_inner(),
