@@ -11,7 +11,7 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { gitQueryOf, } from './backend/run-commit/commit-git-query.ts';
-import { TOOLCHAIN_LOCK_FILE_NAME, } from './backend/run-commit/toolchain-lock-read.ts';
+import { TOOLCHAIN_LOCK_FILE_NAME, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/toolchain-lock-read.ts';
 
 /**
  Reads the text of the lock file as the local `main` branch holds it.
