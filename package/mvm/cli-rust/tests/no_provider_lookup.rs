@@ -31,13 +31,14 @@ use std::path::{
 /// Why:
 ///     Every provider moved onto `WhoAsked` is listed here,
 /// so a new process lookup in one of them fails this control.
-const FOLDERS: [&str; 6] = [
+const FOLDERS: [&str; 7] = [
     "src/podman",
     "src/aws",
     "src/libvirt",
     "src/utm",
     "src/hyper_v",
     "src/gcloud",
+    "src/beam",
 ];
 
 /// A piece of code that reads this process instead of who asked,
