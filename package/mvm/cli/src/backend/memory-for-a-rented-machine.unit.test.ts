@@ -81,6 +81,7 @@ const GCLOUD_PROJECT = {
  type and too small once the ratio sets the floor.
  */
 const GCLOUD_HIGHCPU_TYPE = {
+  accelerators: [],
   memoryGiB: 8,
   name: 'n4-highcpu-8',
   region: 'us-central1',
@@ -92,6 +93,7 @@ const GCLOUD_HIGHCPU_TYPE = {
  A Google Cloud type meeting eight processors and sixteen gibibytes.
  */
 const GCLOUD_STANDARD_TYPE = {
+  accelerators: [],
   memoryGiB: 32,
   name: 'n4-standard-8',
   region: 'us-central1',
