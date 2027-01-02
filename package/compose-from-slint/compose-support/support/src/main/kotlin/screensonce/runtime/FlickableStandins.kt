@@ -131,6 +131,20 @@ class Prop<T>(
     }
 }
 
+// What: `data class LogicalPosition(val x, val y)` is a point in window logical pixels.
+// Why: the generated absolute-position property carries both edges as one value.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type LogicalPosition = { x: number; y: number };
+// ```
+data class LogicalPosition(
+    // Left edge in logical pixels.
+    val x: Float,
+    // Top edge in logical pixels.
+    val y: Float,
+)
+
 // What: `open class ItemState` holds the item fields Flickable element states extend.
 // Why: the Flickable support reads visibility, size, the scroll size and accessibility properties.
 //
@@ -167,6 +181,14 @@ open class ItemState {
     var assignedHeight: Float by mutableStateOf(0f)
     // The written element id used as a test tag.
     val slintTestId = Prop("")
+    // Whether the written source reads or watches absolute-position.
+    var tracksAbsolutePosition: Boolean = false
+    // Left edge in the window in logical pixels.
+    val absoluteX = Prop(0f)
+    // Top edge in the window in logical pixels.
+    val absoluteY = Prop(0f)
+    // Both window edges as one value for a changed handler.
+    val absolutePosition = Prop(LogicalPosition(0f, 0f))
 }
 
 // What: `fun Modifier.slintAssignedSize(state)` records the width and height Compose assigned to an element.

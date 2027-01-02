@@ -172,6 +172,8 @@ export component FolderNameTarget inherits Rectangle {
             wrap: word-wrap;
             overflow: elide;
             text: root.name;
+            // The drawn label carries the item's semantics, so its node keeps the 48 px target height.
+            min-height: 48px;
             // A folder name is a list item that opens it; the shown folder says "Current folder" in its
             // description and no name is a toggle button. The drawn text carries the item's semantics so
             // TalkBack reads the name once and the visible layout stays reachable.
@@ -768,7 +770,7 @@ export component FolderPickerPane inherits Rectangle {
                         alignment: stretch;
                         cross-axis-alignment: center;
                         Text {
-                            font-variations: Theme.variations(self.font-size, 0);
+                            font-variations: Theme.variations(self.font-size, cell.key == root.shown-cell ? 150 : 0);
                             // The letter takes the cell's width so its glyph is centered exactly as before, and its own line
                             // height so a lying fold moves the cell clear of the drawn letter.
                             horizontal-stretch: 1;
