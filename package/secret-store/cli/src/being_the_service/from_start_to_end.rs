@@ -242,7 +242,10 @@ use crate::passing_requests_on::{
         Problem,
         with_causes,
     },
-    how_busy_it_is::Work,
+    how_busy_it_is::{
+        WAITING_LIMIT,
+        Work,
+    },
     http3_connections,
     terminals_that_are_open::OpenTerminals,
     the_outside::Outside,
@@ -475,8 +478,11 @@ async fn explain_for_a_moment(
     loop {
         tokio::select! {
             asked = doors.for_the_command.accept() => {
-                if let Ok((connection, _)) = asked {
-                    answering.spawn(refuse(connection, format!("the service cannot work: {why}")));
+                if let Ok((mut connection, _)) = asked {
+                    let reason: String = format!("the service cannot work: {why}");
+                    answering.spawn(async move {
+                        refuse(&mut connection, reason, WAITING_LIMIT).await;
+                    });
                 }
             }
             // Taking a connection and letting it go closes it.

@@ -423,7 +423,7 @@ fn a_new_client_is_answered_and_the_reserve_survives_when_another_open_takes_the
             // ```ts
             // async () => false;
             // ```
-            async move { false }
+            return async move { return false };
         }))
         .expect("win_back reports no unrelated error");
     // What: `assert!` checks the failed winning answered false.
@@ -447,11 +447,11 @@ fn a_new_client_is_answered_and_the_reserve_survives_when_another_open_takes_the
     let won: bool = runtime
         .block_on(reserve.win_back(|| {
             let thief_held: Option<File> = thief_slot.take();
-            async move {
+            return async move {
                 let ended: bool = thief_held.is_some();
                 drop(thief_held);
                 return ended;
-            }
+            };
         }))
         .expect("win_back has no unrelated error");
     // What: `assert!` checks the reserve was won back.
