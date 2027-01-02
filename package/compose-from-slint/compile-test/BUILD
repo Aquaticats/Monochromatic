@@ -82,3 +82,9 @@ adhoc_tool(
     timeout=1200,
     log_output=True,
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(files_of=["compose-from-slint/cli", "compose-from-slint/compose-support", "font/roboto-flex", "gradle/switch-library-sites", "ide/app", "music-player/desktop-app"])
+check("check.test", "sh -c '../../music-player/android-app/gradlew :app:testDebugUnitTest --no-daemon --console=plain -PcomposeFromSlintBinary=\"$PWD/../cli/target/release/compose-from-slint\"'", needs=["//package/compose-from-slint/cli:build"], sees=["JAVA_HOME", "ANDROID_HOME", "ANDROID_SDK_ROOT", "DBUS_SESSION_BUS_ADDRESS"])
+check_repository_lint()

@@ -3894,3 +3894,12 @@ adhoc_tool(
     timeout=86400,
     log_output=True,
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(for_own_checks=["claude-code-plugin/source", "config/rolldown", "config/typescript", "test-harness/core"], files_of=["cachyos-image/core", "container-limit/core", "test-harness/core-matrix"])
+check_types(needs=[":build"])
+check_oxlint(needs=[":build"])
+check_unit(needs=[":build"])
+check("check.check.bundle", "node src/check-the-committed-bundle-is-what-its-source-builds.ts", needs=[":build.js.node"])
+check_repository_lint()
