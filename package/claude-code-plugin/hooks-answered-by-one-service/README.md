@@ -46,8 +46,7 @@ The install program:
 - writes only below the account's `~/.config/systemd/user`,
   and replaces a unit file only when its text differs;
 - verifies the three files with `systemd-analyze --user verify`;
-- stops any copy of the socket or service the manager holds and waits until the manager
-  lists neither,
+- stops any copy of the socket or service the manager holds and waits until the manager lists neither,
   then enables and starts the socket without a reload of the manager
   (`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`);
 - prints the lines for `~/.claude/settings.json` at the end,
@@ -97,11 +96,9 @@ node package/claude-code-plugin/hooks-answered-by-one-service/bundle/node/instal
   only the socket starts it,
   on the first question after login.
   It has `StartLimitIntervalSec=0`,
-  so a service replaced or killed a few times in a row is not left
-  failed and unchecked until a reload.
+  so a service replaced or killed a few times in a row is not left failed and unchecked until a reload.
   Its limits are sized from a measurement of the real bundle on 2027-01-02:
-  after a start and 1000 guardrail questions its `VmHWM` was 123356 kB (about 120.5 MiB) and it held
-  12 threads,
+  after a start and 1000 guardrail questions its `VmHWM` was 123356 kB (about 120.5 MiB) and it held 12 threads,
   so `MemoryMax=384M` is a little over three times that peak,
   `MemorySwapMax=384M` keeps a runaway service from paging the machine out,
   and `TasksMax=64` is over five times the measured threads.
@@ -196,8 +193,7 @@ parser,
 writer,
 deadline answer and heavy-work note stand once in `@monochromatic-dev/claude-code-plugin-source`;
 the command hook bundles and this service both import them there.
-The unit installation steps and template helpers stand in
-`@monochromatic-dev/installing-a-user-unit-core-ts`,
+The unit installation steps and template helpers stand in `@monochromatic-dev/installing-a-user-unit-core-ts`,
 shared with the Pi rebuild units.
 
 ## Run
@@ -219,8 +215,7 @@ curl --silent --show-error --header 'content-type: application/json' \
 ## Tests
 
 The unit tests run with a stand-in for `systemctl` that records its commands and a throwaway home,
-so they reach neither
-the account's user manager nor its `~/.config`:
+so they reach neither the account's user manager nor its `~/.config`:
 
 ```text
 pants --no-pantsd export-codegen //package/claude-code-plugin/hooks-answered-by-one-service:test.unit
@@ -230,8 +225,7 @@ One real run happens in a disposable container with a system manager and a user 
 it installs the units,
 asks a question,
 replaces the bundle and sees a new process answer,
-kills that process and sees
-another one answer,
+kills that process and sees another one answer,
 then uninstalls and finds no unit file or link left:
 
 ```text
