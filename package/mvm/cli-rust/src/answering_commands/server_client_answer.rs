@@ -532,11 +532,11 @@ pub(crate) fn decode_request(
     }
     let folder_marker: &[u8] = fields.get(index)?.as_slice();
     index += 1;
-    let working_folder: Option<PathBuf> = if folder_marker == b"1" {
+    let working_folder: Option<PathBuf> = if folder_marker == b"1".as_slice() {
         let folder: Vec<u8> = fields.get(index)?.clone();
         index += 1;
         Some(PathBuf::from(OsString::from_vec(folder)))
-    } else if folder_marker == b"0" {
+    } else if folder_marker == b"0".as_slice() {
         None
     } else {
         return None;

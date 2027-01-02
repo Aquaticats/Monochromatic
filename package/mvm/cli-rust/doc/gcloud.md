@@ -70,6 +70,20 @@ when `MVM_GCLOUD_COMMAND` names a stand-in command,
 when gcloud's configuration carries an auth setting or cannot be read,
 or when the configured project or sign-in cannot be read.
 
+With `MVM_SERVER=1`,
+`--backend gcloud list` goes through the account's `mvm` server:
+the first call starts it,
+the second call finds that same server and opens no new provider connection,
+and its output,
+standard error and exit status are byte for byte those of the answer without a server.
+The client hands over its words,
+environment,
+working folder and open output and error,
+and where no server can run the same code answers inside the client.
+The server ends after three hours idle and gives way to a newer build.
+`MVM_TEST_SERVER_IDLE_MS` and `MVM_TEST_SERVER_BUILD_ID` shorten the idle time and name the build for tests.
+Nothing is switched on for a person who types `mvm` today.
+
 ## `gcloud destroy`
 
 `--backend gcloud destroy <name>` and its hidden `rm` alias are answered here for the plain case:
