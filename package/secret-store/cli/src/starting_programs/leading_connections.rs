@@ -485,3 +485,17 @@ async fn lead_packets_back(
         }
     }
 }
+
+/// What:
+/// The tests of this file,
+/// which are built only for testing.
+/// Why:
+/// They are kept in a file of their own beside this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // leading_connections.unit.test.ts
+/// ```
+#[cfg(test)]
+#[path = "leading_connections_tests.rs"]
+mod tests;
