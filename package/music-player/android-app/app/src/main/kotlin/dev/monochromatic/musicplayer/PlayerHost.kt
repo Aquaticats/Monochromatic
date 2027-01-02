@@ -167,6 +167,7 @@ import dev.monochromatic.musicplayer.generated.PlayerStopState
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
@@ -949,66 +950,65 @@ fun playerHost(
     val pageTracks: PageTracks = remember(SameList(state.pageItems), SameList(controller.urisSnapshot())) {
         PageTracks(items = state.pageItems, uris = controller.urisSnapshot())
     }
-    /** Compact startable message: saved track, named pages, and only the visible rows. */
-    val startableRequest: StartableTracks = remember(
-        route,
-        state.currentIndex,
-        state.playingPageIndex,
-        SameList(state.playingItems),
-        state.selectedPage,
-        SameList(state.pageItems),
-        SameList(state.pageLabels),
-        pageTracks,
-        SameList(controller.urisSnapshot()),
-        visibleTrackIndices.value,
-        visibleSearchIndices,
-        controller.searchHost?.shownAnswer,
-    ) {
-        /** Tab label of the folder being played, or null when no track is playing. */
-        val playingLabel: String? = state.playingPageIndex?.let { index -> state.pageLabels.getOrNull(index) }
-        /** Page identity of the folder being played, which may differ from the open page. */
-        val playingPage: String? = pageIdentityForItems(label = playingLabel, items = state.playingItems)
-        /** Tab label of the open page, or null when the library has no page. */
-        val openLabel: String? = state.pageLabels.getOrNull(state.selectedPage)
-        /** Page identity of the open page. */
-        val openPage: String? = pageIdentityForItems(label = openLabel, items = state.pageItems)
-        /** Visible open-page track addresses, at most one screenful. */
-        val visiblePage: List<String> = if (route == PlayerRoute.Player) {
-            visiblePageTrackUris(
-                pageIndices = visibleTrackIndices.value,
-                uriAt = { index -> controller.uriAt(index) },
-            )
-        } else {
-            emptyList()
-        }
-        /** Visible Search result track addresses while the Search page is open, otherwise empty. */
-        val visibleSearch: List<String> = if (route == PlayerRoute.Search) {
-            visibleSearchResultUris(
-                state = controller.searchHost?.shownAnswer?.state,
-                visibleIndices = visibleSearchIndices,
-            )
-        } else {
-            emptyList()
-        }
-        StartableTracks(
-            saved = state.currentIndex?.let { index -> controller.uriAt(index) },
-            playingPage = playingPage,
-            openPage = openPage,
-            visiblePage = visiblePage,
-            visibleSearch = visibleSearch,
-        )
-    }
-    // What:     `LaunchedEffect(startableRequest) { TruePeakGain.setStartableTracks(startableRequest) }` sends the
-    //           compact named-page and visible-row message whenever it changes.
+    // What:     `LaunchedEffect(controller)` sends the compact named-page and visible-row message whenever its inputs
+    //           change, reading them inside a snapshot flow rather than in composition.
     // Why:      The actor fills these tracks first and keeps them at the table bound; the player never waits for it,
-    //           and the message size does not grow with the page or library.
+    //           and the message size does not grow with the page or library. A scroll step changes the visible rows,
+    //           and reading them in composition recomposed the whole host for every row that came into view.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // useEffect(() => { void TruePeakGain.setStartableTracks(startableRequest); }, [startableRequest]);
+    // useEffect(() => {
+    //   const flow = snapshotFlow(() => buildStartableTracks(controller.uiState, latestPageTracks, visibleTrackIndices.value, visibleSearchIndices));
+    //   flow.distinctUntilChanged().collectLatest((request) => TruePeakGain.setStartableTracks(request));
+    // }, [controller]);
     // ```
-    LaunchedEffect(startableRequest) {
-        TruePeakGain.setStartableTracks(startableRequest)
+    LaunchedEffect(controller) {
+        snapshotFlow {
+            /** Library state of the controller, which this flow follows. */
+            val current: PlayerUiState = controller.uiState
+            /** Open route decoded from the saved token, which this flow follows. */
+            val currentRoute: PlayerRoute = PlayerRouteRules.decode(routeToken)
+            /** Visible list rows, which this flow follows through a scroll step. */
+            val visiblePageIndices: List<Int> = visibleTrackIndices.value
+            /** Visible Search result rows, which this flow follows through a Search scroll. */
+            val visibleSearchRows: List<Int> = visibleSearchIndices
+            /** Tab label of the folder being played, or null when no track is playing. */
+            val playingLabel: String? = current.playingPageIndex?.let { index -> current.pageLabels.getOrNull(index) }
+            /** Page identity of the folder being played, which may differ from the open page. */
+            val playingPage: String? = pageIdentityForItems(label = playingLabel, items = current.playingItems)
+            /** Tab label of the open page, or null when the library has no page. */
+            val openLabel: String? = current.pageLabels.getOrNull(current.selectedPage)
+            /** Page identity of the open page. */
+            val openPage: String? = pageIdentityForItems(label = openLabel, items = current.pageItems)
+            /** Visible open-page track addresses, at most one screenful. */
+            val visiblePage: List<String> = if (currentRoute == PlayerRoute.Player) {
+                visiblePageTrackUris(
+                    pageIndices = visiblePageIndices,
+                    uriAt = { index -> controller.uriAt(index) },
+                )
+            } else {
+                emptyList()
+            }
+            /** Visible Search result track addresses while the Search page is open, otherwise empty. */
+            val visibleSearch: List<String> = if (currentRoute == PlayerRoute.Search) {
+                visibleSearchResultUris(
+                    state = controller.searchHost?.shownAnswer?.state,
+                    visibleIndices = visibleSearchRows,
+                )
+            } else {
+                emptyList()
+            }
+            StartableTracks(
+                saved = current.currentIndex?.let { index -> controller.uriAt(index) },
+                playingPage = playingPage,
+                openPage = openPage,
+                visiblePage = visiblePage,
+                visibleSearch = visibleSearch,
+            )
+        }.distinctUntilChanged().collectLatest { request ->
+            TruePeakGain.setStartableTracks(request)
+        }
     }
     // What:     `LaunchedEffect(staleMeasures, pageTracks)` hands the page and its reads to `pageMeasurePasses`, which
     //           reads the unmeasured tracks, a pass per sweep step that names a song of the page or no song.
