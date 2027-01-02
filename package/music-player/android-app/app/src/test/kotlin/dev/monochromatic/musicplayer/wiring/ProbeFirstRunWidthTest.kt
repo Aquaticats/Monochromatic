@@ -73,26 +73,30 @@ class ProbeFirstRunWidthTest {
                     folderNamesApp = object : FolderNamesApp {
                         override fun FolderNames(state: dev.monochromatic.musicplayer.generated.FolderNamesState, modifier: Modifier) {
                         }
+                        override fun focusList(state: dev.monochromatic.musicplayer.generated.FolderNamesState) = Unit
+                        override fun requestScroll(state: dev.monochromatic.musicplayer.generated.FolderNamesState, key: String) = Unit
+                        override fun revealCurrent(state: dev.monochromatic.musicplayer.generated.FolderNamesState) = Unit
+                        override fun revealRing(state: dev.monochromatic.musicplayer.generated.FolderNamesState) = Unit
                     },
                     trackListPaneApp = object : TrackListPaneApp {
                         override fun TrackListPane(state: dev.monochromatic.musicplayer.generated.TrackListPaneState, modifier: Modifier) {
                         }
                     },
                 )
-                window.state.firstRunState.value = 1
-                window.state.firstRunTitle.value = "The device music library can't be read"
-                window.state.firstRunBody.value =
+                window.firstRunState.value = 1
+                window.firstRunTitle.value = "The device music library can't be read"
+                window.firstRunBody.value =
                     "It is open as your library, but access to music on this device was not granted. Allow access, or open a folder instead."
-                window.state.firstRunSpokenLabel.value = "The device music library can't be read\nIt is open as your library."
-                window.state.firstRunPrimaryLabel.value = "Allow access"
-                window.state.firstRunSecondaryLabel.value = "Open a folder"
-                window.state.firstRunLeftInset.value = 16f
-                window.state.firstRunRightInset.value = 16f
-                window.state.firstRunWordsTop.value = 8f
-                window.state.folderTriggerEnabled.value = false
-                window.state.libraryAvailable.value = true
-                window.state.width.value = 360f
-                window.state.height.value = 300f
+                window.firstRunSpokenLabel.value = "The device music library can't be read\nIt is open as your library."
+                window.firstRunPrimaryLabel.value = "Allow access"
+                window.firstRunSecondaryLabel.value = "Open a folder"
+                window.firstRunLeftInset.value = 16f
+                window.firstRunRightInset.value = 16f
+                window.firstRunWordsTop.value = 8f
+                window.folderTriggerEnabled.value = false
+                window.libraryAvailable.value = true
+                window.width.value = 360f
+                window.height.value = 300f
                 Box(Modifier.requiredSize(360.dp, 300.dp)) {
                     AppWindow(window.state)
                 }
