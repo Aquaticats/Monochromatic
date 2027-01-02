@@ -27,13 +27,10 @@
 /// ```
 use std::ffi::OsString;
 
-/// Import clap's error type,
-/// and its kind.
+/// Import clap's error kind.
 /// What:
-///     `Error` carries the rendered help or refusal,
-/// and `ErrorKind::DisplayHelp` names the help answer.
-///     Their siblings are the parsed `ArgMatches` and the usage errors,
-/// which main prints or refuses.
+///     `ErrorKind::DisplayHelp` names the help answer.
+///     Its sibling `Error` carries the rendered help or refusal and stands in the answer type.
 /// Why:
 ///     The same declaration gives help and refusals without any sentence copied from today's parser.
 ///
@@ -42,10 +39,7 @@ use std::ffi::OsString;
 /// import { command } from './index-parsers.ts';
 /// import { ErrorKind } from 'clap';
 /// ```
-use clap::error::{
-    Error,
-    ErrorKind,
-};
+use clap::error::ErrorKind;
 
 /// Import who asked for this command.
 /// What:
