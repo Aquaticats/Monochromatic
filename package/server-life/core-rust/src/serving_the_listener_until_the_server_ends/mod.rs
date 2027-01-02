@@ -17,6 +17,9 @@
 //!  Work in flight is the caller's:
 //!  a run whose client has gone still counts,
 //!  so a server that has one is not idle.
+//!  A work that can tell keeps the `WorkNotice` it was handed and calls `tell` when its running state changes,
+//!  so the server sleeps until its idle deadline or a change;
+//!  a work that cannot tell is looked at on a fixed step.
 //!
 //! The first message of a client and its answer can never change:
 //!  a server of an older release has to understand a client of a newer one,
@@ -41,6 +44,7 @@
 //! - `the_settings_the_running_server_and_the_end.rs`:
 //!   the settings a caller gives,
 //!   the work in flight,
+//!   the notice work keeps to tell the server it changed,
 //!   the end a server reached,
 //!   and the handle that asks a running server to stop or give way.
 //! - `the_server_that_answers_clients_until_it_ends.rs`:
@@ -61,12 +65,14 @@ pub mod the_server_that_answers_clients_until_it_ends;
 
 /// The settings of a server,
 /// the work it counts,
+/// the notice that work keeps,
 /// and the handle that ends it.
 pub use the_settings_the_running_server_and_the_end::{
     RunningServer,
     ServerEnd,
     ServerSettings,
     WorkInFlight,
+    WorkNotice,
 };
 
 /// The one call that serves a listener until the server ends.
