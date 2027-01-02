@@ -399,14 +399,14 @@ class WholeWindowScrollCountsWiringTest {
         prepareStep()
         waitUntilTheStartIsOver(outside)
         val list = composeTestRule.onNodeWithTag(TRACK_LIST_TAG)
-        for (swipe in listOf("first", "second")) {
+        for (swipe in listOf("first", "second", "third")) {
             assertHostComposedNothing(
-                measure(label = "$swipe finger down", outside = outside) { list.performTouchInput { down(center) } },
-                label = "$swipe finger down",
-            )
-            assertHostComposedNothing(
+                // The finger moves at once: one that rests opens the song menu.
                 measure(label = "$swipe finger drawn", outside = outside) {
-                    list.performTouchInput { repeat(FINGER_MOVES) { moveBy(Offset(0f, -rowHeight / FINGER_MOVES * 2f)) } }
+                    list.performTouchInput {
+                        down(center)
+                        repeat(FINGER_MOVES) { moveBy(Offset(0f, -rowHeight / FINGER_MOVES * 2f)) }
+                    }
                 },
                 label = "$swipe finger drawn",
             )
