@@ -10,6 +10,22 @@
 //! // aws-destroy.fixture.ts: a local HTTP server, a sandbox and runBoth.
 //! ```
 
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
+/// Import the shared helpers of this job.
+#[path = "../snapshotting_a_folder/mod.rs"]
+mod snapshotting_a_folder;
+/// Import the shared helpers this file uses.
+use snapshotting_a_folder::walk_entries;
+
+/// Import the shared helpers of this job.
+#[path = "../writing_an_aws_stand_in/mod.rs"]
+mod writing_an_aws_stand_in;
+/// Import the shared helpers this file uses.
+use writing_an_aws_stand_in::made_up_account;
+use writing_an_aws_stand_in::write_script;
+
 /// Import the JSON value type that writes the stand-in's scenario and records.
 use serde_json::Value;
 /// Import the SHA-1 digest that names an AWS CLI role-credential cache file.
@@ -134,11 +150,6 @@ pub const OTHER_TEMPLATE_ID: &str = "lt-made-up-other";
 
 /// Made-up launch template name of another machine.
 pub const OTHER_TEMPLATE_NAME: &str = "mvm-dev-other-abcd";
-
-/// Made-up account number in two pieces so no file holds it in account shape.
-fn made_up_account() -> String {
-    return ["0000", "00000000"].join("");
-}
 
 /// One machine the stand-in lists and can terminate.
 #[derive(Clone)]
@@ -1011,31 +1022,6 @@ fn answer_scheduler(
     return json_refusal("ResourceNotFoundException", "Schedule does not exist.", 400);
 }
 
-/// Write one executable script into the sandbox bin folder.
-fn write_script(
-    path: &Path,
-    body: &str,
-) {
-    fs::write(path, body).expect("the stand-in script must be writable");
-    fs::set_permissions(path, fs::Permissions::from_mode(0o700))
-        .expect("the stand-in script must be executable");
-}
-
-/// Find Node on this test process's `PATH`.
-fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
-}
-
 /// One case's disposable folder and stand-in programs.
 pub struct Sandbox {
     /// The root kept alive while the case runs.
@@ -1263,36 +1249,6 @@ fn normalized_logs(text: &str) -> String {
         }
     }
     return out;
-}
-
-/// Read every path and file under a folder,
-/// sorted.
-fn walk_entries(
-    root: &Path,
-    current: &Path,
-    entries: &mut Vec<(String, bool, Vec<u8>)>,
-) {
-    let mut names: Vec<PathBuf> = match fs::read_dir(current) {
-        Ok(found) => found.flatten().map(|entry| return entry.path()).collect(),
-        Err(_) => return,
-    };
-    names.sort();
-    for path in names {
-        let relative: String = path
-            .strip_prefix(root)
-            .expect("a walked path stands under the root")
-            .to_string_lossy()
-            .into_owned();
-        let metadata =
-            fs::symlink_metadata(path.as_path()).expect("a walked entry must be readable");
-        if metadata.is_dir() {
-            entries.push((relative, true, Vec::new()));
-            walk_entries(root, path.as_path(), entries);
-        } else {
-            let bytes: Vec<u8> = fs::read(path.as_path()).expect("a walked file must be readable");
-            entries.push((relative, false, bytes));
-        }
-    }
 }
 
 /// The files and paths under one home folder.

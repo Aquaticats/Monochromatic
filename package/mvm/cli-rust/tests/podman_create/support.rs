@@ -11,6 +11,15 @@
 //! // const makeSandbox = ...; const compareRuns = ...;
 //! ```
 
+/// Import the helper that finds Node on this test process's `PATH`.
+pub use monochromatic_empty_home::node_on_path;
+
+/// Import the shared helpers of this job.
+#[path = "../reading_a_stand_in_call_log/mod.rs"]
+mod reading_a_stand_in_call_log;
+/// Import the shared helpers this file uses.
+pub use reading_a_stand_in_call_log::calls_of;
+
 /// Import the filesystem calls that build the sandbox and its stand-in.
 /// What:
 ///     `std::fs` reads and writes files and permissions.
@@ -103,21 +112,6 @@ pub struct Sandbox {
     pub podman_command: String,
 }
 
-/// Find Node on this test process's `PATH`.
-pub fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
-}
-
 /// Build a sandbox with a trap `node` and one Podman stand-in script.
 pub fn make_sandbox(
     prefix: &str,
@@ -194,21 +188,6 @@ pub fn program_command(
         command.env(name, value);
     }
     return crate::file_sink_off::with_file_sink_off(command);
-}
-
-/// Read the stand-in's call log as one word list per call.
-pub fn calls_of(state: &Path) -> Vec<Vec<String>> {
-    let text: String = fs::read_to_string(state.join("calls.jsonl")).unwrap_or_default();
-    let mut calls: Vec<Vec<String>> = Vec::new();
-    for line in text.lines() {
-        if line.is_empty() {
-            continue;
-        }
-        calls.push(
-            serde_json::from_str::<Vec<String>>(line).expect("each call line must be a JSON array"),
-        );
-    }
-    return calls;
 }
 
 /// Read one sandbox's container state text.

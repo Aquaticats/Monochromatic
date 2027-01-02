@@ -17,6 +17,20 @@
 // Why:  the trap script, the stand-in and `/bin/sh` are Unix calls.
 #![cfg(unix)]
 
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
+/// Import the shared helpers of this job.
+mod running_a_host_stand_in_program;
+/// Import the shared helpers this file uses.
+use running_a_host_stand_in_program::check_both;
+use running_a_host_stand_in_program::run_program_paused;
+use running_a_host_stand_in_program::run_rust;
+use running_a_host_stand_in_program::run_typescript;
+use running_a_host_stand_in_program::write_vm;
+use running_a_host_stand_in_program::write_world;
+use running_a_host_stand_in_program::write_world_pause;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -94,21 +108,6 @@ struct Sandbox {
     node_args: PathBuf,
     /// The `MVM_HOST_SSH_COMMAND` JSON array naming the stand-in command.
     ssh_command: String,
-}
-
-/// Find Node on this test process's `PATH`.
-fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
 }
 
 /// Build one sandbox with a trap `node` and a made-up hosts file.
@@ -239,84 +238,6 @@ fn legacy_note(
     return Value::Object(object);
 }
 
-/// Add one Hyper-V machine record to a sandbox's host state.
-fn write_vm(
-    sandbox: &Sandbox,
-    id: &str,
-    folder: &str,
-    state: &str,
-) {
-    let alias_folder: PathBuf = sandbox.state.join(HOST_ALIAS);
-    fs::create_dir_all(alias_folder.as_path()).expect("the alias folder must be creatable");
-    let file: PathBuf = alias_folder.join("hyperv-vms.json");
-    let mut vms: Vec<Value> = match fs::read_to_string(file.as_path()) {
-        Ok(text) => serde_json::from_str::<Value>(text.as_str())
-            .ok()
-            .and_then(|value| return value.as_array().cloned())
-            .unwrap_or_default(),
-        Err(_error) => Vec::new(),
-    };
-    let mut object = serde_json::Map::new();
-    object.insert("id".to_owned(), Value::from(id));
-    object.insert("name".to_owned(), Value::from("made-up-vm"));
-    object.insert("folder".to_owned(), Value::from(folder));
-    object.insert("diskPath".to_owned(), Value::from("C:\\mvm\\disk.vhdx"));
-    object.insert("parentPath".to_owned(), Value::from("C:\\mvm\\base.vhdx"));
-    object.insert("state".to_owned(), Value::from(state));
-    object.insert("computerName".to_owned(), Value::from("made-up-computer"));
-    object.insert("mac".to_owned(), Value::from("00:00:00:00:00:01"));
-    object.insert("networkAdapter".to_owned(), Value::from(true));
-    vms.push(Value::Object(object));
-    fs::write(file.as_path(), Value::Array(vms).to_string())
-        .expect("the vm state file must be writable");
-}
-
-/// Write the stand-in host's world file with an optional mode.
-fn write_world(
-    sandbox: &Sandbox,
-    mode: Option<&str>,
-) {
-    let path: PathBuf = sandbox.state.join(format!("{HOST_ALIAS}.json"));
-    let mut object = serde_json::Map::new();
-    if let Some(word) = mode {
-        object.insert("mode".to_owned(), Value::from(word));
-    }
-    fs::write(path.as_path(), Value::Object(object).to_string())
-        .expect("the host world file must be writable");
-}
-
-/// Write the stand-in host's world file pausing the first call carrying the given text.
-fn write_world_pause(
-    sandbox: &Sandbox,
-    pause_contains: &str,
-) {
-    let path: PathBuf = sandbox.state.join(format!("{HOST_ALIAS}.json"));
-    let mut object = serde_json::Map::new();
-    object.insert("pauseContains".to_owned(), Value::from(pause_contains));
-    object.insert(
-        "pauseReached".to_owned(),
-        Value::from(
-            sandbox
-                .state
-                .join("pause-reached")
-                .to_string_lossy()
-                .into_owned(),
-        ),
-    );
-    object.insert(
-        "pauseRelease".to_owned(),
-        Value::from(
-            sandbox
-                .state
-                .join("pause-release")
-                .to_string_lossy()
-                .into_owned(),
-        ),
-    );
-    fs::write(path.as_path(), Value::Object(object).to_string())
-        .expect("the host world file must be writable");
-}
-
 /// Build the command that runs one of the two programs.
 fn program_command(
     program: &Path,
@@ -350,89 +271,6 @@ fn program_command(
     return file_sink_off::with_file_sink_off(command);
 }
 
-/// Run the Rust program over one sandbox and assert it started no Node.
-fn run_rust(
-    args: &[&str],
-    sandbox: &Sandbox,
-    extra_env: &[(&str, &str)],
-) -> Output {
-    let output: Output = program_command(Path::new(BIN), &[], args, sandbox, extra_env)
-        .output()
-        .expect("the Rust program must start");
-    assert!(
-        !sandbox.node_marker.exists(),
-        "the Rust program must answer {args:?} without starting Node; trap args: {}",
-        fs::read_to_string(sandbox.node_args.as_path()).unwrap_or_default()
-    );
-    return output;
-}
-
-/// Run today's TypeScript program over one sandbox.
-fn run_typescript(
-    args: &[&str],
-    sandbox: &Sandbox,
-    extra_env: &[(&str, &str)],
-) -> Output {
-    let node: PathBuf = node_on_path();
-    let cli_path: PathBuf =
-        fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"))
-            .expect("the checkout's TypeScript program must resolve");
-    let cli_text: String = cli_path.to_string_lossy().into_owned();
-    return program_command(
-        node.as_path(),
-        &[cli_text.as_str()],
-        args,
-        sandbox,
-        extra_env,
-    )
-    .output()
-    .expect("the TypeScript program must start");
-}
-
-/// Run one program until its stand-in pauses,
-/// call the given change and release it.
-fn run_program_paused<F: FnOnce()>(
-    program: &Path,
-    words: &[&str],
-    args: &[&str],
-    sandbox: &Sandbox,
-    extra_env: &[(&str, &str)],
-    during_pause: F,
-) -> Output {
-    let mut child = program_command(program, words, args, sandbox, extra_env)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("the program must start");
-    let reached: PathBuf = sandbox.state.join("pause-reached");
-    let release: PathBuf = sandbox.state.join("pause-release");
-    let deadline: Instant = Instant::now() + Duration::from_secs(20);
-    loop {
-        if reached.exists() {
-            break;
-        }
-        if child
-            .try_wait()
-            .expect("the program state must be readable")
-            .is_some()
-        {
-            return child
-                .wait_with_output()
-                .expect("the program answer must be readable");
-        }
-        if Instant::now() > deadline {
-            let _ = child.kill();
-            panic!("the stand-in pause was not reached for {args:?}");
-        }
-        thread::sleep(Duration::from_millis(10));
-    }
-    during_pause();
-    fs::write(release.as_path(), "go").expect("the pause release must be writable");
-    return child
-        .wait_with_output()
-        .expect("the program answer must be readable");
-}
-
 /// Compare both programs over two fresh sandboxes whose stand-in pauses once.
 fn check_both_paused<F: Fn(&Sandbox), G: Fn(&Sandbox)>(
     name: &str,
@@ -464,41 +302,6 @@ fn check_both_paused<F: Fn(&Sandbox), G: Fn(&Sandbox)>(
         extra_env,
         || during_pause(&ts_sandbox),
     );
-    assert_eq!(
-        (
-            rust_output.status.code(),
-            rust_output.stdout.as_slice(),
-            rust_output.stderr.as_slice()
-        ),
-        (
-            ts_output.status.code(),
-            ts_output.stdout.as_slice(),
-            ts_output.stderr.as_slice()
-        ),
-        "the two programs must answer {name} alike; rust stdout={:?} stderr={:?} ts stdout={:?} stderr={:?}",
-        String::from_utf8_lossy(rust_output.stdout.as_slice()),
-        String::from_utf8_lossy(rust_output.stderr.as_slice()),
-        String::from_utf8_lossy(ts_output.stdout.as_slice()),
-        String::from_utf8_lossy(ts_output.stderr.as_slice()),
-    );
-    return (rust_output, rust_sandbox, ts_output, ts_sandbox);
-}
-
-/// Compare both programs over two identical fresh sandboxes.
-fn check_both<F: Fn(&Sandbox)>(
-    name: &str,
-    prefix: &str,
-    args: &[&str],
-    setup: F,
-    extra_env: &[(&str, &str)],
-) -> (Output, Sandbox, Output, Sandbox) {
-    let node: PathBuf = node_on_path();
-    let rust_sandbox: Sandbox = make_sandbox(prefix, node.as_path());
-    setup(&rust_sandbox);
-    let rust_output: Output = run_rust(args, &rust_sandbox, extra_env);
-    let ts_sandbox: Sandbox = make_sandbox(prefix, node.as_path());
-    setup(&ts_sandbox);
-    let ts_output: Output = run_typescript(args, &ts_sandbox, extra_env);
     assert_eq!(
         (
             rust_output.status.code(),

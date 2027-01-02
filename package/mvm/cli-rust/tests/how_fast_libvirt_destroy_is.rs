@@ -15,6 +15,9 @@
 // Why:  the program under test and the stand-in exist on Unix alone.
 #![cfg(unix)]
 
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -72,26 +75,6 @@ const MOST_TIMES_DIRECT: f64 = 1.25;
 
 /// Most the two control arms may differ before the run says nothing.
 const MOST_CONTROL_SPREAD: f64 = 2.0;
-
-/// Find Node on this test process's `PATH`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const nodeOnPath = () => process.env.PATH.split(':').map(f => join(f, 'node')).find(isExecutable);
-/// ```
-fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
-}
 
 /// Write the stand-in scenario both programs read.
 ///

@@ -19,6 +19,19 @@
 // Why:  the trap script, signals and `/bin/sh` are Unix calls.
 #![cfg(unix)]
 
+/// Import the shared helpers of this job.
+mod building_a_podman_stand_in_command;
+/// Import the shared helpers this file uses.
+use building_a_podman_stand_in_command::program_command;
+
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
+/// Import the shared helpers of this job.
+mod reading_a_stand_in_call_log;
+/// Import the shared helpers this file uses.
+use reading_a_stand_in_call_log::calls_of;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -105,26 +118,6 @@ struct Sandbox {
     podman_command: String,
 }
 
-/// Find Node on this test process's `PATH`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const nodeOnPath = () => process.env.PATH.split(':').map(f => join(f, 'node')).find(isExecutable);
-/// ```
-fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
-}
-
 /// Build one Podman stand-in script that logs every call as a JSON array of its words.
 /// What:
 ///     `fn stand_in_body` prefixes `body` with the call-log write every stand-in shares.
@@ -197,55 +190,6 @@ fn make_sandbox(
         node_args,
         podman_command: encoded,
     };
-}
-
-/// Build the command that runs one of the two programs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const programCommand = (program, words, args, sandbox, extraEnv) => spawn(program, [...words, '--backend', 'podman', ...args], { env });
-/// ```
-fn program_command(
-    program: &Path,
-    words: &[&str],
-    args: &[&str],
-    sandbox: &Sandbox,
-    extra_env: &[(&str, &str)],
-) -> Command {
-    let mut command = Command::new(program);
-    command.args(words);
-    command.args(["--backend", "podman"]);
-    command.args(args);
-    command.env_clear();
-    command.env("HOME", sandbox.home.as_os_str());
-    command.env("PATH", sandbox.bin.as_os_str());
-    command.env("MVM_PODMAN_COMMAND", sandbox.podman_command.as_str());
-    command.env("MVM_FAKE_PODMAN_DIR", sandbox.state.as_os_str());
-    command.env("MVM_PROVIDER_RECORDS_DIR", sandbox.records.as_os_str());
-    for (name, value) in extra_env {
-        command.env(name, value);
-    }
-    return file_sink_off::with_file_sink_off(command);
-}
-
-/// Read the stand-in's call log as one word list per call.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const calls = (state) => readFileSync(join(state, 'calls.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse);
-/// ```
-fn calls_of(state: &Path) -> Vec<Vec<String>> {
-    let text: String = fs::read_to_string(state.join("calls.jsonl")).unwrap_or_default();
-    let mut calls: Vec<Vec<String>> = Vec::new();
-    for line in text.lines() {
-        if line.is_empty() {
-            continue;
-        }
-        calls.push(
-            serde_json::from_str::<Vec<String>>(line).expect("each call line must be a JSON array"),
-        );
-    }
-    return calls;
 }
 
 /// Run both programs over two sandboxes holding the same stand-in and compare their answers.

@@ -21,6 +21,29 @@
 // Why:  the stand-in, the trap script and `/bin/sh` are Unix calls.
 #![cfg(unix)]
 
+/// Import the shared helpers of this job.
+mod building_a_podman_stand_in_command;
+/// Import the shared helpers this file uses.
+use building_a_podman_stand_in_command::program_command;
+
+/// Import the shared helpers of this job.
+mod leaving_a_sandbox_as_it_is;
+/// Import the shared helpers this file uses.
+use leaving_a_sandbox_as_it_is::leave_as_it_is;
+
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
+/// Import the shared helpers of this job.
+mod reading_a_stand_in_call_log;
+/// Import the shared helpers this file uses.
+use reading_a_stand_in_call_log::calls_log;
+
+/// Import the shared helpers of this job.
+mod snapshotting_a_folder;
+/// Import the shared helpers this file uses.
+use snapshotting_a_folder::record_folder_snapshot;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -89,32 +112,6 @@ struct Sandbox {
     node_args: PathBuf,
     /// The `MVM_PODMAN_COMMAND` JSON array naming the Podman stand-in.
     podman_command: String,
-}
-
-/// Find Node on this test process's `PATH`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const nodeOnPath = () => process.env.PATH.split(':').map(f => join(f, 'node')).find(isExecutable);
-/// ```
-fn node_on_path() -> PathBuf {
-    // What: the PATH value this test process carries.
-    // Why:  Node and the stand-in's runtime are found there.
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        // What: this PATH folder's `node` candidate.
-        // Why:  an executable regular file is the Node to start.
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    // What: `panic!` stops the test when no Node exists.
-    // Why:  every case needs a real Node to run today's program.
-    panic!("no executable node on PATH");
 }
 
 /// Build one container row in the stand-in state.
@@ -252,94 +249,6 @@ fn make_sandbox(
     return sandbox;
 }
 
-/// Build the command that runs one of the two programs.
-/// What:
-///     `fn program_command` gives `program` and its leading `words` the call's
-///     arguments and the environment both programs read.
-///     Its sibling is the TypeScript `runCli` test helper.
-/// Why:
-///     Both programs must see the same HOME,
-///     PATH,
-///     stand-in command,
-///     state folder and extra variables.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const programCommand = (program, words, args, sandbox, extraEnv) => spawn(program, [...words, '--backend', 'podman', ...args], { env });
-/// ```
-fn program_command(
-    program: &Path,
-    words: &[&str],
-    args: &[&str],
-    sandbox: &Sandbox,
-    extra_env: &[(&str, &str)],
-) -> Command {
-    // What: the command builder for the chosen program.
-    // Why:  each caller adds its own leading words and shared environment.
-    let mut command = Command::new(program);
-    command.args(words);
-    command.args(["--backend", "podman"]);
-    command.args(args);
-    command.env_clear();
-    command.env("HOME", sandbox.home.as_os_str());
-    command.env("PATH", sandbox.bin.as_os_str());
-    command.env("MVM_PODMAN_COMMAND", sandbox.podman_command.as_str());
-    command.env("MVM_FAKE_PODMAN_DIR", sandbox.state.as_os_str());
-    command.env("MVM_PROVIDER_RECORDS_DIR", sandbox.records.as_os_str());
-    for (name, value) in extra_env {
-        command.env(name, value);
-    }
-    return file_sink_off::with_file_sink_off(command);
-}
-
-/// Read the sorted file names and bytes left in one provider-record folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const snapshot = (dir) => { try { return readdirSync(dir).sort().map(n => [n, readFileSync(join(dir, n), 'base64')]); } catch (e) { if (e.code === 'ENOENT') return []; throw e; } };
-/// ```
-fn record_folder_snapshot(records: &Path) -> Vec<(String, Vec<u8>)> {
-    let entries = match fs::read_dir(records) {
-        Ok(found) => found,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Vec::new(),
-        Err(error) => panic!("the record folder must be readable: {error}"),
-    };
-    // What: the names read so far.
-    // Why:  folder order is not fixed, so the comparison sorts them.
-    let mut names: Vec<String> = Vec::new();
-    for entry in entries {
-        let item = entry.expect("a record folder entry must be readable");
-        if item
-            .file_type()
-            .expect("a record entry's type must be readable")
-            .is_file()
-        {
-            names.push(item.file_name().to_string_lossy().into_owned());
-        }
-    }
-    names.sort();
-    // What: each file's name and bytes, sorted by name.
-    // Why:  both programs' folders must hold the same bytes.
-    let mut snapshot: Vec<(String, Vec<u8>)> = Vec::with_capacity(names.len());
-    for name in names {
-        let bytes: Vec<u8> = fs::read(records.join(name.as_str()))
-            .expect("a record file left behind must be readable");
-        snapshot.push((name, bytes));
-    }
-    return snapshot;
-}
-
-/// Read the stand-in's call log,
-/// or empty text when it was never called.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const calls = (state) => { try { return readFileSync(join(state, 'calls.jsonl'), 'utf8'); } catch { return ''; } };
-/// ```
-fn calls_log(state: &Path) -> String {
-    return fs::read_to_string(state.join("calls.jsonl")).unwrap_or_default();
-}
-
 /// Read the stand-in's state file text.
 ///
 /// In TS you'd write (pseudocode):
@@ -410,14 +319,6 @@ fn point_at_script(
         serde_json::to_string(&[script.to_str().expect("the stand-in path must be UTF-8")])
             .expect("the stand-in command must encode as JSON");
 }
-
-/// Leave a case's provider-record folder as `make_sandbox` made it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const leaveAsItIs = (_sandbox) => {};
-/// ```
-fn leave_as_it_is(_sandbox: &Sandbox) {}
 
 /// Write one valid Podman provider record named for the machine `dev`.
 ///

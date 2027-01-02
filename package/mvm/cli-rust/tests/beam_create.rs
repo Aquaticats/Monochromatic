@@ -17,6 +17,37 @@
 // Why:  the trap script, signals and `/bin/sh` are Unix calls.
 #![cfg(unix)]
 
+/// Import the shared helpers of this job.
+mod building_a_beam_stand_in_world;
+/// Import the shared helpers this file uses.
+use building_a_beam_stand_in_world::with_field;
+use building_a_beam_stand_in_world::world;
+use building_a_beam_stand_in_world::world_text;
+
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
+/// Import the shared helpers of this job.
+mod normalizing_program_output;
+/// Import the shared helpers this file uses.
+use normalizing_program_output::normalized_info_times;
+
+/// Import the shared helpers of this job.
+mod reading_a_stand_in_call_log;
+/// Import the shared helpers this file uses.
+use reading_a_stand_in_call_log::calls_log;
+
+/// Import the shared helpers of this job.
+mod snapshotting_a_folder;
+/// Import the shared helpers this file uses.
+use snapshotting_a_folder::record_folder_snapshot;
+
+/// Import the shared helpers of this job.
+mod the_moment_now;
+/// Import the shared helpers this file uses.
+use the_moment_now::iso_now;
+use the_moment_now::now_ms;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -99,40 +130,6 @@ struct Sandbox {
     node_args: PathBuf,
     /// The provider-record folder both programs read through `MVM_PROVIDER_RECORDS_DIR`.
     records: PathBuf,
-}
-
-/// Find Node on this test process's `PATH`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const nodeOnPath = () => process.env.PATH.split(':').map(f => join(f, 'node')).find(isExecutable);
-/// ```
-fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
-}
-
-/// Milliseconds since 1970 of the current moment.
-fn now_ms() -> i64 {
-    let span = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .expect("the clock must be after 1970");
-    return i64::try_from(span.as_millis()).expect("the clock must fit in milliseconds");
-}
-
-/// Format the current moment as an ISO timestamp with milliseconds.
-fn iso_now() -> String {
-    let instant = Timestamp::from_millisecond(now_ms()).expect("moment must be in range");
-    return instant.strftime("%Y-%m-%dT%H:%M:%S.%3fZ").to_string();
 }
 
 /// Write the stand-in dated Beam price list both programs read.
@@ -249,116 +246,6 @@ fn program_command(
     command.env("MVM_DEV_TOOLS_LOCK_ROOT", "/");
     command.env("MVM_PRICE_LISTS_DIR", price_dir.as_os_str());
     return file_sink_off::with_file_sink_off(command);
-}
-
-/// Replace the timestamp of every info line with `TIME`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const normalize = (text) => text.replace(/^\[info\] \[[^\]]+\] /gm, '[info] [TIME] ');
-/// ```
-fn normalized_info_times(text: &str) -> String {
-    let mut out = String::new();
-    for line in text.split_inclusive('\n') {
-        if let Some(rest) = line.strip_prefix("[info] [")
-            && let Some(end) = rest.find("] ")
-        {
-            out.push_str("[info] [TIME] ");
-            out.push_str(&rest[end + 2..]);
-            continue;
-        }
-        out.push_str(line);
-    }
-    return out;
-}
-
-/// Read the sorted file names and bytes left in one provider-record folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const snapshot = (dir) => { try { return readdirSync(dir).sort().map(n => [n, readFileSync(join(dir, n), 'base64')]); } catch (e) { if (e.code === 'ENOENT') return []; throw e; } };
-/// ```
-fn record_folder_snapshot(records: &Path) -> Vec<(String, Vec<u8>)> {
-    let entries = match fs::read_dir(records) {
-        Ok(found) => found,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Vec::new(),
-        Err(error) => panic!("the record folder must be readable: {error}"),
-    };
-    let mut names: Vec<String> = Vec::new();
-    for entry in entries {
-        let item = entry.expect("a record folder entry must be readable");
-        if item
-            .file_type()
-            .expect("a record entry's type must be readable")
-            .is_file()
-        {
-            names.push(item.file_name().to_string_lossy().into_owned());
-        }
-    }
-    names.sort();
-    let mut snapshot: Vec<(String, Vec<u8>)> = Vec::with_capacity(names.len());
-    for name in names {
-        let bytes: Vec<u8> = fs::read(records.join(name.as_str()))
-            .expect("a record file left behind must be readable");
-        snapshot.push((name, bytes));
-    }
-    return snapshot;
-}
-
-/// Read the stand-in's call log,
-/// or empty text when it was never called.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const calls = (state) => { try { return readFileSync(join(state, 'calls.jsonl'), 'utf8'); } catch { return ''; } };
-/// ```
-fn calls_log(state: &Path) -> String {
-    return fs::read_to_string(state.join("calls.jsonl")).unwrap_or_default();
-}
-
-/// Read the stand-in world file text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const worldText = (state) => readFileSync(join(state, 'world.json'), 'utf8');
-/// ```
-fn world_text(state: &Path) -> String {
-    return fs::read_to_string(state.join("world.json"))
-        .expect("the stand-in world must stay readable");
-}
-
-/// Build one stand-in world from machine records and scenario fields.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const world = (machines) => ({ machines });
-/// ```
-fn world(machines: Vec<(&str, Value)>) -> Value {
-    let mut machine_map = serde_json::Map::new();
-    for (name, machine) in machines {
-        machine_map.insert(name.to_owned(), machine);
-    }
-    let mut root = serde_json::Map::new();
-    root.insert("machines".to_owned(), Value::Object(machine_map));
-    return Value::Object(root);
-}
-
-/// Add one field to a built world object.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const withField = (value, key, field) => ({ ...value, [key]: field });
-/// ```
-fn with_field(
-    mut value: Value,
-    key: &str,
-    field: Value,
-) -> Value {
-    let object = value
-        .as_object_mut()
-        .expect("a built world is always an object");
-    object.insert(key.to_owned(), field);
-    return value;
 }
 
 /// Run the Rust program and today's program over identical sandboxes and compare every result.

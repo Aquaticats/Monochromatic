@@ -11,6 +11,23 @@
 //! // gcloud-remove-template.test.ts: start a local HTTP server and run both programs with one environment.
 //! ```
 
+/// Import the helper that finds Node on this test process's `PATH`.
+pub(crate) use monochromatic_empty_home::node_on_path;
+
+/// Import the shared helpers of this job.
+#[path = "../the_checkout_program_path/mod.rs"]
+mod the_checkout_program_path;
+/// Import the shared helpers this file uses.
+pub(crate) use the_checkout_program_path::cli_path_text;
+
+/// Import the shared helpers of this job.
+#[path = "../writing_a_gcloud_stand_in_answer/mod.rs"]
+mod writing_a_gcloud_stand_in_answer;
+/// Import the shared helpers this file uses.
+use writing_a_gcloud_stand_in_answer::error_body;
+use writing_a_gcloud_stand_in_answer::items_body;
+use writing_a_gcloud_stand_in_answer::zone_of_path;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -557,28 +574,6 @@ fn handle_connection(
     return;
 }
 
-/// Read the zone named in a Compute Engine resource path.
-fn zone_of_path(path: &str) -> String {
-    let parts: Vec<&str> = path.split('/').collect();
-    for (index, part) in parts.iter().enumerate() {
-        if *part == "zones"
-            && let Some(zone) = parts.get(index + 1)
-        {
-            return (*zone).to_owned();
-        }
-    }
-    return String::new();
-}
-
-/// Read a JSON error body with one message.
-fn error_body(message: &str) -> String {
-    let mut error = serde_json::Map::new();
-    error.insert("message".to_owned(), Value::from(message));
-    let mut root = serde_json::Map::new();
-    root.insert("error".to_owned(), Value::Object(error));
-    return Value::Object(root).to_string();
-}
-
 /// Serialise one instance record as Compute Engine lists it.
 fn instance_json(instance: &Instance) -> Value {
     let mut record = serde_json::Map::new();
@@ -659,13 +654,6 @@ fn disk_json(disk: &Disk) -> Value {
         );
     }
     return Value::Object(record);
-}
-
-/// Serialise an items answer.
-fn items_body(items: Vec<Value>) -> String {
-    let mut root = serde_json::Map::new();
-    root.insert("items".to_owned(), Value::Array(items));
-    return Value::Object(root).to_string();
 }
 
 /// Answer one request against the world and return its HTTP status and body.
@@ -873,30 +861,6 @@ pub(crate) fn program_command(
         command.env(name, value);
     }
     return crate::file_sink_off::with_file_sink_off(command);
-}
-
-/// Find Node on this test process's `PATH`.
-pub(crate) fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
-}
-
-/// The checkout's TypeScript program path as text.
-pub(crate) fn cli_path_text() -> String {
-    return fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"))
-        .expect("the checkout's TypeScript program must resolve")
-        .to_str()
-        .expect("the checkout path must be UTF-8")
-        .to_owned();
 }
 
 /// One case's disposable folder and trap `node`.

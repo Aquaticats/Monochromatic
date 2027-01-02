@@ -17,6 +17,24 @@
 // Why:  the trap script, the stand-in and `/bin/sh` are Unix calls.
 #![cfg(unix)]
 
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
+/// Import the shared helpers of this job.
+mod reading_the_recorded_utm_calls;
+/// Import the shared helpers this file uses.
+use reading_the_recorded_utm_calls::recorded_utm_calls;
+
+/// Import the shared helpers of this job.
+mod running_a_host_stand_in_program;
+/// Import the shared helpers this file uses.
+use running_a_host_stand_in_program::check_both;
+use running_a_host_stand_in_program::run_program_paused;
+use running_a_host_stand_in_program::run_rust;
+use running_a_host_stand_in_program::run_typescript;
+use running_a_host_stand_in_program::write_world;
+use running_a_host_stand_in_program::write_world_pause;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -122,21 +140,6 @@ struct Note<'a> {
     state: &'a str,
     /// Machine identifier when the note carries one.
     machine_id: Option<&'a str>,
-}
-
-/// Find Node on this test process's `PATH`.
-fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
 }
 
 /// The `ps -o lstart=` start time of a live process,
@@ -329,52 +332,6 @@ fn write_utm_rows(
     fs::write(sandbox.utm_rows.as_path(), text).expect("the rows file must be writable");
 }
 
-/// Write the stand-in host's world file with an optional mode.
-fn write_world(
-    sandbox: &Sandbox,
-    mode: Option<&str>,
-) {
-    let path: PathBuf = sandbox.state.join(format!("{HOST_ALIAS}.json"));
-    let mut object = serde_json::Map::new();
-    if let Some(word) = mode {
-        object.insert("mode".to_owned(), Value::from(word));
-    }
-    fs::write(path.as_path(), Value::Object(object).to_string())
-        .expect("the host world file must be writable");
-}
-
-/// Write the stand-in host's world file pausing the first call carrying the given text.
-fn write_world_pause(
-    sandbox: &Sandbox,
-    pause_contains: &str,
-) {
-    let path: PathBuf = sandbox.state.join(format!("{HOST_ALIAS}.json"));
-    let mut object = serde_json::Map::new();
-    object.insert("pauseContains".to_owned(), Value::from(pause_contains));
-    object.insert(
-        "pauseReached".to_owned(),
-        Value::from(
-            sandbox
-                .state
-                .join("pause-reached")
-                .to_string_lossy()
-                .into_owned(),
-        ),
-    );
-    object.insert(
-        "pauseRelease".to_owned(),
-        Value::from(
-            sandbox
-                .state
-                .join("pause-release")
-                .to_string_lossy()
-                .into_owned(),
-        ),
-    );
-    fs::write(path.as_path(), Value::Object(object).to_string())
-        .expect("the host world file must be writable");
-}
-
 /// Make one local machine key folder under the sandbox's UTM data folder.
 fn write_machine_key_folder(
     sandbox: &Sandbox,
@@ -430,124 +387,6 @@ fn program_command(
         command.env(name, value);
     }
     return file_sink_off::with_file_sink_off(command);
-}
-
-/// Run the Rust program over one sandbox and assert it started no Node.
-fn run_rust(
-    args: &[&str],
-    sandbox: &Sandbox,
-    extra_env: &[(&str, &str)],
-) -> Output {
-    let output: Output = program_command(Path::new(BIN), &[], args, sandbox, extra_env)
-        .output()
-        .expect("the Rust program must start");
-    assert!(
-        !sandbox.node_marker.exists(),
-        "the Rust program must answer {args:?} without starting Node; trap args: {}",
-        fs::read_to_string(sandbox.node_args.as_path()).unwrap_or_default()
-    );
-    return output;
-}
-
-/// Run today's TypeScript program over one sandbox.
-fn run_typescript(
-    args: &[&str],
-    sandbox: &Sandbox,
-    extra_env: &[(&str, &str)],
-) -> Output {
-    let node: PathBuf = node_on_path();
-    let cli_path: PathBuf =
-        fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"))
-            .expect("the checkout's TypeScript program must resolve");
-    let cli_text: String = cli_path.to_string_lossy().into_owned();
-    return program_command(
-        node.as_path(),
-        &[cli_text.as_str()],
-        args,
-        sandbox,
-        extra_env,
-    )
-    .output()
-    .expect("the TypeScript program must start");
-}
-
-/// Compare both programs over two identical fresh sandboxes.
-fn check_both<F: Fn(&Sandbox)>(
-    name: &str,
-    prefix: &str,
-    args: &[&str],
-    setup: F,
-    extra_env: &[(&str, &str)],
-) -> (Output, Sandbox, Output, Sandbox) {
-    let node: PathBuf = node_on_path();
-    let rust_sandbox: Sandbox = make_sandbox(prefix, node.as_path());
-    setup(&rust_sandbox);
-    let rust_output: Output = run_rust(args, &rust_sandbox, extra_env);
-    let ts_sandbox: Sandbox = make_sandbox(prefix, node.as_path());
-    setup(&ts_sandbox);
-    let ts_output: Output = run_typescript(args, &ts_sandbox, extra_env);
-    assert_eq!(
-        (
-            rust_output.status.code(),
-            rust_output.stdout.as_slice(),
-            rust_output.stderr.as_slice()
-        ),
-        (
-            ts_output.status.code(),
-            ts_output.stdout.as_slice(),
-            ts_output.stderr.as_slice()
-        ),
-        "the two programs must answer {name} alike; rust stdout={:?} stderr={:?} ts stdout={:?} stderr={:?}",
-        String::from_utf8_lossy(rust_output.stdout.as_slice()),
-        String::from_utf8_lossy(rust_output.stderr.as_slice()),
-        String::from_utf8_lossy(ts_output.stdout.as_slice()),
-        String::from_utf8_lossy(ts_output.stderr.as_slice()),
-    );
-    return (rust_output, rust_sandbox, ts_output, ts_sandbox);
-}
-
-/// Run one program until its stand-in pauses,
-/// call the given change and release it.
-fn run_program_paused<F: FnOnce()>(
-    program: &Path,
-    words: &[&str],
-    args: &[&str],
-    sandbox: &Sandbox,
-    extra_env: &[(&str, &str)],
-    during_pause: F,
-) -> Output {
-    let mut child = program_command(program, words, args, sandbox, extra_env)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("the program must start");
-    let reached: PathBuf = sandbox.state.join("pause-reached");
-    let release: PathBuf = sandbox.state.join("pause-release");
-    let deadline: Instant = Instant::now() + Duration::from_secs(20);
-    loop {
-        if reached.exists() {
-            break;
-        }
-        if child
-            .try_wait()
-            .expect("the program state must be readable")
-            .is_some()
-        {
-            return child
-                .wait_with_output()
-                .expect("the program answer must be readable");
-        }
-        if Instant::now() > deadline {
-            let _ = child.kill();
-            panic!("the stand-in pause was not reached for {args:?}");
-        }
-        thread::sleep(Duration::from_millis(10));
-    }
-    during_pause();
-    fs::write(release.as_path(), "go").expect("the pause release must be writable");
-    return child
-        .wait_with_output()
-        .expect("the program answer must be readable");
 }
 
 /// Compare both programs over two fresh sandboxes whose stand-in pauses once.
@@ -646,12 +485,6 @@ impl Drop for RunningSleeps {
             let _ = child.wait();
         }
     }
-}
-
-/// Calls the stand-in `utmctl` recorded.
-fn recorded_utm_calls(sandbox: &Sandbox) -> Vec<String> {
-    let text: String = fs::read_to_string(sandbox.utm_calls.as_path()).unwrap_or_default();
-    return text.lines().map(str::to_owned).collect();
 }
 
 /// Calls the stand-in ssh recorded,

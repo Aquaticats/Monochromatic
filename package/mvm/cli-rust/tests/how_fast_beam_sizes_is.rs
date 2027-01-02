@@ -14,6 +14,12 @@
 // Why:  the program under test exists on Unix alone.
 #![cfg(unix)]
 
+/// Import the shared helpers of this job.
+mod the_moment_now;
+/// Import the shared helpers this file uses.
+use the_moment_now::iso_now;
+use the_moment_now::now_ms;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -81,20 +87,6 @@ const MOST_TIMES_DIRECT: f64 = 1.25;
 
 /// Most the two control arms may differ before the run says nothing.
 const MOST_CONTROL_SPREAD: f64 = 2.0;
-
-/// Milliseconds since 1970 of the current moment.
-fn now_ms() -> i64 {
-    let span = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .expect("the clock must be after 1970");
-    return i64::try_from(span.as_millis()).expect("the clock must fit in milliseconds");
-}
-
-/// Format the current moment as an ISO timestamp with milliseconds.
-fn iso_now() -> String {
-    let instant = Timestamp::from_millisecond(now_ms()).expect("moment must be in range");
-    return instant.strftime("%Y-%m-%dT%H:%M:%S.%3fZ").to_string();
-}
 
 /// Write the fresh kept Beam price list both programs read.
 fn write_fresh_file(home: &Path) {

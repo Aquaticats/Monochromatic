@@ -18,6 +18,20 @@
 // Why:  the trap script, signals and `/bin/sh` are Unix calls.
 #![cfg(unix)]
 
+/// Import the shared helpers of this job.
+mod building_a_beam_stand_in_world;
+/// Import the shared helpers this file uses.
+use building_a_beam_stand_in_world::make_sandbox;
+use building_a_beam_stand_in_world::program_command;
+
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
+/// Import the shared helpers of this job.
+mod reading_a_stand_in_call_log;
+/// Import the shared helpers this file uses.
+use reading_a_stand_in_call_log::calls_log;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -113,26 +127,6 @@ struct Sandbox {
     records: PathBuf,
 }
 
-/// Find Node on this test process's `PATH`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const nodeOnPath = () => process.env.PATH.split(':').map(f => join(f, 'node')).find(isExecutable);
-/// ```
-fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
-}
-
 /// Build one stand-in machine record.
 ///
 /// In TS you'd write (pseudocode):
@@ -176,93 +170,6 @@ fn no_scenario() -> serde_json::Map<String, Value> {
 /// Parse one static JSON test value.
 fn json_value(text: &str) -> Value {
     return serde_json::from_str(text).expect("the test JSON must parse");
-}
-
-/// Build a sandbox with a trap `node` and the chosen world.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const makeSandbox = (prefix, worldValue) => ({ root, home, bin, state });
-/// ```
-fn make_sandbox(
-    prefix: &str,
-    world_value: Value,
-) -> Sandbox {
-    let root: TempDir = Builder::new()
-        .prefix(prefix)
-        .tempdir_in(env!("CARGO_TARGET_TMPDIR"))
-        .expect("the sandbox must be creatable");
-    let home: PathBuf = root.path().join("home");
-    fs::create_dir_all(home.as_path()).expect("the home folder must be creatable");
-    let bin: PathBuf = root.path().join("bin");
-    fs::create_dir_all(bin.as_path()).expect("the bin folder must be creatable");
-    let state: PathBuf = root.path().join("beam-state");
-    fs::create_dir_all(state.as_path()).expect("the state folder must be creatable");
-    fs::write(state.join("world.json").as_path(), world_value.to_string())
-        .expect("the world file must be writable");
-    let node_marker: PathBuf = root.path().join("node-started");
-    let node_args: PathBuf = root.path().join("node-args");
-    let records: PathBuf = root.path().join("provider-records");
-    let node_script: PathBuf = bin.join("node");
-    fs::write(
-        node_script.as_path(),
-        format!(
-            "#!/bin/sh\nprintf 'started\\n' >> \"{}\"\nprintf '%s\\n' \"$@\" > \"{}\"\nprintf 'node-started\\n'\nexit {TRAP_NODE_STATUS}\n",
-            node_marker.display(),
-            node_args.display()
-        ),
-    )
-    .expect("the trap node must be writable");
-    fs::set_permissions(node_script.as_path(), fs::Permissions::from_mode(0o700))
-        .expect("the trap node must be executable");
-    return Sandbox {
-        _root: root,
-        home,
-        bin,
-        state,
-        node_marker,
-        node_args,
-        records,
-    };
-}
-
-/// Build the command that runs one of the two programs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const programCommand = (program, words, args, sandbox, node) => spawn(program, [...words, '--backend', 'beam', ...args], { env });
-/// ```
-fn program_command(
-    program: &Path,
-    words: &[&str],
-    args: &[&str],
-    sandbox: &Sandbox,
-    node: &Path,
-) -> Command {
-    let stand_in: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../cli/src/backend/beam/fixture.beam-cli-stand-in.ts");
-    let encoded: String = serde_json::to_string(&[
-        node.to_str().expect("the Node path must be UTF-8"),
-        stand_in.to_str().expect("the stand-in path must be UTF-8"),
-    ])
-    .expect("the stand-in command must encode as JSON");
-    let mut command = Command::new(program);
-    command.args(words);
-    command.args(["--backend", "beam"]);
-    command.args(args);
-    command.env_clear();
-    command.env("HOME", sandbox.home.as_os_str());
-    command.env("PATH", sandbox.bin.as_os_str());
-    command.env("MVM_BEAM_COMMAND", encoded);
-    command.env("MVM_FAKE_BEAM_DIR", sandbox.state.as_os_str());
-    command.env("MVM_PROVIDER_RECORDS_DIR", sandbox.records.as_os_str());
-    return file_sink_off::with_file_sink_off(command);
-}
-
-/// Read the stand-in's call log,
-/// or empty text when it was never called.
-fn calls_log(state: &Path) -> String {
-    return fs::read_to_string(state.join("calls.jsonl")).unwrap_or_default();
 }
 
 /// Run the Rust program and today's program over identical sandboxes and compare every result.

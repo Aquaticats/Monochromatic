@@ -490,6 +490,48 @@ mod real_git_on_the_search_path;
 pub use real_git_on_the_search_path::real_search_path;
 
 /// What:
+///  `mod finding_a_program_on_the_search_path` declares the sibling file that finds a program,
+///  such as `node`,
+///  on `PATH`.
+///  Its sibling is `real_git_on_the_search_path`,
+///  which finds the real Git behind the wrapper.
+/// Why:
+///  Tests of several packages need a real program on their `PATH`,
+///  and the lookup stood as a copy in each test file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as findingAProgramOnTheSearchPath from './finding_a_program_on_the_search_path.ts';
+/// ```
+mod finding_a_program_on_the_search_path;
+
+/// What:
+///  `pub use finding_a_program_on_the_search_path::node_on_path` keeps the Node lookup in this crate's root.
+///  Its sibling is the module path,
+///  which moves the function when its file moves.
+/// Why:
+///  A comparison test calls `monochromatic_empty_home::node_on_path`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { nodeOnPath } from './finding_a_program_on_the_search_path.ts';
+/// ```
+pub use finding_a_program_on_the_search_path::node_on_path;
+
+/// What:
+///  `pub use finding_a_program_on_the_search_path::program_on_path` keeps the general program lookup in this crate's root.
+///  Its sibling is `node_on_path`,
+///  which names one program.
+/// Why:
+///  A test that needs a real program other than Node calls `monochromatic_empty_home::program_on_path`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { programOnPath } from './finding_a_program_on_the_search_path.ts';
+/// ```
+pub use finding_a_program_on_the_search_path::program_on_path;
+
+/// What:
 ///  `fn is_zero_byte(byte: &u8) -> bool` tells whether one byte of the command line is the separator.
 /// Why:
 ///  The Linux command line separates its arguments with zero bytes,

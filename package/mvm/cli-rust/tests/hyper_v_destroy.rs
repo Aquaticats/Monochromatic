@@ -19,6 +19,38 @@
 // Why:  the trap script, the stand-in and `/bin/sh` are Unix calls.
 #![cfg(unix)]
 
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
+/// Import the shared helpers of this job.
+mod normalizing_program_output;
+/// Import the shared helpers this file uses.
+use normalizing_program_output::normalized_info_times;
+use normalizing_program_output::without_logger_notices;
+
+/// Import the shared helpers of this job.
+mod reading_this_computers_mark;
+/// Import the shared helpers this file uses.
+use reading_this_computers_mark::computer_mark_of_this_computer;
+
+/// Import the shared helpers of this job.
+mod running_a_host_stand_in_program;
+/// Import the shared helpers this file uses.
+use running_a_host_stand_in_program::calls_of;
+use running_a_host_stand_in_program::write_vm;
+
+/// Import the shared helpers of this job.
+mod snapshotting_a_folder;
+/// Import the shared helpers this file uses.
+use snapshotting_a_folder::folder_snapshot;
+use snapshotting_a_folder::snapshot_has_path;
+use snapshotting_a_folder::walk_entries;
+
+/// Import the shared helpers of this job.
+mod snapshotting_a_host_sandbox_state;
+/// Import the shared helpers this file uses.
+use snapshotting_a_host_sandbox_state::state_snapshot;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -135,50 +167,6 @@ struct Sandbox {
     node_args: PathBuf,
     /// The `MVM_HOST_SSH_COMMAND` JSON array naming the stand-in command.
     ssh_command: String,
-}
-
-/// Find Node on this test process's `PATH`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const nodeOnPath = () => process.env.PATH.split(':').map(f => join(f, 'node')).find(isExecutable);
-/// ```
-fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
-}
-
-/// Read this computer's mark as today's `computerMark` reads it.
-/// What:
-///     `fn computer_mark_of_this_computer` reads `/etc/machine-id` trimmed when it holds text,
-///     else `/proc/sys/kernel/hostname` trimmed.
-///     Its sibling is today's `computerMark` in `package/mvm/cli/src/backend/computer-mark.ts:15`.
-/// Why:
-///     A note says it is ours only when its `computer` equals this mark.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const mark = (await readFile('/etc/machine-id', 'utf8')).trim() || hostname();
-/// ```
-fn computer_mark_of_this_computer() -> String {
-    if let Ok(text) = fs::read_to_string("/etc/machine-id") {
-        let trimmed: &str = text.trim();
-        if !trimmed.is_empty() {
-            return trimmed.to_owned();
-        }
-    }
-    let text: String =
-        fs::read_to_string("/proc/sys/kernel/hostname").expect("the host name must be readable");
-    return text.trim().to_owned();
 }
 
 /// Build one sandbox with a trap `node`,
@@ -363,43 +351,6 @@ fn write_note(
     return folder;
 }
 
-/// Add one Hyper-V machine record to a sandbox's host state.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const writeVm = (sandbox, id, folder, state) => { const file = join(sandbox.state, HOST_ALIAS, 'hyperv-vms.json'); ...; };
-/// ```
-fn write_vm(
-    sandbox: &Sandbox,
-    id: &str,
-    folder: &str,
-    state: &str,
-) {
-    let alias_folder: PathBuf = sandbox.state.join(HOST_ALIAS);
-    fs::create_dir_all(alias_folder.as_path()).expect("the alias folder must be creatable");
-    let file: PathBuf = alias_folder.join("hyperv-vms.json");
-    let mut vms: Vec<Value> = match fs::read_to_string(file.as_path()) {
-        Ok(text) => serde_json::from_str::<Value>(text.as_str())
-            .ok()
-            .and_then(|value| return value.as_array().cloned())
-            .unwrap_or_default(),
-        Err(_error) => Vec::new(),
-    };
-    let mut object = serde_json::Map::new();
-    object.insert("id".to_owned(), Value::from(id));
-    object.insert("name".to_owned(), Value::from("made-up-vm"));
-    object.insert("folder".to_owned(), Value::from(folder));
-    object.insert("diskPath".to_owned(), Value::from("C:\\mvm\\disk.vhdx"));
-    object.insert("parentPath".to_owned(), Value::from("C:\\mvm\\base.vhdx"));
-    object.insert("state".to_owned(), Value::from(state));
-    object.insert("computerName".to_owned(), Value::from("made-up-computer"));
-    object.insert("mac".to_owned(), Value::from("00:00:00:00:00:01"));
-    object.insert("networkAdapter".to_owned(), Value::from(true));
-    vms.push(Value::Object(object));
-    fs::write(file.as_path(), Value::Array(vms).to_string())
-        .expect("the vm state file must be writable");
-}
-
 /// Write the deadline task one ready machine's note names.
 ///
 /// In TS you'd write (pseudocode):
@@ -459,148 +410,6 @@ fn program_command(
         command.env(name, value);
     }
     return file_sink_off::with_file_sink_off(command);
-}
-
-/// Replace the clock reading of every info line with `TIME`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const normalize = (text) => text.replace(/^\[info\] \[[^\]]+\] /gm, '[info] [TIME] ');
-/// ```
-fn normalized_info_times(text: &str) -> String {
-    let mut out = String::new();
-    for line in text.split_inclusive('\n') {
-        if let Some(rest) = line.strip_prefix("[info] [")
-            && let Some(end) = rest.find("] ")
-        {
-            out.push_str("[info] [TIME] ");
-            out.push_str(&rest[end + 2..]);
-            continue;
-        }
-        out.push_str(line);
-    }
-    return out;
-}
-
-/// Remove logger notices a loaded host can add to a program's standard error.
-/// What:
-///     `fn without_logger_notices` drops every line starting `logger notice:`.
-///     Its sibling is `normalized_info_times`,
-/// which removes the clock reading from stdout.
-/// Why:
-///     Today's logger prints that notice when its own file probe misses its five-second bound on a busy disk,
-///     which is not a word of the destroy's answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const withoutLoggerNotices = (text) => text.split('\n').filter((line) => !line.startsWith('logger notice:')).join('\n');
-/// ```
-fn without_logger_notices(text: &str) -> String {
-    let mut out = String::new();
-    for line in text.split_inclusive('\n') {
-        if line.starts_with("logger notice:") {
-            continue;
-        }
-        out.push_str(line);
-    }
-    return out;
-}
-
-/// Read the stand-in's calls as stable text lines without their clock readings.
-/// What:
-///     `fn calls_of` parses `calls.jsonl` and joins alias,
-///     kind,
-///     purpose and whether the call opened the connection.
-///     Its sibling is the raw call log the list test reads.
-/// Why:
-///     Two runs at different moments keep the same sequence only when the clock is left out.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const callsOf = (sandbox) => readFileSync(join(sandbox.state, 'calls.jsonl'), 'utf8').trim().split('\n').map(JSON.parse).map(({ alias, kind, purpose, opensConnection }) => `${alias}|${kind}|${purpose}|${opensConnection === true}`);
-/// ```
-fn calls_of(sandbox: &Sandbox) -> Vec<String> {
-    let text: String =
-        fs::read_to_string(sandbox.state.join("calls.jsonl").as_path()).unwrap_or_default();
-    let mut calls: Vec<String> = Vec::new();
-    for line in text.lines() {
-        if line.is_empty() {
-            continue;
-        }
-        let Ok(value) = serde_json::from_str::<Value>(line) else {
-            continue;
-        };
-        let alias: &str = value.get("alias").and_then(Value::as_str).unwrap_or("");
-        let kind: &str = value.get("kind").and_then(Value::as_str).unwrap_or("");
-        let purpose: &str = value.get("purpose").and_then(Value::as_str).unwrap_or("");
-        let opens: bool = value.get("opensConnection") == Some(&Value::from(true));
-        calls.push(format!("{alias}|{kind}|{purpose}|{opens}"));
-    }
-    return calls;
-}
-
-/// Read every path and file under one folder,
-/// sorted.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap(...);
-/// ```
-fn walk_entries(
-    root: &Path,
-    current: &Path,
-    entries: &mut Vec<(String, bool, Vec<u8>)>,
-) {
-    let mut names: Vec<PathBuf> = match fs::read_dir(current) {
-        Ok(found) => found.flatten().map(|entry| return entry.path()).collect(),
-        Err(_) => return,
-    };
-    names.sort();
-    for path in names {
-        let relative: String = path
-            .strip_prefix(root)
-            .expect("a walked path stands under the root")
-            .to_string_lossy()
-            .into_owned();
-        let metadata =
-            fs::symlink_metadata(path.as_path()).expect("a walked entry must be readable");
-        if metadata.is_dir() {
-            entries.push((relative, true, Vec::new()));
-            walk_entries(root, path.as_path(), entries);
-        } else {
-            let bytes: Vec<u8> = fs::read(path.as_path()).expect("a walked file must be readable");
-            entries.push((relative, false, bytes));
-        }
-    }
-}
-
-/// Snapshot one folder's entries in sorted order.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const snapshot = (dir) => { const entries = []; walk(dir, dir, entries); return entries; };
-/// ```
-fn folder_snapshot(folder: &Path) -> Vec<(String, bool, Vec<u8>)> {
-    let mut entries: Vec<(String, bool, Vec<u8>)> = Vec::new();
-    walk_entries(folder, folder, &mut entries);
-    return entries;
-}
-
-/// Snapshot the stand-in state folder without the call log.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const stateSnapshot = (sandbox) => folderSnapshot(sandbox.state).filter(([path]) => path !== 'calls.jsonl');
-/// ```
-fn state_snapshot(sandbox: &Sandbox) -> Vec<(String, bool, Vec<u8>)> {
-    let mut entries: Vec<(String, bool, Vec<u8>)> = Vec::new();
-    walk_entries(
-        sandbox.state.as_path(),
-        sandbox.state.as_path(),
-        &mut entries,
-    );
-    entries.retain(|(path, _, _)| return path != "calls.jsonl");
-    return entries;
 }
 
 /// One program's complete result and world after its destroy ran.
@@ -781,19 +590,6 @@ fn setup_one_machine(
     write_vm(sandbox, id, folder.as_str(), state);
     write_task(sandbox, id);
     return folder;
-}
-
-/// The note file of one attempt stands in the snapshot's host files.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const hasPath = (snapshot, path) => snapshot.host_root.some(([p]) => p === path);
-/// ```
-fn snapshot_has_path(
-    entries: &[(String, bool, Vec<u8>)],
-    path: &str,
-) -> bool {
-    return entries.iter().any(|(found, _, _)| return found == path);
 }
 
 /// Ending the named machine runs the notes read,

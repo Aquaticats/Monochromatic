@@ -16,6 +16,11 @@
 // Why:  the stand-ins, signals and `/bin/sh` are Unix calls.
 #![cfg(unix)]
 
+/// Import the shared helpers of this job.
+mod the_checkout_program_path;
+/// Import the shared helpers this file uses.
+use the_checkout_program_path::cli_path_text;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -88,15 +93,6 @@ fn wait_for(
         thread::sleep(Duration::from_millis(20));
     }
     assert!(path.exists(), "{what} must exist before the deadline");
-}
-
-/// The checkout's TypeScript program path as text.
-fn cli_path_text() -> String {
-    return fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"))
-        .expect("the checkout's TypeScript program must resolve")
-        .to_str()
-        .expect("the checkout path must be UTF-8")
-        .to_owned();
 }
 
 /// A command's exit status and both streams are forwarded unchanged.
