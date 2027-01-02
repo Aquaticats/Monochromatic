@@ -747,24 +747,31 @@ Package:
 a library,
 not a program.
 It holds a session-bus name and serves `org.freedesktop.Application` at the application's object path
-(`src/linux.rs:652-747`;
-`src/linux/application_service.rs:165-228`).
+(`src/linux.rs:785-1004`;
+`src/linux/application_service.rs:111-261`).
 Its user is `package/music-player/desktop-app` (`package/music-player/desktop-app/Cargo.toml:95`),
 calling it at start with `STEP_BOUND` of 3 s
 (`package/music-player/desktop-app/src/songs_from_a_later_start.rs:570`;
-`src/lib.rs:191`).
+`src/lib.rs:204`).
 It is the one consumer found by `rg -l monochromatic-opened-files package --glob Cargo.toml`.
 Package state:
 active (`package/opened-files/core-rust/README.md:1-10`).
+Mended 2027-01-02 by Claude;
+the lines and behavior below are that change's.
 
 - All work stuck:
   the connection is served by zbus's helper thread between calls
-  (`src/linux.rs:390-395`;
-  `src/linux/bus_bound.rs:1-10`).
-  `Open` and `Activate` only hand the paths to the delivery queue
-  (`src/linux/application_service.rs:182-228`),
-  so the bus call is answered even while the player's own work is stuck;
-  the player reads the queue later.
+  (`src/linux.rs:425-439`;
+  `src/linux/bus_bound.rs:1-11`).
+  `Open` and `Activate` only put the paths or the activation into an unbounded queue
+  (`src/linux/application_service.rs:152-180`,
+  `:214-261`),
+  so the bus call is answered at once even while the program's callback is stuck.
+  The callback runs on a thread of its own that `deliver_to` starts
+  (`src/linux.rs:457-579`),
+  so a stuck callback holds only that thread and later opens wait in the queue;
+  `a_later_start_is_answered_while_the_programs_callback_is_stuck`
+  (`src/linux/linux_tests.rs:1022-1065`) holds it.
   A client that opens a bus connection of its own and says nothing is talking to the bus daemon,
   not to this server.
 - Silent or partial clients:
@@ -775,36 +782,48 @@ active (`package/opened-files/core-rust/README.md:1-10`).
 - No open file left:
   our code opens no descriptor per call.
   When a descriptor is needed it is the connect at start
-  (`src/linux.rs:698`),
-  and its failure makes this start run alone (`src/linux.rs:698-704`)
-  or the name claim fail and run alone (`src/linux.rs:713-747`).
+  (`src/linux.rs:832`),
+  and its failure makes this start run alone (`src/linux.rs:832-840`)
+  or the name claim fail and run alone (`src/linux.rs:847-879`).
   A later start's call has its own 3 s bound and then starts alone
-  (`src/linux.rs:783-800`,
-  `:849-867`).
+  (`src/linux.rs:890-934`,
+  `:983-1004`).
 - No further thread:
   the serving helper thread belongs to zruntime;
   its start is an `.expect` in the runtime
-  (`zruntime-0.2.1/src/driver.rs:540-543` in the installed registry source),
-  so a refused thread panics the start inside `zbus::block_on`
-  (`src/linux/bus_bound.rs:161-172`).
-  Nothing in the library catches it.
+  (`zruntime-0.3.1/src/driver.rs:549` in the installed registry source),
+  so a refused thread panics inside `zbus::block_on`.
+  `answered` catches that panic in `step` and `connect`
+  (`src/linux/bus_bound.rs:231-260`,
+  `:272-314`)
+  and turns it into an error the start logs before going on alone,
+  within the bound.
+  A refused delivery thread is logged in `deliver_to`,
+  which hands the opens already queued over on its caller's thread
+  (`src/linux.rs:541-579`).
+  `a_later_start_gets_its_answer_within_the_bound_when_the_system_gives_it_no_further_thread`
+  (`src/linux/linux_tests.rs:984-1006`)
+  and `a_first_start_with_no_further_thread_answers_alone_within_the_bound_and_claims_no_name`
+  (`src/linux/linux_tests.rs:1009-1019`) hold these.
 - Just started:
   the object is registered before the name is asked for
-  (`src/linux.rs:684-687`,
-  `:713`),
+  (`src/linux.rs:818-822`,
+  `:847`),
   so a call that finds the name reaches an object already served;
   before the claim there is no name to connect to.
 - Ending while waiting:
   `release_name` gives the name back within the bound
-  (`src/linux.rs:466-506`),
+  (`src/linux.rs:599-639`),
   and a quitting player calls it first (`package/music-player/desktop-app/src/engine_quit_from_any_thread.rs:251-252`).
   A later start then finds the name gone and becomes its own program;
   the bus connection drops with the holder.
 - Smallest change:
-  the shared check needs a bus form that drives this connection
-  (helper thread start,
-  its failure,
-  and the 3 s bound);
+  done in this package:
+  the queue and the delivery thread keep the program's callback off the bus connection,
+  a refused runtime helper thread answers alone within the bound,
+  and a refused delivery thread hands the queued opens over.
+  What remains:
+  the shared check still needs a bus form that holds these states for every bus server;
   there is no accept loop of ours to move.
 
 ## `monochromatic-opened-files` on Windows
@@ -1363,8 +1382,11 @@ Pi helper and relay are reached only on their own platforms or rare events.
     its waiting instance,
     worker per start and busy answer are already in place.
 9.  `monochromatic-opened-files` Linux bus name:
-    wrap its zbus connection in the shared check's bus form,
-    including the helper-thread start and the bound.
+    done:
+    the program's callback runs on its own delivery thread,
+    a refused runtime helper thread answers alone within the bound,
+    and a refused delivery thread hands the queued opens over;
+    the shared check still needs its bus form.
 10. `monochromatic-nested-wayland-session` private-bus services:
     use the same bus form for the names the private bus serves,
     including the helper-thread start and the bound.
