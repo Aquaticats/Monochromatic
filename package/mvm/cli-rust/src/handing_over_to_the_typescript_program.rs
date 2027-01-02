@@ -214,10 +214,16 @@ fn explain_missing_current_exe(error: io::Error) -> String {
 /// ```
 enum CheckoutLookup {
     /// The TypeScript program of the checkout the walk found.
-    Found(PathBuf),
+    Found {
+        /// The found TypeScript program's path.
+        program: PathBuf,
+    },
     /// The checkout root the walk stopped at,
     /// holding no TypeScript program.
-    Boundary(PathBuf),
+    Boundary {
+        /// The root of the checkout that holds no TypeScript program.
+        root: PathBuf,
+    },
 }
 
 /// Find the TypeScript program at or above one starting path.
@@ -249,10 +255,14 @@ fn checkout_program_from(start: &Path) -> Option<CheckoutLookup> {
         let candidate: PathBuf = ancestor.join(TODAY_PROGRAM_FROM_CHECKOUT_ROOT);
         if candidate.is_file() {
             // The helpful result is this candidate itself.
-            return Some(CheckoutLookup::Found(candidate));
+            return Some(CheckoutLookup::Found {
+                program: candidate,
+            });
         }
         // The boundary result names the checkout root that holds no program.
-        return Some(CheckoutLookup::Boundary(ancestor.to_path_buf()));
+        return Some(CheckoutLookup::Boundary {
+            root: ancestor.to_path_buf(),
+        });
     }
     // No folder above the start holds this crate, so this walk found no checkout.
     return None;
@@ -335,7 +345,12 @@ fn root_of_cache_link(link: &Path) -> Option<PathBuf> {
     // ```ts
     // return realpathSync(root);
     // ```
-    return Some(fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf()));
+    return Some(match fs::canonicalize(root) {
+        // The resolved root is the answer.
+        Ok(resolved) => resolved,
+        // An unresolvable root is answered as written.
+        Err(_) => root.to_path_buf(),
+    });
 }
 
 /// Find today's TypeScript program:
@@ -369,9 +384,13 @@ fn today_program_path() -> Result<PathBuf, String> {
     if let Ok(cwd) = std::env::current_dir() {
         match checkout_program_from(cwd.as_path()) {
             // The caller's checkout holds the program to run.
-            Some(CheckoutLookup::Found(program)) => return Ok(program),
+            Some(CheckoutLookup::Found {
+                program,
+            }) => return Ok(program),
             // The caller's checkout holds no program; refuse there, naming it.
-            Some(CheckoutLookup::Boundary(root)) => {
+            Some(CheckoutLookup::Boundary {
+                root,
+            }) => {
                 return Err(boundary_refusal(root.as_path(), executable.as_path()));
             }
             // The caller stands in no checkout of this repository.
@@ -393,9 +412,13 @@ fn today_program_path() -> Result<PathBuf, String> {
     // Why:      a program built inside a checkout sits under that checkout's `target/`.
     match checkout_program_from(executable.as_path()) {
         // The checkout holding this executable holds its program.
-        Some(CheckoutLookup::Found(program)) => return Ok(program),
+        Some(CheckoutLookup::Found {
+            program,
+        }) => return Ok(program),
         // That checkout holds no program; refuse there, naming it.
-        Some(CheckoutLookup::Boundary(root)) => {
+        Some(CheckoutLookup::Boundary {
+            root,
+        }) => {
             return Err(boundary_refusal(root.as_path(), executable.as_path()));
         }
         // This executable stands in no checkout of this repository.

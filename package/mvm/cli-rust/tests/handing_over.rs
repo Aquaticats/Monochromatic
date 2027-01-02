@@ -1634,8 +1634,8 @@ fn hands_over_to_the_main_checkout_whose_cache_link_started_it() {
 
 /// From `/`,
 /// started by path with no link,
-/// the hand-over runs the
-/// TypeScript program of the checkout this executable was built in.
+/// the hand-over runs the TypeScript program,
+/// of the checkout this executable was built in.
 #[test]
 fn hands_over_to_the_checkout_it_was_built_in_from_outside_any_checkout() {
     let installed_root: TempDir = Builder::new()
