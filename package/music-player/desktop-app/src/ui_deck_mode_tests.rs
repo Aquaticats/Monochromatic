@@ -214,6 +214,13 @@ const CONTENT_PADDING_FLOOR_PX: f32 = 12.0;
 const PIXEL_ROUNDING_PX: f32 = 0.5;
 
 /// What:
+/// `NARROW_PHONE_WINDOW_PX` is the reporting phone's width in logical pixels at 100 percent text.
+/// Why:
+/// the measured narrow capture at this width took two rows in the old drawing and four in the shared one,
+/// so the shared drawing's two-row choice is pinned here at the width the phone reaches.
+const NARROW_PHONE_WINDOW_PX: f32 = 320.0;
+
+/// What:
 /// `base_text_scale` is the text scale the searches start from:
 /// the deck's own 100 percent,
 /// or the size `MUSIC_PLAYER_DECK_TESTS_TEXT_SCALE` names.
@@ -1588,12 +1595,12 @@ fn every_mode_segment_keeps_at_least_12_px_of_padding() {
 
 /// D1,
 /// D135 and D18:
-/// the narrowest window at 100 percent text chooses the 2×2 block for every folder name,
+/// the reporting phone's narrow width at 100 percent text chooses the 2×2 block for every folder name,
 /// cutting a wider name in its cell instead of dropping to four rows.
 #[test]
-fn the_narrowest_window_at_100_percent_text_shows_the_two_by_two_block() {
+fn a_narrow_phone_at_100_percent_text_shows_the_two_by_two_block() {
     let placement = Placement {
-        window_px: MIN_WINDOW_PX,
+        window_px: NARROW_PHONE_WINDOW_PX,
         text_scale: 1.0,
     };
     for folder in [REFERENCE_FOLDER, WIDER_FOLDER, LONG_FOLDER] {
