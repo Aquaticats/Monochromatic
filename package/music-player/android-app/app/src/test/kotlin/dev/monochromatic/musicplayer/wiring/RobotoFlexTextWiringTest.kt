@@ -510,7 +510,8 @@ class RobotoFlexTextWiringTest {
         /** Width, line breaks and height of each row title before its song plays. */
         val before = mutableMapOf<String, Pair<TextLayoutResult, List<Int>>>()
         for (title in listOf(LONG_ARABIC, LONG_JAPANESE, MIXED_TITLE, LONG_HEBREW)) {
-            val layout = layoutOfText(title)
+            // A generated row says one name, so its drawn title is read through its `title-text` tag.
+            val layout = composeTestRule.drawnTextLayout("title-text", title)
             before[title] = layout to lineEnds(layout)
         }
         for ((title, index) in listOf(
@@ -521,7 +522,7 @@ class RobotoFlexTextWiringTest {
         )) {
             composeTestRule.runOnIdle { playing.value = index }
             composeTestRule.waitForIdle()
-            val after = layoutOfText(title)
+            val after = composeTestRule.drawnTextLayout("title-text", title)
             val original = requireNotNull(before[title])
             assertEquals("$title width when its song plays", original.first.size.width, after.size.width)
             assertEquals("$title height when its song plays", original.first.size.height, after.size.height)
