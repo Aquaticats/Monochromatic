@@ -1,26 +1,8 @@
 /**
- The code a failure carries, when it carries one, so a caller can tell a missing path from a real failure without reading the
- message a program chose to print.
+ The code a failure carries, moved to `@monochromatic-dev/installing-a-user-unit-core-ts` so another unit installer uses one copy.
+ This file re-exports it for the imports of this package.
 
  @module
  */
 
-/**
- Reads the code a failure carries.
-
- @param error - what was caught
-
- @returns the code, or empty text when the failure carries none
-
- @example
- ```ts
- const code = errorCodeOf({ code: 'ENOENT', },);
- ```
- */
-export function errorCodeOf(error: unknown,): string {
-  if (((typeof error) !== 'object') || (error === null)
-    || (!('code' in error))) {
-    return '';
-  }
-  return ((typeof error.code) === 'string') ? error.code : '';
-}
+export { errorCodeOf, } from '@monochromatic-dev/installing-a-user-unit-core-ts/ts';

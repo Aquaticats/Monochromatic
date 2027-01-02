@@ -17,7 +17,7 @@ import {
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import type { WindowsDevToolsPins, } from './windows-dev-tools-pins.ts';
+import type { WindowsDevToolsPins, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/windows-dev-tools-pins.ts';
 
 /**
  Logger root for mvm after removing the package log shim.

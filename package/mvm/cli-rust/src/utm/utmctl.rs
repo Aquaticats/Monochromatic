@@ -53,9 +53,9 @@ use crate::starting_programs_and_ssh::ssh_to_a_host::{
 };
 
 /// Import the shared failure text builder.
-use super::failure_detail;
+use crate::utm::failure_detail::failure_detail;
 /// Import the UTM settings that name the `utmctl` program.
-use super::utm_settings::UtmSettings;
+use crate::utm::utm_settings::UtmSettings;
 
 /// Run one bounded `utmctl` call over the kept SSH connection.
 /// What:

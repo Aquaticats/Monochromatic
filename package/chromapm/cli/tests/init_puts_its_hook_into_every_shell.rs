@@ -101,32 +101,41 @@ const SHELLS: [&str; 4] = ["fish", "bash", "zsh", "pwsh"];
 
 /// What:
 /// The search path that finds the built `chromapm` and all four real shells.
+/// The shells stand in a folder of the fixture as links.
 /// Why:
 /// `init --every-shell` offers every shell whose program is on `PATH`,
 /// and the hook line finds `chromapm` there too.
+/// The folder a shell is installed in can hold a `chromapm` of the computer,
+/// and `doctor` would find that one where a test has taken ours away.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function searchPath(fixture: Fixture): string {
-///   const folders = [fixture.personBin, ...shellProgramParents, '/usr/bin', '/bin'];
-///   return folders.join(':');
+///   for (const [name, program] of shellPrograms) symlinkSync(program, join(shells, name));
+///   return [fixture.personBin, shells, '/usr/bin', '/bin'].join(':');
 /// }
 /// ```
 fn search_path(fixture: &shell_hooks::Fixture) -> String {
-    let mut folders: Vec<PathBuf> = vec![fixture.person_bin.clone()];
-    for name in ["bash", "zsh", "fish"] {
-        let program: PathBuf = PathBuf::from(shell_hooks::program_path(name));
-        if let Some(parent) = program.parent() {
-            folders.push(parent.to_path_buf());
+    let shells: PathBuf = fixture.outside.join("the-shells");
+    fs::create_dir_all(&shells).expect("make the folder of the shells");
+    for name in SHELLS {
+        let program: PathBuf = if name == "pwsh" {
+            PathBuf::from(shell_hooks::pwsh_binary())
+        } else {
+            PathBuf::from(shell_hooks::program_path(name))
+        };
+        let link: PathBuf = shells.join(name);
+        // A test asks for the search path several times, and the link of the first time stays.
+        if !link.exists() {
+            std::os::unix::fs::symlink(&program, &link).expect("link a shell");
         }
     }
-    let pwsh: PathBuf = PathBuf::from(shell_hooks::pwsh_binary());
-    if let Some(parent) = pwsh.parent() {
-        folders.push(parent.to_path_buf());
-    }
-    folders.push(PathBuf::from("/usr/bin"));
-    folders.push(PathBuf::from("/bin"));
-    return std::env::join_paths(folders)
+    return std::env::join_paths([
+        fixture.person_bin.clone(),
+        shells,
+        PathBuf::from("/usr/bin"),
+        PathBuf::from("/bin"),
+    ])
         .expect("join the search path")
         .into_string()
         .expect("the search path is text");
