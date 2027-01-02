@@ -231,7 +231,7 @@ pub fn run_shim(
     if let Some(found) = &arrival
         && let Some(stop) = arrival_stop(found, name)
     {
-        eprintln!("{}", arrival_line(name, found, stop));
+        eprintln!("{}", arrival_line(name, found, stop, crate::own_identity()));
         return ARRIVAL_EXIT_CODE;
     }
     // The same marker, handed on through a program this shadow's chain started: a `grep` script that runs this shadow as a
@@ -239,7 +239,12 @@ pub fn run_shim(
     if let Some(found) = arrival_handed_on_at_its_cap() {
         eprintln!(
             "{}",
-            arrival_line(name, &found, ArrivalStop::TooManyHopsThroughAnotherProcess)
+            arrival_line(
+                name,
+                &found,
+                ArrivalStop::TooManyHopsThroughAnotherProcess,
+                crate::own_identity()
+            )
         );
         return ARRIVAL_EXIT_CODE;
     }

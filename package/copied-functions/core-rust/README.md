@@ -116,6 +116,97 @@ What it does not find:
 - A closing brace or opening brace hidden in a multi-line string for languages other than the ones
   whose string rules are listed above.
 
+## The index
+
+The crate also writes and reads an index of the functions of many files,
+and answers which functions of a commit stand elsewhere without reading the whole index.
+Like the scanner it opens no file,
+starts no thread or process,
+reads no environment and asks no Git or clock.
+The caller hands in a reader through the `IndexBytes` trait,
+which has a length and fills a buffer at an offset.
+
+- `build_index(files, commit)` returns the bytes of a new index from nothing.
+  Each `IndexedFile` holds a path as raw bytes and the `Function` records found in that file.
+- `open_index(reader)` returns `Result<Index<_>, IndexUnreadable>`.
+  `Index::commit()` returns the opaque commit bytes unchanged.
+  The crate never reads or interprets them.
+- `Index::bring_forward(files, removed_paths, commit)` returns the bytes of a new index.
+  A file handed in replaces everything the index knew of that path,
+  a removed path disappears,
+  every other place stays,
+  and the given commit bytes become the carried commit.
+  A changed file with no functions therefore leaves no places and no path behind.
+- `Index::find_copies(files)` returns one `FunctionCopy` for every incoming function
+  whose body stands somewhere else.
+  Each copy holds the incoming path,
+  the incoming `Function`,
+  and all its `FunctionPlace` records (path,
+  first line and body checksum),
+  sorted by path,
+  first line and checksum without duplicates.
+
+A function is no copy of itself.
+Indexed places whose path is handed in are older states of those files and do not count.
+The functions handed in are compared with each other too,
+so two copies inside one commit are found with an empty index.
+Functions with no other place are left out of the answer.
+
+Building from nothing and bringing forward share one canonical serializer,
+so equal final states give equal bytes:
+paths are sorted by their bytes and written once,
+and places are sorted by body checksum,
+path bytes and first line with identical places dropped.
+
+## Index format
+
+All numbers are little-endian 64-bit values unless stated otherwise,
+and all checksums use `StableSipHasher128` with a separate domain string for each role.
+
+- The fixed 88-byte header starts with the magic bytes `MCFIDX\0\0` and a 32-bit version (`1`),
+  then reserved zero,
+  total length,
+  commit offset and length and checksum,
+  place count,
+  places offset,
+  paths offset and length,
+  and the header checksum over the preceding 80 bytes.
+- The opaque commit bytes follow the header.
+- The path section holds each path once as its 64-bit length,
+  its raw bytes,
+  and a checksum over that length and those bytes.
+- The place section holds fixed 32-byte records sorted by body checksum,
+  then path bytes,
+  then first line:
+  body checksum,
+  first line,
+  absolute offset of the path record,
+  and a checksum over the preceding 24 bytes.
+
+## Damage and cheap reads
+
+Opening checks the magic,
+version,
+reserved field,
+header checksum,
+section layout,
+exact total length against the reader's length,
+and the commit checksum.
+So a cut or lengthened file,
+a foreign version or a changed header or commit is `IndexUnreadable` at open.
+Each place record and each path record is also checked when it is read,
+so a changed record gives `IndexUnreadable` instead of a wrong place.
+Every read is bounds-checked and no damaged input makes the crate panic.
+Records a query never reads are never loaded,
+which is what keeps queries cheap.
+
+Asking groups the incoming functions by body checksum,
+makes one binary search in the sorted place records per distinct checksum,
+and reads only the matching places and their path records.
+The bytes and read calls therefore grow with the logarithm of the place count,
+not with the size of the index.
+The test uses a counting reader over a ten times larger index and checks both counts.
+
 ## Time and size
 
 Time grows linearly with the number of bytes:
