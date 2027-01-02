@@ -59,7 +59,7 @@ use serde_json::Value;
 /// What:
 ///     `parse_beam_command` reads the variable once,
 ///     `run_with` runs one call with a chosen deadline,
-///     and `LIST_TIMEOUT_MS` bounds one listing call.
+///     and `list_timeout_ms()` bounds one listing call.
 ///     Their sibling is the machine listing parser this module also uses.
 /// Why:
 ///     Every Beam call of a removal uses the same words and limits as today's program.
@@ -69,7 +69,7 @@ use serde_json::Value;
 /// import { runBeam } from './backend/beam/runner.ts';
 /// ```
 use crate::beam::beam_list_command::{
-    LIST_TIMEOUT_MS,
+    list_timeout_ms,
     parse_beam_command,
     run_with,
 };
@@ -451,14 +451,15 @@ pub(crate) fn answer(
     };
     // What: Beam's machine listing answer.
     // Why:  a listed machine using the template or standing under the typed name stops the removal.
-    let machine_answer: ProgramAnswer = match run_with(&command, &["vm", "list"], LIST_TIMEOUT_MS) {
+    let machine_answer: ProgramAnswer = match run_with(&command, &["vm", "list"], list_timeout_ms())
+    {
         Ok(found) => found,
         Err(sentence) => return refused(sentence),
     };
     // What: Beam's template listing answer.
     // Why:  only a name Beam lists is a template this account holds.
     let template_answer: ProgramAnswer =
-        match run_with(&command, &["vm", "template", "list"], LIST_TIMEOUT_MS) {
+        match run_with(&command, &["vm", "template", "list"], list_timeout_ms()) {
             Ok(found) => found,
             Err(sentence) => return refused(sentence),
         };
@@ -579,7 +580,7 @@ pub(crate) fn answer(
     // What: Beam's template listing answer after the removal.
     // Why:  today's program confirms the template left before saying it removed it.
     let after_answer: ProgramAnswer =
-        match run_with(&command, &["vm", "template", "list"], LIST_TIMEOUT_MS) {
+        match run_with(&command, &["vm", "template", "list"], list_timeout_ms()) {
             Ok(found) => found,
             Err(sentence) => return refused(sentence),
         };
