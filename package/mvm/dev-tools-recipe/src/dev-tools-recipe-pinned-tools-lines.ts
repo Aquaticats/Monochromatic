@@ -295,9 +295,11 @@ export function pinnedToolsLinesOf(binSourcedTools: readonly PinnedToolsBinSourc
     },),),
   };
   /**
-   Environment giving chromapm that shared home and data home.
+   Environment giving chromapm that shared home and data home, and clearing
+   the sudo caller identity Google Cloud's root command carries, which makes
+   chromapm drop root and lose the checkout under `/root` while setup runs.
    */
-  const chromapmEnv = `HOME=${home} XDG_DATA_HOME=${dataHome}`;
+  const chromapmEnv = `SUDO_UID= SUDO_GID= HOME=${home} XDG_DATA_HOME=${dataHome}`;
   /**
    Lines installing each bin-sourced tool from the lock's own archive.
    */
@@ -344,7 +346,7 @@ export function pinnedToolsLinesOf(binSourcedTools: readonly PinnedToolsBinSourc
     'pinned_tools_install_status=0',
     `${chromapmEnv} BINSTALL_MAXIMUM_RESOLUTION_TIMEOUT=${String(CARGO_BINSTALL_RESOLUTION_TIMEOUT_SECONDS,)} node package/monorepo-task/core-exec/src/chromapm.ts install --frozen-lockfile || pinned_tools_install_status=$?`,
     "if test \"$pinned_tools_install_status\" -ne 0; then",
-    "  echo 'mvm dev tools: some pinned tools did not install; chromapm list names each one' >&2",
+    "  echo 'mvm dev tools: some pinned tools did not install; each failure is named above' >&2",
     'fi',
     `chmod --recursive a+rX ${home}`,
     `pinned_tools_bin="$(${chromapmEnv} node package/monorepo-task/core-exec/src/chromapm.ts bin)"`,

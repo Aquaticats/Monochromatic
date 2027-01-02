@@ -82,6 +82,22 @@ await describe({
       },
     },),
     it({
+      name: 'clears the sudo caller identity from every chromapm call so chromapm stays root under /root',
+      fn: async () => {
+        const { script, } = await devToolsRecipeOf({ needs: ['pinned-tools',], root: REPO_ROOT, },);
+        const calls = script
+          .split('\n',)
+          .filter(function callsChromapm(line: string,): boolean {
+            return line.includes('package/monorepo-task/core-exec/src/chromapm.ts',);
+          },);
+        expect(calls.length,).toBeGreaterThan(0,);
+        for (const line of calls) {
+          expect(line,).toContain('SUDO_UID= SUDO_GID= HOME=',);
+          expect(line,).not.toContain('--compile-on-this-computer',);
+        }
+      },
+    },),
+    it({
       name: 'installs the desktop packages only when the desktop need asks for them',
       fn: async () => {
         const without = await devToolsRecipeOf({ root: REPO_ROOT, },);
