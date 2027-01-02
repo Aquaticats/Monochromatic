@@ -138,6 +138,7 @@ abstract class GenerateKotlinTask @Inject constructor(
             "flickable_sized_row.slint" to "*",
             "flickable_parent_height.slint" to "*",
             "hidden_layout.slint" to "*",
+            "reshown_component.slint" to "*",
             "scroll_view.slint" to "ScrollViewPane",
             "accessibility.slint" to "*",
             "functions.slint" to "*",
