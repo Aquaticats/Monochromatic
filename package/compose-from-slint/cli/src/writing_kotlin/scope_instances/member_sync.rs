@@ -204,7 +204,7 @@ impl Writer {
                     .expect("writing into a String cannot fail");
                 writeln!(
                     out,
-                    "{indent}            val created = {state_class}({outer_field} = this{interface_arguments})"
+                    "{indent}            val created = SlintStateConstruction.building {{ {state_class}({outer_field} = this{interface_arguments}) }}"
                 )
                 .expect("writing into a String cannot fail");
                 writeln!(
@@ -237,7 +237,7 @@ impl Writer {
                         .expect("writing into a String cannot fail");
                     writeln!(
                         out,
-                        "{indent}            val created = {state_class}({outer_field} = this{interface_arguments}, initial{item_parameter} = slintItem, initial{index_parameter} = slintIndex)"
+                        "{indent}            val created = SlintStateConstruction.building {{ {state_class}({outer_field} = this{interface_arguments}, initial{item_parameter} = slintItem, initial{index_parameter} = slintIndex) }}"
                     )
                     .expect("writing into a String cannot fail");
                     writeln!(
@@ -279,7 +279,7 @@ impl Writer {
                         .expect("writing into a String cannot fail");
                     writeln!(
                         out,
-                        "{indent}            val created = {state_class}({outer_field} = this{interface_arguments}, initial{item_parameter} = slintItem, initial{index_parameter} = slintIndex)"
+                        "{indent}            val created = SlintStateConstruction.building {{ {state_class}({outer_field} = this{interface_arguments}, initial{item_parameter} = slintItem, initial{index_parameter} = slintIndex) }}"
                     )
                     .expect("writing into a String cannot fail");
                     writeln!(

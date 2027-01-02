@@ -458,6 +458,32 @@ object SlintLaterParts {
     }
 }
 
+// What: `object SlintStateConstruction` says whether a generated state class is being built right now.
+// Why: values read while a state is built are not watched by a composition, so a later write must not wake anyone for them.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SlintStateConstruction = { depth: 0, get isBuilding() { return this.depth > 0; } };
+// ```
+object SlintStateConstruction {
+    // How many state classes are being built, one inside the other.
+    private var depth: Int = 0
+
+    // True while a state class is being built.
+    val isBuilding: Boolean
+        get() = depth > 0
+
+    // Builds one state class, marking its reads as construction reads.
+    fun <T> building(block: () -> T): T {
+        depth += 1
+        try {
+            return block()
+        } finally {
+            depth -= 1
+        }
+    }
+}
+
 // What: `object SlintLateWrites` wakes generated screens when a property without its own Compose state is written.
 // Why: a property that no written code binds or changes keeps no state cell, and an unexpected later write still
 // reaches the screen that read it.
@@ -1012,8 +1038,8 @@ class Prop<T>(
             // Follow a two-way link only when this side has one.
             val owner = if (delegate == null) this else root()
             // Remember that a later plain write must wake this property's readers.
-            // A read while a later part is being made observes no reader yet, so only a read outside that construction subscribes one.
-            if (!SlintLaterParts.isMakingOne) {
+            // A read while a state class is built observes no composition reader yet, so only a read outside construction subscribes one.
+            if (!SlintStateConstruction.isBuilding) {
                 owner.hasBeenRead = true
             }
             // A read during an animated or state-selection evaluation records the owner as a dependency.
