@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
@@ -109,12 +110,22 @@ class SettingsLastRowProbeTest {
         val view = listNode.boundsInRoot
         lines.append("VIEW top=%.1f h=%.1f left=%.1f w=%.1f\n".format(view.top / density, view.height / density, view.left / density, view.width / density))
         clickableRows().forEach { lines.append("BEFORE ").append(it).append("\n") }
-        composeTestRule.onNode(hasContentDescription("Settings"))
-            .performSemanticsAction(SemanticsActions.ScrollBy) { scroll -> scroll(0f, 100000f) }
+        val scrollables = composeTestRule.onAllNodes(hasScrollAction()).fetchSemanticsNodes()
+        scrollables.forEach { node ->
+            val b = node.boundsInRoot
+            val range = node.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
+            lines.append("SCROLLABLE top=%.1f h=%.1f left=%.1f w=%.1f rangeMax=%s value=%s\n".format(b.top / density, b.height / density, b.left / density, b.width / density, range?.maxValue?.invoke()?.div(density), range?.value?.invoke()?.div(density)))
+        }
+        val target = scrollables.maxByOrNull { it.boundsInRoot.height } 
+        if (target != null) {
+            val index = scrollables.indexOf(target)
+            composeTestRule.onAllNodes(hasScrollAction())[index]
+                .performSemanticsAction(SemanticsActions.ScrollBy) { scroll -> scroll(0f, 1000000f) }
+        }
         composeTestRule.waitForIdle()
-        val viewAfter = composeTestRule.onNode(hasContentDescription("Settings")).fetchSemanticsNode().boundsInRoot
-        lines.append("VIEWAFTER top=%.1f h=%.1f\n".format(viewAfter.top / density, viewAfter.height / density))
         clickableRows().forEach { lines.append("AFTER ").append(it).append("\n") }
+        val focusAfter = composeTestRule.onNode(hasContentDescription("Settings")).fetchSemanticsNode().boundsInRoot
+        lines.append("FOCUSAFTER top=%.1f h=%.1f\n".format(focusAfter.top / density, focusAfter.height / density))
         assertTrue(lines.toString(), false)
     }
     @Test(timeout = CASE_LIMIT_MS)
