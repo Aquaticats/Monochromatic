@@ -20,10 +20,13 @@ import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import nanoSpawn, { SubprocessError, } from 'nano-spawn';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
+  COMPILED_PROGRAM_BUILD_LOG_PATH,
+  COMPILED_PROGRAM_BUILD_TIMEOUT_ENV,
   COMPILED_PROGRAM_OLDER_KEEP_MS,
   buildOnRentedMachine,
   compiledProgramBuildImageOf,
@@ -63,8 +66,10 @@ const PROGRAM: DevToolsCompiledProgramInput = {
 function standInProvider(
   events: string[],
   options: {
+    readonly destroyRefusals?: number;
     readonly failBuild?: boolean;
     readonly failFetch?: boolean;
+    readonly hangBuild?: boolean;
     readonly name?: string;
   } = {},
 ): CompiledProgramBuildProvider {
@@ -72,17 +77,27 @@ function standInProvider(
    Provider name used in calls and errors.
    */
   const providerName = options.name ?? 'stand-in';
+  /**
+   Destroy attempts the stand-in still refuses.
+   */
+  let destroyRefusals = options.destroyRefusals ?? 0;
   return {
     async build({ program, },) {
       events.push(`${providerName}:build:${program.name}`,);
       if (options.failBuild === true)
         throw new Error(`${providerName} build failed in stand-in`,);
+      if (options.hangBuild === true)
+        await new Promise<void>(function never(_resolve,) {});
     },
     async create({ baseImage, name, },) {
       events.push(`${providerName}:create:${baseImage}:${name}`,);
     },
     async destroy({ name, },) {
       events.push(`${providerName}:destroy:${name}`,);
+      if (destroyRefusals > 0) {
+        destroyRefusals -= 1;
+        throw new Error(`${providerName} destroy refused in stand-in`,);
+      }
     },
     async fetch({ program, },) {
       events.push(`${providerName}:fetch:${program.name}`,);
@@ -407,6 +422,65 @@ await describe({
         },);
         expect(message,).toContain('first build failed in stand-in',);
         expect(message,).toContain('second fetch failed in stand-in',);
+        expect(events.filter(function destroyed(event,) {
+          return event.includes(':destroy:',);
+        },).length,).toBe(2,);
+        expect(await pathExists(destinationPath,),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'a hanging build ends at its bound, destroys its machine even when destroy is refused once, and names the program and its log',
+      fn: async () => {
+        /**
+         Folder this case builds in.
+         */
+        const baseDir = await mkdtemp(join(scratchRoot(), 'compiled-build-hang-',),);
+        /**
+         Destination the hung build must not write.
+         */
+        const destinationPath = join(baseDir, 'git.tar.gz',);
+        /**
+         Calls the stand-in recorded.
+         */
+        const events: string[] = [];
+        /**
+         Short bound the case gives the build, in milliseconds.
+         */
+        const boundMs = 200;
+        /**
+         Moment the case gives up waiting for the bound, in milliseconds.
+         */
+        const waitMs = 2_000;
+        const prior = process.env[COMPILED_PROGRAM_BUILD_TIMEOUT_ENV];
+        process.env[COMPILED_PROGRAM_BUILD_TIMEOUT_ENV] = String(boundMs,);
+        let caught: unknown;
+        try {
+          await Promise.race([
+            buildOnRentedMachine({
+              baseDir,
+              destinationPath,
+              key: 'key',
+              program: PROGRAM,
+              providers: [standInProvider(events, { destroyRefusals: 1, hangBuild: true, },),],
+            },),
+            wait(waitMs,).then(function late() {
+              throw new Error('the hanging build was not bounded',);
+            },),
+          ],);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+        finally {
+          if (prior === undefined)
+            Reflect.deleteProperty(process.env, COMPILED_PROGRAM_BUILD_TIMEOUT_ENV,);
+          else
+            process.env[COMPILED_PROGRAM_BUILD_TIMEOUT_ENV] = prior;
+        }
+        expect(caught,).toBeInstanceOf(Error,);
+        const message = (caught as Error).message;
+        expect(message,).toContain('the build of git 2.56.1',);
+        expect(message,).toContain(COMPILED_PROGRAM_BUILD_LOG_PATH,);
         expect(events.filter(function destroyed(event,) {
           return event.includes(':destroy:',);
         },).length,).toBe(2,);

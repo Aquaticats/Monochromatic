@@ -64,8 +64,11 @@ export {
   type DevToolsCompiledProgramInput,
 } from './dev-tools-compiled-program-key.ts';
 export {
+  COMPILED_PROGRAM_BUILD_TIMEOUT_ENV,
+  COMPILED_PROGRAM_BUILD_LOG_PATH,
   buildOnRentedMachine,
   compiledProgramArchivePathOf,
+  compiledProgramBuildTimeoutMs,
   compiledProgramBuildImageOf,
   remoteBuildScriptOf,
   type CompiledProgramBuildProvider,
@@ -367,27 +370,45 @@ export async function ensureDevToolsCompiledPrograms({
    Archives collected so far.
    */
   const ensured = new Map<CompiledProgramName, DevToolsCompiledProgram>();
+  /**
+   Programs whose build failed, each with what it threw.
+   */
+  const failures: unknown[] = [];
   for (const program of programs) {
     /**
      Archive of one program.
      */
-    // oxlint-disable-next-line no-await-in-loop -- one archive at a time keeps the build order and cache writes simple
-    const kept = await ensureCompiledProgram({
-      ...(builder === undefined ? {} : { builder, }),
-      ...(cacheDir === undefined ? {} : { cacheDir, }),
-      program,
-    },);
-    ensured.set(
-      program.name,
-      kept,
+    try {
+      // oxlint-disable-next-line no-await-in-loop -- one archive at a time keeps the build order and cache writes simple
+      const kept = await ensureCompiledProgram({
+        ...(builder === undefined ? {} : { builder, }),
+        ...(cacheDir === undefined ? {} : { cacheDir, }),
+        program,
+      },);
+      ensured.set(
+        program.name,
+        kept,
+      );
+      // oxlint-disable-next-line no-await-in-loop -- one program's older keys are pruned as it is ensured
+      await pruneOlderKeysOf({
+        base: program.base,
+        name: program.name,
+        newestKey: kept.key,
+        root,
+      },);
+    }
+    catch (error: unknown) {
+      // Another program does not need this one, so it still gets its turn.
+      failures.push(error,);
+    }
+  }
+  if (failures.length > 0) {
+    throw new Error(
+      failures.map(function reason(error,) {
+        return caughtValueText(error,);
+      },).join('; ',),
+      { cause: new AggregateError(failures, 'compiled programs that could not be built',), },
     );
-    // oxlint-disable-next-line no-await-in-loop -- one program's older keys are pruned as it is ensured
-    await pruneOlderKeysOf({
-      base: program.base,
-      name: program.name,
-      newestKey: kept.key,
-      root,
-    },);
   }
   return ensured;
 }

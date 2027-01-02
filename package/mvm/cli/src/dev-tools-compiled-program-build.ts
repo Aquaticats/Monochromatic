@@ -31,6 +31,7 @@ import type { BackendKind, } from './backend/types.ts';
 import { machineMayStillStandSentence, } from './machine-may-still-stand.ts';
 import type { CompiledProgramBuildProvider, } from './dev-tools-compiled-program-build-providers.ts';
 import {
+  COMPILED_PROGRAM_BUILD_LOG_PATH,
   compiledProgramBuildImageOf,
   remoteBuildScriptOf,
 } from './dev-tools-compiled-program-build-script.ts';
@@ -53,9 +54,113 @@ const l = tagged({ tag: 'mvm', },);
  */
 const NAME_RANDOM_BYTES = 4;
 
+/**
+ Environment variable overriding the bound on one provider's build attempt, in
+ milliseconds, for a test; invalid or non-positive values keep the default.
+ */
+export const COMPILED_PROGRAM_BUILD_TIMEOUT_ENV = 'MVM_DEV_TOOLS_COMPILED_PROGRAM_BUILD_TIMEOUT_MS';
+
+/**
+ Longest one provider's create, build and fetch may take together before the
+ build of that program ends, in milliseconds.
+
+ Measured from both daily units' journals: the completed compiled builds took
+ 145.1 s at most from `building` to `keeping the compiled` and up to 48.8 s
+ before it for the machine's create, so 193.9 s for the longest whole attempt;
+ 15 minutes leaves about four and a half times that.
+ */
+const COMPILED_PROGRAM_BUILD_TIMEOUT_MS = 900_000;
+
 //endregion Constants
 
+/**
+ The bound on one provider's build attempt, from the environment when a test
+ names a positive value.
+
+ @returns milliseconds the attempt may take
+ */
+export function compiledProgramBuildTimeoutMs(): number {
+  const configured = Math.trunc(Number(process.env[COMPILED_PROGRAM_BUILD_TIMEOUT_ENV] ?? '',),);
+  return ((Number.isFinite(configured,)) && (configured > 0)) ? configured : COMPILED_PROGRAM_BUILD_TIMEOUT_MS;
+}
+
+/**
+ A compiled program's build attempt on one provider that did not finish within
+ its bound.
+ */
+class CompiledProgramBuildTimeoutError extends Error {
+  constructor(message: string,) {
+    super(message,);
+    this.name = 'CompiledProgramBuildTimeoutError';
+  }
+}
+
+/**
+ Waits for one provider step no longer than the attempt's deadline.
+
+ @param promise - step to wait for
+
+ @param deadlineAt - moment the attempt's bound ends
+
+ @param message - sentence of the timeout error
+
+ @returns what the step answered
+
+ @throws {@link CompiledProgramBuildTimeoutError} when the bound passed first
+ */
+async function withinBuildBound<Answer>({
+  deadlineAt,
+  message,
+  promise,
+}: {
+  readonly deadlineAt: number;
+  readonly message: string;
+  readonly promise: Promise<Answer>;
+},): Promise<Answer> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const bound = new Promise<never>(function boundRejects(_resolve, reject,) {
+    timer = setTimeout(
+      function expire() {
+        reject(new CompiledProgramBuildTimeoutError(message,),);
+      },
+      Math.max(0, deadlineAt - Date.now(),),
+    );
+  },);
+  try {
+    return await Promise.race([promise, bound,],);
+  }
+  finally {
+    if (timer !== undefined)
+      clearTimeout(timer,);
+  }
+}
+
+/**
+ Sentence naming which program's build passed its bound and where its last
+ output lies.
+
+ @param provider - provider whose machine ran the build
+
+ @param program - program being built
+
+ @param timeoutMs - the bound that passed
+
+ @returns the timeout error message
+ */
+function buildTimeoutMessage({
+  program,
+  provider,
+  timeoutMs,
+}: {
+  readonly program: DevToolsCompiledProgramInput;
+  readonly provider: CompiledProgramBuildProvider;
+  readonly timeoutMs: number;
+},): string {
+  return `the build of ${program.name} ${program.release} on ${provider.name} did not finish within ${String(timeoutMs,)} ms; its last output is in ${COMPILED_PROGRAM_BUILD_LOG_PATH} inside the build container, and its machine is destroyed`;
+}
+
 export {
+  COMPILED_PROGRAM_BUILD_LOG_PATH,
   compiledProgramArchivePathOf,
   compiledProgramBuildImageOf,
   compiledProgramRecipeScriptOf,
@@ -177,8 +282,13 @@ async function buildWithProviders({
     failure?: unknown;
   } = {};
   /**
+   Signal that asked this build to stop, absent until one arrives.
+   */
+  const stopping: { signal?: NodeJS.Signals; } = {};
+  /**
    Removes the build container or machine, saying on standard error when it
-   could not be confirmed gone, and never re-throwing.
+   could not be confirmed gone, and never re-throwing. A destroy the provider
+   refused once is asked for once more.
    */
   async function cleanup(): Promise<void> {
     if (state.active === undefined)
@@ -188,7 +298,13 @@ async function buildWithProviders({
      */
     const { active, } = state;
     try {
-      await active.destroy({ name, },);
+      try {
+        await active.destroy({ name, },);
+      }
+      catch (first: unknown) {
+        rl.debug(`the destroy of ${name} was refused once, asking again: ${caughtValueText(first,)}`,);
+        await active.destroy({ name, },);
+      }
     }
     catch (error: unknown) {
       rl.info(`cleanup failed for ${name}: ${caughtValueText(error,)}`,);
@@ -214,10 +330,13 @@ async function buildWithProviders({
    @param signal - signal name (`SIGINT` or `SIGTERM`)
    */
   function onSignal(signal: NodeJS.Signals,): void {
+    if (stopping.signal !== undefined)
+      return;
+    stopping.signal = signal;
     rl.info(`received ${signal}, cleaning up...`,);
-    detachSignals(onSignal,);
     void (async function cleanUpThenReraise(): Promise<void> {
       await teardownOnce();
+      detachSignals(onSignal,);
       process.kill(
         process.pid,
         signal,
@@ -246,14 +365,27 @@ async function buildWithProviders({
    Failures each provider gave, in the order tried.
    */
   const failures: string[] = [];
+  /**
+   Bound of each provider's attempt on this program.
+   */
+  const timeoutMs = compiledProgramBuildTimeoutMs();
   try {
     for (const provider of providers) {
+      /**
+       Moment this provider's attempt passes its bound.
+       */
+      const deadlineAt = Date.now() + timeoutMs;
+      state.active = provider;
       try {
         // oxlint-disable-next-line no-await-in-loop -- Beam's container is tried first, then the next provider
-        await provider.create({
-          baseImage,
-          name,
-          program,
+        await withinBuildBound({
+          deadlineAt,
+          message: buildTimeoutMessage({ program, provider, timeoutMs, },),
+          promise: provider.create({
+            baseImage,
+            name,
+            program,
+          },),
         },);
       }
       catch (error: unknown) {
@@ -263,25 +395,38 @@ async function buildWithProviders({
         const reason = `${provider.name}: ${caughtValueText(error,)}`;
         rl.debug(reason,);
         failures.push(reason,);
+        if ((stopping.signal !== undefined) || (error instanceof CompiledProgramBuildTimeoutError)) {
+          // oxlint-disable-next-line no-await-in-loop -- destroy whatever the interrupted create made
+          await teardownOnce();
+          throw error;
+        }
+        delete state.active;
         continue;
       }
-      state.active = provider;
       try {
         // oxlint-disable-next-line no-await-in-loop -- one provider's build at a time
-        await provider.build({
-          baseImage,
-          name,
-          program,
-          script,
-          scriptPath,
+        await withinBuildBound({
+          deadlineAt,
+          message: buildTimeoutMessage({ program, provider, timeoutMs, },),
+          promise: provider.build({
+            baseImage,
+            name,
+            program,
+            script,
+            scriptPath,
+          },),
         },);
         /**
          Bytes of the finished archive.
          */
         // oxlint-disable-next-line no-await-in-loop -- the same provider's fetch
-        const bytes = await provider.fetch({
-          name,
-          program,
+        const bytes = await withinBuildBound({
+          deadlineAt,
+          message: buildTimeoutMessage({ program, provider, timeoutMs, },),
+          promise: provider.fetch({
+            name,
+            program,
+          },),
         },);
         // oxlint-disable-next-line no-await-in-loop -- write the archive before tearing down
         await writeFile(
@@ -309,6 +454,9 @@ async function buildWithProviders({
         await teardownOnce();
         if (teardown.failure !== undefined) {
           failures.push(`${provider.name} cleanup: ${caughtValueText(teardown.failure,)}`,);
+        }
+        if ((stopping.signal !== undefined) || (error instanceof CompiledProgramBuildTimeoutError)) {
+          throw error;
         }
         delete state.active;
         delete teardown.started;
