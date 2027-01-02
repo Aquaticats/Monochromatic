@@ -339,6 +339,7 @@ name = "connection-between-a-client-and-its-server"
 version = "0.1.0"
 dependencies = [
  "libc",
+ "monochromatic-open-file-kept-in-reserve",
  "rustix",
  "sha2",
 ]
@@ -1560,6 +1561,13 @@ dependencies = [
  "tokio",
  "toml",
  "tracing",
+]
+
+[[package]]
+name = "monochromatic-open-file-kept-in-reserve"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "libc",
 ]
 
 [[package]]

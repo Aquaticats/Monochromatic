@@ -28,6 +28,7 @@
 /// ```
 use connection_between_a_client_and_its_server::connection::{
     Connection,
+    ConnectionHandler,
     Listener,
 };
 /// The standard library's input and output failure.
@@ -147,6 +148,66 @@ use crate::the_build_a_client_and_a_server_compare::the_build_and_its_messages::
 const LOOK_AGAIN_AFTER: Duration = Duration::from_millis(100);
 
 /// What:
+///     The server's handler of clients that also ends its longest silent client.
+/// Why:
+///     The listener ends the client that has said nothing longest to free a full table's place for its reserve.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ServesClients implements ConnectionHandler { handle(connection) {...} endLongestSilent() {...} }
+/// ```
+struct ServesClients<H>
+where
+    H: Fn(Connection, &RunningServer) + Send + Sync + 'static,
+{
+    /// The server's shared records,
+    /// whose handshakes are the silent clients.
+    shared: Arc<Shared>,
+    /// The handle every connection receives.
+    server: RunningServer,
+    /// The caller's handler for a taken connection.
+    handle: H,
+}
+
+/// What:
+///     Runs the server's one-client handler and ends its longest silent client when asked.
+/// Why:
+///     The connection library knows no protocol,
+///     so the server names which waiting client to end.
+impl<H> ConnectionHandler for ServesClients<H>
+where
+    H: Fn(Connection, &RunningServer) + Send + Sync + 'static,
+{
+    /// Runs the one-client handler on this thread.
+    fn handle(&self, connection: Connection) {
+        handle_one_client(
+            connection,
+            Arc::clone(&self.shared),
+            &self.server,
+            &self.handle,
+        );
+    }
+
+    /// Ends the silent client that has waited longest and answers whether one was ended.
+    fn end_longest_silent(&self) -> bool {
+        // What: The wake handle is taken under the lock and finished outside it.
+        // Why:  the handler's read returns when the socket shuts down, freeing its one open file.
+        let wake: Option<Connection> = {
+            let state = self.shared.state.lock().expect("the server state lock");
+            match state.handshakes.iter().min_by_key(|waiting| return waiting.0) {
+                Some((_number, connection)) => connection.another_handle().ok(),
+                None => None,
+            }
+        };
+        let Some(wake) = wake else {
+            return false;
+        };
+        wake.finish();
+        return true;
+    }
+}
+
+/// What:
 ///     Serves `listener` until the server ends in one of three ways,
 ///     handing each client whose build matches `settings.build` to `handle`,
 ///     and answers `handle` with how it ended.
@@ -210,14 +271,6 @@ pub fn serve_until_end(
     // What: `tell_when_running_changes` hands the notice over and says whether the work will call it.
     // Why:  a work that cannot tell leaves the watch looking again on its own.
     let work_tells: bool = work.tell_when_running_changes(work_notice);
-    // What: `RunningServer::new` wraps the shared records once for every connection handler to lend.
-    // Why:  each connection thread receives the same stopping handle and no lock is held while caller work runs.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const server = new RunningServer(shared);
-    // ```
-    let server = RunningServer::new(Arc::clone(&shared));
     // What: `thread::scope` lets the watchdog borrow the caller's `work` while this call runs.
     // Why:  `work` is lent, not owned, so it cannot be moved into a thread of its own.
     //
@@ -225,24 +278,35 @@ pub fn serve_until_end(
     // ```ts
     // const outcome = await serveScope();
     // ```
-    let served = thread::scope(|scope| -> io::Result<ServerEnd> {
+    let served = thread::scope(move |scope| -> io::Result<ServerEnd> {
         let watchdog_shared = Arc::clone(&shared);
         let watchdog = thread::Builder::new()
             .name(String::from("server idle"))
             .spawn_scoped(scope, move || {
                 watch_for_the_end(&watchdog_shared, work, work_tells)
             })?;
-        let accept_shared = Arc::clone(&shared);
-        // What: `listener.serve(most_handlers, closure)` greets each client, runs the closure on a thread of its own and answers full or ending itself.
+        // What: `ServesClients` wraps the shared records and the caller's handler once for every connection
+        // and can end the longest silent one when a lost reserve is won back.
+        // Why:  each connection thread receives the same stopping handle and no lock is held while caller work runs.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const server = new RunningServer(shared);
+        // const serving = new ServesClients(shared, server, handle);
+        // ```
+        let serving = ServesClients {
+            shared: Arc::clone(&shared),
+            server: RunningServer::new(Arc::clone(&shared)),
+            handle,
+        };
+        // What: `listener.serve(most_handlers, serving)` greets each client, runs the handler on a thread of its own and answers full or ending itself.
         // Why:  accepting and greeting come from the connection library, and a silent client holds only its own bounded handler thread.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const accepted = listener.serve(mostHandlers, (connection) => handleOneClient(connection, acceptShared, server, handle));
+        // const accepted = listener.serve(mostHandlers, serving);
         // ```
-        let accepted = listener.serve(most_handlers, move |connection| {
-            handle_one_client(connection, Arc::clone(&accept_shared), &server, &handle);
-        });
+        let accepted = listener.serve(most_handlers, serving);
         wait_until_no_work_runs(&shared, work, work_tells);
         let reason = {
             let mut state = shared.state.lock().expect("the server state lock");
@@ -307,6 +371,31 @@ impl Drop for ATakenConnection {
 }
 
 /// What:
+///     Drops one connection's entry from the handshakes still reading their first message.
+/// Why:
+///     A later end must not cut a connection whose first read already ended.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// lock(() => { state.handshakes = state.handshakes.filter(([id]) => id !== handshakeId); });
+/// ```
+fn forget_the_waiting_handshake(
+    shared: &Arc<Shared>,
+    handshake_id: usize,
+) {
+    // The lock holds the list only while the found entry is taken out.
+    let mut state = shared.state.lock().expect("the server state lock");
+    let mut at: usize = 0;
+    while at < state.handshakes.len() {
+        if state.handshakes[at].0 == handshake_id {
+            let _removed = state.handshakes.swap_remove(at);
+            break;
+        }
+        at += 1;
+    }
+}
+
+/// What:
 ///     What a connection's handler does after the server answers it,
 ///     besides writing that answer.
 /// Why:
@@ -357,14 +446,15 @@ fn handle_one_client<H>(
         connection.finish();
         return;
     }
-    // What: `try_clone` keeps a second handle to this same connection so an end can wake its blocked read.
-    // Why:  the connection library joins this thread when it stops, and a silent client would otherwise hold it.
+    // What: `another_handle` keeps a second handle to this same connection, sharing its one open file,
+    // so an end can wake its blocked read.
+    // Why:  the connection library joins this thread when it stops, and a silent client needs no second file.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const wakeHandle = connection.tryClone();
+    // const wakeHandle = connection.anotherHandle();
     // ```
-    let wake_handle = match connection.try_clone() {
+    let wake_handle = match connection.another_handle() {
         Ok(clone) => clone,
         Err(_) => {
             connection.finish();
@@ -404,29 +494,24 @@ fn handle_one_client<H>(
     }
     // `receive_first_message` answers `None` when the client closed before its first message, and a failure on a cut-off one.
     let read_first_message = receive_first_message(&mut connection);
-    // What: the lock drops this connection's wake handle now that its first read is over.
-    // Why:  a later end must not cut a connection that is already handed to the caller's handler.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // lock(() => { state.handshakes = state.handshakes.filter(([id]) => id !== handshakeId); });
-    // ```
-    {
-        let mut state = shared.state.lock().expect("the server state lock");
-        let mut at: usize = 0;
-        while at < state.handshakes.len() {
-            if state.handshakes[at].0 == handshake_id {
-                let _removed = state.handshakes.swap_remove(at);
-                break;
-            }
-            at += 1;
-        }
-    }
     let first_message = match read_first_message {
-        Ok(Some(first_message)) => first_message,
-        Ok(None) => return,
+        Ok(Some(first_message)) => {
+            // What: the lock drops this connection's wake handle now that its first read is over.
+            // Why:  a later end must not cut a connection that is already handed to the caller's handler.
+            forget_the_waiting_handshake(&shared, handshake_id);
+            first_message
+        }
+        Ok(None) => {
+            // What: the connection is dropped before its handshake entry goes.
+            // Why:  a reserve lost to another open is won back only once the ended client's file is closed.
+            drop(connection);
+            forget_the_waiting_handshake(&shared, handshake_id);
+            return;
+        }
         Err(_) => {
             connection.finish();
+            drop(connection);
+            forget_the_waiting_handshake(&shared, handshake_id);
             return;
         }
     };

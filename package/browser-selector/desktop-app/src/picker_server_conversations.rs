@@ -420,14 +420,15 @@ fn converse(
     if connection.has_left()? {
         return Ok(());
     }
-    // What:     `.try_clone()?` is a second handle on the connection, for the window's thread to write to.
+    // What:     `.another_handle()?` is a second handle on the connection's one open file, for the window's
+    //           thread to write to.
     // Why:      This thread goes on reading.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const writer = connection; // one object does both in Node
     // ```
-    let writer = connection.try_clone()?;
+    let writer = connection.another_handle()?;
     // What:     `move || ...` is an arrow function without parameters that takes over the reading, the focus
     //           permission and `writer`.
     // Why:      The window is made on the event loop's thread.

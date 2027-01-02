@@ -95,6 +95,19 @@ use std::os::linux::net::SocketAddrExt;
 /// import type { Socket } from 'node:net';
 /// ```
 use std::os::unix::net::UnixStream;
+/// A value several handles may share.
+/// What:
+///     `Arc` counts the handles that hold one value and frees it after the last goes.
+///     Its siblings are `Rc` (one thread only) and `Box` (one owner).
+/// Why:
+///     Two threads of one connection share its single open file,
+///     so a second handle takes no second descriptor from a full file table.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: every object is shared by reference.
+/// ```
+use std::sync::Arc;
 /// A length of time.
 /// What:
 ///     `Duration` is a span of time with its unit in the type.
@@ -174,7 +187,7 @@ pub(crate) const CONNECTION_ANSWER_ENDING: &[u8] = b"ending";
 
 /// What:
 ///     One end of a conversation between the client and the server.
-///     The wrapped `UnixStream` is not reachable from other files.
+///     The wrapped shared `UnixStream` is not reachable from other files.
 /// Why:
 ///     Other files read,
 ///     write and pass files over it and know nothing else about it.
@@ -184,24 +197,28 @@ pub(crate) const CONNECTION_ANSWER_ENDING: &[u8] = b"ending";
 /// export type Connection = Duplex;
 /// ```
 pub struct Connection(
-    /// The socket's end.
-    pub(crate) UnixStream,
+    /// The socket's end,
+    /// shared by every handle of this connection.
+    pub(crate) Arc<UnixStream>,
 );
 
 /// The steps on a connection besides reading and writing.
 impl Connection {
     /// What:
-    ///     A second handle on the same connection.
+    ///     A second handle on the same connection,
+    ///     sharing its one open file.
     /// Why:
-    ///     One thread reads while another writes.
+    ///     One thread reads while another writes,
+    ///     and a full file table must not need a second descriptor for the same client.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// clone(): Connection
+    /// anotherHandle(): Connection
     /// ```
-    pub fn try_clone(&self) -> io::Result<Self> {
-        // `self.0` is the wrapped socket; `try_clone` duplicates the handle and `Self(...)` wraps it.
-        return Ok(Self(self.0.try_clone()?));
+    pub fn another_handle(&self) -> io::Result<Self> {
+        // `Arc::clone` copies the shared reference and opens no second file.
+        // `Ok(...)` keeps the same answer shape as the unbuilt Windows stub.
+        return Ok(Self(Arc::clone(&self.0)));
     }
 
     /// What:
@@ -235,7 +252,7 @@ impl Connection {
         // On Linux the kernel's peer credentials carry the process number.
         #[cfg(target_os = "linux")]
         {
-            return Ok(rustix::net::sockopt::socket_peercred(&self.0)?
+            return Ok(rustix::net::sockopt::socket_peercred(&*self.0)?
                 .pid
                 .as_raw_pid());
         }
@@ -248,7 +265,7 @@ impl Connection {
             // SAFETY: the descriptor is this live connection and `pid` is writable for `length` bytes.
             let read = unsafe {
                 libc::getsockopt(
-                    self.0.as_raw_fd(),
+                    (&*self.0).as_raw_fd(),
                     libc::SOL_LOCAL,
                     libc::LOCAL_PEERPID,
                     std::ptr::from_mut(&mut pid).cast(),
@@ -275,7 +292,7 @@ impl Connection {
         // `[0u8; 1]` is a one-byte buffer; `PEEK` leaves bytes and `DONTWAIT` returns when nothing is there.
         let mut buffer = [0u8; 1];
         return match rustix::net::recv(
-            &self.0,
+            &*self.0,
             &mut buffer[..],
             rustix::net::RecvFlags::PEEK | rustix::net::RecvFlags::DONTWAIT,
         ) {
@@ -344,7 +361,7 @@ impl Connection {
         let marker: [u8; 1] = *b"f";
         // `IoSlice` views the marker; `sendmsg` sends it with the control buffer.
         let sent = rustix::net::sendmsg(
-            &self.0,
+            &*self.0,
             &[std::io::IoSlice::new(&marker)],
             &mut control,
             rustix::net::SendFlags::empty(),
@@ -383,7 +400,7 @@ impl Connection {
         let flags = rustix::net::RecvFlags::empty();
         // `recvmsg` receives the byte and fills `control` with the descriptors.
         let received = rustix::net::recvmsg(
-            &self.0,
+            &*self.0,
             &mut [std::io::IoSliceMut::new(&mut marker)],
             &mut control,
             flags,
@@ -426,8 +443,9 @@ impl Read for Connection {
         &mut self,
         buffer: &mut [u8],
     ) -> io::Result<usize> {
-        // `&mut [u8]` lends a run of bytes to be written; the call passes it to the socket.
-        return self.0.read(buffer);
+        // `&mut [u8]` lends a run of bytes to be written; another handle lends the one shared socket.
+        let mut socket: &UnixStream = &self.0;
+        return socket.read(buffer);
     }
 }
 
@@ -439,13 +457,17 @@ impl Write for Connection {
         &mut self,
         buffer: &[u8],
     ) -> io::Result<usize> {
-        return self.0.write(buffer);
+        // Another handle lends the one shared socket to write on.
+        let mut socket: &UnixStream = &self.0;
+        return socket.write(buffer);
     }
 
     /// Sends what is buffered;
     /// a socket buffers nothing of its own.
     fn flush(&mut self) -> io::Result<()> {
-        return self.0.flush();
+        // Another handle lends the one shared socket to flush.
+        let mut socket: &UnixStream = &self.0;
+        return socket.flush();
     }
 }
 
@@ -559,8 +581,8 @@ pub fn connect(
             ),
         );
     }
-    // `Connection(stream)` wraps the connected socket as the library's connection type.
-    let mut connection = Connection(stream);
+    // `Arc::new(stream)` shares the connected socket among every handle of this connection.
+    let mut connection = Connection(Arc::new(stream));
     // `.set_read_timeout(Some(left))` bounds the wait for the server's one-message answer.
     connection.set_read_limit(left)?;
     // `read_message` reads that answer; the timeout below turns a wait that ran out into its own failure.

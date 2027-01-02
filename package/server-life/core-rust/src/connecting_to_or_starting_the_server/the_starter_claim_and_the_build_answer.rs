@@ -158,14 +158,14 @@ pub(super) fn read_answer(
     connection: Connection,
     within: Duration,
 ) -> io::Result<(Connection, Option<BuildAnswer>)> {
-    // What: `try_clone()` is a second handle on the same socket, used to finish it if the wait times out.
-    // Why:  finishing the socket wakes the reader thread so it ends.
+    // What: `another_handle()` shares this connection's one open file, used to finish it if the wait times out.
+    // Why:  finishing the socket wakes the reader thread so it ends without taking a second open file.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const watcher = connection.tryClone();
+    // const watcher = connection.anotherHandle();
     // ```
-    let watcher: Connection = connection.try_clone()?;
+    let watcher: Connection = connection.another_handle()?;
     // What: `mpsc::channel()` makes the channel the reader thread sends its answer and connection through.
     // Why:  `recv_timeout` bounds the wait for that message.
     //

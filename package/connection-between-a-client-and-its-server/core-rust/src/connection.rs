@@ -18,9 +18,11 @@ pub use crate::connection_address_on_unix::{
     address_of_this_login,
     runtime_folder,
 };
-/// The listening socket and its stop handle on Unix.
+/// The listening socket,
+/// its stop handle and the handler of its clients on Unix.
 #[cfg(unix)]
 pub use crate::connection_listener_on_unix::{
+    ConnectionHandler,
     Listener,
     Stop,
     listen,
@@ -47,6 +49,7 @@ pub use crate::connection_on_unix::{
 pub use crate::connection_on_windows::{
     Address,
     Connection,
+    ConnectionHandler,
     Listener,
     Stop,
     address_for,

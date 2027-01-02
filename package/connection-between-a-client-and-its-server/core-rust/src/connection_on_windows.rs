@@ -184,9 +184,9 @@ impl Connection {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// clone(): Connection
+    /// anotherHandle(): Connection
     /// ```
-    pub fn try_clone(&self) -> io::Result<Self> {
+    pub fn another_handle(&self) -> io::Result<Self> {
         return Err(not_built());
     }
 
@@ -332,6 +332,43 @@ pub fn connect(
 pub struct Listener;
 
 /// What:
+///     Runs one accepted connection and,
+///     when asked,
+///     ends the client that has said nothing longest.
+/// Why:
+///     The Unix listener asks its handler for a silent client to end,
+///     and Windows answers the same shape before its listener is built.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface ConnectionHandler { handle(connection: Connection): void; endLongestSilent(): boolean; }
+/// ```
+pub trait ConnectionHandler: Send + Sync + 'static {
+    /// Runs `connection` on this handler's own handler thread.
+    fn handle(&self, connection: Connection);
+
+    /// Ends the client that has said nothing longest and answers whether one was ended.
+    fn end_longest_silent(&self) -> bool {
+        return false;
+    }
+}
+
+/// What:
+///     Gives a plain closure the handler shape,
+///     with no silent client to end.
+/// Why:
+///     Every caller that passes one closure still compiles on Windows.
+impl<F> ConnectionHandler for F
+where
+    F: Fn(Connection) + Send + Sync + 'static,
+{
+    /// Runs the closure on the connection.
+    fn handle(&self, connection: Connection) {
+        self(connection);
+    }
+}
+
+/// What:
 ///     A handle another thread keeps to stop the accepting.
 /// Why:
 ///     The accepting thread has to be woken.
@@ -398,7 +435,7 @@ impl Listener {
     pub fn serve(
         self,
         _most_handlers: usize,
-        _handle: impl Fn(Connection) + Send + Sync + 'static,
+        _handle: impl ConnectionHandler,
     ) -> io::Result<()> {
         return Err(not_built());
     }
