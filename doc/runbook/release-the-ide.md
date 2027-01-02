@@ -26,8 +26,7 @@ A release holds four files
   `THIRD-PARTY-LICENSES.txt`,
   and `INSTALL.txt`.
   Each is built natively on its own runner:
-  `x64` on a Namespace Ubuntu 24.04 machine of 16 processors and 32 GiB,
-  or on GitHub's `ubuntu-24.04` while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`,
+  `x64` on GitHub's `ubuntu-24.04`,
   and `arm64` on GitHub's `ubuntu-24.04-arm`.
 - `ide-<version>-third-party-licenses.txt`:
   the license notices,
@@ -223,7 +222,7 @@ the upload then conflicts with the file already uploaded and a fresh dispatch is
 Failures that belong to this workflow:
 
 - "Check the runner architecture" fails:
-  the matrix's `runner` or `preferred` label no longer gives the machine the entry names.
+  the matrix's `runner` label no longer gives the machine the entry names.
   Fix the matrix;
   do not weaken the check.
 - The arm64 leg fails and the x64 leg passes (or the other way round):
@@ -240,10 +239,6 @@ Failures that belong to this workflow:
   the two build graphs now differ in a crate that `about.toml` does not cover.
   Both release targets must be listed in `targets` there;
   rerun the `notices` task on each architecture and compare.
-- The tests or a build fail with `could not find slirp4netns` (podman status 127):
-  the Namespace machine setup did not install `slirp4netns`.
-  `package/monorepo-task/core-exec/src/namespace-machine-setup-machine.ts` lists it now,
-  and `.github/actions/namespace-machine-setup` runs that program.
 - The step "Build the base image (terminal release)" or "Build the IDE release build image" fails while downloading:
   the release images (Ubuntu 24.04,
   `Containerfile.release` of `package/terminal/app` and `package/ide/app`,

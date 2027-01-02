@@ -307,6 +307,7 @@ export async function runSteps({
         step,
         group,
         record,
+        snapshot,
       },);
       if ((run.problem !== '') && (run.failure !== undefined)) {
         /**
