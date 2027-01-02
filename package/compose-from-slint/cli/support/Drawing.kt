@@ -460,18 +460,13 @@ private fun DrawScope.drawSlintBackground(state: RectangleState, density: Float)
 // ```
 val LocalSlintBoxScope = compositionLocalOf<BoxScope?> { null }
 
-// What: `@Composable fun SlintComponent(state, modifier, content)` wraps a component's written children. It reads only
-// whether the component is shown, and hands the answer to `SlintComponentShownOrHidden`, which reads everything else.
-// Why: Compose 1.13.1 can lose a change for a part that reads plain states and derived states together: the reason "draw
-// again in any case" is overwritten by "draw again if this derived state changed" (`insertIfMissing` in `GapComposer.kt`).
-// The song list stayed away after Search because its visibility changed in such a pass. A part that reads one derived
-// state and nothing beside it has no second reason that could be lost
-// (`doc/troubleshooting/compose-1-13-1-loses-a-change-for-a-part-that-reads-plain-and-derived-states.md`).
+// What: `@Composable fun SlintComponent(state, modifier, content)` wraps a component's written children.
+// Why: it draws the root's background and border, tracks its assigned size and applies root semantics.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // @Composable function SlintComponent(state, modifier, content) {
-//   return <SlintComponentShownOrHidden state={state} shown={state.visible} modifier={modifier}>{content}</...>;
+//   Box(modifier.then(sizeOrFill(state)).then(draw(state)).slintSemantics(state)) { content() }
 // }
 // ```
 @Composable
@@ -480,26 +475,6 @@ fun SlintComponent(
     modifier: Modifier = Modifier,
     // The written children, or null for a component that has none and only draws itself.
     content: (@Composable () -> Unit)? = null,
-) {
-    SlintComponentShownOrHidden(state = state, shown = state.visible.value, modifier = modifier, content = content)
-}
-
-// What: `@Composable private fun SlintComponentShownOrHidden(state, shown, modifier, content)` draws a component's root.
-// Why: it draws the root's background and border, tracks its assigned size and applies root semantics.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// @Composable function SlintComponentShownOrHidden(state, shown, modifier, content) {
-//   Box(modifier.then(sizeOrFill(state)).then(draw(state)).slintSemantics(state)) { content() }
-// }
-// ```
-@Composable
-private fun SlintComponentShownOrHidden(
-    state: ItemState,
-    // Whether the component is shown, read by the caller in a part of its own.
-    shown: Boolean,
-    modifier: Modifier,
-    content: (@Composable () -> Unit)?,
 ) {
     // Count this component's composition while a test measures a scroll step.
     SlintMeasurement.recordComposition(state)
@@ -549,7 +524,7 @@ private fun SlintComponentShownOrHidden(
     }
     // A hidden root draws nothing, but still records the size its caller gave it.
     // Why: a scroll bar's visible binding reads its own height, which only layout reports after measuring.
-    if (!shown) {
+    if (!state.visible.value) {
         Box(modifier = sizedModifier.slintAssignedSize(state))
         return
     }
