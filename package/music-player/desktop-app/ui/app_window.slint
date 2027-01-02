@@ -194,6 +194,15 @@ export component AppWindow inherits Window {
     in property <[FolderRailCell]> rail-cells: [];
     in property <string> current-folder: "";
     in property <string> current-cell: "";
+    // True when the host app draws the folder names in its own lazy list (Android); the desktop default draws
+    // the rows this file's Flickable builds instead.
+    in property <bool> folders-host-drawn: false;
+    // True when the host app makes the letter rail one Tab stop (Android); false leaves the desktop without it.
+    in property <bool> folders-rail-stop: false;
+    // True while the letter rail's Tab stop holds keyboard focus (Android).
+    in property <bool> folders-rail-focused: false;
+    // Key of the rail cell that holds the keyboard ring (Android); empty when the rail has no ring.
+    in property <string> folders-rail-ring-cell: "";
     // Name of the opened folder, which heads the unfolded folder pane.
     in property <string> library-name: "Folders";
     in property <[TrackListRow]> track-rows: [];
@@ -547,6 +556,10 @@ export component AppWindow inherits Window {
     callback select-index(int);
     callback open-files();
     callback toggle-picker(bool);
+    // Fired when the folder rail's Tab stop gains or loses keyboard focus (Android).
+    callback folder-rail-focus-changed(bool);
+    // Offers a key to the host while the folder rail's Tab stop holds focus; true when the host used it (Android).
+    callback folder-rail-key(string) -> bool;
     callback select-folder(string);
     callback name-pointer-event(string, string);
     callback open-search();
@@ -804,7 +817,7 @@ export component AppWindow inherits Window {
             secondary => { root.first-run-secondary(); }
             bottom-inset: root.under-button;
         }
-        if root.first-run-state == 0 && root.picker-open : FolderPickerPane {
+        if root.first-run-state == 0 && root.picker-open : folder-picker-folded := FolderPickerPane {
             accessible-role: groupbox;
             accessible-item-index: 1;
             vertical-stretch: 1;
@@ -812,6 +825,12 @@ export component AppWindow inherits Window {
             band-top: Fold.band-top(root.width, root.height);
             band-bottom: Fold.band-bottom(root.width, root.height);
             opacity: root.picker-enter;
+            host-list: root.folders-host-drawn;
+            rail-stop-enabled: root.folders-rail-stop;
+            rail-focused: root.folders-rail-focused;
+            rail-ring-cell: root.folders-rail-ring-cell;
+            rail-focus-changed(focused) => { root.folder-rail-focus-changed(focused); }
+            rail-key(text) => { return root.folder-rail-key(text); }
             cells: root.rail-cells;
             current-folder: root.current-folder;
             current-cell: root.current-cell;
@@ -941,7 +960,7 @@ export component AppWindow inherits Window {
             band-bottom: Fold.band-bottom(root.width, root.height);
             open => { root.open-files(); }
         }
-        FolderPickerPane {
+        folder-picker-unfolded := FolderPickerPane {
             accessible-role: groupbox;
             accessible-item-index: root.route == 1 ? 1 : 0;
             layout-order: 1;
@@ -954,6 +973,12 @@ export component AppWindow inherits Window {
             band-top: Fold.band-top(root.width, root.height);
             band-bottom: Fold.band-bottom(root.width, root.height);
             bottom-inset: root.under-button;
+            host-list: root.folders-host-drawn;
+            rail-stop-enabled: root.folders-rail-stop;
+            rail-focused: root.folders-rail-focused;
+            rail-ring-cell: root.folders-rail-ring-cell;
+            rail-focus-changed(focused) => { root.folder-rail-focus-changed(focused); }
+            rail-key(text) => { return root.folder-rail-key(text); }
             cells: root.rail-cells;
             current-folder: root.current-folder;
             current-cell: root.current-cell;
@@ -981,6 +1006,7 @@ export component AppWindow inherits Window {
             // height so the track pane starts at its bottom.
             preferred-height: root.top-row-height;
             folder-title: root.folder-title;
+            show-title: root.folder-title != "";
             show-search: root.library-available;
             start-inset: root.pane-clearance;
             band-top: Fold.band-top(root.width, root.height);
