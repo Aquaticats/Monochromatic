@@ -2,6 +2,8 @@
 package dev.monochromatic.composeslints
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.requiredSize
@@ -89,6 +91,7 @@ class GeneratedTemplateEditorProbeTest {
         }
         composeTestRule.setContent {
             Box(Modifier.requiredSize(360.dp, 800.dp)) {
+                Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 Box(Modifier.fillMaxWidth().wrapContentHeight(unbounded = true)) {
                     SlintVerticalLayout(state = level5) {
                         Cell(source = level4) {
@@ -105,6 +108,7 @@ class GeneratedTemplateEditorProbeTest {
                             }
                         }
                     }
+                }
                 }
             }
         }
