@@ -6,6 +6,5 @@ shell histories and account SSH folders,
 cloud-init's instance state,
 and pacman's keyring on a system with pacman.
 
-The lines are shared between mvm's image bakers and the recipe generator's
-digest,
+The lines are shared between mvm's image bakers and the recipe generator's digest,
 which covers the removal script because every image carries the same check.
