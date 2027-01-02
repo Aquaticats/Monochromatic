@@ -266,7 +266,7 @@ fn a_connect_takes_the_connection_when_room_comes_while_it_waits() {
         "the connect waits while the queue is full"
     );
     let room: Instant = Instant::now();
-    let _accepted: std::os::unix::net::UnixStream = full
+    let _accepted = full
         .listener
         .accept()
         .expect("the listener accepts one connection and frees a slot");
