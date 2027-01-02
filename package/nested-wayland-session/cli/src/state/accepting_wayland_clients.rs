@@ -395,6 +395,10 @@ fn accepting_loop(
     sender: Sender<HandedOffClient>,
     ending: Arc<AtomicBool>,
 ) {
+    // What:     Open the reserve, close it, and open it again.
+    // Why:      Closing the low descriptor lowers the kernel's next-free-descriptor hint,
+    //           so a free number left below it by the launcher is allocated again.
+    drop(File::open("/dev/null"));
     let mut reserve: Option<File> = File::open("/dev/null").ok();
     let mut waiting: Vec<WaitingClient> = Vec::new();
     let listener_fd: RawFd = listener.as_raw_fd();
