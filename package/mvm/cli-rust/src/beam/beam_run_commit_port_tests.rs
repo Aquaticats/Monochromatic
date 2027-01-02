@@ -20,9 +20,9 @@ use super::{
     template_failure_text,
 };
 /// Import the Beam command words a call starts with.
-use crate::beam_list_command::BeamCommand;
+use crate::beam::beam_list_command::BeamCommand;
 /// Import one Beam answer for the formatter controls.
-use crate::running_a_program_with_a_deadline::ProgramAnswer;
+use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::ProgramAnswer;
 /// Import the filesystem calls that build each world.
 use std::fs;
 /// Import the owned path type for the stand-in and driver paths.

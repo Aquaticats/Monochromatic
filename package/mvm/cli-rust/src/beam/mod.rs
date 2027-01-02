@@ -61,6 +61,8 @@
 //!   age and expiry words.
 //! - `beam_leftovers_answer.rs`:
 //!   Answers mvm --backend beam leftovers from Beam's machine and template listings.
+//! - `beam_run_commit_port.rs`:
+//!   Answers the run-commit core's template and machine questions through Beam.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -114,6 +116,8 @@ pub(crate) mod beam_list_command;
 pub(crate) mod beam_list_reading;
 /// Answers mvm --backend beam remove-template <name> from Beam's template.
 pub(crate) mod beam_remove_template_answer;
+/// Answers the run-commit core's template and machine questions through Beam.
+pub(crate) mod beam_run_commit_port;
 /// Answers mvm --backend beam sizes from the dated Beam price list the program keeps on disk,
 pub(crate) mod beam_sizes_answer;
 /// Strips the guest script's end marker from one streaming Beam exec's standard error,

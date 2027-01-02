@@ -38,7 +38,7 @@ use monochromatic_javascript_text::trim_javascript;
 /// ```ts
 /// import { runBeam } from './backend/beam/runner.ts';
 /// ```
-use crate::beam_list_command::{
+use crate::beam::beam_list_command::{
     BeamCommand,
     LIST_TIMEOUT_MS,
     run_with,
@@ -56,7 +56,7 @@ use crate::beam_list_command::{
 /// ```ts
 /// const TEMPLATE_TIMEOUT_MS = 300_000;
 /// ```
-use crate::beam_create_text::{
+use crate::beam::beam_create_text::{
     TEMPLATE_LIST_TIMEOUT_MS,
     TEMPLATE_TIMEOUT_MS,
 };
@@ -73,13 +73,12 @@ use crate::beam_create_text::{
 /// ```ts
 /// import { listBeamTemplateRecords } from './backend/beam/stored-image-store.ts';
 /// ```
-use crate::beam_create_template_reading::parse_template_list;
+use crate::beam::beam_create_template_reading::parse_template_list;
 
-/// Import the machine listing reader and its row and prefix.
+/// Import the machine listing reader.
 /// What:
 ///     `machines_from_list_answer` reads owned machines or a failure,
-///     `Machine` is one readable row with its reason,
-///     and `VM_PREFIX` is `mvm-`.
+///     and `Machine` is one readable row with its reason.
 ///     Their sibling is the template reader above.
 /// Why:
 ///     The gone answer reads the same listing today's program reads.
@@ -88,14 +87,26 @@ use crate::beam_create_template_reading::parse_template_list;
 /// ```ts
 /// import { listBeamMachines } from './backend/beam/machine-presence.ts';
 /// ```
-use crate::beam_list_reading::{
-    Machine,
-    VM_PREFIX,
-    machines_from_list_answer,
-};
+use crate::beam::beam_list_reading::machines_from_list_answer;
 
 /// Import one Beam answer.
-use crate::running_a_program_with_a_deadline::ProgramAnswer;
+use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::ProgramAnswer;
+
+/// Import the displayed machine record and its name prefix.
+/// What:
+///     `Machine` is one readable row from a listing and `VM_PREFIX` is `mvm-`.
+///     Their sibling is the listing reader above.
+/// Why:
+///     The gone answer matches a listed machine by its full name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { listBeamMachines } from './backend/beam/machine-presence.ts';
+/// ```
+use crate::reading_words_and_printing::machine_listing_record::{
+    Machine,
+    VM_PREFIX,
+};
 
 /// Import the masking of provider identifiers and addresses.
 /// What:
@@ -108,7 +119,7 @@ use crate::running_a_program_with_a_deadline::ProgramAnswer;
 /// ```ts
 /// import { maskBeamText } from './backend/beam-command-runner.ts';
 /// ```
-use crate::beam_text_masking::mask_beam_text;
+use crate::reading_words_and_printing::masking_addresses_and_identifiers::mask_beam_text;
 
 /// Import the info line writer.
 /// What:
@@ -121,7 +132,7 @@ use crate::beam_text_masking::mask_beam_text;
 /// ```ts
 /// // rl.info(`saving the Beam template ${templateName}`);
 /// ```
-use crate::destroy_text::say_info_line;
+use crate::checking_and_wording_a_destroy::destroy_text::say_info_line;
 
 /// Why a provider's machine is gone,
 /// in the words the gone sentence uses,
