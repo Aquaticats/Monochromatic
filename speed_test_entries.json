@@ -562,5 +562,8 @@
   },
   "package/github-actions-step/test-fixture": {
     "covered-by": { "package": "package/monorepo-task/core-exec", "reason": "its cost is the caller's: the speed tests of package/monorepo-task/core-exec stand beside the step tests that run through it." }
+  },
+  "package/mvm/run-commit-rust": {
+    "nothing-takes-time": "it only builds sentences, status numbers and decisions from arguments handed in, reading no disk, process, clock or environment, so nothing in it waits; its work is linear string assembly over the lists a caller passes."
   }
 }
