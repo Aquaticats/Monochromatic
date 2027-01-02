@@ -24,9 +24,11 @@ use monochromatic_empty_home as _;
 /// import { aServerAlwaysTakesConnections } from 'a-server-always-takes-connections';
 /// ```
 use a_server_always_takes_connections::{
+    NO_OPEN_FILE_IS_LEFT,
     ServerAnswer,
     ServerConnection,
     ServerUnderCheck,
+    a_server_always_takes_connections_when_no_open_file_is_left,
     a_server_always_takes_connections_with_observer,
 };
 /// What:
@@ -753,10 +755,30 @@ fn the_hooks_service_takes_a_new_hook_in_every_state() {
     // What: outcomes of every state the shared check ran.
     // Why:  the test's report names every state's answer and time, whether green or red.
     let mut outcomes: Vec<(&'static str, ObservedOutcome)> = Vec::new();
-    let mut observe = |state_name: &'static str, outcome: &ObservedOutcome| {
-        outcomes.push((state_name, outcome.clone()));
+    let result: Result<(), String> = match std::env::var("HOOKS_SERVICE_ONLY_STATE").as_deref() {
+        Ok("no-open-file") => {
+            let outcome: ObservedOutcome =
+                a_server_always_takes_connections_when_no_open_file_is_left(&server);
+            let failure: Option<String> = outcome.as_ref().err().cloned();
+            outcomes.push((NO_OPEN_FILE_IS_LEFT, outcome));
+            match failure {
+                Some(reason) => Err(format!(
+                    "the server must always take connections, but a new client got no connection or no word in:\n- {NO_OPEN_FILE_IS_LEFT}: {reason}"
+                )),
+                None => Ok(()),
+            }
+        }
+        Ok(other) => {
+            panic!("HOOKS_SERVICE_ONLY_STATE names {other:?}, but only no-open-file is supported")
+        }
+        Err(_error) => {
+            let mut observe = |state_name: &'static str, outcome: &ObservedOutcome| {
+                outcomes.push((state_name, outcome.clone()));
+            };
+            a_server_always_takes_connections_with_observer(server, &mut observe)
+                .map_err(|error| error.to_string())
+        }
     };
-    let result = a_server_always_takes_connections_with_observer(server, &mut observe);
     let locked: std::sync::MutexGuard<'_, CheckState> =
         state.lock().expect("the check state lock is not poisoned");
     let mut report: String = String::from("what a new hook heard in each of the six states:");

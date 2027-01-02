@@ -210,7 +210,7 @@ pub(crate) const CLIENTS_THAT_SAY_NOTHING: &str = "more clients than it can serv
 /// ```ts
 /// const NO_OPEN_FILE_IS_LEFT = 'it has no open file left';
 /// ```
-pub(crate) const NO_OPEN_FILE_IS_LEFT: &str = "it has no open file left";
+pub const NO_OPEN_FILE_IS_LEFT: &str = "it has no open file left";
 /// What:
 ///  The state where the system gives the server no further thread.
 ///  Its sibling is the state name for open files above.
@@ -332,7 +332,7 @@ pub(crate) fn check_clients_that_say_nothing(
 ///   });
 /// }
 /// ```
-pub(crate) fn check_no_open_file_is_left(
+pub fn check_no_open_file_is_left(
     server: &ServerUnderCheck<'_>,
     bound: Duration,
 ) -> Result<Duration, String> {

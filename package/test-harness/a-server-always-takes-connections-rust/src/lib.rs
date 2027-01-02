@@ -507,6 +507,36 @@ pub fn a_server_always_takes_connections(
 }
 
 /// What:
+///  The state name text for a server that has no open file left.
+///  Its siblings are the five other state names inside the private states module.
+/// Why:
+///  A test that runs only this state names it the same way the full check does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { NO_OPEN_FILE_IS_LEFT } from './the_six_states.ts';
+/// ```
+pub use the_six_states::NO_OPEN_FILE_IS_LEFT;
+
+/// What:
+///  Runs only the state where the server has no open file left.
+///  Its sibling is `a_server_always_takes_connections`,
+///  which runs all six states.
+/// Why:
+///  A test fixing this one state runs only it instead of waiting through the other states.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aServerAlwaysTakesConnectionsWhenNoOpenFileIsLeft(server: ServerUnderCheck): Result<number, string>
+/// ```
+pub fn a_server_always_takes_connections_when_no_open_file_is_left(
+    server: &ServerUnderCheck<'_>
+) -> Result<Duration, String> {
+    let bound: Duration = server.bound.unwrap_or(DEFAULT_BOUND);
+    return the_six_states::check_no_open_file_is_left(server, bound);
+}
+
+/// What:
 ///  The one call a server's test makes when it also reports what a new client met in each state and how long it took.
 ///  Its sibling is `a_server_always_takes_connections`,
 ///  which runs the same check and reports nothing.
