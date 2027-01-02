@@ -385,6 +385,24 @@ import androidx.compose.material3.Slider
 // ```
 import androidx.compose.material3.Surface
 
+// What:     `import androidx.compose.material3.MaterialTheme` is the theme in force where it is read.
+// Why:      The full-screen surface hands the theme's text color on without painting its own background.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { MaterialTheme } from '@compose/material3';
+// ```
+import androidx.compose.material3.MaterialTheme
+
+// What:     `import androidx.compose.ui.graphics.Color` is the color type, which also names the transparent one.
+// Why:      The full-screen surface paints nothing, because the window and the screen in it have the color already.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Color } from '@compose/ui/graphics';
+// ```
+import androidx.compose.ui.graphics.Color
+
 // What:     `import androidx.compose.material3.Text` pulls in the `Text` composable
 //           (renders a string).
 // Why:      Every label/row uses `Text`.
@@ -1128,16 +1146,21 @@ class MainActivity : ComponentActivity() {
                     bars.isAppearanceLightStatusBars = !dark
                     bars.isAppearanceLightNavigationBars = !dark
                 }
-                // What:     `Surface(modifier = Modifier.fillMaxSize()) { ... }` calls the
-                //           `Surface` composable with a `Modifier.fillMaxSize()` chain (occupy
-                //           the whole screen) and a trailing-lambda child.
-                // Why:      A themed full-screen background to host the content.
+                // What:     `Surface(modifier, color, contentColor) { ... }` calls the `Surface` composable with a
+                //           `Modifier.fillMaxSize()` chain (occupy the whole screen) and a trailing-lambda child.
+                // Why:      It hands the theme's text color to the content. It paints nothing itself: the window and the
+                //           generated screen in it both have the canvas color, and a third coat over the whole screen in
+                //           each frame costs a tablet's graphics chip time that a scrolling list needs.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // <Surface modifier={Modifier.fillMaxSize()}> ... </Surface>
+                // <Surface modifier={Modifier.fillMaxSize()} color="transparent" contentColor={theme.onSurface}> ... </Surface>
                 // ```
-                Surface(modifier = Modifier.fillMaxSize()) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = Color.Transparent,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ) {
                     // What:     `val controller = boundController.value` reads the observable
                     //           state's `.value` (a `PlayerController?`). Reading `.value`
                     //           inside a composable SUBSCRIBES this UI to changes, so it

@@ -70,7 +70,8 @@ export global TrackLayout {
 // Draws the rows of one folder's flat list. Rows are laid out with fixed heights so the pane can compute the
 // scroll offset of any row without waiting for the layout pass. Only the rows that are on screen exist as elements.
 export component TrackListPane inherits Rectangle {
-    background: Theme.canvas;
+    // No background: the window behind the pane already has the canvas colour, and painting every spot of the list once
+    // more in each frame of a scroll is what a tablet's graphics chip had no time for.
     clip: true;
 
     // Entries to draw, in list order.
