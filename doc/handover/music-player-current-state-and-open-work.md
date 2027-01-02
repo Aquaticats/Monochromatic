@@ -1,6 +1,6 @@
 # Music player: current state and open work
 
-State of 2027-01-01T19:23:36-05:00.
+State of 2027-01-01T21:50:00-05:00.
 Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
@@ -88,57 +88,55 @@ on the shared branch or on branches based on it:
   Settings too,
   each in a hand-written frame,
   and the old drawings are deleted.
-  The newest joined state is the branch `feat/music-player-android-app-the-screens-joined-and-under-test`:
-  the shared branch gets it once the desktop compiles there.
-  Its whole Android suite ran at 19:17 without the two classes that never ended
-  (`LicensesWiringTest`,
-  `SettingsPaneTabWiringTest`):
-  60 of 2,908 tests failed.
+  The newest joined state is the branch `feat/music-player-android-app-the-screens-joined-and-under-test`.
   The window itself,
   `AppWindow` of `app_window.slint`,
   stands behind a switch that is off (`wholeWindowFromSlintIsOn` in `WholeWindow.kt`):
   `PlayerHost.kt` stays the only host and hands its state over in one file for each part (`WholeWindow…kt`).
   The whole suite runs with the window on by `./gradlew :app:testDebugUnitTest -PwholeWindow=true`.
-  What the window does not do yet has an agent each since 17:42,
-  on branches named `feat/music-player-android-app-the-generated-window-…`
-  and `…-talkback-and-tab-walk-the-generated-window-as-today`:
-  room for the system's bars,
-  the camera and the keyboard;
-  Search;
-  the template page;
-  Text size,
-  Memory,
-  Permissions and Licenses;
-  the song list;
-  the song menu and File details;
-  the folder list;
-  the player panel and the round button;
-  the order for TalkBack and the Tab key;
-  the first start,
-  the messages and the notification question.
+  All of its parts are joined since 21:40:
+  insets,
+  headers,
+  folder names and letter strip,
+  song list,
+  panel and round button,
+  song menu and File details,
+  messages,
+  first start,
+  Search,
+  Settings and its pages,
+  the order for TalkBack and the Tab key.
+  With the window on,
+  22 of 1,448 tests in the classes of those parts failed at 21:46
+  (105 of 2,923 in the whole suite at 20:39).
+  In the app's own frame 8 of 2,974 failed at 21:40;
+  six of them were mended after that,
+  and the other two are the cases that turn the window on themselves.
+  What is left has an agent each:
+  a component that was hidden once does not come back,
+  so the buttons of Search and Settings are gone after the first search
+  (`fix/compose-from-slint-a-hidden-component-comes-back-when-it-is-shown-again`);
+  a player without songs in the window,
+  where one test never ends
+  (`fix/music-player-android-app-a-player-without-songs-stands-in-the-generated-window-as-before`:
+  leave `PlayerWithoutTracksWiringTest` out of a run with the window on until it is merged);
+  the window's first frame,
+  which shows the panel in another place
+  (`fix/music-player-android-app-the-generated-windows-first-frame-stands-where-it-stays`);
+  a text field that does not show a text it was given again
+  (`fix/compose-from-slint-a-text-field-shows-a-text-it-was-given-again`);
+  and three on the player panel
+  (`fix/music-player-the-seek-bar-fills-from-the-side-reading-starts`,
+  `fix/music-player-the-player-panel-clears-a-lying-fold-and-stays-on-the-screen`,
+  `fix/music-player-the-play-order-buttons-keep-their-padding-and-their-rows`).
   When the suite is green with the window on,
   the switch and the hand-written frames go
   (`PlayerContent.kt`,
   the bars,
   `DeckButtonStage.kt` and the pages' own hosts).
-- Each of the 60 red tests has an agent since 19:20 at the latest:
-  the player panel and the round button,
-  which is half of them;
-  a loading circle that is there before the wait is over;
-  a player without songs whose buttons leave the list area at the largest text;
-  the template page's heading under its help line;
-  rows that the tests look for by their old texts;
-  the focus after Search;
-  Search's rows at 200 percent text.
-- **The last row of Settings cannot be scrolled into view beside an open page**,
-  so those two classes never end
-  (`fix/compose-from-slint-the-last-row-of-a-scrolled-page-can-be-reached`).
-- The desktop's letter strip,
-  Search and text sizes have 11 red tests on the shared screens
-  (`fix/music-player-desktop-app-the-letter-strip-search-and-text-sizes-pass-on-the-shared-screens`).
-- The folder title at the top is cut in the middle and its button shortens in steps,
-  in both apps (D226 on the joined branch;
-  `feat/music-player-the-folder-title-is-cut-in-the-middle-and-its-button-shortens-in-steps`).
+- The desktop suite passed on the joined state at 21:07,
+  2,846 of 2,846,
+  and has to run again because shared files changed since.
 - **Measuring on the tablet** once the shared branch is green:
   the time each page needs to open
   (the first message took 271 ms against 48 in a test before the mends),
@@ -153,11 +151,19 @@ The owner answered the
 [five questions about the looks](../../package/music-player/design/questions/what-the-two-apps-still-draw-differently.html)
 on 2027-01-01,
 the first form of each.
-Open from that:
-the round button grows with the text on Android too,
-a tap on a message's words stays on the message there,
-and the next version of `monochromatic-nested-wayland-session` is released,
+The shared drawing does the first four already.
+Open from that is the release of `monochromatic-nested-wayland-session` 0.8.0,
 which the keyboard checks at GitHub need to be green.
+It was started at 21:35 and stopped at its own checks before anything was published:
+the crate lists test support of this repository with a version,
+and cargo looks for that on crates.io
+(mended in `file-enforcer` on `main`;
+the crate's own two lines wait on `fix/nested-wayland-session-cli-the-crate-can-be-packed-for-crates-io`
+for a release of `file-enforcer`,
+which is asked in [questions for the owner](questions-for-the-owner.md)).
+Once those lines are on `main`,
+start it again with `dispatch-release.ts` of `package/crate-release/cli`.
+No release needs a dry run before it.
 
 One gap stays:
 the player panel does not move below a lying fold,

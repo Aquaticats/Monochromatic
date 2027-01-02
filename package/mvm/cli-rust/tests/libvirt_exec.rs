@@ -595,7 +595,7 @@ fn runs_the_command_and_keeps_its_streams_and_status() {
     );
     assert_eq!(launch.get(5), Some(&String::from("mvm-dev")));
     assert!(launch[6].contains(&format!(
-        "{{\"execute\":\"guest-exec\",\"arguments\":{{\"arg\":[\"-c\",\"printf '%s\\\\n' 'mvm-exec-marker-<marker>'\\nuname -a\"],\"capture-output\":true,\"path\":\"{SHELL}\"}}}}"
+        "{{\"execute\":\"guest-exec\",\"arguments\":{{\"arg\":[\"-c\",\"printf '%s\\\\n' 'mvm-exec-marker-<marker>'\\nf=/usr/local/lib/mvm-start-where-the-run-works; [ -x \\\"$f\\\" ] && exec \\\"$f\\\" 'uname -a'; uname -a\"],\"capture-output\":true,\"path\":\"{SHELL}\"}}}}"
     )));
 }
 
@@ -643,9 +643,14 @@ fn quotes_several_words_for_the_guest_shell() {
     let script: &str = request["arguments"]["arg"][1]
         .as_str()
         .expect("the launch carries the guest's shell words");
+    let caller_line: &str = "'printf' '%s\\n' 'a b' 'it'\\''s' '' '-n' 'line\nbreak' '\"dq\"'";
+    let quoted_line: String = format!("'{}'", caller_line.replace('\'', "'\\''"));
     assert_eq!(
         script,
-        "printf '%s\\n' 'mvm-exec-marker-<marker>'\n'printf' '%s\\n' 'a b' 'it'\\''s' '' '-n' 'line\nbreak' '\"dq\"'",
+        format!(
+            "printf '%s\\n' 'mvm-exec-marker-<marker>'\nf=/usr/local/lib/mvm-start-where-the-run-works; [ -x \"$f\" ] && exec \"$f\" {}; {}",
+            quoted_line, caller_line
+        ),
         "the caller's words must reach the guest quoted"
     );
 }

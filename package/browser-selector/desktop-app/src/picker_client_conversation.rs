@@ -15,40 +15,6 @@
 /// import * as startingAProgram from './picker_client_starting_a_program_on_linux.ts';
 /// ```
 use crate::starting_a_program;
-/// The connection between the client and the server.
-/// What:
-///     `Connection` is one end of a conversation.
-/// Why:
-///     The conversation reads and writes one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Connection } from '@monochromatic-dev/browser-selector-shared/connection';
-/// ```
-use browser_selector_shared_by_client_and_server::connection_between_client_and_server::Connection;
-/// Read one message.
-/// What:
-///     `read_message` returns a message's fields,
-/// or nothing when the other end closed.
-/// Why:
-///     Every answer is one message.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readMessage } from '@monochromatic-dev/browser-selector-shared/messages';
-/// ```
-use browser_selector_shared_by_client_and_server::messages_between_client_and_server::read_message;
-/// Send one message.
-/// What:
-///     `write_message` writes a list of fields as one message.
-/// Why:
-///     The request and each report are one message.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { writeMessage } from '@monochromatic-dev/browser-selector-shared/messages';
-/// ```
-use browser_selector_shared_by_client_and_server::messages_between_client_and_server::write_message;
 /// The server's answers.
 /// What:
 ///     `Answer` is one of four cases.
@@ -93,6 +59,40 @@ use browser_selector_shared_by_client_and_server::requests_and_answers_of_client
 /// import type { Request } from '@monochromatic-dev/browser-selector-shared/requests-and-answers';
 /// ```
 use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Request;
+/// The connection between the client and the server.
+/// What:
+///     `Connection` is one end of a conversation.
+/// Why:
+///     The conversation reads and writes one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Connection } from '@monochromatic-dev/browser-selector-shared/connection';
+/// ```
+use connection_between_a_client_and_its_server::connection::Connection;
+/// Read one message.
+/// What:
+///     `read_message` returns a message's fields,
+/// or nothing when the other end closed.
+/// Why:
+///     Every answer is one message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readMessage } from '@monochromatic-dev/browser-selector-shared/messages';
+/// ```
+use connection_between_a_client_and_its_server::messages::read_message;
+/// Send one message.
+/// What:
+///     `write_message` writes a list of fields as one message.
+/// Why:
+///     The request and each report are one message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeMessage } from '@monochromatic-dev/browser-selector-shared/messages';
+/// ```
+use connection_between_a_client_and_its_server::messages::write_message;
 /// Text of the operating system,
 /// owned.
 /// What:

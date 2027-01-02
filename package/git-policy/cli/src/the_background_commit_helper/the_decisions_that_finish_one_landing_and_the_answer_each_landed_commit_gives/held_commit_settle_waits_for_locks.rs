@@ -38,17 +38,6 @@ use std::time::{
     Instant,
 };
 
-/// What:
-///  Wait while the commit service's own live hold on `index.lock`
-///  is landing a held commit whose reference lock is gone,
-///  and settle that commit once the lock goes.
-/// Why:
-///  The service lands the held commit as soon as its reference lock goes;
-///  a command that gives up after one short look and then reads the held record again
-///  finds it waiting for the service's index lock and leaves a saved merge behind,
-///  although the command is the next one after the reference lock went.
-///  A lock any other program holds is not waited for,
-///  and the wait ends at the merge ceiling.
 /// Whether `lock` is held by this process's own commit service,
 /// so the service never waits for its own hold.
 fn service_holds_the_lock(lock: &Path) -> bool {
@@ -64,13 +53,54 @@ fn service_holds_the_lock(lock: &Path) -> bool {
     return holder_is_running(Some(holder));
 }
 
+/// What:
+///  What the wait for the service's live hold on `index.lock` waits for.
+/// Why:
+///  A merge that is made again or installed waits for the service to finish any landing under its marked lock,
+///  held record or not,
+///  while the notices before a command wait only for a held commit of this worktree
+///  that waits for the service's index lock alone:
+///  with no held record nothing the command prints depends on that landing,
+///  and waiting would hold every `git status` and `git diff` beside somebody's commit up to the merge ceiling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhatTheWaitIsFor = 'the-services-landing' | 'a-held-commit';
+/// ```
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub(crate) enum WhatTheWaitIsFor {
+    /// The service finishing any landing under its marked index lock,
+    /// held record or not.
+    TheServicesLanding,
+    /// A held commit of this worktree waiting for the service's index lock alone.
+    AHeldCommit,
+}
+
+/// What:
+///  Wait while the commit service's own live hold on `index.lock` is landing what `what` names,
+///  and settle that commit once the lock goes.
+/// Why:
+///  The service lands the held commit as soon as its reference lock goes;
+///  a command that gives up after one short look and then reads the held record again
+///  finds it waiting for the service's index lock and leaves a saved merge behind,
+///  although the command is the next one after the reference lock went.
+///  A lock any other program holds is not waited for,
+///  and the wait ends at the merge ceiling.
+///  Answers the settled and damaged records of the last settlement,
+///  so a command that prints their notices does not settle the same record twice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [settled, damaged] = await settleWhileTheServiceHoldsTheIndex(git, gitDir, what);
+/// ```
 pub(crate) fn settle_a_held_commit_while_the_service_holds_the_index(
     git: &GitContext,
     git_dir: &Path,
-) {
+    what: WhatTheWaitIsFor,
+) -> (Vec<(Held, Settled)>, Vec<PathBuf>) {
     let began: Instant = Instant::now();
     loop {
-        let (settled, _damaged) = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(git, git_dir, Clearing::Never);
+        let (settled, damaged) = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(git, git_dir, Clearing::Never);
         let mut service_index: Option<(PathBuf, PathBuf)> = None;
         for (held, outcome) in &settled {
             let Settled::WaitsForLocks(standing) = outcome else {
@@ -85,16 +115,17 @@ pub(crate) fn settle_a_held_commit_while_the_service_holds_the_index(
             }
         }
         // A held record that is already gone still leaves the service finishing its own landing
-        //  under the same marked index lock, and a merge install would wait a command for that hold too.
+        //  under the same marked index lock, which a merge waits for and a command's notices do not.
         let index_lock: PathBuf = if let Some((lock, _index)) = service_index.as_ref() {
             lock.clone()
-        } else {
+        } else if what == WhatTheWaitIsFor::TheServicesLanding
+            && service_holds_the_lock(git_dir.join("index.lock").as_path())
+        {
             git_dir.join("index.lock")
+        } else {
+            return (settled, damaged);
         };
         let index: PathBuf = git_dir.join("index");
-        if service_index.is_none() && !service_holds_the_lock(index_lock.as_path()) {
-            return;
-        }
         let remaining: Duration = MERGE_LOCK_CEILING.saturating_sub(began.elapsed());
         if remaining.is_zero() {
             // A service that has ended left the marked lock behind; the same proof that
@@ -104,7 +135,7 @@ pub(crate) fn settle_a_held_commit_while_the_service_holds_the_index(
                 index.as_path(),
                 &the_bounded_holder_scan_where_only_a_writer_counts,
             );
-            return;
+            return (settled, damaged);
         }
         let watch: Option<Watch> = index_lock.parent().and_then(Watch::on);
         let name: &std::ffi::OsStr = index_lock.file_name().unwrap_or_default();

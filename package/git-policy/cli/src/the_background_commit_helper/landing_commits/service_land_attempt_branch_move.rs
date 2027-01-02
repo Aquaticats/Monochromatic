@@ -49,6 +49,7 @@ pub(crate) fn move_the_branch(
     built: &WhatTheBatchBuilt,
 ) -> Result<GitOutput, FailureCode> {
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("before-ref");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::stall("before-ref");
     // Every batch holds its commits on the scratch branch until this move, a commit Git built included: the branch write
     //  removes it in the same transaction (`service_land_objects_of_batch.rs`). A reference this attempt did not prove is not
     //  this landing's to remove: the name may hold another command's commit, so the delete is left out and the branch move

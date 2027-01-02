@@ -80,7 +80,13 @@
   "package/browser-selector/shared-by-client-and-server": {
     "covered-by": {
       "package": "package/browser-selector/desktop-app",
-      "reason": "its cost is the picker's: the desktop app's link speed test runs the real client and server through connection_between_client_and_server::address_for_runtime_folder and connect, messages_between_client_and_server::write_message and read_message, and Request::to_fields and from_fields, and its growth test writes and reads a web page's long link through Request::to_fields, write_message, read_message and Request::from_fields."
+      "reason": "its cost is the picker's: the desktop app's link speed test runs the real client and server through Request::to_fields and from_fields, and its growth test writes and reads a web page's long link through Request::to_fields, write_message, read_message and Request::from_fields."
+    }
+  },
+  "package/connection-between-a-client-and-its-server/core-rust": {
+    "covered-by": {
+      "package": "package/browser-selector/desktop-app",
+      "reason": "its cost is the picker's: the desktop app's growth test writes and reads a web page's long link through this crate's write_message and read_message, and its link speed test runs the real client and server through this crate's connection."
     }
   },
   "package/cachyos-image/core": {

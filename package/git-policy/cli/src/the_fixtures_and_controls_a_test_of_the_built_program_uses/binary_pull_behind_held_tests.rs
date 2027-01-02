@@ -798,6 +798,201 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
 }
 
 /// What:
+///  A `git status` typed while the service is landing a held commit under its own
+///  marked `index.lock` answers for the branch that commit lands,
+///  although the service stands before its branch write.
+/// Why:
+///  The status command settles held commits itself,
+///  and one short look that meets the service's hold used to answer
+///  for the branch before the held commit,
+///  although the next command after the lock goes must move the branch
+///  before it answers:
+///  a person whose commit is held and who sees `git status` return must be able to trust what it says
+///  (run 53217003543,
+///  `a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge`).
+///  The order is planted with the service's own stall:
+///  it stands after it took the index lock and before it writes the branch,
+///  so the branch still names the old commit and the lock is the service's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// holdCommit(); removeRefLock(); waitForServiceStall(); const s = await status(); expect(log1()).toBe('held change');
+/// ```
+#[test]
+fn a_status_typed_while_the_service_lands_a_held_commit_answers_for_its_branch() {
+    let fixture: Fixture = fixture("status-while-service-lands-held");
+    crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
+    crate::support::give_service_environment(
+        &fixture,
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::STALL_VARIABLE,
+        "held-before-the-branch-write",
+    );
+    crate::support::give_service_environment(
+        &fixture,
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::STALL_MILLISECONDS_VARIABLE,
+        "3000",
+    );
+    shorten_reference_lock_wait(&fixture);
+    let repo: PathBuf = diverged_with_remote(&fixture);
+    // The held commit's automatic push and reconcile must not race this control's one command.
+    git(
+        &fixture,
+        repo.as_path(),
+        &["config", "branch.main.remote", "."],
+    );
+    let service: crate::support_fixture_service::FixtureService =
+        crate::support_fixture_service_start::start_fixture_service(&fixture);
+    service.serve(&fixture, repo.join(".git").as_path());
+    *fixture.service.lock().expect("the fixture's service lock") = Some(service);
+    let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
+    std::fs::create_dir_all(lock.parent().expect("lock folder")).expect("lock folder");
+    let lock_file: std::fs::File = std::fs::File::create(lock.as_path()).expect("the lock");
+    lock_file
+        .set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(120))
+        .expect("the lock's age");
+    std::fs::write(repo.join("f.txt"), b"f.txt feature\n").expect("held file");
+    let held = run_commit(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=held change", "--", "f.txt"],
+    );
+    assert_eq!(
+        held.code,
+        Some(0),
+        "the commit is held: {}",
+        String::from_utf8_lossy(&held.stderr)
+    );
+    std::fs::remove_file(lock.as_path()).expect("the reference lock goes");
+    let said: String = crate::support_fixture_service_log::service_log_once_it_says(
+        fixture.root.as_path(),
+        "test stall at held-before-the-branch-write",
+        std::time::Duration::from_secs(60),
+    );
+    assert!(
+        said.contains("test stall at held-before-the-branch-write"),
+        "the service stands before its branch write, holding its index lock: {said}"
+    );
+    assert!(
+        repo.join(".git/index.lock").exists(),
+        "the service's index lock stands while it stalls"
+    );
+    let status: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    let status_said: String = String::from_utf8_lossy(&status.stderr).into_owned();
+    assert_eq!(
+        status.code,
+        Some(0),
+        "the status command runs: {status_said}"
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["log", "-1", "--format=%s"]).trim(),
+        "held change",
+        "the status command waited for the service's landing before it answered: {status_said}\n{}",
+        evidence(&fixture, repo.as_path())
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A `git status` typed while the service stands in the middle of an ordinary landing,
+///  holding its marked `index.lock` and with no held commit of this worktree,
+///  answers while that lock still stands.
+/// Why:
+///  Only a held commit being landed makes the next command wait:
+///  its branch answer would name the old tip otherwise.
+///  An ordinary landing moves no record this command settles,
+///  so waiting for its lock would hold every `git status` and `git diff`
+///  beside somebody's commit up to the merge ceiling,
+///  for nothing this command needs.
+///  The order is planted with the service's own stall at `before-ref`:
+///  it stands after it took the index lock and before it writes the branch,
+///  and the commit that started the landing runs in a child of this control,
+///  because that commit waits for the service's answer while the status runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// startOrdinaryCommit(); waitForServiceStall(); const s = await status(); expect(indexLock()).toBe(true);
+/// ```
+#[test]
+fn a_status_during_an_ordinary_landing_answers_while_the_service_holds_its_lock() {
+    let fixture: Fixture = fixture("status-while-service-lands-ordinary");
+    crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
+    crate::support::give_service_environment(
+        &fixture,
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::STALL_VARIABLE,
+        "before-ref",
+    );
+    crate::support::give_service_environment(
+        &fixture,
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::STALL_MILLISECONDS_VARIABLE,
+        "10000",
+    );
+    let repo: PathBuf = diverged_with_remote(&fixture);
+    let service: crate::support_fixture_service::FixtureService =
+        crate::support_fixture_service_start::start_fixture_service(&fixture);
+    service.serve(&fixture, repo.join(".git").as_path());
+    *fixture.service.lock().expect("the fixture's service lock") = Some(service);
+    std::fs::write(repo.join("f.txt"), b"f.txt feature\n").expect("ordinary file");
+    let mut commit_command: std::process::Command = wrapped_commit(
+        &fixture,
+        repo.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=ordinary change",
+            "--",
+            "f.txt",
+        ],
+    );
+    commit_command
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped());
+    let commit_child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
+        &mut commit_command,
+    )
+    .expect("the ordinary commit starts");
+    let said: String = crate::support_fixture_service_log::service_log_once_it_says(
+        fixture.root.as_path(),
+        "test stall at before-ref",
+        std::time::Duration::from_secs(60),
+    );
+    assert!(
+        said.contains("test stall at before-ref"),
+        "the service stands before its branch write, holding its index lock: {said}"
+    );
+    assert!(
+        repo.join(".git/index.lock").exists(),
+        "the service's index lock stands while it stalls"
+    );
+    let (held_records, _damaged) = git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(repo.join(".git").as_path());
+    assert_eq!(
+        held_records.len(),
+        0,
+        "no commit is held beside this ordinary landing"
+    );
+    let status: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    let status_said: String = String::from_utf8_lossy(&status.stderr).into_owned();
+    assert_eq!(
+        status.code,
+        Some(0),
+        "the status command runs: {status_said}"
+    );
+    assert!(
+        repo.join(".git/index.lock").exists(),
+        "the status answered while the service still held its index lock: {status_said}\n{}",
+        evidence(&fixture, repo.as_path())
+    );
+    let landed = crate::support_observation::supervised_wait(commit_child, &[], || {});
+    assert_eq!(
+        landed.status.code(),
+        Some(0),
+        "the ordinary commit lands once the stall ends: {}",
+        String::from_utf8_lossy(&landed.stderr)
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
 ///  A saved pull lands in the one command after the reference lock goes
 ///  while the commit service's own live hold on `index.lock` is still landing the held commit.
 /// Why:

@@ -312,6 +312,37 @@ fn lines_of(
 }
 
 /// What:
+///  Waits until the service's log holds `wanted` lines that begin with the word,
+///  and answers all of them.
+/// Why:
+///  The log is a file that a thread of the fixture copies the service's output into,
+///  so the line of a commit can arrive a moment after the commit's own answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// while (linesOf(log, word).length < wanted) await pause();
+/// ```
+fn lines_of_once_written(
+    log: &Path,
+    word: &str,
+    wanted: usize,
+) -> Vec<String> {
+    let began: Instant = Instant::now();
+    loop {
+        let found: Vec<String> = lines_of(log, word);
+        if found.len() >= wanted {
+            return found;
+        }
+        assert!(
+            began.elapsed() < PATIENCE,
+            "the service wrote {} of {wanted} lines beginning {word}: {found:?}",
+            found.len()
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+/// What:
 ///  Waits until the service's log holds a line that begins with `prefix`,
 ///  and answers the log as it then stood.
 /// Why:
@@ -570,7 +601,7 @@ fn a_wrapped_commit_leaves_one_record_and_the_service_one_line_for_it() {
             .contains("ready"),
         "the ready line stays"
     );
-    let answered: Vec<String> = lines_of(&places.log, "answered");
+    let answered: Vec<String> = lines_of_once_written(&places.log, "answered", 1);
     println!("SERVICE ANSWER: {}", answered.join("\n"));
     assert_eq!(answered.len(), 1, "one line for one request: {answered:?}");
     let line: &str = answered[0].as_str();
@@ -1750,7 +1781,7 @@ fn attributes_the_wait_for_a_foreign_index_holder(
         )
     );
     assert_eq!(served.code, Some(0), "{}", served.stderr);
-    let answered: Vec<String> = lines_of(&places.log, "answered");
+    let answered: Vec<String> = lines_of_once_written(&places.log, "answered", 1);
     assert_eq!(answered.len(), 1, "{answered:?}");
     let line: &str = answered[0].as_str();
     println!("SERVICE ANSWER (held index): {line}");
@@ -2276,7 +2307,7 @@ fn the_second_commit_of_a_service_finds_its_marker_made_ahead_and_nothing_is_lef
             "round {round}: no more files wait than the design makes ahead: {settled:?}"
         );
     }
-    let answered: Vec<String> = lines_of(&places.log, "answered");
+    let answered: Vec<String> = lines_of_once_written(&places.log, "answered", 3);
     assert_eq!(answered.len(), 3, "{answered:?}");
     println!("SERVICE ANSWERS (prestage): {answered:#?}");
     assert!(
