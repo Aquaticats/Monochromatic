@@ -40,6 +40,10 @@ import {
   listBeamTemplates,
   removeBeamTemplate,
 } from './run-commit-template.ts';
+import {
+  BEAM_RUN_COMMIT_TEMPLATE_DESCRIPTION_PREFIX,
+  startBeamRunCommitTemplateSweep,
+} from './run-commit-template-sweep.ts';
 import { streamBeamCommand, } from './stream-beam-command.ts';
 
 export {
@@ -84,7 +88,9 @@ export const beamRunCommitPort: RunCommitPort = {
     worktree,
   },) {
     await createBeamTemplate({
-      ...((worktree === undefined) ? {} : { description: `mvm worktree ${worktree}`, }),
+      ...((worktree === undefined)
+        ? {}
+        : { description: `${BEAM_RUN_COMMIT_TEMPLATE_DESCRIPTION_PREFIX}${worktree}`, }),
       machineName,
       templateName,
     },);
@@ -107,7 +113,11 @@ export const beamRunCommitPort: RunCommitPort = {
       || (kind === 'outage')
       || (kind === 'shared-size');
   },
+  keptTemplateLifetimeOf(templateName: string,) {
+    return `the template expires 24 hours after it was made, or remove it sooner with \`mvm --backend beam remove-template ${templateName}\``;
+  },
   async listTemplates() {
+    await startBeamRunCommitTemplateSweep();
     return await listBeamTemplates();
   },
   mayStillStandSentence(name: string,) {
