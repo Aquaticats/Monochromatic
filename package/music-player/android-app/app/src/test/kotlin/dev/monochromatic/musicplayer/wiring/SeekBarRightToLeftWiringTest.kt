@@ -211,7 +211,7 @@ class SeekBarRightToLeftWiringTest {
     }
 
     @Test(timeout = CASE_LIMIT_MS)
-    fun theArrowKeysFollowTheReadingDirectionInRightToLeftReading() {
+    fun theLeftArrowFollowsTheReadingDirectionInRightToLeftReading() {
         showPlayingAtPlace()
         /** The seek bar stop, focused as a keyboard user focuses it. */
         val sliderNode = composeTestRule.onNodeWithContentDescription("Track position", useUnmergedTree = true)
@@ -225,8 +225,22 @@ class SeekBarRightToLeftWiringTest {
             ELAPSED_SEC.toInt() + ARROW_STEP_SEC,
             spokenElapsedSec(),
         )
+    }
+
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theRightArrowFollowsTheReadingDirectionInRightToLeftReading() {
+        showPlayingAtPlace()
+        /** The seek bar stop, focused as a keyboard user focuses it. */
+        val sliderNode = composeTestRule.onNodeWithContentDescription("Track position", useUnmergedTree = true)
+        sliderNode.requestFocus()
+        sliderNode.assertIsFocused()
+        // Right points against the reading direction in right-to-left reading, so it moves the place back.
         sliderNode.performKeyInput { pressKey(Key.DirectionRight) }
-        composeTestRule.waitUntil(WAIT_LIMIT_MS) { sliderSpeech() == SPOKEN_TIME }
-        assertEquals("the Right arrow moves back in right-to-left reading", ELAPSED_SEC.toInt(), spokenElapsedSec())
+        composeTestRule.waitUntil(WAIT_LIMIT_MS) { sliderSpeech() != SPOKEN_TIME }
+        assertEquals(
+            "the Right arrow moves back in right-to-left reading",
+            ELAPSED_SEC.toInt() - ARROW_STEP_SEC,
+            spokenElapsedSec(),
+        )
     }
 }
