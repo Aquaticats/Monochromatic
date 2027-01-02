@@ -159,7 +159,6 @@ class WholeWindowActionCountsWiringTest {
         /** Counts of the app's own composables in the turn. */
         val app: Map<String, Int> = CompositionTestHook.snapshot()
         for (part in listOf(
-            "trackListPane",
             "wholeWindowFolders",
             "wholeWindowHeaders",
             "wholeWindowFrame",

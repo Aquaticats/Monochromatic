@@ -30,23 +30,14 @@ import androidx.compose.runtime.Composable
 // ```
 import androidx.compose.ui.Modifier
 
-// What: `SLINT_APP_DRAWN_MODIFIER` is the one modifier every app-drawn root fills its wrapper with.
-// Why: an app-drawn composable that receives the same modifier instance is skipped when its own inputs did not change.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const SLINT_APP_DRAWN_MODIFIER = fillMaxSize();
-// ```
-private val SLINT_APP_DRAWN_MODIFIER: Modifier = Modifier.fillMaxSize()
-
 // What: `fun slintAppDrawnModifier()` returns the modifier the app's drawing should fill.
 // Why: an app-drawn box that applies it fills the wrapper's solved size without knowing layout details.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function slintAppDrawnModifier(): Modifier { return SLINT_APP_DRAWN_MODIFIER; }
+// function slintAppDrawnModifier(): Modifier { return Modifier.fillMaxSize(); }
 // ```
-fun slintAppDrawnModifier(): Modifier = SLINT_APP_DRAWN_MODIFIER
+fun slintAppDrawnModifier(): Modifier = Modifier.fillMaxSize()
 
 // What: `@Composable fun SlintAppDrawn(state, modifier, content)` wraps an app-drawn component with a plain root.
 // Why: a rectangle-like root keeps its background, clip, semantics, visibility and assigned size around the app.
