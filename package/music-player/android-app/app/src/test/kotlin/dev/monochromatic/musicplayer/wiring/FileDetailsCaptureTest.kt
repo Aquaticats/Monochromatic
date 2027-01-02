@@ -25,11 +25,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.isRoot
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.printToString
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.LimitedProviderCalls
@@ -187,8 +184,10 @@ class FileDetailsCaptureTest {
     private fun writeInventedFlac(target: File) {
         val out = ByteArrayOutputStream()
         out.write("fLaC".toByteArray(Charsets.US_ASCII))
+        out.writeBlockHeader(kind = 0, last = false, length = 34)
         out.write(byteArrayOf(0x10, 0x00, 0x10, 0x00))
-        val packed: Long = (48_000L shl 44) or (1L shl 41) or (15L shl 36) or 96_000L
+        out.write(ByteArray(6))
+        val packed: Long = (48_000L shl 44) or (1L shl 41) or (15L shl 36) or (48_000L * 215L)
         for (shift in 56 downTo 0 step 8) {
             out.write(((packed ushr shift) and 0xFFL).toInt())
         }
@@ -327,7 +326,6 @@ class FileDetailsCaptureTest {
         composeTestRule.waitForIdle()
         Thread.sleep(300L)
         composeTestRule.waitForIdle()
-        println("CAPTURE-TREE\n" + composeTestRule.onAllNodes(isRoot()).onLast().printToString())
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
             composeTestRule.onAllNodes(hasText("Close") or hasContentDescription("Close file details"))
                 .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() &&
