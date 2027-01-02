@@ -402,7 +402,7 @@ fn start_mvm_server(
     sandbox: &Sandbox,
     build_id: &str,
 ) -> Child {
-    let mut command = Command::new(BIN);
+    let mut command: Command = with_file_sink_off(Command::new(BIN));
     command.arg("--internal-mvm-server");
     command.env_clear();
     command.env("HOME", sandbox.home.as_os_str());
@@ -411,12 +411,11 @@ fn start_mvm_server(
     command.env(SERVER_BUILD_ID_ENV, build_id);
     command.env("MONOCHROMATIC_WARN", "false");
     command.env("MONOCHROMATIC_LOG_CONSOLE", "off");
-    let mut command = with_file_sink_off(command);
     command.stdout(Stdio::null());
     command.stderr(Stdio::null());
     let mut child: Child = command.spawn().expect("the server must start");
-    let address = address_for("mvm", sandbox.runtime.as_path())
-        .expect("the server address must be built");
+    let address =
+        address_for("mvm", sandbox.runtime.as_path()).expect("the server address must be built");
     let deadline: std::time::Instant = std::time::Instant::now() + Duration::from_secs(10);
     while std::time::Instant::now() < deadline {
         if connect(&address, Duration::from_millis(100)).is_ok() {
@@ -608,11 +607,7 @@ fn a_listing_slower_than_the_wait_bound_is_printed_once() {
         (SERVER_WAIT_MS_ENV, "200"),
     ];
     let answer: Output = run(&sandbox, server.api_url.as_str(), &env);
-    assert_same_answer(
-        &answer,
-        &baseline,
-        "a listing slower than the wait bound",
-    );
+    assert_same_answer(&answer, &baseline, "a listing slower than the wait bound");
     let _ = take_counts(&server.log);
     thread::sleep(Duration::from_millis(1700));
 }
@@ -629,7 +624,7 @@ fn a_server_killed_after_taking_a_command_prints_one_sentence_and_ends_nonzero()
         (SERVER_IDLE_MS_ENV, "1500"),
         (SERVER_BUILD_ID_ENV, build_id),
     ];
-    let client: Child = program_command(&sandbox, server.api_url.as_str(), &env)
+    let mut client: Child = program_command(&sandbox, server.api_url.as_str(), &env)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -641,13 +636,16 @@ fn a_server_killed_after_taking_a_command_prints_one_sentence_and_ends_nonzero()
     if !stand_in_was_asked(&server.log) {
         let _ = mvm_server.kill();
         let _ = mvm_server.wait();
-        let mut client = client;
         let _ = client.kill();
         let _ = client.wait();
         panic!("the taken command must reach the provider before the server is killed");
     }
-    mvm_server.kill().expect("the started server must be killed");
-    let _ended = mvm_server.wait().expect("the killed server must be waited for");
+    mvm_server
+        .kill()
+        .expect("the started server must be killed");
+    let _ended = mvm_server
+        .wait()
+        .expect("the killed server must be waited for");
     let answer: Output = client
         .wait_with_output()
         .expect("the client must be waited for");

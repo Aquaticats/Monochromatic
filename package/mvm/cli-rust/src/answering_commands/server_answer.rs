@@ -179,11 +179,12 @@ use std::fs::File;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ANSWERED_WORD, HAND_OVER_WORD, SERVER_IDLE_MS_ENV, buildOf, decodeRequest, receivedStreams, serverIdle } from './server-client-answer.js';
+/// import { ANSWERED_WORD, HAND_OVER_WORD, TAKEN_WORD, SERVER_IDLE_MS_ENV, buildOf, decodeRequest, receivedStreams, serverIdle } from './server-client-answer.js';
 /// ```
 use super::server_client_answer::{
     ANSWERED_WORD,
     HAND_OVER_WORD,
+    TAKEN_WORD,
     build_of,
     decode_request,
     received_streams,
@@ -408,6 +409,7 @@ fn handled_connection(
         output_columns,
         ending: AskedToEnd::new(),
     });
+    let _ = write_message(&mut connection, &[TAKEN_WORD]);
     let result: Answer = answer(&who);
     match result {
         Answer::Answered {

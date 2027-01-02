@@ -78,10 +78,19 @@ and its output,
 standard error and exit status are byte for byte those of the answer without a server.
 The client hands over its words,
 environment,
-working folder and open output and error,
-and where no server can run the same code answers inside the client.
+working folder and open output and error.
+The server sends its `taken` word before it starts the command,
+and once the client has that word it waits for the server's answer as long as the server lives and never runs the command itself.
+Where the server does not take the command,
+the client answers locally within its wait bound as before.
+When the server ends after it took the command,
+the client prints one sentence saying whether the command finished is not known and to run `mvm list`,
+and ends with a nonzero status.
+A Ctrl-C at the client ends the client at once,
+while the server keeps running the command it took.
 The server ends after three hours idle and gives way to a newer build.
-`MVM_TEST_SERVER_IDLE_MS` and `MVM_TEST_SERVER_BUILD_ID` shorten the idle time and name the build for tests.
+`MVM_TEST_SERVER_IDLE_MS` and `MVM_TEST_SERVER_BUILD_ID` shorten the idle time and name the build for tests,
+and `MVM_TEST_SERVER_WAIT_MS` shortens the client's wait for the server's first word.
 Nothing is switched on for a person who types `mvm` today.
 
 ## `gcloud destroy`

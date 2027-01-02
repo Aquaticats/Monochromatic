@@ -132,16 +132,21 @@ use crate::answering_commands::which_backend_answers_a_command::answer_of_the_ba
 /// What:
 ///     `ClientStreams` lends the open output and error and names the built program,
 ///     `asked_for_the_server` reads the switch,
-///     and `answer_on_server` finds or starts the server and returns its status.
+///     `answer_on_server` finds or starts the server and answers its result,
+///     `ServerAnswer` names whether it answered,
+///     did not take the command or lost it after taking,
+///     and `SERVER_LOST_SENTENCE` is the one sentence for the lost answer.
 /// Why:
 ///     One command of one provider goes through the account's server when the switch asks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ClientStreams, answerOnServer, askedForTheServer } from './server-client-answer.js';
+/// import { ClientStreams, SERVER_LOST_SENTENCE, ServerAnswer, answerOnServer, askedForTheServer } from './server-client-answer.js';
 /// ```
 use crate::answering_commands::server_client_answer::{
     ClientStreams,
+    SERVER_LOST_SENTENCE,
+    ServerAnswer,
     answer_on_server,
     asked_for_the_server,
 };
@@ -460,13 +465,24 @@ pub(crate) fn answer_with_server(
                         if let Some(streams) = server_streams
                             && asked_for_the_server(who)
                             && names_gcloud_list(&issued, &matches, who)
-                            && let Some(status) = answer_on_server(who, streams)
                         {
-                            return Answer::Answered {
-                                stdout: String::new(),
-                                stderr: String::new(),
-                                status,
-                            };
+                            match answer_on_server(who, streams) {
+                                ServerAnswer::Answered(status) => {
+                                    return Answer::Answered {
+                                        stdout: String::new(),
+                                        stderr: String::new(),
+                                        status,
+                                    };
+                                }
+                                ServerAnswer::LostAfterTaking => {
+                                    return Answer::Answered {
+                                        stdout: String::new(),
+                                        stderr: format!("{SERVER_LOST_SENTENCE}\n"),
+                                        status: 1,
+                                    };
+                                }
+                                ServerAnswer::NotTaken => {}
+                            }
                         }
                         command_answer_of(&issued, &matches, who).unwrap_or(Answer::HandOver)
                     }
