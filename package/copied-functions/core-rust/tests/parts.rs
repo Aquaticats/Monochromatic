@@ -209,3 +209,60 @@ fn unicode_crlf_half_functions_and_bad_bytes_do_not_end_the_program() {
     assert!(functions_in(&bad_bytes, Language::Rust, FIVE_CODE_LINES).is_empty());
     assert!(functions_in(&bad_bytes, Language::TypeScript, FIVE_CODE_LINES).is_empty());
 }
+
+#[test]
+fn rust_escapes_nested_comments_raw_hashes_and_unicode_characters_are_masked() {
+    let source = r###"
+fn masked() {
+    let nested = /* outer /* inner ) */ still outer */ 1;
+    let text = "quote \" and brace } {";
+    let bytes = br#"fn fake() { }"#;
+    let mismatch = r##"a"# } b"##;
+    let newline = '\n';
+    let close = '\u{7d}';
+    let a = nested + newline;
+    let b = close;
+    return a + b + text.len() + bytes.len() + mismatch.len();
+}
+fn r#match() {
+    let a = 1;
+    let b = 2;
+    let c = 3;
+    let d = 4;
+    let e = 5;
+    return a + b + c + d + e;
+}
+unsafe extern "C" fn extern_c() {
+    let a = 1;
+    let b = 2;
+    let c = 3;
+    let d = 4;
+    let e = 5;
+    return a + b + c + d + e;
+}
+"###;
+    let found = scan_rust(source.trim_start());
+    assert_eq!(
+        names_of(&found),
+        vec![
+            String::from("masked"),
+            String::from("r#match"),
+            String::from("extern_c"),
+        ],
+    );
+}
+
+#[test]
+fn tabs_byte_order_mark_and_else_lines_close_only_the_right_function() {
+    let source = "\u{feff}fn outer() {\n\tif true {\n\t\tlet a = 1;\n\t} else {\n\t\tlet b = 2;\n\t}\n\tlet c = 3;\n\tlet d = 4;\n\tlet e = 5;\n\treturn a + b + c + d + e;\n}\n";
+    let found = scan_rust(source);
+    assert_eq!(names_of(&found), vec![String::from("outer")]);
+    assert_eq!(found[0].code_lines, 9);
+
+    let typescript_source = "declare function declared(): void;\nexport default function named() {\n  const a = 1;\n  const b = 2;\n  const c = 3;\n  const d = 4;\n  const e = 5;\n  return a + b + c + d + e;\n}\nfunction oneLine() {}\nfunction after() {\n  const a = 1;\n  const b = 2;\n  const c = 3;\n  const d = 4;\n  const e = 5;\n  return a + b + c + d + e;\n}\n";
+    let typescript_found = scan_typescript(typescript_source);
+    assert_eq!(
+        names_of(&typescript_found),
+        vec![String::from("named"), String::from("after")],
+    );
+}

@@ -36,10 +36,11 @@ A call that passes a number counts only functions with at least that many code l
 the commit check passes five.
 
 The source bytes need not be valid UTF-8.
-Bytes that are not valid UTF-8,
-and text that cannot be read as the language,
-give an empty list,
+Bytes that are not valid UTF-8 give an empty list,
 never an error and never a panic.
+A malformed or half-written region that does not form a complete function is skipped,
+so a file whose text cannot be read as the language still gives no error and no panic;
+any complete functions the scanner recognized before it come back.
 The crate has no error type.
 One leading UTF-8 byte order mark is ignored,
 and Windows `\r\n` line ends are read as `\n`.
