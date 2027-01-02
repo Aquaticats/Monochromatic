@@ -4,20 +4,134 @@
 //! Every model is drawn from many sides without perspective.
 //! Two sheets come out:
 //! colour (rgb) with coverage (alpha),
-//! and at a lower size the surface direction as seen
-//! from the picture (rg),
+//! and at a lower size the surface direction as seen from the picture (rg),
 //! its depth (b) and its glow (a).
 //! The game lights them live.
+//!
+//! What:
+//!     The program that draws the picture sheets,
+//!     writes the `PICTURES` table the game reads in `src/render/pictures.rs`,
+//!     and also draws one lit check picture of chosen models.
+//!     It has three ways to run:
+//!     with no argument it draws every picture into the sheets,
+//!     `look <names...>` draws one lit picture of the named models for checking their shapes,
+//!     and `only <names...>` draws just those models again into the sheets that are already there.
+//! Why:
+//!     Git holds no picture,
+//!     letter or icon of the game:
+//!     this program produces every look of every plane and machine from its formulas.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // node bake.ts [look names... | only names...]
+//! // renders every model from its views into colour and surface sheets
+//! ```
+
+/// What:
+///     `bake::models` is this program's own module of shapes and paint in `bake/src/models.rs`.
+///     `Model` describes one moving thing:
+///     its name,
+///     a function that gives the signed distance to its shape,
+///     a function that gives its paint at a point,
+///     and the directions its pictures are drawn from.
+///     `Views` is the enum that says whether those directions come from behind (chase),
+///     from above on a disc,
+///     or from the right half of that disc.
+///     `all()` builds the list of every model the game draws.
+/// Why:
+///     `main` loops over `all()` and matches on each model's `Views` to know its picture grid.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { all, Model, Views } from './models';
+/// ```
 use bake::models::{Model, Views, all};
+/// What:
+///     `bake` is the crate of the shapes and the way one picture is drawn.
+///     `draw` draws one picture of a model from side number `i`,
+///     `j` with `ss` by `ss` samples per pixel.
+///     `frame_basis` gives the direction from the model to the viewer and the picture's right and up for that side.
+/// Why:
+///     `main` draws every picture with `draw`,
+///     and the lit check picture needs `frame_basis` to turn a stored surface direction into a world direction,
+///     so the sun can light it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { draw, frameBasis } from './lib';
+/// ```
 use bake::{draw, frame_basis};
+/// What:
+///     `vec3` comes from `glam`,
+///     a small and fast linear algebra crate for 2D and 3D vectors used in Rust graphics programs.
+///     `vec3(x, y, z)` builds a `Vec3` of three 32-bit floats.
+/// Why:
+///     The check picture adds the light from the sun and the glow as 3D colours of three channels.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { vec3 } from 'gl-matrix';
+/// ```
 use glam::vec3;
+/// What:
+///     `std::sync::Mutex` is Rust's standard lock around one value:
+///     threads take turns to read or write it so no two write at once.
+///     Its siblings are `RwLock` (many readers or one writer) and `Atomic*` (one number without a lock),
+///     and it lives in the standard library of both threads and the `std` crate.
+/// Why:
+///     The drawing threads share the job list and the picture bytes,
+///     and each thread locks only to take its next job or to write its own rows of the sheet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in to JS workers: no shared mutable object; a worker gets messages or a SharedArrayBuffer with Atomics.
+/// ```
 use std::sync::Mutex;
 
-/// Side of one sheet layer in pixels.
+/// What:
+///     Side of one sheet layer in pixels.
+///     `SHEET` is both the width and the height of a colour layer picture,
+///     3072 pixels.
+///     One such square holds 64 pictures of 384 pixels or 256 of 192 pixels.
+/// Why:
+///     All pictures of one group share a layer,
+///     so the game loads one picture per layer instead of one per model and side.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SHEET = 3072;
+/// ```
 const SHEET: usize = 3072;
-/// The surface sheet is this many times smaller.
+/// What:
+///     The surface sheet is this many times smaller.
+///     `SURF_DIV` is 2,
+///     so a surface layer is 1536 pixels on a side,
+///     a quarter of the colour layer's pixels.
+/// Why:
+///     The game reads the surface direction and depth blurred over nearby pixels,
+///     so they can be at half the detail of colour.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SURF_DIV = 2;
+/// ```
 const SURF_DIV: usize = 2;
 
+/// What:
+///     `save` writes raw RGBA pixel bytes as one PNG picture at `path`,
+///     `w` pixels wide and `h` pixels high,
+///     with eight bits per channel and the highest compression.
+/// Why:
+///     The colour and surface sheets and the check picture all leave the program as PNG files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeFileSync } from 'node:fs';
+/// import { PNG } from 'pngjs';
+/// function save(path: string, w: number, h: number, data: Uint8Array): void {
+///   writeFileSync(path, PNG.sync.write({ width: w, height: h, data }));
+/// }
+/// ```
 fn save(path: &str, w: usize, h: usize, data: &[u8]) {
     let f = std::io::BufWriter::new(std::fs::File::create(path).unwrap());
     let mut e = png::Encoder::new(f, w as u32, h as u32);
@@ -27,6 +141,20 @@ fn save(path: &str, w: usize, h: usize, data: &[u8]) {
     e.write_header().unwrap().write_image_data(data).unwrap();
 }
 
+/// What:
+///     `load` reads one sheet layer picture of `side` by `side` pixels from `path` into raw RGBA bytes,
+///     one byte per channel per pixel.
+/// Why:
+///     `only` redraws a few models onto the sheets that already exist,
+///     so the bytes of all other pictures must be kept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readFileSync } from 'node:fs';
+/// function load(path: string, side: number): Uint8Array {
+///   return PNG.sync.read(readFileSync(path)).data;
+/// }
+/// ```
 fn load(path: &str, side: usize) -> Vec<u8> {
     let mut r = png::Decoder::new(std::io::BufReader::new(std::fs::File::open(path).unwrap())).read_info().unwrap();
     let mut px = vec![0; side * side * 4];
@@ -34,6 +162,27 @@ fn load(path: &str, side: usize) -> Vec<u8> {
     px
 }
 
+/// What:
+///     `main` is where the program starts.
+///     It reads the first argument for `look` or `only`,
+///     builds the picture table and the list of pictures to draw for the two sizes,
+///     draws them on a thread for every processor on the machine,
+///     saves the colour and surface sheets under `assets/pictures/`,
+///     and writes `src/render/pictures.rs`.
+///     With `look` it instead draws one lit check picture of the named models and stops.
+/// Why:
+///     One run regenerates everything the game loads as pictures,
+///     and the table written beside the sheets lists where each model's pictures sit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function main(): void {
+///   const out = 'assets/pictures';
+///   if (args[0] === 'look') { save('assets/pictures/look.png', ...); return; }
+///   drawSheets(all(), out);
+///   writeFileSync('src/render/pictures.rs', table);
+/// }
+/// ```
 fn main() {
     let arg = std::env::args().nth(1);
     let out_dir = "assets/pictures";
