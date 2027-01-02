@@ -17,7 +17,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::ReceiptMountIdentity;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::ReceiptOutcome;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use std::fs::File;
 use std::path::PathBuf;
 use super::origin_snapshot_mount_places::TAG;
@@ -33,8 +33,8 @@ use super::origin_snapshot_mount_folders::owner_still_runs;
 use super::origin_snapshot_mount_calls::OriginSnapshotMountCalls;
 use super::origin_snapshot_mount_answers::take_record_away;
 use super::per_slot_root_claim::SlotClaimDirectory;
-use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase;
-use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::reach_transaction_phase;
+use monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase;
+use monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::reach_transaction_phase;
 
 /// Reconcile records left by an add killed,
 /// a handler killed or an earlier sweep before anything asks.

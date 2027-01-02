@@ -18,7 +18,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     Announce,
     Announcer,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage;
 use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_server_queue_types_and_send::Queued;
 use std::time::Duration;
 /// What:

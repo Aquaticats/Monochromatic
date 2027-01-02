@@ -71,6 +71,14 @@ await describe({
       },
     },),
     it({
+      name: 'links the QML runtime where the package manager installs it into the default search path',
+      fn: async () => {
+        const recipe = await devToolsRecipeOf({ needs: ['qml',], root: REPO_ROOT, },);
+        expect(recipe.script,).toContain('link_tool /usr/lib/qt6/bin/qml /usr/local/bin/qml',);
+        expect(recipe.script,).toContain('link_tool /usr/bin/qml /usr/local/bin/qml',);
+      },
+    },),
+    it({
       name: 'installs the Windows Rust target and its linker only when the windows-target need asks for them',
       fn: async () => {
         const recipe = await devToolsRecipeOf({ needs: ['windows-target',], root: REPO_ROOT, },);

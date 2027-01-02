@@ -77,7 +77,7 @@ pub const INDEX_LOCK: &str = ".git/index.lock";
 /// const folder = folderOf('.git'); // '.git/cli-git-lock-holders'
 /// ```
 fn own_record_folder() -> PathBuf {
-    return crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::folder_of(Path::new(".git"));
+    return monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::folder_of(Path::new(".git"));
 }
 
 /// What:
@@ -98,7 +98,7 @@ fn own_record_folder() -> PathBuf {
 /// async function readUnreadableList(path: string): Promise<Set<string>>;
 /// ```
 fn read_unreadable_list(path: &Path) -> std::io::Result<BTreeSet<PathBuf>> {
-    let file: std::fs::File = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(path)?;
+    let file: std::fs::File = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(path)?;
     let mut reader: std::io::BufReader<std::fs::File> = std::io::BufReader::new(file);
     let mut listed: BTreeSet<PathBuf> = BTreeSet::new();
     let mut line: Vec<u8> = Vec::new();
@@ -455,7 +455,7 @@ impl Run<'_> {
             text.push('\n');
         }
         return MigrateError::from_io_result(
-            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file(
+            monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file(
                 &self.layout.unreadable_path,
                 text.as_bytes(),
             ),

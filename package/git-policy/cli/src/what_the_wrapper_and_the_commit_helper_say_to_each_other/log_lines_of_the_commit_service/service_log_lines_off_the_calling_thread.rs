@@ -52,11 +52,11 @@
 /// The bounded queue,
 /// its thread and its control hooks,
 /// which this file gives the service's log words and rules.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::lines_written_by_a_thread::{
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::lines_written_by_a_thread::{
     hand as queue_hand,
     write_what_waits as queue_write_what_waits,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_queue_and_its_thread::{
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::the_queue_and_its_thread::{
     QueuePolicy,
     SharedQueue,
     start_the_queue,
@@ -64,7 +64,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 /// The queue's control hooks,
 /// which only a control reads.
 #[cfg(test)]
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_queue_and_its_thread::{
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::the_queue_and_its_thread::{
     dropped_so_far as queue_dropped_so_far,
     give_the_thread as queue_give_the_thread,
     queued as queue_queued,
@@ -74,7 +74,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 /// which this file gives the service's log words and rules.
 /// The program name this service's own sentences begin with,
 /// which the queue states in its refusals.
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::MESSAGE_PREFIX;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::MESSAGE_PREFIX;
 /// Writing one line into the stream,
 /// which a control of the queue gives the thread.
 use std::io::Write;

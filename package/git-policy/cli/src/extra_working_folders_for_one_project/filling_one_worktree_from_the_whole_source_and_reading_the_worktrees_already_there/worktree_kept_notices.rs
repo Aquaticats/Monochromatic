@@ -33,9 +33,9 @@
 //! for (const notice of keptWorktreeNotices(commonDir)) notice.show(stderr);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::kept_names_in_the_git_directories::path_for_reading;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::file_name_of_one_branch::fnv_hex;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_claimed_by_one_command::{
     ClaimToken,
@@ -328,7 +328,7 @@ fn settle_over_the_record_at(
     branch: &str,
     why: &str,
 ) -> Result<(), String> {
-    let theirs: String = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path) {
+    let theirs: String = match monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path) {
         Ok(text) => text,
         Err(error) => {
             return Err(format!(
@@ -427,7 +427,7 @@ pub(crate) fn doctor_kept_worktree_lines(common_dir: &Path) -> String {
         if !name.ends_with(RECORD_SUFFIX) || record_of_claim(name.as_str()).is_some() {
             continue;
         }
-        let text: String = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path()) {
+        let text: String = match monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path()) {
             Ok(text) => text,
             Err(_) => continue,
         };
@@ -537,7 +537,7 @@ pub fn kept_worktree_notices(common_dir: &Path) -> Vec<Notice> {
 /// ```
 fn words_of_file(path: &Path) -> Option<String> {
     // A named pipe at a notice's name answers as unreadable at once instead of holding the command that shows notices.
-    let text: String = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path).ok()?;
+    let text: String = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path).ok()?;
     return words_in(text.as_str());
 }
 
@@ -554,7 +554,7 @@ fn words_of_file(path: &Path) -> Option<String> {
 /// const notice = noticeAt(claimed); // Notice | undefined
 /// ```
 fn notice_at(claimed: &Path) -> Option<Notice> {
-    let text: String = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(claimed).ok()?;
+    let text: String = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(claimed).ok()?;
     let words: String = words_in(text.as_str())?;
     let record: PathBuf = claimed.with_file_name(record_of_claim(
         claimed.file_name()?.to_string_lossy().as_ref(),

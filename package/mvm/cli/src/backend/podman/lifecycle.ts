@@ -19,6 +19,10 @@ import type {
 } from '../types.ts';
 import { refusingClone, } from '../container-routes/unsupported-clone.ts';
 import { refuseDiskSizeOnProvider, } from '../disk-size-providers.ts';
+import {
+  endEveryMachine,
+  throwForStandingMachines,
+} from '../destroy-every-machine.ts';
 import { refuseRunNameReading, } from '../refuse-run-name-reading.ts';
 import { waitUntilGone, } from '../container-routes/wait-until-gone.ts';
 import {
@@ -339,6 +343,36 @@ export async function podmanDestroy(target: DestroyTarget,): Promise<void> {
 }
 
 /**
+ Ends one listed Podman container.
+
+ @param container - container the listing returned
+
+ @example
+ ```ts
+ await endListedContainer({ name: 'dev-01', state: 'running' });
+ ```
+ */
+async function endListedContainer(container: VmInfo,): Promise<void> {
+  await podmanDestroy({ word: container.name, },);
+}
+
+/**
+ Names one listed Podman container for a sweep failure.
+
+ @param container - container the listing returned
+
+ @returns its unprefixed name
+
+ @example
+ ```ts
+ containerName({ name: 'dev-01', state: 'running' }); // 'dev-01'
+ ```
+ */
+function containerName(container: VmInfo,): string {
+  return container.name;
+}
+
+/**
  Destroys every mvm-managed Podman container.
 
  @throws Error when any removal fails
@@ -353,10 +387,11 @@ export async function podmanDestroyAll(): Promise<void> {
    Containers Podman lists under mvm's label.
    */
   const containers = await podmanList();
-  for (const container of containers) {
-    // oxlint-disable-next-line no-await-in-loop -- one container at a time, each ending its own
-    await podmanDestroy({ word: container.name, },);
-  }
+  throwForStandingMachines(await endEveryMachine({
+    end: endListedContainer,
+    machines: containers,
+    nameOf: containerName,
+  },),);
 }
 
 //endregion Destroy

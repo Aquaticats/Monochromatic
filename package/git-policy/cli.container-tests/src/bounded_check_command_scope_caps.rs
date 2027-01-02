@@ -68,7 +68,7 @@ use crate::gate_verdict_error::NativeGateError;
 /// ```ts
 /// String(value);
 /// ```
-use crate::rented_options_javascript_text::javascript_number_to_string;
+use git_policy_rented_try::rented_options_javascript_text::javascript_number_to_string;
 
 /// The caps of one check's scope:
 /// what its control group may use.

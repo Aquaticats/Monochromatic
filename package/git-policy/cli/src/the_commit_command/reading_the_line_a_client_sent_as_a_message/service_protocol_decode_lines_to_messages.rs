@@ -25,10 +25,10 @@
 //! const request = decodeClient(await readLine(socket)); // throws on anything that is not a well-formed message
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::is_identity_byte;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::is_identity_byte;
+use monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_decode_the_words_of_a_refused_line::error_text;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     ALLOWED_MODES,
     Change,
     Cleanup,
@@ -46,8 +46,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_v
     named_paths_of_request,
     is_zero_object,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::programs_of;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_review_credential_that_hides_its_value::service_review_key::ReviewKey;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::programs_of;
+use monochromatic_waits_logs_and_checksums::the_review_credential_that_hides_its_value::service_review_key::ReviewKey;
 use serde_json::Value;
 use std::path::{
     Path,
@@ -131,7 +131,7 @@ pub fn decode_client(line: &str) -> Result<ClientMessage, String> {
             };
             let mut push_programs: Vec<(
                 String,
-                crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms,
+                monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms,
             )> = Vec::new();
             match value.get("pushPrograms") {
                 None | Some(Value::Null) => {}
@@ -191,8 +191,8 @@ pub fn decode_client(line: &str) -> Result<ClientMessage, String> {
         {
             return Err(format!(
                 "change for {:?} is not acceptable",
-                crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text(
-                    crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(path.as_path())
+                monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text(
+                    monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(path.as_path())
                 )
             ));
         }
@@ -215,9 +215,9 @@ pub fn decode_client(line: &str) -> Result<ClientMessage, String> {
             .get("referenceHex")
             .and_then(serde_json::Value::as_str)
         {
-            Some(hexadecimal) => crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_hex(hexadecimal)
+            Some(hexadecimal) => monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_hex(hexadecimal)
                 .ok_or("the referenceHex field is not the bytes of a name")?,
-            None => crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(field(&value, "reference")?),
+            None => monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(field(&value, "reference")?),
         },
         base: field(&value, "base")?.to_string(),
         changes,

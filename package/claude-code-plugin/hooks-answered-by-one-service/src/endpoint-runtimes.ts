@@ -16,6 +16,7 @@ import {
 } from '@monochromatic-dev/claude-code-plugin-source/hook-entry/hook-entry-metadata';
 
 import type { ErasedHookDefinition, } from './hook-types.ts';
+import { QUESTION_ANSWER_BOUND_MS, } from './service-units.ts';
 
 /**
  One overridden hook endpoint a test supplies as an ES module URL.
@@ -93,12 +94,19 @@ async function endpointRuntimeOf({
    */
   const hook = override === undefined ? builtIn : await loadHookModule(override.moduleUrl,);
   /**
-   Bound this endpoint's judgments get.
+   Bound this endpoint's own entry gives its judgments.
    */
-  const deadlineMs = hookDeadlineMsOrThrow({
+  const entryDeadlineMs = hookDeadlineMsOrThrow({
     name: hook.name,
     ...(hook.deadlineMs === undefined ? {} : { deadlineMs: hook.deadlineMs, }),
   },);
+  /**
+   Bound this endpoint's judgments get: the entry's own bound or the service's arrival bound, whichever is shorter.
+   */
+  const deadlineMs = Math.min(
+    entryDeadlineMs,
+    QUESTION_ANSWER_BOUND_MS,
+  );
   /**
    Serialized answer this endpoint gives when its bound is met.
    */

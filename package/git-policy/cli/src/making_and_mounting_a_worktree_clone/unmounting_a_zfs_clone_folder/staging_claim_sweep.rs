@@ -28,7 +28,7 @@ use super::user_cache_pin_home_and_cache::{open_cache,passwd_home_of};
 use super::user_cache_pin_record::{USER_CACHE_PIN_PATH,read_pin};
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{MOUNTINFO_PATH,MountFacts,read_staging_mounts};
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names;
 use std::ffi::OsString;
 use std::fs::File;
 use std::io::ErrorKind;

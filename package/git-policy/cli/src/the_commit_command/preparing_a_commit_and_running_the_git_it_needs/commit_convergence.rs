@@ -23,10 +23,10 @@ use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::
     stage_corrections,
     update_entries_through_git,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::fixing_files_in_place_command::convergence_pass;
 use crate::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallChange;
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text;
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
 use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::Correction;
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repeating_a_pass_until_it_settles::{
@@ -45,7 +45,7 @@ use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::o
     PassResult,
     run_policy_pass,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 use std::collections::BTreeMap;
 use std::ffi::OsString;
@@ -391,7 +391,7 @@ fn stage_from_the_pack(
                 correction.after.as_ref(),
                 format,
             );
-        blobs.push(crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_bytes(
+        blobs.push(monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_bytes(
             name.as_slice(),
         ));
     }

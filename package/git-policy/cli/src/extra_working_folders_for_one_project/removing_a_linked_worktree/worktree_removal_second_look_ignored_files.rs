@@ -36,7 +36,7 @@ use crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_
     TheAddsSnapshot,
     ignored_entries_alone_here_through,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 use std::cell::OnceCell;
 use std::path::{

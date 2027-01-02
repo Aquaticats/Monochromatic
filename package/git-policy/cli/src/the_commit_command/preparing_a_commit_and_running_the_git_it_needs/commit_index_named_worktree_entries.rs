@@ -82,9 +82,9 @@ use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::
 /// and the patterns the selection's pathspec mode makes literal.
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_selection_staging_element_words::pattern_characters_are_literal;
 /// The one read of a private file.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 /// The encoder of object-name bytes as hexadecimal digits.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_bytes;
+use monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_bytes;
 /// The whole index file this rewrites:
 /// every entry with its stat data,
 /// and the extensions Git keeps.
@@ -120,7 +120,7 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::obje
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 /// The transaction Git wrapper:
 /// the context a step runs in.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// `OsString` owns one whole selection element.
 use std::ffi::OsString;
 /// `Path` and `PathBuf` are a borrowed and an owned filesystem path.

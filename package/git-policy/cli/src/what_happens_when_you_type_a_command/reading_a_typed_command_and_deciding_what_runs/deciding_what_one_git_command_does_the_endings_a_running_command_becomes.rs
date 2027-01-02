@@ -311,7 +311,7 @@ pub(crate) fn become_the_persons_command(
         real_git,
         arguments,
         overlay,
-        crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner::Person,
+        monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner::Person,
     ) {
         Some(Ok(ending)) => return ending.exit_code(),
         Some(Err(error)) => return report_git_failure(real_git, &error),

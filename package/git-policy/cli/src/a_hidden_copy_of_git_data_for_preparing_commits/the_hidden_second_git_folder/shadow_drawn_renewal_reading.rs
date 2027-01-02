@@ -34,12 +34,12 @@
 //! ```
 
 /// The age a tree nothing renewed is removed at.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_TREE_ABANDONED_AFTER;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_TREE_ABANDONED_AFTER;
 /// The one rename that publishes a record whole.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
 /// The call that sets an entry's modification time to now,
 /// which every release before this reading reads.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::renew;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::renew;
 /// The reading of the clocks a renewal writes.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
 /// Paths,
@@ -91,7 +91,7 @@ pub(crate) fn mark_a_held_tree(drawn: &Path) {
     if let Err(error) =
         replace_private_file_unsynced(renewed_record_of(drawn).as_path(), at.encode().as_bytes())
     {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "shadowDrawn",
             format!(
                 "the renewal of the drawn shadow {} was not written: {error}",
@@ -120,7 +120,7 @@ pub(crate) fn mark_a_held_tree(drawn: &Path) {
 /// ```
 pub(crate) fn renewed_at(drawn: &Path) -> Option<ClaimTime> {
     let Ok(text) =
-        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(renewed_record_of(drawn).as_path())
+        monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(renewed_record_of(drawn).as_path())
     else {
         return None;
     };
@@ -259,7 +259,7 @@ pub(crate) fn remove_a_renewal_reading(record: &Path) {
     if error.kind() == std::io::ErrorKind::NotFound {
         return;
     }
-    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
+    monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
         "shadowDrawn",
         format!(
             "the reading {} of a drawn shadow was not removed: {error}",

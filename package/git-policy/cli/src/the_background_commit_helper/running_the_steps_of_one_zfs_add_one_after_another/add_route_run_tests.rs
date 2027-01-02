@@ -32,7 +32,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     APlanAControlPlants,
     plant,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::{
     AddPlan,
     CopyFacts,
@@ -974,8 +974,8 @@ fn two_adds_asking_one_try_leave_one_going_on_and_refuse_the_other_as_today() {
 #[test]
 fn a_claim_that_waits_for_a_try_writes_the_claim_step_and_the_holder() {
     use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-    use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::{ADD_TIMING_FILE, finish};
-    use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin;
+    use monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::{ADD_TIMING_FILE, finish};
+    use monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::begin;
     run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_claim_that_waits_for_a_try_writes_the_claim_step_and_the_holder",

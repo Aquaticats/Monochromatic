@@ -14,7 +14,7 @@ use crate::remote_ready_program_build::PROGRAM_NAME;
 /// Import the words of the line that says the machine builds the program.
 use crate::remote_ready_program_delivery::MACHINE_BUILDS_MARK;
 /// Import the shell quoting of one word.
-use crate::rented_commit_shell_quote::shell_quote;
+use git_policy_rented_try::rented_commit_shell_quote::shell_quote;
 
 /// Where the copy is put to run,
 /// from the crate's folder.

@@ -63,7 +63,7 @@
 //! if (worktreeIsGone(await worktreeOf(folders, instance))) await endTheServiceTheNoteNames(folders, instance);
 //! removeJournalOfAStoppedInstance(folders, instance, serviceIsGone(folders, instance));
 //! ```
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::SOCKET_DIRECTORY;
 use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_is_gone_after_a_stop::service_is_gone;
 use std::path::PathBuf;

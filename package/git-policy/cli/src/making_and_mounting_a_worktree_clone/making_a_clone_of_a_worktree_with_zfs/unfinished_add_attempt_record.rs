@@ -97,7 +97,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 /// ```ts
 /// import { createHash } from 'node:crypto';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
+use monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
 /// Import the trait that reads a file's times as numbers.
 /// What:
 ///  A `trait` adds methods to a type;
@@ -135,7 +135,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 /// ```ts
 /// import { readRegularFile } from './a_record_read_with_the_reason_it_was_refused';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 /// Import the writing of one private file.
 /// What:
 ///  `replace_private_file` puts the whole new content in place at once.
@@ -148,7 +148,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// ```ts
 /// import { replacePrivateFile } from './private_storage_replacing_a_record';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file;
 /// Import the box of a value one thread changes.
 /// What:
 ///  `RefCell` allows changing a value that is otherwise read-only.

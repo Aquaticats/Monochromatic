@@ -215,7 +215,7 @@ fn two_commands_meeting_an_empty_claim_leave_the_taken_claim() {
     std::fs::write(claim.as_path(), b"").expect("an empty claim");
     let claim_for_hook: PathBuf = claim.clone();
     let owner_for_hook = live("cccccccc-0000-4000-8000-00000000000c");
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::set(
         "claim-without-owner-seen",
         std::rc::Rc::new(move || {
             let _written = std::fs::write(
@@ -225,7 +225,7 @@ fn two_commands_meeting_an_empty_claim_leave_the_taken_claim() {
         }),
     );
     let taken = take_record_claim(record.as_path());
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::clear();
     match taken.expect("the take") {
         RecordClaimTake::HeldBy(pid) => assert_eq!(
             pid,

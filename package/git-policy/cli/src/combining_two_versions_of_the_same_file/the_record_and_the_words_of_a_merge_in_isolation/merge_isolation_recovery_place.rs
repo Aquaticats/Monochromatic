@@ -16,7 +16,7 @@
 
 /// Real Git and its environment,
 /// as the place hands them to every command it runs.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths;
 /// the place owns the three it holds,
 /// because it outlives the call that built it.
@@ -80,7 +80,7 @@ impl RecoveryPlace {
         let common_dir: PathBuf = match git.common_dir.as_ref() {
             Some(found) => found.clone(),
             None => {
-                crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of(git_dir)
+                monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of(git_dir)
             }
         };
         return RecoveryPlace {

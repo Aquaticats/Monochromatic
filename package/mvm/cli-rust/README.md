@@ -28,6 +28,20 @@ without starting Node.
 Without a listing file the command still hands the call over,
 because only today's TypeScript asks the providers which machines exist now.
 
+### Server
+
+With `MVM_SERVER=1` in the built program,
+`mvm --backend gcloud list` is answered by one server for the account,
+which the first call starts and the second finds without a new provider connection,
+and which answers inside the client where no server can run.
+The server says it is `ready` and runs nothing before the client sends its word to go;
+a client that leaves after `ready` leaves the server running nothing,
+and once the client has sent that word,
+it waits for the server's answer as long as the server lives and never answers the command itself;
+a server that ends after that leaves one sentence naming `mvm list` and a nonzero status.
+See [Google Cloud](doc/gcloud.md).
+Nothing of it is switched on for a person who types `mvm` today.
+
 ### `spot-providers`
 
 `spot-providers` is answered here from the spot-machine log:

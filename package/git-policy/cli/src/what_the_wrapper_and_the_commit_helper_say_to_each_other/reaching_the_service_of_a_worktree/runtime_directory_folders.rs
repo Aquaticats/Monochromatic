@@ -82,7 +82,7 @@ thread_local! {
 /// so a token drawn twice still names two folders.
 fn fresh_folder_token() -> String {
     let uuid: String =
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid().expect("the operating system's random source");
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid().expect("the operating system's random source");
     return uuid
         .get(..FOLDER_TOKEN_DIGITS)
         .expect("a UUID is longer than the token")
@@ -277,7 +277,7 @@ pub(crate) fn runtime_directory_under(
         format!("{tag}{}", "x".repeat(room - tag.len()))
     } else {
         let mut digest: String =
-            crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::digest_of_bytes(
+            monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::digest_of_bytes(
                 tag.as_bytes(),
             );
         digest.truncate(room);

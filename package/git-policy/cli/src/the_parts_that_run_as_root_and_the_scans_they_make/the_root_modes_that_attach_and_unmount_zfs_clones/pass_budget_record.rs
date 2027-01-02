@@ -13,7 +13,7 @@
 //! const window = charge(current, ended, elapsed, period);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::{
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::{
     instant_of_iso,
     now_iso,
 };

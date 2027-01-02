@@ -40,9 +40,9 @@ use super::slot_identity_store_refusals::{
     write_refusal,
 };
 use super::slot_name::slot_name_refusal;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::publishing_entries_in_one_open_folder::{
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::publishing_entries_in_one_open_folder::{
     remove_entry,
     sync_folder,
 };

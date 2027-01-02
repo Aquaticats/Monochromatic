@@ -30,7 +30,7 @@ use super::clone_folder_identity_acl::{
     acl_words,
     read_acl,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use std::num::NonZeroU64;
 use std::os::unix::fs::MetadataExt;
 

@@ -112,7 +112,7 @@ const SERVICE_END_BOUND: std::time::Duration = std::time::Duration::from_secs(10
 /// How long the shell this file starts to measure a process limit may run before the control ends it.
 /// Why this value:
 ///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick command
-///  (`git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits`),
+///  (`monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits`),
 ///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
 ///  and the probe is `sh -c '/bin/true && echo started'`,
 /// one such command.
@@ -122,7 +122,7 @@ const SERVICE_END_BOUND: std::time::Duration = std::time::Duration::from_secs(10
 /// const A_PROBE_CEILING: std::time::Duration = PLUMBING_STEP_CEILING;
 /// ```
 const A_PROBE_CEILING: std::time::Duration =
-    git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
+    monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 
 /// The largest descriptor limit the searches for the smallest landing limit try,
 /// so that a machine on which no commit lands at any limit the control examines is told apart from one whose flip is

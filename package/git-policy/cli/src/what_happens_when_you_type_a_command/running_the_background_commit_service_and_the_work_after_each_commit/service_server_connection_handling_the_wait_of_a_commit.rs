@@ -19,7 +19,7 @@
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::run_blocking_job;
 use crate::the_background_commit_helper::landing_commits::service_busy::LandingBoard;
 use crate::the_background_commit_helper::landing_commits::service_busy_answers_and_name_checks::EarlyAnswer;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     FailureCode,
     HEARTBEAT_EVERY,
     ServiceMessage,
@@ -64,7 +64,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 /// const [beats, queued] = await Promise.all([writeUntilAnswered(socket, messages), decide().then(queueOrRefuse)]);
 /// ```
 pub(crate) async fn queue_a_commit<Decide>(
-    request: Box<crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest>,
+    request: Box<monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest>,
     write_half: &mut OwnedWriteHalf,
     shared: &ConnectionShared,
     accepted: Instant,
@@ -107,7 +107,7 @@ pub(crate) async fn queue_a_commit<Decide>(
             Some(false) => {
                 // The tree this request names is one the landing has still to read, however long the queue before it takes,
                 //  so a collection spares it until the service is done with the request (`service_scratch_trees_of_queued_requests.rs`).
-                crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::note(
+                monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::note(
                     request.id.as_str(),
                     request.scratch.as_path(),
                 );

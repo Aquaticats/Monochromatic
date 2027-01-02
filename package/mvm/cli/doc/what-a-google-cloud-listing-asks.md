@@ -206,7 +206,6 @@ A listing that could not be read at all still stops the create.
 Its questions stand open at once:
 the machine types,
 the stored images,
-the Cloud Routers,
 and the machines when a folder on this host may belong to a machine that is gone.
 No folder holding a local machine's records starts that last question.
 

@@ -46,7 +46,7 @@ use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_wor
 };
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_keep_ignored_files::keep_ignored_files;
 use crate::rules_about_what_a_command_may_do::rules_that_add_flags_to_a_command::rule_status_hints::status_hints_off;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::how_many_paths_a_message_names::SHARED_PATHS_NAMED;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::how_many_paths_a_message_names::SHARED_PATHS_NAMED;
 use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::rule_commit_only_what_was_named::{
     CommitOnlyDecision,
     decide_commit_only,
@@ -54,7 +54,7 @@ use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_cont
     resolve_sequencer_state,
     violation_code_text,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::PolicyEvent;
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 /// The target a command runs in and the tool caches that exempt it.

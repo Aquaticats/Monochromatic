@@ -11,12 +11,12 @@
 
 /// Import the guest host command outcome so its timeout and start problem are told from a missing machine.
 use crate::guest_execution_program_runner::GuestHostCommandOutcome;
-/// Import the refusal type the two-look helper answers on a failed ask.
-use crate::guest_script_refusal::GuestScriptRefusal;
 /// Import the UTC calendar formatter so the sentence can say since when no answer came.
 use crate::installation_journal_since::journal_since;
 /// Import the one reading of the machine's command outcome the rented log follower uses.
 use crate::release_smoke_running_a_command::CommandOutcome;
+/// Import the refusal type the two-look helper answers on a failed ask.
+use git_policy_rented_try::guest_script_refusal::GuestScriptRefusal;
 
 /// The words `mvm` writes when its Google Cloud backend finds no machine of the asked name.
 ///

@@ -28,6 +28,10 @@ monochromatic-quoting-a-word-for-every-shell = { path = "../../quoting-a-word-fo
 monochromatic-machine-traces-in-text = { path = "../../machine-traces-in-text/core-rust", version = "=0.1.0-alpha.1" }
 # Says who asked for one command: words, environment, working folder, home, streams and ending wish.
 monochromatic-who-asked-for-a-command = { path = "../../who-asked-for-a-command/core-rust", version = "=0.1.0-alpha.1" }
+# Connects one client to its account's server, passes open files and carries bounded messages.
+connection-between-a-client-and-its-server = { path = "../../connection-between-a-client-and-its-server/core-rust", version = "=0.1.0" }
+# Finds or starts the account's server, serves its listener and ends it idle or on another build.
+monochromatic-server-life = { path = "../../server-life/core-rust", version = "=0.1.0-alpha.1" }
 # Reads the hosts file's JSON with comments using the repository's own JSONC reader.
 monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.2.1", features = ["serde"] }
 # Reads and writes one provider record with today's keys in today's order.

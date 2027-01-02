@@ -47,9 +47,9 @@ Each host that offers containers has its route:
    else `-v3`,
    else plain `cachyos`),
    and refuses that name on a host that is not x86-64;
-   `--image cachyos` makes the container from the CachyOS dev-tools image,
-   uses the plain CachyOS image at once and starts a bake in its own background unit when none stands,
-   and takes the newest CachyOS dev-tools image when one stands.
+   `--image cachyos` makes the container from the newest CachyOS dev-tools image when one stands,
+   says in one line how old it is and starts a bake in its own background unit beside it when it is older than a day,
+   and uses the plain CachyOS image at once and starts that bake when none stands.
 - **Beam's container sandbox** (`beam-container`):
    made on the cheapest capacity tier with room,
    spot before shared before performance,
@@ -82,7 +82,9 @@ Each host that offers containers has its route:
    not `--dockerfile`:
    without that switch Beam's builder installs a Python with `apt-get` into an image that has none,
    which a CachyOS build does not survive.
-   No image older than 24 hours is used.
+   No image older than 24 hours is used,
+   because a stored image costs money for every hour it is kept;
+   a local dev-tools image is used however old it is and renewed beside the run.
    The time `mvm` first asked for an image stands inside the Containerfile's one `RUN` line,
    and this computer records it under `mvm`'s cache folder,
    in `beam-container-cachyos-plain-images/`.

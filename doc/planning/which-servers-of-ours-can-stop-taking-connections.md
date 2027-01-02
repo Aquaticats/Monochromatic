@@ -1,6 +1,7 @@
 # Which servers of ours can stop taking connections
 
 Written 2027-01-01T23:29:11-05:00 by Claude.
+Mended 2027-01-02T01:40:00-05:00 by Claude.
 Unapproved and non-final;
 the owner has accepted none of it.
 What is done:
@@ -13,8 +14,7 @@ no server was started,
 no test was run,
 and nothing outside this page was changed.
 What is open:
-the shared check does not exist yet,
-the D-Bus services need a form of it,
+the D-Bus services need a form of the shared check,
 and Windows and macOS were read from source and not run.
 
 The owner said on 2027-01-01:
@@ -77,13 +77,24 @@ and the listeners inside test files themselves.
 
 The shared library the decision names,
 `package/connection-between-a-client-and-its-server`,
-does not hold these states today.
-Its accept loop leaves on the first error (`core-rust/src/connection_listener_on_unix.rs:416-419`),
-sends nothing when it accepts (`core-rust/src/connection_listener_on_unix.rs:416-424`),
-and runs the handler in the accepting thread (`core-rust/src/connection_listener_on_unix.rs:424`).
-Its README says Windows has nothing yet (`core-rust/README.md:24-25`).
-So "move onto the shared library" below is one change once the library's loop and its check hold these states;
-for the Windows listeners a Windows side of the library is needed first.
+now holds these states.
+Its `serve` takes the number of handlers first,
+greets every accepted client `served` or refuses it `full` or `ending`,
+retries a failed accept with a reserved descriptor for `EMFILE` and `ENFILE`,
+and runs each handler on a thread of its own
+(`core-rust/src/connection_listener_on_unix.rs:521-683`).
+Its `connect` reads that greeting within the caller's bound
+(`core-rust/src/connection_on_unix.rs:531-615`).
+Its README still says Windows has nothing yet (`core-rust/README.md:24-25`).
+The shared check is `package/test-harness/a-server-always-takes-connections-rust`,
+and the tests of `package/server-life/core-rust` run it against a small server built on
+`serve_until_end` in `tests/a_server_built_on_serve_until_end_takes_connections.rs`.
+Both halves of `package/server-life/core-rust` share one `Build` and its codecs in
+`src/the_build_a_client_and_a_server_compare/`,
+and a server built on `serve_until_end` runs the caller's handler on each connection's own thread,
+so a long handler holds up no other client.
+The controls with both halves together are in `tests/how_connect_or_start_and_serve_until_end_work_together.rs`.
+For the Windows listeners a Windows side of the library is still needed.
 The repository linter's `rust/only-the-library-takes-connections` rule
 reports every listener outside tests that bypasses this library.
 The root `monochromatic-lint.config.jsonc` does not name it yet,
@@ -539,30 +550,50 @@ active (`package/git-policy/cli/README.md:1-6`).
 
 - All work stuck:
   the acceptor has a thread and a runtime of its own
-  (`w/service_server_accept_connections_as_tasks.rs:126-128`,
-  `:151-179`),
-  so it still accepts and writes `Welcome` (`w/service_server_connection_handling.rs:116-123`).
+  (`w/service_server_accept_connections_as_tasks.rs:260-273`,
+  `:297-313`),
+  so it still accepts and writes `Welcome` (`w/service_server_connection_handling.rs:117-127`).
   A queued commit is beaten every second by `HEARTBEAT_EVERY`
   (`w/service_server_connection_handling_the_wait_of_a_commit.rs:136-138`;
-  `src/waits_logs_names_and_checksums_used_everywhere/the_checked_message_values_and_the_commands_a_failure_gives/service_protocol_messages_and_name_checks.rs:73`),
+  `package/waits-logs-and-checksums/core-rust/src/the_checked_message_values_and_the_commands_a_failure_gives/service_protocol_messages_and_name_checks.rs:81`),
   beside the check that could be stuck (`w/service_server_connection_handling_the_wait_of_a_commit.rs:138`).
-  A connection from another user is told nothing at all (`w/service_server_connection_handling.rs:112-114`).
+  A connection from another user is told nothing at all (`w/service_server_connection_handling.rs:113-115`).
 - Silent or partial clients:
   each connection becomes a task of the acceptor's runtime
-  (`w/service_server_accept_connections_as_tasks.rs:244-252`),
-  which writes `Welcome` before reading (`w/service_server_connection_handling.rs:116-139`).
+  (`w/service_server_accept_connections_as_tasks.rs:403-420`),
+  which writes `Welcome` before reading (`w/service_server_connection_handling.rs:117-140`).
   A request line must end within the 10 s `REQUEST_READ_TIMEOUT`
   (`w/service_server_connection_handling.rs:61`,
-  `:139-143`);
+  `:140-147`);
   the client has already had a byte.
 - No open file left:
-  an accept error logs a line and sleeps 100 ms before asking again
-  (`w/service_server_accept_connections_as_tasks.rs:253-258`).
-  Clients wait in the socket queue with no greeting while it repeats.
+  the acceptor keeps one open file in reserve through `package/open-file-kept-in-reserve/core-rust`
+  (`w/service_server_accept_connections_as_tasks.rs:387-398`,
+  `:131-209`).
+  When an accept fails with `EMFILE` or `ENFILE`,
+  it gives the reserve up,
+  takes the waiting client,
+  writes `Welcome` and `Failed` `Unavailable`
+  (`w/service_server_accept_connections_as_tasks.rs:421-444`,
+  `:480-505`),
+  and turns the refused connection's own number into the next reserve with `dup2` of the file that always stands open,
+  so that number never stands free for another thread's open
+  (`w/service_server_accept_connections_as_tasks.rs:506-519`,
+  `package/open-file-kept-in-reserve/core-rust/src/lib.rs:259-354`).
+  When another open took the freed number before the accept ran,
+  it wins the reserve back by ending the longest silent connection
+  (`w/service_server_accept_connections_as_tasks.rs:146-209`,
+  `:445-451`,
+  `package/open-file-kept-in-reserve/core-rust/src/lib.rs:370-468`),
+  and a connection task marks itself once it has read a request byte
+  (`w/service_server_connection_handling.rs:140-146`).
+  The client hears the greeting and the refusal within a second,
+  and the control is `a_client_hears_the_service_when_it_has_no_open_file_left`
+  (`package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_service_answers_when_full_or_ending_tests.rs:545`).
 - No further thread:
   a refused acceptor thread or runtime ends the service with a plain line and status 4
-  (`w/service_server_accept_connections_as_tasks.rs:126-138`,
-  `:192-207`).
+  (`w/service_server_accept_connections_as_tasks.rs:228-274`,
+  `:316-342`).
   With socket activation the manager keeps the socket,
   so a connection is taken into its queue and waits until the manager starts the service again or gives up.
 - Just started:
@@ -572,21 +603,30 @@ active (`package/git-policy/cli/README.md:1-6`).
   a connection accepted during recovery is greeted and beaten
   (`w/service_server.rs:216-226`;
   `w/service_server_beats_while_recovering_tests.rs:1-5`).
-  The name and the version are in the greeting (`w/service_server_connection_handling.rs:116-123`).
+  The name and the version are in the greeting (`w/service_server_connection_handling.rs:117-127`).
 - Ending while waiting:
   on a stop the shutdown task waits up to `SETTLE_CEILING` for work in flight
   and then ends the process by the signal
   (`src/the_background_commit_helper/what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends/service_server_shutdown_after_a_stop.rs:120-158`).
   The acceptor thread keeps accepting and greeting while that runs,
   and a `Work` request is answered `Unavailable` because `is_stopping` is true
-  (`w/service_server_connection_handling_one_message.rs:135-136`).
-  A `Commit` that arrives after the stop is queued and skipped by the loop
-  (`w/service_server_connection_handling_one_message.rs:111-128`;
-  `w/service_server.rs:405-407`),
-  so that client has a greeting and no answer until the process ends.
+  (`w/service_server_connection_handling_one_message.rs:139-140`).
+  A `Commit` that arrives after the stop is answered `Unavailable` at once
+  (`w/service_server_connection_handling_one_message.rs:111-133`),
+  not queued and skipped,
+  so the client hears the refusal and the command goes on as it does then;
+  the control is `a_commit_arriving_while_the_service_is_ending_is_told_unavailable_at_once`
+  (`package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_service_answers_when_full_or_ending_tests.rs:939`).
 - Smallest change:
-  keep the existing greeting and add a reserved descriptor for the accept error;
-  then move the accept and connection handling onto the shared library's check.
+  done:
+  the reserve kept through `package/open-file-kept-in-reserve/core-rust`
+  with `dup2` of the connection's number
+  and a win back over the longest silent connection,
+  and the `Unavailable` answer for a commit while ending;
+  moving the accept and connection handling onto the shared library's check remains.
+  The shared test check on main runs this server in all six states in
+  `the_commit_service_takes_connections_in_every_state_the_shared_check_names`
+  (`package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_service_answers_when_full_or_ending_tests.rs:790`).
 
 ## `wfwc-svc` Windows service pipes
 
@@ -1737,9 +1777,12 @@ Pi helper and relay are reached only on their own platforms or rare events.
     move its accept loop onto the shared check,
     removing the disk check from the accepting loop and greeting before any read.
 3.  `monochromatic-browser-selector-server`:
-    fix the shared library's accept loop to greet,
-    retry an accept error and handle a silent client in its own bound,
-    and add the check that starts the real server into these states.
+    done on the shared library's side:
+    the library now greets,
+    retries an accept error,
+    reserves a descriptor for a full file table,
+    and handles a silent client in its own bounded handler;
+    the picker still needs its own test that starts the real server into the six states.
 4.  `wfwc-svc` service pipes:
     give both pipe listeners the shared check's refusal line at the client cap and on a stuck runtime,
     and replace `thread::spawn` with a handled start.

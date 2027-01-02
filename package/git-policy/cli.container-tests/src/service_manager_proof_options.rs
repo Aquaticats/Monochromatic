@@ -11,17 +11,6 @@
 //! ```
 
 /// What:
-///  `parse_javascript_number` reads a number by JavaScript's rules.
-///  Its sibling `str::parse` would accept and refuse different spellings.
-/// Why:
-///  the `--units` and `--probe-deadline` words are converted the way the proof's TypeScript form converted them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const units = Number(text);
-/// ```
-use crate::rented_options_javascript_text::parse_javascript_number;
-/// What:
 ///  `ServiceManagerProofError` is the refusal both option readers return.
 ///  Its sibling a plain `String` would lose the class name the captured outcomes compare.
 /// Why:
@@ -32,6 +21,17 @@ use crate::rented_options_javascript_text::parse_javascript_number;
 /// throw new NativeVerificationError(usage);
 /// ```
 use crate::service_manager_proof_error::ServiceManagerProofError;
+/// What:
+///  `parse_javascript_number` reads a number by JavaScript's rules.
+///  Its sibling `str::parse` would accept and refuse different spellings.
+/// Why:
+///  the `--units` and `--probe-deadline` words are converted the way the proof's TypeScript form converted them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const units = Number(text);
+/// ```
+use git_policy_rented_try::rented_options_javascript_text::parse_javascript_number;
 /// What:
 ///  `BTreeMap` is a sorted map from option word to its value.
 ///  Its sibling `HashMap` would iterate the given options in no stated order.

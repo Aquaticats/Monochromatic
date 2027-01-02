@@ -37,16 +37,16 @@ pub(crate) fn is_merge_record_name(name: &str) -> bool {
 /// ```
 pub(crate) fn list_merge_intents(
     git_dir: &std::path::Path,
-) -> Result<Vec<std::path::PathBuf>, crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError>{
+) -> Result<Vec<std::path::PathBuf>, monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError>{
     let directory: std::path::PathBuf = git_dir.join(
-        crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::MERGE_INTENT_FOLDER.current,
+        monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::MERGE_INTENT_FOLDER.current,
     );
     let listing: std::fs::ReadDir = match std::fs::read_dir(directory.as_path()) {
         Ok(found) => found,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
         Err(error) => {
             return Err(
-                crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::io_failure(
+                monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::io_failure(
                     "listing",
                     directory.as_path(),
                     &error,
@@ -60,7 +60,7 @@ pub(crate) fn list_merge_intents(
             Ok(entry) => entry,
             Err(error) => {
                 return Err(
-                    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::io_failure(
+                    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::io_failure(
                         "listing",
                         directory.as_path(),
                         &error,

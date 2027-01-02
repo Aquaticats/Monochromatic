@@ -18,7 +18,7 @@
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;
 /// The status a usage,
 /// configuration or wrapper failure ends with.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// The announced query's own answer,
 /// printed after Git answered.
 use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::announced_query::printable_after;
@@ -30,7 +30,7 @@ use crate::running_the_real_git_program::running_a_git_command_reading_its_answe
 };
 /// Who a real-Git start runs for:
 /// the announced query is the command the person typed.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner;
 /// `OsString` is owned operating-system text of raw OS bytes;
 ///  the announced query's arguments and overlay are passed through unchanged.
 use std::ffi::OsString;

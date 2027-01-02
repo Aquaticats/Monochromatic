@@ -34,12 +34,8 @@ import {
   acquireRunCommitLock,
   RunCommitMachineBusyError,
 } from '../run-commit/run-commit-lock.ts';
-import { removeAbandonedRunMachines, } from './run-commit-gone-run-machines.ts';
-import { runCommitHostMark, } from './run-commit-disk-owner.ts';
 import { gcloudGoneRunSweepIsDue, } from './gone-run-machine-sweep-when.ts';
 import { isRecord, } from './record-fields.ts';
-import { resolveGcloudProject, } from './runner.ts';
-import { resolveGcloudZones, } from './zones.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -172,6 +168,15 @@ export async function runGcloudGoneRunMachineSweepWorker({
     tag: runGcloudGoneRunMachineSweepWorker.name,
     l,
   },);
+  /**
+   Sweep work, loaded only inside the detached worker and never by a command that only starts it.
+   */
+  const [{ removeAbandonedRunMachines, }, { runCommitHostMark, }, { resolveGcloudProject, }, { resolveGcloudZones, },] = await Promise.all([
+    import('./run-commit-gone-run-machines.ts'),
+    import('./run-commit-disk-owner.ts'),
+    import('./runner.ts'),
+    import('./zones.ts'),
+  ],);
   try {
     /**
      Whether another gone-run sweep worker holds the lock now.

@@ -1085,7 +1085,7 @@ fn removal_records_for(
         // What: `let ... else { continue }` is the language's early exit: the pattern is tried, and the block runs when it
         //       does not fit, so a file this control cannot read is skipped instead of ending the count.
         // Why: A queue can hold a record of another kind or one a kill cut short, and neither is this control's subject.
-        let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path()) else {
+        let Ok(text) = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path()) else {
             continue;
         };
         let Ok(record) = WorkItem::decode(text.as_str()) else {
@@ -2529,7 +2529,7 @@ fn the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference() {
             repository: linked.worktree.clone(),
             common_dir: linked.common.clone(),
             git_dir: admin.clone(),
-            reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/topic"),
+            reference: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/topic"),
             old: monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text(
                 linked.worktree.as_path(),
                 &["rev-parse", "HEAD"],
@@ -2757,7 +2757,7 @@ fn put_a_record(
     item: &WorkItem,
 ) {
     let directory: PathBuf = work_of(common).join(state);
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(directory.as_path())
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(directory.as_path())
         .expect("the state directory");
     std::fs::write(
         directory.join(item.id()).as_path(),
@@ -2872,8 +2872,8 @@ fn a_record_named_by_another_computation_still_removes_its_worktree() {
     // What: `..handed.clone()` copies every other field of the record and replaces the name it was queued under.
     // Why: Only the name is this control's subject; the record must otherwise be exactly the one the hand-over wrote.
     let earlier: WorkItem = WorkItem {
-        oid: crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(
-            crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(earlier_bytes.as_slice()).as_slice(),
+        oid: monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(
+            monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(earlier_bytes.as_slice()).as_slice(),
         ),
         ..handed.clone()
     };
@@ -3366,7 +3366,7 @@ fn a_failed_record_that_is_a_named_pipe_is_answered_at_once() {
         work_directory(common.as_path()).as_path(),
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::FAILED,
     );
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(failed.as_path())
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(failed.as_path())
         .expect("the failed folder");
     let record: PathBuf = failed.join(
         crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem {
@@ -3644,7 +3644,7 @@ fn a_removal_a_control_starts_writes_nothing_into_the_home_or_the_cache_place_it
     // ```ts
     // const accountCache = cacheDirectory(Object.entries(process.env));
     // ```
-    let account_cache: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::git_version_cache::cache_directory(
+    let account_cache: PathBuf = monochromatic_waits_logs_and_checksums::the_chain_of_starts_and_the_cached_git_version::git_version_cache::cache_directory(
         std::env::vars_os().collect::<Vec<_>>().as_slice(),
     )
     .expect("this account's environment names a cache place");

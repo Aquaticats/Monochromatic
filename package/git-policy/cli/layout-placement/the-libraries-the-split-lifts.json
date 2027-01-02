@@ -5,7 +5,8 @@
     "dependent-version-bump-check",
     "starting-and-watching-programs",
     "fix-packages-after-copying-a-folder",
-    "git-policy-test-fixtures"
+    "git-policy-test-fixtures",
+    "waits-logs-and-checksums"
   ],
   "folded into the program": [
     "safe-file-saving",

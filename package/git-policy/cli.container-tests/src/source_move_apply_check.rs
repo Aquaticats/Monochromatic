@@ -14,7 +14,7 @@
 /// Import the shared program supervisor.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 /// Import the shared host program deadline.
-use crate::rented_commit_git_query::GIT_DEADLINE_MILLISECONDS;
+use git_policy_rented_try::rented_commit_git_query::GIT_DEADLINE_MILLISECONDS;
 /// Import the shared failure type.
 use crate::source_move_apply_error::SourceMoveApplyError;
 /// Import the process failure record and its text helpers.

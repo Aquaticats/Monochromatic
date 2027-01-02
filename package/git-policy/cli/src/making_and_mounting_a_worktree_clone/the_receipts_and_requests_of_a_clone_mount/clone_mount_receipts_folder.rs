@@ -53,8 +53,8 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     RootDirectoryRefusal,
     make_and_prove,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names;
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::instant_of_iso;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::instant_of_iso;
 use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
