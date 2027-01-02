@@ -309,12 +309,16 @@ fn a_drawing_only_component_is_composed_only_while_it_shows() {
     let folder = fixture_folder();
     // Path of the fixture file.
     let fixture = folder.path().join("fixture.slint");
-    // One transparent leaf shade, one visibility-bound shape with a rectangle child, and one component holding text.
-    let source = "component Shade inherits Rectangle {\n    background: transparent;\n}\n\ncomponent Ring inherits Rectangle {\n    in property <bool> on: false;\n    visible: root.on;\n    background: transparent;\n    Rectangle {\n        width: 4px;\n        height: 4px;\n        background: red;\n    }\n}\n\ncomponent Label inherits Rectangle {\n    background: transparent;\n    Text {\n        text: \"x\";\n    }\n}\n\nexport component GuardWindow inherits Window {\n    width: 100px;\n    height: 100px;\n    Shade { width: 10px; height: 10px; }\n    Ring { width: 10px; height: 10px; }\n    Label { width: 10px; height: 10px; }\n}\n";
+    // One transparent leaf shade, one visibility-bound shape with a rectangle child, one component holding text and
+    // one app-drawn transparent root.
+    let source = "component Shade inherits Rectangle {\n    background: transparent;\n}\n\ncomponent Ring inherits Rectangle {\n    in property <bool> on: false;\n    visible: root.on;\n    background: transparent;\n    Rectangle {\n        width: 4px;\n        height: 4px;\n        background: red;\n    }\n}\n\ncomponent Label inherits Rectangle {\n    background: transparent;\n    Text {\n        text: \"x\";\n    }\n}\n\ncomponent Painted inherits Rectangle {\n    background: transparent;\n}\n\nexport component GuardWindow inherits Window {\n    width: 100px;\n    height: 100px;\n    Shade { width: 10px; height: 10px; }\n    Ring { width: 10px; height: 10px; }\n    Label { width: 10px; height: 10px; }\n    Painted { width: 10px; height: 10px; }\n}\n";
     // Write the fixture.
     std::fs::write(&fixture, source).expect("writing the fixture");
+    // The app draws Painted's body itself, so its empty Slint root is not guarded.
+    let mut options = options_for(fixture);
+    options.app_drawn_components = vec!["Painted".to_string()];
     // Generate it; a refusal panics with its text.
-    let files = window_to_kotlin(&options_for(fixture)).expect("the fixture must be written");
+    let files = window_to_kotlin(&options).expect("the fixture must be written");
     // Text of the window component alone.
     let text = files
         .iter()
@@ -334,6 +338,12 @@ fn a_drawing_only_component_is_composed_only_while_it_shows() {
     assert!(text.contains("Label(state.label)"), "text: {text}");
     assert!(
         !text.contains("SlintShownComponent(state.label"),
+        "text: {text}"
+    );
+    // The app-drawn component keeps its wrapper, because the app's own body draws inside the transparent root.
+    assert!(text.contains("Painted(state.painted)"), "text: {text}");
+    assert!(
+        !text.contains("SlintShownComponent(state.painted"),
         "text: {text}"
     );
 }

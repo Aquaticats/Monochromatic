@@ -185,8 +185,10 @@ impl Writer {
                             }
                         }
                     };
-                    // A drawing-only component hands no supplied children on and is composed only while it shows.
-                    if children.is_empty()
+                    // A drawing-only component hands no supplied children on and is composed only while it shows;
+                    // an app-drawn component paints its own body, so its empty Slint root must stay composed.
+                    if !self.is_app_drawn(component)
+                        && children.is_empty()
                         && let Some(drawing) = drawing_only_component(component)
                     {
                         let draws_itself_only = matches!(drawing, DrawingOnly::RootAlone);
