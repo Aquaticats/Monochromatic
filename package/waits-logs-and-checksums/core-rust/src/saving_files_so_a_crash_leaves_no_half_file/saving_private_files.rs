@@ -28,7 +28,9 @@
 //! ```ts
 //! await writePrivateFile({ path, bytes }); await syncDirectory(dirname(path));
 //! ```
+/// Flushes a file and syncs its folder when the record must be durable.
 use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_when_durable;
+/// The private permission bits of a record file.
 use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::PRIVATE_FILE_MODE;
 /// The change that makes the staging file's permission bits exact,
 /// which every write of this file applies before the record appears.
@@ -60,6 +62,8 @@ use std::fs::{
 use std::io::Write;
 /// `Path` is a borrowed filesystem path of raw bytes.
 use std::path::Path;
+/// `Duration` is the held-name wait;
+/// `SystemTime` is the modification time a caller asks to keep.
 use std::time::{
     Duration,
     SystemTime,
@@ -320,6 +324,7 @@ pub fn rename_noreplace(
     from: &Path,
     to: &Path,
 ) -> std::io::Result<()> {
+    /// Gives `OsStr` the `as_bytes` call for the path text passed to the rename.
     use std::os::unix::ffi::OsStrExt;
     let source =
         std::ffi::CString::new(from.as_os_str().as_bytes()).map_err(std::io::Error::other)?;

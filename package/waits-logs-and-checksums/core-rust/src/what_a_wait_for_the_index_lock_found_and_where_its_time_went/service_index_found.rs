@@ -25,16 +25,22 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };
+/// The lock marker's state reader and the holder state it answers.
 use crate::the_proof_that_says_which_process_holds_a_lock::service_index_identity::{
     HolderState,
     holder_state,
     marker_of,
 };
+/// The open holders of the lock and the scan evidence that names them.
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::{
     Holder,
     HolderEvidence,
 };
+/// A borrowed filesystem path:
+/// the index lock to describe.
 use std::path::Path;
+/// `Duration` is how long the acquisition waited;
+/// `SystemTime` is when the lock was made.
 use std::time::{
     Duration,
     SystemTime,

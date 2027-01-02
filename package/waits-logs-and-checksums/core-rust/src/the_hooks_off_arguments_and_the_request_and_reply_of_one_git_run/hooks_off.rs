@@ -257,6 +257,7 @@ pub fn add_arguments(
     }
 }
 
+/// Controls for the hooks-off arguments and paths.
 #[cfg(test)]
 #[path = "hooks_off_tests.rs"]
 mod tests;

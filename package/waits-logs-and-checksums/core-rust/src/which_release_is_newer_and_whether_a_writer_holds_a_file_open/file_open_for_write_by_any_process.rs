@@ -27,6 +27,8 @@
 //! const check = await writerCheck(path); // 'no-writer' | 'writer-holds'; no Node API, the kernel call is fcntl(F_SETLEASE)
 //! ```
 
+/// A borrowed filesystem path:
+/// the file the writer check opens.
 use std::path::Path;
 
 /// What the probe found.
@@ -55,6 +57,7 @@ const F_SETSIG: libc::c_int = 10;
 /// or the file system has no leases (`EINVAL`).
 #[cfg(target_os = "linux")]
 fn read_lease_granted(file: &std::fs::File) -> std::io::Result<bool> {
+    /// Gives the open file the descriptor `fcntl` needs.
     use std::os::fd::AsRawFd;
     // SAFETY: the descriptor is open for both calls, and neither call reads or writes memory.
     let signal_set: libc::c_int = unsafe { libc::fcntl(file.as_raw_fd(), F_SETSIG, libc::SIGURG) };
@@ -81,6 +84,7 @@ fn read_lease_granted(file: &std::fs::File) -> std::io::Result<bool> {
 /// which closing the descriptor would answer anyway.
 #[cfg(target_os = "linux")]
 fn lease_given_back(file: &std::fs::File) -> std::io::Result<()> {
+    /// Gives the open file the descriptor `fcntl` needs.
     use std::os::fd::AsRawFd;
     // SAFETY: the descriptor is open for the call, which reads or writes no memory.
     let released: libc::c_int =
@@ -111,6 +115,7 @@ fn lease_given_back(file: &std::fs::File) -> std::io::Result<()> {
 /// or the kernel refuses the lease for a reason other than a writer (see `read_lease_granted`).
 #[cfg(target_os = "linux")]
 pub fn writer_check(path: &Path) -> std::io::Result<WriterCheck> {
+    /// Adds the no-follow flag to the open options of the file.
     use std::os::unix::fs::OpenOptionsExt;
     let file: std::fs::File = std::fs::OpenOptions::new()
         .read(true)
@@ -130,6 +135,7 @@ pub fn writer_check(_path: &Path) -> std::io::Result<WriterCheck> {
     return Err(std::io::Error::from(std::io::ErrorKind::Unsupported));
 }
 
+/// Controls for the writer check on files open for writing.
 #[cfg(test)]
 #[path = "file_open_for_write_by_any_process_tests.rs"]
 mod tests;

@@ -21,6 +21,7 @@
 //! export const ANSWER_CEILING_MS = 20 * 60 * 1000;
 //! ```
 
+/// The span type of every wait ceiling in this file.
 use std::time::Duration;
 
 /// The longest a client waits for the commit service's answer to a request,
@@ -212,6 +213,8 @@ const CEILING_MARGIN: u32 = 5;
 
 /// The smallest whole number of minutes that is at least `wait`.
 pub const fn whole_minutes_at_least(wait: Duration) -> Duration {
+    /// Milliseconds in one minute,
+    /// used to round a wait up to whole minutes.
     const MINUTE_MILLISECONDS: u128 = 60_000;
     let minutes: u128 = wait.as_millis().div_ceil(MINUTE_MILLISECONDS);
     return Duration::from_secs((minutes * MINUTE_MILLISECONDS / 1000) as u64);

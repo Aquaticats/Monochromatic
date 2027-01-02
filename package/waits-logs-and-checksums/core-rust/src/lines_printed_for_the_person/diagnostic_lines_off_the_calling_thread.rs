@@ -75,6 +75,7 @@ use crate::lines_printed_for_the_person::lines_written_by_a_thread::{
 };
 /// The stream that is this process's standard error without the shared lock.
 use crate::lines_printed_for_the_person::standard_error_descriptor::StandardErrorDescriptor;
+/// The queue policy and handle and the starter that this file configures.
 use crate::lines_printed_for_the_person::the_queue_and_its_thread::{
     QueuePolicy,
     SharedQueue,

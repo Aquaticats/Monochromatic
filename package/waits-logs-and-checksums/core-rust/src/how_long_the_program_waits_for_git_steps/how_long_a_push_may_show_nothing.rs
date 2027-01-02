@@ -21,8 +21,11 @@
 /// The patience a clock of a push runs under,
 ///  which the program fills with its two windows.
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Patience;
+/// Reads a positive whole number of seconds from an environment value.
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::positive_seconds;
+/// The raw name and value type of an environment entry the readers inspect.
 use std::ffi::OsString;
+/// The span type of the push deadline and the other waits in this file.
 use std::time::Duration;
 
 /// Environment variable that sets the push deadline in whole seconds.

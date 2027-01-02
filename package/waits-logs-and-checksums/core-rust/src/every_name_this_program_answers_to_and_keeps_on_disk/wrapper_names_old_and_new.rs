@@ -190,6 +190,7 @@ pub const SCRATCH_PLACES: crate::saving_files_so_a_crash_leaves_no_half_file::pr
         commit_tree_prefix: SERVICE_SCRATCH_PREFIX,
     };
 
+/// Controls for the old and new wrapper names.
 #[cfg(test)]
 #[path = "wrapper_names_old_and_new_tests.rs"]
 mod tests;

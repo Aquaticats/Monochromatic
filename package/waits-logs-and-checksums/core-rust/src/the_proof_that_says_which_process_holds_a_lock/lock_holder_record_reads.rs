@@ -26,6 +26,7 @@
 //! const identity = recordedIdentity(commonDir, pid); const gone = provenGone(commonDir, pid); sweep(commonDir, pidsInUse);
 //! ```
 
+/// The purpose of one reading and the lister of record files.
 use crate::the_proof_that_says_which_process_holds_a_lock::next_holder_records_for_cleanup::{Reading, listed_records};
 /// Import the boots a person has said are over.
 /// What:
@@ -39,14 +40,20 @@ use crate::the_proof_that_says_which_process_holds_a_lock::next_holder_records_f
 /// import { EndedBoots } from './boots-a-person-says-are-over';
 /// ```
 use crate::the_proof_that_says_which_process_holds_a_lock::boots_a_person_says_are_over::EndedBoots;
+/// Opens the record folder and reads or removes entries within it.
 use crate::saving_files_so_a_crash_leaves_no_half_file::{
     entries_of_one_open_folder::{open_folder, open_entry_for_reading, read_entry_bytes},
     publishing_entries_in_one_open_folder::remove_entry,
 };
+/// The largest record file the reader will read whole.
 use crate::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT;
+/// The relative metadata lookup and the file type flags the record check uses.
 use rustix::fs::{statat, AtFlags, FileType};
+/// The open file type of the record entries.
 use std::fs::File;
+/// The owned operating-system text of a record entry name.
 use std::ffi::OsString;
+/// The state of a lock holder that the record proof judges.
 use crate::the_proof_that_says_which_process_holds_a_lock::service_index_identity::HolderState;
 /// The record files and their lines.
 use crate::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
@@ -56,7 +63,10 @@ use crate::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::
 };
 /// The one judgement of a holder the commit service's marker also uses.
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::split_identity;
+/// Reads the birth identity of a process from its process number.
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity;
+/// A borrowed filesystem path:
+/// the repository folder and record paths.
 use std::path::Path;
 
 /// How many entries of the record folder one reading lists,
@@ -225,6 +235,7 @@ pub struct RecordedHolders {
     ended: EndedBoots,
 }
 
+/// Builds the bounded reading of record files in a repository folder.
 impl RecordedHolders {
     /// What:
     ///  A bounded reading anchored to the directory used for every later file operation.

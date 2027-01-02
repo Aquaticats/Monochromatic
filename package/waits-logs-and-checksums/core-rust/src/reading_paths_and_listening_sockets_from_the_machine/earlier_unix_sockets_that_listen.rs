@@ -28,7 +28,9 @@
 //! earlierSocketOfInstanceListens(procRoot, instance) // 'listens' | 'none' | 'unreadable'
 //! ```
 
+/// The earlier name of the service unit whose socket is looked for.
 use crate::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT;
+/// A borrowed filesystem path to the process table root.
 use std::path::Path;
 
 /// The bit of the flags column of `/proc/net/unix` that says the socket listens.
@@ -65,11 +67,11 @@ fn socket_flags_of(column: &[u8]) -> Option<u32> {
 enum PathColumnMatch<'a> {
     /// The column ends with one of these,
     /// which is how a socket under a directory is found without spelling the directory.
-    EndsWith(&'a [Vec<u8>]),
+    EndsWith(/** The path byte strings to end with. */ &'a [Vec<u8>]),
     /// The column is exactly one of these,
     /// which is how a name that stands alone is found,
     /// and never a name it ends.
-    Exactly(&'a [Vec<u8>]),
+    Exactly(/** The path byte strings to equal. */ &'a [Vec<u8>]),
 }
 
 /// What:

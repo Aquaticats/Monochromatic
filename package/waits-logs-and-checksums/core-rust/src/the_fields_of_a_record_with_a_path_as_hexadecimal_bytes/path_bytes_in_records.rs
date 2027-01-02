@@ -19,10 +19,12 @@
 //! record.gitDir = path.toString(); record.gitDirHex = Buffer.from(path).toString('hex')
 //! ```
 
+/// The JSON object and value types the path fields are written into and read from.
 use serde_json::{
     Map,
     Value,
 };
+/// The borrowed path and the owned path built from record text.
 use std::path::{
     Path,
     PathBuf,
@@ -120,6 +122,7 @@ pub fn bytes_of_hex(hex: &str) -> Option<Vec<u8>> {
 /// const pathOfHex = (hex: string) => hex.length % 2 === 0 && /^[0-9a-f]*$/i.test(hex) ? Buffer.from(hex, 'hex').toString() : undefined;
 /// ```
 pub fn path_of_hex(hex: &str) -> Option<PathBuf> {
+    /// Gives `OsString` the `from_vec` constructor for the decoded bytes.
     use std::os::unix::ffi::OsStringExt;
     return Some(PathBuf::from(std::ffi::OsString::from_vec(bytes_of_hex(
         hex,

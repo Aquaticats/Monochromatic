@@ -35,22 +35,30 @@
 //! split out because this module was over the line limit,
 //! and the table and its lookup are re-exported here so no caller changes.
 
+/// The repeat interval and the delay before the first standing notice.
 use crate::how_long_the_program_waits_for_git_steps::longest_waits::{
     ADD_STANDING_NOTICE_REPEAT,
     add_standing_notice_after,
 };
+/// The sentence the notice prints for each step name.
 use crate::recording_where_worktree_add_spent_its_time::add_standing_notice_step_words::STEP_SENTENCES;
+/// The trait that writes the notice line to standard error.
 use std::io::Write;
 
+/// The stop flag and atomic orderings shared with the notice thread.
 use std::sync::atomic::{
     AtomicBool,
     Ordering,
 };
+/// The shared stopped flag and the process-wide standing notice slot.
 use std::sync::{
     Arc,
     Mutex,
 };
+/// The handle to the notice thread which is dropped and never joined.
 use std::thread::JoinHandle;
+/// `Instant` is when the add began;
+/// `Duration` is the wait between notice lines.
 use std::time::{
     Duration,
     Instant,
@@ -119,6 +127,7 @@ pub struct StandingNotice {
     thread: Option<JoinHandle<()>>,
 }
 
+/// Ends the notice without waiting for its thread.
 impl Drop for StandingNotice {
     /// Ends the notice without waiting for it.
     fn drop(&mut self) {

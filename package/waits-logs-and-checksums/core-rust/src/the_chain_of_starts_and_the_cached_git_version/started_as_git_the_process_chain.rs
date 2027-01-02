@@ -287,6 +287,7 @@ fn is_equals_sign(byte: &u8) -> bool {
 /// ```
 #[cfg(unix)]
 pub(super) fn environment_of(pid: u32) -> Option<Vec<(OsString, OsString)>> {
+    /// Gives `OsStr` the `as_bytes` call for splitting the environment entries.
     use std::os::unix::ffi::OsStrExt;
     let bytes: Vec<u8> = std::fs::read(format!("/proc/{pid}/environ")).ok()?;
     let mut environment: Vec<(OsString, OsString)> = Vec::new();
