@@ -10,6 +10,7 @@ import android.view.ViewConfiguration
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -206,9 +207,8 @@ class FileDetailsCaptureTest {
     private fun firstExisting(candidates: List<SemanticsNodeInteraction>): SemanticsNodeInteraction {
         for (candidate in candidates) {
             try {
-                if (candidate.fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()) {
-                    return candidate
-                }
+                candidate.assertExists()
+                return candidate
             } catch (error: AssertionError) {
                 // This finder names no node in this drawing; the next one may.
                 println("capture finder missed: ${error.message}")
