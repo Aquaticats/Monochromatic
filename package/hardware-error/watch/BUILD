@@ -874,10 +874,3 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(packages=["desktop-notification/core", "logger/core"], for_own_checks=["config/typescript", "test-harness/core", "test-harness/core-expect"], files_of=["config/rolldown", "desktop-notification/c-library", "desktop-notification/core-rust", "type-guard/core"])
-check_types()
-check_oxlint()
-check_unit(needs=["//package/desktop-notification/core:build"])

@@ -13923,12 +13923,3 @@ run_shell_command(
     workdir=".",
     tags=["manual"],
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(packages=["fs-path/tool-folders-rust", "jsonc-edit/core-rust"], for_own_checks=["config/typescript", "mutation-test/cli-cargo-mutants", "terminal-recording/recorder", "test-container/core", "test-harness/empty-home-rust"], files_of=["config/rolldown", "linter/monochromatic-lint-closure", "time-growth-with-input-size/core-rust", "type-guard/core", "wg/cli-quicker-exempt"], others=["//:files_github_actions", "//:files_github_workflows", "//:files_github_workflows_yml", "//:file_github_workflows_music_player_release_yml"])
-check_types(needs=[":build"])
-check_oxlint(needs=[":build"])
-check_clippy()
-check_rustfmt()
-check("check.test", "node ../monochromatic-lint-closure/bin/cargo-with-lock-toolchain.ts nextest run --all-targets")

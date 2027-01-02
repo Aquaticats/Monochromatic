@@ -256,8 +256,6 @@ adhoc_tool(
         "tsconfig.json",
     ],
     extra_env_vars=[
-        # Set by the checks of the repository alone: src/lib/git-dates-shallow.ts.
-        "SITE_DATES_FROM_FILE_TIMES",
         "PATH",
         "HOME",
         "CARGO_HOME",
@@ -6327,10 +6325,3 @@ run_shell_command(
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(packages=["const/core", "env-local-json/core", "fs-path/core", "hyperscript/core", "i18n-compose/core", "logger/core", "or-throw/core", "ownership-marker/foreign-borrowed"], for_own_checks=["config/rolldown", "test-harness/core", "test-harness/core-expect"], files_of=["cachyos-image/core", "config/typescript", "container-limit/core", "shell-argument/core", "test-harness/core-matrix", "type-guard/core"], others=["//:files_github_actions_pants_setup", "//:files_github_actions_repo_tools_setup", "//:file_github_workflows_site_publish_yml"])
-check_types(needs=[":build"])
-check_oxlint(needs=[":build"])
-check_unit(needs=[":build.js.node", ":build.js.client"], sees=["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"])

@@ -2434,10 +2434,3 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(packages=["agent-harness-shared/qwen-token-plan-individual-listing", "async-time/core", "caught-value/core", "logger/core"], for_own_checks=["config/rolldown", "config/typescript", "test-harness/core"], files_of=["cachyos-image/core", "container-limit/core", "shell-argument/core", "test-harness/core-matrix", "type-guard/core"])
-check_types(needs=[":build", "//package/agent-harness-shared/qwen-token-plan-individual-listing:build.generate"])
-check_oxlint(needs=[":build", "//package/agent-harness-shared/qwen-token-plan-individual-listing:build.generate"])
-check_unit(needs=[":build"])

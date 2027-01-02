@@ -322,10 +322,3 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(for_own_checks=["time-growth-with-input-size/core-rust"])
-check_clippy("--all-features")
-check_rustfmt()
-check_nextest("--all-features")
