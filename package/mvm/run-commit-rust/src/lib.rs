@@ -11,6 +11,7 @@
 //! Folders in this crate,
 //! each using only folders listed before it:
 //!
+//! - `sha256_text/`
 //! - `sentences_and_exit_statuses/`
 //! - `names_of_a_run/`
 //! - `what_a_command_needs/`
@@ -29,6 +30,9 @@
 /// Gives this test binary an empty home before main.
 #[cfg(test)]
 use monochromatic_empty_home as _;
+
+/// Declare the folder described in its own top comment.
+pub(crate) mod sha256_text;
 
 /// Declare the folder described in its own top comment.
 pub mod sentences_and_exit_statuses;
