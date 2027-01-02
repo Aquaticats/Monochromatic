@@ -432,7 +432,7 @@ fn typescript_lines(
         "const load = async function load(name) { return await import(pathToFileURL(`${root}/package/mvm/${name}`).href); };\n",
         "const packages = await load('dev-tools-recipe/src/dev-tools-recipe-packages.ts');\n",
         "const systems = await load('dev-tools-recipe/src/dev-tools-recipe-systems.ts');\n",
-        "const paths = await load('dev-tools-recipe/src/dev-tools-recipe-paths.ts');\n",
+        "const paths = { ...await load('dev-tools-recipe/src/dev-tools-recipe-paths.ts'), ...await load('machine-traces/src/machine-traces-removal.ts') };\n",
         "const shellHistory = await load('machine-traces/src/shell-history-locations.ts');\n",
         "const hooks = await load('dev-tools-recipe/src/pacman-hooks-in-a-container.ts');\n",
         "const keyring = await load('machine-traces/src/pacman-keyring.ts');\n",
