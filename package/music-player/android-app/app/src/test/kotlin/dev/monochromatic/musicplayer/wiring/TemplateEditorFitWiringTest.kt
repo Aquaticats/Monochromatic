@@ -57,6 +57,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInputSelection
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
@@ -328,7 +329,10 @@ class TemplateEditorFitWiringTest {
         assertTrue("the unknown field makes a mistake line", state.mistakeLines.isNotEmpty())
         /** Text scale changed by the two arms. */
         val scale = mutableStateOf(ORDINARY_TEXT_SCALE)
-        showEditor(templateText = LONG_MISTAKE_TEMPLATE, fontScale = scale)
+        showEditor(templateText = TemplateKind.TRACK_ROWS.defaultTemplate, fontScale = scale)
+        composeTestRule.onNode(hasSetTextAction()).requestFocus()
+        composeTestRule.onNode(hasSetTextAction()).performTextReplacement(LONG_MISTAKE_TEMPLATE)
+        composeTestRule.waitForIdle()
         for (nextScale in scales()) {
             /** The arm named in each failure message. */
             val context = "width $paneWidthDp dp, scale $nextScale"
@@ -386,7 +390,7 @@ class TemplateEditorFitWiringTest {
                 description.top.value >= signature.bottom.value - FIT_SLACK_DP)
             /** Bounds of the Fields heading that follows the field. */
             val heading = boundsOf(hasText("Fields"))
-            assertTrue("the Fields heading stays below the help ending at ${description.bottom.value} ($context)",
+            assertTrue("the Fields heading at ${heading.top.value} stays below the help ending at ${description.bottom.value} ($context)",
                 heading.top.value >= description.bottom.value - FIT_SLACK_DP)
         }
     }
