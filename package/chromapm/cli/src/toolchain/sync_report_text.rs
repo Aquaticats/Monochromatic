@@ -18,6 +18,28 @@
 use super::sync::SyncReport;
 /// Imports the lines about old copies of tools that the report ends with.
 use super::sync_old_copies::old_copy_lines_text;
+/// Import the JSON value types.
+/// What:
+///     `Map` is the ordered object of string keys to `Value`;
+///     its siblings are a sorted map and a vector of pairs.
+///     `Value` is any JSON value:
+/// object,
+/// array,
+/// string,
+/// number,
+/// boolean or null.
+/// Why:
+///     The machine-readable last line is built as JSON value fields
+///     so its text is escaped by the JSON writer rather than by hand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No import: JSON.stringify builds the object.
+/// ```
+use serde_json::{
+    Map,
+    Value,
+};
 
 /// The line `install` prints for a plan change it wrote into the lock without a lookup.
 pub fn rewritten_line(description: &str) -> String {
@@ -144,7 +166,79 @@ pub fn format_sync_report(report: &SyncReport) -> String {
             report.missing_bins.join(", ")
         ));
     }
+    // What: the machine-readable answer for the rows this run could not install.
+    // Why: the daily update reads which rows failed from a JSON line rather than parsing prose.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (report.failed.length > 0) text += failed_rows_json_line(report) + '\n';
+    // ```
+    if let Some(line) = failed_rows_json_line(report) {
+        text.push_str(line.as_str());
+        text.push('\n');
+    }
     return text;
+}
+
+/// What:
+///     `failed_rows_json_line` builds one JSON object naming each failed tool id and its reason,
+///     or `None` when the report has no failed row.
+/// Why:
+///     A program reading the install report needs the failed rows as data,
+///     independent of the words a person reads around them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function failedRowsJsonLine(report: SyncReport): string | undefined {
+///   if (report.failed.length === 0) return undefined;
+///   return JSON.stringify({ chromapmInstall: { failed: report.failed.map(([id, reason]) => ({ id, reason })) } });
+/// }
+/// ```
+fn failed_rows_json_line(report: &SyncReport) -> Option<String> {
+    if report.failed.is_empty() {
+        return None;
+    }
+    // What: the failed rows as JSON objects; `Vec<Value>` owns the list serde_json serializes as an array,
+    //  the growable sibling of a borrowed slice and a fixed-size array.
+    // Why: each row holds two named fields, so an array cannot hold them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rows: unknown[] = [];
+    // ```
+    let mut rows: Vec<Value> = Vec::new();
+    for (id, reason) in &report.failed {
+        // What: one row as a JSON object with its `id` and `reason` fields.
+        // Why: a caller needs both the tool to put back and the reason to tell the owner.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const row = { id, reason };
+        // ```
+        let mut row: Map<String, Value> = Map::new();
+        row.insert("id".to_string(), Value::String(id.clone()));
+        row.insert("reason".to_string(), Value::String(reason.clone()));
+        rows.push(Value::Object(row));
+    }
+    // What: the report's answer object holding the `failed` array.
+    // Why: the field name gives the caller one fixed shape to read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const inner = { failed: rows };
+    // ```
+    let mut inner: Map<String, Value> = Map::new();
+    inner.insert("failed".to_string(), Value::Array(rows));
+    // What: the whole line as the single top-level object its caller looks for.
+    // Why: one JSON object on its own last line is a self-contained value to parse and name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return JSON.stringify({ chromapmInstall: inner });
+    // ```
+    let mut root: Map<String, Value> = Map::new();
+    root.insert("chromapmInstall".to_string(), Value::Object(inner));
+    return Some(Value::Object(root).to_string());
 }
 
 /// The unit tests of the report text.

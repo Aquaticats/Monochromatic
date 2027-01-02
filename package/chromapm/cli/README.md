@@ -2651,6 +2651,11 @@ A row that fails is printed as one line,
 whether or not the command line named that row,
 and a failure on any row ends the command with exit code 1,
 the rows that did install left installed.
+When any row failed,
+the report ends with one JSON line naming each failed row and its reason,
+`{"chromapmInstall":{"failed":[{"id":"<tool id>","reason":"<message>"}]}}`,
+so another program reads which rows failed without parsing the prose lines;
+a successful install prints no JSON line.
 The frozen switch changes only whether a plan ahead of the lock is resolved or refused,
 never what is installed.
 No verb of this tool installs a tool on request and nothing else:
