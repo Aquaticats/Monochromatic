@@ -433,6 +433,10 @@ type StandInWorld = {
    */
   readonly operationsFails?: string;
   /**
+   How many of the next `compute operations list` calls hang until their deadline ends them, then answers.
+   */
+  readonly operationsListHangsTimes?: number;
+  /**
    How many operation listings answer empty before the world's operations appear.
    */
   readonly operationListingsBeforeGoneOperation?: number;
@@ -1034,6 +1038,10 @@ async function listOperations({
   readonly project: string;
   readonly world: StandInWorld;
 },): Promise<void> {
+  if (world.operationsFails !== undefined) {
+    fail(world.operationsFails,);
+    return;
+  }
   /**
    Filter asking for one machine's operations by target link, when present.
    */
@@ -1041,10 +1049,6 @@ async function listOperations({
     return arg.startsWith('--filter=',) && arg.includes('targetLink:instances/',);
   },);
   if (targetFilter !== undefined) {
-    if (world.operationsFails !== undefined) {
-      fail(world.operationsFails,);
-      return;
-    }
     /**
      Listings still to answer empty before the operations appear.
      */
@@ -1081,6 +1085,29 @@ async function listOperations({
     answerJson(matching,);
     return;
   }
+  /**
+   Whether this call takes the one planned hang and stands open until the case releases it.
+   */
+  const hangs = await changeWorld(function takeOneHang(current,) {
+    /**
+     Hangs left before this call.
+     */
+    const left = current.operationsListHangsTimes ?? 0;
+    if (left <= 0)
+      return [
+        current,
+        false,
+      ] as const;
+    return [
+      {
+        ...current,
+        operationsListHangsTimes: left - 1,
+      },
+      true,
+    ] as const;
+  },);
+  if (hangs)
+    await heldUntilReleased(stateDirectory,);
   /**
    Machines the listing did not carry yet.
    */

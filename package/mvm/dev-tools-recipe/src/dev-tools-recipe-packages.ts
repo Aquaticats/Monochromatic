@@ -285,6 +285,7 @@ export const DEV_TOOLS_DESKTOP_PACKAGES: readonly string[] = [
   'pandoc',
   'python-gi-dev',
   'python3-gi',
+  'qml-qt6',
   'qml6-module-qtquick-controls',
   'qml6-module-qtquick-templates',
   'qt6-wayland',
