@@ -43,12 +43,19 @@ use crate::environment_variables_for_git_children::environment_variables_for_git
     FORWARD_TARGET_VARIABLE,
     environment_value,
 };
+/// The number of starts after which a chain is known to loop.
 use crate::the_chain_of_starts_and_the_cached_git_version::start_marker::MOST_STARTS_IN_ONE_CHAIN;
+/// The environment variable that carries a start marker.
 use crate::the_chain_of_starts_and_the_cached_git_version::start_marker::STARTED_AS_GIT_VARIABLE;
+/// The parsed start marker with its starter and count.
 use crate::the_chain_of_starts_and_the_cached_git_version::start_marker::StartMarker;
+/// How a wrapper started Git by replacing itself or as a child.
 use crate::the_chain_of_starts_and_the_cached_git_version::start_marker::StartMode;
+/// Reads a start marker from an environment.
 use crate::the_chain_of_starts_and_the_cached_git_version::start_marker::marker_of;
+/// Builds the text of a start marker to put in an environment.
 use crate::the_chain_of_starts_and_the_cached_git_version::start_marker::marker_value;
+/// Parses a start marker text back into its fields.
 use crate::the_chain_of_starts_and_the_cached_git_version::start_marker::parse_marker;
 /// What:
 ///  The birth identity of this process,

@@ -14,9 +14,13 @@
 //! const dead = await deadCopyOwner(); // { pid, birthIdentity, pidNamespace } of a killed child
 //! ```
 
+/// Waits a bounded time for the killed child to be reaped.
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
+/// The bound after a killed child should be reaped.
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE;
+/// Starts a child whose process is cleaned up when the test ends.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+/// Builds the command that starts the sleeping child.
 use std::process::Command;
 
 /// What:
@@ -33,6 +37,7 @@ use std::process::Command;
 /// ```
 pub fn dead_copy_owner()
 -> crate::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner {
+    /// Connects no standard streams to the sleeping child.
     use std::process::Stdio;
     // Owned, so an assertion between the start and the kill does not leave the sleeper for a minute.
     let mut child: std::process::Child = spawn_owned(

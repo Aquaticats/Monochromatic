@@ -16,7 +16,9 @@
 /// The longest a merge waits for a foreign program's `index.lock`,
 /// which the patience is derived from.
 use crate::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
+/// Borrowed path of the record file whose age is read.
 use std::path::Path;
+/// Time spans and clock moments of a record's age.
 use std::time::{
     Duration,
     SystemTime,
@@ -163,13 +165,19 @@ pub fn is_other_namespace(
 pub enum RecordAge {
     /// The file's time is at or before this reader's clock:
     /// the record has stood this long.
-    Measured(Duration),
+    Measured(
+        /// How long the record has stood by this reader's clock.
+        Duration,
+    ),
     /// The file's time is later than this reader's clock,
     /// so no age exists.
     Ahead,
     /// The file's time cannot be read,
     /// with the reason the platform gave.
-    Unreadable(String),
+    Unreadable(
+        /// The platform's reason the file time could not be read.
+        String,
+    ),
     /// The record is not there any more:
     /// its owner finished and removed it,
     /// so nothing stands in the way and nothing is unreadable.
@@ -268,7 +276,10 @@ pub enum ForeignStanding {
     Finished,
     /// The record is neither alive nor dead,
     /// and the command stops with it named.
-    Refused(RefusedForeignRecord),
+    Refused(
+        /// The refusal that states why the record is neither alive nor dead.
+        RefusedForeignRecord,
+    ),
 }
 
 /// What:
@@ -289,13 +300,19 @@ pub enum ForeignStanding {
 pub enum ForeignRefusal {
     /// The record's age is measured and past the patience;
     /// the age proves no death.
-    PastThePatience(Duration),
+    PastThePatience(
+        /// The measured age that passed the patience.
+        Duration,
+    ),
     /// The record's own time is later than this reader's clock,
     /// so no age exists to weigh.
     TimeAhead,
     /// The record's file time cannot be read,
     /// with the reason the platform gave.
-    TimeUnreadable(String),
+    TimeUnreadable(
+        /// The platform's reason the file time could not be read.
+        String,
+    ),
 }
 
 /// What:
@@ -335,6 +352,7 @@ pub struct RefusedForeignRecord {
     pub because: ForeignRefusal,
 }
 
+/// Writes the error that names the record and the command that removes it.
 impl RefusedForeignRecord {
     /// What:
     ///  The error a command stops with:

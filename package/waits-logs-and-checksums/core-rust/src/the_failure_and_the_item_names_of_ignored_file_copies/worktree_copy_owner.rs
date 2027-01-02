@@ -23,20 +23,24 @@
 //! if (!CopyOwner.fromToken(token).isAlive(path)) { /* the item may be taken over */ }
 //! ```
 
+/// Judges an owner of another PID namespace and reads this process's namespace.
 use crate::who_owns_a_transaction_folder::process_numbers_in_other_containers::{
     ForeignStanding,
     current_pid_namespace,
     foreign_owner_standing,
 };
+/// Reads the birth identity of this process or of a named process.
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::{
     current_birth_identity,
     process_birth_identity,
 };
+/// The copy failure type and its helpers that keep a platform error as cause.
 use crate::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
     raw_failure_of,
 };
+/// Borrowed path of the item whose owner is judged.
 use std::path::Path;
 
 /// What:
@@ -174,6 +178,7 @@ pub fn copy_owner_of_process(pid: u32) -> Option<CopyOwner> {
     });
 }
 
+/// Turns an owner into a token and reads it back and asks whether it still runs.
 impl CopyOwner {
     /// The owner as text that holds no dot,
     /// slash,
@@ -302,6 +307,7 @@ pub fn token_owner_is_dead(
     }
 }
 
+/// Controls for owner tokens and liveness across namespaces.
 #[cfg(test)]
 #[path = "worktree_copy_owner_tests.rs"]
 mod tests;
