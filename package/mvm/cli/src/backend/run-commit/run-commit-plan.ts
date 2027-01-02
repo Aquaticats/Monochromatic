@@ -40,6 +40,10 @@ import {
   resultTargetsForOs,
   type RunCommitResultTarget,
 } from './run-commit-results.ts';
+import {
+  pushTargetsOf,
+  type RunCommitPushTarget,
+} from './run-commit-pushes.ts';
 import { runCommitPreparationScriptOf, } from './run-commit-toolchain.ts';
 import type { DevToolsArchitecture, } from '../../dev-tools-recipe-systems.ts';
 import { folderGitReadsRunIn, } from '../../folder-git-reads-run-in.ts';
@@ -76,6 +80,7 @@ export type RunCommitArguments = {
   readonly addedNeeds?: readonly string[];
   readonly needs?: readonly VirtualMachineNeed[];
   readonly pull?: readonly string[];
+  readonly push?: readonly string[];
   readonly quietReport?: boolean;
   readonly words: readonly string[];
 };
@@ -177,6 +182,10 @@ export type RunCommitPlan = {
    */
   readonly results: readonly RunCommitResultTarget[];
   /**
+   Local files to put on the machine and their guest targets.
+   */
+  readonly pushes: readonly RunCommitPushTarget[];
+  /**
    Guest script checking out the commit, preparing the toolchain and running the command.
    */
   readonly script: string;
@@ -235,6 +244,13 @@ export async function prepareRunCommitPlan({
   const results = resultTargetsForOs({
     guestPaths: args.pull ?? [],
     style: guestOs === 'windows' ? 'windows' : 'posix',
+  },);
+  /**
+   Local files to put on the machine and their guest targets.
+   */
+  const pushes = await pushTargetsOf({
+    root,
+    specs: args.push ?? [],
   },);
   /**
    Top of the checkout the run starts in, found without asking Git, which the
@@ -374,6 +390,7 @@ export async function prepareRunCommitPlan({
     ...((legacyTemplateName === undefined) ? {} : { legacyTemplateName, }),
     machineName,
     preparation: preparationLines,
+    pushes,
     results,
     root,
     script,
