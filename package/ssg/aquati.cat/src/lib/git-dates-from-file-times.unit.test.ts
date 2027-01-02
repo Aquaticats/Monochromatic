@@ -38,6 +38,7 @@ const silent: Logger = {
   debug: function debug(): void {},
   error: function error(): void {},
   fatal: function fatal(): void {},
+  flush: async function flush(): Promise<void> {},
   info: function info(): void {},
   trace: function trace(): void {},
   warn: function warn(): void {},
@@ -89,17 +90,17 @@ await describe({
           'post-dates-from-file-times-',
         ),);
         process.env.SITE_DATES_FROM_FILE_TIMES = 'true';
-        try {
-          /**
-           What the build would date the post.
-           */
-          const dates = await datesOfAPostIn(folder.path,);
-          expect(dates.published,).toStrictEqual(WRITTEN_AT,);
-          expect(dates.updated,).toStrictEqual(WRITTEN_AT,);
-        }
-        finally {
-          delete process.env.SITE_DATES_FROM_FILE_TIMES;
-        }
+        using _unset = {
+          [Symbol.dispose](): void {
+            delete process.env.SITE_DATES_FROM_FILE_TIMES;
+          },
+        };
+        /**
+         What the build would date the post.
+         */
+        const dates = await datesOfAPostIn(folder.path,);
+        expect(dates.published,).toStrictEqual(WRITTEN_AT,);
+        expect(dates.updated,).toStrictEqual(WRITTEN_AT,);
       },
     },),
     it({
