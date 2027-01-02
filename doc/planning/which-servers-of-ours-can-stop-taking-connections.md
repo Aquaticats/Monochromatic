@@ -747,7 +747,7 @@ Package:
 a library,
 not a program.
 It holds a session-bus name and serves `org.freedesktop.Application` at the application's object path
-(`src/linux.rs:805-1024`;
+(`src/linux.rs:806-1025`;
 `src/linux/application_service.rs:111-258`).
 Its user is `package/music-player/desktop-app` (`package/music-player/desktop-app/Cargo.toml:95`),
 calling it at start with `STEP_BOUND` of 3 s
@@ -761,14 +761,14 @@ the lines and behavior below are that change's.
 
 - All work stuck:
   the connection is served by zbus's helper thread between calls
-  (`src/linux.rs:451-465`;
+  (`src/linux.rs:452-466`;
   `src/linux/bus_bound.rs:1-11`).
   `Open` and `Activate` only put the paths or the activation into an unbounded queue
   (`src/linux/application_service.rs:152-180`,
   `:211-258`),
   so the bus call is answered at once even while the program's callback is stuck.
   The callback runs on a thread of its own that `deliver_to` starts
-  (`src/linux.rs:483-599`),
+  (`src/linux.rs:484-600`),
   so a stuck callback holds only that thread and later opens wait in the queue;
   `a_later_start_is_answered_while_the_programs_callback_is_stuck`
   (`src/linux/linux_tests.rs:1022-1065`) holds it.
@@ -782,12 +782,12 @@ the lines and behavior below are that change's.
 - No open file left:
   our code opens no descriptor per call.
   When a descriptor is needed it is the connect at start
-  (`src/linux.rs:852`),
-  and its failure makes this start run alone (`src/linux.rs:852-858`)
-  or the name claim fail and run alone (`src/linux.rs:867-901`).
+  (`src/linux.rs:853`),
+  and its failure makes this start run alone (`src/linux.rs:853-859`)
+  or the name claim fail and run alone (`src/linux.rs:868-902`).
   A later start's call has its own 3 s bound and then starts alone
-  (`src/linux.rs:910-954`,
-  `:1003-1024`).
+  (`src/linux.rs:911-955`,
+  `:1004-1025`).
 - No further thread:
   the serving helper thread belongs to zruntime;
   its start is an `.expect` in the runtime
@@ -801,20 +801,20 @@ the lines and behavior below are that change's.
   within the bound.
   A refused delivery thread is logged in `deliver_to`,
   which hands the opens already queued over on its caller's thread
-  (`src/linux.rs:564-599`).
+  (`src/linux.rs:565-600`).
   `a_later_start_gets_its_answer_within_the_bound_when_the_system_gives_it_no_further_thread`
   (`src/linux/linux_tests.rs:984-1006`)
   and `a_first_start_with_no_further_thread_answers_alone_within_the_bound_and_claims_no_name`
   (`src/linux/linux_tests.rs:1009-1019`) hold these.
 - Just started:
   the object is registered before the name is asked for
-  (`src/linux.rs:838-842`,
-  `:867`),
+  (`src/linux.rs:839-843`,
+  `:868`),
   so a call that finds the name reaches an object already served;
   before the claim there is no name to connect to.
 - Ending while waiting:
   `release_name` gives the name back within the bound
-  (`src/linux.rs:619-659`),
+  (`src/linux.rs:620-660`),
   and a quitting player calls it first (`package/music-player/desktop-app/src/engine_quit_from_any_thread.rs:251-252`).
   A later start then finds the name gone and becomes its own program;
   the bus connection drops with the holder.
