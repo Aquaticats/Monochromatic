@@ -844,6 +844,39 @@ fn silent_and_partial_clients_hear_a_line_after_the_bound_on_every_door() {
 }
 
 /// What:
+/// Waits until the running service holds as many open files as its limit allows.
+/// Why:
+/// A probe sent before the table is full is an ordinary client and not a probe of a full service.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitUntilFull(service: RunningService, limit: number): void
+/// ```
+fn wait_until_the_file_table_is_full(
+    service: &RunningService,
+    limit: u64,
+) {
+    let deadline: Instant = Instant::now() + ANSWER_WITHIN;
+    loop {
+        let folder: String = format!("/proc/{}/fd", service.child.id());
+        let open: usize = fs::read_dir(&folder)
+            .map(|entries| return entries.count())
+            .unwrap_or(0);
+        let open: u64 = u64::try_from(open).expect("the count of open files fits in u64");
+        if open >= limit {
+            return;
+        }
+        if Instant::now() >= deadline {
+            panic!(
+                "the service did not fill its file table to {limit}: {open} open; stderr: {}",
+                service.stderr_text()
+            );
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+/// What:
 /// A new client is answered on every door while no open file is left.
 /// Why:
 /// The service kept its accept loops asleep when the file table was full.
@@ -855,6 +888,7 @@ fn a_new_client_is_answered_on_every_door_when_no_open_file_is_left() {
     for _ in 0..SILENT_CLIENTS {
         held.push(service.command());
     }
+    wait_until_the_file_table_is_full(&service, OPEN_FILE_LIMIT);
     // What: Copies the line out of the wrapper that clears it from memory.
     // Why: The test sends these bytes itself.
     let question: Vec<u8> = as_line(&Question::Status {})
