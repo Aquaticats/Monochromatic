@@ -65,6 +65,7 @@ class GeneratedReshownAppWindowTest {
         rule.setContent {
             MaterialTheme {
                 CompositionLocalProvider(LocalSlintContext provides SlintContext()) {
+                    println("TESTCOMP route=${state.route.value}")
                     Box(Modifier.requiredSize(411.dp, 891.dp)) {
                         AppWindow(state)
                     }
